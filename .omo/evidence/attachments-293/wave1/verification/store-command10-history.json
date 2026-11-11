@@ -1,0 +1,344 @@
+{
+  "kind": "AdversarialVerify",
+  "node": "verify-store",
+  "command": 10,
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "independent": true,
+  "frozenAt": "2026-11-06T04:22:12.302Z",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "login2": "not established",
+    "bun": "1.4.2 (744846f84)",
+    "platform": "darwin arm64"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baseCommit": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "implementationCommit": null,
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "acf5ba0e3aa5fe7694fc87a940a290c53e064b60c01c3fedeadd555a562b242d",
+  "sourceHashes": [
+    {
+      "path": "src/store.ts",
+      "sha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "sha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+    },
+    {
+      "path": "test/unit/attachment-store.test.ts",
+      "sha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1"
+    },
+    {
+      "path": "test/unit/attachment-store.guards.ts",
+      "sha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617"
+    },
+    {
+      "path": "test/mutation/attachment-store.test.ts",
+      "sha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d"
+    },
+    {
+      "path": "test/fixtures/attachments/store/world.ts",
+      "sha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880"
+    },
+    {
+      "path": "test/fixtures/attachments/store/writer.ts",
+      "sha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1"
+    },
+    {
+      "path": "test/fixtures/attachments/store/mutant.ts",
+      "sha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5"
+    }
+  ],
+  "sourceIdentityReceipt": "store-command10-source-hashes.json",
+  "priorIndependentStoreArtifact": "absent at start; no prior independent PASS reused",
+  "producerDoneClaim": ".omo/evidence/attachments-293/task-2/done-claim.json",
+  "producerClaimTreatment": "독립 완료로 받아들이지 않았습니다. 실제 Store 시험과 원본 로그·해시를 대조했습니다.",
+  "summary": "실제 SQLite 독립 사례 6개 중 5개 통과, 초기 상태 DTO 사례 1개 실패입니다. 생산자 30개 통과 시험은 동일 소스 증거로 재사용했습니다. 계약/타입 결함이 남아 T2 완료 승인은 하지 않습니다.",
+  "findings": [
+    {
+      "id": "STORE-F1",
+      "severity": "high",
+      "classification": "CONFIRMED",
+      "knownBeforeAttempt": true,
+      "title": "준비 전 상태가 고정 status 계약에 맞지 않습니다.",
+      "sources": [
+        "src/attachments/store.ts:276-284",
+        "src/attachments/store.ts:72",
+        "test/fixtures/attachments/contracts/contracts.ts:85-89",
+        "test/fixtures/attachments/contracts/schema.ts:13"
+      ],
+      "evidence": "store-command10-probes.log:31-61",
+      "actual": {
+        "invalidStates": [
+          "snapshotting",
+          "sealed",
+          "preparing",
+          "error-before-seal",
+          "discarded-before-seal"
+        ],
+        "validStates": [
+          "ready",
+          "bound"
+        ],
+        "unsealedSha256": null,
+        "unpreparedReadMode": null,
+        "initialPreparationRevision": 0
+      },
+      "expected": "모든 생애 상태를 가짜 digest/readMode 없이 소비자가 받아야 합니다. ready/bound의 유효 digest·revision·권한 조건은 유지해야 합니다.",
+      "impact": "T6가 이 projection을 고정 DTO로 내보내면 준비 전 조회와 초기 상태 소비가 실패합니다. 실제 HTTP 성공은 검증되지 않았습니다.",
+      "owner": "root/T1/T2 계약 조정 실행자; T6 노출 전 필요",
+      "action": "고정 계약과 실제 status/attachment.updated 소비자를 함께 조정하고 상태별 실제 Store roundtrip을 재검증하십시오. 생산자 코드는 수정하지 않았습니다."
+    },
+    {
+      "id": "STORE-F2",
+      "severity": "medium",
+      "classification": "CONFIRMED",
+      "knownBeforeAttempt": true,
+      "title": "고정 계약 시험의 전체 TypeScript 실패가 남아 있습니다.",
+      "sources": [
+        "test/unit/attachment-contract.test.ts:18",
+        ".omo/evidence/attachments-293/task-2/final-unit.log:97-101"
+      ],
+      "actual": "TS2769: No overload matches this call.",
+      "expected": "동등성 assertion을 유지한 전체 타입 gate 통과입니다.",
+      "evidenceTreatment": "동일 해시의 기존 실패 로그를 재사용했습니다. 전체 typecheck를 반복하지 않았으며 검사자 scoped typecheck 통과를 전체 통과로 바꾸지 않았습니다.",
+      "owner": "root/T1 계약 조정 실행자",
+      "action": "기대값/실제값의 정적 타입 비교를 수정하고 관련 계약 시험과 전체 typecheck를 재검증하십시오. 오류 억제나 assertion 약화는 허용하지 않습니다."
+    }
+  ],
+  "criterionMapping": [
+    {
+      "criterion": "T2; C2 additive same-connection schema",
+      "verdict": "confirmed-at-store-level",
+      "evidence": [
+        "src/store.ts:497-505,710-716",
+        "src/attachments/store.ts:62-117",
+        ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+      ],
+      "scope": "기존 Store Database에 연결된 additive tables와 transactional migration; 실제 네이티브 seal/파일 mode는 별도 범위입니다."
+    },
+    {
+      "criterion": "T2; C4; Q07 atomic admission/retry/rollback",
+      "verdict": "confirmed-at-store-level",
+      "evidence": [
+        "store-command10-probes.log:62-64",
+        ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+      ],
+      "observed": "두 번째 grant INSERT ABORT 3회에도 신규 message/pending/grant/submission 0; 해제 후 같은 요청은 message 1, pending 1, grants 2, submission 1입니다. 레거시 images/reference/src/trust/extra를 보존했습니다."
+    },
+    {
+      "criterion": "T2; C2/C4/C5; Q06/Q10 owner and epochs",
+      "verdict": "confirmed-at-store-level",
+      "evidence": [
+        "store-command10-probes.log:65-67",
+        "store-command10-mutation.log:32-50"
+      ],
+      "observed": "실제 agent conversation과 SQLite binding의 owner/draft/recipient epoch/conv epoch 불일치는 event/grant 0으로 거절했습니다. 실제 관리 인증은 구현하지 않았습니다."
+    },
+    {
+      "criterion": "T2; C5; Q05/Q11 worker CAS and recovery",
+      "verdict": "confirmed-at-store-level",
+      "evidence": [
+        "store-command10-probes.log:68-70",
+        ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+        "store-command10-mutation.log"
+      ],
+      "observed": "Store close/reopen 3회와 generation 교체 뒤 현 revision+옛 generation publish를 모두 거절했습니다. 생산자의 실제 SIGKILL/rollback 증거는 동일 소스에서 재사용했습니다."
+    },
+    {
+      "criterion": "T2; C5; Q10/Q16 grant/release/tombstone",
+      "verdict": "confirmed-at-store-level",
+      "evidence": [
+        "store-command10-probes.log:71-73",
+        ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+      ],
+      "observed": "하나의 grant 철회는 sibling grant와 그 pending을 유지합니다. 옛 lease release는 거절하고, active grant가 있으면 tombstone은 busy입니다. 모든 grant 철회 후 tombstone과 기존 receipt 재시도는 새 grant를 만들지 않습니다. 제품의 실제 물리 Trash 통합은 T9입니다."
+    },
+    {
+      "criterion": "C2 owner-visible status; frozen attachmentStatus DTO",
+      "verdict": "needs-fix",
+      "finding": "STORE-F1",
+      "evidence": [
+        "store-command10-probes.log:31-61"
+      ]
+    },
+    {
+      "criterion": "type gate; frozen shipped-contract equality",
+      "verdict": "needs-fix",
+      "finding": "STORE-F2",
+      "evidence": [
+        ".omo/evidence/attachments-293/task-2/final-unit.log:97-101"
+      ]
+    },
+    {
+      "criterion": ">=20% actual-code mutation surveillance",
+      "verdict": "confirmed",
+      "evidence": [
+        "store-command10-mutation.json",
+        "store-command10-mutation.log"
+      ],
+      "observed": "독립 2/6=33.33%, 새 seed 3689923628, 실제 소스 변이 2개 검출, 생존/timeout/제외 0. 생산자 9/30=30%, seed 3538743566의 변이 10개 증거를 재사용했습니다."
+    },
+    {
+      "criterion": "C9 selected export eligibility seam",
+      "verdict": "confirmed-local-seam-only",
+      "evidence": [
+        "src/attachments/store.ts:397-425",
+        ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+      ],
+      "scope": "동일 Database의 열린 transaction과 source grant/epoch 검사는 로컬 Store 증거입니다. 292 T4 managed-call/request integration 및 294 authorizer는 검증되지 않았습니다."
+    }
+  ],
+  "adversarialClasses": [
+    {
+      "class": "malformed-input",
+      "result": "confirmed-refusal",
+      "evidence": "P2의 extra sourceGrantId와 변경된 payload; 기존 malformed/manifest/unknown-field 시험 재사용"
+    },
+    {
+      "class": "prompt-injection",
+      "result": "confirmed-structured-storage-only",
+      "evidence": "P2의 hostile filename은 구조화 metadata로만 보존되고 private source identity는 노출되지 않았습니다. 모델의 지시 거부·HTML 실행·native parser 의미는 이 증거에 포함하지 않습니다."
+    },
+    {
+      "class": "cancel-resume",
+      "result": "confirmed-store-transitions",
+      "evidence": "P1 prebind discard/error; P4 실제 reopen/recover; 기존 discard/stale worker 시험"
+    },
+    {
+      "class": "stale-state",
+      "result": "confirmed-refusal",
+      "evidence": "P3 owner/epochs, P4 current revision+old job, P5 stale read lease"
+    },
+    {
+      "class": "dirty-worktree",
+      "result": "confirmed-source-pin",
+      "evidence": "기준 HEAD 81416c5b95443ec17cdfd0f981e6b9312c04757b, 생산자 9개·고정 10개 해시 전후 일치; 원본을 reset/stash/수정하지 않았습니다."
+    },
+    {
+      "class": "hung-command",
+      "result": "confirmed-bounded-sqlite-refusal",
+      "evidence": "store-command10-contention.log:32-42; READY/ATTEMPT 이후 실제 writer가 SQLITE_BUSY로 종료 1, watchdog 미사용, 잠금 해제 후 동일 요청 수락 1건"
+    },
+    {
+      "class": "flaky-test",
+      "result": "signal-based-observation-not-probabilistic-guarantee",
+      "evidence": "새 시험은 고정 성공 대기·polling 없이 SQLite 전이/READY/ATTEMPT/child.exited를 사용합니다. 반복 성공 suite나 재시도로 실패를 숨기지 않았습니다. P6의 약 5초는 실제 busy_timeout 동작입니다."
+    },
+    {
+      "class": "misleading-success",
+      "result": "rejected",
+      "evidence": "P1을 실패로 보존했습니다. producer 30 pass와 scoped types 0이 전체 계약/타입 성공을 뜻하지 않습니다. SQLiteError가 아닌 임의 exit 1을 변이 검출로 세지 않고 해당 missing-exception assertion을 확인했습니다."
+    },
+    {
+      "class": "repeated-interruption",
+      "result": "confirmed-store-recovery",
+      "evidence": "P4 Store close/reopen/recovery 3회, stale generation 3회 거절; P2 rollback 3회·exact retry 3회; 실제 모델 interruption 의미는 미검증"
+    }
+  ],
+  "commands": [
+    {
+      "id": "reused-producer-unit",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; bun test test/unit/attachment-store.test.ts && ./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax src/store.ts src/attachments/types.ts src/attachments/store.ts test/unit/attachment-store.test.ts test/unit/attachment-store.guards.ts test/mutation/attachment-store.test.ts test/fixtures/attachments/store/*.ts; r=$?; vm_stat; df -h .; printf \"T2_ACCEPTED-UNIT_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "pass": 30,
+      "fail": 0,
+      "raw": ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+      "executedInCommand10": false,
+      "reason": "COMMAND10 recovery의 동일 소스·동일 입력 성공 증거 재사용 지시"
+    },
+    {
+      "id": "reused-producer-mutation",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 240 bash -c 'vm_stat; df -h .; bun test test/mutation/attachment-store.test.ts; r=$?; vm_stat; df -h .; printf \"T2_ACCEPTED-MUTATION_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "raw": ".omo/evidence/attachments-293/task-2/accepted-mutation.log",
+      "executedInCommand10": false,
+      "seed": 3538743566
+    },
+    {
+      "id": "independent-probes",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; bun test ./.omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts; r=$?; vm_stat; df -h .; printf \"STORE_COMMAND10_PROBE_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 1,
+      "pass": 4,
+      "fail": 1,
+      "raw": "store-command10-probes.log"
+    },
+    {
+      "id": "independent-scoped-types",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; ./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax .omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts .omo/evidence/attachments-293/wave1/verification/store-mutants/*.ts; r=$?; vm_stat; df -h .; printf \"STORE_COMMAND10_TYPES_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "raw": "store-command10-types.log"
+    },
+    {
+      "id": "independent-mutation",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; printf \"STORE_MUTATION_SEED=3689923628\\n\"; ATTACHMENT_VERIFY_MODULE=\"$PWD/.omo/evidence/attachments-293/wave1/verification/store-mutants/owner-scope.ts\" perl -e \"alarm shift; exec @ARGV\" 60 bun test ./.omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts --test-name-pattern \"^P3 \"; a=$?; printf \"STORE_OWNER_MUTANT_EXIT=%s\\n\" \"$a\"; ATTACHMENT_VERIFY_MODULE=\"$PWD/.omo/evidence/attachments-293/wave1/verification/store-mutants/job-generation.ts\" perl -e \"alarm shift; exec @ARGV\" 60 bun test ./.omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts --test-name-pattern \"^P4 \"; b=$?; printf \"STORE_JOB_MUTANT_EXIT=%s\\n\" \"$b\"; vm_stat; df -h .; if [ \"$a\" = 1 ] && [ \"$b\" = 1 ]; then r=0; else r=1; fi; printf \"STORE_COMMAND10_MUTATION_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "mutantExitCodes": [
+        1,
+        1
+      ],
+      "seed": 3689923628,
+      "killed": 2,
+      "survivors": 0,
+      "raw": "store-command10-mutation.log"
+    },
+    {
+      "id": "independent-contention",
+      "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 60 bash -c 'vm_stat; df -h .; ./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax .omo/evidence/attachments-293/wave1/verification/store-command10-contention.test.ts; t=$?; printf \"STORE_CONTENTION_TYPES_EXIT=%s\\n\" \"$t\"; if [ \"$t\" = 0 ]; then bun test ./.omo/evidence/attachments-293/wave1/verification/store-command10-contention.test.ts; r=$?; else r=$t; fi; vm_stat; df -h .; printf \"STORE_COMMAND10_CONTENTION_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+      "exitCode": 0,
+      "typecheckExitCode": 0,
+      "pass": 1,
+      "fail": 0,
+      "workerExitCode": 1,
+      "workerFailure": "SQLITE_BUSY",
+      "raw": "store-command10-contention.log"
+    }
+  ],
+  "cleanup": "store-command10-cleanup.json",
+  "cleanupSummary": {
+    "ownedRoots": 8,
+    "remainingOwnedRoots": 0,
+    "trashMoves": 8,
+    "ownedPendingCommands": 0,
+    "ownedWorkerPidsReaped": [
+      91672
+    ],
+    "productionHomeEquality": "미관찰/미주장"
+  },
+  "notVerified": [
+    "T6 HTTP/WS 인증·상태 API 및 실제 security guard/lifecycle adapter 연결",
+    "T3 실제 host-selector/seal와 T4 PDF/OCR/native sandbox",
+    "실제 model/provider semantic response 또는 새로운 paid/configured-provider 호출",
+    "292 managed-call/request integration 및 294 authorizer",
+    "T9 제품 물리 Trash와 실제 delivery publication/취소 통합",
+    "전체 test:all/security/Android/native/package/runtime final gates"
+  ],
+  "boundaries": {
+    "producerEdits": [],
+    "rootLedgerEdits": [],
+    "otherWorktreeEdits": [],
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "versions": 0,
+    "delegations": 0,
+    "accountChanges": 0,
+    "protectedContainersCreated": 0,
+    "productionDbOrApiAccess": false
+  },
+  "handoff": {
+    "decision": "T2를 완료 처리하지 마십시오. STORE-F1/STORE-F2의 정확한 후속 수정을 부모가 소유해야 합니다.",
+    "report": "store-report.md",
+    "interfaceReference": ".omo/evidence/attachments-293/task-2/interface-matrix.md",
+    "counterpartPinnedByProducer": "292 reference-only 2d2afe7982f4a0330c55122601ca2008baeae889; combined runtime not claimed",
+    "followOnImplementationStarted": false
+  }
+}

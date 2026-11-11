@@ -1,0 +1,125 @@
+{
+  "kind": "IndependentProtocolCleanup",
+  "observedAt": "2026-11-06T05:08:49.614Z",
+  "roots": [
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-p0eQxy",
+      "destination": "~/.Trash/attachment-protocol-p0eQxy",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/verify-protocol-command11-SlVz78",
+      "destination": "~/.Trash/verify-protocol-command11-SlVz78",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-8JQrTI",
+      "destination": "~/.Trash/attachment-protocol-mutant-8JQrTI",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-KjwIru",
+      "destination": "~/.Trash/attachment-protocol-mutant-KjwIru",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-WdIbe2",
+      "destination": "~/.Trash/attachment-protocol-mutant-WdIbe2",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-S0U45K",
+      "destination": "~/.Trash/attachment-protocol-mutant-S0U45K",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-RDLggi",
+      "destination": "~/.Trash/attachment-protocol-RDLggi",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-fJ3XcH",
+      "destination": "~/.Trash/attachment-protocol-fJ3XcH",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-1V9RWY",
+      "destination": "~/.Trash/attachment-protocol-1V9RWY",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-DIn9NJ",
+      "destination": "~/.Trash/attachment-protocol-DIn9NJ",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-MdzffE",
+      "destination": "~/.Trash/attachment-protocol-MdzffE",
+      "sourceAbsent": true,
+      "trashDirectory": true
+    }
+  ],
+  "ownedRunning": [],
+  "processObservation": "ps -axo pid=,ppid=,comm=; filter only exact registered roots",
+  "interruptedChildren": [
+    {
+      "attempt": 0,
+      "pid": 19258,
+      "exit": 143,
+      "timedOut": false,
+      "event": "actual-native-output-before-EOF",
+      "stderr": ""
+    },
+    {
+      "attempt": 1,
+      "pid": 19260,
+      "exit": 143,
+      "timedOut": false,
+      "event": "actual-native-output-before-EOF",
+      "stderr": ""
+    },
+    {
+      "attempt": 2,
+      "pid": 19262,
+      "exit": 143,
+      "timedOut": false,
+      "event": "actual-native-output-before-EOF",
+      "stderr": ""
+    }
+  ],
+  "monitors": [
+    {
+      "id": "bash_2",
+      "terminal": "completed",
+      "exit": 0
+    },
+    {
+      "id": "bash_3",
+      "terminal": "exited_1",
+      "exit": 1
+    },
+    {
+      "id": "bash_4",
+      "terminal": "completed",
+      "exit": 0
+    },
+    {
+      "id": "rpc_1",
+      "terminal": "killed",
+      "purpose": "Unused self subscription; no child created"
+    }
+  ],
+  "protectedContainerCreated": false,
+  "productionHomeAccess": false,
+  "productionHomeEqualityClaim": false
+}

@@ -1,0 +1,7 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (BASE/api/health)
+FLOW {"pageOrigin":"BASE","openedStatus":200,"roots":["Home","Computer"],"listedStatus":200,"selectedStatus":202,"id":"fd6c84a6-946c-4a2a-be56-d324b4587230","status":{"code":200,"body":{"id":"fd6c84a6-946c-4a2a-be56-d324b4587230","name":"qa-report.html","format":"html","bytes":45,"sha256":"1879f9128ee1299c08d0e9f5489e0d190929bd6131d3011f20e1afecabbbe714","state":"ready","revision":4,"preparation":{"revision":1,"state":"ready"},"readMode":"text"}},"cookieVisibleToScript":""}
+DOWNLOAD {"name":"qa-report.html","size":45,"text":"<script>alert('T6_BROWSER_SENTINEL')</script>"}
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED
+[2m[ok | 1986ms][0m

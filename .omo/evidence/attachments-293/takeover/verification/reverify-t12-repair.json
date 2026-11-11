@@ -1,0 +1,56 @@
+{
+  "task": "T12 수리 독립 검토 (gates.json repair, 수정 5건과 기존 실패 7건), 트리 attachments293-wave1-441e6fd3, 헤드 7f918709 위 미커밋",
+  "verdict": "confirmed",
+  "verdict_scope": "대상 시험과 이번 재실행, 원시 로그에 한정합니다. 전체 test:all과 전체 test:mutation은 수리 뒤 다시 돌지 않았으며 커밋 뒤 실행이 필요합니다. 기존 실패 7건은 이 기능의 결함이 아니라는 판정이고, 고쳐졌다는 뜻이 아닙니다.",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "observedBy": "이번 차례 첫 명령의 출력 (CONFIRMED)" },
+  "summary": "제품 변경은 문구 설정을 attachments.js 안으로 옮긴 것뿐이며 IME 가드, 일반 메시지 한 번 Enter 전송, 재스타일에 영향을 주지 않습니다. 소유자의 실제 IME와 화면 확인은 다시 할 필요가 없습니다. security-check 기대값 변경은 정당하고 새 단언은 실제로 깨집니다. 변이 규칙 33개는 하나도 빠지지 않았습니다. 기존 실패 7건은 깨끗한 origin/dev에서 제가 직접 다시 돌려 같은 시드로 같게 실패함을 확인했습니다.",
+  "checks": {
+    "1_product_changes": { "result": "pass", "status": "CONFIRMED", "detail": "web/app.js:2062, 2065는 draft.notice 설정과 render를 documents.refuseSend로 바꿨습니다. web/attachments.js:176-179는 current().notice에 같은 키의 문구를 넣고 notify를 부릅니다. 이전의 documents.render도 notify이고, sendDocumentComposition은 이 지점까지 await가 없어 current()가 같은 draft입니다. 키 처리기, key(), composition, committed, CSS는 diff에 없습니다. 재확인이 필요한 단계는 없습니다. refuseSend는 Send가 거절될 때만 실행됩니다. 참고로 매개변수 이름 reason이 모듈의 reason 함수를 가리지만 함수 안에서 쓰지 않아 무해합니다. refuseSend를 직접 시험하는 케이스는 없습니다." },
+    "2_security_check_test": { "result": "pass-legitimate", "status": "CONFIRMED", "detail": "계획 186행은 기존 메시지 보안 guard 유지와 본문, 전달 텍스트 검사와 보류를 요구하고, 419행은 문서 경로에 security holds를 포함합니다. src/hub.ts:1149의 두 번째 prompt.text는 이 계획이 추가한 문서 전송 경로이며 1151-1154행에서 보류합니다. plan.findings는 src/attachments/service.ts:444에서 guard.check로 만들어집니다. 기존 첫 경로의 단언은 그대로라 약화가 아닙니다. 새 단언을 hub.ts 복사 문자열에 적용해 조건 무력화, hold 삭제, return 삭제 세 변형이 모두 불일치함을 확인했습니다. 이 단언은 소스 문자열 검사이며 실제 보류 동작은 attachment-admission.guards.ts 등 다른 시험이 맡습니다." },
+    "3_mutation_split": { "result": "pass", "status": "CONFIRMED", "detail": "HEAD의 규칙과 mutation-rules.ts의 규칙을 줄 단위로 비교해 33개가 순서까지 같습니다. 짝수 색인 17개와 홀수 색인 16개로 겹침과 누락 없이 나뉩니다. fix2 로그는 17 killed와 16 killed, 생존 0, 153초와 192초입니다. mutation-run.ts는 규칙마다 변이 하나를 뽑아 실행합니다. scripts/mutation-run.ts는 바뀌지 않아 300초 한도는 그대로입니다. 측정용 ZGW_MUTATION_FILE_S=1700은 측정 로그에만 있습니다." },
+    "4_readme": { "result": "pass", "status": "CONFIRMED", "detail": "README.md와 README.ko.md의 207행이 같은 뜻으로 'the gateway doesn't', '게이트웨이는'으로 바뀌었고, 두 파일이 함께 수정되었습니다. doc-links 시험이 통과합니다." },
+    "5_pre_existing": { "result": "pass", "status": "CONFIRMED", "detail": "로그만으로는 체크아웃이 origin/dev임을 알 수 없어, git archive로 origin/dev(2183330a)를 임시 폴더에 풀고 같은 시드로 7개 파일을 직접 다시 돌렸습니다. 모두 종료 1입니다. 생존 변이 10건(agent-rules 6, agent-web 1, gc 1, security-check 1, ui-language 1)은 T12 로그와 ID까지 같고, 후보 수와 제외 수도 같습니다. 10건의 변이 소스 줄은 origin/dev와 현재 트리에 모두 있고 origin/dev 대비 diff에 없으며, 대상 파일은 변경되지 않았습니다. release-publish와 security-web은 origin/dev에서도 같은 mutation_control_killed 모듈 오류로 실패합니다. 이 재실행의 node_modules는 이 트리를 심볼릭 링크로 썼습니다." },
+    "6_targeted_and_lists": { "result": "pass", "status": "CONFIRMED", "detail": "test-all.log의 실패 3건과 mutation.log의 실패 9건(8 failed, 1 timedOut)이 합쳐 12건으로 수리 목록과 맞습니다. doc-links, security-check, settings-i18n-web, attachment-compose를 현재 트리에서 다시 돌려 종료 0, 81 pass, 0 fail입니다. fix-m-agent-control과 fix-m-attachment-compose는 종료 0, 생존 0입니다. agent-control.guards.ts는 변이 anchor만 실제 코드 줄(host/omo-bridge/agent-control.ts:323)로 바꿨습니다. 미커밋 변경에 src, scripts, 스캐너 규칙, 허용 목록, 보안 기준, timing-sensitive 변경은 없습니다. 기존 EQUIVALENT 항목은 변경이 없고, origin/dev 대비 새 EQUIVALENT는 새 파일의 빈 목록뿐입니다." }
+  },
+  "findings": [
+    { "id": "R-NOTE-1", "severity": "note-before-commit", "status": "CONFIRMED", "title": "새 파일 두 개는 미추적 상태입니다", "detail": "test/mutation/attachment-api-b.test.ts와 test/fixtures/attachments/api/mutation-rules.ts를 커밋에 반드시 포함해야 합니다. 빠지면 attachment-api 변이 시험이 불러오기에서 실패합니다." },
+    { "id": "R-NOTE-2", "severity": "note", "status": "CONFIRMED", "title": "gates.json 상단 pre_existing 설명이 낡았습니다", "detail": "상단 pre_existing.note는 origin/dev에서 실행하지 않았다고 적혀 있으나 repair 절과 이번 재실행은 실행했습니다. repair 절을 최신으로 읽어야 합니다." },
+    { "id": "R-NOTE-3", "severity": "note", "status": "CONFIRMED", "title": "기존 실패 7건은 여전히 실패합니다", "detail": "이 기능이 만든 실패가 아닐 뿐이며, dev 머지 전 test:mutation이 통과하지 않는다는 사실은 남습니다. 다루는 방법은 root의 결정입니다." },
+    { "id": "R-NOTE-4", "severity": "note", "status": "CONFIRMED", "title": "attachment-api-b의 여유는 부하에 민감할 수 있습니다", "detail": "192초로 300초 안이지만 네이티브 helper를 다시 빌드하는 규칙이 많습니다. 전체 실행에서 시간 초과 여부를 확인해야 합니다." },
+    { "id": "IME-REAL", "severity": "open-item", "status": "OPEN", "title": "실제 macOS 한국어 IME 확인은 소유자 몫으로 여전히 열려 있습니다", "detail": "이번 수리는 이 확인의 결과를 바꾸지 않습니다." }
+  ],
+  "probes": {
+    "stale_state": { "result": "clean", "status": "CONFIRMED", "detail": "수리 파일의 최종 수정(14:43:58, 15:01:34)은 대응 로그와 일치하거나 앞섭니다. 단위 시험 로그는 소스와 같은 초여서 현재 트리에서 다시 돌려 확인했습니다." },
+    "dirty_worktree": { "result": "expected-uncommitted", "status": "CONFIRMED", "detail": "수리는 미커밋입니다. 검토 전후 해시 비교에서 web/app.js, web/attachments.js, security-check 시험이 같습니다." },
+    "misleading_success_output": { "result": "found-minor", "status": "CONFIRMED", "detail": "R-NOTE-2입니다. dev 기준 로그 자체에는 체크아웃 식별 정보가 없어 재실행으로 보완했습니다." }
+  },
+  "evidence": [
+    ".omo/evidence/attachments-293/takeover/final/gates.json",
+    ".omo/evidence/attachments-293/takeover/final/mutation.log",
+    ".omo/evidence/attachments-293/takeover/final/test-all.log",
+    ".omo/evidence/attachments-293/takeover/final/repair/",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t12-dev/",
+    ".omo/evidence/attachments-293/takeover/verification/reverify-t12-repair-unit.log"
+  ],
+  "repro": {
+    "dev_baseline": "git archive origin/dev 를 임시 폴더에 풀고 env -i ... ZGW_MUTATION_SEED=<seed> bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation <file>.test.ts: 7개 파일 모두 exit 1",
+    "targeted": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/doc-links.test.ts test/unit/security-check.test.ts test/unit/settings-i18n-web.test.ts test/unit/attachment-compose.test.ts: exit 0, 81 pass"
+  },
+  "cleanup": { "temp": "/tmp/reverify-t12-dev.Aft9rA 를 정확한 경로로 ~/.Trash/reverify-t12-dev.Aft9rA 로 옮겼습니다(mv 종료 0, 원래 경로 없음 확인). 직접 삭제는 없습니다." },
+  "notes": ["2026-11-09 KST 검증입니다. 제품 파일 수정, 커밋, 위임, 브라우저 실행은 없습니다."],
+  "source_sha256": {
+    "web/app.js": "47033a407fbcdc378d5b909541385c4fe2cdb287e7ece922f6ae000e9c766d43",
+    "web/attachments.js": "784cc0657226542bc17f1c29339a972f23442684f1bd0d08b69900f7baabcfb4",
+    "web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50",
+    "README.md": "f53710272ffca3473b9fed88905d40d0983e389f27b20449e99604b861695b56",
+    "README.ko.md": "dc74e034096a988f50678c91831beec40f050c8a4f01e1179636430723a7c6ed",
+    "test/unit/security-check.test.ts": "17c74bdd0a9bbaef1e19e64909fab0056a8e4d13c666fb134de31ceb28f774b2",
+    "test/unit/agent-control.guards.ts": "9e08e12c89cf9a72c22bd749d3b7ab8f3f396cbf4e81e5f26a27e30ae3260cff",
+    "test/mutation/attachment-api.test.ts": "d1bb8a3e5c812ac5976294869b0251f091cd957048dfe555257d855e047225c2",
+    "test/mutation/attachment-api-b.test.ts": "9088925c83b572850a722e536f38999e90316366c03e24a5ebc425c970218264",
+    "test/fixtures/attachments/api/mutation-rules.ts": "8956dc75f463d756ff144b8fc724fa76c2b36b430387dbc7373c572f492592ca",
+    "src/hub.ts": "56ffb2f3fe108b5c5eb444510a2c18053a1d20a21b6a13999e3e6f2300da5e35"
+  }
+}

@@ -1,0 +1,2635 @@
+{
+  "schema": 1,
+  "kind": "AttachmentWave1CombinedVerification",
+  "node": "verify-combined",
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "observedAt": "2026-11-06T05:37:03.215Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "observedThrough": "eval",
+    "delegatedChildren": 0,
+    "paidCalls": 0,
+    "modelCalls": 0
+  },
+  "summary": "CONFIRMED: store만 confirmed입니다. selector/documents는 needs-fix입니다. engine.json은 원래 실행의 과거 판정이며 최신 engine-repair1의 정리 후 고정 confirmed 영수증이 없습니다. 통합 실행은 시작하지 않았고 Wave1은 delivered가 아닙니다.",
+  "baseline": {
+    "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+    "headRequeriedByThisRun": false,
+    "headEvidence": ".omo/evidence/attachments-293/wave1/baseline.json#/head",
+    "receiptSha256": "03e0746a2df91f5633350c31fbb757d07bc02abfce34b801c626058cd6e7ad5e",
+    "sourceIdentityIsHeadOnly": false,
+    "implementationCommit": null,
+    "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+    "executionPlanPath": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+    "executionPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "workerRulesSha256": "d72ff1a0f60a1543e2abdcade423ff4ef490df39c6c48bf9fc5c88eaed637674",
+    "originalFixtureHashes": [
+      {
+        "path": "test/fixtures/attachments/contracts/schema.ts",
+        "sourceSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+        "destinationSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/contracts.ts",
+        "sourceSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+        "destinationSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/surface.ts",
+        "sourceSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+        "destinationSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/schemas.json",
+        "sourceSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+        "destinationSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/corpus.json",
+        "sourceSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+        "destinationSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/recovery.json",
+        "sourceSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+        "destinationSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/wire.json",
+        "sourceSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+        "destinationSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-contract.test.ts",
+        "sourceSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+        "destinationSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-contract.guards.ts",
+        "sourceSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+        "destinationSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+        "match": true
+      },
+      {
+        "path": "test/mutation/attachment-contract.test.ts",
+        "sourceSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+        "destinationSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+        "match": true
+      }
+    ]
+  },
+  "prerequisiteGate": {
+    "passed": false,
+    "requiredLanes": [
+      "store",
+      "selector",
+      "documents",
+      "engine"
+    ],
+    "requiredVerdict": "confirmed",
+    "confirmedCurrentLanes": [
+      "store"
+    ],
+    "engineRequiredRun": "existing engine-repair1",
+    "latestEngineConfirmedReceiptAvailable": false,
+    "engineHistoricalVerdictAccepted": false,
+    "engineRepairImplementationAbsentClaimed": false,
+    "resumeOwner": "parent",
+    "resumeCondition": "부모가 기존 engine-repair1의 최신 frozen engine.json 변경을 확인하고 재개합니다. 실행에는 다른 lane도 현재 소스에 대해 confirmed여야 합니다.",
+    "workerWaiting": false,
+    "workerWatcherCreated": false,
+    "duplicateEngineStarted": false
+  },
+  "laneVerdicts": {
+    "store": {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store.json",
+      "sha256": "d13f02c479596c462ac7e8e5d7aacf0b230aad15dcf43f445678244cd4b16aa8",
+      "verdict": "confirmed",
+      "status": "confirmed",
+      "frozen": true,
+      "frozenAt": "2026-11-06T04:59:06.544Z",
+      "historicalOnly": false,
+      "acceptedAsCurrentConfirmed": true,
+      "findingsPreserved": [
+        {
+          "id": "STORE-C11-EXTERNAL-TYPE",
+          "severity": "medium",
+          "classification": "CONFIRMED",
+          "scope": "outside Store repair; blocks full type/combined gate",
+          "file": "test/fixtures/attachments/engine/run.ts:4",
+          "code": "TS4104",
+          "owner": "engine lane",
+          "evidence": ".omo/evidence/attachments-293/contract-repair/typecheck.log:37-45",
+          "currentSourceSha256": "3be832f5f7920fd3c152a84db818ce5fc61399808819560ad74dbdb616b890eb",
+          "requiredAction": "엔진 소유자가 readonly 배열 인자를 올바르게 수정한 뒤 변경된 전체 입력에서 타입 검사를 통과해야 합니다. 검사자는 해당 파일을 수정하거나 오류를 면제하지 않았습니다."
+        }
+      ]
+    },
+    "selector": {
+      "path": ".omo/evidence/attachments-293/wave1/verification/selector.json",
+      "sha256": "2a58c5692593a417736b3664ede6bd44255eedd8d161cbb6de913a56292d92a8",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T05:24:00.872Z",
+      "historicalOnly": false,
+      "acceptedAsCurrentConfirmed": false,
+      "findingsPreserved": [
+        {
+          "id": "SELECTOR-F1",
+          "severity": "blocking",
+          "status": "CONFIRMED",
+          "title": "T3 선택기 구현이 전달되지 않았습니다.",
+          "criterion": "Task 3; C1/C2; IS-1/IS-2",
+          "expected": "실제 host-selector.ts와 HostSelector.swift/main.swift가 picker, descriptor-safe copy 및 봉인을 수행해야 합니다.",
+          "actual": "세 소스가 모두 ENOENT입니다. DoneClaim도 sourceChanges=[]와 complete=false를 명시합니다.",
+          "evidence": [
+            "selector-inventory.log:1-12",
+            "../../task-3/done-claim.json:3-9,78-94"
+          ],
+          "owner": "T3-selector 생산자; 선행 공유 계약은 부모 조율",
+          "requestedCorrection": "승인된 정확한 프로토콜 해시를 확보한 뒤 원래 T3 구현 범위를 완료하고 실제 runtime DoneClaim을 제출하십시오. 검증자는 생산자 소스를 수정하지 않았습니다."
+        },
+        {
+          "id": "SELECTOR-F2",
+          "severity": "high",
+          "status": "CONFIRMED",
+          "title": "지정 시험·실제 교체 장벽·변이 감시 증거가 없습니다.",
+          "criterion": "Task 3 acceptance; Q05/Q07/Q08/Q09/Q11; mutation >=20%",
+          "actual": "두 지정 bun test 명령이 각각 exit 1이며 파일 일치가 0개입니다. 선택기 runtime 시험 0개, 실제 descriptor swap 0회, 선택기 코드 변이 실행 0회입니다.",
+          "evidence": [
+            "selector-execution.log:34-57",
+            "selector-inventory.log:5-10",
+            "../../task-3/done-claim.json:104-112"
+          ],
+          "owner": "T3-selector 생산자",
+          "requestedCorrection": "실제 native open 경계에 구독한 ancestor/leaf swap, 단일 descriptor 복사, zero outside bytes, 원본 SHA와 원래 retry receipt를 검증하십시오. 새 무작위 seed의 실제 코드 변이와 >=20% watcher 분모/분자 및 생존 결과를 제출하십시오."
+        },
+        {
+          "id": "SELECTOR-F3",
+          "severity": "blocking-prerequisite",
+          "status": "CONFIRMED from current hash and reused independent evidence",
+          "title": "현재 공유 프로토콜이 독립 confirmed 조건을 충족하지 못합니다.",
+          "upstreamFinding": "PROTOCOL-C11-F1",
+          "source": "host/document-reader/Protocol.swift:488-509",
+          "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "actual": "현재 protocol.json은 needs-fix입니다. 전체 byte 수를 이미 소진한 부분 textRange에 남은 scalar를 선언하는 모순을 허용한 기존 native 재현이 있습니다.",
+          "evidence": [
+            "protocol.json:4-8,121-154",
+            "protocol/command11-probe.ts:190-199",
+            "protocol/command11-probe.log:81-83"
+          ],
+          "scope": "이 결함은 document continuation입니다. 선택기 권한 우회를 발견했다고 주장하지 않습니다. 이 검증에서 동일 native 재현을 반복하지 않았습니다.",
+          "owner": "부모가 지정한 contract-repair / Protocol.swift 소유자",
+          "requestedCorrection": "기존 PROTOCOL-C11-F1 수정과 정확한 수정 해시의 독립 승인을 부모가 조율하십시오."
+        }
+      ]
+    },
+    "documents": {
+      "path": ".omo/evidence/attachments-293/wave1/verification/documents.json",
+      "sha256": "f9bddb2e0f4c57f7e24eb4da88b5573919d42b6bdbc621128ec204426d5f7ca6",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T05:32:38.856Z",
+      "historicalOnly": false,
+      "acceptedAsCurrentConfirmed": false,
+      "findingsPreserved": [
+        {
+          "id": "DOCUMENTS-F1",
+          "status": "CONFIRMED",
+          "severity": "high",
+          "criterion": [
+            "T4",
+            "IS-3",
+            "C3",
+            "Q03",
+            "Q13",
+            "Q14"
+          ],
+          "title": "네이티브 문서 모듈과 필수 시험이 없습니다.",
+          "source": [
+            "src/attachments/document-reader.ts",
+            "host/document-reader/DocumentRead.swift",
+            "test/native/document-reader.test.ts"
+          ],
+          "evidence": [
+            "documents/source-identity.json",
+            "documents/focused.log:62-72"
+          ],
+          "expected": "실제 PDFKit/Vision 처리, 격리와 resource/cancel 수락 시험",
+          "actual": "세 경로 ENOENT; bun test test/native/document-reader.test.ts exit 1",
+          "impact": "텍스트/스캔/혼합/회전 PDF의 실제 읽기와 문서 child 격리를 제공하지 못합니다.",
+          "owner": "T4-document; native packaging interface is coordinated by parent with T10",
+          "requiredCorrection": "현재 고정 protocol의 독립 confirmed 뒤 실제 native reader와 supervisor 및 필수 corpus 시험을 구현하고 독립 검증하십시오."
+        },
+        {
+          "id": "DOCUMENTS-F2",
+          "status": "CONFIRMED",
+          "severity": "high",
+          "criterion": [
+            "T4",
+            "IS-3",
+            "C3",
+            "Q09"
+          ],
+          "title": "CP949/EUC-KR 한글 읽기를 지원하지 않습니다.",
+          "source": "src/attachments/prepare.ts:102-105",
+          "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+          "reproducer": "documents/independent.test.ts:114-132",
+          "evidence": [
+            "documents/probe.log:52-86"
+          ],
+          "expected": "CP949 TXT 명시 선택 및 EUC-KR HTML metadata에서 한글 sentinel과 동일 original SHA",
+          "actual": "두 실제 입력 모두 DocumentPreparationError native_reader_unavailable; 독립 시험 2 fail",
+          "owner": "T4-document",
+          "requiredCorrection": "승인된 Foundation decoder와 연결하십시오. unavailable를 기대하는 시험만 통과해도 ready/send/read 완료로 세면 안 됩니다."
+        }
+      ]
+    },
+    "engine": {
+      "path": ".omo/evidence/attachments-293/wave1/verification/engine.json",
+      "sha256": "d8c9f461027d251ffc2b1b7308f6e1e652c16689abadc0ec5cbb50877d288f8c",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T03:34:10.433Z",
+      "historicalOnly": true,
+      "acceptedAsCurrentConfirmed": false,
+      "findingsPreserved": [
+        {
+          "id": "E1",
+          "severity": "blocking",
+          "classification": "CONFIRMED",
+          "title": "T5 엔진 구현과 실행 가능한 계약 시험이 없습니다.",
+          "evidence": [
+            ".omo/evidence/attachments-293/task-5/done-claim.json:24-28",
+            ".omo/evidence/attachments-293/task-5/done-claim.json:90-94",
+            "engine-raw.json#/commands/2",
+            "engine-raw.json#/commands/3"
+          ],
+          "detail": "지정 명령은 no matching test files로 종료 코드 1입니다. 실행한 엔진 시험은 0건이며, 엔진 소스/패치/계약 시험 범위의 HEAD 대비 diff와 untracked 파일도 없습니다. 후보 path/source/build hash가 모두 null입니다.",
+          "required": "허용된 식별자를 가진 재현 가능한 격리 후보, T5 패치 및 실제 engine 계약 시험을 제공해야 합니다."
+        },
+        {
+          "id": "E2",
+          "severity": "blocking",
+          "classification": "CONFIRMED",
+          "title": "payload와 Q18 replay 및 엔진 코드 변이 증거가 없습니다.",
+          "evidence": [
+            ".omo/evidence/attachments-293/task-5/done-claim.json:76-88",
+            "engine-source-hashes.json#/fixtureReceipts",
+            "engine-raw.json#/filesystemObservations"
+          ],
+          "detail": "엔진 신설 시험/감시 시험은 0/0건입니다. 비율과 seed/survivors는 null이며 통과가 아닙니다. T1 schema 변이 성공을 엔진 의미 검증으로 대체할 수 없습니다.",
+          "required": "RPC/queue/history/adapter/capability/replay의 실제 I/O와 >=20% 감시 비율, 새 seed의 실제 엔진 코드 변이 및 설명 없는 생존 0개를 증명해야 합니다."
+        },
+        {
+          "id": "E3",
+          "severity": "decision",
+          "classification": "CONFIRMED",
+          "title": "별도 격리 후보 이름은 부모의 범위 결정이 필요합니다.",
+          "evidence": [
+            "src/engine/build-id.ts:2-9",
+            "src/engine/install.ts:101-105",
+            "host/omo-check/check.ts:193-196",
+            "engine-raw.json#/moduleProbe"
+          ],
+          "detail": "현재 빌더는 omoDir로 물리적 격리는 지원하지만 출력 basename을 숫자 revision에서만 만듭니다. 문자열 후보 revision은 실제 함수에서 engine_revision_invalid로 거절됐습니다. 이는 파일시스템 격리 불가나 빌더 결함의 증명이 아닙니다.",
+          "required": "부모가 미출하 후보 식별자 지원의 수정 범위 또는 명시적으로 허용할 후보 식별 방식을 정해야 합니다. 검증자는 revision을 예약하거나 빌더를 고치지 않았습니다."
+        }
+      ]
+    }
+  },
+  "preservedIndependentReceipts": {
+    "store": {
+      "kind": "AdversarialVerify",
+      "node": "verify-store",
+      "command": 11,
+      "verdict": "confirmed",
+      "status": "confirmed",
+      "frozen": true,
+      "independent": true,
+      "frozenAt": "2026-11-06T04:59:06.544Z",
+      "scope": "COMMAND11 Store initial-state DTO and original TS2769 repair; not whole-feature or combined type gate approval",
+      "runtime": {
+        "PI_PROVIDER": "chatgpt-subscription",
+        "PI_MODEL": "gpt-6-astra",
+        "bun": "1.4.2 (744846f84)",
+        "platform": "darwin arm64",
+        "accountLabel": "not inferred"
+      },
+      "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+      "baseCommit": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationCommit": null,
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "executionPlanSha256": "acf5ba0e3aa5fe7694fc87a940a290c53e064b60c01c3fedeadd555a562b242d",
+      "sourceIdentityReceipt": "store-command11-source-hashes.json",
+      "sourceHashes": [
+        {
+          "path": "src/store.ts",
+          "sha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+        },
+        {
+          "path": "src/attachments/types.ts",
+          "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+        },
+        {
+          "path": "src/attachments/store.ts",
+          "sha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+        },
+        {
+          "path": "test/unit/attachment-store.test.ts",
+          "sha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1"
+        },
+        {
+          "path": "test/unit/attachment-store.guards.ts",
+          "sha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617"
+        },
+        {
+          "path": "test/mutation/attachment-store.test.ts",
+          "sha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d"
+        },
+        {
+          "path": "test/fixtures/attachments/store/world.ts",
+          "sha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880"
+        },
+        {
+          "path": "test/fixtures/attachments/store/writer.ts",
+          "sha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1"
+        },
+        {
+          "path": "test/fixtures/attachments/store/mutant.ts",
+          "sha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5"
+        },
+        {
+          "path": "test/unit/attachment-contract.test.ts",
+          "sha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32"
+        },
+        {
+          "path": "test/unit/attachment-contract.guards.ts",
+          "sha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955"
+        },
+        {
+          "path": "test/mutation/attachment-contract.test.ts",
+          "sha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9"
+        },
+        {
+          "path": "host/document-reader/Protocol.swift",
+          "sha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+        },
+        {
+          "path": "test/native/attachment-protocol.test.ts",
+          "sha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe"
+        },
+        {
+          "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+          "sha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad"
+        },
+        {
+          "path": "test/fixtures/attachments/native-protocol/harness.ts",
+          "sha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/contracts.ts",
+          "sha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/schema.ts",
+          "sha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/schemas.json",
+          "sha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/recovery.json",
+          "sha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/corpus.json",
+          "sha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40"
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/wire.json",
+          "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+        },
+        {
+          "path": "test/fixtures/attachments/native-protocol/text.ts",
+          "sha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de"
+        },
+        {
+          "path": "test/mutation/attachment-protocol.test.ts",
+          "sha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43"
+        }
+      ],
+      "producerDoneClaim": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+      "producerDoneClaimSha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83",
+      "priorAttempt": {
+        "command": 10,
+        "verdict": "needs-fix",
+        "preserved": "store-command10-history.json",
+        "sha256": "8946b30f1ce5b7b7fad67ade7f8be55f00cad68af5f9c38b805ad0613eabcd9c",
+        "byteIdentical": true,
+        "oldRawArtifactsUnchanged": true
+      },
+      "summary": "실제 격리 Store P1 1개와 관련 변경 assertion 6개가 통과했습니다. 초기 상태 DTO와 TS2769는 독립 확인됐습니다. 별도 엔진 TS4104 때문에 전체 타입 gate와 combined 승인은 여전히 미완료입니다.",
+      "resolvedFindings": [
+        {
+          "id": "STORE-F1",
+          "classification": "CONFIRMED",
+          "status": "closed",
+          "red": "store-command10-probes.log:31-61",
+          "green": "store-command11-focused.log",
+          "stateCount": 7,
+          "actual": [
+            "snapshotting null/null/revision0 pending",
+            "sealed originalSHA/null/revision0 pending",
+            "preparing originalSHA/null/revision1 pending",
+            "ready originalSHA/text/revision1 ready",
+            "bound originalSHA/text/revision1 ready",
+            "error before seal null/null/revision0 encoding_required",
+            "discarded before seal null/null/revision0 pending"
+          ]
+        },
+        {
+          "id": "STORE-F2",
+          "classification": "CONFIRMED",
+          "status": "original-TS2769-closed",
+          "red": ".omo/evidence/attachments-293/task-2/final-unit.log:97-101",
+          "evidence": "store-command11-typecheck-audit.json",
+          "fullEqualityPreserved": true,
+          "wholeRepositoryPass": false
+        }
+      ],
+      "findings": [
+        {
+          "id": "STORE-C11-EXTERNAL-TYPE",
+          "severity": "medium",
+          "classification": "CONFIRMED",
+          "scope": "outside Store repair; blocks full type/combined gate",
+          "file": "test/fixtures/attachments/engine/run.ts:4",
+          "code": "TS4104",
+          "owner": "engine lane",
+          "evidence": ".omo/evidence/attachments-293/contract-repair/typecheck.log:37-45",
+          "currentSourceSha256": "3be832f5f7920fd3c152a84db818ce5fc61399808819560ad74dbdb616b890eb",
+          "requiredAction": "엔진 소유자가 readonly 배열 인자를 올바르게 수정한 뒤 변경된 전체 입력에서 타입 검사를 통과해야 합니다. 검사자는 해당 파일을 수정하거나 오류를 면제하지 않았습니다."
+        }
+      ],
+      "typeGate": {
+        "wholeRepositoryPassed": false,
+        "status": "needs-fix",
+        "specificTS2769Closed": true,
+        "combinedGateApproved": false,
+        "receipt": "store-command11-typecheck-audit.json"
+      },
+      "criterionMapping": [
+        {
+          "criterion": "C2; Q05; STORE-F1 early status",
+          "verdict": "confirmed-module-runtime",
+          "evidence": [
+            "store-command11-focused.log",
+            "test/fixtures/attachments/contracts/contracts.ts:48-78,115",
+            "src/attachments/store.ts:276-284"
+          ]
+        },
+        {
+          "criterion": "status/attachment.updated truth and revisions; reprepare retained manifest",
+          "verdict": "confirmed-at-schema-and-Store-projection-level",
+          "evidence": [
+            "store-command11-focused.log",
+            "test/unit/attachment-contract.guards.ts:63-107",
+            ".omo/evidence/attachments-293/contract-repair/store-green.log",
+            "src/attachments/store.ts:228-231,281-284,371-375"
+          ],
+          "limits": "동일 입력의 생산자 SQLite 재준비/복구 4개 성공 증거를 재사용했습니다. 실제 HTTP나 WS 이벤트 발행 증거는 아닙니다."
+        },
+        {
+          "criterion": "ready/bound and admission strictness",
+          "verdict": "confirmed",
+          "evidence": [
+            "store-command11-focused.log",
+            "store-command11-source-hashes.json"
+          ],
+          "observed": "nullable/zero 허용은 초기 상태에 한정합니다. ownerDocument/attachmentAdmission 스키마 키는 Wave0와 바이트 구조 동일합니다."
+        },
+        {
+          "criterion": "STORE-F2 TS2769; shipped schema equality",
+          "verdict": "confirmed-specific-fix",
+          "evidence": [
+            "test/unit/attachment-contract.test.ts:13-18",
+            "store-command11-focused.log",
+            "store-command11-typecheck-audit.json"
+          ]
+        },
+        {
+          "criterion": "whole repository type gate",
+          "verdict": "needs-fix-external-engine",
+          "finding": "STORE-C11-EXTERNAL-TYPE"
+        },
+        {
+          "criterion": "T2 C2/C4/C5 Q07/Q11 transactions retry rollback epoch owner and legacy payload",
+          "verdict": "confirmed-reused-unchanged-Store-evidence",
+          "evidence": [
+            "store-command10-history.json",
+            "store-command10-probes.log",
+            "store-command10-contention.log",
+            ".omo/evidence/attachments-293/task-2/accepted-unit.log"
+          ],
+          "observed": "Store 9개 소스 불변. 기존 30-case suite와 P2-P6는 재실행하지 않았습니다. 해당 역사 사례의 schema.ts 원본 bytes는 당시 해시이며 이번 P1과 구분합니다."
+        },
+        {
+          "criterion": ">=20% real-code mutation watchers and fresh-seed mutation evidence",
+          "verdict": "confirmed-audited-not-rerun",
+          "evidence": [
+            "store-command11-mutation-audit.json"
+          ],
+          "observed": "수정 생산자 seed1417773439의 실제 변이7/검출7/생존0, Store 상태 감시3/8=37.5%; 독립 새 테스트0개."
+        }
+      ],
+      "adversarialClasses": [
+        {
+          "class": "malformed-input",
+          "result": "confirmed-refusal",
+          "evidence": "P2의 extra sourceGrantId와 변경된 payload; 기존 malformed/manifest/unknown-field 시험 재사용",
+          "evidenceTreatment": "새 실행의 strict ready/revision·동등성·B2 오류 assertion 6개; 나머지 이전 증거 재사용"
+        },
+        {
+          "class": "prompt-injection",
+          "result": "confirmed-structured-storage-only",
+          "evidence": "P2의 hostile filename은 구조화 metadata로만 보존되고 private source identity는 노출되지 않았습니다. 모델의 지시 거부·HTML 실행·native parser 의미는 이 증거에 포함하지 않습니다.",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        },
+        {
+          "class": "cancel-resume",
+          "result": "confirmed-store-transitions",
+          "evidence": "P1 prebind discard/error; P4 실제 reopen/recover; 기존 discard/stale worker 시험",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        },
+        {
+          "class": "stale-state",
+          "result": "confirmed-refusal",
+          "evidence": "P3 owner/epochs, P4 current revision+old job, P5 stale read lease",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        },
+        {
+          "class": "dirty-worktree",
+          "result": "confirmed-source-pin",
+          "evidence": "기준 HEAD 81416c5b95443ec17cdfd0f981e6b9312c04757b, 생산자 9개·고정 10개 해시 전후 일치; 원본을 reset/stash/수정하지 않았습니다.",
+          "evidenceTreatment": "새 24개 소스 전후 hash와 COMMAND10 원문 동일성 확인"
+        },
+        {
+          "class": "hung-command",
+          "result": "confirmed-bounded-sqlite-refusal",
+          "evidence": "store-command10-contention.log:32-42; READY/ATTEMPT 이후 실제 writer가 SQLITE_BUSY로 종료 1, watchdog 미사용, 잠금 해제 후 동일 요청 수락 1건",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        },
+        {
+          "class": "flaky-test",
+          "result": "signal-based-observation-not-probabilistic-guarantee",
+          "evidence": "새 시험은 고정 성공 대기·polling 없이 SQLite 전이/READY/ATTEMPT/child.exited를 사용합니다. 반복 성공 suite나 재시도로 실패를 숨기지 않았습니다. P6의 약 5초는 실제 busy_timeout 동작입니다.",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        },
+        {
+          "class": "misleading-success",
+          "result": "rejected",
+          "evidence": "P1을 실패로 보존했습니다. producer 30 pass와 scoped types 0이 전체 계약/타입 성공을 뜻하지 않습니다. SQLiteError가 아닌 임의 exit 1을 변이 검출로 세지 않고 해당 missing-exception assertion을 확인했습니다.",
+          "evidenceTreatment": "새 P1 통과와 전체 type gate TS4104 실패를 분리; filter 제외를 pass나 skip 면제로 계산하지 않음"
+        },
+        {
+          "class": "repeated-interruption",
+          "result": "confirmed-store-recovery",
+          "evidence": "P4 Store close/reopen/recovery 3회, stale generation 3회 거절; P2 rollback 3회·exact retry 3회; 실제 모델 interruption 의미는 미검증",
+          "evidenceTreatment": "COMMAND10의 변경 없는 Store 코드 증거 재사용; 현재 재실행 또는 native/model semantics로 세지 않음"
+        }
+      ],
+      "commands": [
+        {
+          "id": "command11-focused",
+          "invocation": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bash -c 'bun test ./.omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts --test-name-pattern \"^P1 \"; a=$?; printf \"STORE_C11_ROUNDTRIP_EXIT=%s\\n\" \"$a\"; bun test test/unit/attachment-contract.test.ts --test-name-pattern \"truthful initial|ready bound admission|failed and discarded|shipped client JSON schemas|^B2 \"; b=$?; printf \"STORE_C11_ASSERTIONS_EXIT=%s\\n\" \"$b\"; if [ \"$a\" != 0 ] || [ \"$b\" != 0 ]; then exit 1; fi'; rc=$?; pressure POST; printf 'STORE_C11_FOCUSED_EXIT=%s\\n' \"$rc\"; exit \"$rc\"",
+          "exitCode": 0,
+          "roundtrip": {
+            "pass": 1,
+            "fail": 0,
+            "filteredOut": 4
+          },
+          "assertions": {
+            "pass": 6,
+            "fail": 0,
+            "filteredOut": 20
+          },
+          "raw": "store-command11-focused.log",
+          "monitor": "mon_FNFGDGJMFZ2HY3F5",
+          "boundSeconds": 90,
+          "executedHere": true
+        },
+        {
+          "id": "audited-full-typecheck",
+          "invocation": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun run typecheck; rc=$?; pressure POST; printf 'REPAIR_EXIT typecheck %s\\n' \"$rc\"; exit \"$rc\"",
+          "exitCode": 1,
+          "raw": ".omo/evidence/attachments-293/contract-repair/typecheck.log",
+          "executedHere": false,
+          "reason": "생산자 전체 tsc 실행은 단일 TS4104만 보고했습니다. 현재 실패 표현과 수정 계약 소스 해시가 그대로이며 반대 증거가 없어 같은 전체 검사를 반복하지 않았습니다."
+        },
+        {
+          "id": "reused-unchanged-store30",
+          "invocation": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bash -c 'vm_stat; df -h .; bun test test/unit/attachment-store.test.ts && ./node_modules/.bin/tsc --noEmit --ignoreConfig --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --types bun --strict --noUncheckedIndexedAccess --noImplicitOverride --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax src/store.ts src/attachments/types.ts src/attachments/store.ts test/unit/attachment-store.test.ts test/unit/attachment-store.guards.ts test/mutation/attachment-store.test.ts test/fixtures/attachments/store/*.ts; r=$?; vm_stat; df -h .; printf \"T2_ACCEPTED-UNIT_EXIT=%s\\n\" \"$r\"; exit \"$r\"'",
+          "exitCode": 0,
+          "pass": 30,
+          "fail": 0,
+          "raw": ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+          "executedHere": false
+        },
+        {
+          "id": "audited-repair-mutation",
+          "invocation": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 env ZGW_MUTATION_SEED=1417773439 bun test test/mutation/attachment-contract.test.ts test/mutation/attachment-protocol.test.ts; rc=$?; pressure POST; printf 'REPAIR_EXIT mutation %s\\n' \"$rc\"; exit \"$rc\"",
+          "exitCode": 0,
+          "seed": 1417773439,
+          "killed": 7,
+          "survivors": 0,
+          "raw": ".omo/evidence/attachments-293/contract-repair/mutation.log",
+          "executedHere": false
+        }
+      ],
+      "reuseRawHashes": [
+        {
+          "path": ".omo/evidence/attachments-293/contract-repair/store-green.log",
+          "sha256": "54faf9d68dc02c3d54cd91433c46bb5e3c5dd2e51746b78cef8e1c298d523844"
+        },
+        {
+          "path": ".omo/evidence/attachments-293/contract-repair/focused-green.log",
+          "sha256": "52b851568bab53d7a1b0570d7f7ff0357b6b0f85ba03e90d79f3d0f034adf36b"
+        },
+        {
+          "path": ".omo/evidence/attachments-293/contract-repair/mutation.log",
+          "sha256": "17947d0bc393535db5ee77da0094c14b4d2f0e7af4f157771b77f5c128d5f9cb"
+        },
+        {
+          "path": ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+          "sha256": "5187b8956109e02e1681a1b1c49870ef679ae157612a62f68b34c6f495c610a6"
+        },
+        {
+          "path": ".omo/evidence/attachments-293/task-2/accepted-mutation.log",
+          "sha256": "bb22155d294a368d1f4d7f5bf78121268275f342105518cab4e00653432be784"
+        },
+        {
+          "path": ".omo/evidence/attachments-293/task-2/final-unit.log",
+          "sha256": "926e807545dd424d26aba8cee21d3d39299fe62c39fcbe61623d4b954a82660c"
+        }
+      ],
+      "mutation": "store-command11-mutation-audit.json",
+      "cleanup": "store-command11-cleanup.json",
+      "cleanupSummary": {
+        "ownedRoots": 1,
+        "trashMoves": 1,
+        "remainingOwnedRoots": 0,
+        "pendingOwnedCommands": 0,
+        "productionHomeEquality": "not observed/not claimed"
+      },
+      "notVerified": [
+        "T6 HTTP/WS 인증·상태 API 및 실제 security guard/lifecycle adapter 연결",
+        "T3 실제 host-selector/seal와 T4 PDF/OCR/native sandbox",
+        "실제 model/provider semantic response 또는 새로운 paid/configured-provider 호출",
+        "292 managed-call/request integration 및 294 authorizer",
+        "T9 제품 물리 Trash와 실제 delivery publication/취소 통합",
+        "전체 test:all/security/Android/native/package/runtime final gates",
+        "별도 native protocol 수정의 독립 판정은 verify-protocol 소유입니다.",
+        "전체 타입 gate TS4104 수정과 후속 통과는 엔진 lane/parent 소유입니다."
+      ],
+      "boundaries": {
+        "producerEdits": [],
+        "rootLedgerEdits": [],
+        "otherWorktreeEdits": [],
+        "commits": 0,
+        "merges": 0,
+        "pushes": 0,
+        "versions": 0,
+        "delegations": 0,
+        "paidCalls": 0,
+        "configuredModelCalls": 0,
+        "accountChanges": 0,
+        "protectedContainersCreated": 0,
+        "productionDbOrApiAccess": false
+      },
+      "handoff": {
+        "report": "store-command11-report.md",
+        "interfaceReference": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+        "interfaceSha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf",
+        "counterpartReference": "292 reference-only 2d2afe7982f4a0330c55122601ca2008baeae889",
+        "decision": "Store 계약 수정만 confirmed입니다. 전체 저장소/combined gate를 통과 처리하지 마십시오. 엔진 TS4104를 원래 소유 lane에 전달하십시오."
+      }
+    },
+    "selector": {
+      "kind": "AdversarialVerify",
+      "node": "verify-selector",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T05:24:00.872Z",
+      "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+      "summary": "CONFIRMED: 선택기 구현 3개와 지정 시험 2개가 없습니다. 독립 실행한 두 시험은 각각 exit 1이며 실행된 시험은 0개입니다. blocked-prerequisite 완료 주장은 정확히 미완료 기록으로만 인정합니다. descriptor 안전성, 봉인, 원본 SHA, 재시도 영수증과 변이 감시는 미검증이며 T3를 승인하지 않습니다.",
+      "runtime": {
+        "PI_PROVIDER": "chatgpt-subscription",
+        "PI_MODEL": "gpt-6-astra",
+        "source": "실제 eval 환경에서 두 변수만 읽었습니다.",
+        "bun": "1.4.2 (744846f84)",
+        "host": "darwin arm64",
+        "accountSelection": "not inferred",
+        "delegatedChildren": 0,
+        "paidCalls": 0,
+        "explicitModelSemanticCalls": 0
+      },
+      "identity": {
+        "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+        "branch": "feat/attachments293-wave1-441e6fd3",
+        "implementationCommit": null,
+        "dirtyAtStart": true,
+        "sourceIdentityIsHeadOnly": false,
+        "approvedPlan": {
+          "path": "~/Developer/zigmini-gateway-wt/plan-local-file-57e12875/.omo/plans/local-file-attachment-57e12875.md",
+          "sha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f"
+        },
+        "executionPlan": {
+          "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+          "sha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+          "read": "full, lines 1-521"
+        },
+        "producerDoneClaim": {
+          "path": ".omo/evidence/attachments-293/task-3/done-claim.json",
+          "sha256": "9eb6aa46ef97f504a96006b2a2274899e5174bcea88bcd9ec21ab9f94cd12a8c",
+          "status": "blocked-prerequisite",
+          "complete": false,
+          "independentReady": false,
+          "changedPaths": [
+            ".omo/evidence/attachments-293/task-3/done-claim.json"
+          ],
+          "sourceChanges": [],
+          "testChanges": [],
+          "readEveryClaimedChangedFile": true
+        },
+        "requiredMissingFiles": [
+          "src/attachments/host-selector.ts",
+          "host/document-reader/main.swift",
+          "host/document-reader/HostSelector.swift",
+          "test/unit/host-selector.test.ts",
+          "test/native/host-selector.test.ts"
+        ],
+        "missingFileHash": null,
+        "missingFileHashReason": "ENOENT을 빈 파일 SHA나 HEAD로 대체하지 않습니다.",
+        "finalIdentityObservation": "2026-11-06T05:22:40.149Z",
+        "sourceDrift": [],
+        "beforeAfterEqual": [
+          {
+            "path": ".omo/evidence/attachments-293/task-3/done-claim.json",
+            "sha256": "9eb6aa46ef97f504a96006b2a2274899e5174bcea88bcd9ec21ab9f94cd12a8c"
+          },
+          {
+            "path": "host/document-reader/Protocol.swift",
+            "sha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+          },
+          {
+            "path": ".omo/evidence/attachments-293/wave1/verification/protocol.json",
+            "sha256": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d"
+          },
+          {
+            "path": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+            "sha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83"
+          },
+          {
+            "path": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+            "sha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf"
+          },
+          {
+            "path": "host/heavy-slot.ts",
+            "sha256": "f351923becbb5d050104ff9cd07d73187ef3314c97eff2fba5c9a81684b3e383"
+          },
+          {
+            "path": "package.json",
+            "sha256": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/contracts.ts",
+            "sha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/corpus.json",
+            "sha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/recovery.json",
+            "sha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/schema.ts",
+            "sha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/schemas.json",
+            "sha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/surface.ts",
+            "sha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4"
+          },
+          {
+            "path": "test/fixtures/attachments/contracts/wire.json",
+            "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+          }
+        ],
+        "method": "read로 전체 파일 문자열을 읽고 Bun.CryptoHasher('sha256').update(text).digest('hex')를 계산했습니다. 동일 14개 파일을 시험 후 다시 해시했습니다. 다섯 필수 파일의 ENOENT도 전후 확인했습니다.",
+        "frozenFixtureReview": "계약 fixture 7개를 읽었습니다. contracts.ts의 전체 계약과 schema.ts, surface.ts, corpus.json, recovery.json, wire.json 및 schemas.json의 selector DTO를 대조했습니다. fixture 코드를 실제 선택기 구현으로 실행하거나 대체 증거로 세지 않았습니다."
+      },
+      "findings": [
+        {
+          "id": "SELECTOR-F1",
+          "severity": "blocking",
+          "status": "CONFIRMED",
+          "title": "T3 선택기 구현이 전달되지 않았습니다.",
+          "criterion": "Task 3; C1/C2; IS-1/IS-2",
+          "expected": "실제 host-selector.ts와 HostSelector.swift/main.swift가 picker, descriptor-safe copy 및 봉인을 수행해야 합니다.",
+          "actual": "세 소스가 모두 ENOENT입니다. DoneClaim도 sourceChanges=[]와 complete=false를 명시합니다.",
+          "evidence": [
+            "selector-inventory.log:1-12",
+            "../../task-3/done-claim.json:3-9,78-94"
+          ],
+          "owner": "T3-selector 생산자; 선행 공유 계약은 부모 조율",
+          "requestedCorrection": "승인된 정확한 프로토콜 해시를 확보한 뒤 원래 T3 구현 범위를 완료하고 실제 runtime DoneClaim을 제출하십시오. 검증자는 생산자 소스를 수정하지 않았습니다."
+        },
+        {
+          "id": "SELECTOR-F2",
+          "severity": "high",
+          "status": "CONFIRMED",
+          "title": "지정 시험·실제 교체 장벽·변이 감시 증거가 없습니다.",
+          "criterion": "Task 3 acceptance; Q05/Q07/Q08/Q09/Q11; mutation >=20%",
+          "actual": "두 지정 bun test 명령이 각각 exit 1이며 파일 일치가 0개입니다. 선택기 runtime 시험 0개, 실제 descriptor swap 0회, 선택기 코드 변이 실행 0회입니다.",
+          "evidence": [
+            "selector-execution.log:34-57",
+            "selector-inventory.log:5-10",
+            "../../task-3/done-claim.json:104-112"
+          ],
+          "owner": "T3-selector 생산자",
+          "requestedCorrection": "실제 native open 경계에 구독한 ancestor/leaf swap, 단일 descriptor 복사, zero outside bytes, 원본 SHA와 원래 retry receipt를 검증하십시오. 새 무작위 seed의 실제 코드 변이와 >=20% watcher 분모/분자 및 생존 결과를 제출하십시오."
+        },
+        {
+          "id": "SELECTOR-F3",
+          "severity": "blocking-prerequisite",
+          "status": "CONFIRMED from current hash and reused independent evidence",
+          "title": "현재 공유 프로토콜이 독립 confirmed 조건을 충족하지 못합니다.",
+          "upstreamFinding": "PROTOCOL-C11-F1",
+          "source": "host/document-reader/Protocol.swift:488-509",
+          "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "actual": "현재 protocol.json은 needs-fix입니다. 전체 byte 수를 이미 소진한 부분 textRange에 남은 scalar를 선언하는 모순을 허용한 기존 native 재현이 있습니다.",
+          "evidence": [
+            "protocol.json:4-8,121-154",
+            "protocol/command11-probe.ts:190-199",
+            "protocol/command11-probe.log:81-83"
+          ],
+          "scope": "이 결함은 document continuation입니다. 선택기 권한 우회를 발견했다고 주장하지 않습니다. 이 검증에서 동일 native 재현을 반복하지 않았습니다.",
+          "owner": "부모가 지정한 contract-repair / Protocol.swift 소유자",
+          "requestedCorrection": "기존 PROTOCOL-C11-F1 수정과 정확한 수정 해시의 독립 승인을 부모가 조율하십시오."
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C1-token-authority",
+          "mapsTo": [
+            "Task3",
+            "IS-1",
+            "IS-2",
+            "Q01",
+            "Q02",
+            "Q06"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:2",
+          "detail": "principal/draft/conversation/recipient epoch/generation token map 구현이 없습니다. 실제 HTTP 인증은 T6의 후속 범위입니다."
+        },
+        {
+          "id": "C1-navigation",
+          "mapsTo": [
+            "Task3",
+            "Q01",
+            "Q02"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:2-4",
+          "detail": "Home/Computer/Downloads, page50, bytewise order, 현재 폴더 검색, query200, hidden 기본 off와 disabled row가 미구현입니다."
+        },
+        {
+          "id": "C2-descriptor-safety",
+          "mapsTo": [
+            "Task3",
+            "IS-2",
+            "Q08"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:3-6",
+          "detail": "실제 openat/O_NOFOLLOW, st_nlink=1, identity 대조와 같은 descriptor copy를 실행할 수 없습니다. 실제 ancestor/leaf barrier, hardlink/FIFO/replacement 방어와 outside sentinel 0 bytes는 미검증입니다."
+        },
+        {
+          "id": "C2-sealed-original",
+          "mapsTo": [
+            "Task3",
+            "Q01",
+            "Q08",
+            "Q09"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:2-6",
+          "detail": "UUID partial, 실제 byte bounds, SHA256/fsync/atomic no-overwrite, 0700/0600, PDF magic 및 legacy text 원본 byte 보존은 미검증입니다. 선택된 원본 SHA 증거가 없습니다."
+        },
+        {
+          "id": "C2-C5-retry-receipt",
+          "mapsTo": [
+            "Task3",
+            "Q07",
+            "Q11"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:2",
+          "detail": "원본 변경 후 같은 operation이 원래 receipt를 반환하는 실제 선택기 실행 증거가 없습니다. T2 Store나 fixture 결과로 대체하지 않았습니다."
+        },
+        {
+          "id": "cancel-stale-worker",
+          "mapsTo": [
+            "C2",
+            "C5",
+            "Q05",
+            "Q06",
+            "Q11"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:2-6",
+          "detail": "seal 중 취소, 재개 및 오래된 완료의 미게시를 검증할 runtime이 없습니다. 전체 lifecycle 결합은 T9의 후속 범위입니다."
+        },
+        {
+          "id": "specified-unit-native-commands",
+          "mapsTo": [
+            "Task3 acceptance"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-execution.log:34-57",
+          "detail": "각각 1회 실행, 각각 exit 1, 실행된 시험 0개입니다."
+        },
+        {
+          "id": "real-code-mutation-watchers",
+          "mapsTo": [
+            "Verification strategy",
+            "Task12 surveillance"
+          ],
+          "verdict": "needs-fix",
+          "evidence": "selector-inventory.log:7-10",
+          "detail": "선택기 소스·시험·변이 runner가 없습니다. 비율과 survivors는 null이며 다른 lane 변이를 가져와 분모나 성공으로 세지 않았습니다."
+        }
+      ],
+      "commands": [
+        {
+          "name": "readonly-dirty-worktree",
+          "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && GIT_MASTER=1 git status --short && GIT_MASTER=1 git rev-parse HEAD && GIT_MASTER=1 git branch --show-current && bun --version",
+          "exit": 0,
+          "background": "bash_1",
+          "raw": "selector-inventory.log:14-40"
+        },
+        {
+          "name": "specified-unit",
+          "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts",
+          "cwd": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+          "exit": 1,
+          "attempts": 1,
+          "executedTests": 0,
+          "reason": "The following filters did not match any test files",
+          "raw": "selector-execution.log:34-45"
+        },
+        {
+          "name": "specified-native",
+          "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts",
+          "cwd": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+          "exit": 1,
+          "attempts": 1,
+          "executedTests": 0,
+          "reason": "The following filters did not match any test files",
+          "raw": "selector-execution.log:46-57"
+        }
+      ],
+      "executionWrapper": {
+        "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts; unit_rc=$?; printf 'SELECTOR_UNIT_EXIT=%s\\n' \"$unit_rc\"; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts; native_rc=$?; printf 'SELECTOR_NATIVE_EXIT=%s\\n' \"$native_rc\"; pressure POST; if [ \"$unit_rc\" -eq 0 ] && [ \"$native_rc\" -eq 0 ]; then exit 0; else exit 1; fi",
+        "monitor": "mon_6AMD46GKDJZ6TWWX",
+        "background": "bash_2",
+        "monitorDeadlineMs": 540000,
+        "perCommandAlarmSeconds": 240,
+        "exit": 1,
+        "completed": true,
+        "pressureEvidence": "selector-execution.log:1-33,58-90",
+        "boundExpired": false,
+        "resourceObservation": "두 명령은 같은 초 안에 파일 검색 실패로 종료했습니다. swap 사용량은 전후 6375.69 MiB, disk available은 105219468/105219344 KiB입니다. native/compiler workload는 시작하지 않았습니다.",
+        "isolation": "env -i로 ZIGMINI_HOME/ZGW_HOME/CI/slot-bypass를 상속하지 않았습니다. 기존 heavy 래퍼의 global slots만 사용했습니다. 시험 body가 0개이므로 isolated runtime home 생성도 없었습니다.",
+        "commandConstructionFailure": "첫 JS command-construction cell은 ${TMPDIR:-/tmp}를 template interpolation으로 파싱하다 실패했습니다. 프로세스 시작 전 실패이며 수정 후 시험은 각 1회만 실행했습니다."
+      },
+      "adversarialClasses": [
+        {
+          "class": "malformed-input",
+          "applicable": true,
+          "status": "blocked-not-passed",
+          "detail": "선택기 runtime이 없으므로 경로/추가 authority/over-limit 입력을 실제 모듈에 보낼 수 없습니다. fixture validator 성공을 사용하지 않았습니다."
+        },
+        {
+          "class": "prompt-injection",
+          "applicable": true,
+          "status": "blocked-not-passed",
+          "detail": "명령 모양 filename/content의 선택·봉인 경로가 없습니다. 모델 의미 시험은 별도 허가 범위이고 호출하지 않았습니다."
+        },
+        {
+          "class": "cancel-resume",
+          "applicable": true,
+          "status": "blocked-not-passed",
+          "detail": "실제 selector worker와 snapshot operation이 없어 signal/barrier 취소·재개를 수행하지 못했습니다."
+        },
+        {
+          "class": "stale-state",
+          "applicable": true,
+          "status": "blocked-not-passed",
+          "detail": "오래된 picker/cursor/generation/revision 및 원본 변경 후 retry receipt를 runtime에서 검사하지 못했습니다."
+        },
+        {
+          "class": "dirty-worktree",
+          "applicable": true,
+          "status": "confirmed-investigation-only",
+          "detail": "실제 git status로 원래 dirty 상태를 확인하고 읽기 전용 보존했습니다. 관련 14개 파일 해시는 전후 같습니다. 다른 lane 전체의 변경 여부를 주장하지 않습니다.",
+          "evidence": "selector-inventory.log:14-40"
+        },
+        {
+          "class": "hung-command",
+          "applicable": true,
+          "status": "harness-bounded-product-unverified",
+          "detail": "각 명령 240초 alarm, 모니터 540초 bound를 설정했습니다. deadline은 발동하지 않았습니다. 선택기 supervisor hang 대응을 검증했다고 세지 않습니다."
+        },
+        {
+          "class": "flaky-test",
+          "applicable": true,
+          "status": "not-assessable-no-tests",
+          "detail": "두 지정 명령을 한 번씩 실행했으나 시험 body가 없습니다. 반복 실행이나 시간 한도 확대를 하지 않았으며 비결정성 없는 제품 시험이라고 주장하지 않습니다."
+        },
+        {
+          "class": "misleading-success",
+          "applicable": true,
+          "status": "confirmed-rejected-false-pass",
+          "detail": "blocked DoneClaim, no matching tests, 과거 codec/Store 성공은 T3 성공이 아닙니다. 이 판정은 needs-fix이며 fixture-only 증거로 native 읽기를 주장하지 않습니다."
+        },
+        {
+          "class": "repeated-interruption",
+          "applicable": true,
+          "status": "blocked-not-passed",
+          "detail": "실제 selector child가 없어 여러 번 중단하는 제품 시나리오를 실행하지 못했습니다. 프로토콜 lane 중단 증거로 대체하지 않았습니다."
+        }
+      ],
+      "mutation": {
+        "verdict": "needs-fix",
+        "selectorSourceFilesPresent": 0,
+        "producerNewSelectorCases": 0,
+        "producerSelectorWatchers": 0,
+        "independentNewBehaviorTests": 0,
+        "ratio": null,
+        "requiredRatio": 0.2,
+        "ratioRequirementMet": false,
+        "newSeed": null,
+        "generatedMutants": 0,
+        "executedMutants": 0,
+        "killed": null,
+        "survivors": null,
+        "equivalents": [],
+        "reason": "실제 선택기 소스와 행동 시험이 없어 새 코드 변이를 실행할 대상이 없습니다. 0/0을 통과로 처리하지 않으며, 프로토콜/Store 변이 증거를 선택기 증거로 재분류하지 않습니다."
+      },
+      "realSurface": {
+        "actualSelectorModuleExecuted": false,
+        "nativeDescriptorSwapBarriers": 0,
+        "outsideSentinelBytesObserved": null,
+        "zeroOutsideSentinelProved": false,
+        "selectedOriginalSha256": null,
+        "immutableOriginalProved": false,
+        "retryReceipt": null,
+        "sameNameCollisionProved": false,
+        "cancellationProved": false,
+        "modelSemanticsProved": false,
+        "fixtureOnlyProofCountedAsRuntime": false
+      },
+      "reusedEvidence": [
+        {
+          "path": "protocol.json",
+          "sha256": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d",
+          "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "reuse": "현재 공유 프로토콜의 needs-fix 승인 상태만 재사용합니다. 같은 source의 기존 전체 suite와 native 재현을 반복하지 않았습니다.",
+          "raw": "protocol/command11-probe.log:81-83",
+          "notReclassifiedAs": "selector/runtime/model semantics"
+        }
+      ],
+      "cleanup": {
+        "ownedDisposableRoots": [],
+        "trashMoves": [],
+        "ownedNativeHelpers": [],
+        "ownedTestBodies": 0,
+        "sessions": [
+          {
+            "id": "bash_1",
+            "status": "completed",
+            "exit": 0
+          },
+          {
+            "id": "bash_2",
+            "monitor": "mon_6AMD46GKDJZ6TWWX",
+            "status": "exited_1",
+            "exit": 1
+          }
+        ],
+        "pendingRuns": 0,
+        "cleanupRequired": false,
+        "cleanupComplete": true,
+        "evidence": "selector-inventory.log:49-57",
+        "scope": "생성한 disposable root와 helper가 없습니다. 기존 heavy wrapper가 정상 반환했으며 그 finally가 자기 slots를 해제합니다. 운영 홈/slot 폴더를 별도로 열어 전역 청결을 주장하지 않았습니다.",
+        "productionHomeEquality": "not observed or claimed",
+        "protectedContainerCreated": false
+      },
+      "interfaceMatrix": [
+        {
+          "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+          "implementationCommit": null,
+          "provider": "contract-repair / Protocol.swift",
+          "providerSourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "consumer": "T3-selector",
+          "pathApiEventData": "SelectorRequest / HelperCodec / HelperFrameWriter; selector.list, selector.snapshot, chunk, snapshot.complete",
+          "compatibility": "공유 selector DTO 형태 유지라는 인계만 있습니다. 소비자 소스 부재로 runtime 호환은 미검증입니다.",
+          "conflict": "현재 protocol 독립 판정 needs-fix; selector source/tests absent",
+          "repairOwner": "프로토콜 소유자와 T3-selector를 부모가 순서대로 조율",
+          "verificationCase": "두 지정 시험 exit 1; Q08 actual descriptor-swap는 미실행",
+          "remainingDependency": "confirmed protocol exact hash -> T3 실제 구현 -> 독립 native/봉인/변이 검증"
+        }
+      ],
+      "remainingDependencies": [
+        "PROTOCOL-C11-F1 수정 및 정확한 공유 소스 해시의 독립 confirmed",
+        "T3 실제 selector/token/seal 구현과 지정 단위·네이티브 시험",
+        "실제 descriptor barrier와 원본 hash/동일 retry receipt 증거",
+        "새 seed의 bounded actual-code mutation과 >=20% watcher 증거",
+        "T6 이후 auth/UI/lifecycle/full integration 및 T12/F1-F4는 이 판정의 완료 범위가 아닙니다."
+      ],
+      "artifactValidation": {
+        "jsonParse": "passed",
+        "executionWrapperEqualsActualEvalCommand": true,
+        "rawArtifactHashesMatch": true,
+        "fourteenSourceHashesMatchIndependentBeforeAfterObservations": true,
+        "homeAbsolutePathsAbsent": true,
+        "lsp": "JSON LSP는 Biome 미설치로 실행할 수 없었습니다. 의존성 설치나 설정 변경은 하지 않았고 JSON.parse와 명령·해시 대조로 문서의 기계 소비 필드를 확인했습니다.",
+        "productTestFailuresRetained": true
+      },
+      "artifacts": [
+        {
+          "path": "selector-execution.log",
+          "sha256": "5f4f2a2ba1acaf6ef832747ff9810ebac0918231f80f5a3a62aebbbfb3a3d84e",
+          "role": "완료된 bash_2 출력 원문"
+        },
+        {
+          "path": "selector-inventory.log",
+          "sha256": "7216f2b464dcdc7d335c011cb782a1e2245953d369314516fdced8965849913f",
+          "role": "독립 ENOENT 관측, git 출력, 실행 환경, 완료 상태"
+        },
+        {
+          "path": "selector-report.md",
+          "role": "부모용 간결한 결함 보고"
+        }
+      ],
+      "boundaries": {
+        "producerEdits": 0,
+        "rootLedgerEdits": 0,
+        "otherWorktreeWrites": 0,
+        "commits": 0,
+        "merges": 0,
+        "pushes": 0,
+        "versionChanges": 0,
+        "productionAccess": false,
+        "protectedContainerWorkaround": false,
+        "attemptBudgetWaiver": false,
+        "wholeT3Complete": false,
+        "wholeFeatureComplete": false
+      }
+    },
+    "documents": {
+      "kind": "AdversarialVerify",
+      "node": "verify-documents",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T05:32:38.856Z",
+      "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+      "wholeT4Complete": false,
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "executionPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+      "producerDoneClaim": {
+        "path": ".omo/evidence/attachments-293/task-4/done-claim.json",
+        "sha256": "ba89dbe92c057e5320a46945df956e06d4e8a80bc4ff82164c4c5e3adee12fb3",
+        "claimedComplete": false,
+        "interpretation": "부분 텍스트 작업은 독립 확인했습니다. blocked DoneClaim은 전체 T4 pass가 아닙니다."
+      },
+      "runtime": {
+        "PI_PROVIDER": "chatgpt-subscription",
+        "PI_MODEL": "gpt-6-astra",
+        "observedThrough": "eval env(PI_PROVIDER), env(PI_MODEL)",
+        "bun": "1.4.2 (744846f84)",
+        "accountSelection": "not inferred",
+        "delegatedChildren": 0,
+        "paidCalls": 0,
+        "semanticModelCalls": 0
+      },
+      "sourceIdentity": "documents/source-identity.json",
+      "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+      "findings": [
+        {
+          "id": "DOCUMENTS-F1",
+          "status": "CONFIRMED",
+          "severity": "high",
+          "criterion": [
+            "T4",
+            "IS-3",
+            "C3",
+            "Q03",
+            "Q13",
+            "Q14"
+          ],
+          "title": "네이티브 문서 모듈과 필수 시험이 없습니다.",
+          "source": [
+            "src/attachments/document-reader.ts",
+            "host/document-reader/DocumentRead.swift",
+            "test/native/document-reader.test.ts"
+          ],
+          "evidence": [
+            "documents/source-identity.json",
+            "documents/focused.log:62-72"
+          ],
+          "expected": "실제 PDFKit/Vision 처리, 격리와 resource/cancel 수락 시험",
+          "actual": "세 경로 ENOENT; bun test test/native/document-reader.test.ts exit 1",
+          "impact": "텍스트/스캔/혼합/회전 PDF의 실제 읽기와 문서 child 격리를 제공하지 못합니다.",
+          "owner": "T4-document; native packaging interface is coordinated by parent with T10",
+          "requiredCorrection": "현재 고정 protocol의 독립 confirmed 뒤 실제 native reader와 supervisor 및 필수 corpus 시험을 구현하고 독립 검증하십시오."
+        },
+        {
+          "id": "DOCUMENTS-F2",
+          "status": "CONFIRMED",
+          "severity": "high",
+          "criterion": [
+            "T4",
+            "IS-3",
+            "C3",
+            "Q09"
+          ],
+          "title": "CP949/EUC-KR 한글 읽기를 지원하지 않습니다.",
+          "source": "src/attachments/prepare.ts:102-105",
+          "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+          "reproducer": "documents/independent.test.ts:114-132",
+          "evidence": [
+            "documents/probe.log:52-86"
+          ],
+          "expected": "CP949 TXT 명시 선택 및 EUC-KR HTML metadata에서 한글 sentinel과 동일 original SHA",
+          "actual": "두 실제 입력 모두 DocumentPreparationError native_reader_unavailable; 독립 시험 2 fail",
+          "owner": "T4-document",
+          "requiredCorrection": "승인된 Foundation decoder와 연결하십시오. unavailable를 기대하는 시험만 통과해도 ready/send/read 완료로 세면 안 됩니다."
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C3 UTF8/UTF16 and original preservation; Q09",
+          "verdict": "confirmed",
+          "scope": "UTF 경로에 한정",
+          "evidence": [
+            "documents/focused.log:38-61",
+            "documents/probe.log:38-51"
+          ]
+        },
+        {
+          "id": "C3 inert HTML and complete entity tokens; Q09",
+          "verdict": "confirmed",
+          "scope": "실제 nonexecuting parser와 reachable loopback. 모델 의미 또는 모든 HTML 렌더링 동등성은 아님",
+          "evidence": [
+            "documents/probe.log:42-43",
+            "documents/independent.test.ts:40-68"
+          ]
+        },
+        {
+          "id": "C3 Foundation CP949/EUC-KR; Q09",
+          "verdict": "needs-fix",
+          "finding": "DOCUMENTS-F2"
+        },
+        {
+          "id": "C3 PDFKit text/render and Vision ko/en mixed/rotated scans; Q03",
+          "verdict": "needs-fix",
+          "finding": "DOCUMENTS-F1",
+          "executed": false
+        },
+        {
+          "id": "C3 Unicode cursor, 48KiB, 2000 lines, original/prepared cap; Q13",
+          "verdict": "confirmed",
+          "scope": "텍스트 모듈만. PDF page/pixel/image/output 제한은 미구현",
+          "evidence": [
+            "documents/focused.log:38-55",
+            "documents/probe.log:50-51",
+            "documents/mutation.json"
+          ]
+        },
+        {
+          "id": "C3 native 1GiB RSS, 60s/page, 600s total, 300 pages, 12MP, 1568px/4MiB/2 images, 16MiB output; Q13",
+          "verdict": "needs-fix",
+          "finding": "DOCUMENTS-F1",
+          "executed": false
+        },
+        {
+          "id": "C3 pre-stdin sandbox, network/host-file/sibling denial and cancel/reap; Q14",
+          "verdict": "needs-fix",
+          "finding": "DOCUMENTS-F1",
+          "executed": false
+        },
+        {
+          "id": "C2/C5 stale publication and interrupted recovery; Q05/Q11",
+          "verdict": "needs-fix",
+          "scope": "native job/CAS publication 없음. 순수 text cursor 재준비만 확인; T6/T9 결합을 대체하지 않음",
+          "evidence": [
+            "documents/probe.log:50-51",
+            "documents/source-identity.json"
+          ]
+        },
+        {
+          "id": "actual-code mutation watcher >=20%",
+          "verdict": "confirmed",
+          "scope": "텍스트 구현만",
+          "evidence": [
+            "documents/mutation.json",
+            "documents/mutation.log:38-45"
+          ],
+          "watchers": 6,
+          "cases": 19,
+          "includingIndependentProbes": 25,
+          "fractionIncludingIndependentProbes": 0.24
+        },
+        {
+          "id": "source identity and owned cleanup",
+          "verdict": "confirmed",
+          "evidence": [
+            "documents/source-identity.json",
+            "documents/cleanup.json"
+          ]
+        },
+        {
+          "id": "IS-3 full T4 completion",
+          "verdict": "needs-fix",
+          "finding": "DOCUMENTS-F1,DOCUMENTS-F2"
+        }
+      ],
+      "commands": [
+        {
+          "name": "working-tree-identity",
+          "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && GIT_MASTER=1 git status --short && GIT_MASTER=1 git rev-parse HEAD && GIT_MASTER=1 git branch --show-current && bun --version",
+          "exit": 0,
+          "background": "bash_1",
+          "evidence": "documents/source-identity.json"
+        },
+        {
+          "name": "specified-tests",
+          "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 sh -c 'bun test test/unit/document-prepare.test.ts; u=$?; printf \"UNIT_EXIT %s\\n\" \"$u\"; bun test test/native/document-reader.test.ts; n=$?; printf \"NATIVE_EXIT %s\\n\" \"$n\"; test \"$u\" -eq 0 && test \"$n\" -eq 0'; rc=$?; pressure POST; printf 'VERIFY_EXIT focused %s\\n' \"$rc\"; exit \"$rc\"",
+          "exit": 1,
+          "unitExit": 0,
+          "unitPassed": 18,
+          "unitFailed": 0,
+          "nativeExit": 1,
+          "nativeCasesExecuted": 0,
+          "monitor": "mon_RWZMCSBG3DCJQC8A",
+          "background": "bash_2",
+          "raw": "documents/focused.log"
+        },
+        {
+          "name": "new-seed-code-mutation",
+          "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 120 bun test test/mutation/document-prepare.test.ts; rc=$?; pressure POST; printf 'VERIFY_EXIT mutation %s\\n' \"$rc\"; exit \"$rc\"",
+          "exit": 0,
+          "seed": 1201838635,
+          "killed": 6,
+          "survivors": 0,
+          "monitor": "mon_1T941KD87ZWWZKZZ",
+          "background": "bash_3",
+          "raw": "documents/mutation.log"
+        },
+        {
+          "name": "independent-runtime-falsification",
+          "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 sh -c './node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax --resolveJsonModule .omo/evidence/attachments-293/wave1/verification/documents/independent.test.ts && bun test ./.omo/evidence/attachments-293/wave1/verification/documents/independent.test.ts'; rc=$?; pressure POST; printf 'VERIFY_EXIT probe %s\\n' \"$rc\"; exit \"$rc\"",
+          "exit": 1,
+          "typecheckExit": 0,
+          "passed": 4,
+          "failed": 2,
+          "monitor": "mon_9V11SQ363BPBPXWJ",
+          "background": "bash_4",
+          "raw": "documents/probe.log"
+        }
+      ],
+      "adversarialClasses": [
+        {
+          "class": "malformed-input",
+          "result": "confirmed-text-only",
+          "evidence": "documents/probe.log:44-49",
+          "remaining": "malformed/locked PDF native path absent"
+        },
+        {
+          "class": "prompt-injection",
+          "result": "confirmed-data-only",
+          "evidence": "documents/independent.test.ts:40-68; documents/probe.log:42-43",
+          "remaining": "실제 모델 semantic proof 없음; 콘텐츠를 실행하거나 권한으로 해석하지 않는 module 경계만 확인"
+        },
+        {
+          "class": "cancel-resume",
+          "result": "blocked-native-absent",
+          "evidence": "documents/probe.log:50-51",
+          "detail": "stateless cursor 3 chunks만 확인. 실제 process cancel/reap를 모사하지 않았습니다."
+        },
+        {
+          "class": "stale-state",
+          "result": "confirmed-cursor-only",
+          "evidence": "documents/focused.log:42; documents/independent.test.ts:85-112",
+          "remaining": "native job/CAS stale publication 미검증"
+        },
+        {
+          "class": "dirty-worktree",
+          "result": "confirmed",
+          "evidence": "documents/source-identity.json",
+          "detail": "시작 dirty 상태를 보존했고 주장된 6개 파일은 동일 hash입니다."
+        },
+        {
+          "class": "hung-command",
+          "result": "harness-bounded-not-product-proof",
+          "evidence": "documents.json commands; documents/source-identity.json",
+          "detail": "각 명령 120초 alarm/180초 tracked monitor, mutant child 10초 hard bound. 실제 product watchdog은 없어 강제 hang 수락 시험 불가."
+        },
+        {
+          "class": "flaky-test",
+          "result": "no-retry-observed",
+          "evidence": "documents/focused.log; documents/probe.log",
+          "detail": "기존 시험과 독립 probe 각 1회. sleep/poll 성공 대기와 retry 없음. 실패 2건은 missing decoder의 결정적 throw입니다."
+        },
+        {
+          "class": "misleading-success",
+          "result": "needs-fix",
+          "evidence": "documents/focused.log:48,57-71; documents/probe.log:52-86",
+          "detail": "18 pass를 native/legacy 성공으로 올리지 않았고 missing native 시험을 pass/skip으로 세지 않았습니다."
+        },
+        {
+          "class": "repeated-interruption",
+          "result": "blocked-native-absent",
+          "evidence": "documents/source-identity.json",
+          "detail": "재준비 3회와 실제 worker interruption은 다릅니다. 대상 native worker가 없어 중단 실증을 만들지 않았습니다."
+        }
+      ],
+      "proofLevels": {
+        "fixtureSchema": "읽기 전용 계약 참고. 실제 parser 의미로 세지 않음",
+        "actualTextRuntime": "confirmed partial: real I/O + prepareText/readPreparedText + HTMLRewriter + loopback",
+        "actualAppleParserRenderOCR": "not executed: product implementation absent",
+        "actualNativeIsolation": "not executed: no approved product runtime",
+        "providerPayload": "not tested in this lane",
+        "modelSemantics": "not tested; no paid/model calls"
+      },
+      "mutationEvidence": "documents/mutation.json",
+      "cleanup": "documents/cleanup.json",
+      "cleanupComplete": true,
+      "resourceAccounting": "모든 heavy 전후 fseventsd/큰 Bun 프로세스 RSS, vm_stat, swap, disk는 raw 로그에 있습니다. 공유 Mac 수치이며 이 작업 단독 사용량으로 해석하지 않습니다.",
+      "sourceDrift": [],
+      "counterparts": {
+        "protocol": {
+          "producerClaim": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "current": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+          "verdictReferencedSource": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "detail": "프로토콜은 독립 문서 검증 시작 전에 바뀌었습니다. 과거 needs-fix를 현재 수정 소스의 재현 결과로 주장하지 않습니다. 현재 해시의 confirmed 판정은 이 검증에서 제공되지 않았습니다."
+        },
+        "interfaceMatrix": "documents/interfaces.md",
+        "conflictsResolved": 0
+      },
+      "reusedEvidence": [
+        {
+          "path": ".omo/evidence/attachments-293/task-4/done-claim.json",
+          "scope": "생산자 red/first-failure/typecheck 역사 보존; 최초 red 재실행 없음"
+        },
+        {
+          "path": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/verification/native-attempt-1/verdict.json",
+          "scope": "읽기 전용 feasibility 한계만 참고. 현재 T4 제품 성공으로 재사용하지 않음"
+        },
+        {
+          "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/task1-finalization.json",
+          "scope": "제거된 원래 container 정리 영수증을 존중. 접근/재생성/feasibility 반복 없음"
+        }
+      ],
+      "remainingDependencies": [
+        "현재 공유 protocol hash에 대한 독립 confirmed와 부모 소유 조율",
+        "T4 실제 Foundation/PDFKit/Vision 구현 및 native supervisor/sandbox acceptance",
+        "T6/T9 grant/CAS/runtime 연결과 T10 실제 배포 패키지 경계",
+        "T12/F1-F4 전체 combined gate와 별도 승인 model semantic 검증"
+      ],
+      "diagnostics": {
+        "typescript": "focused strict CLI exit 0 before independent probes",
+        "lsp": "TypeScript 7.0.2 has no tsserver.js; Biome is not installed. No dependency installation.",
+        "fullGate": "not run: parent-owned T12; no broad duplicate suite",
+        "redGreen": "독립 required-behavior red 2건을 보존. verifier는 producer source 수정 권한이 없어 green을 만들지 않음."
+      },
+      "boundaries": {
+        "producerSourceEdits": 0,
+        "rootLedgerEdits": 0,
+        "otherWorktreeWrites": 0,
+        "commits": 0,
+        "merges": 0,
+        "pushes": 0,
+        "versionChanges": 0,
+        "productionAccess": false,
+        "productionHomeEqualityClaimed": false,
+        "protectedContainerCreated": false,
+        "feasibilityRerun": false
+      },
+      "artifacts": [
+        {
+          "path": "documents/focused.log",
+          "sha256": "f434b09701f49e6e4a11a9f575aec7e8ceda17e3763117315502883d4c6f3396"
+        },
+        {
+          "path": "documents/mutation.log",
+          "sha256": "05f128ce5273dfb7d03f13f575b5f7cc2f80e3f1929a2f3fbea76c8d5515cb63"
+        },
+        {
+          "path": "documents/probe.log",
+          "sha256": "cc31f0b5068252d113a6c0547dccff0b600fa6b4d6e2c27f5dfed65479f77970"
+        },
+        {
+          "path": "documents/source-identity.json",
+          "sha256": "772f271cc4a3db3d69b1565e42c1f29f6bb16de0e135515856546d0c532f02aa"
+        },
+        {
+          "path": "documents/mutation.json",
+          "sha256": "09e15540266bd6c5e44cf48622a7c083365bbc9333621c6a9022d20f23cc18cb"
+        },
+        {
+          "path": "documents/cleanup.json",
+          "sha256": "2b6667657412662957c558e40a6163a52e57411f277a0903b1caa58105e5a671"
+        },
+        {
+          "path": "documents/report.md",
+          "sha256": "1252bfaf9394f044f9c68bad08bc1968f09f0cc223cd57d733f569f7e6c863e9"
+        },
+        {
+          "path": "documents/interfaces.md",
+          "sha256": "c3db494184e4a7bbc3f0df75455a2d14fa76a381910258250b323174ef05a867"
+        },
+        {
+          "path": "documents/independent.test.ts",
+          "sha256": "3c0b0f3a57d2daf3382f368de23e6a23a9c2d1f3bb23fadd242f9f6ff8dd63fa"
+        }
+      ],
+      "rawSanitization": "홈 경로는 ~로, 생성된 변이 임시 root는 $TMPDIR로 치환했습니다. 그 밖의 출력/실패는 보존했습니다.",
+      "report": "documents/report.md"
+    },
+    "engine": {
+      "schema": 1,
+      "kind": "AdversarialVerify",
+      "task": "T5",
+      "scope": "attachment-engine",
+      "verdict": "needs-fix",
+      "status": "needs-fix",
+      "frozen": true,
+      "frozenAt": "2026-11-06T03:34:10.433Z",
+      "independent": true,
+      "implementationAccepted": false,
+      "wholeFeatureAccepted": false,
+      "producerCompletionClaimed": false,
+      "producerStatus": "blocked",
+      "runtime": {
+        "PI_PROVIDER": "chatgpt-subscription",
+        "PI_MODEL": "gpt-6-astra",
+        "bun": "1.4.2 (744846f84)"
+      },
+      "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+      "baselineHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "plan": {
+        "approvedSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+        "executionSha256": "d8fb839a960d26ab4e9486cf13320ce2b0f44d19928f5071620dcfcd0e59bbc0",
+        "selectedPath": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+        "taskLines": "405-413"
+      },
+      "summary": "CONFIRMED: T5 후보/제품 변경/계약 시험이 없으며 지정 명령이 exit 1입니다. 필요한 실제 엔진 동작은 미검증이므로 needs-fix입니다. 후보 이름 결정은 별도 부모 결정으로 남깁니다.",
+      "findings": [
+        {
+          "id": "E1",
+          "severity": "blocking",
+          "classification": "CONFIRMED",
+          "title": "T5 엔진 구현과 실행 가능한 계약 시험이 없습니다.",
+          "evidence": [
+            ".omo/evidence/attachments-293/task-5/done-claim.json:24-28",
+            ".omo/evidence/attachments-293/task-5/done-claim.json:90-94",
+            "engine-raw.json#/commands/2",
+            "engine-raw.json#/commands/3"
+          ],
+          "detail": "지정 명령은 no matching test files로 종료 코드 1입니다. 실행한 엔진 시험은 0건이며, 엔진 소스/패치/계약 시험 범위의 HEAD 대비 diff와 untracked 파일도 없습니다. 후보 path/source/build hash가 모두 null입니다.",
+          "required": "허용된 식별자를 가진 재현 가능한 격리 후보, T5 패치 및 실제 engine 계약 시험을 제공해야 합니다."
+        },
+        {
+          "id": "E2",
+          "severity": "blocking",
+          "classification": "CONFIRMED",
+          "title": "payload와 Q18 replay 및 엔진 코드 변이 증거가 없습니다.",
+          "evidence": [
+            ".omo/evidence/attachments-293/task-5/done-claim.json:76-88",
+            "engine-source-hashes.json#/fixtureReceipts",
+            "engine-raw.json#/filesystemObservations"
+          ],
+          "detail": "엔진 신설 시험/감시 시험은 0/0건입니다. 비율과 seed/survivors는 null이며 통과가 아닙니다. T1 schema 변이 성공을 엔진 의미 검증으로 대체할 수 없습니다.",
+          "required": "RPC/queue/history/adapter/capability/replay의 실제 I/O와 >=20% 감시 비율, 새 seed의 실제 엔진 코드 변이 및 설명 없는 생존 0개를 증명해야 합니다."
+        },
+        {
+          "id": "E3",
+          "severity": "decision",
+          "classification": "CONFIRMED",
+          "title": "별도 격리 후보 이름은 부모의 범위 결정이 필요합니다.",
+          "evidence": [
+            "src/engine/build-id.ts:2-9",
+            "src/engine/install.ts:101-105",
+            "host/omo-check/check.ts:193-196",
+            "engine-raw.json#/moduleProbe"
+          ],
+          "detail": "현재 빌더는 omoDir로 물리적 격리는 지원하지만 출력 basename을 숫자 revision에서만 만듭니다. 문자열 후보 revision은 실제 함수에서 engine_revision_invalid로 거절됐습니다. 이는 파일시스템 격리 불가나 빌더 결함의 증명이 아닙니다.",
+          "required": "부모가 미출하 후보 식별자 지원의 수정 범위 또는 명시적으로 허용할 후보 식별 방식을 정해야 합니다. 검증자는 revision을 예약하거나 빌더를 고치지 않았습니다."
+        }
+      ],
+      "criteria": [
+        {
+          "id": "T5-build",
+          "plan": "IS-6; C3; T5",
+          "required": "재현 가능한 격리 패치 후보와 소스/빌드 해시",
+          "status": "needs-fix",
+          "evidence": "후보가 없고 manifest가 기준과 같습니다."
+        },
+        {
+          "id": "T5-normalization",
+          "plan": "IS-3/4; C3/C4; T5",
+          "required": "DocumentContent를 managed RPC와 user normalization에 보존",
+          "status": "needs-fix",
+          "evidence": "T1 JSON 구조만 있습니다. 실제 RPC 증거가 없습니다."
+        },
+        {
+          "id": "T5-durability",
+          "plan": "IS-3/4; C3/C5; Q11/Q18",
+          "required": "영속 queue/history에서 input ID와 grant-bound reference 및 provenance 보존",
+          "status": "needs-fix",
+          "evidence": "실제 엔진 및 재시작 시험이 없습니다."
+        },
+        {
+          "id": "T5-public-payload",
+          "plan": "IS-3; C3; Q03",
+          "required": "공개 경로의 native PDF outbound payload",
+          "status": "needs-fix",
+          "evidence": "OpenAI/Anthropic adapter의 실제 outbound capture가 없습니다."
+        },
+        {
+          "id": "T5-subscription-payload",
+          "plan": "IS-3; C3; Q03/Q18",
+          "required": "구독 경로 text/image와 text-only OCR 표현, PDF를 image MIME으로 위장하지 않음",
+          "status": "needs-fix",
+          "evidence": "실제 구독 변환 및 replay capture가 없습니다."
+        },
+        {
+          "id": "T5-limits",
+          "plan": "IS-3; C3; Q13",
+          "required": "직렬화된 history/base64/request/context 한도를 dispatch 전 확인",
+          "status": "needs-fix",
+          "evidence": "후보가 없어 한도 및 전송 전 fallback을 검증하지 못했습니다."
+        },
+        {
+          "id": "T5-reference-release",
+          "plan": "IS-2/4; C3/C4/C5; Q06/Q10/Q11",
+          "required": "회수/소실 blob과 정확한 활성 input, epoch, grant revision 검증",
+          "status": "needs-fix",
+          "evidence": "실제 grant-bound resolver/release 시험이 없습니다. 292 공통 인증을 가짜로 대체하지 않았습니다."
+        },
+        {
+          "id": "T5-replay",
+          "plan": "IS-3/4; C3/C5; Q18",
+          "required": "cold seed/compaction/provider change/restart/rotation 뒤 무손실 재열람",
+          "status": "needs-fix",
+          "evidence": "Q18 엔진 실행 증거가 없습니다."
+        },
+        {
+          "id": "T5-invalid",
+          "plan": "IS-2/3; C3/C4; Q09/Q15",
+          "required": "MIME/authority/old RPC/capability 불일치 명시 거절",
+          "status": "needs-fix",
+          "evidence": "schema rejection은 동결 T1 수준이며 실제 엔진 거절이 아닙니다."
+        },
+        {
+          "id": "T5-mutation",
+          "plan": "Verification strategy; T5; T12",
+          "required": "신규 시험 >=20% 실제 엔진 코드 감시, 새 seed 변이 및 생존 0",
+          "status": "needs-fix",
+          "evidence": "신규 엔진 시험과 변이 실행이 없습니다. 0/0은 통과 비율이 아닙니다."
+        }
+      ],
+      "adversarial": [
+        {
+          "class": "malformed-input",
+          "status": "blocked-runtime",
+          "observation": "후보 ID 함수에 9개 잘못된 revision을 직접 넣어 모두 거절을 관찰했습니다. 문서 MIME/base64/authority의 실제 엔진 경계는 후보가 없어 미검증입니다.",
+          "evidence": "engine-raw.json#/moduleProbe"
+        },
+        {
+          "class": "prompt-injection",
+          "status": "blocked-runtime",
+          "observation": "파일명/문서 내용의 명령이 native/adapter 경로에서 데이터로 유지되는지 확인할 엔진이 없습니다. T1 schema 근거로 통과시키지 않았습니다."
+        },
+        {
+          "class": "cancel-resume",
+          "status": "blocked-runtime",
+          "observation": "실제 queue와 consumption 증거가 없어 취소/재개를 실행하지 못했습니다."
+        },
+        {
+          "class": "stale-state",
+          "status": "blocked-runtime",
+          "observation": "grant revision/epoch/input 교체 및 provider 변경 뒤 늦은 release를 실행하지 못했습니다."
+        },
+        {
+          "class": "dirty-worktree",
+          "status": "confirmed-inspection-only",
+          "observation": "공유 트리는 dirty지만 엔진/패치/contract 범위는 HEAD 대비 변경 및 untracked 0개입니다. 주장한 8개 source hash와 T1 고정 파일 10개 hash가 일치합니다.",
+          "evidence": "engine-source-hashes.json"
+        },
+        {
+          "class": "hung-command",
+          "status": "bounded-attempt-not-runtime-proof",
+          "observation": "600초 처리 한도와 660초 monitor 한도에서 지정 명령이 즉시 exit 1로 끝났습니다. 엔진 hang/cancellation 처리는 시험되지 않았습니다.",
+          "evidence": "engine-raw.json#/commands/2"
+        },
+        {
+          "class": "flaky-test",
+          "status": "unproved-no-test-cases",
+          "observation": "실행할 계약 시험이 없어 재시도하거나 통과를 골라 세지 않았습니다. 시도는 1회이며 안정성 통과 주장은 없습니다."
+        },
+        {
+          "class": "misleading-success",
+          "status": "confirmed-rejection-of-completion",
+          "observation": "생산자는 blocked/completionClaimed=false를 정확히 표기했습니다. 독립 명령도 exit 1입니다. 완료를 잘못 주장한 것은 아니지만 T5 완료로 수락할 수 없습니다."
+        },
+        {
+          "class": "repeated-interruption",
+          "status": "blocked-runtime",
+          "observation": "영속 후보 queue/transcript가 없어 반복 중단/rotation/unknown-delivery 재실행 금지를 시험하지 못했습니다."
+        }
+      ],
+      "proofLevels": {
+        "frozenSchema": "동일 source hash를 가진 T1 unit/surface/mutation 증거만 재사용했습니다.",
+        "actualModule": "src/engine/build-id.ts의 실제 함수만 직접 실행했습니다.",
+        "nativePatchedEngine": "not_run_candidate_missing",
+        "outboundPayload": "not_captured",
+        "durableReplay": "not_run",
+        "modelSemantics": "not_authorized_not_run",
+        "providerCalls": 0
+      },
+      "requiredCommand": {
+        "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun test test/contract/attachment-engine.contract.test.ts; result=$?; printf \"ENGINE_CONTRACT_EXIT=%s\\n\" \"$result\"; exit \"$result\"",
+        "exitCode": 1,
+        "attempts": 1,
+        "testsExecuted": 0,
+        "rawArtifact": "engine-raw.json#/commands/2",
+        "candidatePath": null,
+        "candidateSourceSha256": null,
+        "candidateBuildSha256": null
+      },
+      "mutation": {
+        "T5": {
+          "newTests": 0,
+          "watchers": 0,
+          "ratio": null,
+          "seed": null,
+          "mutants": null,
+          "killed": null,
+          "survivors": null,
+          "status": "needs-fix",
+          "reason": "엔진 구현과 시험이 없어 엔진 코드 변이를 실행하지 않았습니다."
+        },
+        "T1Reused": {
+          "scope": "schema only; not T5",
+          "unitCases": 23,
+          "mutationCases": 1,
+          "watchers": 5,
+          "includingMutationPercent": 20.833333333333336,
+          "seed": 131453913,
+          "mutants": 1,
+          "killed": 1,
+          "survivors": 0,
+          "source": "test/fixtures/attachments/contracts/schema.ts:35",
+          "mutation": "additionalProperties: false -> true",
+          "rawPath": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/recovery-results.json",
+          "rawSha256": "4d55634329078abbee669c3f47d99f5342bf370b9165ab29b48e1a14ad820cab",
+          "rerun": false,
+          "reason": "고정 파일 10개가 동일하므로 불필요한 T1 반복 실행을 하지 않았습니다."
+        }
+      },
+      "interfaceMatrix": [
+        {
+          "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+          "implementationSha": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+          "provider": "engine builder",
+          "consumer": "293 T5",
+          "contract": "src/engine/install.ts:101-105; src/engine/build-id.ts:2-9",
+          "compatibility": "물리적 격리는 가능하나 별도 미출하 식별자는 없음",
+          "conflictOwner": "부모가 빌더 쓰기 범위/후보 식별 방식을 결정",
+          "verification": "실제 build ID 함수 + E1 지정 명령 실패"
+        },
+        {
+          "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+          "implementationSha": null,
+          "provider": "T1 frozen document wire",
+          "consumer": "293 T5/T6",
+          "contract": "documentContent/documentReference/documentRpc/documentHistory",
+          "compatibility": "동결 hash 일치, 실제 엔진 호환 미검증",
+          "conflictOwner": "T5 패치 생산자",
+          "verification": "engine-source-hashes.json#/fixtureReceipts"
+        },
+        {
+          "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+          "implementationSha": "2d2afe7982f4a0330c55122601ca2008baeae889",
+          "provider": "292 T4 managed-call",
+          "consumer": "293 T5/T6",
+          "contract": "공통 HMAC/nonce/session/input/logicalCallId",
+          "compatibility": "T1 reference-only; 이번 검증에서 해당 구현을 import하거나 실행하지 않음",
+          "conflictOwner": "292 T4 첫 구현; 부모가 연결 범위 조율",
+          "verification": "J06/J07 미검증; 별도 인증 구현 없음"
+        }
+      ],
+      "cleanup": {
+        "ownedSessions": [
+          {
+            "id": "bash_1",
+            "exitCode": 0
+          },
+          {
+            "id": "bash_2",
+            "exitCode": 0
+          },
+          {
+            "id": "bash_3",
+            "exitCode": 1
+          },
+          {
+            "id": "bash_4",
+            "exitCode": 0
+          }
+        ],
+        "ownedRunningProcesses": 0,
+        "engineProcessesStarted": 0,
+        "serversStarted": 0,
+        "temporaryRuntimeRootsCreated": [],
+        "containersCreated": [],
+        "trashMoves": [],
+        "trashRequired": false,
+        "heavySlot": "기존 heavy wrapper test 슬롯 사용; wrapper 종료를 관찰했습니다. 운영 홈 inventory는 하지 않았습니다.",
+        "productionAccess": false,
+        "productionHomeEnumerated": false,
+        "productionHomeEqualityClaimed": false,
+        "productionHomeException": "필수 heavy wrapper가 관리하는 heavy-slots만 사용했습니다.",
+        "permanentDeletion": false,
+        "otherWorktreeWrites": false,
+        "sourceEdits": false,
+        "commitMergePushVersion": false
+      },
+      "checks": {
+        "jsonSerialization": "JSON.stringify 후 JSON.parse로 구조 검사",
+        "lsp": "자동 진단 불가: Command not found: biome. 검증 증거 작성 때문에 의존성을 설치하지 않았습니다.",
+        "securityScan": "not_run; evidence-only verification, no commit/merge/release, production baseline access forbidden",
+        "fullSuites": "not_run; T5 시험 자체가 없고 T1 동일 증거를 재사용했습니다."
+      },
+      "artifacts": [
+        {
+          "path": "engine-raw.json",
+          "sha256": "e95ffe693f92019e246dbeafcddce0ca0c9ca5c83649005ee75381126fc72662"
+        },
+        {
+          "path": "engine-source-hashes.json",
+          "sha256": "66146692d52a6cdaf6a30e6ed97305f5448bae5cfea889c6f53b267087663ed2"
+        },
+        {
+          "path": "engine-report.md"
+        }
+      ],
+      "remainingDependencies": [
+        "부모의 격리 후보 식별자/빌더 범위 결정",
+        "T5 구현과 실제 격리 엔진 계약 시험",
+        "실제 outbound payload와 Q18 replay 증거",
+        "실제 엔진 코드의 >=20% 감시 및 새 seed 변이 결과",
+        "T6에서 검증된 292 managed-call 연결; 별도 HMAC 우회 금지"
+      ],
+      "noWaiver": true
+    }
+  },
+  "producerDoneClaims": [
+    {
+      "path": ".omo/evidence/attachments-293/task-2/done-claim.json",
+      "sha256": "8a54874779a111c9cdb436c7675c4fd7e928a4d67f009086cf8b63ecc785243d",
+      "status": "independent_work_complete_dependency_recorded_unverified",
+      "complete": null
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+      "sha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83",
+      "status": "ready-for-independent-verification-with-external-typecheck-failure",
+      "complete": null
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-3/done-claim.json",
+      "sha256": "9eb6aa46ef97f504a96006b2a2274899e5174bcea88bcd9ec21ab9f94cd12a8c",
+      "status": "blocked-prerequisite",
+      "complete": false
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-4/done-claim.json",
+      "sha256": "ba89dbe92c057e5320a46945df956e06d4e8a80bc4ff82164c4c5e3adee12fb3",
+      "status": "blocked-native-prerequisite-independent-text-complete",
+      "complete": false
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-5/done-claim.json",
+      "sha256": "5eddf8285f25289a76b4697aecdf2b6f7e302741b0e8d98f6469beeed78f9cf6",
+      "status": "blocked",
+      "complete": false
+    }
+  ],
+  "sourceObservation": {
+    "method": "read로 읽은 UTF-8 source 텍스트의 SHA256. ENOENT는 null이며 빈 파일 digest가 아닙니다.",
+    "files": [
+      {
+        "path": "src/store.ts",
+        "expectedSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+        "actualSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+        "match": true
+      },
+      {
+        "path": "src/attachments/types.ts",
+        "expectedSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+        "actualSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+        "match": true
+      },
+      {
+        "path": "src/attachments/store.ts",
+        "expectedSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+        "actualSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-store.test.ts",
+        "expectedSha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+        "actualSha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-store.guards.ts",
+        "expectedSha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+        "actualSha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+        "match": true
+      },
+      {
+        "path": "test/mutation/attachment-store.test.ts",
+        "expectedSha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+        "actualSha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/store/world.ts",
+        "expectedSha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+        "actualSha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/store/writer.ts",
+        "expectedSha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+        "actualSha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/store/mutant.ts",
+        "expectedSha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+        "actualSha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-contract.test.ts",
+        "expectedSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+        "actualSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+        "match": true
+      },
+      {
+        "path": "test/unit/attachment-contract.guards.ts",
+        "expectedSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+        "actualSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+        "match": true
+      },
+      {
+        "path": "test/mutation/attachment-contract.test.ts",
+        "expectedSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+        "actualSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+        "match": true
+      },
+      {
+        "path": "host/document-reader/Protocol.swift",
+        "expectedSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+        "actualSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+        "match": false
+      },
+      {
+        "path": "test/native/attachment-protocol.test.ts",
+        "expectedSha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+        "actualSha256": "67cacc4512a9124dba42e2641b44a5c4266c7ba1402040bdf186237b82e5397e",
+        "match": false
+      },
+      {
+        "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+        "expectedSha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+        "actualSha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/native-protocol/harness.ts",
+        "expectedSha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+        "actualSha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/contracts.ts",
+        "expectedSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+        "actualSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/schema.ts",
+        "expectedSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+        "actualSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/schemas.json",
+        "expectedSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+        "actualSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/recovery.json",
+        "expectedSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+        "actualSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/corpus.json",
+        "expectedSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+        "actualSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/wire.json",
+        "expectedSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+        "actualSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/native-protocol/text.ts",
+        "expectedSha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+        "actualSha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+        "match": true
+      },
+      {
+        "path": "test/mutation/attachment-protocol.test.ts",
+        "expectedSha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+        "actualSha256": "871ce96b87a9e29d367c015c00242053d7e012befa031aac8fd9e534008eaedf",
+        "match": false
+      },
+      {
+        "path": "src/attachments/prepare.ts",
+        "expectedSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+        "actualSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+        "match": true
+      },
+      {
+        "path": "test/unit/document-prepare.test.ts",
+        "expectedSha256": "e664957573357018a92b4a6bdbf0d700d89cae34771b2b9251161965056d6f37",
+        "actualSha256": "e664957573357018a92b4a6bdbf0d700d89cae34771b2b9251161965056d6f37",
+        "match": true
+      },
+      {
+        "path": "test/unit/document-prepare.guards.ts",
+        "expectedSha256": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2",
+        "actualSha256": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2",
+        "match": true
+      },
+      {
+        "path": "test/mutation/document-prepare.test.ts",
+        "expectedSha256": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad",
+        "actualSha256": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/documents/hostile.html",
+        "expectedSha256": "f31fb3cbfeea0a84a2640590da0779869bbe7707c42273424c51e23486c3a687",
+        "actualSha256": "f31fb3cbfeea0a84a2640590da0779869bbe7707c42273424c51e23486c3a687",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/documents/mutant.ts",
+        "expectedSha256": "de22e4237610f11ea53ba5af597a93e1c56b44aa40284041851fe28afa3525dd",
+        "actualSha256": "de22e4237610f11ea53ba5af597a93e1c56b44aa40284041851fe28afa3525dd",
+        "match": true
+      },
+      {
+        "path": "test/fixtures/attachments/contracts/surface.ts",
+        "expectedSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+        "actualSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+        "match": true
+      }
+    ],
+    "missingFiles": [
+      {
+        "path": "src/attachments/host-selector.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "host/document-reader/main.swift",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "host/document-reader/HostSelector.swift",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "test/unit/host-selector.test.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "test/native/host-selector.test.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "src/attachments/document-reader.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "host/document-reader/DocumentRead.swift",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "test/native/document-reader.test.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      },
+      {
+        "path": "test/mutation/document-reader.test.ts",
+        "exists": false,
+        "error": "ENOENT",
+        "sha256": null
+      }
+    ],
+    "storeOwnedNineHashesMatch": true,
+    "documentOwnedSixHashesMatch": true,
+    "sharedSourceDrift": [
+      {
+        "path": "host/document-reader/Protocol.swift",
+        "expectedSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+        "actualSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+        "match": false
+      },
+      {
+        "path": "test/native/attachment-protocol.test.ts",
+        "expectedSha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+        "actualSha256": "67cacc4512a9124dba42e2641b44a5c4266c7ba1402040bdf186237b82e5397e",
+        "match": false
+      },
+      {
+        "path": "test/mutation/attachment-protocol.test.ts",
+        "expectedSha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+        "actualSha256": "871ce96b87a9e29d367c015c00242053d7e012befa031aac8fd9e534008eaedf",
+        "match": false
+      }
+    ],
+    "engineFixture": {
+      "path": "test/fixtures/attachments/engine/run.ts",
+      "actualSha256": "de87a34fe23e2b53c54f3089fe837f7d615b8392a00506478957f35b400c60bc",
+      "historicalErrorSourceSha256": "3be832f5f7920fd3c152a84db818ce5fc61399808819560ad74dbdb616b890eb",
+      "currentErrorReproduced": false,
+      "interpretation": "과거 TS4104는 다른 해시의 실패입니다. 현재 통합 타입 판정으로 재사용하지 않습니다."
+    }
+  },
+  "ownership": {
+    "basis": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1.md:11-19",
+    "declaredPaths": {
+      "store": [
+        "src/store.ts",
+        "src/attachments/types.ts",
+        "src/attachments/store.ts"
+      ],
+      "selector": [
+        "src/attachments/host-selector.ts",
+        "host/document-reader/main.swift",
+        "host/document-reader/HostSelector.swift"
+      ],
+      "documents": [
+        "src/attachments/prepare.ts",
+        "src/attachments/document-reader.ts",
+        "host/document-reader/DocumentRead.swift"
+      ],
+      "engine": [
+        "host/omo-check/patches/",
+        "test/contract/attachment-engine.contract.test.ts",
+        "test/fixtures/attachments/engine/"
+      ],
+      "sharedProtocol": [
+        "host/document-reader/Protocol.swift"
+      ]
+    },
+    "declaredOverlaps": [],
+    "declaredDisjoint": true,
+    "actualWriterHistoryAudited": false,
+    "automaticResolutionPerformed": false,
+    "sourceConflicts": [
+      {
+        "kind": "shared-source-verdict-mismatch",
+        "classification": "CONFIRMED",
+        "path": "host/document-reader/Protocol.swift",
+        "expectedSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+        "actualSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+        "owner": "parent-coordinated native-bounds-repair / Protocol.swift owner and independent verifier",
+        "detail": "현재 파일은 기존 needs-fix 판정 대상과 다릅니다. 현재 파일의 결함을 재현했다고 주장하지 않으며 새 해시의 independent confirmed가 필요합니다."
+      }
+    ]
+  },
+  "frozenContracts": {
+    "protocol": {
+      "receipt": "verification/protocol.json",
+      "receiptSha256": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d",
+      "verdict": "needs-fix",
+      "sourceReferencedByReceipt": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "currentSourceSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "hashMatches": false,
+      "accepted": false,
+      "priorFindings": [
+        {
+          "id": "PROTOCOL-C11-F1",
+          "status": "CONFIRMED",
+          "severity": "medium",
+          "title": "부분 textRange의 불가능한 전체 byte 수를 거절하지 않습니다.",
+          "source": "host/document-reader/Protocol.swift:488-509",
+          "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+          "criterion": "C3 bounded resource/continuation; Q13; command11 strict rejection of invalid resource inputs",
+          "reproducer": "protocol/command11-probe.ts:190-199",
+          "rawEvidence": "protocol/command11-probe.log:81-83",
+          "actual": {
+            "nativeChildPid": 19264,
+            "nativeExit": 0,
+            "stderr": "",
+            "emittedBytes": 49804,
+            "emittedSha256": "b418e2ab2a3c4b92c4cf7d7cd4eabf3f7dab9347d1c89518d7c8d8293bdd88da",
+            "inputSha256": "ec74d6ca8f22ddd463c36807c2bc2ee227eecdbb99fdd56fab871d03391de6ab",
+            "textUtf8Bytes": 49152,
+            "textScalars": 12288,
+            "textRange": {
+              "start": 0,
+              "end": 12288,
+              "totalScalars": 12289,
+              "totalBytes": 49152
+            },
+            "nextCursorOffset": 12288
+          },
+          "expected": "native exit 1; 성공 프레임을 내보내기 전에 invalid_bounds로 거절합니다.",
+          "reason": "현재 조각이 이미 전체로 신고한 49152 bytes를 사용했습니다. 아직 1 scalar가 남으므로 최소 전체 크기는 49153 bytes여야 합니다. 현재 검사는 전체 scalar/byte 비율과 조각 byte <= 전체 byte만 따로 검사하므로 이 모순을 통과시킵니다.",
+          "impact": "잘못된 helper 응답이 성공 NDJSON으로 재방출됩니다. 최종 재결합 검증 소비자가 나중에 잡을 수 있으나 이 경계가 주장한 엄격한 resource 입력 검증은 성립하지 않습니다. 실제 권한 우회나 정상 PreparedDocumentText 생성기의 오출력은 관찰하지 않았습니다.",
+          "owner": "부모가 지정한 contract-repair/Protocol.swift 소유자",
+          "requestedCorrection": "현재 조각 밖 scalar 수와 잔여 byte 수의 가능한 UTF-8 범위를 함께 검증하고, 이 재현을 회귀 시험으로 남기십시오. 생산자 파일은 고치지 않았습니다."
+        }
+      ]
+    },
+    "fixtures": {
+      "count": 7,
+      "allMatchContractRepairReceipts": true,
+      "paths": [
+        {
+          "path": "test/fixtures/attachments/contracts/contracts.ts",
+          "expectedSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+          "actualSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/schema.ts",
+          "expectedSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+          "actualSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/schemas.json",
+          "expectedSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+          "actualSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/recovery.json",
+          "expectedSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+          "actualSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/corpus.json",
+          "expectedSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+          "actualSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/wire.json",
+          "expectedSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+          "actualSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+          "match": true
+        },
+        {
+          "path": "test/fixtures/attachments/contracts/surface.ts",
+          "expectedSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+          "actualSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+          "match": true
+        }
+      ],
+      "originalBaselineUnchangedClaimed": false,
+      "amendmentPath": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+      "amendmentSha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83",
+      "interpretation": "Wave0와 command11 수정 계약을 구분했습니다. 수정 계약을 과거 파일로 덮어쓰지 않았습니다."
+    }
+  },
+  "combinedCompatibility": {
+    "verdict": "not-run-prerequisites-unconfirmed",
+    "typecheck": {
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun run typecheck",
+      "cwd": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+      "attempts": 0,
+      "executed": false,
+      "exitCode": null,
+      "reason": "COMMAND11 confirmed 선행 조건 미충족"
+    },
+    "moduleProbes": {
+      "executed": false,
+      "attempts": 0,
+      "result": "not-run"
+    },
+    "nativeProbes": {
+      "executed": false,
+      "attempts": 0,
+      "result": "not-run"
+    },
+    "fullTestAll": {
+      "executed": false,
+      "owner": "T12"
+    },
+    "android": {
+      "executed": false,
+      "owner": "T12"
+    },
+    "newBehaviorTests": 0,
+    "newMutationWatchers": 0,
+    "mutationRun": false,
+    "mutationRequirement": "새 행동 시험이 없는 evidence-only join입니다. lane의 미검증을 통과로 바꾸지 않습니다.",
+    "pressureChecks": "heavy 실행 0회이므로 전후 부하 관측은 실행하지 않았습니다."
+  },
+  "cleanup": {
+    "ownProcessesStarted": 0,
+    "ownRunningProcesses": 0,
+    "ownBackgroundSessions": [],
+    "ownMonitors": [],
+    "ownTemporaryRoots": [],
+    "ownTrashMoves": [],
+    "protectedContainersCreated": [],
+    "protectedContainerRecreation": false,
+    "productionAccess": false,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false,
+    "laneEvidence": {
+      "store": {
+        "path": ".omo/evidence/attachments-293/wave1/verification/store-command11-cleanup.json",
+        "sha256": "26454bfe08fb2b463a97cb5f45cde6f230dfd03a88872264a9ce2319b35d0af2",
+        "receipt": {
+          "kind": "IndependentStoreCleanup",
+          "command": 11,
+          "checkedAt": "2026-11-06T04:57:14.533Z",
+          "roots": [
+            {
+              "source": "/private/tmp/attachment-store-UuASje",
+              "destination": "~/.Trash/attachment-store-UuASje",
+              "sourceAbsent": true,
+              "trashPresent": true
+            }
+          ],
+          "remainingOwnedRoots": 0,
+          "ownedRoots": 1,
+          "processes": [
+            {
+              "monitor": "mon_FNFGDGJMFZ2HY3F5",
+              "bashId": "bash_1",
+              "status": "completed",
+              "exitCode": 0,
+              "raw": "store-command11-focused.log",
+              "childWritersSpawned": 0
+            }
+          ],
+          "pendingOwnedCommands": 0,
+          "productionHomeEnumerated": false,
+          "productionHomeEquality": "미관찰/미주장; 운영 홈 접근 금지",
+          "protectedContainersCreated": [],
+          "cleanupMethod": "기존 world.close가 SQLite를 닫고 정확한 소유 루트를 출력한 뒤 macOS Trash로 이동했습니다. 검증자는 해당 한 경로만 확인했습니다.",
+          "heavySlots": "clean env -> 기존 heavy test wrapper; total2/test2; 명령 종료 확인. 수동 슬롯 변경 없음."
+        }
+      },
+      "selector": {
+        "path": "verification/selector.json#/cleanup",
+        "receipt": {
+          "ownedDisposableRoots": [],
+          "trashMoves": [],
+          "ownedNativeHelpers": [],
+          "ownedTestBodies": 0,
+          "sessions": [
+            {
+              "id": "bash_1",
+              "status": "completed",
+              "exit": 0
+            },
+            {
+              "id": "bash_2",
+              "monitor": "mon_6AMD46GKDJZ6TWWX",
+              "status": "exited_1",
+              "exit": 1
+            }
+          ],
+          "pendingRuns": 0,
+          "cleanupRequired": false,
+          "cleanupComplete": true,
+          "evidence": "selector-inventory.log:49-57",
+          "scope": "생성한 disposable root와 helper가 없습니다. 기존 heavy wrapper가 정상 반환했으며 그 finally가 자기 slots를 해제합니다. 운영 홈/slot 폴더를 별도로 열어 전역 청결을 주장하지 않았습니다.",
+          "productionHomeEquality": "not observed or claimed",
+          "protectedContainerCreated": false
+        }
+      },
+      "documents": {
+        "path": ".omo/evidence/attachments-293/wave1/verification/documents/cleanup.json",
+        "sha256": "2b6667657412662957c558e40a6163a52e57411f277a0903b1caa58105e5a671",
+        "receipt": {
+          "source": "$TMPDIR/document-prepare-mutants-qwDVCk",
+          "destination": "~/.Trash/document-prepare-mutants-qwDVCk",
+          "sourceAbsent": true,
+          "trashDirectory": true,
+          "nativeChildrenStarted": 0,
+          "listeners": "finally server.stop(true) in both completed test commands",
+          "wrapperExits": {
+            "focused": 1,
+            "mutation": 0,
+            "probe": 1
+          },
+          "absenceCode": "ENOENT",
+          "processProbeExit": 0,
+          "ownedProcessMatches": 0
+        }
+      }
+    },
+    "latestEngineRepairCleanupConfirmed": false,
+    "allLaneCleanupConfirmed": false,
+    "interpretation": "직접 소유한 실행 자원은 없습니다. 완료된 lane 정리 영수증만 읽었습니다. engine-repair1의 현재 자원·정리는 미확인입니다. 다른 lane 자원에 개입하지 않았습니다."
+  },
+  "preservation": {
+    "receiptIntegrity": [
+      {
+        "lane": "store",
+        "sha256": "d13f02c479596c462ac7e8e5d7aacf0b230aad15dcf43f445678244cd4b16aa8",
+        "unchanged": true
+      },
+      {
+        "lane": "selector",
+        "sha256": "2a58c5692593a417736b3664ede6bd44255eedd8d161cbb6de913a56292d92a8",
+        "unchanged": true
+      },
+      {
+        "lane": "documents",
+        "sha256": "f9bddb2e0f4c57f7e24eb4da88b5573919d42b6bdbc621128ec204426d5f7ca6",
+        "unchanged": true
+      },
+      {
+        "lane": "engine",
+        "sha256": "d8c9f461027d251ffc2b1b7308f6e1e652c16689abadc0ec5cbb50877d288f8c",
+        "unchanged": true
+      }
+    ],
+    "previousCombinedFileExisted": false,
+    "existingLaneFilesModified": false,
+    "previousStoreNegative": {
+      "command": 10,
+      "verdict": "needs-fix",
+      "preserved": "store-command10-history.json",
+      "sha256": "8946b30f1ce5b7b7fad67ade7f8be55f00cad68af5f9c38b805ad0613eabcd9c",
+      "byteIdentical": true,
+      "oldRawArtifactsUnchanged": true
+    },
+    "storeResolvedHistoricalFindings": [
+      {
+        "id": "STORE-F1",
+        "classification": "CONFIRMED",
+        "status": "closed",
+        "red": "store-command10-probes.log:31-61",
+        "green": "store-command11-focused.log",
+        "stateCount": 7,
+        "actual": [
+          "snapshotting null/null/revision0 pending",
+          "sealed originalSHA/null/revision0 pending",
+          "preparing originalSHA/null/revision1 pending",
+          "ready originalSHA/text/revision1 ready",
+          "bound originalSHA/text/revision1 ready",
+          "error before seal null/null/revision0 encoding_required",
+          "discarded before seal null/null/revision0 pending"
+        ]
+      },
+      {
+        "id": "STORE-F2",
+        "classification": "CONFIRMED",
+        "status": "original-TS2769-closed",
+        "red": ".omo/evidence/attachments-293/task-2/final-unit.log:97-101",
+        "evidence": "store-command11-typecheck-audit.json",
+        "fullEqualityPreserved": true,
+        "wholeRepositoryPass": false
+      }
+    ],
+    "protocolNegativeKept": true,
+    "failuresRenamedDelivered": false,
+    "engineHistoryInterpretation": "과거 E1/E2/E3를 보존하되 현재 engine repair 부재나 사용자 결정 필요의 근거로 삼지 않습니다."
+  },
+  "interfaceMatrix": [
+    {
+      "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationSourceManifest": "sourceObservation.files",
+      "provider": "T2 Store / T3 selector / T4 documents / current engine-repair1 T5",
+      "consumer": "Wave1 combined gate; future T6",
+      "pathApiEventData": "snapshot/grant; selector.list/snapshot; document representation/cursor; DocumentContent RPC/queue/history/provider",
+      "compatibility": "not confirmed: prerequisite gate failed",
+      "conflictOwner": "Protocol owner and independent verifier; T3-selector; T4-document; existing engine-repair1 and verifier",
+      "resolvedConflicts": 0,
+      "verificationCase": "exact receipt/source hashes only; type/module/native join not run",
+      "remainingDependency": "현재 frozen lane confirmations와 matching protocol hash가 먼저 필요합니다."
+    }
+  ],
+  "acceptanceBoundaries": {
+    "wave1Delivered": false,
+    "T6ToT12Accepted": false,
+    "F1ToF4Accepted": false,
+    "realUIAccepted": false,
+    "providerPayloadAcceptedByThisJoin": false,
+    "realModelSemanticsAccepted": false,
+    "IS1To6Accepted": false,
+    "fixtureProofIsNotRuntimeProof": true,
+    "remaining": [
+      "T3 actual selector/seal/barrier/mutation acceptance",
+      "T4 Foundation/PDFKit/Vision/sandbox/resource acceptance",
+      "latest engine-repair1 independent confirmation and cleanup",
+      "current Protocol.swift independent confirmation",
+      "conditional combined typecheck/module compatibility",
+      "T6-T12 and F1-F4 integration/native/UI/provider semantic acceptance"
+    ]
+  },
+  "boundaries": {
+    "productEdits": 0,
+    "otherWorktreeWrites": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "versionChanges": 0,
+    "newEngineRuns": 0,
+    "protectedContainerWorkaround": false
+  },
+  "artifactValidation": {
+    "jsonParse": "passed before apply_patch",
+    "homeAbsolutePathsAbsent": true,
+    "receiptVerdictsUnchanged": true,
+    "lsp": "미실행: JSON LSP의 Biome이 설치되지 않았습니다. apply_patch가 Command not found: biome를 보고했습니다. 증거 검증을 위해 의존성을 설치하지 않았으며 JSON.parse와 해시 대조를 사용했습니다."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "task": "개선 293 계획 항목 10의 문서 부분 (t10b-docs)",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "source": "eval로 확인한 프로세스 환경" },
+  "changed_files": [
+    { "path": "README.md", "sha256": "301725ec10d686c35b20a5164437bfc6e90b6065d7ffd20e7217db20004c8225" },
+    { "path": "README.ko.md", "sha256": "c8d9fc3d61541fdbfd9e0cab2261c71512c3335f94de64ac92de8e6399874fc9" },
+    { "path": "docs/manual.md", "sha256": "f07b874633ec07b887fd617c287bf36f1021957eb7a4a48e11e6f13bcef48f97" },
+    { "path": "docs/manual.ko.md", "sha256": "ccd4c32b0d11253b402f0b466bf99e234804c3f6792afafe8dc4f9bcc70801bb" },
+    { "path": "docs/operator.md", "sha256": "834df7b204bd4df4e1756f2af27c98cdf4b0b954395fae41b39242381eb7da2b" },
+    { "path": "docs/operator.ko.md", "sha256": "a8647d5c50e41939d12f3932f741a65405bf84df7c9b59f447814cdab351cdf2" },
+    { "path": "android/README.md", "sha256": "e3552de0fb12422bd484568e28f5436cc71ec8da3ce384210b01c3c482051dd1" },
+    { "path": "android/README.ko.md", "sha256": "89faca751f7648c7e2549bb80ea8b5b8cab5b88503c1fef8eae5fedfab17d5b0" },
+    { "path": "docs/patch-notes-next.md", "sha256": "6bf47ab39d7e3bb8acc5395ea27ef9c1a72f91b881ec0f75a15d09997b92df4c", "note": "버그 297 추가 반영. origin/dev 81416c5b에서 297 미사용 확인(CONFIRMED)" },
+    { "path": "CHANGELOG.md", "sha256": "d5221592e7544f0d702e635771959c6db35da6dbf4643b0b307d91680e3228d3", "note": "검증 B2 반영, 293 Unreleased 한 줄만 수정. PDF 경로 문구는 루트 결정(후속 16)에 따라 바꾸지 않음" }
+  ],
+  "tests": [
+    {
+      "command": "git diff -U0 추가 줄에 대한 문자열 점검 (홈 절대경로·사용자 이름, 금지 표현, Unicode en/em dash)",
+      "exit": 0,
+      "result": "CONFIRMED: 홈 경로·사용자 이름 0건, 금지 표현 0건. 추가한 161줄의 Unicode en/em dash 0건."
+    },
+    {
+      "command": "실행하지 않음: bun run test:all 및 보안검사",
+      "exit": null,
+      "result": "문서 전용 변경이라 이 노드에서 실행하지 않았습니다. dev 머지 전 게이트에서 실행해야 합니다."
+    }
+  ],
+  "manual_qa": "해당 없음. 화면과 동작을 직접 실행해 확인하지 않았고, 계획과 코드를 읽어 문서를 작성했습니다.",
+  "cleanup": "이 노드가 만든 프로세스와 임시 폴더가 없습니다.",
+  "evidence_for_claims": [
+    "CONFIRMED 10 MiB, 16개, 64 MiB: src/attachments/store.ts:12,193",
+    "CONFIRMED 회수 뒤 내려받기 거절: src/attachments/service.ts:319",
+    "CONFIRMED `[Attached: name]` 대체 글: src/attachments/service.ts:356",
+    "CONFIRMED 사본 위치: src/attachments/service.ts:101",
+    "CONFIRMED 도구 이름: host/omo-bridge/attachment-read.ts:8",
+    "CONFIRMED self-test: host/document-reader/DocumentRead.swift:264, scripts/package-shape.ts:159-171",
+    "CONFIRMED 웹 표시 문구: attachments293-clients-441e6fd3 트리의 web/i18n/attachments.js",
+    "CONFIRMED Android 표시 문구와 @ 호출: 같은 트리의 android/app/.../ui/HostDocuments.kt:82,209, ui/Screens.kt:575,2227, android/core/.../HostDocuments.kt:71",
+    "CONFIRMED 300쪽, 읽기당 이미지 2장, 공급자 경로표, TCC, 정리 조건: 계획 C3, C5, C7, C8. 계획 근거이며 실행 증거는 아닙니다."
+  ],
+  "risks": [
+    "문서가 설명하는 동작은 계획 계약과 읽은 코드 기준입니다. 이 노드는 실제 동작 시험 증거를 만들지 않았습니다.",
+    "항목 9 의존 (GUESS, 미완료로 판단): 명시 정리와 macOS 휴지통 이동은 t9-lifecycle이 작업 중입니다. store.ts:580의 주석은 물리적 휴지통 처리를 T9 몫으로 적고 있습니다. 문서는 정리를 동작으로 설명하지만 정리 화면 이름은 적지 않았습니다.",
+    "회수 조작 화면 없음 (CONFIRMED): POST /api/attachments/:id/revoke는 src/attachments/api.ts:110,127에 있지만 web/i18n/attachments.js와 Android hostLabel 목록에는 회수 버튼 문구가 없습니다. 클라이언트에 조작이 붙으면 매뉴얼에 실제 표시 이름을 더해야 합니다.",
+    "항목 11 의존: 통합 실행과 Q01-Q18 시험 결과가 없습니다. 공개 API 경로의 PDF 직접 입력은 이 노드에서 실행 근거를 확인하지 못했습니다. 공개 경로 실동작을 증명하지 못하면 문서의 공급자 경로표 첫 줄을 고쳐야 합니다.",
+    "두 실행 파일 패키징 의존: assets/document-reader의 document-reader와 host-selector, release-pack, fresh-install-check는 t10a-package가 작업 중입니다. operator 문서의 패키지 설명은 현재 manifest.json과 package-shape.ts 기준이며, host-selector의 설치 후 확인 방식은 문서에 적지 않았습니다.",
+    "구형 앱 동작은 저장 글 생성 코드로만 확인했고 구형 앱에서 시험하지 않았습니다.",
+    "TCC 해결 절차의 시스템 설정 항목 이름은 일반적인 macOS 이름입니다. 이 Mac의 설정 화면에서 확인하지 않았습니다 (GUESS).",
+    "docs/patch-notes-next.md에 개선 293 항목이 없어서, 기존 '개선 예정' 형식으로 표 행과 절을 새로 만들었습니다 (CONFIRMED: 수정 전 grep 결과에 없음).",
+    "Android 칩의 PDF 경로 표시는 '문서 입력'·'Document input'이고 웹은 'PDF 입력'·'PDF input'입니다. 매뉴얼 표는 웹 표시를 적었습니다. 문구 통일 여부는 클라이언트 담당이 정할 일입니다.",
+    "clients 트리의 코드는 이 작업 트리에 아직 합쳐지지 않았습니다. 이후 표시 문구가 바뀌면 문서도 맞춰야 합니다.",
+    "웹 @ 호출과 파일 이름을 눌러 내려받는 동작은 clients 트리 코드 기준이며 브라우저에서 시험하지 않았습니다."
+  ]
+}

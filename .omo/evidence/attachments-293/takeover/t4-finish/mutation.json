@@ -1,0 +1,208 @@
+{
+ "reader": {
+  "seed": 769088263,
+  "mutations": [
+   {
+    "language": "typescript",
+    "before": "original.length > 10 * 1024 * 1024",
+    "after": "original.length > 12 * 1024 * 1024",
+    "sourceSha256": "a8ad3d267c7af67e3f694837314c2d539fbf18c314a5ff0865580341917b8881",
+    "killedBy": [
+     "reader refuses original byte overflow before any helper access"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "if (context.signal.aborted) throw",
+    "after": "if (Boolean(0)) throw",
+    "sourceSha256": "55b974e2e84c354d24954960370245efde487d643d2ddf35827d60f660826043",
+    "killedBy": [
+     "reader refuses pre-aborted input before any helper access"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "if (!context.isCurrent()) throw",
+    "after": "if (Boolean(0)) throw",
+    "sourceSha256": "4ba03630613cb65b22f287f77963f0a9b9c769984f02f9bebbc4d8e7791c1383",
+    "killedBy": [
+     "reader refuses stale preparation before any helper access"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "(deny default)",
+    "after": "(allow default)",
+    "sourceSha256": "c11c54250fec1a88aa53d1d73fe04e989a4c9b8bd27fb1a98a0b891afce7a599",
+    "killedBy": [
+     "kernel-default-denial",
+     "ocr-sandbox-narrow"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "pdf.pageCount <= 300",
+    "after": "pdf.pageCount <= 302",
+    "sourceSha256": "5c545e4c1eed2d2de0d58ec1bcd3ee03832c121d0dadca2fb24ec9d8a4adb812",
+    "killedBy": [
+     "exact-page-ceiling"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "1568 / max(width, height)",
+    "after": "1700 / max(width, height)",
+    "sourceSha256": "124d081ab88fcb7a46e8d7e3c085234927cabee632c49dab2d665e75f182d89f",
+    "killedBy": [
+     "exact-raster-edge"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "request.recognitionLanguages = [\"ko-KR\", \"en-US\"]",
+    "after": "request.recognitionLanguages = [\"en-GB\"]",
+    "sourceSha256": "fb2281b09274fd28337edea456779a644a6032e005e1f55e13dddc95de22df14",
+    "killedBy": [
+     "korean-ocr"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "(subpath \\\"\\(quoted)\\\")",
+    "after": "(subpath \\\"/\\(quoted.prefix(0))\\\")",
+    "sourceSha256": "f7c3d754424a6e63fd45c1c4619a1bc87fb3dcfa6df5e8fb1f9c2cc50a9d9c7d",
+    "killedBy": [
+     "ocr-sandbox-narrow"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "DocumentReadFailure.failed(.passwordRequired)",
+    "after": "DocumentReadFailure.failed(.invalidPDF)",
+    "sourceSha256": "cf615de2ce394c3a1783108ed2df838daecb6ba7cb456a7204d5c6e13f1ad7f0",
+    "killedBy": [
+     "locked-code"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "12_000_000",
+    "after": "48_000_000",
+    "sourceSha256": "76eec54807d73e99eae389955934e8d2a689a563bcf75fd7331bb3980ce83e66",
+    "killedBy": [
+     "ocr-pixel-ceiling"
+    ]
+   },
+   {
+    "language": "swift",
+    "before": "CFStringEncodings.dosKorean.rawValue",
+    "after": "CFStringEncodings.EUC_KR.rawValue",
+    "sourceSha256": "e24abea7acc6a0a74f023fd91101f0bea0a2c47aff7891be31440f4950550e0c",
+    "killedBy": [
+     "cp949-table"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "bytes > 16 * 1024 * 1024",
+    "after": "bytes > 32 * 1024 * 1024",
+    "sourceSha256": "abb3983a83129af8c00f6aa20cad85a65da913a10b1a89cf0159a88c6b9180de",
+    "killedBy": [
+     "resource"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "bytes > 48 * 1024 || lines",
+    "after": "bytes > 96 * 1024 || lines",
+    "sourceSha256": "f4d13673839c5342ed56dfe6a88da93c43096ac432b2167cc9749039bcf5a0ef",
+    "killedBy": [
+     "resource"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "decoded.length > 4 * 1024 * 1024",
+    "after": "decoded.length > 16 * 1024 * 1024",
+    "sourceSha256": "8520aad8536c111f043967f1865ca6c9d90fc5684865796040eadfa9f9c2244e",
+    "killedBy": [
+     "resource"
+    ]
+   },
+   {
+    "language": "typescript",
+    "before": "context.signal.addEventListener(\"abort\", abort, { once: true });",
+    "after": "void abort;",
+    "sourceSha256": "c3ed5a5d9c505ed651224dfb2d95b16adf5c3b9b7389fd28c37e426a237b1cb5",
+    "killedBy": [
+     "cancel"
+    ]
+   }
+  ],
+  "killed": 15,
+  "survivors": 0,
+  "equivalents": [],
+  "timeouts": 0
+ },
+ "prepare": {
+  "seed": 1168113369,
+  "control": "passed",
+  "mutations": [
+   {
+    "before": "fatal: true",
+    "after": "fatal: Boolean(0)",
+    "occurrences": 1,
+    "killedBy": [
+     "invalid UTF8 requires an explicit encoding instead of replacement"
+    ]
+   },
+   {
+    "before": "text.includes(\"\\0\")",
+    "after": "false",
+    "occurrences": 2,
+    "killedBy": [
+     "decoded NUL never becomes a ready representation"
+    ]
+   },
+   {
+    "before": "bytes + size > 48 * 1024",
+    "after": "bytes + size > 49 * 1024",
+    "occurrences": 1,
+    "killedBy": [
+     "giant Unicode lines advance inside exact byte budget"
+    ]
+   },
+   {
+    "before": "lines >= lineLimit",
+    "after": "lines > lineLimit + 1",
+    "occurrences": 1,
+    "killedBy": [
+     "line bound counts final LF without an extra phantom line",
+     "cursor binds original representation and exact preparation options"
+    ]
+   },
+   {
+    "before": "cursor.originalSha256 !== document.originalSha256",
+    "after": "cursor.originalSha256 === \"\"",
+    "occurrences": 1,
+    "killedBy": [
+     "cursor binds original representation and exact preparation options"
+    ]
+   },
+   {
+    "before": "input.byteLength > 10 * 1024 * 1024",
+    "after": "input.byteLength > 11 * 1024 * 1024",
+    "occurrences": 1,
+    "killedBy": [
+     "original byte ceiling rejects overflow before decoding"
+    ]
+   }
+  ],
+  "killed": 6,
+  "survivors": 0,
+  "timeouts": 0,
+  "equivalents": [],
+  "watchers": 6,
+  "cases": 19
+ }
+}

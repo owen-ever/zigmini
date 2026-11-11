@@ -1,0 +1,19 @@
+sentStatusMutants seed=1975737679 (replay: ZGW_MUTATION_SEED=1975737679)
+sentStatus seed=1975737679 candidates=2 chosen=2 equivalents=0
+sentDocumentStatus@IFEQ#0:negate killed:ComparisonFailure
+sentDocumentStatus@IFEQ#1:negate killed:ComparisonFailure
+sentStatus seed=1975737679 survivors=0
+revokeFailureMutants seed=1975737679 (replay: ZGW_MUTATION_SEED=1975737679)
+revokeFailure seed=1975737679 candidates=11 chosen=11 equivalents=0
+hostRevokeFailure@IFNE#9:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#3:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#2:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#5:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#6:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#10:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#4:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#8:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#7:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#1:negate killed:ComparisonFailure
+hostRevokeFailure@IFNE#0:negate killed:ComparisonFailure
+revokeFailure seed=1975737679 survivors=0

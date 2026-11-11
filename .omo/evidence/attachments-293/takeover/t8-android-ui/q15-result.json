@@ -1,0 +1,85 @@
+{
+ "scenario": "Q15",
+ "steps": [
+  {
+   "name": "emulator_ready",
+   "seconds": 27.2
+  },
+  {
+   "name": "gateway_ready"
+  },
+  {
+   "name": "q02_refusals_partial",
+   "probes": [
+    {
+     "label": "unenrolled",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "browser-origin",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "forged-bearer",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    }
+   ]
+  },
+  {
+   "name": "unmodified_snapshot_unsupported",
+   "macFilesEnabled": false,
+   "unsupportedNotice": true,
+   "phoneImageEnabled": true
+  },
+  {
+   "name": "image_sent_unsupported"
+  },
+  {
+   "name": "injected_capability_enabled",
+   "macFilesEnabled": true,
+   "unsupportedNotice": false
+  },
+  {
+   "name": "image_sent_injected"
+  },
+  {
+   "name": "reconnect_unsupported",
+   "macFilesEnabled": false
+  },
+  {
+   "name": "trace",
+   "uploads": [
+    200,
+    200
+   ],
+   "frames": 129,
+   "altered": 2
+  },
+  {
+   "name": "gateway_capability",
+   "unalteredSnapshots": 4,
+   "advertising": 0
+  }
+ ],
+ "pickerOpened": false,
+ "memoryFreePercentAtEntry": 56,
+ "enrolled": true,
+ "gatewayStop": {
+  "stopped": true,
+  "gatewayExit": 0
+ },
+ "exitCodes": {
+  "gateway": 0,
+  "vm": 0,
+  "adb": 0
+ },
+ "portsReleased": [
+  15037,
+  5680,
+  5681
+ ],
+ "status": 0
+}

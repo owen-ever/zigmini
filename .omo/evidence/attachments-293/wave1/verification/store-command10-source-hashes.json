@@ -1,0 +1,176 @@
+{
+  "kind": "IndependentStoreSourceIdentity",
+  "frozenAt": "2026-11-06T04:22:12.302Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baseCommit": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "implementationCommit": null,
+  "sourceKind": "dirty task-owned working tree; no reset/stash/commit",
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "acf5ba0e3aa5fe7694fc87a940a290c53e064b60c01c3fedeadd555a562b242d",
+  "producerExecutionPlanSha256": "d8fb839a960d26ab4e9486cf13320ce2b0f44d19928f5071620dcfcd0e59bbc0",
+  "executionDelta": "Execution authority header, task 1 checked, and known follow-up tasks 13-15 only; removing those yields byte-identical approved plan text.",
+  "claimedAndFrozenFiles": [
+    {
+      "path": "src/store.ts",
+      "expected": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "actual": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "match": true,
+      "afterSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865"
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "expected": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "actual": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "match": true,
+      "afterSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed"
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "expected": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "actual": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "match": true,
+      "afterSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82"
+    },
+    {
+      "path": "test/unit/attachment-store.test.ts",
+      "expected": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+      "actual": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+      "match": true,
+      "afterSha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1"
+    },
+    {
+      "path": "test/unit/attachment-store.guards.ts",
+      "expected": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+      "actual": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+      "match": true,
+      "afterSha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617"
+    },
+    {
+      "path": "test/mutation/attachment-store.test.ts",
+      "expected": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+      "actual": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+      "match": true,
+      "afterSha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d"
+    },
+    {
+      "path": "test/fixtures/attachments/store/world.ts",
+      "expected": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+      "actual": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+      "match": true,
+      "afterSha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880"
+    },
+    {
+      "path": "test/fixtures/attachments/store/writer.ts",
+      "expected": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+      "actual": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+      "match": true,
+      "afterSha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1"
+    },
+    {
+      "path": "test/fixtures/attachments/store/mutant.ts",
+      "expected": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+      "actual": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+      "match": true,
+      "afterSha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "expected": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "actual": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "match": true,
+      "afterSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "expected": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "actual": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "match": true,
+      "afterSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/surface.ts",
+      "expected": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "actual": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "match": true,
+      "afterSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "expected": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "actual": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "match": true,
+      "afterSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "expected": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "actual": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "match": true,
+      "afterSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "expected": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "actual": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "match": true,
+      "afterSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3"
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "expected": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "actual": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "match": true,
+      "afterSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e"
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "expected": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "actual": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "match": true,
+      "afterSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031"
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "expected": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "actual": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "match": true,
+      "afterSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d"
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "expected": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "actual": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "match": true,
+      "afterSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162"
+    }
+  ],
+  "allNineteenMatchBeforeAndAfter": true,
+  "doneClaimSha256": "8a54874779a111c9cdb436c7675c4fd7e928a4d67f009086cf8b63ecc785243d",
+  "verifierSources": [
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-command10-probes.test.ts",
+      "sha256": "beb7b9858e1f3b6d35e0ca383af001c2a41021b4ef7b0f68ee9a16a5a3f1c6cb",
+      "pureLines": 171
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-command10-contention.test.ts",
+      "sha256": "8c0ec7f42a208415190531e5af7668cb3384cbc4cccc845ca4c520c7e6eaabe5",
+      "pureLines": 60
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-mutants/owner-scope.ts",
+      "sha256": "bfb8edaf513edd39ab3389e1c2adc947da7e4b10a1bdc7eec968d1ecffa65436",
+      "pureLines": 504
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-mutants/job-generation.ts",
+      "sha256": "5c616485cc7cc8f6a5c1ac3482e57a637ab225d74d5dd9bf891ccf576941e013",
+      "pureLines": 504
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-mutants/types.ts",
+      "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "pureLines": 120
+    }
+  ]
+}

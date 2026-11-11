@@ -1,0 +1,134 @@
+{
+  "kind": "IndependentAndroidRunResults",
+  "date": "2026-11-06",
+  "sourceIdentity": "source-hashes.json",
+  "toolchainImage": "sha256:945de9f8575455920b22b9dc65fdb94dcd1e4b08223e12de961f8749449465a9",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "androidTests": "Existing Linux amd64 Docker toolchain, Java 17, Robolectric SDK 35",
+    "actualEmulator": false
+  },
+  "runs": [
+    {
+      "id": "cancel-reopen-probe",
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 900 bash .omo/evidence/attachments-293/wave2/verification/android/run-app-probe.sh",
+      "gradle": ":app:testDebugUnitTest --rerun --tests dev.zigmini.app.HostDocumentIndependentTest",
+      "monitor": "mon_3QD4PM9DC0PCQW2N",
+      "exit": 1,
+      "duration": "BUILD FAILED in 3m 23s",
+      "tests": 2,
+      "passed": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-11-06T05:49:11.126Z",
+      "raw": "raw/app-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml",
+      "rawSha256": "29e9add61e8132737b9fdedb2b50e7959a3b6a13978351c2f4c0c719fa92aa7a",
+      "observed": [
+        "CANCEL_REOPEN reopen=true documents=1 operations=1 discarded=0 callbacks=1",
+        "CANCEL_REOPEN reopen=false documents=0 operations=0 discarded=1 callbacks=0"
+      ],
+      "result": "Confirmed ANDROID-F1; closed-picker control passed."
+    },
+    {
+      "id": "producer-focused-command",
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 900 bash .omo/evidence/attachments-293/wave2/verification/android/run-focused.sh",
+      "gradle": ":core:test --tests dev.zigmini.core.HostDocument* --rerun :app:testDebugUnitTest --tests dev.zigmini.app.HostDocument* --rerun",
+      "monitor": "mon_86MBNAAB0HPBACRQ",
+      "exit": 1,
+      "duration": "BUILD FAILED in 48s",
+      "app": {
+        "tests": 19,
+        "passed": 18,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "originalProducerCasesPassed": 17,
+        "independentControlPassed": 1,
+        "independentCounterexampleFailed": 1
+      },
+      "core": "Compilation started, but Gradle stopped after the app failure before :core:test. No core pass inferred.",
+      "raw": "raw/focused/app/test-results/testDebugUnitTest/",
+      "cleanupLine": "T8_CLEANED container=zgw-t8-android-43299 lock=released exit=1",
+      "reasonForFollowingRun": "Execute the missing core task alone; do not repeat already successful app cases."
+    },
+    {
+      "id": "core-missing-task",
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 600 bash .omo/evidence/attachments-293/wave2/verification/android/run-core.sh",
+      "gradle": ":core:test --tests dev.zigmini.core.HostDocument* --rerun",
+      "monitor": "mon_88SDKY4H6FRZ9036",
+      "exit": 0,
+      "duration": "BUILD SUCCESSFUL in 16s",
+      "tests": 12,
+      "passed": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "raw": "raw/core/test/",
+      "cleanupLine": "T8_CLEANED container=zgw-t8-android-45089 lock=released exit=0"
+    },
+    {
+      "id": "independent-source-mutant",
+      "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bash .omo/evidence/attachments-293/wave2/verification/android/run-mutation-probe.sh",
+      "gradle": ":app:testDebugUnitTest --tests dev.zigmini.app.HostDocumentIndependentTest.closeBeforeSelectionReplyDiscardsTheCancelledSelection --rerun",
+      "monitor": "mon_BEVQWHGYQGVY1WM3",
+      "exit": 1,
+      "duration": "BUILD FAILED in 1m 30s",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-11-06T05:55:35.447Z",
+      "raw": "raw/mutation-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml",
+      "rawSha256": "1c298c1012768195751009fb88d12cc30b5839f03ab33fa9cce14323f74e7100",
+      "seed": 2376912199,
+      "candidateCount": 2,
+      "selectedCount": 1,
+      "selectedIndex": 1,
+      "mutant": "cancel-request-boundary",
+      "sourceChange": "current.request != request -> current.request == request in the actual AppModel cancellation branch",
+      "originalSourceSha256": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+      "mutatedSourceSha256": "b2e56a9ff8d8239310c6291d6de19755e191233e06ad17fcfb2d7ea86e20f1fa",
+      "restoredSourceSha256": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+      "killed": 1,
+      "survivors": [],
+      "equivalents": [],
+      "failureType": "AssertionError: cancelled operation must be discarded; expected one discard, observed none",
+      "observed": "CANCEL_REOPEN reopen=false documents=1 operations=1 discarded=0 callbacks=1",
+      "interpretation": "Expected mutant kill: the same control passed before the source mutation. This is not a claim that the normal counterexample passes.",
+      "cleanupLine": "T8_CLEANED container=zgw-t8-android-45527 lock=released exit=1"
+    }
+  ],
+  "independentNormalSummary": {
+    "distinctCases": 31,
+    "passed": 30,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "includes": "29 producer consumer cases plus two independent cancellation probes"
+  },
+  "mutationSurveillance": {
+    "producer": "6 / 30 = 20%; final compiled target and raw XML matched; seed 1242492555, 12 killed, 0 survivors",
+    "independent": "1 / 2 = 50%; fresh source-mutant seed 2376912199, 1 killed, 0 survivors",
+    "combined": "7 / 32 = 21.875%, including the producer's separate mutation test method",
+    "noCiRun": true
+  },
+  "reusedFullBuild": {
+    "source": "../../../task-8/final-android-gate.json",
+    "producerExit": 0,
+    "corePassed": 161,
+    "corePreExistingSkipped": 1,
+    "appPassed": 534,
+    "apkSha256Verified": "892756ab8a9101f58c21aeaa3de79d76e2c964ed1216628b32616c9157fe6ff2",
+    "rerun": false,
+    "reason": "All final source/test hashes and APK hash match. The added independent behavioral failure does not justify repeating the same full build.",
+    "notPromoted": "The full build is producer evidence, not an independently repeated full gate or an emulator installation."
+  },
+  "knownEnvironmentWarnings": [
+    "Installed SDK tooling warns about XML version 4 versus supported version 3; no toolchain upgrade was made.",
+    "Robolectric warns SDK 36 requires Java 21; these explicit tests run SDK 35 on Java 17. Native target-36 runtime behavior is not claimed.",
+    "Kotlin, Bash and JSON LSP executables are unavailable. Gradle supplied Kotlin compilation; bash -n and JSON.parse supplied evidence/script syntax checks."
+  ],
+  "proofBoundary": "Real compiled consumer code and Compose node tests only. Controlled HTTP boundaries do not prove server authorization, native file I/O, parsing, engine delivery, emulator use or model understanding."
+}

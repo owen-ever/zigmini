@@ -1,0 +1,69 @@
+{
+ "scenario": "Q02,Q03,failures,Q15-held,Q15-older-gateway",
+ "steps": [
+  {
+   "name": "emulator_ready",
+   "seconds": 27.1
+  },
+  {
+   "name": "gateway_ready",
+   "selectorBuild": "HOST_SELECTOR_TESTING fixture"
+  },
+  {
+   "name": "q02_refusals",
+   "probes": [
+    {
+     "label": "unenrolled",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "browserOrigin",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "forgedBearer",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    }
+   ]
+  },
+  {
+   "name": "real_capability",
+   "snapshotCapabilities": {
+    "hostFileAttachments": 1
+   },
+   "helloFrames": 2,
+   "relayAltersFrames": false
+  },
+  {
+   "name": "revoke_flow",
+   "revokePosts": 1,
+   "status": 200,
+   "attachmentState": "revoked",
+   "downloadStatusAfter": 410,
+   "persistedAfterRestart": true
+  }
+ ],
+ "pickerOpened": false,
+ "selectorBuild": "HOST_SELECTOR_TESTING fixture build in an owned ZGW_DOCUMENT_READER_DIR",
+ "memoryFreePercentAtEntry": 58,
+ "enrolled": true,
+ "gatewayStop": {
+  "stopped": true,
+  "errors": [],
+  "ownedTrashed": 1
+ },
+ "exitCodes": {
+  "gateway": 0,
+  "vm": 0,
+  "adb": 0
+ },
+ "portsReleased": [
+  15037,
+  5680,
+  5681
+ ],
+ "status": 0
+}

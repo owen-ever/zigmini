@@ -1,0 +1,1 @@
+await (async()=>{const t=await openTab("http://localhost:55658");const d=await page.evaluate("({w:innerWidth,h:innerHeight})");await closeTab(t);console.log('REF '+JSON.stringify(d))})()

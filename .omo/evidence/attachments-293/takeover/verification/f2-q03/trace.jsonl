@@ -1,0 +1,5 @@
+{"at":"2026-11-09T08:41:31.876Z","scenario":"Q03","event":"start"}
+{"at":"2026-11-09T08:42:24.715Z","scenario":"Q03","event":"route","route":"ocr","proof":{"sentinels":["text","scan","mixed","rotated"]}}
+{"at":"2026-11-09T08:42:28.498Z","scenario":"Q03","event":"route","route":"pages","proof":{"coverage":{"all":{"pages":4,"images":4},"mixed":{"pages":1,"images":5},"rotated":{"pages":1,"images":6},"scan":{"pages":1,"images":7}}}}
+{"at":"2026-11-09T08:42:31.858Z","scenario":"Q03","event":"route","route":"native-document","proof":{"path":"/v1/responses","nativeFiles":{"text":"a85b40da5572d35b06e26dbc81f872cf3df8741d86ae465b20328441f96c996b","scan":"8a7cb9518c189fd5c330b38d293190a320a59bb314eadfd056c443c798d7e3ec","mixed":"93c3f8937114a7358ba0c40d84e65df849401ac49d31327e87224758079bde80","all":"bc2a47191c64802be071c2cc333718d555075f4a84b6e63ea99391b12be5eeb5"}}}
+{"at":"2026-11-09T08:42:32.518Z","scenario":"Q03","event":"end","status":"passed"}

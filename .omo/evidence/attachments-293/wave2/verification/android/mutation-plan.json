@@ -1,0 +1,44 @@
+{
+  "kind": "IndependentProbeMutationPlan",
+  "seed": 2376912199,
+  "selection": "Unsigned random 32-bit seed; candidate index = seed modulo 2",
+  "selectedIndex": 1,
+  "bound": {
+    "candidates": 2,
+    "selectedMutants": 1,
+    "commandTimeoutSeconds": 900
+  },
+  "candidates": [
+    {
+      "id": "cancel-open-negation",
+      "change": "!current.open becomes current.open"
+    },
+    {
+      "id": "cancel-request-boundary",
+      "change": "current.request != request becomes current.request == request"
+    }
+  ],
+  "selectedMutant": "cancel-request-boundary",
+  "target": "/tmp/attachments293-android-verify-st01a1af51/android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt",
+  "originalSha256": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+  "guard": "HostDocumentIndependentTest.closeBeforeSelectionReplyDiscardsTheCancelledSelection",
+  "baseline": {
+    "result": "passed",
+    "evidence": "raw/app-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml",
+    "observable": "documents=0 operations=0 discarded=1 callbacks=0"
+  },
+  "expectedKilledObservable": "The compiled source mutant fails the guard's discard assertion and appends the cancelled document.",
+  "notEquivalent": "The closed-picker response ordering is a concrete input that observes the conditional change.",
+  "surveillance": {
+    "verifierProbeCases": 2,
+    "designatedMutationGuards": 1,
+    "verifierRatio": 0.5,
+    "producerNewCases": 30,
+    "producerGuards": 6,
+    "combinedCases": 32,
+    "combinedGuards": 7,
+    "combinedRatio": 0.21875,
+    "acceptance": "Ratios are inventory only until the actual compiled source mutant is killed."
+  },
+  "scope": "Edit only the explicitly owned disposable snapshot via apply_patch. Never mutate producer sources. Restore the snapshot's original line after preserving raw mutant evidence, then Trash the whole owned root."
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "target": "arm64-apple-macosx13.0",
+  "compiler": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+  "sdk": "macosx 27.0 (26A425)",
+  "sourceSha256": "4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7",
+  "buildSha256": "39aff6bd0c804b5682ea72688c3c9424d3a0858211625d8fe1898ed6c1ddb1ee",
+  "executables": {
+    "document-reader": {
+      "sourceSha256": "4985f9079724f5922709936bc60d0d246a92d4cc9d887660d0339b16196a78f7",
+      "buildSha256": "39aff6bd0c804b5682ea72688c3c9424d3a0858211625d8fe1898ed6c1ddb1ee",
+      "sources": [
+        "Protocol.swift",
+        "DocumentRead.swift"
+      ]
+    },
+    "host-selector": {
+      "sourceSha256": "8f62efc88a9619172305bfc60eb11300fdb8d1be92ccb4708ae2084cc5093537",
+      "buildSha256": "e8f2e83153c0aa64500444b3220e86986b7239ba78e09b52c77bc0b3544b64e7",
+      "sources": [
+        "Protocol.swift",
+        "HostSelector.swift",
+        "main.swift"
+      ]
+    }
+  }
+}

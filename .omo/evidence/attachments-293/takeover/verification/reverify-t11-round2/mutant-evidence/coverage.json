@@ -1,0 +1,6 @@
+{
+ "Q10-barrier": {
+  "status": "failed",
+  "reason": "a revocation that won the race still delivered pages\nAssertionError [ERR_ASSERTION]: a revocation that won the race still delivered pages\n    at <anonymous> (~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/attachments/runtime/scenarios.ts:472:4)\n    at async withWorld (~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/attachments/runtime/scenarios.ts:23:21)"
+ }
+}

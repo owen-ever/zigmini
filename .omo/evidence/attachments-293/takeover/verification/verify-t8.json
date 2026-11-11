@@ -1,0 +1,57 @@
+{
+  "node": "verify-t8",
+  "scope": "ANDROID-F1 수정만 판정합니다. Q02, Q03, Q15는 판정하지 않았으며 이 결과로 주장하지 않습니다.",
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": "high (Robolectric으로 실제 AppModel을 실행한 범위에 한정합니다. 에뮬레이터와 실제 서버는 확인하지 않았습니다.)",
+  "provider": "anthropic-subscription / claude-opus-5-5 (CONFIRMED: eval의 PI_PROVIDER, PI_MODEL)",
+  "done_claim": ".omo/evidence/attachments-293/takeover/t8-fix-f1/done-claim.json (CONFIRMED: 존재하며 필수 항목이 있습니다)",
+  "tree": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+    "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+    "note": "수정은 커밋되지 않은 작업 트리 상태이며, 판정 대상은 아래 source_sha256의 파일 내용입니다."
+  },
+  "source_sha256": {
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "333c810046dd44f6e794412befba3e5bc9f6f06467ce3fab1360b0c8f8aeb712",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentAsyncTest.kt": "20e8a38757623803da43d9fb813ca53a34aa65e762adf7de46095e72f5d522e0",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentMutationTest.kt": "9dcaa5deec49ee1a07601925987a03d0a92f04f4c535eb5f8e70822076eb384b"
+  },
+  "repro": [
+    {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 900 bash test/fixtures/attachments/android/check.sh app",
+      "exit": 0,
+      "result": "CONFIRMED BUILD SUCCESSFUL. HostDocument* 4개 묶음, 19개 시험, 실패 0, 오류 0, 건너뜀 0.",
+      "log": ".omo/evidence/attachments-293/takeover/verification/verify-t8-app.log",
+      "xml": ".omo/evidence/attachments-293/takeover/verification/verify-t8-app-xml/"
+    },
+    {
+      "command": "위와 같은 명령, 인수 mutation 67758606240",
+      "exit": 0,
+      "result": "CONFIRMED 검증자가 새로 정한 시드 67758606240. HostSelectionCancels 후보 6개, 선택 6개, 생존 0개. 기존 HostDocument 후보 20개, 선택 12개, 생존 0개. 동등 변이 0개.",
+      "log": ".omo/evidence/attachments-293/takeover/verification/verify-t8-mutation.log",
+      "xml": ".omo/evidence/attachments-293/takeover/verification/verify-t8-mutation-xml/"
+    }
+  ],
+  "evidence": [
+    "CONFIRMED 재열기 사례: reopeningBeforeTheLateReceiptStillDiscardsTheCancelledSelection(HostDocumentAsyncTest.kt:89)이 verify-t8-app-xml의 HostDocumentAsyncTest 결과에서 실패 없이 통과했습니다. 이 시험은 선택 응답을 멈춘 채 닫고 다시 연 뒤 응답을 풀며, 폐기 1건, 문서 0개, 작업 0개, 콜백 0회를 확인합니다. 원래 지적의 재현 절차(wave2/verification/android/findings.md:3)와 같습니다.",
+    "CONFIRMED 재열기 없는 대조군: cancellingDuringSelectionDiscardsTheExactLateReceiptWithoutAChipOrQueryCallback(HostDocumentAsyncTest.kt:63)이 통과했습니다. 닫기만 한 경우에도 늦은 응답을 정확한 id와 revision으로 폐기합니다.",
+    "CONFIRMED 수정 경로: closeHostFiles가 작업 ID를 기록하고(AppModel.kt:1420), 늦은 응답은 그 ID로 판정합니다(AppModel.kt:295, 1490). 사용자가 다시 선택하면 기록을 지웁니다(AppModel.kt:1474).",
+    "CONFIRMED 다시 선택한 경우의 회귀 시험 explicitRetryAfterACancelledFailureKeepsTheNewSelection(HostDocumentAsyncTest.kt:123)이 통과했습니다.",
+    "CONFIRMED 수정 전 실패 기록: t8-fix-f1/red-app.log:3, 51-52에 19개 중 1개 실패와 HostDocumentAsyncTest.kt:110 AssertionError가 있습니다. 이 기록은 생산자의 것이며 검증자가 다시 만들지 않았습니다."
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED check.sh가 --rerun을 쓰고, XML 시각이 이번 실행(2026-11-08T11:56 UTC)입니다. 실행 직후 XML을 검증 폴더로 복사했습니다.",
+    "dirty_worktree": "CONFIRMED 트리는 커밋되지 않은 변경이 있는 상태입니다. 판정 파일 3개의 해시는 실행 전과 실행 후 모두 DoneClaim과 같습니다. 실행 시작 전 ps에서 이 트리를 쓰는 다른 프로세스는 없었습니다.",
+    "misleading_success_output": "CONFIRMED 종료 코드나 BUILD SUCCESSFUL만 믿지 않고 XML의 testcase 이름, failures, errors, skipped를 확인했습니다. 변이 결과는 각 변이의 killed 줄과 survivors=0을 확인했습니다."
+  },
+  "findings": [
+    "F1 범위의 결함은 찾지 못했습니다.",
+    "GUESS (F1 밖의 참고 사항) 취소 뒤 연결이 바뀌면 sameConnection 조건 때문에 영수증을 유지합니다(AppModel.kt:295). 코드 주석과 변이 guard가 의도된 동작으로 다룹니다. 재연결 취소의 제품 요구 충족 여부는 이번 판정 범위가 아닙니다.",
+    "CONFIRMED (한계) 변이는 HostSelectionCancels 클래스 단위로 검사합니다. AppModel의 호출 연결이 빠지는 경우를 잡는 증거는 통합 시험 통과와 생산자의 red 기록입니다.",
+    "CONFIRMED (한계) 에뮬레이터 흐름과 실제 서버 권한은 확인하지 않았습니다.",
+    "CONFIRMED (절차 차이) 경로 확인 셀은 규칙과 달리 두 값만 출력하지 않고 규칙 파일, DoneClaim, git 상태도 함께 읽었습니다. 값은 허용 경로였고 그 셀에서 쓰기는 없었습니다."
+  ],
+  "cleanup": "CONFIRMED 두 실행 모두 로그에 T8_CLEANED가 있습니다. 실행 뒤 zgw-t8 컨테이너와 /tmp/zigmini-android-gradle.lock, 이 트리의 프로세스는 남아 있지 않습니다. 임시 폴더는 만들지 않았습니다. Gradle 재실행이 git 제외 경로 android/app/build와 android/.gradle을 갱신했습니다.",
+  "resources": "CONFIRMED verify-t8-resources.log: 실행 전후 스왑 약 72 내지 73%, 디스크 여유 92GiB 이상으로 중단 기준 안이었습니다.",
+  "product_files_edited": false
+}

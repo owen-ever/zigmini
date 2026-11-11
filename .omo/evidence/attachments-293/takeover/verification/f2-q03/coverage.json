@@ -1,0 +1,46 @@
+{
+ "Q03": {
+  "status": "passed",
+  "proof": {
+   "routes": {
+    "ocr": {
+     "sentinels": [
+      "text",
+      "scan",
+      "mixed",
+      "rotated"
+     ]
+    },
+    "pages": {
+     "coverage": {
+      "all": {
+       "pages": 4,
+       "images": 4
+      },
+      "mixed": {
+       "pages": 1,
+       "images": 5
+      },
+      "rotated": {
+       "pages": 1,
+       "images": 6
+      },
+      "scan": {
+       "pages": 1,
+       "images": 7
+      }
+     }
+    },
+    "native-document": {
+     "path": "/v1/responses",
+     "nativeFiles": {
+      "text": "a85b40da5572d35b06e26dbc81f872cf3df8741d86ae465b20328441f96c996b",
+      "scan": "8a7cb9518c189fd5c330b38d293190a320a59bb314eadfd056c443c798d7e3ec",
+      "mixed": "93c3f8937114a7358ba0c40d84e65df849401ac49d31327e87224758079bde80",
+      "all": "bc2a47191c64802be071c2cc333718d555075f4a84b6e63ea99391b12be5eeb5"
+     }
+    }
+   }
+  }
+ }
+}

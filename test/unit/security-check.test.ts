@@ -22,7 +22,9 @@ test("every omo prompt and decision answer entry goes through the message guard"
 	const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 	const hub = src("hub.ts");
 	const prompts = [...hub.matchAll(/await this\.prompt\(([^,]+),\s*([^,]+),/g)].map((match) => match[2]!.trim());
-	expect(prompts.sort()).toEqual(["data.text", "input.text", "message", "prompt.text"].sort());
+	expect(prompts.sort()).toEqual(["data.text", "input.text", "message", "prompt.text", "prompt.text"].sort());
+	// The second prompt.text is the document send path (plan C-section line 186, task 6 line 419): it holds on inspected findings.
+	expect(hub).toMatch(/if \(plan\.findings\) \{\n\t\t\tthis\.options\.guard\?\.hold\(convId, "message", \[\.\.\.plan\.findings\], send, plan\.body, context\);\n\t\t\treturn;\n\t\t\}\n\t\tawait send\(\)/);
 	expect(hub).toMatch(/const found = checked \? null : this\.options\.guard\?\.check\(\[prompt\.text\]\);\n\t\tif \(found\) \{[\s\S]{0,300}return;\n\t\t\}\n\t\tawait send\(\)/);
 	const decisions = src("decisions.ts");
 	expect(decisions).toMatch(/const request = parseDecisionAnswer\(input\);\n\t\tif \(!checked\) \{[\s\S]{0,300}this\.options\.guard\?\.holdOrPass\(owner, "answer", answerTexts\(request\)/);

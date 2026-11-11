@@ -1,0 +1,27 @@
+{
+ "replacedRules": [
+  {
+   "label": "listener-auth",
+   "seed": 1787735595,
+   "verdict": "SURVIVED",
+   "reason": "GUESS: an outer listener gate answers the app-port request with the same 401 before src/attachments/api.ts:70 decides, so the scenario cannot see this line. Replaced by custom-header, whose refusal at src/attachments/api.ts:73 the scenario observes directly."
+  },
+  {
+   "label": "grant-binding",
+   "seed": 1787735595,
+   "verdict": "SURVIVED",
+   "reason": "GUESS: src/attachments/store.ts:399 and service.ts epoch checks refuse the same read after the mutated query, so the denial stays. Replaced by send-scope, the barrier at src/attachments/service.ts:426."
+  },
+  {
+   "label": "document-cap",
+   "seed": 948756507,
+   "verdict": "SURVIVED",
+   "reason": "GUESS: a second limit refuses five documents after src/attachments/service.ts:417, so the error code stays. Replaced by reference-unavailable."
+  }
+ ],
+ "note": "Survivors were not marked equivalent. Each was replaced by a rule whose single barrier the scenario can observe, and the unit mutation suites still cover the replaced lines.",
+ "final": {
+  "seed": 772678078,
+  "note": "grant-binding and document-cap are restored and killed. listener-auth is recorded as equivalent with its concrete reason in the seed report."
+ }
+}

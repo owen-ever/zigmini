@@ -1,0 +1,135 @@
+{
+ "task": "T4 documents",
+ "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+ "changed_files": [
+  {
+   "path": "src/attachments/prepare.ts",
+   "sha256": "9d153a0af8505d57c2e7c59979f7801ebf936abe60f243797503df0883e8bc35"
+  },
+  {
+   "path": "src/attachments/document-reader.ts",
+   "sha256": "4b238f60b6183c7046d4b8690853ccb6bfbdd34255a1aeb0354d400221086a13"
+  },
+  {
+   "path": "host/document-reader/DocumentRead.swift",
+   "sha256": "28e4d8216d87f8452679420e34f66f4f526ffe5eef0eb44270c742968c01074e"
+  },
+  {
+   "path": "test/unit/document-prepare.test.ts",
+   "sha256": "e243934906956b598dba603ef7c71adb71e2af56c0683dc6f56f8bc705dbed19"
+  },
+  {
+   "path": "test/unit/document-prepare.guards.ts",
+   "sha256": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2"
+  },
+  {
+   "path": "test/native/document-reader.test.ts",
+   "sha256": "fb3948c74c58f9949d6dbe90ca06f949676a927c17048b01d7bee7b9692c26e5"
+  },
+  {
+   "path": "test/mutation/document-prepare.test.ts",
+   "sha256": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad"
+  },
+  {
+   "path": "test/mutation/document-reader.test.ts",
+   "sha256": "a7ae0a24ffe83806a6a94556fea723afcaf6d7d5e85e581e46eb89bf5b2f9bd0"
+  },
+  {
+   "path": "test/fixtures/attachments/documents/Generate.swift",
+   "sha256": "51f8ea76bc75d801f13eba8be08b26b51ba88a6f5279072fe6b12e8713618fa3"
+  },
+  {
+   "path": "test/fixtures/attachments/documents/resource-supervision.ts",
+   "sha256": "3bc871b39f6d6e41a73226bbe2b18abbcc7998a9598f3ff8805dc18ec0243ad2"
+  },
+  {
+   "path": "test/fixtures/attachments/documents/native-harness.ts",
+   "sha256": "b5b87a51cb9fc94cf41bfa14afcf241dea2c551055003bfc7df168e67fc6ad6e"
+  }
+ ],
+ "tests": [
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl alarm 200 bun test test/unit/document-prepare.test.ts",
+   "exit": 0,
+   "result": "22 pass, 0 fail",
+   "log": "final-unit.log"
+  },
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl alarm 500 bun test test/native/document-reader.test.ts",
+   "exit": 0,
+   "result": "26 pass, 0 fail",
+   "log": "final-native.log"
+  },
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl alarm 300 bun test test/mutation/document-prepare.test.ts --timeout 280000",
+   "exit": 0,
+   "result": "seed 1168113369, 생존 변이 없음",
+   "log": "final-mutation-prepare.log"
+  },
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl alarm 1000 bun test test/mutation/document-reader.test.ts --timeout 900000",
+   "exit": 0,
+   "result": "seed 769088263, 변이 15개 제거, 생존 0",
+   "log": "run6-mutation-reader.log"
+  },
+  {
+   "command": "수정 전 실패 증거",
+   "exit": 1,
+   "result": "OCR 3건 실패",
+   "log": "run1-native.log"
+  }
+ ],
+ "manual_qa": ".omo/evidence/attachments-293/takeover/t4-finish/task-4-documents.json",
+ "mutation": ".omo/evidence/attachments-293/takeover/t4-finish/mutation.json",
+ "cleanup": {
+  "moved_to_trash": [
+   {
+    "source": "<tmp>/document-t4-debug-GCbGFu",
+    "destination": "~/.Trash/t4-finish-1794139654024-document-t4-debug-GCbGFu"
+   },
+   {
+    "source": "~/Library/Caches/reader",
+    "destination": "~/.Trash/t4-finish-1794139654024-reader"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-0",
+    "destination": "~/.Trash/t4-finish-1794139654024-native-mutant-0"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-1",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-1"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-2",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-2"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-3",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-3"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-4",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-4"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-5",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-5"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-6",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-6"
+   },
+   {
+    "source": "~/Library/Caches/native-mutant-7",
+    "destination": "~/.Trash/t4-finish-1794139654025-native-mutant-7"
+   }
+  ],
+  "note": "시험 임시 폴더는 시험 하네스가 휴지통으로 옮겼습니다. ~/Library/Caches/document-reader는 시험 대상 실행 파일이 만든 Vision 캐시이며 남겼습니다."
+ },
+ "risks": [
+  "CONFIRMED: test/fixtures/attachments/documents와 evidence는 범위 안이고 main.swift와 Protocol.swift는 고치지 않았습니다.",
+  "CONFIRMED: 배포 패키징의 실행 파일 이름은 T10 몫입니다. 캐시 허용 경로는 ProcessInfo.processName을 따르므로 이름이 바뀌어도 맞습니다.",
+  "GUESS: 다른 macOS 버전에서는 필요한 IOKit 클래스가 달라질 수 있습니다."
+ ],
+ "provider": "anthropic-subscription/claude-opus-5-5"
+}

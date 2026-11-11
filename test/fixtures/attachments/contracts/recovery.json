@@ -1,0 +1,31 @@
+{
+  "updates": [
+    {
+      "v": 1, "id": "event-ready", "ts": "2026-11-06T00:00:00Z", "conv": "fixture-conversation", "type": "attachment.updated",
+      "data": {"draftId":"20000000-0000-4000-8000-000000000001","attachmentId":"00000000-0000-4000-8000-000000000004","revision":4,"state":"ready","preparation":{"revision":2,"state":"ready"},"readMode":"pages"}
+    },
+    {
+      "v": 1, "id": "event-error", "ts": "2026-11-06T00:00:01Z", "conv": "fixture-conversation", "type": "attachment.updated",
+      "data": {"draftId":"20000000-0000-4000-8000-000000000001","attachmentId":"00000000-0000-4000-8000-000000000004","revision":5,"state":"error","preparation":{"revision":3,"state":"error"},"readMode":null,"error":"invalid_pdf"}
+    },
+    {
+      "v": 1, "id": "event-late", "ts": "2026-11-06T00:00:00Z", "conv": "previous-conversation", "type": "attachment.updated",
+      "data": {"draftId":"20000000-0000-4000-8000-000000000002","attachmentId":"00000000-0000-4000-8000-000000000004","revision":2,"state":"ready","preparation":{"revision":1,"state":"ready"},"readMode":"pages"}
+    }
+  ],
+  "repeatedRead": {
+    "attachmentId": "00000000-0000-4000-8000-000000000004",
+    "originalSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "representationSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "view": "pages",
+    "coverage": {"totalPages":2,"pages":[{"page":1,"representation":"rendered-image"},{"page":2,"representation":"rendered-image"}]},
+    "content": [
+      {"type":"image","mimeType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII="},
+      {"type":"image","mimeType":"image/png","data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2ioAAAAASUVORK5CYII="},
+      {"type":"text","text":"same text"},
+      {"type":"text","text":"same text"},
+      {"type":"text","text":"last block"}
+    ],
+    "truncated": false
+  }
+}

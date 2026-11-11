@@ -10,7 +10,7 @@ import dev.zigmini.core.strings.ChatStrings
 const val MAX_REFERENCES = 4
 
 /** The server's stored message snapshot; the client sends only [seq]. */
-data class MessageReference(val seq: Long, val role: String, val text: String, val images: List<String> = emptyList()) {
+data class MessageReference(val seq: Long, val role: String, val text: String, val images: List<String> = emptyList(), val documents: List<MessageDocument> = emptyList()) {
     val preview: String get() = preview(UiLanguage.EN)
 
     fun preview(lang: UiLanguage): String = listOfNotNull(
@@ -19,11 +19,12 @@ data class MessageReference(val seq: Long, val role: String, val text: String, v
             if (it.size == 1) I18n.t(ChatStrings, "chat.image.one", lang)
             else I18n.t(ChatStrings, "chat.image.many", lang, "count" to it.size.toString())
         },
+        documents.takeIf { it.isNotEmpty() }?.joinToString { it.name },
     ).joinToString(" ")
 }
 
 fun ChatItem.reference(): MessageReference? = when (this) {
-    is ChatItem.User -> sourceSeq?.takeIf { text.isNotBlank() || images.isNotEmpty() }?.let { MessageReference(it, "user", text, images) }
+    is ChatItem.User -> sourceSeq?.takeIf { text.isNotBlank() || images.isNotEmpty() || documents.isNotEmpty() }?.let { MessageReference(it, "user", text, images, documents) }
     is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
     else -> null
 }
@@ -40,14 +41,14 @@ private fun JsonObject.referenceSnapshots(): List<MessageReference> =
         val seq = (o["seq"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
         val role = o.str("role")?.takeIf { it == "user" || it == "assistant" } ?: return@mapNotNull null
         MessageReference(seq, role, o.str("text").orEmpty(),
-            (o["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty())
+            (o["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(), messageDocuments(o))
     }.orEmpty()
 
 sealed interface ChatItem {
     val key: String
 
     /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
-    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList()) : ChatItem
+    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList(), val documents: List<MessageDocument> = emptyList()) : ChatItem
     /**
      * [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. [stats] are
      * the completed answer's statistics (improvement 183), shown apart from [text] and never part of it.
@@ -143,7 +144,9 @@ data class ChatState(
             "message.user" -> {
                 if (e.isDecisionCommand) return this
                 val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
-                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots()), e.seq)
+                val documents = messageDocuments(d)
+                val text = if (d["attachmentFallback"] == JsonPrimitive(true) && documents.isNotEmpty()) "" else d.str("text").orEmpty()
+                add(ChatItem.User(key("u"), e.ts, text, d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots(), documents), e.seq)
             }
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this

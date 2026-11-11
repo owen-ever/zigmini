@@ -1,0 +1,163 @@
+{
+ "Q01": {
+  "status": "passed",
+  "proof": {
+   "digests": {
+    "report.html": "8a89f8cea5a7db14910ed633f7af16264af14c574c19eeaeb32d22034ab64771",
+    "note.md": "60a26aaf60d73fc178929ad12ac7d26152db7cd8b0b79de4e875d597cd5582b6",
+    "plain.txt": "6304bd6d8797ce171e690f3ae289e05d2cc25ada4639fd26156d6e9b605fe1fd"
+   },
+   "toolResults": 3,
+   "htmlNetworkCalls": 0
+  }
+ },
+ "Q02": {
+  "status": "passed",
+  "proof": {
+   "unregistered": 403,
+   "appPortBrowser": 401,
+   "approvedDevice": 200
+  }
+ },
+ "Q03": {
+  "status": "passed",
+  "proof": {
+   "routes": {
+    "ocr": {
+     "sentinels": [
+      "text",
+      "scan",
+      "mixed",
+      "rotated"
+     ]
+    },
+    "pages": {
+     "coverage": {
+      "all": {
+       "pages": 4,
+       "images": 4
+      },
+      "mixed": {
+       "pages": 1,
+       "images": 5
+      },
+      "rotated": {
+       "pages": 1,
+       "images": 6
+      },
+      "scan": {
+       "pages": 1,
+       "images": 7
+      }
+     }
+    },
+    "native-document": {
+     "path": "/v1/responses",
+     "nativeFiles": {
+      "text": "4478a2578edce5ef6638b8d032e70aa3df91da109abfd0eb597e55b185bbec7c",
+      "scan": "dd9bcd2aa9fbd9ff27083544d5c7c3c19fa1dbfde127c131572203e2738661e9",
+      "mixed": "45ee09422f18ff951af506091042432dad41be2adb14a837378c600e5b5ef2ba",
+      "all": "8aa08b45f94b1858c83ce46d763a528ed958a5f60e04ca7654ac02a54eede9ed"
+     }
+    }
+   }
+  }
+ },
+ "Q05": {
+  "status": "passed",
+  "proof": {
+   "refusedCode": "attachment_not_ready",
+   "batch": "attachment_not_ready",
+   "preparationState": "preparing"
+  }
+ },
+ "Q06": {
+  "status": "passed",
+  "proof": {
+   "denied": "attachment_revoked",
+   "crossSend": "attachment_scope_mismatch"
+  }
+ },
+ "Q07": {
+  "status": "passed",
+  "proof": {
+   "heldRetrySeq": 13,
+   "heldConflict": "submission_conflict",
+   "distinctMessages": 1,
+   "retryReceiptSeq": 1,
+   "conflict": "submission_conflict"
+  }
+ },
+ "Q08": {
+  "status": "passed",
+  "proof": {
+   "results": {
+    "leaf-link.txt": "not-selectable",
+    "hard.txt": "not-selectable",
+    "pipe.txt": "not-selectable",
+    "replacedInode": 202
+   },
+   "pair": {
+    "nfc-folder": "d90328a3a0e996b2421b1081a00b1c38ddca5c7960f5d8fce5807f38f003eecc",
+    "nfd-folder": "5ee36e73993fd640962400bd6494acbe6e6949dd0c009727a9cf3548a7e066eb",
+    "latin": "53574e482f3ee7fa59e537bf055628e0a4b0a06469d632f7257b228177e0a826",
+    "cyrillic": "a101b92fcfa89f484095976ada8cf228b0c52c77b7264c8a4d3fa62a4077c09c"
+   }
+  }
+ },
+ "Q08-swap": {
+  "status": "passed",
+  "proof": {
+   "state": "error",
+   "downloadStatus": 409
+  }
+ },
+ "Q08-ancestor": {
+  "status": "passed",
+  "proof": {
+   "state": "error",
+   "downloadStatus": 409
+  }
+ },
+ "Q10": {
+  "status": "passed",
+  "proof": {
+   "resurrect": "attachment_revoked",
+   "restoredStatus": 200,
+   "restoredRead": "attachment_revoked"
+  }
+ },
+ "Q10-barrier": {
+  "status": "passed",
+  "proof": {
+   "revokeStatus": 200,
+   "delivered": false
+  }
+ },
+ "Q11": {
+  "status": "passed",
+  "proof": {
+   "crashState": "error",
+   "corruptedState": "error",
+   "sealedRecovered": "ready"
+  }
+ },
+ "Q12": {
+  "status": "passed",
+  "proof": {
+   "cross": "message_reference_unavailable",
+   "cap": "too_many_attachments",
+   "combined": "too_many_attachments",
+   "allowed": 4,
+   "unavailable": "attachment_reference_unavailable"
+  }
+ },
+ "Q18": {
+  "status": "passed",
+  "proof": {
+   "coldSeedReread": true,
+   "compactStatus": "completed",
+   "providerAfterChange": "fixture-vision-b"
+  }
+ }
+}

@@ -1,0 +1,342 @@
+{
+  "kind": "AdversarialVerify",
+  "node": "verify-protocol",
+  "command": "COMMAND11",
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "frozenAt": "2026-11-06T05:12:14.474Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+  "producerDoneClaim": {
+    "path": ".omo/evidence/attachments-293/contract-repair/done-claim.json",
+    "sha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83"
+  },
+  "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+  "sourceIdentity": "protocol/command11-source-identity.json",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "bun": "1.4.2",
+    "target": "arm64-apple-macosx27.0",
+    "accountSelection": "not inferred",
+    "paidCalls": 0,
+    "modelCalls": 0,
+    "delegatedChildren": 0
+  },
+  "summary": "변경된 기존 시험 8개는 통과했습니다. 독립 프로브 10개 그룹/33회 실제 native 호출에서 byte-accounting 결함 1개를 재현했습니다. 새 시드의 실제 코드 변이 4개는 모두 검출했습니다. 수정 계약은 독립 승인하지 않습니다.",
+  "criteria": [
+    {
+      "id": "C3-bounded-continuation/Q13",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-focused.log:40-47",
+        "protocol/command11-probe.ts:80-116"
+      ],
+      "detail": "실제 Swift에서 48KiB/2000행, 20MiB 준비 상한, Unicode scalar 경계 및 빈 페이지 종료를 확인했습니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "C3-digest-coverage",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-focused.log:42-47",
+        "protocol/command11-probe.ts:80-116,123-130"
+      ],
+      "detail": "생성된 연속 조각의 재결합 digest와 실제 입력 페이지 coverage를 확인했습니다. 실제 PDF 페이지 의미는 범위 밖입니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "C3-invalid-resource-accounting/Q13",
+      "verdict": "needs-fix",
+      "evidence": [
+        "host/document-reader/Protocol.swift:488-509",
+        "protocol/command11-probe.ts:190-199",
+        "protocol/command11-probe.log:81-83"
+      ],
+      "detail": "전체 byte 수를 이미 소진한 부분 프레임에 남은 scalar와 nextCursor가 있어도 성공으로 수락합니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "C3-invalid-position-and-stale-input",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-probe.ts:117-138",
+        "protocol/command11-focused.log:45"
+      ],
+      "detail": "잘못된 타입·위치·상한 및 변경된 원본/표현 digest를 거절했습니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "C3-terminal-EOF-error",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-probe.ts:147-189",
+        "protocol/command11-probe.log:62-80"
+      ],
+      "detail": "오류 terminal은 codec-valid이나 operation 성공이 아닙니다. 누락 terminal, LF 없는 EOF, 후속 garbage/중복 프레임은 exit 1입니다. 정상 EOF 전에 중단한 세 프로세스는 exit 143입니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "frozen-schema-stable-handler-types",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-source-identity.json",
+        "../../contract-repair/interfaces.md",
+        "../../task-3/protocol/interfaces.md"
+      ],
+      "detail": "수정 계약의 18개 파일 해시가 전후 동일합니다. 기존 handler 인자·privilege 분리는 보존됐고 새 cursor/range는 내부 위치만 나타냅니다. handler 구현이나 parser/grant를 추가하지 않았습니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "mutation-surveillance",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-mutation.json",
+        "protocol/command11-mutation.log"
+      ],
+      "detail": "seed 919496725로 실제 Swift 변이 4개를 컴파일하고 행동 실패로 검출했습니다. 생존·timeout·컴파일 제외 0개입니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    },
+    {
+      "id": "ownership-cleanup-source-freeze",
+      "verdict": "confirmed",
+      "evidence": [
+        "protocol/command11-cleanup.json",
+        "protocol/command11-source-identity.json"
+      ],
+      "detail": "소유 임시 루트 11개를 Trash로 옮겼습니다. 등록 루트의 실행 프로세스 0개, 소스 drift 0개입니다.",
+      "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3"
+    }
+  ],
+  "findings": [
+    {
+      "id": "PROTOCOL-C11-F1",
+      "status": "CONFIRMED",
+      "severity": "medium",
+      "title": "부분 textRange의 불가능한 전체 byte 수를 거절하지 않습니다.",
+      "source": "host/document-reader/Protocol.swift:488-509",
+      "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "criterion": "C3 bounded resource/continuation; Q13; command11 strict rejection of invalid resource inputs",
+      "reproducer": "protocol/command11-probe.ts:190-199",
+      "rawEvidence": "protocol/command11-probe.log:81-83",
+      "actual": {
+        "nativeChildPid": 19264,
+        "nativeExit": 0,
+        "stderr": "",
+        "emittedBytes": 49804,
+        "emittedSha256": "b418e2ab2a3c4b92c4cf7d7cd4eabf3f7dab9347d1c89518d7c8d8293bdd88da",
+        "inputSha256": "ec74d6ca8f22ddd463c36807c2bc2ee227eecdbb99fdd56fab871d03391de6ab",
+        "textUtf8Bytes": 49152,
+        "textScalars": 12288,
+        "textRange": {
+          "start": 0,
+          "end": 12288,
+          "totalScalars": 12289,
+          "totalBytes": 49152
+        },
+        "nextCursorOffset": 12288
+      },
+      "expected": "native exit 1; 성공 프레임을 내보내기 전에 invalid_bounds로 거절합니다.",
+      "reason": "현재 조각이 이미 전체로 신고한 49152 bytes를 사용했습니다. 아직 1 scalar가 남으므로 최소 전체 크기는 49153 bytes여야 합니다. 현재 검사는 전체 scalar/byte 비율과 조각 byte <= 전체 byte만 따로 검사하므로 이 모순을 통과시킵니다.",
+      "impact": "잘못된 helper 응답이 성공 NDJSON으로 재방출됩니다. 최종 재결합 검증 소비자가 나중에 잡을 수 있으나 이 경계가 주장한 엄격한 resource 입력 검증은 성립하지 않습니다. 실제 권한 우회나 정상 PreparedDocumentText 생성기의 오출력은 관찰하지 않았습니다.",
+      "owner": "부모가 지정한 contract-repair/Protocol.swift 소유자",
+      "requestedCorrection": "현재 조각 밖 scalar 수와 잔여 byte 수의 가능한 UTF-8 범위를 함께 검증하고, 이 재현을 회귀 시험으로 남기십시오. 생산자 파일은 고치지 않았습니다."
+    }
+  ],
+  "commands": [
+    {
+      "name": "dirty-worktree-readonly",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && GIT_MASTER=1 git status --short && GIT_MASTER=1 git rev-parse HEAD && GIT_MASTER=1 git branch --show-current && bun --version",
+      "exit": 0,
+      "background": "bash_1",
+      "evidence": "protocol/command11-source-identity.json"
+    },
+    {
+      "name": "focused-native",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/attachment-protocol.test.ts -t 'C3|document text response'; rc=$?; pressure POST; printf 'VERIFY_EXIT focused %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 0,
+      "passed": 8,
+      "filtered": 21,
+      "failed": 0,
+      "monitor": "bash_2",
+      "raw": "protocol/command11-focused.log"
+    },
+    {
+      "name": "independent-native",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 sh -c './node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax .omo/evidence/attachments-293/wave1/verification/protocol/command11-probe.ts && bun .omo/evidence/attachments-293/wave1/verification/protocol/command11-probe.ts'; rc=$?; pressure POST; printf 'VERIFY_EXIT probe %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 1,
+      "typescriptExit": 0,
+      "swiftCompileExit": 0,
+      "groupsPassed": 9,
+      "groupsFailed": 1,
+      "nativeObservations": 33,
+      "interruptions": 3,
+      "monitor": "bash_3",
+      "raw": "protocol/command11-probe.log"
+    },
+    {
+      "name": "new-seed-native-mutation",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {print $1, $2, $3, $4}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 env ZGW_MUTATION_SEED=919496725 bun test test/mutation/attachment-protocol.test.ts; rc=$?; pressure POST; printf 'VERIFY_EXIT mutation %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 0,
+      "seed": 919496725,
+      "generated": 4,
+      "killed": 4,
+      "survived": 0,
+      "monitor": "bash_4",
+      "raw": "protocol/command11-mutation.log"
+    }
+  ],
+  "adversarialClasses": [
+    {
+      "class": "malformed-input",
+      "result": "needs-fix",
+      "detail": "잘못된 위치·원본·페이지는 거절하지만 불가능한 부분 byte-accounting은 수락합니다."
+    },
+    {
+      "class": "prompt-injection",
+      "result": "confirmed-codec-only",
+      "detail": "합성 명령 모양 내용은 원본 bytes로만 왕복했습니다. grantId 추가는 거절했습니다. 모델 의미 안전성은 시험하지 않았습니다."
+    },
+    {
+      "class": "cancel-resume",
+      "result": "confirmed-process-codec-only",
+      "detail": "실제 stdout 신호 뒤 SIGTERM/exit 143을 기다리고 같은 유효 cursor를 새 child에서 재개했습니다. grant/CAS 생애는 범위 밖입니다."
+    },
+    {
+      "class": "stale-state",
+      "result": "confirmed-digest-only",
+      "detail": "원본 또는 준비 표현을 바꾼 cursor 재사용은 exit 1입니다. 외부 opaque cursor 권한은 T6입니다."
+    },
+    {
+      "class": "dirty-worktree",
+      "result": "confirmed",
+      "detail": "원래 dirty 작업트리를 보존했습니다. 18개 파일의 시작/종료 hash가 같습니다."
+    },
+    {
+      "class": "hung-command",
+      "result": "confirmed-harness-only",
+      "detail": "15초 child/120초 compiler deadline과 전체 240/420초 bound를 사용했습니다. 열린 stdin의 실제 출력 장벽에서 취소·reap했습니다. watchdog 발동 0회이며 제품 supervisor의 time/RSS 처리는 검증하지 않았습니다."
+    },
+    {
+      "class": "flaky-test",
+      "result": "confirmed-for-this-run",
+      "detail": "성공 sleep·poll·retry가 없습니다. 기존 변경 시험은 한 번 통과했습니다. 세 중단은 독립 지정 시나리오이며 재시도가 아닙니다."
+    },
+    {
+      "class": "misleading-success",
+      "result": "needs-fix",
+      "detail": "오류 terminal과 비정상 EOF를 성공으로 세지 않았습니다. F1은 구조상 성공이 실제 byte-accounting을 보증하지 못함을 보여줍니다."
+    },
+    {
+      "class": "repeated-interruption",
+      "result": "confirmed-process-codec-only",
+      "detail": "출력 장벽으로 동기화한 중단 3회와 각 재개의 결과가 일치했습니다."
+    }
+  ],
+  "mutation": {
+    "changedNativeCases": 7,
+    "changedNativeWatchers": 4,
+    "mutationRunnerCases": 1,
+    "percentIncludingRunner": 50,
+    "independentProbeGroups": 10,
+    "conservativePercentIncludingProbeGroups": 22.22222222222222
+  },
+  "mutationEvidence": "protocol/command11-mutation.json",
+  "cleanup": "protocol/command11-cleanup.json",
+  "cleanupComplete": true,
+  "sourceDrift": [],
+  "reusedEvidence": [
+    {
+      "path": ".omo/evidence/attachments-293/task-3/protocol/runs/bash_7.log",
+      "sha256": "f50fa1065a3d1bb9b36a559838582118f776498ac2e69b78fb536601c4251554",
+      "scope": "변경 없는 원래 codec 22개 성공의 역사적 증거입니다. 새 source 전체 성공으로 바꾸어 해석하지 않았습니다."
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/focused-green.log",
+      "sha256": "52b851568bab53d7a1b0570d7f7ff0357b6b0f85ba03e90d79f3d0f034adf36b",
+      "scope": "현재 고정 source에서 생산자가 실행한 29개 native/26개 계약 성공입니다. 독립 시험을 대신하지 않습니다."
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/native-red.log",
+      "sha256": "7a0574416e9e44d7e57a248b0217b9f0db2a25f14ae5dbfcf91012df597911b7",
+      "scope": "이전 cursor 거절 실패를 보존했습니다."
+    }
+  ],
+  "diagnostics": {
+    "newProbeTypecheck": "passed before real native execution",
+    "swift": "compiled with warnings-as-errors",
+    "lsp": "설치 TypeScript 7.0.2에 tsserver.js가 없고 JSON Biome은 미설치입니다. 새 설치는 하지 않았습니다. JSON은 JSON.stringify로 직렬화했습니다.",
+    "wholeRepositoryTypecheck": "재실행하지 않았습니다. 생산자의 2026-11-06T04:44:26Z 기록은 별도 engine/run.ts:4 TS4104로 exit 1입니다. 현재 전체 gate의 성공을 주장하지 않습니다."
+  },
+  "remainingDependencies": [
+    "PROTOCOL-C11-F1 수정과 해당 경계의 독립 재검증",
+    "실제 selector/openat, 문서 parser/PDF/OCR와 sandbox/supervisor는 원래 T3/T4 소유자",
+    "외부 cursor·live grant·managed binding·재결합 SHA 검증은 T6 소비자",
+    "실제 provider/model 의미 시험과 전체 T12/F1-F4는 별도 범위"
+  ],
+  "counterparts": {
+    "contractRepairInterfaceSha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf",
+    "collaboration292Reference": "2d2afe7982f4a0330c55122601ca2008baeae889",
+    "conflictsResolved": "읽기 전용 대조만 했습니다. 소스 충돌을 수정하지 않았습니다.",
+    "interfaceMatrix": "../../contract-repair/interfaces.md"
+  },
+  "artifacts": [
+    {
+      "path": "protocol/command11-focused.log",
+      "sha256": "3d9d8a43d0948eb87719e762ecbaa109b971daf78574fc22eaf93a0c053eab35"
+    },
+    {
+      "path": "protocol/command11-probe.log",
+      "sha256": "8658d8f4f8c745bd7759ad1453d8daf96cad53dd8fc8e785984a2bbc90e2d5cb"
+    },
+    {
+      "path": "protocol/command11-mutation.log",
+      "sha256": "e7657a033784dd27878a2bfba4b39d975f7b0df56abe2f57e48faa4e2d6406c0"
+    },
+    {
+      "path": "protocol/command11-cleanup.json",
+      "sha256": "8f45d77c82710098d015bae0e0a30048dcdc73eea25c961ad3577b114d5bbb9a"
+    },
+    {
+      "path": "protocol/command11-source-identity.json",
+      "sha256": "078176d6533e93c0aef22b31a3b03a808b37f17d28a352e4fe94467dae341230"
+    },
+    {
+      "path": "protocol/command11-mutation.json",
+      "sha256": "838a0b5e13e8b283d7b4a3b797e682ec42aefb3bee67298e44b4cd9443eaefcc"
+    },
+    {
+      "path": "protocol/command11-probe.ts",
+      "sha256": "f6bd7d33b80042342073cedbe64654fa823226dbafc942e10685c56d5638a51c"
+    }
+  ],
+  "boundaries": {
+    "producerEdits": 0,
+    "rootOrchestrationEdits": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "versionChanges": 0,
+    "productionAccess": false,
+    "protectedContainerCreated": false,
+    "selectorExecuted": false,
+    "pdfOrOcrExecuted": false,
+    "wholeT3Complete": false,
+    "wholeFeatureComplete": false,
+    "previousAttemptsPreserved": true
+  },
+  "command11Evidence": {
+    "path": "protocol-command11.json",
+    "sha256": "0da3a0823dec6b9b37ad72290cbad20a3849fa6ae1abe06988b361a5b8658aac"
+  }
+}

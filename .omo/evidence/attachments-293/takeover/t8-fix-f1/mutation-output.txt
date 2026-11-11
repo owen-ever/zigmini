@@ -1,0 +1,24 @@
+  <system-out><![CDATA[hostSelectionCancelMutants seed=42225135750 (replay: ZGW_MUTATION_SEED=42225135750)
+cancel seed=42225135750 candidates=6 chosen=6 equivalents=0
+cancel@IFEQ#0:negate killed:AssertionError
+cancel@IFNONNULL#0:negate killed:AssertionError
+shouldDiscard@IFNE#1:negate killed:AssertionError
+shouldDiscard@IFEQ#0:negate killed:AssertionError
+shouldDiscard@IFNE#0:negate killed:AssertionError
+shouldDiscard@IFEQ#1:negate killed:AssertionError
+cancel seed=42225135750 survivors=0
+hostDocumentMutants seed=42225135750 (replay: ZGW_MUTATION_SEED=42225135750)
+seed=42225135750 candidates=20 chosen=12 equivalents=0 guardCases=6
+hostUpdateMatches@IFLE#0:negate killed:AssertionError
+hostDocumentsSupported@IFEQ#2:negate killed:AssertionError
+hostUpdateMatches@IFEQ#1:negate killed:AssertionError
+hostUpdateMatches@IFEQ#2:negate killed:AssertionError
+hostUpdateMatches@IFNE#0:negate killed:AssertionError
+hostUpdateMatches@IFNULL#0:negate killed:AssertionError
+hostUpdateMatches@IFLE#0:boundary killed:AssertionError
+hostDocumentsSupported@IFNE#0:negate killed:AssertionError
+hostDocumentsSupported@IFEQ#0:negate killed:AssertionError
+hostUpdateMatches@IFNULL#2:negate killed:AssertionError
+hostDocumentsSupported@IFNONNULL#1:negate killed:AssertionError
+hostUpdateMatches@IFEQ#4:negate killed:AssertionError
+seed=42225135750 survivors=0

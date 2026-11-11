@@ -1,0 +1,64 @@
+{
+  "attempts": [
+    {
+      "monitor": "mon_Q6KZM5V1MEKDPTFG",
+      "kind": "deterministic red before implementation",
+      "target": ":core:test --tests dev.zigmini.core.HostDocumentsTest",
+      "exit": 1,
+      "tests": 2,
+      "failures": 2,
+      "details": "red.json"
+    },
+    {
+      "monitor": "mon_B36DKRJF1RHSH8GP",
+      "kind": "initial implementation compile",
+      "target": ":core:test --tests dev.zigmini.core.HostDocumentsTest :app:compileDebugKotlin",
+      "exit": 1,
+      "corePassed": 2,
+      "appErrors": [
+        "ui/HostDocuments.kt:144:39 Smart cast to String is impossible, because error is a public API property declared in different module",
+        "ui/Screens.kt:612:64 Smart cast to HostDraft is impossible, because hostDraft is a property that has an open or custom getter"
+      ],
+      "resolution": "Used nullable let and an explicit nullable Boolean check; no compiler suppression."
+    },
+    {
+      "monitor": "mon_MM03ZY8E975AZ2XP",
+      "kind": "core consumer green and app test compile",
+      "target": "bash test/fixtures/attachments/android/check.sh focused",
+      "exit": 1,
+      "corePassed": 12,
+      "appErrors": [
+        "HostDocumentScreenTest.kt:92:37 experimental testing API needs opt-in",
+        "HostDocumentScreenTest.kt:95:37 experimental testing API needs opt-in"
+      ],
+      "resolution": "Applied the existing test style @OptIn(ExperimentalTestApi::class).",
+      "cleanup": "T8_CLEANED container=zgw-t8-android-26301 lock=released exit=1",
+      "swapUsedMiBBefore": 6375.69,
+      "swapUsedMiBAfter": 6199.69,
+      "fseventsdRssKiBAfter": 3792
+    },
+    {
+      "monitor": "mon_6SEBE40EH2452W94",
+      "kind": "app consumer green before final uncertainty-admission review",
+      "target": "bash test/fixtures/attachments/android/check.sh app",
+      "exit": 0,
+      "gradle": "BUILD SUCCESSFUL in 2m 40s",
+      "appPassed": 17,
+      "xml": {
+        "HostDocumentAsyncTest": {"tests": 3, "failures": 0, "errors": 0, "skipped": 0},
+        "HostDocumentGuardTest": {"tests": 6, "failures": 0, "errors": 0, "skipped": 0},
+        "HostDocumentModelTest": {"tests": 4, "failures": 0, "errors": 0, "skipped": 0},
+        "HostDocumentScreenTest": {"tests": 4, "failures": 0, "errors": 0, "skipped": 0}
+      },
+      "proofBoundary": "Deferred HTTP transport replies and real Compose nodes under Robolectric. Not emulator or actual backend I/O/auth/parser proof.",
+      "scope": "Subsequent final review blocks uncertain preparation/discard and failed-status admission, validates receipt identity, and separates explicit new selection from retry. The final build.sh gate must verify that resulting source; this intermediate green is not its replacement.",
+      "cleanup": "T8_CLEANED container=zgw-t8-android-28717 lock=released exit=0",
+      "swapUsedMiBBefore": 6490.62,
+      "swapUsedMiBAfter": 6234.62,
+      "fseventsdRssKiBAfter": 4736
+    }
+  ],
+  "lsp": "Kotlin language server is not installed. No server, dependency or global configuration was installed or changed. Existing Gradle compilation supplies the type check.",
+  "originalContracts": "All ten source SHA256 values still match command12 baseline; no copied shared contract was edited.",
+  "production": "No production DB/home data read, production API mutation, service restart, phone operation or gateway configuration change."
+}

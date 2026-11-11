@@ -108,10 +108,14 @@
       <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
     </div>
     <div class="attach-tray" id="attach-tray" hidden></div>
+    <ul id="document-tray" class="document-list" aria-live="polite"></ul>
+    <div id="document-note" class="host-file-status" role="status" aria-live="polite"></div>
     <form class="composer" id="composer">
+      <section id="host-file-menu" class="host-file-menu" hidden></section>
       <div class="slash-menu" id="slash-menu" role="listbox" data-i18n-attr="aria-label:slash.label" hidden></div>
       <button type="button" class="mic" id="toggle-memo" data-i18n="memo.title" data-i18n-attr="title:memo.toggle.tip" aria-pressed="false">Memo</button>
       <button type="button" class="mic" id="attach" data-i18n="attach.button" data-i18n-attr="title:attach.tip">Image</button>
+      <button type="button" class="mic" id="host-files" disabled>Mac files</button>
       <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
       <button type="button" class="mic" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip">Mic</button>
       <textarea id="input" rows="1" data-i18n-attr="placeholder:composer.placeholder;title:composer.input.tip"></textarea>

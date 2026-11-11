@@ -1,0 +1,10 @@
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "700" bun test/fixtures/attachments/runtime/mutation-run.ts
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)
+슬롯 대기: mutation (사용 중: 87586)

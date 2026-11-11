@@ -1,0 +1,89 @@
+{
+	"task": "T7 IME 수정: 실제 한국어 입력기에서 조합을 끝내는 Enter가 @보고서 파일을 선택하던 결함 (계획 C6: 조합 중 Enter는 선택도 전송도 하지 않는다)",
+	"node": "t7-ime",
+	"tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+	"provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-fable-5-1", "observedBy": "첫 동작의 eval 출력 (CONFIRMED)" },
+	"status": "fixed-and-verified-in-fake-dom-scope; revision r1 (IME-NOTE-1 narrowing) applied; no browser was launched in this node",
+	"complete": true,
+	"revision_r1": {
+		"finding": "reverify-t7.json IME-NOTE-1: committed 플래그가 메뉴가 없을 때도 적용되어 Safari와 macOS Chrome(한국어)에서 일반 메시지도 Enter를 두 번 눌러야 전송되었습니다.",
+		"rule": "조합을 끝내는 Enter는 @ 흐름이 키를 소유할 때만 소비합니다: 파일 메뉴나 팝업이 열려 있거나, compositionend가 다시 여는 활성 @ 질의가 있을 때(목록이 아직 오는 중이어도). 그 밖에서는 key()가 keydown을 건드리지 않아 app.js가 수정 전과 똑같이 전송합니다.",
+		"code": "web/attachments.js:308 committed 분기가 picker가 있을 때만 Enter 소비·Tab 닫기를 합니다. picker는 open()이 동기로 세우므로 목록 대기 중에도 참이고, 기능이 꺼져 있거나 선택기 열기가 실패해 닫혔으면 null입니다. composition(false)의 플래그 설정(299행)과 해제 경로는 그대로입니다.",
+		"also_fixed": "reverify-t7.json IME-NOTE-2(GUESS): 빠른 입력에서 앞 글자 키의 keyup이 compositionend와 뒤따르는 Enter keydown 사이에 오면 플래그가 먼저 풀려 Enter가 선택할 수 있었습니다. keyup 해제는 글자 한 자(\\p{L}, 한글 자모 포함)가 아닌 키에서만 일어납니다(10행 LETTER, 293행 textarea, 234행 팝업 검색 입력). Enter·Tab·Space·구두점·화살표 keyup은 종전처럼 해제합니다.",
+		"unchanged": "@보고서 조합 중 Enter 보호는 이전 감시(494행) 그대로 통과: Safari 순서, Chrome 한국어 이중 keydown, 표준 순서. web/app.js는 바꾸지 않았습니다(b15e960a…).",
+		"watcher": "test/unit/attachment-compose.machine.ts:596 '@ 흐름이 없으면 조합을 끝내는 키는 그대로 두어 Enter가 전송된다': 메뉴 없는 일반 메시지의 Safari 순서와 Chrome 이중 keydown에서 key()가 false를 돌려 app.js 전송 경로에 도달, 호스트 파일 미지원 서버의 @ 질의, 선택기 열기 실패 뒤 keydown, 목록 대기 중 보호 유지, 글자 keyup 롤오버, 팝업 검색 입력의 글자 keyup과 Enter keyup",
+		"red": "07-red-no-menu-before-narrowing.log: 필수 명령 종료 1, 58 pass 1 fail (새 감시만 실패)",
+		"green": "08-green-no-menu-after-narrowing.log: 종료 0, 59 pass",
+		"surveillance": { "new_cases": { "total": 1, "mutation_watchers": 1, "watcher_share": "100%" }, "regions": "기존 영역의 앵커를 keyup 필터 줄로 갱신(후보 52개: equality 15, boolean 15, negation 10, logical 11, deletion 1)", "first_attempt": "09-machine-mutants-all-r1.log·10-mutation-runner-r1.log(seed 596492668): 팝업 검색 입력 keyup의 negation-removal 1건 생존. 원인은 시험 공백(팝업 keyup을 keydown이 이미 플래그를 지운 뒤에만 보냄). 팝업의 표준 순서(compositionend → keyup Enter → 다음 Enter 선택)와 글자 keyup 롤오버 사례를 추가해 잡았습니다. 제품 코드는 바꾸지 않았습니다.", "full_enumeration": "12-machine-mutants-all-r1b.log: 52개 전부 killed, 생존 0, 24초", "runner": "13-mutation-runner-r1b.log: 새 시드 1270040818, 4/4 + 8/8 killed(표본에 L234 negation·L293 negation 포함), 생존 0, 종료 0", "excluded_equivalent": [], "reproduce": "ZGW_MUTATION_SEED=1270040818" },
+		"typecheck": "14-typecheck-r1b.log: bun run typecheck 종료 0 (억제 없음)",
+		"required_command": "15-unit-final-r1.log: 세 파일 명령 종료 0, 59 pass",
+		"files_changed_in_r1": { "web/attachments.js": "b0bb7b8073f090ce69ee4410c1291c20ba05444b744369fabf629694a167203b", "test/unit/attachment-compose.machine.ts": "2be2c8dd88ea9be3aada0952905b097b96fcdd39c5bdc8e5463162c250ae72a1" },
+		"browser": "띄우지 않았습니다. 임시 폴더 없음, 휴지통 이동 대상 없음."
+	},
+	"summary": "원인을 문서화된 브라우저 동작으로 확인했습니다. 표준(UI Events §3.8.5) 순서에서는 조합을 끝내는 keydown이 isComposing true·keyCode 229로 compositionend보다 먼저 오므로 기존 가드가 막습니다. 그러나 Safari는 compositionend를 먼저 보내고 그 뒤 keydown Enter를 isComposing false로 보내며(WebKit 165004, 미수정), macOS Chrome의 한국어 입력기는 한 번의 Enter에 keydown을 두 번 보냅니다(첫 번째 229·isComposing true, compositionend 뒤 두 번째 keyCode 13·isComposing false). 두 번째 keydown이 올 때 compositionend가 이미 선택기를 다시 열어 로컬 목록이 도착해 있으면 key()가 평범한 Enter로 보고 행을 선택했습니다. 수정: compositionend에서 플래그를 세우고, 그 플래그가 선 동안 처음 오는 Enter keydown은 조합을 끝내는 키로 보아 소비만 하고(선택·전송 없음), Tab은 선택 없이 메뉴만 닫습니다. 플래그는 그 키의 keyup, blur, 또는 다른 키의 keydown에서 지워지며 타이머는 쓰지 않습니다. 그 뒤의 별도 Enter는 설계대로 선택합니다.",
+	"event_orders": {
+		"spec": "UI Events §3.8.5 Key Events During Composition: keydown(Enter, isComposing true, keyCode 229) → compositionend → keyup. Chrome·Edge·Firefox(키 이름 Process) 준수. 기존 가드(isComposing, 229)로 충분.",
+		"safari_macos": "WebKit bug 165004 (미수정, 2025년에도 보고): compositionend → keydown(Enter, isComposing false; keyCode는 229 또는 13으로 보고됨) → keyup. 이벤트 속성만으로는 구분 불가.",
+		"chrome_macos_korean": "한 번의 Enter에 keydown 두 번: keydown(229, isComposing true) → compositionend → keydown(13, isComposing false) → keyup. (opensearch-project/OpenSearch-Dashboards#12845, Chainlit#2598 보고; Chromium 418103018 동일 계열.)",
+		"why_it_selected": "compositionend → composition(false) → input() → open()이 선택기를 다시 열고 로컬 게이트웨이의 목록이 몇 ms 안에 도착 → 뒤따르는 keydown(13)이 key()에서 picker.loading false·index 0 상태를 만나 choose(0). 타이밍 경쟁이라 간헐적입니다 (GUESS: 소유자 환경의 정확한 브라우저는 보고에 없음; 두 순서 모두 같은 수정으로 막힘).",
+		"sources": [
+			"https://bugs.webkit.org/show_bug.cgi?id=165004",
+			"https://w3c.github.io/uievents/#events-composition-key-events",
+			"https://www.programfarmer.com/en-US/articles/2025/frontend-cross-browser-keyboard-event-composition",
+			"https://github.com/opensearch-project/OpenSearch-Dashboards/issues/12845",
+			"https://issues.chromium.org/issues/418103018",
+			"https://azukiazusa.dev/en/blog/ime-enter-submit/"
+		]
+	},
+	"changed_files": {
+		"web/attachments.js": { "sha256": "b0bb7b8073f090ce69ee4410c1291c20ba05444b744369fabf629694a167203b", "change": "(r1: 308행 picker가 있을 때만 소비, 10·234·293행 글자 keyup 제외; 행 번호는 +1 이동) 123행 committed 상태 추가; 298행 composition(active)가 compositionstart에서 지우고 compositionend에서 세움; 305행 key()가 플래그가 선 첫 keydown을 조합 종료로 처리(Enter 소비·선택 없음, Tab은 close 후 미소비, 다른 키는 플래그만 지우고 정상 처리); 292-293행 textarea keyup·blur에서 플래그 해제; 231·233행 팝업 검색 입력의 compositionend·keyup에 같은 처리" },
+		"test/unit/attachment-compose.machine.ts": { "sha256": "2be2c8dd88ea9be3aada0952905b097b96fcdd39c5bdc8e5463162c250ae72a1", "change": "(r1: 596행 메뉴 없는 경우 감시 추가, keyup 앵커 갱신) 새 감시 '조합을 끝내는 키는 조합만 끝낸다; 뒤의 별도 Enter는 선택한다'(Safari 순서, Chrome 한국어 이중 keydown, 표준 순서, Space·Tab 종료, 마우스 종료(keyup 없음), 새 조합, blur, 팝업 검색 입력); 변이 영역 5곳 추가; FakeElement.onkeyup; dispatchEvent 매개변수를 { type } 제약 제네릭으로 고쳐 typecheck 통과" }
+	},
+	"unchanged": {
+		"web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4 (수정 불필요, 아래 app_js 참조)",
+		"test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918 (MACHINE_GUARDS 루프가 새 감시를 자동 등록)",
+		"test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d (MACHINE_REGIONS를 그대로 사용)",
+		"web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50"
+	},
+	"app_js": {
+		"required": false,
+		"reason": "web/app.js:2483-2506 keydown 처리기는 먼저 documents.key(ev)를 부르고(2485행) 참이면 preventDefault 후 반환하므로, 조합을 끝내는 Enter가 소비되면 2503-2506행의 Enter→sendText() 분기에 닿지 않습니다. (r1) key()의 가드는 picker가 있을 때만 소비하므로, 메뉴도 @ 질의도 없는 일반 메시지의 Enter는 app.js가 수정 전과 같이 처리합니다. attach.interceptSend(2035-2036행)는 sendText() 안에서만 불리므로 별도 수정이 없습니다. 슬래시 메뉴(slashMenuKey, 2486행)도 documents.key 뒤에 있어 조합 종료 Enter로 명령을 고르지 않습니다. (CONFIRMED, 코드 읽기)"
+	},
+	"behavior_after_fix": [
+		"Safari 순서: compositionend → Enter keydown(isComposing false) → 소비(선택·전송·줄바꿈 없음) → keyup으로 해제 → 다음 Enter 선택 (감시 1·2번째 블록)",
+		"macOS Chrome 한국어: keydown 229(무시) → compositionend → keydown 13(소비) → keyup(해제) → 다음 Enter 선택",
+		"표준 순서: keydown 229(무시) → compositionend → keyup(해제) → 다음 Enter 선택",
+		"Space로 조합 종료(역순): 뒤따르는 Space는 그대로 통과(공백 입력 유지), keyup 뒤 Enter 선택",
+		"keyup 없이 끝난 조합(마우스): 다음 다른 키의 keydown이 해제; 그 뒤 Enter 선택",
+		"Tab으로 조합 종료: 선택 없이 메뉴만 닫고 미소비(포커스 이동은 브라우저 기본)",
+		"새 조합 시작은 묵은 플래그를 지우고, 그 조합의 종료는 다시 보호됨",
+		"팝업 검색 입력의 조합도 같은 가드와 keyup 해제",
+		"plain Enter(조합 없음)·Shift+Enter·화살표·Escape·슬래시 메뉴 동작은 기존 감시 5·7과 slash.test.ts로 변함없음"
+	],
+	"known_edge": "(r1 이후) @ 메뉴가 열려 있거나 목록 대기 중일 때만 해당하고 일반 채팅에는 영향이 없습니다: 조합이 keyup 없이 끝나고(마우스로 확정) 곧바로 Enter를 누르면 그 Enter 한 번은 소비됩니다(두 번째 Enter부터 정상). 타이머 없이 이벤트 상태만 쓰는 설계에서 남는 유일한 비용이며, 선택·전송이 잘못 일어나는 쪽보다 안전한 방향입니다. (GUESS: 실제 입력기에서 마우스 확정 빈도는 낮음)",
+	"tests": [
+		{ "name": "red (failing test first)", "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts", "exit": 1, "result": "57 pass, 1 fail (새 감시만 실패: compositionend 뒤 keyCode 13·isComposing false Enter가 선택함)", "log": "01-red-ime-before-fix.log" },
+		{ "name": "green", "command": "같은 명령", "exit": 0, "result": "58 pass, 0 fail", "log": "02-green-ime-after-fix.log" },
+		{ "name": "full mutant enumeration (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test ./.omo/evidence/attachments-293/takeover/t7-ime/scratch/machine-mutants-all.test.ts", "exit": 0, "result": "후보 50개(equality 15, boolean 15, negation 8, logical 11, deletion 1) 전부 killed, 생존 0, 23초", "log": "03-machine-mutants-all.log" },
+		{ "name": "typecheck", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun run typecheck", "exit": 0, "result": "tsc --noEmit 통과 (dispatchEvent 제네릭 수정 뒤; 억제 주석 없음)", "log": "04-typecheck.log" },
+		{ "name": "mutation runner (fresh seed)", "command": "env -i … bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose", "exit": 0, "result": "seed 758865274, 기존 감시 4/4 + 상태 기계 8/8 killed(표본에 새 IME 행 L231·L233 포함), 생존 0", "log": "05-mutation-runner.log" },
+		{ "name": "required three-file command (final sources)", "command": "위 red와 같은 명령", "exit": 0, "result": "58 pass, 0 fail", "log": "06-unit-final.log" }
+	],
+	"mutation": {
+		"new_cases": { "total": 1, "mutation_watchers": 1, "watcher_share": "100%" },
+		"regions_added": ["web/attachments.js:298 composition(active)", "web/attachments.js:305 committed 분기", "web/attachments.js:292-293 keyup·blur 해제", "web/attachments.js:231 팝업 compositionend", "web/attachments.js:233 팝업 keyup"],
+		"new_mutants_killed": ["L298 negation-removal (committed = active)", "L305 equality-flip ×2 (Enter/Tab)", "L305 boolean-flip ×3 (해제 반전, return 값 반전)", "L292·L293 boolean-flip (keyup·blur가 플래그를 세움)", "L231 boolean-flip ×2, equality-flip", "L233 boolean-flip"],
+		"excluded_equivalent": [],
+		"reproduce": "ZGW_MUTATION_SEED=758865274"
+	},
+	"manual_qa": { "browser": "이 노드는 브라우저를 띄우지 않았습니다(지시). 실제 macOS 입력기 확인은 소유자 몫으로 남습니다: @보고서 조합 중 Enter 한 번 → 선택·전송 없음, Enter 한 번 더 → 선택.", "artifacts": ["01-red-ime-before-fix.log", "02-green-ime-after-fix.log", "03-machine-mutants-all.log", "04-typecheck.log", "05-mutation-runner.log", "06-unit-final.log", "scratch/machine-mutants-all.test.ts"] },
+	"proof_boundary": { "synthetic_only": ["가짜 DOM과 합성 요청 포트(attachment-compose.machine.ts)", "이벤트 순서는 문서와 보고에서 가져온 재현이며 실제 입력기 캡처가 아님"], "not_proven": ["실제 macOS 입력기에서의 동작(소유자 확인 필요)", "bun run test:all 전체"] },
+	"resources": { "range": "각 로그의 before/after 참조: swap과 디스크 모두 95%·20 GiB 한계 미달", "production_home": "시험은 운영 홈을 쓰지 않습니다. 운영 데이터 폴더는 열거하지 않았습니다." },
+	"cleanup": { "temp_folders": "이번 노드는 임시 폴더를 만들지 않았습니다(브라우저 없음). 휴지통 이동 대상 없음.", "processes": "소유 프로세스 없음. 무거운 명령은 모두 종료, 제 heavy slot 점유 없음.", "left_in_place": "scratch/machine-mutants-all.test.ts (증거)" },
+	"risks": [
+		"조합 종료 키 판정은 '플래그가 선 뒤 처음 오는 keydown'입니다. 마우스로 조합을 확정한 직후의 Enter 한 번이 소비되는 edge가 남습니다(known_edge).",
+		"(r1로 바뀜) key()의 가드는 @ 흐름이 키를 소유할 때만 소비합니다. 메뉴가 없는 일반 메시지의 조합 종료 Enter는 수정 전처럼 app.js가 처리합니다(Safari·Chrome 한국어에서는 전송, 표준 순서 브라우저에서는 app.js:2484가 229로 무시). 일반 채팅의 조합 종료 Enter 정책은 이 기능 범위 밖이며 app.js 몫입니다.",
+		"web/app.js는 바꾸지 않았습니다. 뒤에 app.js의 keydown 순서(documents.key가 sendText 앞)를 바꾸면 이 보호가 깨집니다."
+	],
+	"no_commit": "커밋·머지·push 없음. 위임 없음. 브라우저 실행 없음. 운영 게이트웨이 호출 없음. clients 트리는 건드리지 않았습니다."
+}

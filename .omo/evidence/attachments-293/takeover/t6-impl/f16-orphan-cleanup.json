@@ -1,0 +1,36 @@
+{
+ "killed": [
+  {
+   "pid": 19515,
+   "ppid": 19504,
+   "etime": "08:01"
+  },
+  {
+   "pid": 19886,
+   "ppid": 19873,
+   "etime": "07:11"
+  },
+  {
+   "pid": 20502,
+   "ppid": 20498,
+   "etime": "06:21"
+  },
+  {
+   "pid": 19504,
+   "ppid": 1,
+   "etime": "08:02"
+  },
+  {
+   "pid": 19873,
+   "ppid": 1,
+   "etime": "07:11"
+  },
+  {
+   "pid": 20498,
+   "ppid": 1,
+   "etime": "06:21"
+  }
+ ],
+ "rule": "command line contains exact candidate path; ppid 1 or child of such a process",
+ "remaining_after": 0
+}

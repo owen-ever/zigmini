@@ -1,0 +1,112 @@
+{
+  "task": "8 Android attachment interoperability, emulator UI proof (Q02, Q03, Q15, failure cases)",
+  "status": "DONE_WITH_PRODUCT_DEFECTS",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c",
+  "supersedes": "history/done-claim-r1.json",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "selector_build": "CONFIRMED: this run used the compile-time HOST_SELECTOR_TESTING fixture build of host-selector with HOST_SELECTOR_TEST_HOME and HOST_SELECTOR_TEST_COMPUTER on owned temp folders, in an owned ZGW_DOCUMENT_READER_DIR with a matching manifest. It is not the shipping selector. assets/document-reader was not changed (git status clean for that path). The document-reader binary is the packaged one.",
+  "capability": "CONFIRMED: the gateway sent capabilities.hostFileAttachments=1 on the real connection. The relay in this run has no code that alters frames (r2/q15-result.json step real_capability, test/fixtures/attachments/android/ui-world.ts).",
+  "product_defects": [
+    {
+      "id": "D1-document-send-never-settles",
+      "state": "CONFIRMED",
+      "symptom": "After the server stores a document message, the draft stays locked: chips remain, Send and Mac files stay disabled, and the composer text is not cleared. Only an app restart clears it.",
+      "cause": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:811 requires e.str(\"submissionId\") == pending.id on message.user. In r2/trace.json every input.text frame carries submissionId and the matching message.user frames carry origin owner-attachment and a seq, but no submissionId.",
+      "reproduction": "Enroll, select any host document, send it, and wait for the model reply. See r2/15-q02-sent.png, r2/stuck-after-q02.png, r2/stuck-after-q03.png, r2/stuck-after-held.png. q15-result.json draftSettled is false for q02, q03 and held.",
+      "owner": "Unassigned. Either the gateway must return submissionId on message.user or the app must settle on other evidence.",
+      "impact": "The message itself is delivered and read. The phone cannot send a second document without restarting the app."
+    },
+    {
+      "id": "D2-sheet-unusable-after-reconnect",
+      "state": "CONFIRMED",
+      "symptom": "After a socket reconnect the host sheet shows invalid_token and lists no matching files, and the Retry button does not recover. The draft chip also shows invalid_token with Retry status.",
+      "cause": "AppModel.kt:740 sets picker = null on disconnect but keeps draft.directory. AppModel.kt:1446 then uses the old directory token with a newly created picker, and the gateway answers 409.",
+      "reproduction": "Select a document, drop the socket, wait for reconnect, open Mac files. See r2/14-draft-after-reconnect.png and r2/14b-sheet-after-reconnect.png; r2-attempts/attempt-3/trace.json has the repeated POST list 409 responses.",
+      "owner": "Unassigned, android/ sources. Not fixed because android sources are outside this write scope."
+    }
+  ],
+  "scenario_results": {
+    "Q02": {
+      "state": "PASS",
+      "proved": [
+        "The enrolled app selected HTML, MD and TXT from the owned fixture Downloads on the real sheet (r2/12-q02-three-chips.png).",
+        "For each file the status sha256, the original fetched through the real download route with the enrolled device's own credentials, and the fixture sha256 are equal (r2/q15-result.json q02Digests).",
+        "Sentinels from all three files appear in real zgw_attachment_read tool results (r2/model-log.json).",
+        "Unenrolled, browser-origin and forged-bearer requests were refused 401 device_not_approved with no host metadata (step q02_refusals)."
+      ],
+      "limit": "The download was issued by the fixture replaying the device's request headers, not by tapping Save original."
+    },
+    "Q03": {
+      "state": "PASS_PAYLOAD_LEVEL",
+      "proved": "Text and scanned PDF selected on the app, read mode ocr. NATIVE ORCHID 742, BLUE ORCHID SEVEN and the Korean scan text appear in tool results sent to the scripted provider (r2/model-log.json, r2/16-q03-chips.png, r2/17-q03-sent.png).",
+      "route_scope": "Only the text-only route (ocr) was driven from Android. The pages and native-document routes were not driven from Android.",
+      "real_model_calls": 0
+    },
+    "Q15": {
+      "state": "PASS",
+      "image_attach": "Passed against the older gateway in this run (r2/21-image-sent.png, upload 200) and against the current gateway in the earlier run (03-image-sent.png, 06-image-sent.png).",
+      "older_gateway": "CONFIRMED real older build: unmodified commit 81416c5b95443ec17cdfd0f981e6b9312c04757b extracted to an owned temp folder and run isolated. Its snapshot has no capabilities, the app shows the unsupported notice, Mac files is disabled, and no draft leaked (r2/20-older-gateway-unsupported.png, r2/older-gateway-trace.json). The bridge and engine came from the current tree.",
+      "held_approval": "A message with a held value and a document was held, approved on the app with Send and remember, and delivered with its attachment (r2/18-held-message.png, r2/19-held-approved.png, r2/trace.json). The draft afterwards is stuck by D1."
+    },
+    "failure_cases": {
+      "interrupted_selection": "PASS. The fixture barrier held the selection at copy.before, the app was force-stopped and relaunched, no chip appeared, and the gateway row moved on to preparing (r2/10-selection-in-progress.png, r2/11-after-interrupted-selection.png). Not asserted: when the orphan row is finally cleaned up.",
+      "device_revoke": "PASS. After the device was deleted, a picker request with its former credentials returned 401 with no host metadata, and Mac files is disabled in the app (r2/23-after-device-revoke.png).",
+      "conversation_switch": "NOT_APPLICABLE as written, gateway switch run instead. CONFIRMED: the phone UI has no conversation switcher; AppModel uses chat.conv with MAIN_CONV only. Switching to another gateway and back did not leak the draft and restored the capability (r2/22-switched-back.png). The draft was not restored on return (draftVisibleAfterReturn false).",
+      "reconnect": "FAIL_PRODUCT_DEFECT. The draft chip and the capability survive the reconnect, but the sheet is unusable. See D2."
+    }
+  },
+  "changed_files": [
+    { "path": "test/fixtures/attachments/android/ui-world.ts", "sha256": "850e3b58cec28a2a859ec691624033f41233c3e646bdc65da9213f59c50352e8" },
+    { "path": "test/fixtures/attachments/android/ui_runner.py", "sha256": "8b855ad108deb918cd9d0b3ecc458ce62e15fe66f89eb412705d7055365c4126" },
+    { "path": "test/fixtures/attachments/android/q15_runner.py", "sha256": "c6594a82e49210f3d1990a02af37349fe574a64a7fa0e5a4c3da60f78738507c" },
+    { "path": "test/fixtures/attachments/android/q15-gateway.ts", "sha256": "0359596fd5941fb07fe96f12c623d4748645cf5a3fcbccdd5c9c45f5f4e84fb5" }
+  ],
+  "tests": [
+    {
+      "command": "CLEAN bun run heavy android -- perl alarm 1700 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py",
+      "exit": 0,
+      "result": "Final run completed every scenario. Exit 0 means the runner finished; the two product defects are recorded in productDefects and are not counted as passes. Four earlier attempts are kept in r2-attempts: runner tapped the search box, relay dropped the WebSocket query, runner looked for a scrolled-off chip and D2 blocked the later steps, and D1 blocked the later steps."
+    },
+    {
+      "command": "CLEAN bun run heavy android -- perl alarm 1200 ./android/build.sh test",
+      "exit": 0,
+      "result": "From the first round, 698 cases, 0 failures. Not re-run: no file under android/ changed since then (git status clean for android/app/src and android/core/src)."
+    }
+  ],
+  "mutation": {
+    "new_test_cases": 0,
+    "seed": null,
+    "mutants": [],
+    "survivors": [],
+    "note": "Only scenario runners and fixtures were added, and no test cases, so the 20 percent rule has no cases to apply to."
+  },
+  "manual_qa": {
+    "engine": "owned AVD attachments293-api36-arm64, private adb on port 15037, serial emulator-5680",
+    "artifacts_dir": "r2/",
+    "sha256": {
+      "r2/trace.json": "0e40fac904e1bb346de8158bb43111d959922dab3108c6409d3002a3029dffd9",
+      "r2/model-log.json": "af48e6d9613435e153ecbe0604c54906811d42124c4b649f9f884d1b1b897daf",
+      "r2/q15-result.json": "5ca108fbcf50304af90a1baa04f6b405c16267559cb77d7111a6214131251a42",
+      "r2/older-gateway-trace.json": "c6644fc1eaf004019d488da1f85bbd4bd6b7513ba41d820af22329bb444d6e98"
+    },
+    "earlier_round": "Files at the top of this folder and history/done-claim-r1.json are the first round, which used a relay-injected capability."
+  },
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": { "gateway": 0, "vm": 0, "adb": 0 },
+    "ports_15037_5680_5681_listeners": 0,
+    "owned_processes_left": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_temp": "CONFIRMED: no zgw-android- root remains in TMPDIR, and the fixture reported 2 owned roots moved and no stop errors. GUESS: the harness and selector roots moved to macOS Trash the same way; ~/.Trash cannot be listed from this session.",
+    "unproven_ownership": "CONFIRMED: 4 host-selector-* folders, 1 zgw-contract-* folder and 1 attachment-corpus-* folder in TMPDIR changed within the last hour. None contains my q02 or q03 fixture names. GUESS: they belong to the concurrent t11-channels worker, but an empty older-gateway selector folder of mine cannot be ruled out. They were left untouched, because only proven own resources may be moved.",
+    "kept_on_purpose": "The owned SDK, AVD and installed debug app remain for the fix re-verification. No Trash move was made for them.",
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched"
+  },
+  "risks": [
+    "D1 and D2 are open. Item 8's reconnect case and repeat document sending do not work on the real app until they are fixed.",
+    "The relay sits between the app and the gateway for trace capture. It forwards frames unchanged.",
+    "After D1 appeared, the runner restarted the app between scenarios so that later scenarios could run. Those later results do not show that the draft recovers by itself.",
+    "A device UI has no subscribable event over adb, so the runner re-reads the hierarchy until a bounded deadline.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task. The parent owns recording D1 and D2."
+  ]
+}

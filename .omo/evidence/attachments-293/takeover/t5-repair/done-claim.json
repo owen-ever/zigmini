@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "kind": "DoneClaim",
+  "task": "T5 repair (plan item 5, lines 405-414)",
+  "work": "98016156 command_seq 1, takeover of 441e6fd3",
+  "date": "2026-11-08",
+  "status": "ready_for_independent_verification",
+  "independentlyConfirmed": false,
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "changed_files": [],
+  "changed_files_note": "CONFIRMED: 이번 수리에서 제품, 패치, 시험 파일을 바꾸지 않았습니다. 새로 만든 파일은 이 폴더의 증거 파일뿐입니다.",
+  "reviewed_files": [
+    { "path": "test/fixtures/attachments/engine/run.ts", "sha256": "de87a34fe23e2b53c54f3089fe837f7d615b8392a00506478957f35b400c60bc" },
+    { "path": "host/omo-check/patches/attachments-293/document-content.js", "sha256": "66e616e82d3ece3c0aae99668aea1ee260eaecacd871dd68e5ecebd9918469a6" },
+    { "path": "host/omo-check/patches/attachments-293/document-content.types.txt", "sha256": "ee6e3882cd06516cf4575361bf8f70af7d9484183d41375f3ffdf7ef7d29f702" }
+  ],
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-4/7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187/omo/5.1.51-zgw.4",
+    "rebuilt": false,
+    "rebuildReason": "CONFIRMED: 패치와 매니페스트 바이트가 attempt-4와 같으므로 다시 빌드하지 않았습니다. 아래 patchSha256과 manifestSha256은 이번에 다시 계산한 값입니다. 매니페스트 sourceInputs의 document-content.js, types, patch 해시도 현재 파일과 같습니다.",
+    "manifestSha256": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187",
+    "patchSha256": "32cf0200fb6718908b1a7c26cba7499123938492d856c31c832aa69428fccc2a",
+    "sourceSha256": "7038b3b9dcd7f85fa466b21a627993e14ca4b0f9b7761ef9779d944696695a8d",
+    "typesSha256": "4e381610e66cd2d727a4252727253ab39b43bdfdb92e1c0260536e38f8eb08d7",
+    "buildSha256": "fdf0a069f024110fb93f588167008bc017f5462e254ae737acd864a82e9bae3e",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "inheritedHashesNote": "GUESS: sourceSha256, typesSha256, buildSha256, executableSha256은 task-5/done-claim.json에서 옮겼고 이번에 후보 트리를 다시 계산하지 않았습니다. 패치 입력이 같아서 그대로일 것으로 봅니다."
+  },
+  "findings": [
+    {
+      "id": "TS4104",
+      "verdict": "already_fixed_no_edit",
+      "classification": "CONFIRMED",
+      "source": "test/fixtures/attachments/engine/run.ts:4",
+      "proof": "지금 코드는 Bun.spawn([...command], ...)로 복사한 변경 가능 배열을 넘깁니다. 오류를 기록한 contract-repair/typecheck.log(수정 시각 11-06 13:46)는 run.ts의 마지막 수정(11-06 13:58)보다 앞섭니다. 현재 tree 전체 tsc --noEmit은 종료 코드 0이고 진단이 없습니다. combined.json의 TS4104 기록은 오래된 상태입니다.",
+      "evidence": "typecheck.log"
+    },
+    {
+      "id": "E2-01",
+      "verdict": "fixed",
+      "classification": "CONFIRMED",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:215-219",
+      "proof": "native-document가 아닌 경로에서 실제 image 블록 수가 rendered-image 페이지 수와 다르면 attachment_coverage_incomplete로 거절합니다. 빈 text와 rendered-image 1페이지 입력은 images 0과 1이 달라 전송 전에 거절됩니다.",
+      "evidence": "contract.log"
+    },
+    {
+      "id": "E2-02",
+      "verdict": "fixed",
+      "classification": "CONFIRMED",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:182-189",
+      "proof": "일부 페이지만 담긴 응답은 nextCursor가 있을 때 받습니다. OCR 표현 검사는 이번에 전달된 페이지에만 적용되므로 정상적인 첫 OCR 청크가 거절되지 않습니다. 커서 없는 일부 응답은 계속 거절합니다.",
+      "limit": "커서와 grant 인증은 T6 소유이며 여기서 증명하지 않았습니다.",
+      "evidence": "contract.log"
+    }
+  ],
+  "tests": [
+    {
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun run typecheck",
+      "exit": 0,
+      "result": "tsc --noEmit, 진단 0건",
+      "artifact": "typecheck.log",
+      "sha256": "5b3fef00e6b0e2456f68e0fbc6e79a7780c6449a419fd66ed7a29c78a78afdee"
+    },
+    {
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+      "exit": 0,
+      "result": "17 pass, 0 fail",
+      "artifact": "contract.log",
+      "sha256": "a004076b734bcb0e78025158e515e6bae65850e94718a0d08994190c00a3a299"
+    }
+  ],
+  "red": "제품 코드를 바꾸지 않아 새 red 실행은 없습니다. E2 red 기록은 task-5/attempt-4/red.json에 있습니다.",
+  "mutation": "새 시험 사례가 없어 이번에는 실행하지 않았습니다. 이전 결과는 task-5/attempt-4/mutation.json(seed 2819170730, killed 7, survivors 0)이며 같은 입력입니다.",
+  "manual_qa": { "artifact": "contract.log", "note": "실제 후보 엔진과 로컬 provider fixture로 돌린 계약 시험입니다. 실제 모델 의미 검증은 하지 않았습니다." },
+  "cleanup": {
+    "ownedTempRoots": "CONFIRMED: 계약 시험이 만든 attachment-engine-* 임시 폴더는 contract.log의 T5_OWNED_CLEANUP 기록대로 휴지통으로 옮겼고, 실행 뒤 TMPDIR에 남은 폴더가 없습니다.",
+    "ownedProcesses": 0,
+    "installedEngineChanges": 0,
+    "productionAccess": false,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0
+  },
+  "resources": {
+    "after": "swap 5240MiB/6144MiB(85%), 디스크 여유 87GiB. 중단 기준(swap 95%, 디스크 20GiB)에 닿지 않았습니다."
+  },
+  "risks": [
+    "CONFIRMED: 시험 종료 시점에 이 tree의 host/document-reader를 컴파일하는 swift-driver와 swift-frontend 프로세스가 있었습니다. 제가 시작한 프로세스가 아니며 이번 쓰기 범위 밖입니다. 제가 고친 소스는 없으므로 충돌은 없었습니다.",
+    "CONFIRMED: contract.log의 T5_OWNED_CLEANUP 줄에는 시스템 임시 폴더 경로(/var/folders/...)가 들어 있습니다. 커밋 전 보안 검사에서 확인이 필요합니다.",
+    "GUESS: combined.json에 남은 TS4104 판정은 다음 통합 검증에서 현재 결과로 갱신해야 할 것 같습니다."
+  ]
+}

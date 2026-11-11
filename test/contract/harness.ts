@@ -1,8 +1,12 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
+import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03-env.ts";
+import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
+import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
@@ -70,6 +74,14 @@ export interface HarnessOptions {
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
 	/** Test-only fault injection for the bridge stdout reader. */
 	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
+	/** Q03 only: a sandboxed candidate host with in-memory subscription credentials. */
+	readonly q03?: {
+		readonly candidateRoot: string;
+		readonly authPath: string;
+		readonly relayOrigin: string;
+		readonly protectedHome: string;
+		readonly hostNetworkSandbox?: { readonly allowedTcpPort: number; readonly sdkBroker?: boolean };
+	};
 }
 
 const RPC_CONTROL_ENV = /^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/;
@@ -153,7 +165,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome, join(home, "gateway-data")]) mkdirSync(dir, { recursive: true });
 
 	const modelPort = freePort();
-	const canonicalModels = JSON.stringify({
+	const canonicalModels = JSON.stringify(options.q03 ? { providers: {} } : {
 		providers: {
 			[FAKE_PROVIDER]: {
 				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
@@ -170,19 +182,26 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			},
 		},
 	});
+	const extensions = options.q03
+		? [...(options.extensions ?? []), join(ROOT, "test/fixtures/attachments/runtime/live-q03-tool-guard.ts")]
+		: options.extensions;
 	const canonicalSettings = JSON.stringify({
-		defaultProvider: FAKE_PROVIDER,
-		defaultModel: FAKE_MODEL,
+		defaultProvider: options.q03 ? "anthropic-subscription" : FAKE_PROVIDER,
+		defaultModel: options.q03 ? "claude-opus-5-5" : FAKE_MODEL,
 		permissionPreset: "read-only",
+		...(options.q03 ? {
+			anthropicSubscriptionProvider: { tokenInjection: "oauth-slots", accountFallback: false, resumeMode: "off", settingSources: [] },
+			compaction: { speculativeEnabled: false, idleCompactionEnabled: false },
+		} : {}),
 		...(options.compactionSettings === undefined ? {} : { compaction: options.compactionSettings }),
 		// Bug 63: MCP servers (bundled grep_app/context7 over the network, local ast_grep) register their tools at an
 		// uncontrolled time after the session binds, and OMO aborts any in-flight compaction on that tool change
 		// (agent-session.js setActiveToolsByName). No contract test uses MCP; senpi docs/mcp.md "Disabling MCP entirely".
 		disabledBuiltinExtensions: ["mcp"],
-		...(options.extensions === undefined ? {} : { extensions: options.extensions }),
+		...(extensions === undefined ? {} : { extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 	});
-	const canonicalAuth = JSON.stringify({ [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
+	const canonicalAuth = JSON.stringify(options.q03 ? {} : { [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
 	const legacyAuth = JSON.stringify({ legacy: { type: "api_key", key: "legacy-key" } });
 	const legacyModels = JSON.stringify({
@@ -212,6 +231,43 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			}
 		}
 	};
+	let q03Output = "";
+	const recordQ03Output = (text: string) => {
+		q03Output = (q03Output + text).slice(-16_384);
+		let newline = q03Output.indexOf("\n");
+		while (newline >= 0) {
+			const line = q03Output.slice(0, newline);
+			q03Output = q03Output.slice(newline + 1);
+			if (line.startsWith("Q03_SDK_SHAPE ")) {
+				try {
+					const value: unknown = JSON.parse(line.slice("Q03_SDK_SHAPE ".length));
+					if (value !== null && typeof value === "object" &&
+						typeof Reflect.get(value, "toolCount") === "number" &&
+						typeof Reflect.get(value, "customServer") === "boolean") {
+						const phase = Reflect.get(value, "phase");
+						const status = Reflect.get(value, "customStatus");
+						const attachmentTool = Reflect.get(value, "attachmentTool");
+						const controlStatus: unknown = Reflect.get(value, "controlStatus");
+						const callers: unknown = Reflect.get(value, "callers");
+						const observedAt: unknown = Reflect.get(value, "observedAt");
+						const safeCallers = Array.isArray(callers) ? callers.filter((name: unknown) =>
+							typeof name === "string" && ["session-stream.js", "session-registry.js", "auth-attempt.js", "stream.js"].includes(name)) : undefined;
+						recordOutput(`Q03_SDK_SHAPE ${JSON.stringify({ toolCount: Reflect.get(value, "toolCount"),
+							customServer: Reflect.get(value, "customServer"),
+							...(safeCallers === undefined ? {} : { callers: safeCallers }),
+							...(typeof observedAt === "number" && Number.isSafeInteger(observedAt) ? { observedAt } : {}),
+							...(phase === "control-init" && (controlStatus === "resolved" || controlStatus === "rejected") ? { phase, controlStatus } : {}),
+							...(phase === "init" ? { phase, attachmentTool: attachmentTool === true,
+								customStatus: typeof status === "string" && ["connected", "failed", "pending", "needs-auth", "disabled"].includes(status) ? status : "other" } : {}) })}\n`);
+					} else recordOutput("Q03_SDK_SHAPE_INVALID\n");
+				} catch (error) {
+					if (!(error instanceof SyntaxError)) throw error;
+					recordOutput("Q03_SDK_SHAPE_INVALID\n");
+				}
+			}
+			newline = q03Output.indexOf("\n");
+		}
+	};
 	let omo: OmoClient | null = null;
 	let stopPromise: Promise<void> | undefined;
 	const stop = (): Promise<void> => {
@@ -237,33 +293,39 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				}
 			}
 			omo?.stop();
-			for (const proc of [...procs].reverse()) {
-				try {
-					if (proc.exitCode === null) proc.kill("SIGTERM");
-					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
-					const drained = drains.get(proc);
-					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
-				} catch (error) {
-					errors.push(error);
-				}
-			}
 			let ownedStopped = false;
-			try {
-				// Native helpers (including the LSP daemon) can detach and rename
-				// their process title. Their fixture cwd is still an ownership proof.
+			let cleanupAttempted = false;
+			const stopOwned = async () => {
+				cleanupAttempted = true;
+				// The exact fixture cwd identifies detached children without matching unrelated processes.
 				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
 					stdout: "pipe", stderr: "pipe",
 				});
 				const [code, stdout, stderr] = await Promise.all([
 					cleanup.exited, new Response(cleanup.stdout).text(), new Response(cleanup.stderr).text(),
 				]);
-				processOutput.push(`[owned-cleanup] ${stdout}${stderr}`);
-				if (code !== 0) throw new Error(`owned fixture cleanup failed (${code}): ${stderr}`);
+				if (!options.q03) processOutput.push(`[owned-cleanup] ${stdout}${stderr}`);
+				if (code !== 0) throw new Error(options.q03 ? `owned fixture cleanup failed (${code})` : `owned fixture cleanup failed (${code}): ${stderr}`);
 				ownedStopped = true;
-			} catch (error) { errors.push(error); }
+			};
+			for (const proc of [...procs].reverse()) {
+				try {
+					if (proc.exitCode === null) proc.kill("SIGTERM");
+					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
+					// A detached Q03 host can retain the bridge pipe after the bridge exits.
+					if (options.q03 && !cleanupAttempted) await stopOwned();
+					const drained = drains.get(proc);
+					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+			if (!cleanupAttempted) {
+				try { await stopOwned(); } catch (error) { errors.push(error); }
+			}
 			// Preserve diagnostics outside disposable infrastructure before removal.
 			// Never archive credentials or delete another harness's root.
-			const evidenceDir = options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
+			const evidenceDir = options.q03 ? undefined : options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
 			let archiveFailed = false;
 			if (evidenceDir) {
 				const archive = join(evidenceDir, basename(root));
@@ -286,20 +348,23 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	};
 
 	try {
-		const fake = Bun.spawn(["bun", options.modelFixture ?? join(ROOT, "test/fixtures/fake-model.ts")], {
-			env: { ...process.env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: fakeModelLog },
-			stdin: "ignore",
-			stdout: "pipe",
-			stderr: "pipe",
-		});
-		procs.push(fake);
-		const fakeMonitor = waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
-		drains.set(fake, fakeMonitor.drained.finally(() => { drainedProcesses.add(fake); }));
-		await fakeMonitor.ready;
+		if (!options.q03) {
+			const fake = Bun.spawn(["bun", options.modelFixture ?? join(ROOT, "test/fixtures/fake-model.ts")], {
+				env: { ...process.env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: fakeModelLog },
+				stdin: "ignore",
+				stdout: "pipe",
+				stderr: "pipe",
+			});
+			procs.push(fake);
+			const fakeMonitor = waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
+			drains.set(fake, fakeMonitor.drained.finally(() => { drainedProcesses.add(fake); }));
+			await fakeMonitor.ready;
+		}
 
 		const bridgePort = freePort();
 		const bridgeEnv: Record<string, string | undefined> = {
-			...isolatedBridgeEnvironment(options.inheritedEnv ?? process.env),
+			...(options.q03 ? isolatedQ03Environment(options.inheritedEnv ?? process.env) :
+				isolatedBridgeEnvironment(options.inheritedEnv ?? process.env)),
 			HOME: userHome,
 			ZGW_HOME: home,
 			ZIGMINI_HOME: home,
@@ -308,6 +373,93 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),
 			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
 		};
+		if (options.q03) {
+			const wrapper = join(root, "q03-omo");
+			const launch = '"$ATTACHMENT_Q03_BUN" --preload "$ATTACHMENT_Q03_PRELOAD" "$ATTACHMENT_Q03_CLI" --extension "$ATTACHMENT_Q03_PLUGIN" "$@"';
+			const profile = options.q03.hostNetworkSandbox
+				? q03HostNetworkProfile(root, options.q03.hostNetworkSandbox.allowedTcpPort)
+				: undefined;
+			if (profile !== undefined) {
+				const bin = join(root, "q03-process-bin");
+				const socket = join(root, "q03-ps.sock");
+				const token = randomBytes(32).toString("hex");
+				mkdirSync(bin, { mode: 0o700 });
+				const proxy = join(bin, "ps");
+				cpSync(join(ROOT, "test/fixtures/attachments/runtime/q03-ps-proxy.py"), proxy);
+				chmodSync(proxy, 0o755);
+				const broker = Bun.spawn([
+					"/Library/Developer/CommandLineTools/usr/bin/python3",
+					join(ROOT, "test/fixtures/attachments/runtime/q03-ps-broker.py"), socket,
+				], {
+					cwd: root,
+					env: {
+						HOME: userHome, TMPDIR: root, PATH: "/usr/bin:/bin", LANG: "C",
+						ATTACHMENT_Q03_PS_ROOT: root, ATTACHMENT_Q03_PS_TOKEN: token,
+					},
+					stdin: "ignore", stdout: "pipe", stderr: "pipe",
+				});
+				procs.push(broker);
+				const ready = waitForLine(broker, /Q03_PS_BROKER_READY/, "Q03 ps broker", 10_000,
+					(text) => { if (text.trim()) processOutput.push("[Q03 ps broker output]"); });
+				drains.set(broker, ready.drained.finally(() => { drainedProcesses.add(broker); }));
+				await ready.ready;
+				bridgeEnv.PATH = `${bin}:${bridgeEnv.PATH ?? "/usr/bin:/bin"}`;
+				bridgeEnv.TZ = "UTC";
+				bridgeEnv.ATTACHMENT_Q03_PS_SOCKET = socket;
+				bridgeEnv.ATTACHMENT_Q03_PS_TOKEN = token;
+				if (options.q03.hostNetworkSandbox?.sdkBroker) {
+					const sdkSocket = join(root, "q03-sdk.sock");
+					const sdkToken = randomBytes(32).toString("hex");
+					const sdkBinary = join(options.q03.candidateRoot, "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude");
+					let sdkProfile: string | undefined;
+					const profileProbe = createQ03Spawner(sdkBinary, root, options.q03.relayOrigin, options.q03.protectedHome,
+						(_command, args) => { sdkProfile = args[1]; return undefined; });
+					profileProbe({
+						command: sdkBinary, args: [], cwd: root,
+						env: { HOME: root, ANTHROPIC_BASE_URL: options.q03.relayOrigin }, signal: new AbortController().signal,
+					});
+					if (!sdkProfile) throw new Error("q03_sdk_profile_unavailable");
+					const sdkBroker = Bun.spawn([
+						"/Library/Developer/CommandLineTools/usr/bin/python3",
+						join(ROOT, "test/fixtures/attachments/runtime/q03-sdk-broker.py"), sdkSocket,
+					], {
+						cwd: root,
+						env: {
+							HOME: userHome, TMPDIR: root, PATH: "/usr/bin:/bin", LANG: "C",
+							ATTACHMENT_Q03_SDK_ROOT: root, ATTACHMENT_Q03_SDK_BINARY: realpathSync(sdkBinary),
+							ATTACHMENT_Q03_SDK_RELAY: options.q03.relayOrigin,
+							ATTACHMENT_Q03_SDK_PROFILE: sdkProfile, ATTACHMENT_Q03_SDK_TOKEN: sdkToken,
+						},
+						stdin: "ignore", stdout: "pipe", stderr: "pipe",
+					});
+					procs.push(sdkBroker);
+					const sdkReady = waitForLine(sdkBroker, /Q03_SDK_BROKER_READY/, "Q03 SDK broker", 10_000,
+						(text) => { if (text.trim()) processOutput.push("[Q03 SDK broker output]"); });
+					drains.set(sdkBroker, sdkReady.drained.finally(() => { drainedProcesses.add(sdkBroker); }));
+					await sdkReady.ready;
+					bridgeEnv.ATTACHMENT_Q03_SDK_SOCKET = sdkSocket;
+					bridgeEnv.ATTACHMENT_Q03_SDK_TOKEN = sdkToken;
+					bridgeEnv.ATTACHMENT_Q03_SDK_PROXY = join(ROOT, "test/fixtures/attachments/runtime/q03-sdk-proxy.py");
+				}
+			}
+			writeFileSync(wrapper, `#!/bin/sh\nexec ${profile ? '"/usr/bin/sandbox-exec" -p "$ATTACHMENT_Q03_HOST_NETWORK_PROFILE" ' : ""}${launch}\n`);
+			chmodSync(wrapper, 0o700);
+			Object.assign(bridgeEnv, {
+				ZGW_OMO_BIN: wrapper,
+				ATTACHMENT_Q03_BUN: process.execPath,
+				ATTACHMENT_Q03_CORE: join(options.q03.candidateRoot, "node_modules/@code-yeongyu/senpi/dist/core"),
+				ATTACHMENT_Q03_CLI: join(options.q03.candidateRoot, "node_modules/@code-yeongyu/senpi/dist/cli.js"),
+				ATTACHMENT_Q03_PLUGIN: join(options.q03.candidateRoot, "node_modules/omo-ai/plugin"),
+				ATTACHMENT_Q03_PRELOAD: join(ROOT, "test/fixtures/attachments/runtime/live-q03-preload.ts"),
+				ATTACHMENT_Q03_AUTH_PATH: options.q03.authPath,
+				ATTACHMENT_Q03_RELAY_ORIGIN: options.q03.relayOrigin,
+				ATTACHMENT_Q03_CLAUDE_BIN: join(options.q03.candidateRoot, "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude"),
+				ATTACHMENT_Q03_HOST_ROOT: root,
+				ATTACHMENT_Q03_PROTECTED_HOME: options.q03.protectedHome,
+				...(profile === undefined ? {} : { ATTACHMENT_Q03_HOST_NETWORK_PROFILE: profile }),
+				CLAUDE_CODE_EXECUTABLE: join(options.q03.candidateRoot, "node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude"),
+			});
+		}
 		delete bridgeEnv.ZGW_OMO_AGENT_DIR;
 		delete bridgeEnv.ZGW_OMO_SESSION_DIR;
 		if (options.agentDirMode !== "default") bridgeEnv.ZGW_OMO_AGENT_DIR = agentDir;
@@ -325,7 +477,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			/omo bridge: ws:\/\//,
 			"omo bridge",
 			90_000,
-			(text) => recordOutput(`[bridge] ${text}`),
+			(text) => { if (options.q03) recordQ03Output(text); else recordOutput(`[bridge] ${text}`); },
 			options.injectedBridgeStdoutReadFailure,
 		);
 		drains.set(bridge, bridgeMonitor.drained.finally(() => { drainedProcesses.add(bridge); }));

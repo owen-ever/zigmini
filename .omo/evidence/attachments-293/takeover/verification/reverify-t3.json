@@ -1,0 +1,88 @@
+{
+  "node": "reverify-t3",
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": "high",
+  "recommendation": "APPROVE",
+  "blockers": [],
+  "originalIntent": "CONFIRMED: 사람이 고른 호스트 파일을 경합에 안전하게 열어, 바깥 파일을 읽지 않고 변경 불가능한 사본으로 봉인하는 계획 항목 3입니다.",
+  "desiredOutcome": "CONFIRMED: 조상 교체, 말단 교체, 하드링크, FIFO, 심볼릭 링크는 실제 open 경계에서 거부되고, 같은 이름 파일은 서로 다른 UUID 원본으로 봉인됩니다.",
+  "userOutcomeReview": "CONFIRMED: 선택기 수준의 요구는 재현으로 충족됨을 확인했습니다. HTTP 인증, @ 입력, 앱 연동은 T6 범위이며 이번 판정에 포함하지 않습니다.",
+  "evidence": {
+    "decisive_commands": [
+      { "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts", "exit": 0, "result": "16 pass, 0 fail", "log": "reverify-t3-unit.log" },
+      { "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts", "exit": 0, "result": "13 pass, 0 fail", "log": "reverify-t3-native.log" },
+      { "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t3-probe.test.ts", "exit": 0, "result": "12 pass, 0 fail", "log": "reverify-t3-probe.log" },
+      { "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test/fixtures/attachments/host-selector/shipping.ts", "exit": 0, "result": "출하 빌드 성공, 문서 작업 4종 거부, testingFlag false", "log": "reverify-t3-shipping.log" }
+    ],
+    "barrier_review": [
+      "CONFIRMED: 경계 호출이 실제 시스템 호출 바로 앞에 있습니다. 조상은 HostSelector.swift:70-71, 말단은 HostSelector.swift:136-138입니다.",
+      "CONFIRMED: 시험은 소켓 수신을 먼저 등록하고, 네이티브는 교체가 끝난 뒤의 응답을 받을 때까지 멈춥니다(harness.ts:80-101, HostSelector.swift:165-188). 시간 대기가 없습니다.",
+      "CONFIRMED: 경계가 정확히 1번 발생하지 않으면 close가 실패합니다(harness.ts:99). 독립 음성 대조에서 발생하지 않는 단계의 close가 실제로 실패했습니다(probe 첫 시험).",
+      "CONFIRMED: 시험 분기는 #if HOST_SELECTOR_TESTING 안에만 있고(HostSelector.swift:42-53,165-188), 출하 빌드는 플래그 없이 컴파일됩니다(shipping.ts:13-14)."
+    ],
+    "independent_probes": [
+      "CONFIRMED: 하드링크는 목록에서 reason hardlink로 비활성화되고, open 경계 링크 추가와 위조 identity, HostPicker 경유 모두 거부되며 attachments에 남는 것이 없습니다.",
+      "CONFIRMED: 쓰는 쪽이 없는 FIFO로 바뀐 말단은 멈추지 않고 file_changed로 거부됩니다.",
+      "CONFIRMED: 바깥 대상과 같은 inode 대상의 심볼릭 링크 말단은 모두 nonregular로 비활성화되고 거부됩니다. 원 시험에 없는 깊이 1 조상 교체도 outside, alias 양쪽에서 거부됩니다.",
+      "CONFIRMED: 이미 잡은 상위 폴더를 바꾸면 잡아 둔 디렉터리 체인의 내용만 읽고 바깥 sentinel은 읽지 않습니다.",
+      "CONFIRMED: 같은 크기로 고치고 mtime을 되돌려도 ctime으로 file_changed가 됩니다.",
+      "CONFIRMED: 형제 폴더의 같은 이름 파일은 서로 다른 UUID 아래 original 하나로 봉인됩니다.",
+      "CONFIRMED: 슬래시, NUL 절단, .., ., 빈 조각, 빈 segments는 모두 청크 없이 거부됩니다."
+    ],
+    "mutation_record": {
+      "seed": 2344537357,
+      "mutants": 10,
+      "killed": 10,
+      "survivors": 0,
+      "timeouts": 0,
+      "equivalent": [],
+      "rerun_by_verifier": false,
+      "notes": [
+        "CONFIRMED: t3-finish/mutation.log의 RESULT를 파싱했습니다. 변이 10개의 해시가 모두 다르고 exit 1, timedOut false입니다.",
+        "CONFIRMED: 기록의 sourceSha256 f405a10f와 f0797052가 현재 파일과 같습니다.",
+        "CONFIRMED: 시드는 환경변수가 없을 때 randomInt로 정해지고(test/mutation/host-selector.test.ts:37), scripts/mutation-run.ts에는 ZGW_MUTATION_SEED 고정이 없습니다. 증거 로그의 시드는 이 값 하나입니다.",
+        "CONFIRMED: 감시 시험 비율은 10/29로 20% 이상입니다."
+      ]
+    },
+    "adversarial_classes": {
+      "stale_state": "CONFIRMED: 검토 파일 10개의 해시가 DoneClaim과 같고, 검토 전후도 같습니다(reverify-t3-sha-before.txt, reverify-t3-sha-after.txt). 시험은 이번에 새로 컴파일한 도우미로 돌렸습니다.",
+      "dirty_worktree": "CONFIRMED: 대상 파일은 미커밋 상태(??)이며 커밋 전 산출물로 검토했습니다. HEAD 81416c5b의 커밋이 아니라 작업 트리 내용을 판정한 것입니다. 형제 경로 src/store.ts의 변경은 선택기가 가져오지 않습니다.",
+      "misleading_success_output": "CONFIRMED: 통과 수 16과 13이 시험 정의 수와 일치하고 fail, skip, todo 줄이 없습니다. 경계 미발생 시 실패함을 음성 대조로 확인했습니다. 변이 처치는 컴파일 오류나 시간 초과를 처치로 세지 않습니다(test/mutation/host-selector.test.ts:75-79)."
+    },
+    "cleanup": "CONFIRMED: /tmp와 TMPDIR에 host-selector-* 항목이 없고 selector 프로세스도 없습니다. 임시 폴더는 하네스가 ~/.Trash로 옮겼습니다. 운영 홈과 운영 DB는 열지 않았습니다.",
+    "resources": "CONFIRMED: 네이티브 실행 전후 스왑 2814.94M/4096M(95% 미만), 디스크 여유 91GiB입니다."
+  },
+  "repro": "트리 ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 에서 decisive_commands를 슬롯당 한 명령씩 차례로 실행합니다.",
+  "findings": [
+    { "severity": "note", "claim": "CONFIRMED: rootEntries에 Home, Computer 외에 Downloads가 있고 시험이 이 순서를 고정합니다(host-selector.ts:313, host-selector.guards.ts:39). C1은 Home과 Computer만 적었습니다. 금지 문구는 아니어서 차단하지 않으며, T6 UI 연결 때 결정이 필요합니다." },
+    { "severity": "note", "claim": "CONFIRMED: 폴더 항목은 identity를 갖지 않습니다(HostSelector.swift:112-113). 파일 선택은 파일 identity로 막히지만, 폴더 토큰으로 탐색할 때는 교체된 실제 폴더의 내용을 보여 줍니다. 탐색은 표시뿐이고 C2의 파일 identity 요구는 충족합니다." },
+    { "severity": "note", "claim": "CONFIRMED: operations와 pickers 맵에 크기 제한이나 삭제가 없습니다(host-selector.ts:285-286). 소스 주석대로 지속 작업 처리는 T2, T6 연결 범위입니다." },
+    { "severity": "note", "claim": "CONFIRMED: fsync는 .partial과 UUID 폴더만 하고 상위 attachments 폴더는 하지 않습니다(host-selector.ts:259,263). C2가 요구한 fsync+close+atomic rename은 충족합니다." },
+    { "severity": "note", "claim": "CONFIRMED: TypeScript 타입 진단은 DoneClaim이 밝힌 대로 얻지 못했으며, 이번 검증도 Bun 실행으로만 확인했습니다." }
+  ],
+  "slop_review": "CONFIRMED: 시험은 실제 컴파일한 Swift와 실제 파일 시스템을 쓰며 구현을 복제한 기대값이 없습니다. 추출이나 정규화의 불필요한 추가는 찾지 못했습니다.",
+  "checked_artifacts": [
+    ".omo/evidence/attachments-293/takeover/t3-finish/done-claim.json",
+    ".omo/evidence/attachments-293/takeover/t3-finish/mutation.log",
+    ".omo/evidence/attachments-293/takeover/t3-finish/task-3-native.json"
+  ],
+  "evidence_gaps": [
+    "변이 실행은 재실행하지 않고 기록과 소스 해시 일치로 확인했습니다.",
+    "HTTP, 쿠키, Android 표면은 T6 범위라 검증하지 않았습니다.",
+    "입력에 코드 리뷰 보고서와 수동 QA 매트릭스가 별도로 없어, task-3-native.json은 키 목록만 확인하고 판정은 직접 재현에 근거했습니다."
+  ],
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "source_sha256": {
+    "src/attachments/host-selector.ts": "f405a10f4c193aecc9f60f01a3727f941df57e47fd2c893701d810a0b08aaf2d",
+    "host/document-reader/HostSelector.swift": "f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b",
+    "host/document-reader/main.swift": "08341b93462002bc752ecdf0f2ddbaea7e40051c6e674cf52bf1ab60eb51285e",
+    "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    "test/unit/host-selector.guards.ts": "a6d37f9273c9ed11568aa4d38d907630b6f066770cf792514ebe62809ebe9bac",
+    "test/unit/host-selector.test.ts": "ae74cba9b3755f95b3c1fe5ccad158de8fdb69b4e532f999b4ca329a737edbc3",
+    "test/native/host-selector.test.ts": "0a811c688d37256436c4370e966a30f37643255aac505362df824c7c1fa9546b",
+    "test/mutation/host-selector.test.ts": "2df81004eab59a0f9ce954c97a724d4f8c7885202cc81d42b16cd9546fdeed37",
+    "test/fixtures/attachments/host-selector/harness.ts": "9f8ec5d1c01723a21fb06397462bddeb303c62034648b9d6d8fe5d81691222ad",
+    "test/fixtures/attachments/host-selector/shipping.ts": "e644ccb6ffd6b1139be1b2d839f1120e9eda84b5d9dad86465e03cfdbe4b1804"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "node": "reverify-t8",
+  "scope": "계획 항목 8(C6, Q02, Q03, Q15)과 QA 중 바뀐 서버 코드(capabilities.hostFileAttachments, submissionId 전달, 정확한 재시도 수신 확인, main.ts reply 연결)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": "high. 차단 항목 1은 실제 게이트웨이 WS 탐침으로 재현했습니다. 차단 항목 2는 디스크의 시험 개수를 직접 세었습니다.",
+  "provider": "anthropic-subscription / claude-opus-5-5 (CONFIRMED: 첫 동작에서 PI_PROVIDER, PI_MODEL 출력)",
+  "tree": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+    "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c",
+    "note": "커밋되지 않은 변경이 있는 트리입니다. 판정 대상은 아래 source_sha256의 파일 내용입니다."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "violatedCriterion": "C4 (Same submission/same manifest returns the existing message receipt; changed body returns 409), Q07 (exact retry: original receipt; changed payload 409)",
+      "observation": "CONFIRMED: 보류 후 승인된 문서 메시지는 src/hub.ts:1122의 guard.existing에서 먼저 반환합니다. 같은 submissionId의 정확한 재시도에 message.user 수신 확인이 오지 않습니다(exactReceipt 0). 본문을 바꾼 재시도에도 오류가 오지 않습니다(changedErrors 0). 승인 뒤에는 src/security-check.ts:325가 live 항목을 지우므로 :241의 held_conflict 검사도 건너뜁니다.",
+      "userImpact": "CONFIRMED(코드): Android는 submissionId가 같은 message.user 또는 error 프레임으로만 초안 잠금을 풉니다(AppModel.kt:829-845). security-check.state는 보류 카드만 갱신합니다(AppModel.kt:872). 따라서 승인 뒤 전달 프레임을 잃으면 Retry를 눌러도 초안 잠금이 풀리지 않습니다. GUESS: 앱 재시작이나 다른 경로로 풀리는지는 확인하지 않았습니다. 재시도 동작 자체는 탐침으로, 앱의 잠금 해제 조건은 코드로 확인했으며 에뮬레이터에서 이 조합을 실행하지는 않았습니다.",
+      "evidencePointer": ".omo/evidence/attachments-293/takeover/verification/reverify-t8-probe.log (PROBE_EXACT_RETRY, PROBE_CHANGED_RETRY, PROBE_RESULT), reverify-t8-probe.test.ts"
+    },
+    {
+      "id": "B2",
+      "violatedCriterion": "takeover-worker-rules Mutation (새 시험 사례의 20% 이상이 뮤테이션 감시), 지시의 판정 항목 (e) 이번 QA 전 회차 합산",
+      "observation": "CONFIRMED: 새 시험 사례는 HostPickerReopenTest 4, HostLocationMutationTest 1, submission-echo guard 3, submission-echo-ws 2, 뮤테이션 사례 1로 11건이고 뮤테이션 감시는 2건입니다. 18.2%로 기준에 못 미칩니다. 회차별 신고 값을 그대로 합쳐도 r3 1/9, r4 1/3이라 2/12(16.7%)입니다. 범위에 capability 시험 2건을 더하면 2/13(15.4%)입니다. DoneClaim은 r4 한 회차의 33%만 적었고, r3의 11% 미달은 현재 DoneClaim에 합산되어 있지 않습니다.",
+      "evidencePointer": "test/fixtures/attachments/android/submission-echo.guards.ts, submission-echo-ws.test.ts:36,49, mutation/submission-echo.test.ts:17, android/app/src/test/kotlin/dev/zigmini/app/HostPickerReopenTest.kt, HostLocationMutationTest.kt, t8-android-ui/done-claim.json mutation.share_this_round, history/done-claim-r3.json mutation.new_test_cases"
+    }
+  ],
+  "rulings": {
+    "a_held_then_approved_retry": "C4와 Q07 위반입니다. 차단 항목 B1을 보십시오. 생산자는 정확한 재시도의 수신 확인 누락만 known_gap으로 적었고, 변경된 본문이 409 없이 조용히 무시되는 문제는 적지 않았습니다.",
+    "b_main_reply_wiring": "WS 시험으로 충분하며 시드 변이는 필요 없습니다. CONFIRMED: 임시 복사본에서 reply 인수만 제거해 돌리니 정확한 재시도 시험만 inbox_event_timeout으로 실패하고 다른 WS 시험은 통과했습니다(reverify-t8-wiring-mutant2.log, 종료 1). 첫 시도(reverify-t8-wiring-mutant.log)는 복사본에 scripts가 빠져 게이트웨이가 뜨지 못한 무효 실행이라 증거로 쓰지 않았습니다.",
+    "c_fixture_selector": "확인했습니다. CONFIRMED: HostSelector.swift:44,170의 시험 경로는 #if HOST_SELECTOR_TESTING 안에 있고, -D HOST_SELECTOR_TESTING은 test/fixtures/attachments/host-selector/harness.ts:37에만 있으며 scripts/build-document-reader.ts에는 없습니다. 패키지 바이너리 assets/document-reader의 strings에 HOST_SELECTOR_TEST가 0건입니다. r2, r3, r4의 q15-result.json에 selectorBuild가 시험 빌드로 표시되어 있습니다.",
+    "d_q03_ocr_only": "Android에는 충분합니다. C3의 경로는 활성 세션 기준으로 게이트웨이가 정하고(src/hub.ts documentRoute), Android는 readMode를 받아 표시만 합니다(core HostDocuments.kt:46,61, app ui/HostDocuments.kt:60-62). r2에서 텍스트 PDF와 스캔 PDF 두 파일이 ocr 경로로 내용 표식까지 전달됐습니다. native-document와 pages 경로의 전송 증명은 게이트웨이 쪽 범위이며 이 판정으로 대신하지 않습니다.",
+    "e_mutation_share": "미달입니다. 차단 항목 B2를 보십시오. 변이의 질은 문제없습니다. 재실행 결과 hub 시드 811426978 7/7 처치, Kotlin HostLocation 시드 771132443420 12/12 처치, capability 시드 1087560278 33/33 처치이며 생존 0입니다."
+  },
+  "repro": [
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test submission-echo-ws.test.ts submission-echo.test.ts test/unit/attachment-api.test.ts", "exit": 0, "result": "40 pass, 0 fail. 실제 WS capability와 정확한 재시도 포함", "log": "verification/reverify-t8-ws.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 300 bun test ./reverify-t8-probe.test.ts", "exit": 0, "result": "탐침 자체는 관찰을 기록하고 통과합니다. PROBE_RESULT exactReceipt 0, changedErrors 0", "log": "verification/reverify-t8-probe.log" },
+    { "command": "CLEAN ECHO_GATEWAY_ENTRY=<reply 제거 복사본>/src/main.ts bun run heavy test -- perl alarm 300 bun test submission-echo-ws.test.ts", "exit": 1, "result": "1 pass, 1 fail. 정확한 재시도만 실패", "log": "verification/reverify-t8-wiring-mutant2.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh app-test 'dev.zigmini.app.Host*'", "exit": 0, "result": "XML 5묶음 23건, 실패 0, 오류 0, 건너뜀 0. HostDocument Async 5, Screen 4, Model 4, Guard 6, HostPickerReopen 4", "log": "verification/reverify-t8-gradle2.log", "xml": "verification/reverify-t8-gradle-xml/" },
+    { "command": "CLEAN ZGW_MUTATION_SEED=811426978 ZGW_MUTATION_DIR=test/fixtures/attachments/android/mutation bun run heavy mutation -- perl alarm 300 bun run test:mutation", "exit": 0, "result": "7 candidates, 7 killed, 0 survived", "log": "verification/reverify-t8-hub-mutation.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh mutation 771132443420 dev.zigmini.app.HostLocationMutationTest", "exit": 0, "result": "12 candidates, 12 killed, survivors 0, equivalents 0", "log": "verification/reverify-t8-kotlin-mutation/TEST-dev.zigmini.app.HostLocationMutationTest.xml" },
+    { "command": "CLEAN bun run heavy mutation -- perl alarm 600 bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 1087560278, 33 killed. 먼저 alarm 300으로 돌린 실행은 제 시간 설정이 짧아 종료 코드 142로 끊겼고 증거로 쓰지 않았습니다", "log": "verification/reverify-t8-capability-mutation2.log, reverify-t8-capability-mutation.log" }
+  ],
+  "evidence": [
+    "CONFIRMED Q02 선택: r3/12-q02-three-chips.png에 html, md 칩이 Ready로 보이고 아래로 이어지며, q15-result의 q02_selected는 ready 3건입니다.",
+    "CONFIRMED Q02 digest: r3/q15-result.json q02Digests 3건 모두 status, download, fixture SHA-256이 같고 state는 bound입니다. r3/15-q02-sent.png에 세 파일이 전송 메시지로 보입니다. 거부 탐침 3건은 401입니다.",
+    "CONFIRMED send-unlock: r3/15-q02-sent.png와 r4/33-unlocked-after-second-send.png에서 칩이 사라지고 Send가 활성입니다. r4/30-locked-after-lost-receipt.png는 프레임 유실 뒤 잠금과 Retry 표시를 보여 줍니다.",
+    "CONFIRMED r4 trace: input.text 3건, message.user 3건입니다. 첫 message.user는 dropped=true이고, 재시도의 수신 확인은 같은 seq 1, 같은 submissionId입니다.",
+    "CONFIRMED 재연결: r3/14-draft-after-reconnect.png에서 초안 칩이 유지됩니다. r3 q15-result의 reconnect_reopen_sheet는 staleTokenError false, listed true입니다.",
+    "CONFIRMED Q15 미지원: r2/20-older-gateway-unsupported.png에서 Mac files가 비활성이고 'Mac documents are not supported by this gateway. Phone images are available.'가 보입니다. q15-result의 older_gateway_unsupported는 macFilesEnabled false입니다.",
+    "CONFIRMED capability: 재실행에서 'real WS hello reports the host-file capability only when declared and available'와 snapshot capability 시험이 통과했습니다. r4 q15-result real_capability도 hostFileAttachments 1입니다."
+  ],
+  "findings": [
+    "B1, B2가 차단 항목입니다.",
+    "CONFIRMED (참고, 증거 공백) r3/14c-selected-after-reconnect.png는 재연결 뒤 새 선택에서 'Selection outcome pending'을 보여 줍니다. 게이트웨이 상태는 ready이지만 이후 앱에 칩이 나타나는지는 에뮬레이터 증거가 없습니다. 생산자도 task-8-android.md에 적었습니다.",
+    "CONFIRMED (참고) Android 시험에 readMode 값 pages와 native-document를 쓰는 사례가 없습니다. 표시 코드는 있으나 라벨 회귀 시험은 없습니다.",
+    "CONFIRMED (참고) src/main.ts의 해시는 t6 capability_fix가 적은 781480...에서 7c2f47...로 바뀌었습니다. reply 연결 때문에 생긴 정상 변화이며 diff로 확인했습니다. src/protocol.ts 34fbce8e...와 src/attachments/api.ts 832ce3d3...는 t6 기록과 일치합니다.",
+    "CONFIRMED (참고) android 시험 전체 ./android/build.sh test는 다시 돌리지 않았습니다. r3/final-android-test.log 이후 수정된 android 파일이 없고 AppModel.kt 해시가 r3 기록과 같습니다."
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED XML timestamp가 이번 실행(2026-11-08T18:01Z)이고 app-test는 --rerun입니다. 뮤테이션은 모두 새 시드입니다. 첫 Gradle 실행의 XML은 뒤이은 뮤테이션 실행이 덮어써서, 다시 실행한 뒤 바로 복사한 XML로 판정했습니다.",
+    "dirty_worktree": "CONFIRMED 커밋되지 않은 트리입니다. 검토 파일의 해시는 시작과 끝이 같습니다(reverify-t8-sha-before.txt, reverify-t8-sha-after.txt). 제품 파일은 고치지 않았습니다. t8 DoneClaim의 src/hub.ts, src/main.ts 등 해시와 현재 값이 일치합니다. 다른 작업자의 check-attachments 실행이 같은 트리에서 돌고 있었지만 검토 파일은 바뀌지 않았습니다.",
+    "misleading_success_output": "CONFIRMED 세 가지를 찾았습니다. (1) DoneClaim의 33%는 한 회차 값이며 합산은 기준 미달입니다. (2) r4의 retry 통과는 보류 없는 경로만 다룹니다. (3) 제 Kotlin 뮤테이션 로그의 BUILD SUCCESSFUL만으로는 변이 실행을 알 수 없어 XML의 killed 12건과 survivors=0을 확인했습니다."
+  },
+  "cleanup": "CONFIRMED 마지막 점검에서 emulator, qemu, adb 프로세스가 없고 포트 5037, 15037, 5680, 5681에 수신자가 없습니다. 이 트리에서 띄운 게이트웨이 프로세스도 없습니다. 에뮬레이터를 띄우지 않았고 adb도 쓰지 않았습니다. reply 제거 복사본은 ~/.Trash로 옮겼고 TMPDIR에 reverify-t8 항목은 0건입니다. GUESS: 생산자 시점의 실제 폰과 기본 adb 미접촉은 그들의 기록과 현재 프로세스 상태로만 판단했으며 과거를 직접 증명할 수는 없습니다.",
+  "resources": "CONFIRMED verification/reverify-t8-resources.log. 시작 때 스왑 1978MiB/3072MiB, 디스크 여유 20GiB입니다. 마지막 점검 때 스왑은 같고 디스크 여유는 12GiB로 15GiB 중단선 아래입니다. 이 값은 모든 무거운 실행이 끝난 뒤 확인했고 이후 무거운 명령은 실행하지 않았습니다. 같은 시각 다른 작업자의 check-attachments가 실행 중이었습니다. 루트의 확인이 필요합니다.",
+  "source_sha256": {
+    "src/main.ts": "7c2f4758b8f3825e24c864fccfb94a5f26c3021ea5365405304136d8da185a8a",
+    "src/hub.ts": "e8ba7036baebfa9e04293b60ea27a468d7f16ed7ca47378df5bd7c9f22ca9b53",
+    "src/protocol.ts": "34fbce8e5bfefa9a68054bbe65c3a46b35877c9c3d62335f35d22572624d4872",
+    "src/attachments/api.ts": "832ce3d350a4a69c4aaaafd53a57ab51ea93f73c7c87934a8c04463a43e17249",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "2ffd841c28b88165ceb6bf0a504346f8d076087df10e55f052e199923d76fce0",
+    "test/unit/attachment-api.test.ts": "88e5f7b20f863521b3365a3fabb3017792be5dbb81b0f1c881053413e6b96eee",
+    "test/fixtures/attachments/android/submission-echo.guards.ts": "7b1709518b2d347c315352810efbf316b7c15a019fae140d9d28c804d4c76ddb",
+    "test/fixtures/attachments/android/submission-echo.test.ts": "630da0c0912fa9903487c0d4cd7a99223a43924a5fbd26a3de554ca699fec73c",
+    "test/fixtures/attachments/android/submission-echo-ws.test.ts": "378eaf6ccd3eb287e54ac255ce176c4939e7b79bb2bca3278a72e34f37ac805b",
+    "test/fixtures/attachments/android/mutation/submission-echo.test.ts": "2c9a824679161e15f61bceb156d04fa534c68698e5fb56d463d27e65f3d0d972",
+    "test/fixtures/attachments/android/ui-world.ts": "dd22444db9424c446c1993ef43af1a6ced74dc86655cc99d57184564f87835fd",
+    "test/fixtures/attachments/android/ui_runner.py": "a2c6b9bc711e262d7accec1a70d21195513381344315e1b5be0cafcc92bd02c0"
+  },
+  "product_files_edited": false
+}

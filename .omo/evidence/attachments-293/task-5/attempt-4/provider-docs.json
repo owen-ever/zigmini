@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-06",
+  "documents": [
+    {
+      "url": "https://developers.openai.com/api/docs/guides/file-inputs",
+      "sha256": "dd28dff57f74d4ad704a5c13af6903095d63d82a0422815b7934713b5e0c4fb0",
+      "retrieved": true,
+      "extract": [
+        "          \"type\": \"input_file\",",
+        "          \"file_data\": \"data:application/pdf;base64,...\",",
+        "                    \"type\": \"input_file\",",
+        "                        \"type\": \"input_file\",",
+        "                    \"type\": \"input_file\",",
+        "                        \"type\": \"input_file\","
+      ]
+    },
+    {
+      "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support",
+      "sha256": "f5c1e3d352f4a1c7dc46a8acc1be17ac6197553842d858a094065f4fe74b8d2f",
+      "retrieved": true,
+      "extract": [
+        "| Maximum request size      | 128 MB on the first-party Claude API (varies by platform; see [request size limits](https://platform.claude.com/docs/en/api/overview#request-size-limits)) |",
+        "| Maximum pages per request | 600 (100 when the request’s context window is under 1M tokens)                                                                                             |",
+        "          \"type\": \"document\",",
+        "                      \"type\": \"document\",",
+        "        \"type\": \"document\",",
+        "                      \"type\": \"document\","
+      ]
+    }
+  ],
+  "routeOrLimitChanges": false
+}

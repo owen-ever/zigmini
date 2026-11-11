@@ -1,0 +1,117 @@
+{
+  "node": "t5",
+  "task": "계획 항목 5 엔진 문서 내용 독립 검증 (계획 405-414행)",
+  "work": "98016156 command_seq 1",
+  "date": "2026-11-08",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": "medium",
+  "verdict_reason": "CONFIRMED: E2-01과 TS4104 해소, E2-02의 cursor, digest, grant, mode, 완전히 빈 text, UTF-8 초과 거절은 재현했습니다. CONFIRMED: 공백만 있는 OCR text는 ocr-text 범위로 받아들여 HTTP 전송까지 갑니다(requests 1). 빈 text 거절 조건이 textBytes === 0 뿐이기 때문입니다. 내용 없는 페이지를 읽은 것으로 표시하는 잘못은 E2-01과 같은 종류이므로 confirmed로 판정하지 않습니다. GUESS: 공백 text를 엔진 대신 T6나 reader에서 막기로 정한다면 root가 이 항목을 범위 밖으로 돌릴 수 있습니다. 그 경우에도 src/attachments와 host/document-reader에서 trim, whitespace 처리를 찾지 못했으므로 막는 위치를 먼저 정해야 합니다.",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "findings": [
+    {
+      "id": "V5-01",
+      "severity": "medium",
+      "classification": "CONFIRMED",
+      "title": "공백만 있는 OCR text가 거절되지 않음",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:215-219 (행 범위는 DoneClaim 인용, 코드는 직접 읽음)",
+      "evidence": "verify-t5-probe.log VERIFY_T5_OBSERVED label whitespace-only-ocr-text accepted true requests 1",
+      "required_fix": "ocr-text 또는 native-text로 표시한 페이지가 있으면 trim 뒤 text 길이로 판단해 거절하거나, 다른 계층에서 막는다면 그 위치와 시험을 계약으로 정합니다. 실제 공백 페이지는 verified-blank를 씁니다."
+    },
+    {
+      "id": "V5-02",
+      "severity": "low",
+      "classification": "CONFIRMED",
+      "title": "빈 text 조건과 짝을 이루는 변이 감시가 없음",
+      "source": "test/mutation/attachment-engine.test.ts 변이 7종",
+      "evidence": "변이 목록에 textBytes === 0 조건이 없습니다. delivered_images 변이는 images 비교만 바꿉니다. V5-01을 고칠 때 이 조건의 변이 감시를 함께 넣어야 합니다."
+    },
+    {
+      "id": "V5-03",
+      "severity": "info",
+      "classification": "CONFIRMED",
+      "title": "엔진이 판단하지 못하는 값은 T6 책임으로 남음",
+      "evidence": "형식이 맞는 잘못된 representationSha256, 예상과 다른 grantRevision 999, 전체 범위에 붙은 cursor는 모두 받아들여 전송됩니다(verify-t5-probe.log VERIFY_T5_OBSERVED). 엔진에는 기대값이 없고, document-content.js 머리 주석과 DoneClaim이 이 인증을 T6 소유로 밝혔으므로 이번 불합격 사유로 세지 않습니다. T6 검증에서 반드시 확인해야 합니다."
+    },
+    {
+      "id": "V5-04",
+      "severity": "info",
+      "classification": "CONFIRMED",
+      "title": "이어 읽기 tool 결과는 resolver를 지나지 않음",
+      "evidence": "continuation 시험의 마지막 조각은 tool result로 어댑터에 직접 들어갑니다. 커서 권한과 조각 일치 검사는 T6 전까지 증명되지 않았습니다."
+    },
+    {
+      "id": "V5-05",
+      "severity": "info",
+      "classification": "CONFIRMED",
+      "title": "이미지 경로의 무이미지 허용 범위",
+      "evidence": "pages 경로에서 verified-blank와 native-text만 표시한 응답은 이미지 없이 전송됩니다(verify-t5-probe.log VERIFY_T5_OBSERVED). rendered-image를 표시했는데 이미지가 없으면 거절하므로 E2-01과 충돌하지 않습니다. GUESS: 설계의 페이지 표현 구분에 맞는 동작입니다."
+    }
+  ],
+  "evidence": {
+    "E2-01": {
+      "result": "pass",
+      "classification": "CONFIRMED",
+      "detail": "실제 후보 resolver와 loopback HTTP에서 이미지 0개, 1개 부족, 1개 초과, text만 있는 rendered-image, PNG가 아닌 바이트를 모두 전송 전에 거절했습니다(requests 0). 실제 이미지 2개는 input_image 2개로 전송했습니다.",
+      "artifact": "verify-t5-probe.log"
+    },
+    "E2-02": {
+      "result": "partial",
+      "classification": "CONFIRMED",
+      "detail": "두 페이지 OCR 첫 조각과 이어 읽기에서 cursor, source, grant, digest가 유지됐습니다. 빈 cursor, 숫자와 null cursor, 봉인 뒤 바꾼 cursor와 text, 잘못된 payload와 original digest, 다른 grant, 틀린 mode, 완전히 빈 text, 단일과 합계 UTF-8 초과는 requests 0으로 거절했습니다. 49152바이트는 통과하고 49153자와 16385개 한글은 거절했습니다. 공백만 있는 text는 통과합니다(V5-01).",
+      "artifact": "verify-t5-probe.log"
+    },
+    "TS4104": {
+      "result": "pass",
+      "classification": "CONFIRMED",
+      "detail": "tsc --noEmit 종료 코드 0, TS 진단 0건입니다. tsc --listFilesOnly 결과 1196개 파일에 test/fixtures/attachments/engine/run.ts, candidate.ts, payload.ts, boundary.ts와 계약 시험이 들어 있습니다. run.ts:4는 복사한 배열을 넘깁니다.",
+      "artifact": "verify-t5-typecheck.log"
+    },
+    "contract": { "result": "17 pass, 0 fail, 101 expect", "classification": "CONFIRMED", "artifact": "verify-t5-contract.log" },
+    "mutation": {
+      "result": "seed 772011162, 7개 변이 전부 잡힘, 생존 0, equivalents 없음",
+      "classification": "CONFIRMED",
+      "artifact": "verify-t5-mutation.log",
+      "mutants": ["grant_identity", "sealed_digest", "provider_capability", "serialized_budget", "delivered_images", "bounded_ocr", "text_bytes"]
+    },
+    "probe": { "result": "11 pass, 0 fail, 82 expect. 기존 probe 6개를 고치지 않고 다시 실행하고 적대 사례 5개를 추가했습니다.", "classification": "CONFIRMED", "artifact": "verify-t5-probe.log" }
+  },
+  "probes": {
+    "stale_state": "CONFIRMED: TS4104 기록은 run.ts 수정(11-06 13:58) 전 로그입니다. 이번 판정은 새로 돌린 typecheck로 했습니다. 후보 types.js와 patch, manifest, document-content.js 해시를 다시 계산했고 DoneClaim 값과 같습니다. GUESS: sourceSha256, buildSha256, executableSha256은 다시 계산하지 않았습니다.",
+    "dirty_worktree": "CONFIRMED: T5 파일은 커밋되지 않은 상태이고 실행 전후 해시가 같습니다. 같은 tree의 T3, T4 쪽 파일(HostSelector.swift, host-selector 시험)은 최근에 바뀌었으나 쓰기 범위 밖이고 T5 해시에 영향이 없습니다.",
+    "misleading_success_output": "CONFIRMED: 스크립트된 ACK와 stopReason은 의미 증거로 세지 않았습니다. 거절은 오류 코드와 requests 0을, 전송은 실제 HTTP body를 확인했습니다. 후속 DoneClaim의 빈 text 판정이 공백 입력을 다루지 않은 점이 V5-01입니다."
+  },
+  "repro": {
+    "wrapper": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy <kind> -- perl -e 'alarm shift; exec @ARGV' <bound> bun test/fixtures/attachments/engine/run.ts <command>",
+    "commands": [
+      { "kind": "test", "bound": 240, "command": "bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts", "exit": 0 },
+      { "kind": "test", "bound": 240, "command": "bun test test/contract/attachment-engine.contract.test.ts", "exit": 0 },
+      { "kind": "test", "bound": 240, "command": "bun run typecheck", "exit": 0 },
+      { "kind": "mutation", "bound": 200, "command": "bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts", "exit": 0, "seed": 772011162 }
+    ]
+  },
+  "resources": "CONFIRMED: swap 사용률은 실행 전 최대 약 91%(6553MiB/7168MiB)이고 디스크 여유는 84GiB 이상입니다. 중단 기준에 닿지 않았습니다.",
+  "cleanup": "CONFIRMED: 시험이 만든 임시 폴더는 fixture가 휴지통으로 옮겼습니다. 제품 파일 수정, 커밋, 머지, push는 없습니다.",
+  "risks": [
+    "CONFIRMED: verify-t5-contract.log와 verify-t5-mutation.log의 T5_OWNED_CLEANUP 줄에 시스템 임시 폴더 경로가 들어 있습니다. 커밋 전 보안 검사에서 처리해야 합니다."
+  ],
+  "source_sha256": {
+    "host/omo-check/patches/attachments-293/document-content.js": "66e616e82d3ece3c0aae99668aea1ee260eaecacd871dd68e5ecebd9918469a6",
+    "host/omo-check/patches/attachments-293/document-content.types.txt": "ee6e3882cd06516cf4575361bf8f70af7d9484183d41375f3ffdf7ef7d29f702",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch": "32cf0200fb6718908b1a7c26cba7499123938492d856c31c832aa69428fccc2a",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json": "7e9e2a69239b9ccb27a797be3069fe80eac97c5675538572fd726c44c5b53187",
+    "candidate node_modules/@earendil-works/pi-ai/dist/types.js": "4e381610e66cd2d727a4252727253ab39b43bdfdb92e1c0260536e38f8eb08d7",
+    "test/contract/attachment-engine.contract.test.ts": "9ab27600cb201957cb7ee42a528e9aaa35b5196753116771c42f00553f32f9c8",
+    "test/fixtures/attachments/engine/run.ts": "de87a34fe23e2b53c54f3089fe837f7d615b8392a00506478957f35b400c60bc",
+    "test/fixtures/attachments/engine/candidate.ts": "c62e26f6d08a337d1cca69d20483cf1dd228917fd7f065bebd8e8799f5b5ecca",
+    "test/fixtures/attachments/engine/payload.ts": "10e5d968863bdd86d928a7459ac3afcbc1eb3dbc8245ed5fc69f198c7c9723aa",
+    "test/fixtures/attachments/engine/boundary.ts": "bc939eaae18f9e8d729fe5d128b71fdaee010b76ee94af7fc3d7273142040f50",
+    "test/unit/attachment-engine.guards.ts": "0ffefaeb3bbd826eba1382e871bbf7c9567c22294ca2d399cb4b06a43ef85fd3",
+    "test/mutation/attachment-engine.test.ts": "d8c2ff8eac5e18544159f5f40bba310e6c9ed39a076a6eeba2a6c7fc06608ac5",
+    ".omo/evidence/attachments-293/wave1/verification/engine-attempt3-probe.test.ts": "d4110c6d38f017289e3c8cdf92957112df586f3063ee2e75ed78a2742de8768e",
+    ".omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts": "af6b5040464cb4783c077bba3c95cafaca4f152060d5a064c0952cf4bb8c3712",
+    ".omo/evidence/attachments-293/task-5/done-claim.json": "1aa6a6bac4be6b90ba2133ec68f5dd9d1276559a9a4619ad4ee5f1858790454a",
+    ".omo/evidence/attachments-293/takeover/t5-repair/done-claim.json": "ce630a239fa571849a78e6df05c9a609c0c23e483adddf8731b9eb8485778ec8"
+  }
+}

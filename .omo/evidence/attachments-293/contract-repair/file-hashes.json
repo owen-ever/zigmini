@@ -1,0 +1,113 @@
+{
+  "implementationCommit": null,
+  "files": [
+    {
+      "path": "src/store.ts",
+      "beforeSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "afterSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "changed": false
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "beforeSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "afterSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "changed": false
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "beforeSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "afterSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "changed": false
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "beforeSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "afterSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "changed": true
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "beforeSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "afterSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "changed": true
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "beforeSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "afterSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "changed": true
+    },
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "beforeSha256": "15e0d41252ddc9c894c492ddd64f4b5cd9aaee645729173c917b48d3e761a950",
+      "afterSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "changed": true
+    },
+    {
+      "path": "test/native/attachment-protocol.test.ts",
+      "beforeSha256": "09d13cd438a3dc66bbb3b6f10bfb4c8728039d0c5e58dec855070a40e5e62bb4",
+      "afterSha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+      "beforeSha256": "39b6498496045e6ce8cf6271417c96ffaa1189d8c5deacd6f5b984528860f5f4",
+      "afterSha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/harness.ts",
+      "beforeSha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "afterSha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "changed": false
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "beforeSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "afterSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "beforeSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "afterSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "beforeSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "afterSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "beforeSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "afterSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "changed": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "beforeSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "afterSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "changed": false
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "beforeSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "afterSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "changed": false
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/text.ts",
+      "beforeSha256": null,
+      "afterSha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+      "changed": true
+    },
+    {
+      "path": "test/mutation/attachment-protocol.test.ts",
+      "beforeSha256": null,
+      "afterSha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "changed": true
+    }
+  ]
+}

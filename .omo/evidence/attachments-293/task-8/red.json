@@ -1,0 +1,28 @@
+{
+  "stage": "before implementation",
+  "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 600 <owned locked Docker command: gradle --no-daemon --console=plain :core:test --tests dev.zigmini.core.HostDocumentsTest>",
+  "monitor": "mon_Q6KZM5V1MEKDPTFG",
+  "exitCode": 1,
+  "tests": 2,
+  "failures": [
+    "HostDocumentsTest.helloAdvertisesHostDocumentsWithoutRemovingExistingIdentity: AssertionFailedError Expected value to be true",
+    "HostDocumentsTest.aDocumentOnlyOwnerMessageCanBeReferenced: AssertionFailedError Expected value to be true"
+  ],
+  "gradleSummary": "2 tests completed, 2 failed; BUILD FAILED in 1m 12s",
+  "proof": "Current hello lacks the optional capability and document-only stored messages cannot be referenced. These are deterministic assertions against existing production functions, not missing-symbol compile failures.",
+  "prerequisites": {
+    "host": "docker and java found; gradle, emulator and adb absent from PATH",
+    "sdkCandidates": "No existing ~/Library/Android/sdk, /opt/homebrew/share/android-commandlinetools or /opt/android-sdk directory",
+    "image": "zigmini-android-toolchain sha256:945de9f8575455920b22b9dc65fdb94dcd1e4b08223e12de961f8749449465a9",
+    "imageSdkProbe": "find /opt/android-sdk -maxdepth 3 -name emulator -o -name system-images returned no paths"
+  },
+  "pressureBefore": {
+    "freePages16KiB": 6182,
+    "swapUsedMiB": 4824.19,
+    "swapFreeMiB": 1319.81,
+    "diskAvailableGiB": 102,
+    "largestBunRssKiB": [1637456, 1462160],
+    "inspection": "vm_stat; sysctl vm.swapusage; df -h .; bounded ps output"
+  },
+  "cleanup": "docker --rm command exited, shell EXIT trap removed only its owned empty shared Gradle lock. No emulator, adb, AVD or test-home root was created. No production data inspection."
+}

@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "verdict": "confirmed",
+  "classification": "CONFIRMED",
+  "status": "frozen-corrected-independent-environment-verdict",
+  "frozenAt": "2026-11-06T06:29:57.754Z",
+  "scope": "ENV-V1 evidence and resource-budget correction only",
+  "t8HandoffAllowed": true,
+  "summaryKo": "요청 RAM 2048 MiB, 실제 QEMU RAM 2560 MiB, 독립 준비 RSS 2817344 KiB를 정확히 구분했습니다. 소스 변경은 진단 문자열 두 개뿐이며 실행 인수·이미지·격리·adb·준비·정리는 동일합니다. 기존 부정 판정과 실부팅 증거를 보존하고 환경의 T8 인계를 확인합니다. 앱과 UI 수락 판정은 아닙니다.",
+  "provider": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "observation": "Actual session process environment read via eval; no account label inferred.",
+    "routeFailure": false,
+    "fallbackUsed": false
+  },
+  "basis": {
+    "clientTree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+    "selectedExecutionPlan": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+    "selectedExecutionPlanSha256": "679633a74266686c409d765806259220291f255f98d2a440a4fa672b0eef33d8",
+    "instructions": [
+      "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/android-environment-command14.md",
+      "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1-worker-rules.md",
+      "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1.md",
+      "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3/AGENTS.md"
+    ],
+    "producerCorrectionSha256": "0ac625d6cbe5c832fd9ec9b2af6764dba29b4880ef6f6cea64461debb929c3e9",
+    "producerFreezeSha256": "18a8e17f1eedb89052e4a8a9e38ecea8e6527d30e5f548483cab2f847a07d7e5",
+    "producerCorrection": "env-v1-correction.json",
+    "producerFreeze": "freeze.json",
+    "producerHandoff": "handoff.md"
+  },
+  "historicalVerdict": {
+    "path": "verification-env-v1-previous.json",
+    "originalPath": "verification.json",
+    "sha256": "cc81ddffdd22ee8799a2cab8076cb3962ba0132c72afd9d38bcc02e93dda73be",
+    "originalFrozenAt": "2026-11-06T06:11:15Z",
+    "verdict": "needs-fix",
+    "finding": "ENV-V1",
+    "originalBlocking": true,
+    "preservation": "Move the complete previous file without changing its bytes. Its original finding, audit, liveCheck, resources, cleanup and failuresAndLimits remain authoritative historical evidence.",
+    "referenceResolution": "Producer freeze/correction/handoff references to the original verification.json and its hash resolve to verification-env-v1-previous.json. The new verification.json is only the final current-verdict pointer, not a rewritten historical runtime receipt."
+  },
+  "findingResolution": {
+    "id": "ENV-V1",
+    "historicalFindingStillValid": true,
+    "correctionConfirmed": true,
+    "currentBlocking": false,
+    "requestedGuestRamMiB": 2048,
+    "effectiveQemuRamMiB": 2560,
+    "independentReadyVmRssKiB": 2817344,
+    "producerReadyVmRssKiB": 2134624,
+    "evidence": [
+      "boot.py:51-52: corrected preflight diagnostic and budget log",
+      "boot.py:97-104: unchanged VM command, including -memory 2048",
+      "boot-proof.json:runtime and resources.ramBudget",
+      "verification-env-v1-previous.json:liveCheck.vm",
+      "user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini:3",
+      "~/.Trash/attachments293-android-verifier-441e6fd3-v1/user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini:3",
+      "handoff.md:ENV-V1 correction and resource-budget sections"
+    ],
+    "budget": "Account for the observed effective 2560 MiB guest plus variable emulator/graphics and other host overhead. Guest RAM and host RSS are different quantities. Neither ready RSS sample is a measured peak, an exact overhead decomposition or a guaranteed future bound.",
+    "memoryPressureMinimumPercent": 25,
+    "freeDiskStrictlyGreaterThanGiB": 12,
+    "admissionThresholdsUnchanged": true,
+    "admissionMeaning": "Existing preflight checks, not an RSS ceiling or a future boot guarantee.",
+    "causeNotClaimed": "The precise SDK rule raising the requested RAM was not traced."
+  },
+  "independentStaticChecks": {
+    "method": "Read source and receipts through read. Compute small-file SHA256 in the resident eval kernel. Compare parsed JSON with deep structural equality, not property order. Compare every old/new boot.py line and restore only the two diagnostic string contents in memory.",
+    "smallFileHashComparisons": 51,
+    "mismatches": [],
+    "comparisonBreakdown": {
+      "currentFreezeEntries": 13,
+      "historicalFreezeEntries": 6,
+      "immutableEvidenceEntries": 11,
+      "authoredRecipeAndConfigEntries": 4,
+      "oldNewCorrectionEntries": 12,
+      "currentPlanBuildAndPrerequisiteInputs": 3,
+      "producerAndIndependentHardwareIni": 2
+    },
+    "bootSource": {
+      "oldSha256": "47d95f781835d94bfff737990574f91a13230982bb4c605aa7f74d89c34eafdf",
+      "newSha256": "ee1bbd1924189d388eaeb2e9ce011e45ea5558c07555c5ea9820b59af1ea1cfa",
+      "history": "history/env-v1-before/boot.py",
+      "changedLines": [51, 52],
+      "change": "Only the assertion message string and MEMORY_VM_BUDGET message string changed.",
+      "allOtherSourceBytesIdentical": true,
+      "diagnosticNormalizationRestoresExactOldSource": true,
+      "vmArgvUnchanged": true,
+      "imageSelectionUnchanged": true,
+      "sdkAvdHomeTmpCachePathsUnchanged": true,
+      "completeChildEnvironmentUnchanged": true,
+      "privateAdbServerAndClientRoutingUnchanged": true,
+      "readinessSignalsAndBoundsUnchanged": true,
+      "cleanupAndReapingUnchanged": true,
+      "unexpectedRuntimeInputChanges": []
+    },
+    "bootProof": {
+      "oldSha256": "64b275249c9926edf5860c84dadabcb41c5583c9055d69c488ded7d8803c87ac",
+      "newSha256": "8906fbc1940d3325c16b393f32831af88f81957f66ca3192ac3a4c6baeae7d89",
+      "originalObservationsDeepEqual": true,
+      "normalization": "Remove only requested/effective/ramEvidence fields, restore the historical guestRamMiB=2048 field, remove resources.ramBudget and metadataCorrection, then require deep equality with history/env-v1-before/boot-proof.json."
+    },
+    "handoffSha256": "25841d939f6cf692d79406675accfc4b3d25605a278cafda846ae86701faa7a5",
+    "doneClaimSha256": "54b1596b95e3965deb96a9abeecfcd8284a791434f283c35d8de450b13847ca5",
+    "artifactHashesSha256": "99cf0ea137b2789a7effe22941eaf88c823ed7e28b80bba457fb347609bf865e",
+    "nineSdkIdentityEntriesEqualHistoricalTable": true,
+    "allInputIdentityEntriesEqualHistoricalTable": true,
+    "otherThreeAuthoredHashesEqualHistoricalTable": true,
+    "currentInputIdentity": {
+      "executionPlan": "679633a74266686c409d765806259220291f255f98d2a440a4fa672b0eef33d8",
+      "android/app/build.gradle.kts": "f7d15212f987ccc16abd71d40679a9a7f63831f5d85c1747f0ead8c50ddc2e5f",
+      "task-8/emulator-prerequisites.json": "e8091daa177b363f73b397ff8fdb73ed78add433a278159284b6ec679b828228"
+    },
+    "hardwareIniIdentity": {
+      "producer": "374e18a20ffd5880d2603a92626bc3f5ee71d61c02b3df72a373f794442123f8",
+      "independentInTrash": "2da33b655ce15dea82054a00f44686796796d0e7f00a831137df0dd73e1f7d61"
+    },
+    "syntaxScope": "Producer Python AST/syntax result is retained in env-v1-correction.json:staticVerification. Independent exact source comparison proves only two valid string contents changed; no recipe import or execution was needed.",
+    "newProductTests": 0,
+    "reason": "Only receipt metadata and diagnostic text changed. Product, SDK and live environment checks were not repeated."
+  },
+  "reusedEvidence": {
+    "officialManifestArchiveInstallAndSourceIdentity": "verification-env-v1-previous.json:audit; immutable packages.json/install-proof.json/prepare.py and current source-input hashes match. All nine SDK hash entries equal their independently audited historical table. No manifest fetch, archive or large SDK rehash occurred.",
+    "liveBoot": "verification-env-v1-previous.json:liveCheck; bash_4 exit0, one VM start, API36 arm64, sys.boot_completed=1, effective QEMU -m 2560.",
+    "privateAdbIsolation": "verification-env-v1-previous.json:liveCheck.commandLocalIsolation; tcp:127.0.0.1:15037, emulator-5680 on 5680/5681, private startup ACK, USB/discovery disabled, no owned socket5037/default-server/phone command.",
+    "readiness": "verification-env-v1-previous.json:liveCheck.readiness; actual stdout boot event and bounded private adb/property checks, no success sleeps or polling.",
+    "cleanup": "verification-env-v1-previous.json:cleanup; VM and private adb exit0, reap, zero owned groups, ports15037/5680/5681 released; owned verifier root moved to macOS Trash.",
+    "resourceSnapshots": "verification-env-v1-previous.json:resources and history/env-v1-before/boot-proof.json:resources retain before/ready/after fseventsd, individual large Bun RSS, memory/swap and disk observations. No fresh heavy action occurred and no new resource sample is claimed.",
+    "historicalFailures": "verification-failures.json and failures.md retain the original audit and producer failures; hashes match freeze.json."
+  },
+  "residualLimits": {
+    "historicalCrashStore": "/tmp/android-unknown/emu-crash-37.2.13.db",
+    "ownership": "Unproven. cleanup-plan.json:historicalUnexpectedPath and failures.md disclose the earlier generic crash-store deviation and observed generic parent4KiB. Exclusive ownership is not established.",
+    "action": "Not read, modified, deleted, moved or marked cleaned in this recheck. Root retains its separate ownership/cleanup decision.",
+    "notClaimed": [
+      "All historical producer runs were perfectly isolated",
+      "Generic crash-store cleanup",
+      "APK installation or app/UI acceptance",
+      "Q02/Q03/Q15",
+      "Korean IME, touch, focus or accessibility acceptance",
+      "T6/T11 host I/O, enrollment/auth or model semantics",
+      "Production-home before/after equality"
+    ],
+    "lsp": "Prior evidence reports biome/basedpyright unavailable. No tool installation or product build was needed."
+  },
+  "handoff": {
+    "environmentOnlyConfirmed": true,
+    "consumer": "T8/root",
+    "conditionsEstablished": "Accurate effective RAM budgeting and unchanged operational isolation; matching successful historical boot/adb/cleanup evidence reused.",
+    "consumerStillRequired": "T8 performs its own app/UI checks using the final frozen APK and permitted test backend. Q02/Q03/Q15 and T6/T11 remain separate acceptance work.",
+    "finalGeneratedArtifactCleanupOwner": "T8/root after final consumption; move only registered generated roots to macOS Trash and preserve authored evidence."
+  },
+  "recheckResourceLedger": {
+    "heavyActions": 0,
+    "downloads": 0,
+    "extractions": 0,
+    "sdkCopies": 0,
+    "vmOrAdbStarts": 0,
+    "apkInstalls": 0,
+    "newOwnedRuntimeRoots": [],
+    "newOwnedRuntimeProcesses": [],
+    "runtimeCleanupRequired": false,
+    "producerSourceAndGeneratedArtifactsReadOnly": true,
+    "otherTreesReadOnly": true,
+    "noProductionDbApiOrServiceAccess": true,
+    "noGitOrVersionChanges": true
+  },
+  "freezePolicy": "This verdict is frozen before the final verification.json pointer is authored. The pointer seals this file by SHA256. No circular hash and no subsequent authored evidence change are required."
+}

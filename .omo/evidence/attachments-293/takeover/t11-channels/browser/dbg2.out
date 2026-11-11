@@ -1,0 +1,9 @@
+type 'help' for usage, 'state' to inspect tool state, 'exit' to quit
+repl > ✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://localhost:53340/)
+typed {"val":"@보고서","caret":4,"hidden":true,"focus":true,"active":"toggle-agents"}
+button {"val":"@보고서","caret":4,"hidden":false,"focus":true,"active":"input","list":5}
+errs []
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+[ok | 5425ms]
+repl > 

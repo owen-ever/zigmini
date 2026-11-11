@@ -1,0 +1,1 @@
+Client-only independent verdicts are recorded here. A consumer fixture pass is not server file I/O, authorization, parser or model-read evidence. T6 and final real integration remain pending. Final web.json/android.json receipts are written only after source/evidence/cleanup freeze.

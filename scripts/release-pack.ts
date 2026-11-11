@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
-import { findPackViolations, MAX_PACKED_BYTES } from "./package-shape.ts";
+import { findPackViolations, MAX_PACKED_BYTES, probeDocumentTarball } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { resolveBaselineSource } from "../src/security/baseline.ts";
 import type { Env } from "../src/runtime/paths.ts";
@@ -48,6 +48,8 @@ export interface Deps {
 	/** Runs `./android/build.sh release`; the APK lands in android/dist/zigmini.apk. */
 	readonly buildApk: () => number;
 	readonly scan: (target: { readonly pack: string; readonly apkSources: boolean }) => ScanCounts;
+	/** Extracts the tarball and launches both document helpers. releaseDeps, the only real entry, always sets it. */
+	readonly documentGate?: (tarball: string) => readonly string[];
 	readonly registry: string | null;
 	/** Selected gateway baseline or legacy list path; release-pack stops when it is null. */
 	readonly privateList: string | null;
@@ -119,12 +121,13 @@ export function parsePackResult(json: string): PackResult {
 }
 
 /** Problems of the built tarball: the package shape rules (Todo 4, including the 60 MB limit) and the APK it carries. */
-export function packProblems(pack: PackResult, apkShaInTarball: string | null, manifest: ApkManifest, maxBytes: number = MAX_PACKED_BYTES): string[] {
+export function packProblems(pack: PackResult, apkShaInTarball: string | null, manifest: ApkManifest, maxBytes: number = MAX_PACKED_BYTES, documentProblems: readonly string[] = []): string[] {
 	const problems = findPackViolations({ files: pack.files.map((file) => file.path), size: pack.size })
 		.filter((problem) => !problem.startsWith("too_large"));
 	if (pack.size > maxBytes) problems.push(`too_large: ${pack.size} > ${maxBytes}`);
 	if (apkShaInTarball === null) problems.push(`apk_missing_in_tarball: ${APK_ASSET}`);
 	else if (apkShaInTarball !== manifest.sha256) problems.push("apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다");
+	problems.push(...documentProblems);
 	return problems;
 }
 
@@ -210,7 +213,7 @@ export function releasePack(deps: Deps): number {
 		const pack = parsePackResult(packed.stdout);
 		const tarball = join(root, PACK_DIR, pack.filename);
 		const after = deps.scan({ pack: tarball, apkSources: false });
-		const found = packProblems(pack, tarballFileSha(exec, tarball, APK_ASSET), manifest);
+		const found = packProblems(pack, tarballFileSha(exec, tarball, APK_ASSET), manifest, MAX_PACKED_BYTES, deps.documentGate?.(tarball) ?? []);
 		if (after.failing > 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);
 		const evidence = join(root, EVIDENCE_DIR, version, "pack.json");
 		mkdirSync(join(root, EVIDENCE_DIR, version), { recursive: true });
@@ -267,12 +270,17 @@ export function defaultDeps(root: string, env: Env = process.env): Deps {
 	};
 }
 
+/** defaultDeps plus the real-binary gate; fixture repositories built on defaultDeps carry no helpers. */
+export function releaseDeps(root: string, env: Env = process.env): Deps {
+	return { ...defaultDeps(root, env), documentGate: (tarball) => probeDocumentTarball(tarball).problems.map((problem) => `document_helper: ${problem}`) };
+}
+
 export function main(argv: readonly string[]): number {
 	if (argv.length > 0) {
 		console.error("사용법: bun scripts/release-pack.ts (인자 없음; 저장소 루트에서 v<버전> 태그 커밋으로 실행)");
 		return 2;
 	}
-	return releasePack(defaultDeps(join(import.meta.dir, "..")));
+	return releasePack(releaseDeps(join(import.meta.dir, "..")));
 }
 
 if (import.meta.main) process.exit(main(process.argv.slice(2)));

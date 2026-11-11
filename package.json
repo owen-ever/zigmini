@@ -60,6 +60,8 @@
     "test:contract": "bun scripts/test-split.ts contract",
     "test:all": "tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract",
     "test:mutation": "bun scripts/mutation-run.ts",
+    "test:documents:native": "bun scripts/build-document-reader.ts --native-test",
+    "build:document-reader": "bun scripts/build-document-reader.ts",
     "heavy": "bun host/heavy-slot.ts run",
     "formal:check": "bun scripts/formal-check.ts"
   },

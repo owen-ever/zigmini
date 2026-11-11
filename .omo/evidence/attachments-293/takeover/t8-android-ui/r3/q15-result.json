@@ -1,0 +1,125 @@
+{
+ "scenario": "Q02,Q03,failures,Q15-held,Q15-older-gateway",
+ "steps": [
+  {
+   "name": "emulator_ready",
+   "seconds": 29.2
+  },
+  {
+   "name": "gateway_ready",
+   "selectorBuild": "HOST_SELECTOR_TESTING fixture"
+  },
+  {
+   "name": "q02_refusals",
+   "probes": [
+    {
+     "label": "unenrolled",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "browserOrigin",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    },
+    {
+     "label": "forgedBearer",
+     "status": 401,
+     "body": "{\"error\":\"device_not_approved\"}"
+    }
+   ]
+  },
+  {
+   "name": "real_capability",
+   "snapshotCapabilities": {
+    "hostFileAttachments": 1
+   },
+   "helloFrames": 2,
+   "relayAltersFrames": false
+  },
+  {
+   "name": "q02_selected",
+   "states": [
+    "ready",
+    "ready",
+    "ready"
+   ]
+  },
+  {
+   "name": "q02_digest_match",
+   "files": 3,
+   "sentinelsInToolResults": 3
+  },
+  {
+   "name": "reconnect_keeps_draft",
+   "document": "q02-note.txt",
+   "chipVisible": true,
+   "macFilesEnabled": true
+  },
+  {
+   "name": "reconnect_select_after_reopen",
+   "document": "q02-note.html",
+   "state": "ready"
+  },
+  {
+   "name": "reconnect_reopen_sheet",
+   "staleTokenError": false,
+   "listed": true
+  },
+  {
+   "name": "submission_echo",
+   "sent": 1,
+   "echoed": 1,
+   "match": true
+  }
+ ],
+ "pickerOpened": false,
+ "selectorBuild": "HOST_SELECTOR_TESTING fixture build in an owned ZGW_DOCUMENT_READER_DIR",
+ "memoryFreePercentAtEntry": 67,
+ "enrolled": true,
+ "draftSettled": {
+  "q02": true
+ },
+ "q02Digests": [
+  {
+   "name": "q02-note.html",
+   "state": "bound",
+   "status": 200,
+   "statusSha256": "50d89bc5b197f939ad55ce0da6cce5636791aab25883f2bdc9bc2b57405e29cb",
+   "downloadSha256": "50d89bc5b197f939ad55ce0da6cce5636791aab25883f2bdc9bc2b57405e29cb",
+   "fixtureSha256": "50d89bc5b197f939ad55ce0da6cce5636791aab25883f2bdc9bc2b57405e29cb"
+  },
+  {
+   "name": "q02-note.md",
+   "state": "bound",
+   "status": 200,
+   "statusSha256": "0857b1c809519fa1b002565b1065e56c159abf6071c712404c602eeedb22f725",
+   "downloadSha256": "0857b1c809519fa1b002565b1065e56c159abf6071c712404c602eeedb22f725",
+   "fixtureSha256": "0857b1c809519fa1b002565b1065e56c159abf6071c712404c602eeedb22f725"
+  },
+  {
+   "name": "q02-note.txt",
+   "state": "bound",
+   "status": 200,
+   "statusSha256": "188ec8b15968b5f1d30d2d57126cf8b238ee217820d87b0da405594de3fe648e",
+   "downloadSha256": "188ec8b15968b5f1d30d2d57126cf8b238ee217820d87b0da405594de3fe648e",
+   "fixtureSha256": "188ec8b15968b5f1d30d2d57126cf8b238ee217820d87b0da405594de3fe648e"
+  }
+ ],
+ "gatewayStop": {
+  "stopped": true,
+  "errors": [],
+  "ownedTrashed": 1
+ },
+ "exitCodes": {
+  "gateway": 0,
+  "vm": 0,
+  "adb": 0
+ },
+ "portsReleased": [
+  15037,
+  5680,
+  5681
+ ],
+ "status": 0
+}

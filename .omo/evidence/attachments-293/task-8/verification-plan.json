@@ -1,0 +1,43 @@
+{
+  "task": "T8",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "authority": {
+    "plan": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+    "baseline": ".omo/evidence/attachments-293/wave2/baseline.json",
+    "amendment": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/client-baseline-command12.json",
+    "capability": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave2-client-contract.md"
+  },
+  "checks": [
+    {
+      "target": "Kotlin core protocol, lifecycle, query and authenticated HTTP",
+      "runtime": "installed zigmini-android-toolchain image, existing Gradle caches",
+      "command": "gradle --no-daemon --console=plain :core:test --tests 'dev.zigmini.core.HostDocumentsTest'",
+      "pass": "Deterministic pre-change failures, then all focused consumer and existing regressions pass."
+    },
+    {
+      "target": "AppModel isolation, retries and current Compose interaction",
+      "command": "./android/build.sh app-test 'dev.zigmini.app.HostDocument*'",
+      "pass": "Exact immutable request body and scope, no late response crossover, touch/keyboard/IME and accessible controls."
+    },
+    {
+      "target": "Actual compiled Kotlin code mutations",
+      "command": "./android/build.sh mutation <fresh-seed> 'dev.zigmini.app.HostDocumentMutationTest'",
+      "pass": "At least 20 percent of new cases are guards of actual code mutants; bounded seeded run, zero unexplained survivors."
+    },
+    {
+      "target": "Final client integration",
+      "command": "./android/build.sh test",
+      "pass": "Exit 0: :core:test :app:testDebugUnitTest :app:assembleDebug."
+    },
+    {
+      "target": "Owned isolated emulator",
+      "prerequisites": "Existing emulator binary, matching installed system image, isolated AVD/home/adb server, no physical device.",
+      "pass": "Real installed app interaction and screenshots, or exact prerequisite failure evidence without screenshot substitutes."
+    }
+  ],
+  "execution": "Every heavy command uses clean env with ZIGMINI_HOME/ZGW_HOME absent at wrapper entry, shared total2/android1 or mutation1 slot, bounded tracked monitor. Record memory/swap/disk before and after.",
+  "cleanup": "Reap owned containers, emulator, adb and helpers; Trash only exact owned temporary roots. Preserve source and evidence. Do not inspect production data.",
+  "proofBoundary": "Fixture responses prove only Android consumption/request formation, not host file I/O, actual enrollment authorization, document parsing, agent admission or model comprehension. T6/T11 Q02/Q03 remain real-channel acceptance."
+}

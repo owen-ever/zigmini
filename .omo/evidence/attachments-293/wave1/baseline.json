@@ -1,0 +1,100 @@
+{
+  "kind": "AttachmentWave1FixtureBaseline",
+  "date": "2026-11-06",
+  "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-luna"
+  },
+  "sourceReceipt": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/recovery-complete.json",
+  "copies": [
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "sourceSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "destinationSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sourceSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "destinationSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/surface.ts",
+      "sourceSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "destinationSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "sourceSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "destinationSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "sourceSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "destinationSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "sourceSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "destinationSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "match": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sourceSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "destinationSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "match": true
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "sourceSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "destinationSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "match": true
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "sourceSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "destinationSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "match": true
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "sourceSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "destinationSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "match": true
+    }
+  ],
+  "dependencies": {
+    "command": "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun install --frozen-lockfile",
+    "exitCode": 0,
+    "ready": true,
+    "lockedOnly": true,
+    "packageManifestOrLockChanges": []
+  },
+  "changedPathInventory": [
+    "test/fixtures/attachments/contracts/schema.ts",
+    "test/fixtures/attachments/contracts/contracts.ts",
+    "test/fixtures/attachments/contracts/surface.ts",
+    "test/fixtures/attachments/contracts/schemas.json",
+    "test/fixtures/attachments/contracts/corpus.json",
+    "test/fixtures/attachments/contracts/recovery.json",
+    "test/fixtures/attachments/contracts/wire.json",
+    "test/unit/attachment-contract.test.ts",
+    "test/unit/attachment-contract.guards.ts",
+    "test/mutation/attachment-contract.test.ts",
+    ".omo/evidence/attachments-293/wave1/baseline.json",
+    "node_modules/ (generated, ignored)"
+  ],
+  "unauthorizedPathCheck": {
+    "authoredPathsOutsideScope": [],
+    "preexistingUntrackedEvidencePreserved": [
+      ".omo/evidence/attachments-293/wave1/verification/README.md"
+    ]
+  },
+  "t1TestsRerun": false
+}

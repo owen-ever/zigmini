@@ -1,0 +1,26 @@
+{
+  "algorithm": "SHA256",
+  "inputs": {
+    "executionPlan": "679633a74266686c409d765806259220291f255f98d2a440a4fa672b0eef33d8",
+    "android/app/build.gradle.kts": "f7d15212f987ccc16abd71d40679a9a7f63831f5d85c1747f0ead8c50ddc2e5f",
+    "task-8/emulator-prerequisites.json": "e8091daa177b363f73b397ff8fdb73ed78add433a278159284b6ec679b828228"
+  },
+  "authored": {
+    "prepare.py": "7f79b0974775d096eca2e27e4cbcc3ecec6065b7af95a362ee1cbbb5f0f524da",
+    "boot.py": "47d95f781835d94bfff737990574f91a13230982bb4c605aa7f74d89c34eafdf",
+    "user/avd/attachments293-api36-arm64.ini": "7c3b83647e07f7b5c176f2b5a1de59fd26d5b77f0f5aaa31ec362d60b9a598ea",
+    "user/avd/attachments293-api36-arm64.avd/config.ini": "f4fc87d75c3e463538262cb4993c1f163b2ba57fb4f9e9bf385cfb36cb418763"
+  },
+  "sdkRelative": {
+    "emulator/emulator": "12b00532e34748566af6a572fafe3d8ef433d742c8e593783b496c82eb28df59",
+    "emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless": "8cb726bf4cf64428278c54161c915dc8ac15987383e15394df8f6a0e5ce28c5b",
+    "platform-tools/adb": "1811e253b21b12cbfda7201ebaf86c10e7ddcb5c606a7a81f7c82b4c429c2d3b",
+    "system-images/android-36/default/arm64-v8a/encryptionkey.img": "522bd0b6a2c92e37de465059bb9487bb9597a9aae032b469a8ebe0b38146d8c3",
+    "system-images/android-36/default/arm64-v8a/ramdisk.img": "216cc9bc4f4ade4a1b300b6d79e6907f07517d61d131b91dac2bad70854f901c",
+    "system-images/android-36/default/arm64-v8a/system.img": "70f9e5d0091d5d5e1c8b013d2d3e108d0229c568f13393376cd14834f8084d2e",
+    "system-images/android-36/default/arm64-v8a/vendor.img": "e4ee80db75e7d784c5d28320afc2f0eaa2a554e21f0f8c3c2d0df820148d5954",
+    "system-images/android-36/default/arm64-v8a/kernel-ranchu": "b950027375a82427604eba65f41de7188737e444b01cb625c61056ffd14cf427",
+    "system-images/android-36/default/arm64-v8a/source.properties": "78181fe85df7b9dfc77c2dc89958bd3af35d4293a847683648fb2fc964a3395b"
+  },
+  "note": "AVD userdata, logs and generated keys are mutable consumer runtime state, not immutable source. Archive hashes and complete ZIP sizes are in install-proof.json."
+}

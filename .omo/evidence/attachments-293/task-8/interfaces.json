@@ -1,0 +1,47 @@
+{
+  "task": "T8",
+  "planSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+  "c6Sha256": "2134cbd107f1268fc544d7c221ac9ba0c9020bd89cc65e2350d9c4d0624f64dd",
+  "implementationCommit": null,
+  "implementationIdentity": "Uncommitted task-owned Kotlin sources; final source hashes are recorded in done-claim.json. No commit is authorized.",
+  "counterpart": "T1 command12 client baseline; C6 wave2-client-contract.md. T6 real server integration remains unimplemented in this lane.",
+  "rows": [
+    {
+      "provider": "T6 state.snapshot producer",
+      "consumer": "T8 Protocol/GatewaySocket/AppModel",
+      "surface": "hello.data.capabilities.hostFileAttachments=1; every state.snapshot.data.capabilities.hostFileAttachments",
+      "compatibility": "Only literal numeric 1 enables host actions. Missing, malformed, unknown-version, notify-only and reconnect downgrade fail closed; ordinary phone image action remains.",
+      "conflictOwner": "No shared edit. T6 owns producer; T8 owns consumer.",
+      "verification": "HostDocumentsTest; HostDocumentGuardTest; HostDocumentModelTest; HostDocumentScreenTest",
+      "remaining": "Real T6 hello/snapshot producer and old-server runtime integration"
+    },
+    {
+      "provider": "T1 command12 C1/C2/status/recovery contract; future T6 endpoints",
+      "consumer": "T8 GatewayApi and per-conversation HostDraft",
+      "surface": "POST host-file-pickers; POST :picker/list and :picker/select; GET attachment status; POST prepare/discard; attachment.updated",
+      "compatibility": "Exact conversation/draft/picker/entry/operation/attachment/revision. Initial null digest/readMode and preparation revision zero are retained; only strict ready can send. Events never add unknown chips or cross draft/conversation.",
+      "conflictOwner": "T6 owns endpoints and authorization; T8 owns authenticated request formation and consumer isolation.",
+      "verification": "HostDocumentContractTest real loopback HTTP; HostDocumentAsyncTest explicit deferred reply barriers; HostDocumentGuardTest revision and scope checks",
+      "remaining": "Real server per-call enrollment approval, native snapshot/parser and process-generation checks"
+    },
+    {
+      "provider": "T8 immutable submission; future T6 durable acceptance",
+      "consumer": "T6 input.text admission and T8 stored-message presentation",
+      "surface": "input.text data text/images/references/attachments/submissionId; matching stored message.user seq, submissionId, origin and immutable attachment metadata; correlated error submissionId",
+      "compatibility": "No client authority/provenance fields are submitted. An enqueue result never clears a document draft. Explicit retries reuse exact serialized frame. A matching stored owner-attachment message settles only its own submission and original metadata.",
+      "conflictOwner": "T6 must supply durable submission correlation with canonical stored message metadata, including history/reconnect replay. T8 must not infer acceptance from generic text, filenames or socket enqueue.",
+      "verification": "HostDocumentModelTest.enqueueIsNotAcceptanceAndRetryReusesExactSubmission; HostDocumentContractTest.submissionCarriesOnlyAttachmentIdsAndNeverDraftOrAuthorityFields",
+      "remaining": "T6/T11 must confirm the actual accepted-message correlation fields and correlated definite rejection. Missing correlation deliberately leaves the pending draft locked for exact retry, not falsely accepted."
+    },
+    {
+      "provider": "T6 stored owner message and original download",
+      "consumer": "T8 Chat/reference chips, GatewayApi, MainActivity save-document action",
+      "surface": "message.user.attachments; attachmentFallback=true; authenticated GET /api/attachments/:id/download",
+      "compatibility": "Unknown keys are ignored. Only a server marker plus valid chips hides generated fallback. Unmarked generated-looking owner text remains. Download bytes are bounded and digest checked before writing to an explicitly chosen destination on the same gateway.",
+      "conflictOwner": "T6 owns marker correctness, original bytes and owner authorization. T8 owns parsing, display and save destination.",
+      "verification": "HostDocumentContractTest fallback, references and raw HTTP binary download assertions",
+      "remaining": "T6/T11 actual immutable host originals, download headers/authorization, parser and model content proof; isolated emulator SAF action"
+    }
+  ],
+  "provenanceBoundary": "This lane does not synthesize collaboration/delegated results, managed-call authority, owner grants, parser success or model comprehension."
+}

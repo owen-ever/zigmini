@@ -1,0 +1,30 @@
+{
+  "seed": 1410080828,
+  "results": [
+    {
+      "rule": "korean-support",
+      "after": "korean = false",
+      "problems": [
+        "self_test_exit:1",
+        "ocr_unsupported:ko-KR"
+      ]
+    },
+    {
+      "rule": "kernel-sandbox",
+      "after": "(allow default)",
+      "problems": [
+        "self_test_exit:1",
+        "sandbox_failed"
+      ]
+    },
+    {
+      "rule": "pdfkit-readiness",
+      "after": "PDFDocument(data: bytes as Data)?.pageCount == 0",
+      "problems": [
+        "self_test_exit:1",
+        "pdfkit_not_ready"
+      ]
+    }
+  ],
+  "survivors": []
+}

@@ -311,8 +311,11 @@ sealed interface ActionAnswer {
 object ClientMessages {
     const val CLIENT = "android"
 
-    fun hello(version: String): String = frame("hello") {
-        put("data", buildJsonObject { put("client", CLIENT); put("version", version) })
+    fun hello(version: String, notifyOnly: Boolean = false): String = frame("hello") {
+        put("data", buildJsonObject {
+            put("client", CLIENT); put("version", version)
+            if (!notifyOnly) put("capabilities", buildJsonObject { put("hostFileAttachments", 1) })
+        })
     }
 
     fun historyGet(conv: String, before: Long? = null, after: Long? = null, limit: Int? = null): String = frame("history.get") {
@@ -323,12 +326,18 @@ object ClientMessages {
     }
 
     /** [images] are names returned by `POST /api/upload`; the key is left out when there are none. */
-    fun text(conv: String, text: String, images: List<String> = emptyList(), references: List<Long> = emptyList()): String = frame("input.text") {
+    fun text(conv: String, text: String, images: List<String> = emptyList(), references: List<Long> = emptyList(),
+             attachments: List<String> = emptyList(), submissionId: String? = null): String = frame("input.text") {
+        require(attachments.isEmpty() || (!submissionId.isNullOrBlank() && attachments.size <= 4 && attachments.distinct().size == attachments.size))
         put("conv", conv)
         put("data", buildJsonObject {
             put("text", text)
             if (images.isNotEmpty()) put("images", buildJsonArray { images.forEach { add(JsonPrimitive(it)) } })
             if (references.isNotEmpty()) put("references", buildJsonArray { references.forEach { add(JsonPrimitive(it)) } })
+            if (attachments.isNotEmpty()) {
+                put("attachments", buildJsonArray { attachments.forEach { add(JsonPrimitive(it)) } })
+                put("submissionId", submissionId)
+            }
         })
     }
 

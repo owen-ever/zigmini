@@ -1,0 +1,82 @@
+{
+ "node": "verify-t4",
+ "reviewed_claim": ".omo/evidence/attachments-293/takeover/t4-finish/done-claim.json",
+ "verdict": "confirmed",
+ "failure_class": "none",
+ "confidence": "high",
+ "provider": "anthropic-subscription/claude-opus-5-5 (eval의 PI_PROVIDER, PI_MODEL로 확인했습니다)",
+ "evidence": [
+  "CONFIRMED: 단위 시험을 test 슬롯에서 다시 실행했습니다. 22 pass, 0 fail, exit 0입니다. 근거: verify-t4-support/unit.log",
+  "CONFIRMED: 네이티브 시험을 test 슬롯에서 다시 실행했습니다. 26 pass, 0 fail, exit 0입니다. 빌드 해시 16315bad...c47174가 task-4-documents.json과 같습니다. 근거: verify-t4-support/native.log",
+  "CONFIRMED: 뮤테이션을 새 시드로 다시 실행했습니다. prepare는 seed 3284813166, 변이 6개, 생존 0개입니다. reader는 seed 3484441844, 변이 15개 제거, 생존 0개, 동등 변이 0개, 시간 초과 0개입니다. 근거: verify-t4-support/mutation-prepare.log, mutation-reader.log",
+  "CONFIRMED: 감시 시험은 단위 쪽 GUARDS 6개와 READER_GUARDS, 네이티브 surveillance 5개입니다. 일반 시험 48개 기준으로 14개 이상이라 20% 이상입니다. 근거: test/unit/document-prepare.guards.ts:10, test/unit/document-prepare.test.ts:9-10, test/native/document-reader.test.ts",
+  "CONFIRMED: 스캔 페이지 OCR을 시험 고정값과 다른 새 문구로 만든 PDF로 확인했습니다. 네이티브 글자 수는 0이고, OCR 결과는 'GREEN MAPLE FOUR'와 '노란 바람 기록 완료'를 포함하며, 표시는 ocr-text입니다. OCR revision은 3이고 언어는 ko-KR, en-US입니다. 근거: verify-t4-support/probe.log의 OCR_SCAN_TEXT, scan_* 행",
+  "CONFIRMED: 혼합 페이지의 네이티브 구간에는 'NATIVE FOOTER 316'만 있고 래스터 문구가 없습니다. OCR 구간에는 영어와 한국어 래스터 문구가 있습니다. 4쪽 문서는 모든 쪽이 페이지별로 표시됩니다. 근거: probe.log의 OCR_MIXED_TEXT, mixed_*, all_ocr_pages 행",
+  "CONFIRMED: CP949를 iconv로 만든 '노란 바람 똠방각하 뷁' 바이트가 도우미와 prepareText 양쪽에서 정확히 복원됩니다. 인코딩 선택이 없으면 encoding_required이고, EUC-KR 선택과 잘못된 바이트는 unsupported_encoding입니다. 근거: probe.log의 cp949_*, prepare_cp949_*, invalid_cp949_refused 행",
+  "CONFIRMED: 빈 네이티브 텍스트에 blank 표시가 붙지 않습니다. inspect는 빈 쪽을 rendered-image로, text는 native-text로, ocr은 ocr-text로 표시합니다. DocumentRead.swift에 verified-blank를 내보내는 코드가 없습니다. 근거: probe.log의 no_blank_label_* 7행, inspect_empty_native_is_renderable 행, src/attachments/document-reader.ts:54,126 (타입 수용만 있음)",
+  "CONFIRMED: 새 샌드박스 탐침에서 일반 모드와 OCR 모드 모두 파일 읽기, 파일 생성, 실제 수신 중인 루프백 연결, 프로세스 실행이 거부되었습니다. 읽기, 쓰기, 연결의 errno는 1(EPERM)이고 spawn 결과는 1이며 수신 연결은 0건입니다. 정책만 뺀 대조 빌드에서는 같은 동작이 모두 성공했고 연결이 1건 들어왔습니다. 근거: probe.log의 control_without_policy_can_do_everything, extended_policy_denies_plain, extended_policy_denies_ocr 행",
+  "CONFIRMED: 시험 플래그 없는 빌드는 탐침 출력을 내지 않고(exit 70) 실제 PDF를 읽습니다. 근거: probe.log의 production_build_* 행",
+  "CONFIRMED: Vision 경로의 페이지 렌더링에서는 OCR 단계와 bootstrap-recognize가 stderr에 나타나지 않습니다. 근거: probe.log의 pages_route_runs_no_ocr 행"
+ ],
+ "probes": {
+  "stale_state": "CONFIRMED: DoneClaim의 11개 파일 sha256이 검토 시작 시 현재 파일과 모두 일치합니다. 빌드 해시도 다시 컴파일한 결과와 같아 오래된 산출물이 아닙니다.",
+  "dirty_worktree": "CONFIRMED: T4 파일은 아직 커밋 전(untracked)이며 커밋 지시가 없는 상태입니다. 추적 파일 변경은 src/store.ts 하나이고 T4 범위가 아닙니다. 검토 시작, 시험 후, 뮤테이션 후 세 번 해시가 모두 같아 검토 중 변경이 없습니다.",
+  "misleading_success_output": "CONFIRMED: 통과 출력에 기대지 않고 실제 도우미 출력 프레임을 직접 파싱했습니다. 시험이 본 적 없는 문구를 고정 응답이 맞출 수 없고, 대조 빌드로 탐침 자체가 실패할 수 있음을 확인했습니다."
+ },
+ "repro": [
+  "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 200 bun test test/unit/document-prepare.test.ts",
+  "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun test test/native/document-reader.test.ts",
+  "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 500 bun .omo/evidence/attachments-293/takeover/verification/verify-t4-support/probe.ts",
+  "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/mutation/document-prepare.test.ts --timeout 280000",
+  "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1000 bun test test/mutation/document-reader.test.ts --timeout 900000"
+ ],
+ "findings": [
+  {
+   "severity": "low",
+   "blocking": false,
+   "claim": "CONFIRMED",
+   "text": "document.text는 네이티브 글자가 없는 쪽도 coverage에 native-text로 표시합니다(host/document-reader/DocumentRead.swift의 representation 초기값, probe.log의 no_blank_label_scan_document.text 행). blank 표시는 아니므로 계획을 어기지 않습니다. 다만 T6가 이 값만 보고 해당 쪽을 읽었다고 판단하면 안 되고, inspect의 rendered-image를 함께 써야 합니다."
+  },
+  {
+   "severity": "low",
+   "blocking": false,
+   "claim": "CONFIRMED",
+   "text": "verified-blank는 수신 타입에만 있고 도우미가 내보내지 않습니다. 빈 쪽을 잘못 표시할 위험은 없지만, 계획의 검증된 blank 표시는 현재 구현되어 있지 않습니다."
+  },
+  {
+   "severity": "info",
+   "blocking": false,
+   "claim": "CONFIRMED",
+   "text": "회전 PDF의 OCR은 제가 새 문구로 따로 확인하지 않았고 네이티브 시험 통과로만 확인했습니다. 시험 범위는 macOS 27.0 arm64 한 대입니다."
+  },
+  {
+   "severity": "info",
+   "blocking": false,
+   "claim": "CONFIRMED",
+   "text": "절차 기록입니다. 경로 확인 eval에서 규칙 파일과 계획도 함께 읽어, 규칙의 '값만 출력하는 첫 셀'과 달랐습니다. 값은 anthropic-subscription이었고 그 전에 파일을 쓰지 않았습니다."
+  }
+ ],
+ "cleanup": {
+  "moved_to_trash": [
+   "verify-t4-support/work -> ~/.Trash/verify-t4-work-1794139913174",
+   "~/Library/Caches/native-mutant-0 부터 7까지 8개 -> ~/.Trash/verify-t4-1794140128359-native-mutant-0, ~/.Trash/verify-t4-1794140128360-native-mutant-1 부터 7까지 (뮤테이션 재실행으로 새로 생긴 것만 옮겼습니다)",
+   "시험 하네스 임시 폴더는 하네스가 휴지통으로 옮겼습니다(native.log의 DOCUMENT_NATIVE_CLEANUP 행)"
+  ],
+  "left_in_place": "~/Library/Caches/document-reader는 이전 실행부터 있던 Vision 캐시이며 건드리지 않았습니다.",
+  "processes": "CONFIRMED: 재실행 뒤 pgrep에서 document-reader와 native-mutant 프로세스가 없었습니다."
+ },
+ "resource_observation": "CONFIRMED: 스왑은 약 2.8GiB/4GiB로 95% 미만이었고 디스크 여유는 88GiB 이상이었습니다. 무거운 명령은 한 번에 하나씩 실행했습니다.",
+ "source_sha256": {
+  "src/attachments/prepare.ts": "9d153a0af8505d57c2e7c59979f7801ebf936abe60f243797503df0883e8bc35",
+  "src/attachments/document-reader.ts": "4b238f60b6183c7046d4b8690853ccb6bfbdd34255a1aeb0354d400221086a13",
+  "host/document-reader/DocumentRead.swift": "28e4d8216d87f8452679420e34f66f4f526ffe5eef0eb44270c742968c01074e",
+  "test/unit/document-prepare.test.ts": "e243934906956b598dba603ef7c71adb71e2af56c0683dc6f56f8bc705dbed19",
+  "test/unit/document-prepare.guards.ts": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2",
+  "test/native/document-reader.test.ts": "fb3948c74c58f9949d6dbe90ca06f949676a927c17048b01d7bee7b9692c26e5",
+  "test/mutation/document-prepare.test.ts": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad",
+  "test/mutation/document-reader.test.ts": "a7ae0a24ffe83806a6a94556fea723afcaf6d7d5e85e581e46eb89bf5b2f9bd0",
+  "test/fixtures/attachments/documents/Generate.swift": "51f8ea76bc75d801f13eba8be08b26b51ba88a6f5279072fe6b12e8713618fa3",
+  "test/fixtures/attachments/documents/resource-supervision.ts": "3bc871b39f6d6e41a73226bbe2b18abbcc7998a9598f3ff8805dc18ec0243ad2",
+  "test/fixtures/attachments/documents/native-harness.ts": "b5b87a51cb9fc94cf41bfa14afcf241dea2c551055003bfc7df168e67fc6ad6e"
+ }
+}

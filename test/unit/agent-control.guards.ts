@@ -9,7 +9,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 type Modules = typeof Control;
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'return part === ""', lines: 1 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!ready || !tools.includes', lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!ready || !activeTools().includes', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!claimLock(root, sessionId)) return', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (held && !ours && live(held.pid))', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (bytes > maxBytes)', lines: 1 },
