@@ -1,0 +1,191 @@
+{
+  "target": "294 item 4 tool grant ledger (src/agent/tool-permissions.ts, src/store.ts answerAgentToolDecision, src/decisions.ts answerToolGrant)",
+  "seed": 1647867103,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {},
+  "ms": 2403,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "after": "\t\t(grant.choice === \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#if (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 399,
+      "operator": "tool-literal-flip",
+      "before": "\t\tif (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "after": "\t\tif (row.state !== \"closed\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 570,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "after": "",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: invocation_conflict",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 406,
+      "operator": "logical-flip",
+      "before": "\t\tif (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "after": "\t\tif (outcome === \"allowed\" || lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "killedBy": "allow stores answer, grant, policy revision and the ready execution together: lifecycle_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "file": "src/store.ts",
+      "line": 1928,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "after": "\t\t\tif (decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#if (current.state === \"started\" && current.executorGeneration === executorGeneration) return { state: \"started\" as const };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 569,
+      "operator": "tool-literal-flip",
+      "before": "\t\t\tif (current.state === \"started\" && current.executorGeneration === executorGeneration) return { state: \"started\" as const };",
+      "after": "\t\t\tif (current.state === \"cancelled\" && current.executorGeneration === executorGeneration) return { state: \"started\" as const };",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "file": "src/store.ts",
+      "line": 1928,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 131
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#outcome = answer.response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 403,
+      "operator": "tool-literal-flip",
+      "before": "\t\t\toutcome = answer.response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "after": "\t\t\toutcome = answer.response.toolGrant.choice === \"deny\" ? \"allowed\" : \"denied\";",
+      "killedBy": "allow stores answer, grant, policy revision and the ready execution together: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 568,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "after": "\t\t\tif (current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: invocation_not_found",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 1935,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision === request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#: view.authorityEpoch !== current.authorityEpoch ? \"authority_epoch_mismatch\"",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 575,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t: view.authorityEpoch !== current.authorityEpoch ? \"authority_epoch_mismatch\"",
+      "after": "\t\t\t\t: view.authorityEpoch === current.authorityEpoch ? \"authority_epoch_mismatch\"",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 577,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\t: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "after": "\t\t\t\t\t\t: !grant || grant.state !== \"active\" || grant.revision === current.grantRevision ? \"grant_not_active\" : null;",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#const reason = view.accessState === \"blocked\" ? \"agent_access_blocked\"",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 574,
+      "operator": "tool-literal-flip",
+      "before": "\t\t\tconst reason = view.accessState === \"blocked\" ? \"agent_access_blocked\"",
+      "after": "\t\t\tconst reason = view.accessState === \"open\" ? \"agent_access_blocked\"",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\tif (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "after": "\tif (Object.keys(response).length === 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 577,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\t: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "after": "\t\t\t\t\t\t: !grant && grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 141
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#return this.info(this.required(id));",
+      "file": "src/decisions.ts",
+      "line": 190,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.info(this.required(id));",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 119
+    }
+  ],
+  "survivors": [
+    "src/store.ts#statement-deletion#0#if (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+    "src/agent/tool-permissions.ts#logical-flip#0#: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+    "src/decisions.ts#statement-deletion#0#return this.info(this.required(id));"
+  ]
+}

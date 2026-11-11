@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
+import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -391,7 +392,7 @@ export interface DecisionDismissal {
 }
 
 export class DecisionStoreError extends Error {
-	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition", readonly decision: Decision | null = null) {
+	constructor(readonly code: "security_endpoint_required" | "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition" | "tool_grant_response_required" | "tool_grant_principal_required", readonly decision: Decision | null = null) {
 		super(code);
 	}
 }
@@ -688,6 +689,13 @@ export class Store {
 				`);
 				this.backfillDecisions();
 			}).immediate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
+		this.toolPermissions = new AgentToolPermissionStore(this.db);
+		try {
+			this.toolPermissions.migrate();
 		} catch (error) {
 			this.db.close();
 			throw error;
@@ -1892,6 +1900,50 @@ export class Store {
 		}).immediate();
 	}
 
+	/** 294 permission ledger on this connection (src/agent/tool-permissions.ts). */
+	readonly toolPermissions: AgentToolPermissionStore;
+
+	/** Records the tool request and its gateway-owned inbox card (purpose agent_tool_grant) in one transaction. */
+	createAgentToolRequest(input: AgentToolRequestInput): AgentToolRequestRecord {
+		return this.db.transaction(() => {
+			const existing = this.toolPermissions.existingRequest(input);
+			if (existing) return existing;
+			const proposal = this.toolPermissions.proposal(input);
+			const decision = this.createDecision({
+				ownerConv: input.convId, scope: `conv:${input.convId}`, sourceSessionPath: null,
+				sourceRequestId: `agent-tool:${proposal.requestId}`, method: "confirm", permission: false, required: true,
+				payload: proposal.payload, bindingState: "closed",
+			});
+			return this.toolPermissions.insertRequest(input, proposal, decision.id);
+		}).immediate();
+	}
+
+	/**
+	 * The owner answer to a tool purpose decision: answer, grant, policy revision and execution intent commit together.
+	 * The same submission with the same body returns the stored result; another body is submission_conflict.
+	 */
+	answerAgentToolDecision(id: string, request: AgentToolGrantAnswer, principal: OwnerPrincipal): { decision: Decision; fresh: boolean; result: AnswerResult | null } {
+		return this.db.transaction(() => {
+			const decision = this.getDecision(id);
+			if (!decision) throw new DecisionStoreError("decision_not_found");
+			if (!this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError("invalid_decision_answer", decision);
+			const previous = this.decisionOperation(request.submissionId);
+			if (previous) {
+				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError("submission_conflict", decision);
+				return { decision, fresh: false, result: null };
+			}
+			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null) {
+				throw new DecisionStoreError("decision_conflict", decision);
+			}
+			const result = this.toolPermissions.answer(id, decision.revision + 1, request, principal);
+			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, submission_id = ?, submission_revision = ?,
+				submission_mode = 'answer', answer = ?, updated_at = ? WHERE id = ?`)
+				.run(`tool_grant_${result.outcome}`, request.submissionId, request.expectedRevision, JSON.stringify(request.response), new Date().toISOString(), id);
+			this.appendEvent(decision.ownerConv, "decision.operation", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });
+			return { decision: this.getDecision(id)!, fresh: true, result };
+		}).immediate();
+	}
+
 	getDecision(id: string): Decision | null {
 		const row = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE id = ?`).get(id);
 		return row ? toDecision(row) : null;
@@ -1990,6 +2042,7 @@ export class Store {
 				decision = this.submitDecision(id, { ...request, liveBinding });
 				return { decision, operation: null, fresh: false };
 			}
+			if (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError("tool_grant_response_required", decision);
 			if (decision.revision !== request.expectedRevision || decision.status === "closed" || decision.status === "delivered") {
 				throw new DecisionStoreError("decision_conflict", decision);
 			}

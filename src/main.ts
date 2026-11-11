@@ -25,6 +25,8 @@ import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
+import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext } from "./agent/tool-permissions.ts";
+import { deviceRevision } from "./attachments/service.ts";
 import {
 	accessUrl,
 	appPortGate,
@@ -428,6 +430,22 @@ const decisions = new DecisionService(store, {
 	conv: data.decision.ownerConv, type: "decision.updated", data,
 }), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
+// 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
+const agentToolClients = new AgentToolClients({
+	webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`], generation: crypto.randomUUID(),
+	currentDevice: (id) => store.getDevice(id), deviceRevision,
+});
+const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
+decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
+	let device: DeviceRecord | null = null;
+	if (!trusted) {
+		const gate = appPortGate(store, req.headers);
+		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
+		device = gate.device;
+	}
+	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh() });
+}
 hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
@@ -693,6 +711,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
@@ -878,6 +897,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const state = readState(runtime.home);
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
+	requestContexts.set(req, { trusted, device });
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||

@@ -173,3 +173,11 @@ export type ClientMessage =
 	| { type: "reminder.ack"; data: { id: string } }
 	| { type: "question.notification.ack"; data: { id: string } }
 	| { type: "reply.notification.ack"; data: { id: string } };
+
+/** 294 C3: compatibility marker a new client sends with tool permission requests. It is not a credential. */
+export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
+
+/** 294 C3: the only answer body a tool purpose decision accepts (besides { cancelled: true }). */
+export interface AgentToolGrantResponse {
+	readonly toolGrant: { readonly choice: "allow" | "deny"; readonly proposalDigest: string };
+}
