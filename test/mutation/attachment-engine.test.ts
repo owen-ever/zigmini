@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { engineRoot } from "../fixtures/attachments/engine/candidate.ts";
+import { engineRoot } from "../fixtures/attachments/engine/candidate-ready.ts";
 import { GUARDS } from "../unit/attachment-engine.guards.ts";
 import { document, sha } from "../fixtures/attachments/engine/runtime.ts";
 import { documentParams, withRealRpcHost } from "../fixtures/attachments/engine/real-rpc.ts";

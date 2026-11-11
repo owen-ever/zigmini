@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
-import { engineRoot } from "./candidate.ts";
+import { engineRoot } from "./candidate-ready.ts";
 import { object, publicModel, sha } from "./runtime.ts";
 
 export class AdapterPreparationError extends Error {
