@@ -3,6 +3,7 @@ import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
 import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
 import { collaborationStageDecision } from "./agent/collaboration-types.ts";
+import { AgentToolPermissionError, parseToolGrantAnswer, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
@@ -144,6 +145,7 @@ export class DecisionService {
 	private stopped = false;
 	private refreshing = false;
 	private readonly receiptMs: number;
+	private toolPrincipal: ((req: Request) => OwnerPrincipal | Response) | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -167,8 +169,49 @@ export class DecisionService {
 		return decision;
 	}
 
+	/** The caller helper (main.ts) that verifies the owner of a tool purpose answer. */
+	useToolPrincipal(resolver: (req: Request) => OwnerPrincipal | Response): void {
+		this.toolPrincipal = resolver;
+	}
+
+	/**
+	 * Tool purpose answers (294 C3): only the structured toolGrant or cancelled body with a verified owner. A plain
+	 * confirm, value or free text answer stays pending with tool_grant_response_required; no grant or execution is made.
+	 */
+	private answerToolGrant(id: string, input: unknown, principal: OwnerPrincipal | null): DecisionInfo {
+		const request = parseToolGrantAnswer(input);
+		if (!request) {
+			parseDecisionAnswer(input);
+			throw new DecisionStoreError("tool_grant_response_required", this.required(id));
+		}
+		if (!principal) throw new DecisionStoreError("tool_grant_principal_required", this.required(id));
+		let answered: ReturnType<Store["answerAgentToolDecision"]>;
+		try {
+			answered = this.store.answerAgentToolDecision(id, request, principal);
+		} finally {
+			this.refresh();
+		}
+		// Only a freshly committed allow carries an execution (deny/cancel have none); a replayed submission never runs again.
+		const invocationId = answered.fresh ? answered.result?.invocationId ?? null : null;
+		if (invocationId) {
+			try { this.toolGranted?.(invocationId); }
+			catch (error) { this.error(error); }
+		}
+		return this.info(this.required(id));
+	}
+
+	private toolGranted: ((invocationId: string) => void) | undefined;
+
+	/** 294 item 5: called once after an owner allow commits; main.ts starts the delivery of that execution. */
+	useToolGranted(listener: (invocationId: string) => void): void {
+		this.toolGranted = listener;
+	}
+
 	info(decision: Decision): DecisionInfo {
 		if (collaborationStageDecision(decision)) return { ...decision, work: null, allowedActions: [] };
+		if (this.store.toolPermissions.isToolPurpose(decision.id)) {
+			return { ...decision, work: null, allowedActions: decision.status === "pending" && decision.submissionId === null ? ["answer"] : [] };
+		}
 		if (securityDecision(decision)) {
 			const security = this.store.securityHold(decision.id)?.state;
 			return { ...decision, work: null, allowedActions: [], ...(security ? { security } : {}) };
@@ -212,6 +255,7 @@ export class DecisionService {
 	answer(id: string, input: unknown, checked = false): DecisionInfo {
 		const original = this.store.getDecision(id);
 		if (original && securityDecision(original)) throw new DecisionStoreError("security_endpoint_required");
+		if (original && this.store.toolPermissions.isToolPurpose(id)) return this.answerToolGrant(id, input, null);
 		const request = parseDecisionAnswer(input);
 		if (!checked) {
 			const owner = this.store.getDecision(id)?.ownerConv ?? "main";
@@ -556,7 +600,7 @@ export class DecisionService {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
 			for (let decision of this.store.allDecisions()) {
-				if (securityDecision(decision) || collaborationStageDecision(decision)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
 				if (context === "work_failed" || context === "work_cancelled") {
@@ -658,6 +702,11 @@ export class DecisionService {
 			if (route[2] === "/dismiss" && req.method === "POST") {
 				return Response.json(this.dismiss(id, await req.json().catch(() => null)));
 			}
+			if (route[2] === "/answer" && req.method === "POST" && this.store.toolPermissions.isToolPurpose(id)) {
+				const principal = this.toolPrincipal ? this.toolPrincipal(req) : null;
+				if (principal instanceof Response) return principal;
+				return Response.json(this.answerToolGrant(id, await req.json().catch(() => null), principal));
+			}
 			if (route[2] && req.method === "POST") {
 				return Response.json(this.answer(id, await req.json().catch(() => null)));
 			}
@@ -694,7 +743,11 @@ export class DecisionService {
 			if (error instanceof DecisionStoreError) {
 				return Response.json({
 					error: error.code, decision: error.decision ? this.info(error.decision) : null,
-				}, { status: error.code === "decision_not_found" ? 404 : error.code === "security_endpoint_required" || error.code.startsWith("invalid_") ? 400 : 409 });
+				}, { status: error.code === "decision_not_found" ? 404 : error.code === "tool_grant_principal_required" ? 403
+					: error.code === "security_endpoint_required" || error.code === "tool_grant_response_required" || error.code.startsWith("invalid_") ? 400 : 409 });
+			}
+			if (error instanceof AgentToolPermissionError) {
+				return Response.json({ error: error.code }, { status: error.status, headers: { "Cache-Control": "no-store" } });
 			}
 			if (error instanceof URIError) return Response.json({ error: "invalid_decision" }, { status: 400 });
 			this.error(error);

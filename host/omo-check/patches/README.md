@@ -1,5 +1,65 @@
 # Gateway OMO patches
 
+## OMO 5.1.51: registered-agent tool authority (294 item 3, revision pending)
+
+`omo-5.1.51-agent-tool-authority.patch` is the ninth patch in the 5.1.51 manifest.
+It changes six files. Three were already listed, so only their patched hashes
+change: `core/agent-session.js`, `core/extensions/types.d.ts` and
+`modes/rpc/connection-handler.js`. Three are new to the manifest:
+`permission-system/dispatch.js`, `core/cursor-exec-bridge.js` and codemode
+`src/tool/eval-tool.ts`. This change doesn't assign a manifest revision.
+Item 13 assigns the next unused revision. Until then the manifest's patched hashes
+no longer match the installed `5.1.51-zgw.4`, so don't rebuild or select an engine
+from this manifest before that revision exists.
+
+What the patch adds:
+
+- One authority per session (`registerExternalPermissionAuthority`, keyed by the
+  session manager in a process-wide registry). It has four operations:
+  `describe`, `request`, `checkStart` and `settle`. `checkStart` is synchronous,
+  and a thrown error or an unknown answer refuses the call. A retired authority
+  keeps refusing.
+- `AgentSession.preflightToolCall` asks the authority before any extension hook.
+  Direct calls, nested `ctx.executeTool` calls, `executeTool` (codemode, extensions)
+  and the Cursor bridge all pass through it. A native preset (`full-access`,
+  `auto`), the internal-tool exemption and extension answers can't start a call
+  the authority hasn't allowed. The Cursor bridge now refuses a call when it has
+  no preflight hook.
+- `authorizeToolDispatch` checks the inner MCP identity (`owner`, `operation`)
+  before the native policy. Its last fence checks again, so a revocation
+  before dispatch closes it.
+- Raw RPC `bash` from a governed session must pass the same authority.
+- A held call ends its native tool call with one result,
+  `{"state":"permission_pending","requestId","operationId"}`. It's stored once as an
+  `agent_tool_operation` session entry. The native tool call isn't kept open.
+- Host-only RPC commands: `zgw.agent_tool_policy` applies a revisioned grant list
+  and returns `{revision, grants, missing}`. `zgw.agent_tool_execute` runs a
+  stored operation through `executeTool`, and it does so once: a stored result
+  comes back with `executed: false`, and a start with no result reports
+  `outcome_unknown`. `zgw.agent_tool_resume` accepts one managed continuation per
+  operation, deduplicated by continuation id, as a follow-up prompt tagged
+  `[agent_tool_permission]`. Results and continuations are session entries, so
+  the guarantees hold across restarts. The capability is `agent_tool_authority`.
+- Codemode `eval` in a governed session always runs JavaScript in the QuickJS
+  isolate (`isolate: true` is set by the server). Other languages fail with
+  `agent_eval_language_unavailable`. The isolate's `tools` proxy calls
+  `executeTool`, so each nested call meets the authority.
+
+Unchanged: sessions without a registered authority (CLI, main and work sessions)
+keep the native permission path exactly as before. Native hard denies still apply
+after the authority allows a call.
+
+Contract test: `test/contract/agent-tool-engine.contract.test.ts` clones the
+installed engine into a temp folder, applies this patch with the gateway's patch
+applier, verifies every manifest patched hash and runs a real session against a
+local scripted model (Q05, Q10, Q11, Q12). Evidence:
+`.omo/evidence/agent-tool-permissions-294/implementation/engine-contract.json`.
+
+Not done by this patch: the OS-confined executor for bash and powershell is item 6.
+Until it lands, a governed session gets bash only through an explicit grant. The
+MCP proxy path is checked at `authorizeToolDispatch`; the test calls it directly
+rather than through a live MCP server.
+
 ## OMO 5.1.51 revision 4: GPT-6.1 Terra for ChatGPT subscriptions
 
 Manifest revision 4 builds `5.1.51-zgw.4` from the same OMO `5.1.51`, senpi

@@ -28,6 +28,11 @@ import { AgentFileStore } from "./agent/files.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
+import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
+import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
+import type { ManagedSession } from "./attachments/managed-binding.ts";
+import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
+import { maintenanceAuth } from "./maintenance.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -86,6 +91,8 @@ export interface HubOptions {
 	guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
 	/** Selected host documents; absent when this gateway has no attachment service wired. */
 	documents?: AttachmentService;
+	/** 294: agent session binding for /internal/agent-tools/*; `ready` runs after a bind so held grants are delivered. */
+	agentTools?: { readonly bindings: AgentToolBindings; readonly ready?: (convId: string) => void };
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -3494,6 +3501,7 @@ export class Hub {
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
+				await this.bindAgentTools(conv, data.sessionId, sessionPath, rt, generation);
 				if (agent) {
 					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
@@ -3580,6 +3588,31 @@ export class Hub {
 			this.runtime.set(conv, rt);
 		}
 		return rt;
+	}
+
+	/** 294: host-only engine commands for the conversation's current session; null while it has none. */
+	agentToolEngine(convId: string): ((type: string, params: Record<string, unknown>) => Promise<unknown>) | null {
+		const sessionId = this.runtime.get(convId)?.sessionId;
+		if (!sessionId || this.omoStatus !== "ready") return null;
+		return (type, params) => this.requireOmo().command(type, { ...params, sessionId });
+	}
+
+	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
+	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
+		const agentTools = this.options.agentTools;
+		if (!agentTools || !conv.agentId || !rt.durableId) return;
+		const issued = agentTools.bindings.bind({
+			role: "agent", agentId: conv.agentId, convId: conv.id, convEpoch: 1, lifecycleEpoch: this.store.toolPermissions.policyGrants(conv.agentId).view.lifecycleEpoch,
+			sessionPath, durableSessionId: rt.durableId,
+		}, () => generation === this.generation && rt.sessionId === sessionId);
+		try {
+			await this.requireOmo().command("extension_request", { sessionId, name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
+		} catch (error) {
+			agentTools.bindings.retire(conv.id);
+			console.error(`agent tool bind failed (${conv.id}): ${errorMessage(error)}`);
+			return;
+		}
+		agentTools.ready?.(conv.id);
 	}
 
 	private nextId(prefix: string): string {
@@ -3713,4 +3746,155 @@ export function recoveredNote(count: number): string {
 
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET" | "POST"; operation: string }>> = {
+	"/internal/agent-tools/request": { method: "POST", operation: "agent_tool.request" },
+	"/internal/agent-tools/reserve": { method: "POST", operation: "agent_tool.reserve" },
+	"/internal/agent-tools/start": { method: "POST", operation: "agent_tool.start" },
+	"/internal/agent-tools/result": { method: "POST", operation: "agent_tool.result" },
+	"/internal/agent-tools/policy": { method: "GET", operation: "agent_tool.policy" },
+	"/internal/agent-tools/policy-ack": { method: "POST", operation: "agent_tool.policyAck" },
+};
+
+interface AgentToolLive { readonly session: ManagedSession; readonly incarnation: string; readonly secret: KeyObject; readonly live: () => boolean; readonly nonces: Set<string> }
+
+/**
+ * 294 custody of the agent session secrets for /internal/agent-tools/*. Each bind rotates the secret; a call is accepted
+ * only for an agent role, the live incarnation of this gateway generation, and a logical call id tied to its tool call.
+ */
+export class AgentToolBindings {
+	readonly generation = randomUUID();
+	private readonly byConv = new Map<string, AgentToolLive>();
+	bind(session: ManagedSession, live: () => boolean): { secret: string; identity: Omit<ManagedCallIdentity, "inputId" | "toolCallId" | "logicalCallId" | "activationId"> } {
+		const raw = randomBytes(32), incarnation = randomUUID();
+		this.byConv.set(session.convId, { session, incarnation, secret: createSecretKey(raw), live, nonces: new Set() });
+		return { secret: raw.toString("hex"), identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };
+	}
+	retire(convId: string): void { this.byConv.delete(convId); }
+	readonly resolver: ManagedCallBindingResolver = (identity): ManagedCallBinding | null => {
+		const record = this.byConv.get(identity.convId);
+		if (!record || !record.live() || record.session.role !== "agent" || record.session.agentId === null ||
+			identity.logicalCallId !== `agent-tool:${identity.toolCallId}`) return null;
+		return {
+			identity: { ...record.session, sessionIncarnation: record.incarnation, gatewayGeneration: this.generation,
+				inputId: identity.inputId, toolCallId: identity.toolCallId, logicalCallId: identity.logicalCallId, activationId: identity.activationId },
+			secret: record.secret,
+			claimNonce: (nonce) => {
+				if (record.nonces.has(nonce) || record.nonces.size >= 65_536) return false;
+				record.nonces.add(nonce);
+				return true;
+			},
+		};
+	};
+}
+
+const agentToolRefuse = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+const agentToolText = (value: unknown): value is string => typeof value === "string" && value.length > 0;
+const agentToolInt = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+
+/**
+ * 294 C3 internal routes. Listener and bearer first, then the signed session identity (shared managed-call verifier).
+ * The agent, conversation and session come from the verified identity only; body agent names are never read.
+ * Policy ACKs are kept per durable session in memory: a gateway restart means the engine must ACK again.
+ */
+export class AgentToolInternalApi {
+	constructor(private readonly d: {
+		readonly store: Store;
+		readonly resolver: ManagedCallBindingResolver;
+		readonly omoToken: string;
+		readonly changed: () => void;
+		readonly policy: (view: AgentAccessView, grants: readonly AgentToolGrantRow[]) => unknown;
+	}) {}
+
+	static route(pathname: string): boolean { return Object.hasOwn(AGENT_TOOL_INTERNAL_ROUTES, pathname); }
+
+
+	async handle(req: Request, trusted: boolean): Promise<Response> {
+		const denied = maintenanceAuth(req, trusted, this.d.omoToken);
+		if (denied) return denied;
+		const route = new URL(req.url).pathname;
+		const spec = AGENT_TOOL_INTERNAL_ROUTES[route];
+		if (!spec) return agentToolRefuse("not_found", 404);
+		if (req.method !== spec.method) return agentToolRefuse("method_not_allowed", 405);
+		const body = new Uint8Array(await req.arrayBuffer());
+		if (body.byteLength > 64 * 1024) return agentToolRefuse("tool_request_too_large", 413);
+		let call: VerifiedManagedCall;
+		try {
+			let proof: unknown;
+			try { proof = JSON.parse(Buffer.from(req.headers.get("x-zigmini-managed-call") ?? "", "base64").toString("utf8")); }
+			catch { throw new ManagedCallError("invalid_proof"); }
+			call = verifyManagedCall({ method: spec.method, route, operation: spec.operation, body, proof }, this.d.resolver);
+		} catch (error) {
+			if (error instanceof ManagedCallError) return agentToolRefuse(error.code, error.code === "invalid_proof" ? 401 : 403);
+			throw error;
+		}
+		if (call.role !== "agent" || call.agentId === null) return agentToolRefuse("agent_role_required", 403);
+		let input: Record<string, unknown> = {};
+		if (spec.method === "POST") {
+			const parsed: unknown = (() => { try { return JSON.parse(new TextDecoder().decode(body)); } catch { return null; } })();
+			if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return agentToolRefuse("tool_request_invalid", 400);
+			input = parsed as Record<string, unknown>;
+		}
+		try {
+			return Response.json(this.run(route, call, call.agentId, input), { headers: { "Cache-Control": "no-store" } });
+		} catch (error) {
+			if (error instanceof AgentToolPermissionError) return agentToolRefuse(error.code, error.status);
+			throw error;
+		}
+	}
+
+	private owned(agentId: string, invocationId: unknown): string {
+		if (!agentToolText(invocationId)) throw new AgentToolPermissionError("tool_request_invalid");
+		const invocation = this.d.store.toolPermissions.invocation(invocationId);
+		if (!invocation || invocation.agentId !== agentId) throw new AgentToolPermissionError("invocation_not_found");
+		return invocationId;
+	}
+
+	private policyOf(agentId: string): { revision: number; policy: unknown } {
+		const { view, grants } = this.d.store.toolPermissions.policyGrants(agentId);
+		// The engine requires revision >= 1, so an agent with no permission change yet is revision 1 on both sides.
+		return { revision: Math.max(view.policyRevision, 1), policy: this.d.policy(view, grants) };
+	}
+
+	private run(route: string, call: VerifiedManagedCall, agentId: string, input: Record<string, unknown>): unknown {
+		const ledger = this.d.store.toolPermissions;
+		switch (route) {
+			case "/internal/agent-tools/request": {
+				if (!agentToolInt(input.originInputSeq) || !agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
+					throw new AgentToolPermissionError("tool_request_invalid");
+				}
+				const collaborationRequestId = call.activationId !== null && agentToolText(input.collaborationRequestId) ? input.collaborationRequestId : null;
+				const request = this.d.store.createAgentToolRequest({
+					agentId, convId: call.convId, originInputSeq: input.originInputSeq,
+					originKind: collaborationRequestId ? "agent_collaboration" : "user", collaborationRequestId, activationId: collaborationRequestId ? call.activationId : null,
+					durableSessionId: call.durableSessionId, logicalCallId: call.logicalCallId, sourceToolCallId: call.toolCallId,
+					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: input.operation, args: input.args ?? null, scope: input.scope ?? null,
+				});
+				this.d.changed();
+				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
+			}
+			case "/internal/agent-tools/reserve":
+				if (!agentToolInt(input.executorGeneration)) throw new AgentToolPermissionError("tool_request_invalid");
+				return ledger.reserve(this.owned(agentId, input.invocationId), input.executorGeneration);
+			case "/internal/agent-tools/start": {
+				if (!agentToolInt(input.executorGeneration)) throw new AgentToolPermissionError("tool_request_invalid");
+				// The ledger checks the persisted ACK of the current revision in the start transaction (C5).
+				return ledger.start(this.owned(agentId, input.invocationId), input.executorGeneration, { durableSessionId: call.durableSessionId });
+			}
+			case "/internal/agent-tools/result": {
+				const state = input.state;
+				if (!agentToolInt(input.executorGeneration) || !agentToolText(input.resultRef) ||
+					(state !== "succeeded" && state !== "failed" && state !== "outcome_unknown")) throw new AgentToolPermissionError("tool_request_invalid");
+				return ledger.result(this.owned(agentId, input.invocationId), input.executorGeneration, { state, resultRef: input.resultRef });
+			}
+			case "/internal/agent-tools/policy":
+				return this.policyOf(agentId).policy;
+			case "/internal/agent-tools/policy-ack": {
+				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
+				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);
+			}
+		}
+		throw new AgentToolPermissionError("tool_request_invalid");
+	}
 }

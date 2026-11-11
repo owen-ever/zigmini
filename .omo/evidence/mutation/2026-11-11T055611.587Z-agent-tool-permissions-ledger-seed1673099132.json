@@ -1,0 +1,192 @@
+{
+  "target": "294 item 4 tool grant ledger (src/agent/tool-permissions.ts, src/store.ts answerAgentToolDecision, src/decisions.ts answerToolGrant)",
+  "seed": 1673099132,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {},
+  "ms": 2262,
+  "results": [
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (!principal) throw new DecisionStoreError(\"tool_grant_principal_required\", this.required(id));",
+      "file": "src/decisions.ts",
+      "line": 184,
+      "operator": "negation-removal",
+      "before": "\t\tif (!principal) throw new DecisionStoreError(\"tool_grant_principal_required\", this.required(id));",
+      "after": "\t\tif (principal) throw new DecisionStoreError(\"tool_grant_principal_required\", this.required(id));",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: null is not an object (evaluating 'principal.client')",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 1935,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"pending\" || decision.submissionId !== null) {",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#2#(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 186,
+      "operator": "logical-flip",
+      "before": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "after": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" &&",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 143
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 1935,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision === request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 406,
+      "operator": "equality-flip",
+      "before": "\t\tif (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "after": "\t\tif (outcome !== \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 136
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 398,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "after": "\t\tif (row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#const reason = view.accessState === \"blocked\" ? \"agent_access_blocked\"",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 574,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst reason = view.accessState === \"blocked\" ? \"agent_access_blocked\"",
+      "after": "\t\t\tconst reason = view.accessState !== \"blocked\" ? \"agent_access_blocked\"",
+      "killedBy": "start refuses an execution whose grant row is gone or suspended without a revision change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "file": "src/store.ts",
+      "line": 1932,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "after": "\t\t\t\tif (previous.data.decisionId !== id && !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "killedBy": "Q04: the same submission returns the same receipt; another body under it is a conflict: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "file": "src/store.ts",
+      "line": 1932,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "after": "\t\t\t\tif (previous.data.decisionId === id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);",
+      "killedBy": "Q04: the same submission returns the same receipt; another body under it is a conflict: submission_conflict",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#if (typeof value.expectedRevision !== \"number\" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1 ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 179,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value.expectedRevision !== \"number\" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1 ||",
+      "after": "\tif (typeof value.expectedRevision !== \"number\" || !Number.isSafeInteger(value.expectedRevision) && value.expectedRevision < 1 ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 141
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#Object.keys(value).some((key) => ![\"expectedRevision\", \"submissionId\", \"mode\", \"response\"].includes(key))) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 178,
+      "operator": "return-change",
+      "before": "\t\tObject.keys(value).some((key) => ![\"expectedRevision\", \"submissionId\", \"mode\", \"response\"].includes(key))) return null;",
+      "after": "\t\tObject.keys(value).some((key) => ![\"expectedRevision\", \"submissionId\", \"mode\", \"response\"].includes(key))) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 138
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#typeof value.submissionId !== \"string\" || !UUID.test(value.submissionId)) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 180,
+      "operator": "negation-removal",
+      "before": "\t\ttypeof value.submissionId !== \"string\" || !UUID.test(value.submissionId)) return null;",
+      "after": "\t\ttypeof value.submissionId !== \"string\" || UUID.test(value.submissionId)) return null;",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 186,
+      "operator": "tool-literal-flip",
+      "before": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "after": "\t\t(grant.choice !== \"deny\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (response.cancelled === true && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\tif (response.cancelled === true && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };",
+      "after": "\tif (response.cancelled !== true && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };",
+      "killedBy": "Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.appendEvent(decision.ownerConv, \"decision.operation\", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });",
+      "file": "src/store.ts",
+      "line": 1942,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.appendEvent(decision.ownerConv, \"decision.operation\", { decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null });",
+      "after": "",
+      "killedBy": "Q04: the same submission returns the same receipt; another body under it is a conflict: decision_conflict",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (current.state !== \"reserved\" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 571,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state !== \"reserved\" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "\t\t\tif (current.state === \"reserved\" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "killedBy": "start refuses an execution whose grant row is gone or suspended without a revision change: invocation_conflict",
+      "verdict": "killed",
+      "ms": 92
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-permissions.ts#logical-flip#2#(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+    "src/agent/tool-permissions.ts#equality-flip#0#if (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+    "src/agent/tool-permissions.ts#logical-flip#1#if (typeof value.expectedRevision !== \"number\" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1 ||",
+    "src/agent/tool-permissions.ts#return-change#0#Object.keys(value).some((key) => ![\"expectedRevision\", \"submissionId\", \"mode\", \"response\"].includes(key))) return null;"
+  ]
+}

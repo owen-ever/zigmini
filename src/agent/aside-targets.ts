@@ -1,0 +1,203 @@
+import { createHash, randomUUID } from "node:crypto";
+
+// 294 C7: server-side registry of Aside browser targets for registered agents. The model only ever sees an opaque
+// targetHandle. A handle is bound to the local host, the confirmed CLI account, the CDP targetId (the official CLI
+// exposes no other tab generation token, so a recreated tab gets a new targetId and never inherits a handle), the
+// allowed origin, and the owning agent incarnation. Borrowed tabs are user-designated; owned tabs are opened by the
+// adapter and closed by it.
+
+export type AsideOperation = "open_owned" | "read" | "screenshot" | "navigate_owned" | "click" | "fill" | "close_owned";
+export type AsidePermission = "browser.aside.read" | "browser.aside.control";
+
+export type AsideRequest =
+	| { readonly operation: "open_owned"; readonly url: string }
+	| { readonly operation: "read" | "screenshot" | "close_owned"; readonly targetHandle: string }
+	| { readonly operation: "navigate_owned"; readonly targetHandle: string; readonly url: string }
+	| { readonly operation: "click"; readonly targetHandle: string; readonly snapshotRevision: string; readonly ref: string }
+	| { readonly operation: "fill"; readonly targetHandle: string; readonly snapshotRevision: string; readonly ref: string; readonly text: string };
+
+export type AsideRefusal =
+	| "invalid_input" | "protected_target" | "unknown_target" | "target_closed" | "target_suspended" | "target_changed"
+	| "origin_changed" | "account_changed" | "target_identity_unclear" | "borrowed_target" | "stale_ref" | "excluded_frame"
+	| "permission_denied" | "action_ticket_required" | "aside_cli_unavailable" | "aside_output_invalid" | "aside_failed";
+
+export interface AsideTarget {
+	readonly handle: string;
+	readonly kind: "borrowed" | "owned";
+	readonly host: string;
+	readonly account: string;
+	readonly targetId: string;
+	origin: string;
+	readonly agentId: string;
+	readonly incarnation: number;
+	readonly selectionSeq: number | null;
+	state: "active" | "suspended" | "closed";
+	snapshotRevision: string | null;
+}
+
+export interface CleanupReceipt {
+	readonly handle: string;
+	readonly targetId: string;
+	readonly reason: string;
+	readonly outcome: "closed" | "close_failed" | "kept_borrowed";
+	readonly at: string;
+}
+
+const FIELDS: Record<AsideOperation, readonly string[]> = {
+	open_owned: ["url"],
+	read: ["targetHandle"],
+	screenshot: ["targetHandle"],
+	close_owned: ["targetHandle"],
+	navigate_owned: ["targetHandle", "url"],
+	click: ["targetHandle", "snapshotRevision", "ref"],
+	fill: ["targetHandle", "snapshotRevision", "ref", "text"],
+};
+const TEXT_LIMIT = 4000;
+
+/** Validates the model input as the closed union. Any extra key (code, selector, account, host, ...) is refused. */
+export function parseAsideRequest(input: unknown): AsideRequest | { readonly refused: "invalid_input" } {
+	if (!input || typeof input !== "object" || Array.isArray(input)) return { refused: "invalid_input" };
+	const record = input as Record<string, unknown>;
+	const operation = record.operation;
+	if (typeof operation !== "string" || !Object.hasOwn(FIELDS, operation)) return { refused: "invalid_input" };
+	const fields = FIELDS[operation as AsideOperation];
+	for (const key of Object.keys(record)) if (key !== "operation" && !fields.includes(key)) return { refused: "invalid_input" };
+	for (const key of fields) {
+		const value = record[key];
+		if (typeof value !== "string" || value.length === 0) return { refused: "invalid_input" };
+		if (key === "text" ? value.length > TEXT_LIMIT : value.length > 2048) return { refused: "invalid_input" };
+	}
+	return record as unknown as AsideRequest;
+}
+
+export function permissionFor(operation: AsideOperation): AsidePermission {
+	return operation === "read" || operation === "screenshot" ? "browser.aside.read" : "browser.aside.control";
+}
+
+/** Normalized http(s) origin, or null for anything else (about:, chrome:, file:, data:, javascript:, aside:, ...). */
+export function originOf(url: string): string | null {
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return null;
+	}
+	if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+	return parsed.origin;
+}
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
+const CREDENTIAL_PATH = /\/(login|signin|sign-in|logout|password|passwords|oauth|authorize|2fa|mfa|security|credentials?)(\/|$|\?)/i;
+
+/** Gateway origins, loopback/internal admin URLs and credential pages are never model targets. */
+export function isProtectedUrl(url: string, gatewayOrigins: readonly string[]): boolean {
+	const origin = originOf(url);
+	if (origin === null) return true;
+	if (gatewayOrigins.includes(origin)) return true;
+	const host = new URL(url).hostname;
+	if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(".local") || host.endsWith(".internal")) return true;
+	return CREDENTIAL_PATH.test(new URL(url).pathname);
+}
+
+/** A main-document ref the host produced (e<n>). Frame-prefixed refs (f<n>e<n>) are iframe content and are refused. */
+export function classifyRef(ref: string): "main" | "frame" | "invalid" {
+	if (/^e\d{1,5}$/.test(ref)) return "main";
+	if (/^f\d{1,5}e\d{1,5}$/.test(ref)) return "frame";
+	return "invalid";
+}
+
+export interface Observation {
+	readonly targetId: string;
+	readonly url: string;
+	readonly account: string;
+}
+
+/** Compares what the CLI reported with the bound target. Checked before and after every read and action. */
+export function checkObservation(target: AsideTarget, observed: Observation): "ok" | "target_changed" | "origin_changed" | "account_changed" {
+	if (observed.account !== target.account) return "account_changed";
+	if (observed.targetId !== target.targetId) return "target_changed";
+	if (originOf(observed.url) !== target.origin) return "origin_changed";
+	return "ok";
+}
+
+export function snapshotRevision(targetId: string, url: string, elements: readonly string[]): string {
+	return createHash("sha256").update(JSON.stringify([targetId, url, elements])).digest("hex").slice(0, 16);
+}
+
+export class AsideTargetRegistry {
+	private readonly targets = new Map<string, AsideTarget>();
+	readonly receipts: CleanupReceipt[] = [];
+
+	constructor(private readonly now: () => Date = () => new Date()) {}
+
+	/** Binds a user-selected open tab. Only the handle goes to the model; the tab list stays on the user's screen. */
+	designate(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number; selectionSeq: number;
+		gatewayOrigins: readonly string[] }): AsideTarget | { readonly refused: AsideRefusal } {
+		if (!input.account || !input.targetId || !input.host) return { refused: "target_identity_unclear" };
+		if (isProtectedUrl(input.url, input.gatewayOrigins)) return { refused: "protected_target" };
+		return this.add("borrowed", input, input.selectionSeq);
+	}
+
+	registerOwned(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number }): AsideTarget {
+		return this.add("owned", input, null);
+	}
+
+	private add(kind: AsideTarget["kind"], input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number },
+		selectionSeq: number | null): AsideTarget {
+		const origin = originOf(input.url);
+		if (origin === null) throw new Error("aside_target_origin_invalid");
+		const target: AsideTarget = { handle: `ash_${randomUUID()}`, kind, host: input.host, account: input.account, targetId: input.targetId, origin,
+			agentId: input.agentId, incarnation: input.incarnation, selectionSeq, state: "active", snapshotRevision: null };
+		this.targets.set(target.handle, target);
+		return target;
+	}
+
+	/** The target for this agent incarnation, or why it cannot be used. Another agent's handle is unknown to this one. */
+	resolve(handle: string, agentId: string, incarnation: number): AsideTarget | { readonly refused: AsideRefusal } {
+		const target = this.targets.get(handle);
+		if (!target || target.agentId !== agentId || target.incarnation !== incarnation) return { refused: "unknown_target" };
+		if (target.state === "closed") return { refused: "target_closed" };
+		if (target.state === "suspended") return { refused: "target_suspended" };
+		return target;
+	}
+
+	/** Keeps the record and marks it suspended; a new selection is needed to continue. */
+	suspend(target: AsideTarget): void {
+		target.state = "suspended";
+		target.snapshotRevision = null;
+	}
+
+	recordClose(target: AsideTarget, reason: string, outcome: CleanupReceipt["outcome"]): void {
+		if (outcome === "closed") target.state = "closed";
+		this.receipts.push({ handle: target.handle, targetId: target.targetId, reason, outcome, at: this.now().toISOString() });
+	}
+
+	ownedActive(agentId: string): AsideTarget[] {
+		return [...this.targets.values()].filter((target) => target.agentId === agentId && target.kind === "owned" && target.state !== "closed");
+	}
+
+	borrowed(agentId: string): AsideTarget[] {
+		return [...this.targets.values()].filter((target) => target.agentId === agentId && target.kind === "borrowed");
+	}
+}
+
+/** One-shot external action tickets (C8). The adapter consumes a ticket at start; a second start with it is refused. */
+export class ActionTickets {
+	private readonly open = new Map<string, string>();
+
+	issue(digest: string): string {
+		const ticket = `act_${randomUUID()}`;
+		this.open.set(ticket, digest);
+		return ticket;
+	}
+
+	consume(ticket: string | undefined, digest: string): boolean {
+		if (!ticket || this.open.get(ticket) !== digest) return false;
+		this.open.delete(ticket);
+		return true;
+	}
+}
+
+export function actionDigest(handle: string, operation: "click" | "fill", ref: string, revision: string, text: string | null): string {
+	return createHash("sha256").update(JSON.stringify([handle, operation, ref, revision, text])).digest("hex");
+}

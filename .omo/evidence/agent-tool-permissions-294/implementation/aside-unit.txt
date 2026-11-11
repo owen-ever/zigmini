@@ -1,0 +1,115 @@
+# 294 todo 7: Aside capabilities, unit and mutation evidence (2026-11-11)
+Work tree: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33 (uncommitted). Provider gate: PI_PROVIDER=anthropic-subscription, PI_MODEL=claude-opus-5-5 (eval).
+
+## CLI step 1 (CONFIRMED from help text only, see aside-cli-help.txt)
+- Version 1.26.906.1630. repl options: --account, --host only. No background or focus option is documented for openTab(url).
+- No frame enumeration or frame origin API in help or guide. guide: snapshot() includes child-iframe contents with frame-prefixed refs (f1e1); new snapshot invalidates earlier refs.
+- Tab identity: listBrowserTabs() gives targetId/active/title/url. No other tab generation token. attachBrowserTab(targetId) for a named tab; openTab/closeTab for owned tabs.
+- Consequence (C7 fallback): main-document read via fixed host code (text, links, interactive elements), iframes marked excludedFrames, image view_unavailable when iframes exist; frame refs refused (excluded_frame). Owned tab background behavior is UNTESTED and returned as background:"unverified_cli_default"; real check is todo 15.
+
+## Unit tests (fake CLI contract, Q13-Q16), final code
+Command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-aside.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-tool-aside.test.ts:
+(pass) agent tool aside guard: input union refuses code, selector, account, host, evaluate and unknown operations [0.14ms]
+(pass) agent tool aside guard: protected URLs: gateway origin, loopback, non-http and credential pages [0.16ms]
+(pass) agent tool aside guard: refs: only host main-document refs; frame refs and others are distinguished [0.04ms]
+(pass) agent tool aside guard: Q13: a designated tab is read by handle; no other tab is touched and the list is not returned [0.70ms]
+(pass) agent tool aside guard: Q13: another agent or incarnation cannot use the handle [0.06ms]
+(pass) agent tool aside guard: Q14: a tab replaced between check and read returns no content and suspends [0.09ms]
+(pass) agent tool aside guard: Q14: origin navigation away refuses with origin_changed; same-origin move is allowed [0.08ms]
+(pass) agent tool aside guard: Q14: account change is refused even when the tab is unchanged [0.05ms]
+(pass) agent tool aside guard: Q14: iframes are excluded: main text read, frame count marked, image view_unavailable [0.13ms]
+(pass) agent tool aside guard: Q14: stale revision, unknown ref and frame refs never act [0.24ms]
+(pass) agent tool aside guard: Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket [0.17ms]
+(pass) agent tool aside guard: Q15: click acts on the first element; a moved tab, missing output pre or CLI failure never acts [0.36ms]
+(pass) agent tool aside guard: Q14: a ref that is not a host main-document ref never acts even if the CLI listed it [0.07ms]
+(pass) agent tool aside guard: Q15: borrowed tabs cannot be navigated or closed; gateway UI is never opened [0.12ms]
+(pass) agent tool aside guard: Q16: owned tab open/close, cleanup closes only owned tabs and keeps receipts [0.28ms]
+(pass) agent tool aside guard: Q16: a failing close keeps the record as close_failed and the tab stays owned [0.09ms]
+(pass) agent tool aside guard: open_owned redirected to another origin is closed and refused [0.05ms]
+(pass) agent tool aside guard: CLI absence and invalid output are typed errors without raw output [0.05ms]
+(pass) model values stay inside the JSON literal of a fixed template [0.03ms]
+(pass) the CLI path is absolute under the home folder and argv has no shell [0.11ms]
+(pass) a long page is returned as an explicit partial range [0.15ms]
+
+ 21 pass
+ 0 fail
+ 7 expect() calls
+Ran 21 tests across 1 file. [33.00ms]
+
+Guards: 18 of 21 cases are mutation guards (86%).
+Typecheck: bunx tsc --noEmit reports 0 errors in this item's files; 15 errors exist only in test/unit/agent-tool-web.test.ts, another worker's untracked file (not touched).
+Fail-then-pass: the first unit run failed the Q14 replaced-tab guard (fake defect, corrected). Mutation runs 1-3 below failed against code mutants until guards and one product defect were fixed.
+
+## Mutation run 1 (fresh seed, completed): FAILED, 4 survivors
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env -i ... bun run test:mutation agent-tool-aside
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=26211
+MUTATION_SEED seed=1831870047 sample=20 candidates=122 excluded=0
+MUTATION_CONTROL ms=38 limit=10000
+MUTANT {"file":"src/agent/aside-targets.ts","line":96,"operator":"statement-deletion","before":"if (gatewayOrigins.includes(origin)) return true;","after":"","killedBy":null}
+MUTANT {"file":"src/agent/aside-targets.ts","line":197,"operator":"boolean-flip","before":"return true;","after":"return false;","killedBy":"Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":191,"operator":"statement-deletion","before":"if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);","after":"","killedBy":"Q15: borrowed tabs cannot be navigated or closed; gateway UI is never opened: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":191,"operator":"logical-flip","before":"if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);","after":"if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") || target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);","killedBy":"Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":159,"operator":"statement-deletion","before":"if (target.state === \"closed\") return { refused: \"target_closed\" };","after":"","killedBy":"Q16: owned tab open/close, cleanup closes only owned tabs and keeps receipts: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":68,"operator":"number-shift","before":"if (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2048) return { refused: \"invalid_input\" };","after":"if (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2049) return { refused: \"invalid_input\" };","killedBy":null}
+MUTANT {"file":"src/agent/aside-targets.ts","line":158,"operator":"logical-flip","before":"if (!target || target.agentId !== agentId || target.incarnation !== incarnation) return { refused: \"unknown_target\" };","after":"if (!target || target.agentId !== agentId && target.incarnation !== incarnation) return { refused: \"unknown_target\" };","killedBy":"Q13: another agent or incarnation cannot use the handle: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":177,"operator":"equality-flip","before":"if (check !== \"ok\") {","after":"if (check === \"ok\") {","killedBy":"Q14: origin navigation away refuses with origin_changed; same-origin move is allowed: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":96,"operator":"boolean-flip","before":"if (gatewayOrigins.includes(origin)) return true;","after":"if (gatewayOrigins.includes(origin)) return false;","killedBy":"protected URLs: gateway origin, loopback, non-http and credential pages: http://127.0.0.1:8700/"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":171,"operator":"equality-flip","before":"if (!s || typeof s.targetId !== \"string\") {","after":"if (!s || typeof s.targetId === \"string\") {","killedBy":"Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":173,"operator":"statement-deletion","before":"this.snapshots.delete(target.handle);","after":"","killedBy":null}
+MUTANT {"file":"src/agent/aside-targets.ts","line":98,"operator":"logical-flip","before":"if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;","after":"if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) && host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;","killedBy":"protected URLs: gateway origin, loopback, non-http and credential pages: https://host.docker.internal/"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":98,"operator":"logical-flip","before":"if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;","after":"if (LOOPBACK.has(host) && LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;","killedBy":"protected URLs: gateway origin, loopback, non-http and credential pages: http://localhost:3000/"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":98,"operator":"boolean-flip","before":"if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;","after":"if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return false;","killedBy":"protected URLs: gateway origin, loopback, non-http and credential pages: http://localhost:3000/"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":67,"operator":"equality-flip","before":"if (typeof value !== \"string\" || value.length === 0) return { refused: \"invalid_input\" };","after":"if (typeof value === \"string\" || value.length === 0) return { refused: \"invalid_input\" };","killedBy":"input union refuses code, selector, account, host, evaluate and unknown operations: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":275,"operator":"negation-removal","before":"if (!this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {","after":"if (this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {","killedBy":"Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":105,"operator":"number-shift","before":"if (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";","after":"if (/^f\\d{1,6}e\\d{1,5}$/.test(ref)) return \"frame\";","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":271,"operator":"equality-flip","before":"if (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);","after":"if (kind === \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);","killedBy":"Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":287,"operator":"boolean-flip","before":"return { ok: true, targetHandle: target.handle, acted: request.operation };","after":"return { ok: false, targetHandle: target.handle, acted: request.operation };","killedBy":"Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/aside-targets.ts","line":195,"operator":"statement-deletion","before":"if (!ticket || this.open.get(ticket) !== digest) return false;","after":"","killedBy":"Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1831870047 killed=16/20 ms=1576
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T072714.446Z-agent-tool-aside-seed1831870047.json
+MUTATION_FILE_FAILED file=agent-tool-aside.test.ts seed=1831870047
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+Fixes after run 1: guards added for a non-loopback gateway origin, the 2048-char URL boundary, and frame/main ref digit limits. cleanup() try/catch removed (close() never throws). One EQUIVALENT entry with reason (verify() snapshot delete after suspension is unreachable).
+
+## Mutation run 2 (first attempt): NOT RUN
+Queued in session bash_3 (pids 27613/27616/27617), killed by the operator disk STOP rule (12 GiB free) before it started.
+
+## Mutation run 2 (resumed, fresh seed, ZGW_MUTATION_COUNT=200 = all candidates): FAILED, 12 survivors
+MUTATION_SEED seed=2000334143 sample=120 candidates=120 excluded=1
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":273,"operator":"number-shift","before":"if (index < 0) return refuse(\"stale_ref\", target.handle);","after":"if (index < 1) return refuse(\"stale_ref\", target.handle);","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":273,"operator":"relational-flip","before":"if (index < 0) return refuse(\"stale_ref\", target.handle);","after":"if (index <= 0) return refuse(\"stale_ref\", target.handle);","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":281,"operator":"statement-deletion","before":"if (typeof out === \"string\") return refuse(out, target.handle);","after":"","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":284,"operator":"boolean-flip","before":"if (out.stale === true || out.acted !== true) return refuse(\"stale_ref\", target.handle);","after":"if (out.stale === false || out.acted !== true) return refuse(\"stale_ref\", target.handle);","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":283,"operator":"statement-deletion","before":"if (pre !== \"ok\") return refuse(pre, target.handle);","after":"","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":174,"operator":"statement-deletion","before":"return \"target_changed\";","after":"","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":271,"operator":"logical-flip","before":"if (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);","after":"if (kind !== \"main\" && !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":286,"operator":"statement-deletion","before":"if (post !== \"ok\") return refuse(post, target.handle);","after":"","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":171,"operator":"logical-flip","before":"if (!s || typeof s.targetId !== \"string\") {","after":"if (!s && typeof s.targetId !== \"string\") {","killedBy":null}
+MUTANT {"file":"src/agent/aside-targets.ts","line":59,"operator":"logical-flip","before":"if (!input || typeof input !== \"object\" || Array.isArray(input)) return { refused: \"invalid_input\" };","after":"if (!input || typeof input !== \"object\" && Array.isArray(input)) return { refused: \"invalid_input\" };","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":284,"operator":"logical-flip","before":"if (out.stale === true || out.acted !== true) return refuse(\"stale_ref\", target.handle);","after":"if (out.stale === true && out.acted !== true) return refuse(\"stale_ref\", target.handle);","killedBy":null}
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":186,"operator":"statement-deletion","before":"if (\"refused\" in request) return refuse(request.refused);","after":"","killedBy":null}
+MUTATION_RESULT seed=2000334143 killed=108/120 ms=11691
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T082600.516Z-agent-tool-aside-seed2000334143.json
+MUTATION_FILE_FAILED file=agent-tool-aside.test.ts seed=2000334143
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=12
+Fixes: product defect fixed: the act template clicked/filled even when the tab had moved to another origin before the action (adapter noticed only afterwards); the template now checks pre.url against the bound origin before acting. Removed redundant "out.stale === true ||". Guards added: click on e0, CLI failure during act, output without pre, moved tab before act, CLI-listed non-host ref, array input, adapter-level invalid_input.
+
+## Mutation run 3 (fresh seed, all candidates): FAILED, 1 survivor
+MUTATION_SEED seed=394702432 sample=117 candidates=117 excluded=1
+MUTANT {"file":"host/omo-bridge/agent-aside.ts","line":286,"operator":"statement-deletion","before":"if (post !== \"ok\") return refuse(post, target.handle);","after":"","killedBy":null}
+MUTATION_RESULT seed=394702432 killed=116/117 ms=13878
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T082716.971Z-agent-tool-aside-seed394702432.json
+MUTATION_FILE_FAILED file=agent-tool-aside.test.ts seed=394702432
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=14
+Fix: guard added for a click that navigates the tab to another origin (post-action check).
+
+## Mutation run 4 (fresh seed, all candidates): PASSED, 0 survivors
+df -g ~ before start: 63 GiB free.
+MUTATION_SEED seed=1403790915 sample=117 candidates=117 excluded=1
+MUTATION_RESULT seed=1403790915 killed=117/117 ms=18196
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T082815.315Z-agent-tool-aside-seed1403790915.json
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=18
+EQUIVALENT (1, with reason in test/mutation/agent-tool-aside.test.ts): verify() first-branch snapshots.delete after suspension is unreachable.

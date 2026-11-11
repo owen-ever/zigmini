@@ -1,0 +1,88 @@
+{
+  "task": "294 item 3: registered-agent tool authority engine patch",
+  "date": "2026-11-11",
+  "engineSource": "~/.zigmini/omo/5.1.51-zgw.4 (read-only, cloned with cp -c into a temp folder per run)",
+  "manifest": {
+    "file": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+    "revision": 4,
+    "revisionChanged": false,
+    "sha256": "b2193ea4f6c1f59ef8c926ea943edc68e18d0605e22945cb091c7ccf668b22f4",
+    "patches": 9,
+    "files": 74
+  },
+  "patch": {
+    "file": "host/omo-check/patches/omo-5.1.51-agent-tool-authority.patch",
+    "sha256": "1c3cc29fb3c2cbfd977dad0321e5b7feec43b2c3f4f8229aaf4d59229aa85c5f",
+    "files": [
+      "@code-yeongyu/senpi/dist/core/agent-session.js",
+      "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+      "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js",
+      "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts"
+    ]
+  },
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun test test/contract/agent-tool-engine.contract.test.ts",
+  "red": {
+    "input": "manifest without the authority patch (installed zgw.4 bytes)",
+    "exitCode": 1,
+    "results": [
+      "(fail) Q12: an ungranted direct call under the full-access preset is held once and never runs [0.25ms]",
+      "(fail) Q05: after consent and two restarts the stored call runs once and the original work continues once [0.11ms]",
+      "(fail) Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash meet the same authority [0.12ms]",
+      "(fail) Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch [0.48ms]",
+      "(fail) Q11: a governed eval is forced into the QuickJS isolate and its tool proxy meets the authority [13.05ms]",
+      "0 pass",
+      "5 fail"
+    ]
+  },
+  "green": {
+    "input": "manifest with the authority patch",
+    "exitCode": 0,
+    "results": [
+      "(pass) Q12: an ungranted direct call under the full-access preset is held once and never runs [33.37ms]",
+      "(pass) Q05: after consent and two restarts the stored call runs once and the original work continues once [114.31ms]",
+      "(pass) Q10/Q12: executeTool, nested calls, the Cursor bridge and raw RPC bash meet the same authority [1.05ms]",
+      "(pass) Q10: MCP dispatch checks the inner proxy identity and its fence re-checks before dispatch [0.68ms]",
+      "(pass) Q11: a governed eval is forced into the QuickJS isolate and its tool proxy meets the authority [36.02ms]",
+      "5 pass",
+      "0 fail"
+    ]
+  },
+  "scenarios": {
+    "Q12": "direct call under --permission-preset=full-access held once, file untouched",
+    "Q05": "not_granted before grant; grant + 2 restarts; execute once (second returns stored); resume once (duplicate refused); model received the original call's real output (FINAL)",
+    "Q10": "executeTool, nested ctx.executeTool, Cursor bridge (wired and missing preflight), raw RPC bash, MCP inner identity and fence revocation",
+    "Q11": "eval forced to QuickJS isolate, py refused, no process/require, tools proxy denied"
+  },
+  "model": "local scripted OpenAI Responses SSE server on 127.0.0.1; external fetch blocked; no paid or subscription model call",
+  "productionHomeCheck": {
+    "newFilesUnder~/.zigmini": [
+      "~/.zigmini/heavy-slots/test-1/pid",
+      "~/.zigmini/heavy-slots/total-1/pid"
+    ],
+    "note": "heavy-slot pid files written by the mandated `bun run heavy` wrapper; nothing else (logs/data excluded from the scan, not opened)"
+  },
+  "cleanup": [
+    {
+      "source": "agent-tool-engine-PDEdo5",
+      "destination": "~/.Trash/agent-tool-engine-PDEdo5-e70fb825-8d81-4390-9a04-bfb26556c64b",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "agent-tool-engine-dYP0Ff",
+      "destination": "~/.Trash/agent-tool-engine-dYP0Ff-282864f4-d946-4a41-b0eb-705063f1a6db",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "agent-tool-authority-srjm6mcs",
+      "destination": "~/.Trash/agent-tool-authority-srjm6mcs-53b2bd719ad242a3a5b648aa36686409",
+      "action": "move_to_trash",
+      "owner": "executor patch workspace"
+    }
+  ],
+  "notRun": [
+    "bun run test:all",
+    "bun run test:mutation (no mutation sentinel written: file scope limited to the four listed files)"
+  ]
+}

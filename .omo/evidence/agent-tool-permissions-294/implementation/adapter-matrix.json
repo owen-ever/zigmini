@@ -1,0 +1,217 @@
+{
+  "task": "294 item 8: tool class adapters",
+  "module": "host/omo-bridge/agent-tool-adapters.ts",
+  "tests": "test/unit/agent-tool-adapters.test.ts (49 cases, 28 mutation guards = 57%)",
+  "boundary": "AgentToolAdapters.authorize/run; executor counts real file reads (io.reads) so a deny leaves I/O at 0",
+  "classes": [
+    {
+      "class": "file",
+      "tools": [
+        "read",
+        "grep",
+        "find",
+        "glob",
+        "ls",
+        "edit",
+        "write",
+        "apply_patch"
+      ],
+      "allow": "read notes/a.md under path grant (real readFileSync)",
+      "deny": [
+        "other/b.md scope_not_granted, 0 I/O",
+        "notes-evil prefix scope_not_granted",
+        "apply_patch Add/Move outside scope_not_granted",
+        "read grant on write op_not_granted"
+      ],
+      "guard": true
+    },
+    {
+      "class": "protected/ledger",
+      "allow": "wide path:/ grant reads notes/a.md",
+      "deny": [
+        "runtime data root protected_path",
+        "symlink into ledger protected_path (fixed: real path of protected root)",
+        "memory write to ledger protected_path",
+        "show_html_page embed protected_path"
+      ],
+      "guard": true
+    },
+    {
+      "class": "web",
+      "tools": [
+        "webfetch",
+        "web_search",
+        "$web_search"
+      ],
+      "allow": "granted origin fetch; granted provider search",
+      "deny": [
+        "redirect hop to other origin scope_not_granted",
+        "redirect to 127.0.0.1 protected_origin",
+        "gateway origin protected_origin",
+        "file: scheme invalid_target",
+        "/login protected_origin"
+      ],
+      "guard": true
+    },
+    {
+      "class": "MCP",
+      "tools": [
+        "mcp proxy",
+        "context7",
+        "mcp_read_resource",
+        "ast_grep rewrite"
+      ],
+      "allow": "proxy resolved to granted inner tool; granted server; rewrite in scope",
+      "deny": [
+        "proxy inner without grant no_grant",
+        "unresolved proxy_target_unresolved",
+        "nesting_too_deep",
+        "other server scope_not_granted",
+        "rewrite outside scope"
+      ],
+      "guard": true
+    },
+    {
+      "class": "LSP",
+      "tools": [
+        "lsp_rename"
+      ],
+      "allow": "rename inside grant",
+      "deny": [
+        "rename outside scope_not_granted"
+      ],
+      "guard": true
+    },
+    {
+      "class": "media",
+      "tools": [
+        "generate_image",
+        "look_at",
+        "show_html_page"
+      ],
+      "allow": "ticket for exact args, once; look_at in scope",
+      "deny": [
+        "no ticket action_ticket_required",
+        "other args",
+        "ticket reuse",
+        "ungranted URL origin"
+      ],
+      "guard": true
+    },
+    {
+      "class": "memory",
+      "tools": [
+        "memory",
+        "onboarding_*"
+      ],
+      "allow": "write in own memory root; read_self own identity",
+      "deny": [
+        "write outside memory root not_owned",
+        "other identity scope_not_granted"
+      ],
+      "guard": true
+    },
+    {
+      "class": "session",
+      "tools": [
+        "thread_*"
+      ],
+      "allow": "thread_read owned",
+      "deny": [
+        "unowned not_owned",
+        "thread_answer user_answer_proxy"
+      ],
+      "guard": true
+    },
+    {
+      "class": "sub-task",
+      "tools": [
+        "task",
+        "task_send"
+      ],
+      "allow": "spawn; child grants = parent effective grants for requested tools",
+      "deny": [
+        "full-access child full_access_child",
+        "unowned task_send not_owned",
+        "child read outside parent ceiling scope_not_granted"
+      ],
+      "guard": true
+    },
+    {
+      "class": "schedule",
+      "tools": [
+        "schedule_wakeup",
+        "schedule_prompt"
+      ],
+      "allow": "own session",
+      "deny": [
+        "other target not_owned",
+        "revoked grant at fire time grant_not_active"
+      ],
+      "guard": true
+    },
+    {
+      "class": "indirect exec",
+      "tools": [
+        "eval",
+        "bash",
+        "monitor",
+        "bash_input"
+      ],
+      "allow": "nested read with own read grant",
+      "deny": [
+        "exec grant alone no_grant",
+        "nested outside intersection scope_not_granted",
+        "unowned exec handle not_owned"
+      ],
+      "guard": true
+    },
+    {
+      "class": "attachment X1/X9 and blocked",
+      "allow": "selected attachment read without persistent grant",
+      "deny": [
+        "other recipient",
+        "old authority epoch",
+        "blocked access denies attachment and bootstrap"
+      ],
+      "guard": true
+    },
+    {
+      "class": "browser",
+      "deny": [
+        "computer -> adapter_elsewhere (Aside adapter, item 7, owns it)"
+      ]
+    }
+  ],
+  "qa_links": {
+    "Q01": "deny paths 0 I/O",
+    "Q10": "MCP proxy inner identity, nesting",
+    "Q11": "eval nested needs real grant; protected ledger paths",
+    "Q12": "child/full-access/nested intersection",
+    "Q15": "ticket one-shot, thread_answer",
+    "X1": "attachment",
+    "X7": "nested/helper no self-grant",
+    "X9": "attachment with no persistent read"
+  },
+  "mutation": {
+    "state": "passed",
+    "final_fresh_seed": {
+      "seed": 45835529,
+      "sample": 20,
+      "candidates": 142,
+      "survivors": [],
+      "evidence": ".omo/evidence/mutation/2026-11-11T083027.132Z-agent-tool-adapters-seed45835529.json"
+    },
+    "full_candidate_run": {
+      "seed": 380407573,
+      "killed": "142/142",
+      "evidence": ".omo/evidence/mutation/2026-11-11T083009.750Z-agent-tool-adapters-seed380407573.json"
+    },
+    "history": [
+      "seed 1013869197: 18/20 (2 survivors) -> guards strengthened; replay 20/20",
+      "seed 1872539790: 15/20 -> full run seed 174868466: 100/143 -> code fix (grantless allow gives guard no scope; redundant bootstrap condition removed) and boundary guards",
+      "seed 380407573 full: 142/142"
+    ],
+    "equivalent_excluded": []
+  }
+}

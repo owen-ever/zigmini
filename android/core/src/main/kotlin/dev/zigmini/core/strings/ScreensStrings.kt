@@ -172,6 +172,45 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.dismiss.cancelAndDelete" to ("Cancel the question and delete" to "질문 취소하고 삭제"),
     "screens.dismiss.keep" to ("Keep it" to "그대로 두기"),
 
+    "screens.tool.title" to ("Tool access request" to "도구 사용 허가"),
+    "screens.tool.agent" to ("Agent" to "에이전트"),
+    "screens.tool.source" to ("Request source" to "요청 경로"),
+    "screens.tool.sourceDirect" to ("Direct request" to "직접 요청"),
+    "screens.tool.sourceCollaboration" to ("Request from collaborating agent {agent}" to "협업 에이전트 {agent}의 의뢰"),
+    "screens.tool.tool" to ("Tool" to "도구"),
+    "screens.tool.target" to ("Target" to "대상"),
+    "screens.tool.operation" to ("Operation" to "동작"),
+    "screens.tool.duration" to ("Duration" to "유지 기간"),
+    "screens.tool.untilRevoked" to ("Until revoked" to "권한을 회수할 때까지"),
+    "screens.tool.notAgain" to (
+        "If you allow this, you won't be asked again for the same target and operation." to
+            "허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다."
+        ),
+    "screens.tool.notOther" to (
+        "Posting, typing and actions on other targets stay blocked." to
+            "게시, 입력, 다른 대상의 조작은 허용하지 않습니다."
+        ),
+    "screens.tool.addedScope" to ("Approve the added scope" to "추가 범위를 확인합니다"),
+    "screens.tool.allow" to ("Allow this scope" to "이 범위 허용"),
+    "screens.tool.deny" to ("Do not allow" to "허용하지 않음"),
+    "screens.tool.allowed" to ("Access allowed." to "권한을 허용했습니다."),
+    "screens.tool.denied" to ("Access was not granted. Nothing was run." to "권한을 허용하지 않았습니다. 도구는 실행하지 않았습니다."),
+    "screens.tool.webOnly" to ("Review this access request on the web" to "이 권한은 웹에서 확인해 주세요"),
+    "screens.tool.manage" to ("Manage access" to "권한 관리"),
+    "screens.tool.revoke" to ("Revoke access" to "권한 회수"),
+    "screens.tool.revoking" to ("Revoking…" to "회수하는 중…"),
+    "screens.tool.revoked" to ("Access revoked." to "권한을 회수했습니다."),
+    "screens.tool.revokedRunning" to (
+        "Access revoked. Stopping the running operation." to
+            "권한을 회수했습니다. 실행 중인 작업의 중단을 확인하고 있습니다."
+        ),
+    "screens.tool.conflict" to (
+        "This access changed on another screen. Check the current state and try again." to
+            "다른 화면에서 권한이 바뀌었습니다. 현재 상태를 확인하고 다시 시도해 주세요."
+        ),
+    "screens.tool.noGrant" to ("No active access for this request." to "이 요청으로 유지 중인 권한이 없습니다."),
+    "screens.tool.loadFailed" to ("Could not load the access state ({error})." to "권한 상태를 불러오지 못했습니다 ({error})."),
+
     "screens.tag.sending" to ("Sending" to "보내는 중"),
     "screens.tag.delivering" to ("Delivering" to "전달 중"),
     "screens.tag.needsCheck" to ("Needs a check" to "확인 필요"),
