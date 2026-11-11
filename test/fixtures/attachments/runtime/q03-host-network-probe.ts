@@ -1,4 +1,5 @@
 import { dlopen, ptr, toArrayBuffer } from "bun:ffi";
+import { realpathSync } from "node:fs";
 import { createConnection } from "node:net";
 import { isAbsolute, resolve, sep } from "node:path";
 
@@ -58,7 +59,7 @@ function parseInput(value: unknown): ProbeInput {
 	if (!temp || !isAbsolute(temp) || typeof allowedPort !== "number" || typeof deniedPort !== "number" ||
 		![allowedPort, deniedPort].every((port) => Number.isSafeInteger(port) && port > 0 && port <= 65535) ||
 		typeof allowedSocket !== "string" || typeof deniedSocket !== "string" ||
-		![allowedSocket, deniedSocket].every((path) => isAbsolute(path) && resolve(path).startsWith(`${resolve(temp)}${sep}`))) {
+		![allowedSocket, deniedSocket].every((path) => isAbsolute(path) && resolve(path).startsWith(`${realpathSync(temp)}${sep}`))) {
 		throw new Error("invalid_probe_input");
 	}
 	return { allowedPort, deniedPort, allowedSocket, deniedSocket };
