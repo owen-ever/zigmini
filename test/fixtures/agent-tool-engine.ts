@@ -15,7 +15,7 @@ import { basename, join } from "node:path";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
-import { createAgentToolDeliverer, type DeliveryLedger, type ProductionDelivery } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { createAgentToolDeliverer, type DeliveryLedger, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");

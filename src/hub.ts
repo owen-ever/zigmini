@@ -32,6 +32,7 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
+import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 
 class AgentSessionError extends Error {
@@ -3311,6 +3312,15 @@ export class Hub {
 			console.error(`agent tool bind failed (${conv.id}): ${errorMessage(error)}`);
 			return;
 		}
+		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused.
+		try {
+			const omo = this.requireOmo();
+			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+				{ agentId: conv.agentId, durableSessionId: rt.durableId });
+			if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
+		} catch (error) {
+			console.error(`agent tool policy push failed (${conv.id}): ${errorMessage(error)}`);
+		}
 		agentTools.ready?.(conv.id);
 	}
 
@@ -3560,14 +3570,18 @@ export class AgentToolInternalApi {
 		const ledger = this.d.store.toolPermissions;
 		switch (route) {
 			case "/internal/agent-tools/request": {
-				if (!agentToolInt(input.originInputSeq) || !agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
+				if (!agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
 					throw new AgentToolPermissionError("tool_request_invalid");
 				}
+				// C3: the original input comes from the trusted conversation, never from the body: its latest accepted user message.
+				const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
+				if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
 				const collaborationRequestId = call.activationId !== null && agentToolText(input.collaborationRequestId) ? input.collaborationRequestId : null;
 				const request = this.d.store.createAgentToolRequest({
-					agentId, convId: call.convId, originInputSeq: input.originInputSeq,
+					agentId, convId: call.convId, originInputSeq,
 					originKind: collaborationRequestId ? "agent_collaboration" : "user", collaborationRequestId, activationId: collaborationRequestId ? call.activationId : null,
-					durableSessionId: call.durableSessionId, logicalCallId: call.logicalCallId, sourceToolCallId: call.toolCallId,
+					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.
+					durableSessionId: call.durableSessionId, logicalCallId: agentToolOperationId(call.toolCallId), sourceToolCallId: call.toolCallId,
 					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: input.operation, args: input.args ?? null, scope: input.scope ?? null,
 				});
 				this.d.changed();
@@ -3587,8 +3601,11 @@ export class AgentToolInternalApi {
 					(state !== "succeeded" && state !== "failed" && state !== "outcome_unknown")) throw new AgentToolPermissionError("tool_request_invalid");
 				return ledger.result(this.owned(agentId, input.invocationId), input.executorGeneration, { state, resultRef: input.resultRef });
 			}
-			case "/internal/agent-tools/policy":
-				return this.policyOf(agentId).policy;
+			case "/internal/agent-tools/policy": {
+				// The engine matches by name; `operations` lets an adapter (zgw_aside) refuse an operation the grant does not name.
+				const { view, grants } = ledger.policyGrants(agentId);
+				return { ...(this.policyOf(agentId).policy as object), operations: grantedOperations(view, grants) };
+			}
 			case "/internal/agent-tools/policy-ack": {
 				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
 				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);

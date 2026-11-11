@@ -7,10 +7,19 @@ import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
-import { installAgentToolBinding, type AgentToolBindExtension } from "./agent-tool-permissions.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
+import { AsideAdapter, asideBin } from "./agent-aside.ts";
+import { ActionTickets, AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
+import { ASIDE_OPERATIONS, heldToolRequest } from "../../src/agent/tool-catalog.ts";
+import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideGrantedOperations, asidePermits, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
+import { canonicalJson } from "../../src/agent/tool-permissions.ts";
+import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
-type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
+type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
+type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly ui: { notify(message: string, level: "warning"): void } };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
 type Block = { readonly block: true; readonly reason: string };
 type Skill = { readonly name: string; readonly filePath: string };
@@ -19,6 +28,7 @@ type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
 	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string; readonly isError: boolean };
 	input: { readonly text: string }; agent_end: unknown; session_abort: unknown;
+	tool_execution_end: { readonly toolCallId: string; readonly toolName: string; readonly result: unknown; readonly isError: boolean };
 };
 interface ExtensionApi {
 	readonly sessionKind: string;
@@ -29,6 +39,7 @@ interface ExtensionApi {
 	getCommands(): readonly { readonly name: string; readonly source: string }[];
 	appendEntry(name: string, data: unknown): void;
 	registerTool(tool: HistoryTool): void;
+	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: { readonly source?: string } }[];
 	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string }): { allow: true } | { allow: false; reason: string } }): void;
 }
 type HistoryTool = {
@@ -50,6 +61,13 @@ const DAILY_RULES = "Record each day's facts, results and decisions chronologica
 export const RESEARCH_RULES = "When you research on the web, write the results to notes/companies/<company>.md " +
 	"(other topics notes/research/<topic>.md) and put each source URL on the line of the fact it supports.";
 export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result files under outputs/ and notes under notes/.";
+/**
+ * C1: daily-note and research write instructions (and the daily reminder) ask for writes. A managed agent (the Hub pushed a
+ * policy) gets them only while write or edit is granted; a legacy agent keeps them.
+ */
+export function writeInstructionsAllowed(granted: { readonly revision: number; readonly names: readonly string[] }): boolean {
+	return granted.revision < 1 || granted.names.includes("write") || granted.names.includes("edit");
+}
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
@@ -181,15 +199,83 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
-	let root = "", sessionId = "", prompt = "", ready = false, agentName = "";
+	let root = "", sessionId = "", ready = false, agentName = "";
+	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
+	let promptParts: string[] = [];
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
 	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
 	// 294 C5: a tool granted by the owner is exposed only after the engine ACKed that policy revision (zgw.agent_tool_tools).
 	let grantedTools: { revision: number; names: string[] } = { revision: 0, names: [] };
 	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
-	installAgentToolBinding(pi as unknown as AgentToolBindExtension);
-	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names])];
+	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
+	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
+	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
+		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`);
+		if (!context) throw new Error("agent_tool_unbound");
+		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
+			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() }).send(route, toolCallId, body);
+	};
+	// 294 D1/C7: one adapter per session (it owns the persistent `aside repl` process and the tabs it opened).
+	let aside: AsideAdapter | null = null;
+	let asideRegistry = new AsideTargetRegistry();
+	// D4: owner-bound tabs the gateway carried for granted calls, by the call's stored args; consumed by that execution.
+	const carried = new Map<string, SessionAsideTarget>();
+	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.aside_target", (data) => {
+		const { key, target } = carriedAsideTarget(data, id);
+		if (target === null) carried.delete(key);
+		else carried.set(key, target);
+		return { ok: true };
+	});
+	const asideScope = new AsyncLocalStorage<readonly string[]>();
+	const asideAdapter = () => aside ??= new AsideAdapter({
+		registry: asideRegistry, tickets: new ActionTickets(), host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		confirmedAccount: () => asideAccount(asideBin()),
+		// The adapter asks per permission class; the call's scope is the grant read for this exact call.
+		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
+	});
+	pi.registerTool({
+		name: ASIDE_TOOL, label: "Aside browser", description: ASIDE_DESCRIPTION, parameters: ASIDE_PARAMETERS,
+		async execute(toolCallId, params) {
+			// The engine authority already allowed the tool; the operation must also be one the current grant names.
+			const granted = asideGrantedOperations(await gateway("policy", toolCallId, null));
+			const needed = typeof params.operation === "string" && Object.hasOwn(ASIDE_OPERATIONS, params.operation) ? ASIDE_OPERATIONS[params.operation]! : null;
+			const key = canonicalJson(params);
+			const bound = carried.get(key);
+			carried.delete(key);
+			const adapter = asideAdapter();
+			if (bound) asideRegistry.adopt(bound);
+			const input = bound ? withCarriedTarget(params, bound) : params;
+			const result = needed !== null && granted.includes(needed)
+				? await asideScope.run(granted, () => adapter.invoke({ agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 }, input))
+				: { ok: false, refused: "permission_denied" };
+			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+		},
+	});
+	// zgw_aside is offered once the Hub pushed a policy (a managed agent): the engine authority then holds or allows it.
+	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names,
+		...(grantedTools.revision >= 1 ? [ASIDE_TOOL] : [])])];
+	// D2: a call the engine authority held becomes one gateway request card; the stored operation runs after the allow.
+	const requested = new Set<string>();
+	pi.on("tool_execution_end", async (event, ctx) => {
+		const held = heldOperation(event);
+		if (!held || requested.has(held.operationId)) return;
+		const entry = ctx.sessionManager.getEntries?.().find((e) => e.type === "custom" && e.customType === "agent_tool_operation" && e.data?.operationId === held.operationId);
+		if (!entry?.data || typeof entry.data.toolName !== "string") return;
+		requested.add(held.operationId);
+		const toolName = entry.data.toolName;
+		const info = pi.getAllTools?.().find((tool) => tool.name === toolName);
+		const source = info?.sourceInfo?.source;
+		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
+		const { toolKey, operation } = heldToolRequest({ name: toolName, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, entry.data.input);
+		try {
+			await gateway("request", event.toolCallId, { operation, toolKey, args: entry.data.input ?? null, scope: null });
+		} catch (error) {
+			requested.delete(held.operationId);
+			warn(`agent_tool_request_failed:${error instanceof Error ? error.message : "unknown"}`);
+		}
+	});
 	const skillSnapshots = new Map<string, string>();
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
@@ -290,7 +376,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				else sections.push(`<agent-memory>\n${snapshot.toString("utf8")}\n</agent-memory>`);
 			}
 		}
-		prompt = sections.join("\n\n");
+		promptParts = sections;
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
 		else {
@@ -300,7 +386,14 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
 		pi.setActiveTools(tools);
 	});
-	pi.on("session_shutdown", () => { if (root && sessionId) claimLock(root, sessionId, true); ready = false; });
+	pi.on("session_shutdown", () => {
+		if (root && sessionId) claimLock(root, sessionId, true);
+		ready = false;
+		void aside?.shutdown("session_shutdown");
+		aside = null;
+		asideRegistry = new AsideTargetRegistry();
+		carried.clear();
+	});
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
 	let profile: PromptProfile = { nickname: undefined, agentName: "" };
@@ -319,7 +412,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
 		try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
-		const reminder = remind === kstDate(now()) ? dailyReminder(remind) : "";
+		// C1: write instructions only when this agent may write (legacy, or a managed agent with write/edit granted).
+		const writes = writeInstructionsAllowed(grantedTools);
+		const prompt = promptParts.filter((part) => writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)).join("\n\n");
+		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
 		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
 		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };

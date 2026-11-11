@@ -15,8 +15,8 @@
       "modeAtEnd": "legacy",
       "switched": true,
       "policyGrants": [
-        "read",
-        "web_search"
+        "web_search",
+        "read"
       ],
       "engineAck": 1
     },

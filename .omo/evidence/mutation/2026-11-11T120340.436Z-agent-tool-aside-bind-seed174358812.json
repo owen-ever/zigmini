@@ -1,0 +1,233 @@
+{
+  "target": "294 D4 carried Aside target and C1 write-instruction filter",
+  "seed": 174358812,
+  "count": 20,
+  "candidates": 91,
+  "excluded": {},
+  "ms": 1980,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#5#if (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "logical-flip",
+      "before": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "after": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) &&",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#if (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "after": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind === \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: aside_target_invalid",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (!row) return null;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!row) return null;",
+      "after": "",
+      "killedBy": "D4: the bound call of an invocation carries the stored args, scope and tool, unchanged: null is not an object (evaluating 'row.tool_key_json')",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#this.targets.set(target.handle, target);",
+      "file": "src/agent/aside-targets.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.targets.set(target.handle, target);",
+      "after": "",
+      "killedBy": "D4: the session adopts a carried target under its handle and never revives one it suspended: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#return-change#0#if (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 149,
+      "operator": "return-change",
+      "before": "\tif (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;",
+      "after": "\tif (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return \"context_changed\";",
+      "killedBy": "D4: owned tabs, other tools, a missing handle or no call carry nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#aside-bind-literal-flip#0#if (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "aside-bind-literal-flip",
+      "before": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "after": "\tif (!text(t.handle) || !t.handle.startsWith(\"x_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: aside_target_invalid",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-bridge/aside-tabs.ts#statement-deletion#0#if (!Array.isArray(value)) return null;",
+      "file": "host/omo-bridge/aside-tabs.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(value)) return null;",
+      "after": "",
+      "killedBy": "D4: the bridge lists tabs only under a confirmed account and refuses a failed or unreadable listing: value.filter is not a function. (In 'value.filter((tab) => typeof tab?.targetId === \"string\" && tab.targetId !== \"\" && typeof tab.url === \"string\")', 'value.filter' is undefined)",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/aside-tabs.ts#negation-removal#0#if (!Array.isArray(value)) return null;",
+      "file": "host/omo-bridge/aside-tabs.ts",
+      "line": 26,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(value)) return null;",
+      "after": "\tif (Array.isArray(value)) return null;",
+      "killedBy": "D4: the bridge lists tabs only under a confirmed account and refuses a failed or unreadable listing: aside_output_invalid",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#negation-removal#3#!text(t.targetId) || !text(t.origin) || !text(t.agentId) || !seq(t.incarnation) || !(t.selectionSeq === null || seq(t.selectionSeq))) throw new Error(\"aside_target_invalid\");",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 74,
+      "operator": "negation-removal",
+      "before": "\t\t!text(t.targetId) || !text(t.origin) || !text(t.agentId) || !seq(t.incarnation) || !(t.selectionSeq === null || seq(t.selectionSeq))) throw new Error(\"aside_target_invalid\");",
+      "after": "\t\t!text(t.targetId) || !text(t.origin) || !text(t.agentId) || seq(t.incarnation) || !(t.selectionSeq === null || seq(t.selectionSeq))) throw new Error(\"aside_target_invalid\");",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: aside_target_invalid",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (\"refused\" in target) return { unavailable: target.refused };",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 153,
+      "operator": "statement-deletion",
+      "before": "\tif (\"refused\" in target) return { unavailable: target.refused };",
+      "after": "",
+      "killedBy": "D4: the bound tab of an aside call resolves in the gateway registry for the call's own agent incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/aside-tabs.ts#equality-flip#0#if (line === undefined) return null;",
+      "file": "host/omo-bridge/aside-tabs.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\tif (line === undefined) return null;",
+      "after": "\tif (line !== undefined) return null;",
+      "killedBy": "D4: the bridge lists tabs only under a confirmed account and refuses a failed or unreadable listing: aside_output_invalid",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#1#tabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === \"string\" && typeof tab.url === \"string\")",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 170,
+      "operator": "logical-flip",
+      "before": "\t\t\ttabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === \"string\" && typeof tab.url === \"string\")",
+      "after": "\t\t\ttabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === \"string\" || typeof tab.url === \"string\")",
+      "killedBy": "D4: the picker port reads account and tabs from one bridge answer and drops malformed tabs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#account: typeof value.account === \"string\" && value.account !== \"\" ? value.account : null,",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 169,
+      "operator": "logical-flip",
+      "before": "\t\t\taccount: typeof value.account === \"string\" && value.account !== \"\" ? value.account : null,",
+      "after": "\t\t\taccount: typeof value.account === \"string\" || value.account !== \"\" ? value.account : null,",
+      "killedBy": "D4: the picker port reads account and tabs from one bridge answer and drops malformed tabs: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#tabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === \"string\" && typeof tab.url === \"string\")",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\t\t\ttabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId === \"string\" && typeof tab.url === \"string\")",
+      "after": "\t\t\ttabs: tabs.filter((tab): tab is Record<string, unknown> => record(tab) && typeof tab.targetId !== \"string\" && typeof tab.url === \"string\")",
+      "killedBy": "D4: the picker port reads account and tabs from one bridge answer and drops malformed tabs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#aside-bind-literal-flip#1#return granted.revision < 1 || granted.names.includes(\"write\") || granted.names.includes(\"edit\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 69,
+      "operator": "aside-bind-literal-flip",
+      "before": "\treturn granted.revision < 1 || granted.names.includes(\"write\") || granted.names.includes(\"edit\");",
+      "after": "\treturn granted.revision < 1 || granted.names.includes(\"write\") || granted.names.includes(\"read\");",
+      "killedBy": "C1: write instructions only for a legacy agent or a managed agent with write or edit granted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#if (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 149,
+      "operator": "equality-flip",
+      "before": "\tif (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;",
+      "after": "\tif (!call || call.toolName === ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;",
+      "killedBy": "D4: the bound tab of an aside call resolves in the gateway registry for the call's own agent incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#negation-removal#0#if (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "negation-removal",
+      "before": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "after": "\tif (text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: aside_target_invalid",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/aside-tabs.ts#statement-deletion#0#if (line === undefined) return null;",
+      "file": "host/omo-bridge/aside-tabs.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\tif (line === undefined) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#1#if (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind !== \"owned\") || !text(t.host) || !text(t.account) ||",
+      "after": "\tif (!text(t.handle) || !t.handle.startsWith(\"ash_\") || (t.kind !== \"borrowed\" && t.kind === \"owned\") || !text(t.host) || !text(t.account) ||",
+      "killedBy": "D4: a carried target is accepted only well-formed and for this agent; null clears its key: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return { args: call.args, target: { handle: target.handle, kind, host, account, targetId, origin, agentId, incarnation, selectionSeq } };",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 155,
+      "operator": "statement-deletion",
+      "before": "\treturn { args: call.args, target: { handle: target.handle, kind, host, account, targetId, origin, agentId, incarnation, selectionSeq } };",
+      "after": "",
+      "killedBy": "D4: the bound tab of an aside call resolves in the gateway registry for the call's own agent incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/aside-tabs.ts#statement-deletion#0#if (line === undefined) return null;"
+  ]
+}

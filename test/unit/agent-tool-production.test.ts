@@ -3,7 +3,10 @@ import { createSecretKey, randomBytes } from "node:crypto";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as resume from "../../host/omo-bridge/agent-tool-permissions.ts";
+import * as bridge from "../../host/omo-bridge/agent-tool-permissions.ts";
+import * as delivery from "../../src/agent/tool-delivery.ts";
+
+const resume = { ...bridge, ...delivery };
 import * as decisions from "../../src/decisions.ts";
 import * as store from "../../src/store.ts";
 import * as tools from "../../src/agent/tool-permissions.ts";

@@ -12,6 +12,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-catalog.ts", anchor: "export function reconcileGrant(" },
 	{ file: "src/agent/tool-catalog.ts", anchor: "export function authorizeCall(" },
 	{ file: "src/agent/tool-catalog.ts", anchor: "export function describeTool(" },
+	{ file: "src/agent/tool-catalog.ts", anchor: "export function heldToolRequest(" },
 ];
 
 const open: AgentAccessView = { agentId: "a1", lifecycleEpoch: 3, accessState: "open", authorityEpoch: 7, policyRevision: 2 };
@@ -83,6 +84,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const report = m.describeTool(reportMeta);
 		deepStrictEqual(m.authorizeTool({ descriptor: report, grant: grantFor(m, reportMeta, ["report"]), access: open, operation: "report", role: "agent" }),
 			{ decision: "deny", reason: "role_only" });
+	} },
+	{ name: "D1: zgw_aside is a classified gateway browser tool with the C7 operations and is denied without a grant", run: (m) => {
+		const meta = { name: "zgw_aside", sourceKind: "gateway" as const, ownerId: "gateway", originalName: "zgw_aside", parameters: {} };
+		const d = m.describeTool(meta);
+		strictEqual(d.opaque, false);
+		strictEqual(d.kind, "browser");
+		strictEqual(d.availability, "gateway_agent");
+		deepStrictEqual(d.operations, ["read", "view", "open_owned", "navigate", "click", "fill", "close"]);
+		deepStrictEqual(m.authorizeTool({ descriptor: d, grant: null, access: open, operation: "read", role: "agent" }), { decision: "deny", reason: "no_grant" });
+		deepStrictEqual(m.authorizeTool({ descriptor: d, grant: grantFor(m, meta, ["read"]), access: open, operation: "click", role: "agent" }),
+			{ decision: "deny", reason: "operation_not_granted" });
+	} },
+	{ name: "D2: a held call request names the catalog source and the operation the call needs", run: (m) => {
+		const aside = m.heldToolRequest({ name: "zgw_aside", parameters: { p: 1 } }, { operation: "screenshot", targetHandle: "h" });
+		deepStrictEqual([aside.toolKey.sourceKind, aside.toolKey.ownerId, aside.toolKey.originalName, aside.operation], ["gateway", "gateway", "zgw_aside", "view"]);
+		strictEqual(aside.toolKey.registrationDigest, m.registrationDigest({ name: "zgw_aside", sourceKind: "gateway", ownerId: "gateway", originalName: "zgw_aside", parameters: { p: 1 } }));
+		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: "evaluate" }).operation, "read");
+		strictEqual(m.heldToolRequest({ name: "zgw_aside", parameters: {} }, { operation: "close_owned" }).operation, "close");
+		const read = m.heldToolRequest({ name: "read", parameters: {}, sourceKind: "extension" }, { operation: "click" });
+		deepStrictEqual([read.toolKey.sourceKind, read.toolKey.ownerId, read.operation], ["builtin", "engine", "read"]);
+		const unknown = m.heldToolRequest({ name: "brand_new", parameters: {}, sourceKind: "builtin" }, {});
+		deepStrictEqual([unknown.toolKey.sourceKind, unknown.toolKey.ownerId, unknown.operation], ["builtin", "unknown", "invoke_exact"]);
+		const mcpName = m.heldToolRequest({ name: "mcp_context7_query-docs", parameters: {} }, {});
+		deepStrictEqual([mcpName.toolKey.sourceKind, mcpName.operation], ["extension", "invoke_exact"]);
 	} },
 	{ name: "an internal provider name can never be granted", run: (m) => {
 		const d = m.describeTool(builtin("web_search_exa"));

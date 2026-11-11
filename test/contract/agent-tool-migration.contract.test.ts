@@ -15,7 +15,7 @@ import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { legacyToolScopes } from "../../src/agent/definition.ts";
 import { agentToolHttp, type AgentToolClients } from "../../src/agent/tool-permissions.ts";
-import { enginePolicy } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { enginePolicy } from "../../src/agent/tool-delivery.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
@@ -218,9 +218,10 @@ afterAll(async () => {
 		for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
 		Object.assign(process.env, savedEnv);
 		store?.close();
-		const out = join(REPO, ".omo/evidence/agent-tool-permissions-294/implementation/migration-contract.json");
-		mkdirSync(join(out, ".."), { recursive: true });
-		writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-migration.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+		const evidenceDir = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ?? savedEnv.ZGW_AGENT_TOOL_EVIDENCE_DIR;
+		const out = evidenceDir ? join(evidenceDir, "migration-contract.json") : null;
+		if (out) mkdirSync(join(out, ".."), { recursive: true });
+		if (out) writeFileSync(out, JSON.stringify({ test: "test/contract/agent-tool-migration.contract.test.ts", engine: SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
 			model: "local scripted HTTP fixture (no paid or subscription model)", scenarios: evidence }, null, 2) + "\n");
 		if (temp) {
 			const trash = join(REAL_HOME, ".Trash", basename(temp) + "-" + crypto.randomUUID());

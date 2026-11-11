@@ -1125,7 +1125,13 @@ export class AgentToolClients {
 	private webRefusal(req: Request, ctx: AgentToolRequestContext): Response | null {
 		if (!ctx.trusted || ctx.device) return refuse("forbidden", 403);
 		if (!this.hosts.has(req.headers.get("host") ?? "")) return refuse("forbidden_host", 403);
-		if (!this.deps.webOrigins.includes(req.headers.get("origin") ?? "")) return refuse("forbidden_origin", 403);
+		// D8: browsers send no Origin on a same-origin GET. Such a GET still needs the Host above, the custom header below,
+		// and the Strict cookie and page nonce (principal). A sent Origin must match, a sent Sec-Fetch-Site must be
+		// same-origin, and every other method keeps requiring the matching Origin.
+		const site = req.headers.get("sec-fetch-site");
+		if (site !== null && site !== "same-origin") return refuse("forbidden_origin", 403);
+		const origin = req.headers.get("origin");
+		if (origin === null ? req.method !== "GET" : !this.deps.webOrigins.includes(origin)) return refuse("forbidden_origin", 403);
 		if (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== "1") return refuse("custom_header_required", 403);
 		return null;
 	}

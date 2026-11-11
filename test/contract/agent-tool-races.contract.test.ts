@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { closeSync, constants, existsSync, openSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enginePolicy, type ProductionDelivery } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { enginePolicy, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
 import type { InvocationState } from "../../src/agent/tool-permissions.ts";
 import { BARRIER_POINTS, FixtureCrash, OWNER, bounded, object, startAgentToolEngine, type AgentToolEngine, type BarrierPoint, type Json } from "../fixtures/agent-tool-engine.ts";
 

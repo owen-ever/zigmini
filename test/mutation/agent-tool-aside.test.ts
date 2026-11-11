@@ -12,6 +12,8 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-asid
 const EQUIVALENT: Record<string, string> = {
 	"host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);":
 		"verify(): the first-branch delete runs only after registry.suspend(target); resolve() then refuses every later call with target_suspended before the snapshot map is read, and no API returns a suspended target to active, so the stale entry is unreachable.",
+	"host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!line) return { out: \"aside_output_invalid\", session };":
+		"execWith(): without the early return, line.slice() on undefined throws inside the following try, whose catch returns the same aside_output_invalid with the same session.",
 };
 
 test("agent tool aside guard tests kill a seeded sample of code mutants of the Aside targets and adapter", async () => {

@@ -2,11 +2,11 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type * as Resume from "../../host/omo-bridge/agent-tool-permissions.ts";
+import type * as Resume from "../../src/agent/tool-delivery.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards for 294 item 5 (granted operation delivery and the 292 recipient check). The module is a parameter so
-// the mutation run can use a mutated copy of host/omo-bridge.
+// the mutation run can use a mutated copy of src/.
 export interface SrcModules {
 	readonly store: typeof import("../../src/store.ts");
 	readonly decisions: typeof import("../../src/decisions.ts");
@@ -14,20 +14,25 @@ export interface SrcModules {
 }
 type Modules = typeof Resume & { readonly src: SrcModules };
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function createAgentToolDeliverer(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function createAgentToolDeliverer(" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "ackPolicy(durableSessionId: string, agentId: string, revision: number)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "policyGrants(agentId: string)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "deliveryTarget(invocationId: string)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "readyInvocations(convId: string): string[] {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "if (ack && this.appliedRevision(", lines: 3 },
 	{ file: "src/decisions.ts", anchor: "const invocationId = answered.fresh ? answered.result?.invocationId", lines: 5 },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function enginePolicy(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function authorizeRecipientTool(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export async function deliverGrantedOperation(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "async function continueOnce(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function enginePolicy(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function authorizeRecipientTool(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export async function deliverGrantedOperation(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "async function continueOnce(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export const agentToolOperationId", lines: 1 },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function withSessionBaseline(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function grantedOperations(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export async function pushSessionPolicy(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function resumeAnswer(" },
 ];
 export async function load(src: string, root: string): Promise<Modules> {
-	const host = await import(join(root, "host/omo-bridge/agent-tool-permissions.ts"));
+	const host = await import(join(src, "agent/tool-delivery.ts"));
 	return { ...host, src: { store: await import(join(src, "store.ts")), decisions: await import(join(src, "decisions.ts")), tools: await import(join(src, "agent/tool-permissions.ts")) } };
 }
 
@@ -129,6 +134,63 @@ const engineFor = (calls: string[], hold?: Promise<void>) => async (type: string
 };
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key", run: async (m) => {
+		const { led } = deliveryLedger({ collaboration: false });
+		const log: string[] = [];
+		const engine = async (type: string, params: Record<string, unknown>) => {
+			if (type === "extension_request" && params.name === "zgw.aside_target") {
+				const data = params.data as { args: unknown; target: { handle: string } | null };
+				log.push(`aside:${data.target === null ? "clear" : data.target.handle}:${JSON.stringify(data.args)}`);
+				return { ok: true };
+			}
+			log.push(type);
+			return engineFor([])(type, params);
+		};
+		const bound = { args: { operation: "read" }, target: { handle: "ash_1", kind: "borrowed" as const, host: "local", account: "u0", targetId: "T1",
+			origin: "https://example.com", agentId: "agent-b", incarnation: 1, selectionSeq: 2 } };
+		const out = await m.createAgentToolDeliverer({ ledger: led, engine: () => engine, generation: 3, target: () => bound }).deliver("inv-1");
+		strictEqual(out.state, "resumed");
+		deepStrictEqual(log, ['aside:ash_1:{"operation":"read"}', "zgw.agent_tool_policy", "extension_request", "zgw.agent_tool_execute", "zgw.agent_tool_resume",
+			'aside:clear:{"operation":"read"}']);
+	} },
+	{ name: "D4: an unusable bound tab never starts the call and touches no engine; no bound tab delivers as before", run: async (m) => {
+		const gone = deliveryLedger({ collaboration: false });
+		const calls: string[] = [];
+		deepStrictEqual(await m.createAgentToolDeliverer({ ledger: gone.led, engine: () => engineFor(calls), generation: 3, target: () => ({ unavailable: "target_closed" }) }).deliver("inv-1"),
+			{ state: "not_deliverable", reason: "target_target_closed" });
+		deepStrictEqual([calls.length, gone.w.state(), gone.seen.startAck.length], [0, "ready", 0]);
+		const plain = deliveryLedger({ collaboration: false });
+		strictEqual((await m.createAgentToolDeliverer({ ledger: plain.led, engine: () => engineFor(calls), generation: 3, target: () => null }).deliver("inv-1")).state, "resumed");
+		strictEqual(calls.includes("extension_request"), true);
+		strictEqual(calls.filter((type) => type === "zgw.agent_tool_execute").length, 1);
+	} },
+	{ name: "D4: bound deliveries of one conversation run one at a time, and a failed clear keeps the delivery outcome", run: async (m) => {
+		const { led } = deliveryLedger({ collaboration: false });
+		const gate = Promise.withResolvers<void>();
+		const log: string[] = [];
+		let failClear = true;
+		const engine = async (type: string, params: Record<string, unknown>) => {
+			if (type === "extension_request" && params.name === "zgw.aside_target") {
+				const data = params.data as { target: { handle: string } | null };
+				log.push(data.target === null ? "clear" : `set:${data.target.handle}`);
+				if (data.target === null && failClear) { failClear = false; throw new Error("clear_failed"); }
+				return { ok: true };
+			}
+			if (type === "zgw.agent_tool_execute") { log.push("execute"); await gate.promise; }
+			return engineFor([])(type, params);
+		};
+		const target = (handle: string) => ({ args: { operation: "read" }, target: { handle, kind: "borrowed" as const, host: "local", account: "u0", targetId: "T1",
+			origin: "https://example.com", agentId: "agent-b", incarnation: 1, selectionSeq: 2 } });
+		const d = m.createAgentToolDeliverer({ ledger: led, engine: () => engine, generation: 3, target: (id) => target(`ash_${id}`) });
+		const first = d.deliver("a");
+		const second = d.deliver("b");
+		await Promise.resolve();
+		gate.resolve();
+		const [one, two] = await Promise.all([first, second]);
+		strictEqual(one.state, "resumed");
+		strictEqual(two.state === "resumed" || two.state === "duplicate", true);
+		deepStrictEqual(log.slice(0, 4), ["set:ash_a", "execute", "clear", "set:ash_b"]);
+	} },
 	{ name: "policy pushes only the agent's active grants of the current epoch and incarnation", run: (m) => {
 		const p = m.enginePolicy(view(), [grant(), grant({ id: "old-epoch", authorityEpoch: 1 }), grant({ id: "revoked", state: "revoked" }),
 			grant({ id: "other-agent", agentId: "agent-a", toolKey: { ...KEY, originalName: "write" } }), grant({ id: "old-life", incarnation: 0, toolKey: { ...KEY, originalName: "bash" } })]);
@@ -302,6 +364,58 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await post(denied.decisionId, t.body(denied.decisionId, denied.proposalDigest, "deny"))).status, 200);
 		strictEqual(seen.length, 1);
 	}) },
+	{ name: "D2: the engine operation id of a held call is agent-op:<toolCallId>", run: (m) => {
+		strictEqual(m.agentToolOperationId("call_1"), "agent-op:call_1");
+	} },
+	{ name: "D2: the session baseline adds ask and attachment read to a holding policy, never to a blocked one", run: async (m) => {
+		const sent: unknown[] = [];
+		const engine = m.engineCommands(async (type, params) => { if (type === "zgw.agent_tool_policy") sent.push(params.policy); return { revision: 3 }; });
+		await engine.policy(m.enginePolicy(view(), [grant()]));
+		await engine.policy(m.enginePolicy(view({ accessState: "blocked" }), [grant()]));
+		deepStrictEqual(sent, [
+			{ revision: 3, missing: "hold", grants: [{ toolName: "edit", resources: [] }, { toolName: "ask_user_question", resources: [] }, { toolName: "zgw_attachment_read", resources: [] }] },
+			{ revision: 3, missing: "deny", grants: [] },
+		]);
+	} },
+	{ name: "D1: granted operations list each usable grant's operations by tool name and nothing when blocked", run: (m) => {
+		const aside = { ...KEY, sourceKind: "gateway", ownerId: "gateway", originalName: "zgw_aside" };
+		const grants = [grant({ toolKey: aside, operations: ["read"] }), grant({ id: "g2", toolKey: aside, operations: ["view", "read"] }),
+			grant({ id: "old", toolKey: aside, operations: ["click"], authorityEpoch: 1 }), grant({ id: "rev", toolKey: aside, operations: ["fill"], state: "revoked" }),
+			grant({ id: "other", agentId: "agent-a", operations: ["write"] })];
+		deepStrictEqual(m.grantedOperations(view(), grants), { zgw_aside: ["read", "view"] });
+		deepStrictEqual(m.grantedOperations(view({ accessState: "blocked" }), grants), {});
+	} },
+	{ name: "D2: a managed session open applies, ACKs and exposes the current policy; a legacy agent or a wrong ACK records nothing", run: async (m) => {
+		const acks: unknown[] = [], exposed: unknown[] = [];
+		let mode: "legacy" | "managed" = "managed";
+		let ackRevision = 3;
+		const ledger = { mode: () => mode, policyGrants: () => ({ view: view(), grants: [grant()] }),
+			ackPolicy: (session: string, agent: string, revision: number) => { acks.push([session, agent, revision]); } };
+		const engine = { policy: async () => ({ revision: ackRevision }), execute: async () => ({ executed: false, state: "x" }),
+			resume: async () => ({ accepted: false, duplicate: false }), expose: async (revision: number, names: readonly string[]) => { exposed.push([revision, names]); } };
+		const input = { agentId: "agent-b", durableSessionId: "durable-b" };
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "applied", revision: 3 });
+		deepStrictEqual(acks, [["durable-b", "agent-b", 3]]);
+		deepStrictEqual(exposed, [[3, ["edit"]]]);
+		ackRevision = 2;
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "policy_unacknowledged", revision: 3 });
+		mode = "legacy";
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "legacy" });
+		strictEqual(acks.length, 1);
+		strictEqual(exposed.length, 1);
+	} },
+	{ name: "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat", run: async (m) => {
+		const answers: unknown[] = [{ disposition: "started", clientInputId: "c-1" }, { disposition: "queued", clientInputId: "c-1", admission: {} },
+			{ operationId: "op", continuationId: "c-1", accepted: false, duplicate: true }, { accepted: true, duplicate: false }, {}, null, { accepted: false, duplicate: false }];
+		const engine = m.engineCommands(async () => answers.shift());
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: false, duplicate: true });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		throws(() => m.resumeAnswer({}), /agent_tool_resume_answer_invalid/);
+		throws(() => m.resumeAnswer(null), /agent_tool_resume_answer_invalid/);
+		deepStrictEqual(m.resumeAnswer({ accepted: false, duplicate: false }), { accepted: false, duplicate: false });
+	} },
 	{ name: "cancelled and missing invocations are not delivered", run: async (m) => {
 		const w = fakeWorld("cancelled");
 		deepStrictEqual(await m.deliverGrantedOperation(w, input()), { state: "not_deliverable", reason: "cancelled" });
