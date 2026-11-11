@@ -26,6 +26,7 @@ import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
 import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext } from "./agent/tool-permissions.ts";
+import { createAgentToolDeliverer, enginePolicy } from "../host/omo-bridge/agent-tool-permissions.ts";
 import { deviceRevision } from "./attachments/service.ts";
 import {
 	accessUrl,
@@ -49,7 +50,7 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { Hub, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
@@ -252,6 +253,8 @@ const attachmentService = new AttachmentService({
 	documentRoute: conv => hub.documentRoute(conv),
 });
 attachmentService.recover();
+// 294: agent session secrets for /internal/agent-tools/*; the Hub rotates them on every agent session open.
+const agentToolBindings = new AgentToolBindings();
 const hub = new Hub(
 	store,
 	dialogs,
@@ -274,6 +277,7 @@ const hub = new Hub(
 		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 		guard: messageGuard,
 		documents: attachmentService,
+		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
 	},
 	(e) => publish(e),
 );
@@ -447,6 +451,15 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh() });
 }
 hub.attachDecisions(decisions);
+// 294 C3 internal routes (/internal/agent-tools/*): bearer + shared managed-call proof + the agent session binding.
+const agentToolInternal = new AgentToolInternalApi({
+	store, resolver: agentToolBindings.resolver, omoToken, changed: () => decisions.refresh(), policy: enginePolicy,
+});
+// 294 item 5: an owner allow delivers the stored call once and continues the original work once (no automatic retry).
+const agentToolDeliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: (convId) => hub.agentToolEngine(convId), generation: Math.floor(Date.now() / 1000) });
+function logAgentToolDelivery(outcome: unknown): void { console.log(`agent tool delivery: ${JSON.stringify(outcome)}`); }
+function logAgentToolFailure(error: unknown): void { console.error(`agent tool delivery failed: ${error instanceof Error ? error.message : String(error)}`); }
+decisions.useToolGranted((invocationId) => { void agentToolDeliverer.deliver(invocationId).then(logAgentToolDelivery, logAgentToolFailure); });
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
 	cwd: config.omoCwd,
@@ -718,6 +731,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (AgentToolInternalApi.route(url.pathname)) return agentToolInternal.handle(req, trusted);
 	if (url.pathname === "/internal/agent-list") {
 		const denied = maintenanceAuth(req, trusted, omoToken);
 		if (denied) return denied;

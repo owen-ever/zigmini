@@ -1,0 +1,192 @@
+{
+  "target": "294 item 4 tool grant ledger (src/agent/tool-permissions.ts, src/store.ts answerAgentToolDecision, src/decisions.ts answerToolGrant)",
+  "seed": 802810958,
+  "count": 16,
+  "candidates": 124,
+  "excluded": {
+    "src/agent/tool-permissions.ts#tool-literal-flip#0#const row = tx.query<{ policy_revision: number; authority_epoch: number; access_state: \"open\" | \"blocked\" }, [string]>(": "type-only literal in a generic type argument (erased at runtime)"
+  },
+  "ms": 2260,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (view.access_state === \"blocked\") this.db.query(\"UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?\").run(row.agent_id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 413,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (view.access_state === \"blocked\") this.db.query(\"UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?\").run(row.agent_id);",
+      "after": "\t\t\tif (view.access_state !== \"blocked\") this.db.query(\"UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?\").run(row.agent_id);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 155
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#literal-swap#0#const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"answer\" as const };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 181,
+      "operator": "literal-swap",
+      "before": "\tconst common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"answer\" as const };",
+      "after": "\tconst common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"recheck\" as const };",
+      "killedBy": "the tool grant parser accepts only the exact structured body: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#if (outcome === \"allowed\") {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 411,
+      "operator": "tool-literal-flip",
+      "before": "\t\tif (outcome === \"allowed\") {",
+      "after": "\t\tif (outcome === \"denied\") {",
+      "killedBy": "allow stores answer, grant, policy revision and the ready execution together: null is not an object (evaluating 'grant.state')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#const cancelled = rows.filter((row) => row.state !== \"started\").map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 543,
+      "operator": "equality-flip",
+      "before": "\t\tconst cancelled = rows.filter((row) => row.state !== \"started\").map((row) => row.id);",
+      "after": "\t\tconst cancelled = rows.filter((row) => row.state === \"started\").map((row) => row.id);",
+      "killedBy": "Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 631,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\t\t: !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "after": "\t\t\t\t\t\t: !grant || grant.state !== \"active\" && grant.revision !== current.grantRevision ? \"grant_not_active\" : null;",
+      "killedBy": "start refuses an execution whose grant row is gone or suspended without a revision change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 406,
+      "operator": "logical-flip",
+      "before": "\t\tif (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "after": "\t\tif (outcome === \"allowed\" || lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "killedBy": "allow stores answer, grant, policy revision and the ready execution together: lifecycle_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return { state: \"cancelled\" as const, reason };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 635,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { state: \"cancelled\" as const, reason };",
+      "after": "",
+      "killedBy": "start refuses an execution whose grant row is gone or suspended without a revision change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 1935,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId === null) {",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 618,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "after": "\t\t\tif (current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "killedBy": "start refuses an execution whose grant row is gone or suspended without a revision change: invocation_not_found",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (!record(value) || value.mode !== \"answer\" || !record(value.response) ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\tif (!record(value) || value.mode !== \"answer\" || !record(value.response) ||",
+      "after": "\tif (!record(value) || value.mode === \"answer\" || !record(value.response) ||",
+      "killedBy": "Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 1935,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"pending\" || decision.submissionId !== null) {",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#2#(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 186,
+      "operator": "logical-flip",
+      "before": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||",
+      "after": "\t\t(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" &&",
+      "killedBy": "the tool grant parser accepts only the exact structured body: {\"expectedRevision\":2,\"submissionId\":\"56102822-5882-4502-8c29-1015b2e19da0\",\"mode\":\"answer\",\"response\":{\"toolGrant\":{\"choice\":\"allow\",\"proposalDigest\":[\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]}}}",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 618,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 143
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 187,
+      "operator": "return-change",
+      "before": "\t\t!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return null;",
+      "after": "\t\t!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return \"context_changed\";",
+      "killedBy": "Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#1#outcome = answer.response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 403,
+      "operator": "tool-literal-flip",
+      "before": "\t\t\toutcome = answer.response.toolGrant.choice === \"allow\" ? \"allowed\" : \"denied\";",
+      "after": "\t\t\toutcome = answer.response.toolGrant.choice === \"allow\" ? \"denied\" : \"denied\";",
+      "killedBy": "allow stores answer, grant, policy revision and the ready execution together: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#2#if (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 185,
+      "operator": "logical-flip",
+      "before": "\tif (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "after": "\tif (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 &&",
+      "killedBy": "the tool grant parser accepts only the exact structured body: {\"expectedRevision\":2,\"submissionId\":\"833e9e3d-8cb0-46ea-8738-3e069a05aa32\",\"mode\":\"answer\",\"response\":{\"toolGrant\":{\"choice\":\"maybe\",\"proposalDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}",
+      "verdict": "killed",
+      "ms": 95
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-permissions.ts#equality-flip#0#if (view.access_state === \"blocked\") this.db.query(\"UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?\").run(row.agent_id);",
+    "src/agent/tool-permissions.ts#statement-deletion#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");"
+  ]
+}

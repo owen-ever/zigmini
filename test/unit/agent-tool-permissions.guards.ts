@@ -17,7 +17,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-permissions.ts", anchor: "export function access(tx: Database, agentId: string): AgentAccessView {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "export function parseToolGrantAnswer(value: unknown): AgentToolGrantAnswer | null {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "answer(decisionId: string, decisionRevision: number, answer: AgentToolGrantAnswer, principal: OwnerPrincipal): AnswerResult {" },
-	{ file: "src/agent/tool-permissions.ts", anchor: "start(invocationId: string, executorGeneration: number):" },
+	{ file: "src/agent/tool-permissions.ts", anchor: "start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }):" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "private stopExecutions(where: string, ...values: string[]):" },
 	{ file: "src/store.ts", anchor: "answerAgentToolDecision(id: string, request: AgentToolGrantAnswer, principal: OwnerPrincipal):" },
 	{ file: "src/decisions.ts", anchor: "private answerToolGrant(id: string, input: unknown, principal: OwnerPrincipal | null): DecisionInfo {" },
@@ -250,6 +250,76 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			authorityEpoch: 1, policyRevision: 1,
 		});
 		strictEqual(t.count("agent_tool_grants"), 1);
+	}) },
+	{ name: "a stale expected revision on a still-pending tool card is decision_conflict and writes no grant", run: (m) => withWorld(m, (t) => {
+		const req = t.request();
+		const stale = { ...(t.allow(req.decisionId, req.proposalDigest) as Record<string, unknown>), expectedRevision: t.store.getDecision(req.decisionId)!.revision + 1 };
+		strictEqual(code(m, () => t.store.answerAgentToolDecision(req.decisionId, stale as Parameters<Store["answerAgentToolDecision"]>[1], OWNER)), "decision_conflict");
+		strictEqual(t.store.getDecision(req.decisionId)!.status, "pending");
+		strictEqual(t.count("agent_tool_grants"), 0);
+	}) },
+	{ name: "reserve, start and result repeated by the same executor generation return the same state, never a new transition", run: (m) => withWorld(m, (t) => {
+		const req = t.request();
+		const id = t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!.invocationId!;
+		strictEqual(t.store.toolPermissions.reserve(id, 4).state, "reserved");
+		strictEqual(t.store.toolPermissions.reserve(id, 4).state, "reserved");
+		deepStrictEqual(t.store.toolPermissions.start(id, 4), { state: "started" });
+		deepStrictEqual(t.store.toolPermissions.start(id, 4), { state: "started" });
+		strictEqual(code(m, () => t.store.toolPermissions.start(id, 5)), "invocation_conflict");
+		const first = t.store.toolPermissions.result(id, 4, { state: "succeeded", resultRef: "r" });
+		deepStrictEqual(t.store.toolPermissions.result(id, 4, { state: "succeeded", resultRef: "r" }).continuationId, first.continuationId);
+		strictEqual(t.count("agent_tool_continuations"), 1);
+	}) },
+	{ name: "ledger entry checks: unknown request or invocation, a second answer and an ordinary decision are refused with their codes", run: (m) => withWorld(m, (t) => {
+		const req = t.request();
+		const body = t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1];
+		strictEqual(code(m, () => t.store.toolPermissions.answer("no-such-decision", 2, body, OWNER)), "tool_request_not_found");
+		strictEqual(code(m, () => t.store.toolPermissions.start("no-such-invocation", 1)), "invocation_not_found");
+		const id = t.store.answerAgentToolDecision(req.decisionId, body, OWNER).result!.invocationId!;
+		strictEqual(code(m, () => t.store.toolPermissions.answer(req.decisionId, 3, body, OWNER)), "tool_request_conflict");
+		t.store.toolPermissions.reserve(id, 4);
+		strictEqual(code(m, () => t.store.toolPermissions.start(id, 5)), "invocation_conflict");
+		strictEqual(t.store.toolPermissions.invocation(id)!.state, "reserved");
+		const ordinary = t.store.createDecision({ ownerConv: "agent-conv", scope: "conv:agent-conv", sourceSessionPath: null, sourceRequestId: "ordinary-1",
+			method: "confirm", permission: false, required: true, payload: { title: "x" }, bindingState: "closed" });
+		strictEqual(code(m, () => t.store.answerAgentToolDecision(ordinary.id, { ...body, expectedRevision: ordinary.revision } as typeof body, OWNER)), "invalid_decision_answer");
+	}) },
+	{ name: "revoke-all closes a pending card: an answer with its current revision is decision_conflict; a later allow reopens access", run: (m) => withWorld(m, (t) => {
+		const closed = t.request();
+		t.store.toolPermissions.revokeAll("agent-a", { operationId: crypto.randomUUID(), expectedPolicyRevision: 0 }, OWNER);
+		strictEqual(t.store.toolPermissions.policyGrants("agent-a").view.accessState, "blocked");
+		const current = t.store.getDecision(closed.decisionId)!;
+		strictEqual(code(m, () => t.store.answerAgentToolDecision(closed.decisionId, { ...(t.allow(closed.decisionId, closed.proposalDigest) as object),
+			expectedRevision: current.revision } as Parameters<Store["answerAgentToolDecision"]>[1], OWNER)), "decision_conflict");
+		// The re-allow card is created while open (as the owner's re-allow path does), then answered while blocked.
+		t.db().query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = 'agent-a'").run();
+		const fresh = t.request();
+		t.db().query("UPDATE agent_permission_epochs SET access_state = 'blocked' WHERE agent_id = 'agent-a'").run();
+		t.store.answerAgentToolDecision(fresh.decisionId, t.allow(fresh.decisionId, fresh.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER);
+		strictEqual(t.store.toolPermissions.policyGrants("agent-a").view.accessState, "open");
+	}) },
+	{ name: "an owner tool answer publishes the closed card to clients", run: (m) => withWorld(m, async (t) => {
+		const published: { decision: { id: string; status: string } }[] = [];
+		const service = new m.decisions.DecisionService(t.store, { liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {},
+			dispatchMain: async () => {}, reconcile: async () => {} }, (data) => { published.push(data as never); }, { onError: (error) => { throw error; } });
+		try {
+			service.useToolPrincipal(() => OWNER);
+			const req = t.request();
+			service.refresh();
+			published.length = 0;
+			const response = await service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${req.decisionId}/answer`, { method: "POST", body: JSON.stringify(t.allow(req.decisionId, req.proposalDigest)) }));
+			strictEqual(response.status, 200);
+			ok(published.some((data) => data.decision.id === req.decisionId && data.decision.status === "closed"));
+		} finally { service.stop(); }
+	}) },
+	{ name: "294 item 5: start with an ACK requirement needs the persisted ACK of the current revision for that session", run: (m) => withWorld(m, (t) => {
+		const req = t.request();
+		const id = t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!.invocationId!;
+		t.store.toolPermissions.reserve(id, 1);
+		strictEqual(code(m, () => t.store.toolPermissions.start(id, 1, { durableSessionId: "durable-1" })), "policy_conflict");
+		t.store.toolPermissions.ackPolicy("durable-1", "agent-a", 1);
+		strictEqual(code(m, () => t.store.toolPermissions.start(id, 1, { durableSessionId: "durable-2" })), "policy_conflict");
+		deepStrictEqual(t.store.toolPermissions.start(id, 1, { durableSessionId: "durable-1" }), { state: "started" });
 	}) },
 ];
 

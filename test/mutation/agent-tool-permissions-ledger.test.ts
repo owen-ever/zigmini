@@ -15,7 +15,12 @@ const TOOL_FLIP: MutationOperator = {
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-permissions.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// The literal sits in the declared return type of start(); types are erased at runtime, so no input observes it.
+	"src/agent/tool-permissions.ts#tool-literal-flip#0#start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }): { readonly state: \"started\" } | { readonly state: \"cancelled\"; readonly reason: string } {": "type-only literal in a return type annotation (erased at runtime)",
+	// The literal sits in a TypeScript type argument of tx.query<...>; types are erased at runtime, so no input observes it.
+	"src/agent/tool-permissions.ts#tool-literal-flip#0#const row = tx.query<{ policy_revision: number; authority_epoch: number; access_state: \"open\" | \"blocked\" }, [string]>(": "type-only literal in a generic type argument (erased at runtime)",
+};
 
 test("294 item 4 guard tests kill a seeded sample of code mutants of the tool grant ledger", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

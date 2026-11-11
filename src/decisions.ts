@@ -182,12 +182,26 @@ export class DecisionService {
 			throw new DecisionStoreError("tool_grant_response_required", this.required(id));
 		}
 		if (!principal) throw new DecisionStoreError("tool_grant_principal_required", this.required(id));
+		let answered: ReturnType<Store["answerAgentToolDecision"]>;
 		try {
-			this.store.answerAgentToolDecision(id, request, principal);
+			answered = this.store.answerAgentToolDecision(id, request, principal);
 		} finally {
 			this.refresh();
 		}
+		// Only a freshly committed allow carries an execution (deny/cancel have none); a replayed submission never runs again.
+		const invocationId = answered.fresh ? answered.result?.invocationId ?? null : null;
+		if (invocationId) {
+			try { this.toolGranted?.(invocationId); }
+			catch (error) { this.error(error); }
+		}
 		return this.info(this.required(id));
+	}
+
+	private toolGranted: ((invocationId: string) => void) | undefined;
+
+	/** 294 item 5: called once after an owner allow commits; main.ts starts the delivery of that execution. */
+	useToolGranted(listener: (invocationId: string) => void): void {
+		this.toolGranted = listener;
 	}
 
 	info(decision: Decision): DecisionInfo {

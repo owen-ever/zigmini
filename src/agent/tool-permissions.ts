@@ -469,6 +469,56 @@ export class AgentToolPermissionStore {
 		return row ? invocationRecord(row) : null;
 	}
 
+	/** The access view and every active grant of the agent: a full read, never a page (the engine policy must be complete). */
+	policyGrants(agentId: string): { view: AgentAccessView; grants: AgentToolGrantRow[] } {
+		return this.db.transaction(() => ({
+			view: access(this.db, agentId),
+			grants: this.db.query<GrantRow, [string]>("SELECT * FROM agent_tool_grants WHERE agent_id = ? AND state = 'active' ORDER BY created_at, id").all(agentId).map(grantRecord),
+		}))();
+	}
+
+	/** The engine revision of the current policy. The engine requires >= 1, so no change yet is revision 1 on both sides. */
+	private currentRevision(agentId: string): number {
+		return Math.max(access(this.db, agentId).policyRevision, 1);
+	}
+
+	/**
+	 * Persists the engine's ACK of the current policy revision for one durable session (agent_tool_session_policy, created by
+	 * migrate). Another revision is policy_conflict: an ACK of an older policy never authorizes a start.
+	 */
+	ackPolicy(durableSessionId: string, agentId: string, revision: number): { revision: number } {
+		return this.db.transaction(() => {
+			const current = this.currentRevision(agentId);
+			if (!durableSessionId || revision !== current) throw new AgentToolPermissionError("policy_conflict");
+			this.db.query(`INSERT INTO agent_tool_session_policy (durable_session_id, agent_id, incarnation, executor_generation, desired_revision, applied_revision, status)
+				VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,
+				desired_revision = excluded.desired_revision, applied_revision = excluded.applied_revision, status = 'applied'`)
+				.run(durableSessionId, agentId, lifecycleEpoch(this.db, agentId), current, revision);
+			return { revision };
+		}).immediate();
+	}
+
+	appliedRevision(durableSessionId: string, agentId: string): number | null {
+		return this.db.query<{ applied_revision: number | null }, [string, string]>(
+			"SELECT applied_revision FROM agent_tool_session_policy WHERE durable_session_id = ? AND agent_id = ?").get(durableSessionId, agentId)?.applied_revision ?? null;
+	}
+
+	/** Where a granted execution is delivered. The operation id is the engine's held operation (the request's logical call). */
+	deliveryTarget(invocationId: string): { invocationId: string; operationId: string; agentId: string; convId: string; durableSessionId: string; collaboration: boolean } | null {
+		const row = this.db.query<{ logical_call_id: string; agent_id: string; conv_id: string; durable_session_id: string; collaboration_request_id: string | null }, [string]>(
+			`SELECT r.logical_call_id, r.agent_id, r.conv_id, r.durable_session_id, r.collaboration_request_id
+			FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?`).get(invocationId);
+		return row ? { invocationId, operationId: row.logical_call_id, agentId: row.agent_id, convId: row.conv_id,
+			durableSessionId: row.durable_session_id, collaboration: row.collaboration_request_id !== null } : null;
+	}
+
+	/** Ready (never reserved) owner-only executions of a conversation, oldest first; delivered again when its session opens. */
+	readyInvocations(convId: string): string[] {
+		return this.db.query<{ id: string }, [string]>(
+			`SELECT i.id FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE r.conv_id = ? AND i.state = 'ready' AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId).map((row) => row.id);
+	}
+
 	/** Same operation id and body returns the stored result; another body is 409. */
 	private operation<T>(operationId: string, agentId: string, kind: string, request: unknown, run: () => T): T {
 		if (!UUID.test(operationId)) throw new AgentToolPermissionError("tool_request_invalid");
@@ -562,10 +612,14 @@ export class AgentToolPermissionStore {
 	 * Start CAS. Access, authority epoch, lifecycle and the exact grant revision are re-checked in the same transaction a
 	 * revoke uses, so whichever commits first wins: revoke first means zero executions.
 	 */
-	start(invocationId: string, executorGeneration: number): { readonly state: "started" } | { readonly state: "cancelled"; readonly reason: string } {
+	start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }): { readonly state: "started" } | { readonly state: "cancelled"; readonly reason: string } {
 		return this.db.transaction(() => {
 			const current = this.invocation(invocationId);
 			if (!current) throw new AgentToolPermissionError("invocation_not_found");
+			// With an ACK requirement the session must have applied the current revision, checked in the start transaction.
+			if (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {
+				throw new AgentToolPermissionError("policy_conflict");
+			}
 			if (current.state === "started" && current.executorGeneration === executorGeneration) return { state: "started" as const };
 			if (current.state === "cancelled") return { state: "cancelled" as const, reason: "cancelled" };
 			if (current.state !== "reserved" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError("invocation_conflict");

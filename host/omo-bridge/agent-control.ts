@@ -7,6 +7,7 @@ import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
+import { installAgentToolBinding, type AgentToolBindExtension } from "./agent-tool-permissions.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
@@ -184,7 +185,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
 	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
-	const activeTools = () => attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools;
+	// 294 C5: a tool granted by the owner is exposed only after the engine ACKed that policy revision (zgw.agent_tool_tools).
+	let grantedTools: { revision: number; names: string[] } = { revision: 0, names: [] };
+	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
+	installAgentToolBinding(pi as unknown as AgentToolBindExtension);
+	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names])];
 	const skillSnapshots = new Map<string, string>();
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
@@ -198,6 +203,16 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let remind: string | undefined;
 	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
 	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings, appliedSha }));
+	// The runtime passes the request data; the declared zero-argument shape predates data handlers (292 widens it).
+	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.agent_tool_tools", (data) => {
+		if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||
+			!data.names.every((name): name is string => typeof name === "string" && name !== "")) throw new Error("agent_tool_tools_invalid");
+		// An older revision never replaces a newer one, so a delayed push cannot re-expose a revoked tool.
+		if ((data.revision as number) < grantedTools.revision) return { revision: grantedTools.revision, applied: false };
+		grantedTools = { revision: data.revision as number, names: [...data.names] };
+		if (ready) pi.setActiveTools(activeTools());
+		return { revision: grantedTools.revision, applied: true };
+	});
 	const warn = (code: string) => {
 		const data = { agentId: id, code };
 		const message = code === "memory_over_cap" ? `MEMORY.md가 크기 상한을 넘어 이번 세션에서 생략되었습니다. ${MEMORY_CAP_MESSAGE}` : `에이전트 요청이 제한되었습니다: ${code}`;
