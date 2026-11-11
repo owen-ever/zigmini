@@ -54,6 +54,7 @@ import {
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 } from "./agents.js";
+import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
@@ -1087,6 +1088,231 @@ function markResolved(card, res) {
 	card.appendChild(note);
 }
 
+// ---- 에이전트 협업 카드 (agent-collaboration-292 task 11, C-10). web/collaboration.js decides; this block draws one card per request
+// in the open conversation's transcript (at the event that first named it), keeps it current from later events and the
+// owner listing, and sends the owner actions (cancel, recheck, download) whose refusals are shown as they are.
+const collab = { conv: null, cards: emptyCards(), lines: new Map(), listing: 0 };
+
+function resetCollaboration(conv) {
+	collab.conv = conv;
+	collab.cards = emptyCards();
+	collab.lines = new Map();
+	collab.listing += 1;
+}
+
+function collaborationCardEl(requestId) {
+	const selector = `.collaboration-card[data-request-id="${CSS.escape(requestId)}"]`;
+	return sink?.querySelector(selector) ?? els.messages.querySelector(selector);
+}
+
+function collaborationContext() {
+	return { agents: agentState.list, agentId: currentConversation()?.agentId ?? null, mainName: agentName };
+}
+
+function renderCollaborationEvent(e, fromHistory) {
+	const outcome = applyCollaborationEvent(collab.cards, e);
+	collab.cards = outcome.cards;
+	if (outcome.notice) {
+		systemLine(outcome.notice, e.type === "agent.collaboration.blocked");
+		return;
+	}
+	if (!outcome.requestId || !outcome.change) return;
+	const card = collab.cards.get(outcome.requestId);
+	if (!card || card.seq === null) return;
+	const existing = collaborationCardEl(outcome.requestId);
+	if (existing) fillCollaborationCard(existing, card);
+	else if (outcome.change === "created") out(buildCollaborationCard(card));
+	if (!fromHistory && !existing && card.state === null && collab.conv === state.current) void loadCollaborationListing(collab.conv);
+}
+
+function buildCollaborationCard(card) {
+	const el = make("div", "collaboration-card");
+	el.dataset.requestId = card.requestId;
+	el.setAttribute("role", "group");
+	fillCollaborationCard(el, card);
+	return el;
+}
+
+function collaborationFileList(requestId, files, withSize) {
+	const list = make("ul", "collab-files");
+	for (const file of files) {
+		const li = make("li", "collab-file");
+		li.dataset.artifactId = file.artifactId;
+		li.dataset.name = file.name;
+		if (file.sha256) li.dataset.sha256 = file.sha256;
+		const name = make("span", "collab-file-name", file.name);
+		name.title = file.artifactId;
+		li.append(name);
+		if (withSize && file.size) li.append(make("span", "collab-file-size", file.size));
+		const download = peButton(t("collab.download"), null, null, "text-btn");
+		download.dataset.action = "collaboration-download";
+		download.setAttribute("aria-label", t("collab.download.label", { name: file.name }));
+		li.append(download);
+		list.append(li);
+	}
+	return list;
+}
+
+function fillCollaborationCard(el, card) {
+	const view = cardView(card, collaborationContext());
+	el.dataset.state = view.state ?? "unconfirmed";
+	el.classList.toggle("outgoing", view.outgoing);
+	el.setAttribute("aria-label", `${view.title} · ${view.stateLabel}`);
+	const head = make("div", "collab-head");
+	head.append(make("span", "collab-title", view.title));
+	if (view.kindLabel) head.append(make("span", "collab-kind", view.kindLabel));
+	const stateEl = make("span", `collab-state ${view.tone}`, view.stateLabel);
+	stateEl.dataset.state = view.state ?? "unconfirmed";
+	head.append(stateEl);
+	if (view.ts) head.append(make("span", "collab-time", timeLabel(view.ts)));
+	const parties = make("div", "collab-parties");
+	const from = make("span", "collab-party", `${t("collab.from")} `);
+	from.append(make("b", "", view.from));
+	const to = make("span", "collab-party", `${t("collab.to")} `);
+	to.append(make("b", "", view.to));
+	parties.append(from, make("span", "collab-arrow", "→"), to);
+	const children = [head, parties];
+	if (view.text) children.push(make("div", "collab-text", view.text));
+	if (view.inputs.length) {
+		const section = make("div", "collab-section");
+		section.append(make("div", "collab-section-label", t("collab.inputs")), collaborationFileList(card.requestId, view.inputs, false));
+		children.push(section);
+	}
+	if (view.result) {
+		const section = make("div", "collab-section collab-result");
+		section.append(make("div", "collab-section-label", t("collab.result")));
+		section.append(view.result.text ? make("div", "collab-text", view.result.text) : make("div", "collab-note", t("collab.result.none")));
+		if (view.result.files.length) section.append(make("div", "collab-section-label", t("collab.files")), collaborationFileList(card.requestId, view.result.files, true));
+		children.push(section);
+	}
+	if (view.replied) children.push(make("div", "collab-note", t("collab.replied")));
+	for (const note of view.notes) children.push(make("div", `collab-note${note.error ? " error" : ""}`, note.text));
+	const line = make("div", "collab-line");
+	line.setAttribute("role", "status");
+	const last = collab.lines.get(card.requestId);
+	if (last) {
+		line.textContent = last.text;
+		line.classList.toggle("error", last.error);
+	}
+	children.push(line);
+	const actions = make("div", "collab-actions");
+	if (view.cancellable) {
+		const cancel = peButton(t("collab.cancel"), null, null, "text-btn danger");
+		cancel.dataset.action = "collaboration-cancel";
+		cancel.setAttribute("aria-label", t("collab.cancel.label", { id: card.requestId.slice(0, 8) }));
+		cancel.disabled = cancelRequest(card) === null;
+		actions.append(cancel);
+	}
+	const recheck = peButton(t("collab.recheck"), null, null, "text-btn");
+	recheck.dataset.action = "collaboration-recheck";
+	actions.append(recheck);
+	children.push(actions);
+	el.replaceChildren(...children);
+}
+
+function refreshCollaborationCards() {
+	for (const [requestId, card] of collab.cards) {
+		const el = collaborationCardEl(requestId);
+		if (el) fillCollaborationCard(el, card);
+	}
+}
+
+function setCollaborationLine(requestId, text, error) {
+	collab.lines.set(requestId, { text, error });
+	const el = collaborationCardEl(requestId);
+	const card = collab.cards.get(requestId);
+	if (el && card) fillCollaborationCard(el, card);
+}
+
+async function collaborationFetch(request) {
+	let res;
+	try {
+		res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+	} catch {
+		return { status: 0, body: null, res: null };
+	}
+	const body = await res.clone().json().catch(() => null);
+	return { status: res.status, body, res };
+}
+
+async function loadCollaborationListing(conv, requestId = null) {
+	if (!conv) return;
+	const stamp = ++collab.listing;
+	const { status, body } = await collaborationFetch(listingRequest(conv));
+	if (collab.conv !== conv || collab.listing !== stamp) return;
+	const outcome = listingOutcome(status, body);
+	if (outcome.ok) {
+		const merged = mergeRequestListing(collab.cards, body);
+		collab.cards = merged.cards;
+		for (const id of merged.changed) {
+			const el = collaborationCardEl(id);
+			const card = collab.cards.get(id);
+			if (el && card) fillCollaborationCard(el, card);
+		}
+	} else console.warn("collaboration listing:", status, body);
+	if (requestId) setCollaborationLine(requestId, outcome.line, !outcome.ok);
+}
+
+async function cancelCollaboration(requestId, button) {
+	const request = cancelRequest(collab.cards.get(requestId));
+	if (!request) return;
+	button.disabled = true;
+	const conv = collab.conv;
+	const { status, body } = await collaborationFetch(request);
+	if (collab.conv !== conv) return;
+	const outcome = cancelOutcome(status, body);
+	const prior = collab.cards.get(requestId);
+	if (outcome.ok && outcome.state && prior) collab.cards = new Map(collab.cards).set(requestId, { ...prior, state: outcome.state, revision: outcome.revision ?? prior.revision });
+	setCollaborationLine(requestId, outcome.line, !outcome.ok);
+}
+
+function saveBlob(blob, name) {
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = name;
+	document.body.append(link);
+	link.click();
+	link.remove();
+	URL.revokeObjectURL(url);
+}
+
+async function sha256Hex(bytes) {
+	if (!globalThis.crypto?.subtle) return null;
+	const hash = await crypto.subtle.digest("SHA-256", bytes);
+	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function downloadCollaborationFile(requestId, item, button) {
+	const artifactId = item?.dataset.artifactId;
+	if (!artifactId) return;
+	const name = item.dataset.name || artifactId;
+	button.disabled = true;
+	const conv = collab.conv;
+	const { status, body, res } = await collaborationFetch({ method: "GET", path: artifactPath(artifactId) });
+	let digests = { expected: item.dataset.sha256 ?? null, header: null, computed: null };
+	let blob = null;
+	if (status === 200 && res) {
+		blob = await res.blob();
+		digests = { ...digests, header: res.headers.get("x-zgw-artifact-sha256"), computed: await sha256Hex(new Uint8Array(await blob.arrayBuffer())) };
+	}
+	const outcome = downloadOutcome(name, status, body, digests);
+	if (outcome.ok && blob) saveBlob(blob, name);
+	if (collab.conv === conv) setCollaborationLine(requestId, outcome.line, !outcome.ok);
+}
+
+els.messages.addEventListener("click", (ev) => {
+	const button = ev.target instanceof Element ? ev.target.closest("[data-action^='collaboration-']") : null;
+	if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+	const requestId = button.closest(".collaboration-card")?.dataset.requestId;
+	if (!requestId) return;
+	switch (button.dataset.action) {
+		case "collaboration-cancel": void cancelCollaboration(requestId, button); break;
+		case "collaboration-recheck": void loadCollaborationListing(collab.conv, requestId); break;
+		case "collaboration-download": void downloadCollaborationFile(requestId, button.closest("[data-artifact-id]"), button); break;
+	}
+});
+
 function renderEvent(e, fromHistory = false) {
 	renderSeq = typeof e.seq === "number" ? e.seq : null;
 	switch (e.type) {
@@ -1191,6 +1417,13 @@ function renderEvent(e, fromHistory = false) {
 		case "conversation.thread":
 			els.thread.textContent = `thread ${e.data.threadId}`;
 			break;
+		case "message.collaboration":
+		case "agent.collaboration.status":
+		case "agent.collaboration.blocked":
+		case "agent.collaboration.waiting_owner":
+		case "agent.collaboration.delivery_unknown":
+			renderCollaborationEvent(e, fromHistory);
+			break;
 		case "error":
 			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : t("chat.error", { message: e.data.message }), true);
 			break;
@@ -1268,6 +1501,7 @@ function rememberSent(e) {
 
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
+	resetCollaboration(conv);
 	turnStats.reset(conv);
 	setLastSent(null);
 	recall.sent.length = 0;
@@ -1367,6 +1601,7 @@ function applyHistoryPage(page) {
 		applyHistory(page.events);
 		fillViewport();
 	}
+	if (page.mode !== "before" && collab.cards.size > 0) void loadCollaborationListing(state.current);
 	if (page.mode !== "before" && !lastSent.rec && hist.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
 	const referencedIds = new Set();
 	for (const card of els.messages.querySelectorAll(".approval")) {
@@ -5090,6 +5325,7 @@ async function loadAgents(again = true) {
 		// (reconnect): the open conversation's rows, reference labels and profile follow it (bug 284).
 		repaintSpeaker();
 		if (agentView.open && agentView.view === "list") renderAgentList();
+		refreshTargetRows();
 	} catch (error) {
 		console.warn("agents load:", error);
 	}
@@ -5197,6 +5433,7 @@ function receiveAgentUpdate(data) {
 		repaintSpeaker(data?.id);
 	}
 	if (agentView.open && agentView.view === "list") renderAgentList();
+	refreshTargetRows();
 }
 
 /**
@@ -5211,6 +5448,7 @@ function repaintSpeaker(agentId = null) {
 		iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), null, view.icon);
 		for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = view.name;
 	}
+	refreshCollaborationCards();
 	renderAgentProfile();
 }
 
@@ -5516,6 +5754,12 @@ function renderEditorRow(row) {
 		input = renderSkillsControl(row, apply, id);
 		input.setAttribute("aria-labelledby", label.id);
 		line.append(input);
+	} else if (row.widget === "targets") {
+		label.removeAttribute("for");
+		label.id = `${id}-label`;
+		input = renderTargetsControl(row, apply, id);
+		input.setAttribute("aria-labelledby", label.id);
+		line.append(input);
 	} else if (row.widget === "textarea") {
 		input = document.createElement("textarea");
 		input.className = "pe-textarea";
@@ -5566,6 +5810,70 @@ function refreshSkillRows() {
 	if (!agentView.open || !agentView.editor) return;
 	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="skills"]')) {
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "skills");
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}
+}
+
+/**
+ * The directional targets check list (agent-collaboration-292 C-10): every other agent the gateway lists, one checkbox
+ * each, never this agent itself; a saved id the list no longer carries (a deleted agent) stays checked with a 없음 tag so
+ * the owner can uncheck it. The gateway refuses new requests to it either way.
+ */
+function renderTargetsControl(row, apply, id) {
+	const box = document.createElement("div");
+	box.className = "pe-skills pe-targets";
+	box.id = id;
+	box.setAttribute("role", "group");
+	const selfId = agentView.editor?.kind === "agent" ? agentView.editor.id : null;
+	const { loaded, options } = targetOptions(agentState.loaded ? agentState.list : null, selfId, row.value);
+	if (!loaded) {
+		const line = document.createElement("p");
+		line.className = "pe-skills-status";
+		line.setAttribute("role", "status");
+		line.textContent = t("agents.targets.loading");
+		box.append(line);
+	}
+	const list = document.createElement("div");
+	list.className = "pe-skill-list";
+	if (loaded && options.length === 0) {
+		const empty = document.createElement("p");
+		empty.className = "pe-skills-empty";
+		empty.textContent = t("agents.targets.none");
+		list.append(empty);
+	}
+	const checked = new Set(options.filter((option) => option.checked).map((option) => option.id));
+	for (const option of options) {
+		const item = document.createElement("label");
+		item.className = `pe-skill pe-target${option.missing ? " missing" : ""}`;
+		item.dataset.agentId = option.id;
+		const input = document.createElement("input");
+		input.type = "checkbox";
+		input.value = option.id;
+		input.checked = option.checked;
+		input.disabled = !loaded;
+		input.addEventListener("change", () => {
+			if (input.checked) checked.add(option.id);
+			else checked.delete(option.id);
+			apply(options.filter((candidate) => checked.has(candidate.id)).map((candidate) => candidate.id));
+		});
+		item.append(input, peSpan("pe-target-name", option.name));
+		if (option.missing) {
+			const tag = peSpan("pe-skill-missing", t("agents.targets.missing"));
+			tag.setAttribute("data-tip-keep", "");
+			tag.setAttribute("data-tip", t("agents.targets.missing.tip"));
+			item.append(tag);
+		} else item.append(peSpan("pe-skill-desc", option.id));
+		list.append(item);
+	}
+	box.append(list);
+	return box;
+}
+
+/** The open editor's targets row drawn again after the agent list changed (a load, a rename, a delete); the editor state is untouched. */
+function refreshTargetRows() {
+	if (!agentView.open || !agentView.editor) return;
+	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="collaboration.targets"]')) {
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "collaboration.targets");
 		if (row) wrap.replaceWith(renderEditorRow(row));
 	}
 }
@@ -5893,6 +6201,13 @@ function renderFileArea(area, path, rows, id) {
 		const name = peSpan(`pe-file-name ${file.type}`, `${"\u00a0\u00a0".repeat(file.depth)}${file.type === "directory" ? `${file.name}/` : file.name}`);
 		name.title = file.path;
 		li.append(name);
+		const originTag = fileOriginLabel(file);
+		if (originTag) {
+			const tag = peSpan(`pe-file-origin ${originTag.origin}`, originTag.text);
+			tag.setAttribute("data-tip-keep", "");
+			tag.setAttribute("data-tip", originTag.tip);
+			li.append(tag);
+		}
 		const modified = modifiedLabel(file.modifiedAt, uiLocale());
 		if (modified) li.append(peSpan("pe-file-time", modified));
 		li.append(peSpan("pe-file-size", file.label));
@@ -5937,7 +6252,7 @@ function renderFileConfirm(id, file) {
 	box.dataset.path = file.path;
 	const text = document.createElement("p");
 	text.className = "inbox-dismiss-text";
-	text.textContent = t("agents.file.delete.confirm");
+	text.textContent = fileDeleteText(file);
 	const buttons = document.createElement("div");
 	buttons.className = "pe-actions";
 	const confirm = peButton(t("agents.file.delete"), () => void deleteKnowledgeFile(id, file.path), null, "text-btn danger", "delete-file");

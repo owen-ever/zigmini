@@ -3,6 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+- Add (agent collaboration, T11 web): both conversations show collaboration cards with sender, recipient, kind, state, result and files; the agent editor has a one-way "Agents it may ask" list; knowledge files show "Collaboration copy" or a user upload. Cancel and download show an honest refusal until the owner sign-in helper is connected. English and Korean labels. Not deployed; no migration.
 - Docs (bug 312): the patch notes now record that a `visual-engineering` sub-task switched to a paid API model when it resumed. Record only; no behavior change.
 - Docs (agent collaboration, T13): the user manual (English and Korean, section 2.13) explains who may ask whom, the cards and states, owner questions, result files and collaboration copies, cancel and recheck, the owner sign-in requirement, deletion limits, and cost limits. The agent session design document now describes the real collaboration contract instead of the earlier future example tool.
 - Fix (agent collaboration, T7 on the real engine): a question asked while the collaboration input still awaits its consumption evidence now links to that request. Before this fix the full-flow test showed the request ending as `result_missing` instead of waiting for the owner. Tests (T12): a real-engine test now runs request, owner question, inbox answer, sealed result and reply end to end. No migration.

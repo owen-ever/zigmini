@@ -68,6 +68,9 @@ export const FIELD_PRESENTATION = Object.freeze({
 	"model.provider": { label: "agents.field.model.provider.label" }, "model.modelId": { label: "agents.field.model.modelId.label" },
 	thinking: { label: "agents.field.thinking.label", options: THINKING_LEVELS },
 	skills: { label: "agents.field.skills.label", help: "agents.field.skills.help" },
+	// The gateway marks the collaboration rows hidden for older webs; this web draws them (292 C-10) as a directional check list.
+	collaboration: { label: "agents.field.collaboration.label", hidden: false },
+	"collaboration.targets": { label: "agents.field.collaboration.targets.label", help: "agents.field.collaboration.targets.help", hidden: false, widget: "targets" },
 	tools: { label: "agents.field.tools.label" }, "tools.web": { label: "agents.field.tools.web.label" },
 	"tools.bash": { label: "agents.field.tools.bash.label", help: "agents.field.tools.forbidden.help" }, "tools.eval": { label: "agents.field.tools.eval.label", help: "agents.field.tools.forbidden.help" },
 	notify: { label: "agents.field.notify.label" }, rules: { label: "agents.field.rules.label" },
@@ -689,8 +692,8 @@ export function widgetValue(field, input) {
 		if (field.min !== undefined && number < field.min || field.max !== undefined && number > field.max) return { error: t("agents.error.range", { label: field.label, min: field.min ?? "", max: field.max ?? "" }) };
 		return { value: number };
 	}
-	if (field.widget === "skills") {
-		// The check list (todo 10) gives the checked names as an array; a text value is still read as a comma or line list.
+	if (field.widget === "skills" || field.widget === "targets") {
+		// The check list (todo 10, 292 targets) gives the checked names as an array; a text value is still read as a comma or line list.
 		const names = Array.isArray(input) ? input.map((item) => String(item)) : text.split(/[\n,]+/);
 		return { value: [...new Set(names.map((item) => item.trim()).filter(Boolean))] };
 	}
@@ -1387,6 +1390,7 @@ export function fileRows(entries) {
 		label: e.type === "directory" ? t("agents.file.folder") : formatBytes(typeof e.size === "number" ? e.size : null),
 		source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
 		modifiedAt: typeof e.modifiedAt === "string" ? e.modifiedAt : null,
+		origin: e.origin === "collaboration-copy" || e.origin === "user-upload" ? e.origin : null,
 	}));
 	return rows.sort((a, b) => a.path.localeCompare(b.path, "ko"));
 }

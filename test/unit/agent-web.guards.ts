@@ -163,7 +163,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(field("icon").origin, "none");
 		strictEqual(field("icon").value, null);
 		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
-		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "model,tools,rules,memory");
+		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "model,collaboration,tools,rules,memory");
 		deepStrictEqual([field("memory.maxBytes").min, field("memory.maxBytes").max, "min" in field("name"), "max" in field("name")], [0, 32768, false, false]);
 		deepStrictEqual(field("thinking").options, m.THINKING_LEVELS);
 		strictEqual(rows.every((r) => r.kind !== "field" || r.unparsed === false), true);
@@ -196,8 +196,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fields.find((f) => f.name === "greeting"), { ...added[0]!, label: "greeting", help: "" });
 		deepStrictEqual([fields.find((f) => f.name === "name")?.label, fields.find((f) => f.name === "thinking")?.options], ["이름", m.THINKING_LEVELS]);
 		deepStrictEqual(m.editorFields(undefined), []);
-		deepStrictEqual(m.topLevelKeys(registry), ["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory", "greeting", "limits"]);
-		deepStrictEqual(m.packageDefaults(registry), { schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 }, greeting: "안녕", limits: { turns: 20 } });
+		deepStrictEqual(m.topLevelKeys(registry), ["schema", "name", "description", "icon", "model", "thinking", "skills", "collaboration", "tools", "notify", "rules", "memory", "greeting", "limits"]);
+		deepStrictEqual(m.packageDefaults(registry), { schema: 1, skills: [], collaboration: { targets: [] }, tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 }, greeting: "안녕", limits: { turns: 20 } });
 		const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
 		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
 		strictEqual(state.unknownRaw, "");
