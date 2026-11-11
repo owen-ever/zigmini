@@ -75,6 +75,34 @@ export function findPackViolations(info: PackInfo): string[] {
 	return problems;
 }
 
+/** 294: the sandbox profile and runtime files the registered-agent tool authority loads from the installed package. */
+export const AGENT_TOOL_RUNTIME_FILES: readonly string[] = [
+	"src/engine/compat.json", "host/omo-bridge/agent-execution.sb", "host/omo-bridge/agent-execution.ts",
+	"host/omo-bridge/agent-tool-permissions.ts", "host/omo-bridge/agent-tool-adapters.ts", "host/omo-bridge/agent-aside.ts",
+];
+export const ENGINE_PATCH_DIR = "host/omo-check/patches";
+
+/** Package paths the installer needs to build the pinned engine: its manifest and every patch the manifest lists. */
+export function enginePatchFiles(version: string, patches: readonly string[]): string[] {
+	if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("engine_pin_invalid");
+	if (patches.length === 0 || patches.some((patch) => !/^[\w.-]+\.patch$/.test(patch))) throw new Error("engine_manifest_invalid");
+	return [`omo-${version}-gateway-port.manifest.json`, ...patches].map((name) => `${ENGINE_PATCH_DIR}/${name}`);
+}
+
+/** Runtime files plus the pinned engine's patch set, read from a source tree (the repository or a staged copy). */
+export function readEnginePackageFiles(root: string): string[] {
+	const pin = JSON.parse(readFileSync(join(root, "src/engine/compat.json"), "utf8")) as { omo?: unknown };
+	if (typeof pin.omo !== "string") throw new Error("engine_pin_invalid");
+	const manifest = JSON.parse(readFileSync(join(root, ENGINE_PATCH_DIR, `omo-${pin.omo}-gateway-port.manifest.json`), "utf8")) as { patches?: unknown };
+	if (!Array.isArray(manifest.patches)) throw new Error("engine_manifest_invalid");
+	return [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];
+}
+
+/** Problems in the packed file list for the engine build and the agent tool runtime; empty when every file is packed. */
+export function findEnginePackViolations(info: PackInfo, required: readonly string[]): string[] {
+	return required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);
+}
+
 /** Problems in the packed file list for the document helpers. Kept apart from REQUIRED_FILES so only package gates need the binaries. */
 export function findDocumentPackViolations(info: PackInfo): string[] {
 	return DOCUMENT_REQUIRED_FILES.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);

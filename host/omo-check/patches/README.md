@@ -1,16 +1,40 @@
 # Gateway OMO patches
 
-## OMO 5.1.51: registered-agent tool authority (294 item 3, revision pending)
+## OMO 5.1.51 revision 6: registered-agent tool authority (294 items 3 and 13)
 
-`omo-5.1.51-agent-tool-authority.patch` is the ninth patch in the 5.1.51 manifest.
-It changes six files. Three were already listed, so only their patched hashes
-change: `core/agent-session.js`, `core/extensions/types.d.ts` and
-`modes/rpc/connection-handler.js`. Three are new to the manifest:
-`permission-system/dispatch.js`, `core/cursor-exec-bridge.js` and codemode
-`src/tool/eval-tool.ts`. This change doesn't assign a manifest revision.
-Item 13 assigns the next unused revision. Until then the manifest's patched hashes
-no longer match the installed `5.1.51-zgw.4`, so don't rebuild or select an engine
-from this manifest before that revision exists.
+Manifest revision 6 builds `5.1.51-zgw.6` from the same pins (OMO `5.1.51`, senpi
+`2026.10.27-1`, thread schema 10). On this branch, nine patches bind 74 files. Manifest
+SHA-256: `d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c`.
+Revision 5 was already taken on `dev` (`5.1.51-zgw.5`, bug 300, memory receipts), so
+this is the next unused number; `5.1.51-zgw.4` and `5.1.51-zgw.5` keep their bytes.
+
+Dev merge: the memory-receipts patch and this patch change disjoint files
+(`omo-ai/plugin/extensions/omo.js` against the six files below), so every listed hash
+stays valid. The merged revision 6 lists both patches, memory receipts before agent tool
+authority, and binds the union of the two file lists (75 files). Only that merged manifest is
+shipped as revision 6. Branch builds of `5.1.51-zgw.6` exist only in temp test homes.
+
+`omo-5.1.51-agent-tool-authority.patch` changes six files. Three were already listed,
+so only their patched hashes change: `core/agent-session.js`,
+`core/extensions/types.d.ts` and `modes/rpc/connection-handler.js`. Three are new to
+the manifest: `permission-system/dispatch.js`, `core/cursor-exec-bridge.js` and
+codemode `src/tool/eval-tool.ts`.
+
+Activation check (item 13): `src/engine/compat.json` lists
+`"capabilities": ["agent_tool_authority"]`. Before `omo/current` moves, the installer's
+smoke opens a session and sends `zgw.agent_tool_policy`
+`{revision: 1, grants: [], missing: "deny"}`. It also checks that
+`node_modules/quickjs-wasi` is present. The engine must answer exactly
+`{revision: 1, grants: 0, missing: "deny"}`. Any other answer, a failed command or
+missing QuickJS fails the install with `engine_capability_missing:agent_tool_authority`.
+`current` keeps its old target, and engines that are already running are not
+stopped. An unknown capability name fails with `engine_capability_unknown:<name>`.
+The package check (`readEnginePackageFiles`, `findEnginePackViolations` in
+`scripts/package-shape.ts`) requires this manifest, every patch it lists, the sandbox
+profile `host/omo-bridge/agent-execution.sb` and the agent tool runtime files.
+Guards: `test/unit/agent-tool-packaging.guards.ts`; mutation sentinel:
+`test/mutation/agent-tool-packaging.test.ts`. Isolated install evidence:
+`.omo/evidence/agent-tool-permissions-294/implementation/package.json`.
 
 What the patch adds:
 
