@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+MUTATION_SEED {"seed":4075165278,"candidates":10,"sampled":["migration-skipped","final-adds-unresolved","retry-agent-allowed","duplicate-old-receipt","commit-old-list","retryable-includes-completed","final-drops-interrupted"],"excluded":[]}
+MUTATION_CONTROL ms=155 limit=20000
+TERMINAL_MUTANT {"id":"migration-skipped","verdict":"killed","killedBy":"TERM-6 an old agent_requests_child index is rebuilt with every final state on open: CREATE UNIQUE INDEX agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ('completed','failed','cancelled')"}
+TERMINAL_MUTANT {"id":"final-adds-unresolved","verdict":"killed","killedBy":"TERM-5 a child with unresolved delivery is not final and still blocks a new child: Missing expected exception."}
+TERMINAL_MUTANT {"id":"retry-agent-allowed","verdict":"killed","killedBy":"TERM-4 an agent cannot retry a version_conflict or interrupted original: Missing expected exception."}
+TERMINAL_MUTANT {"id":"duplicate-old-receipt","verdict":"killed","killedBy":"TERM-4 an agent cannot retry a version_conflict or interrupted original: Missing expected exception."}
+TERMINAL_MUTANT {"id":"commit-old-list","verdict":"killed","killedBy":"TERM-2 a parent commits its result after its child ended version_conflict: result_conflict"}
+TERMINAL_MUTANT {"id":"retryable-includes-completed","verdict":"killed","killedBy":"TERM-3 main retries a version_conflict or interrupted original only with explicit retryOf: Missing expected exception."}
+TERMINAL_MUTANT {"id":"final-drops-interrupted","verdict":"killed","killedBy":"TERM-1 a parent starts a new child after its child ended interrupted: unfinished_child"}
+TERMINAL_MUTATION {"seed":4075165278,"kills":7,"survivors":[],"watchers":["TERM-1 a parent starts a new child after its child ended interrupted","TERM-2 a parent commits its result after its child ended version_conflict","TERM-3 main retries a version_conflict or interrupted original only with explicit retryOf","TERM-4 an agent cannot retry a version_conflict or interrupted original","TERM-5 a child with unresolved delivery is not final and still blocks a new child","TERM-6 an old agent_requests_child index is rebuilt with every final state on open"],"newCases":6}
+$ bun host/heavy-slot.ts run mutation -- bun test test/mutation/agent-collaboration-terminal.test.ts
+슬롯 대기: mutation (사용 중: 92844, 92925)
+슬롯 대기: mutation (사용 중: 92844, 92925)
+슬롯 대기: mutation (사용 중: 92844, 92925)
+슬롯 대기: mutation (사용 중: 92844, 92925)
+슬롯 대기: mutation (사용 중: 92844, 92925)
+
+test/mutation/agent-collaboration-terminal.test.ts:
+(pass) final-state guards kill fresh-seed regressions of the single final-state definition [1292.36ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [1306.00ms]

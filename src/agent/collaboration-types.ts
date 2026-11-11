@@ -231,8 +231,19 @@ export function collaborationDigest(value: unknown): string {
 	};
 	return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 }
+/**
+ * Final request states, defined once: nothing re-runs them automatically and no later transition rewrites them.
+ * unresolved_delivery is not final: only an evidence recheck resolves it, and it is never retried automatically.
+ */
+export const AGENT_REQUEST_FINAL_STATES = ["completed", "failed", "cancelled", "interrupted", "version_conflict"] as const satisfies readonly AgentRequestState[];
+/** The final states as a SQL list literal for `state IN ...` / `state NOT IN ...`, including the partial unique index. */
+export const AGENT_REQUEST_FINAL_SQL = `(${AGENT_REQUEST_FINAL_STATES.map(state => `'${state}'`).join(",")})`;
 export function agentRequestTerminal(state: AgentRequestState): boolean {
-	return state === "completed" || state === "failed" || state === "cancelled";
+	return (AGENT_REQUEST_FINAL_STATES as readonly AgentRequestState[]).includes(state);
+}
+/** A final original that only an explicit main/operator retryOf may follow with a new request; completed is never retried. */
+export function agentRequestRetryable(state: AgentRequestState): boolean {
+	return agentRequestTerminal(state) && state !== "completed";
 }
 export function collaborationNever(value: never): never {
 	throw new CollaborationStoreError("invalid_variant", 400);
