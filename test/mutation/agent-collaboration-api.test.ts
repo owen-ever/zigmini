@@ -24,7 +24,7 @@ const targets = [
 		values: ["false", "payloadSha.length === 0"], guard: "logical operation cannot change" },
 	{ file: "src/agent/collaboration-session.ts", anchor: "if (wire &&", match: /wire\.data\.logicalCallId !== logical/g,
 		values: ["false", "logical.length === 0"], guard: "native wire key cannot map" },
-	{ file: "src/agent/collaboration.ts", anchor: "const bytes = new AgentArtifacts(core", match: /readOperationId: call\.operationId/g,
+	{ file: "src/agent/collaboration.ts", anchor: "? await artifacts.readReviewed<Shown>({ ...args, readOperationId: call.operationId }", match: /readOperationId: call\.operationId/g,
 		values: ["readOperationId: crypto.randomUUID()", 'readOperationId: `fresh-${crypto.randomUUID()}`'], guard: "raw retry keeps" },
 ] as const;
 

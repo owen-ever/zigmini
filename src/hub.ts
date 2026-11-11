@@ -560,6 +560,16 @@ export class Hub {
 		if (this.options.guard?.check([text])) throw new CollaborationStoreError("collaboration_security_review_required");
 	}
 
+	/** Owner allow and the reader's settle both call this; whichever comes second queues the one reviewed read. */
+	resumeArtifactReview(holdId: string): void {
+		const hold = this.store.artifactSecurityHold(holdId), lifecycle = this.collaboration;
+		if (!lifecycle || !hold || hold.state !== "allowed" || hold.answerSubmissionId === null || !hold.continuation.settledReceipt ||
+			hold.continuation.resumeSubmissionId !== null) return;
+		this.store.resumeArtifactRead({ holdId, expectedRevision: hold.revision, resumeSubmissionId: hold.answerSubmissionId, readOperationId: hold.readOperationId,
+			scopeDigest: hold.scopeDigest, ownerPrincipalRef: hold.ownerPrincipalRef }, this.store.artifactReaderBinding(hold.readOperationId), lifecycle.artifactRead(hold));
+		void this.dispatchCollaboration(hold.readScope.granteeConv);
+	}
+
 	/** Internal 294 consumer. This is not an owner answer endpoint or an ordinary permission router. */
 	acceptCollaborationPermission(outcome: import("./agent/collaboration-types.ts").CollaborationPermissionOutcome) {
 		if (!this.collaboration) throw new CollaborationStoreError("authority_adapter_required", 503);
@@ -1578,8 +1588,13 @@ export class Hub {
 					case "agent_collaboration": case "agent_tool_permission": {
 						const activation = this.store.getAgentActivation(data.input_ref.activation_id);
 						if (activation?.binding && activation.state === "consumed" && !activation.quiesced) {
-							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision,
-								settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight, reconciled: true }, activation.binding);
+							const evidence = { settlementId: `${ledger.durableId}:${ledger.leafId}`, ownedInFlight: runtime.ownedInFlight ?? -1, reconciled: true };
+							this.store.settleAgentActivation({ activationId: activation.id, expectedRevision: activation.revision, ...evidence }, activation.binding);
+							// A read held in this activation becomes resumable only at its exact settle.
+							for (const hold of this.store.unsettledArtifactHolds(activation.id)) {
+								this.store.settleArtifactRead(hold.id, evidence, activation.binding);
+								this.resumeArtifactReview(hold.id);
+							}
 							this.finalizeCollaboration(activation.id);
 						}
 						break;

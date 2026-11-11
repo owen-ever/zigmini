@@ -9,6 +9,8 @@ import { mergeAgentDefinition } from "../../src/agent/definition.ts";
 import { AgentCollaboration } from "../../src/agent/collaboration.ts";
 import { startHarness, type Harness } from "../contract/harness.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
+import type { MessageGuard } from "../../src/security-check.ts";
+import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
 
 export const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[]; readonly reply?: unknown };
@@ -18,6 +20,10 @@ type Hooks = {
 	/** Delays handing this engine frame (and every later one, in order) to the Hub until the returned promise settles. */
 	readonly holdFrame?: (event: OmoEvent) => Promise<void> | undefined;
 	readonly afterIngress?: (status: number) => void;
+	/** The gateway message security check given to the Hub, as main.ts wires it. */
+	readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
+	/** The 293 native document reader for files.read text/pages; built from the rig home. */
+	readonly documentReader?: (home: string) => NativeDocumentBuild;
 };
 
 /** Real engine, bridge, Hub, DecisionService and HTTP ingress over one isolated Store; only inference is scripted. */
@@ -74,16 +80,18 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const store = new Store(join(h.home, `${label}-db`));
 	files = new AgentFileStore({ ZIGMINI_HOME: h.home }); token = h.token;
 	const agentFiles = files;
+	const reader = hooks.documentReader?.(h.home);
 	const build = () => {
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
+			...(hooks.guard ? { guard: hooks.guard } : {}),
 		}, () => queueMicrotask(poke));
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
 			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
 		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
-		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles }, token);
+		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}) }, token);
 		local.attachDecisions(decisions);
 		hub = local; service = decisions;
 	};
@@ -93,6 +101,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		h, store, files: agentFiles, server, errors, prompts,
 		hub: () => { if (!hub) throw new Error("hub_detached"); return hub; },
 		service: () => { if (!service) throw new Error("decisions_detached"); return service; },
+		ingress: () => { if (!ingress) throw new Error("ingress_detached"); return ingress; },
 		define(actor: string, targets: readonly string[], revision = 1): string {
 			return agentFiles.create(definition(actor, targets, revision));
 		},

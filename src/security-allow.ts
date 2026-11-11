@@ -86,7 +86,7 @@ export interface ArtifactSecurityHold {
 	readonly state: "pending" | "allowed" | "denied" | "cancelled" | "invalidated";
 	readonly resourceRef: { readonly kind: "collaboration_artifact"; readonly requestId: string; readonly artifactId: string; readonly resultId: string; readonly originalSha256: string };
 	readonly representation: {
-		readonly sha256: string; readonly revision: number; readonly view: "text" | "pages";
+		readonly sha256: string; readonly revision: number; readonly view: "raw" | "text" | "pages";
 		readonly range: { readonly start: number; readonly end: number }; readonly coverageDigest: string; readonly scanRevision: string;
 	};
 	readonly readScope: ArtifactReadBinding & {
@@ -98,7 +98,7 @@ export interface ArtifactSecurityHold {
 	readonly ownerPrincipalRef: string;
 	readonly answerSubmissionId: string | null;
 	readonly reviewReceipt: { readonly decisionRevision: number; readonly choice: "allow" | "deny" | "cancel" } | null;
-	readonly readArguments: { readonly requestId: string; readonly artifactId: string; readonly view: "text" | "pages"; readonly cursor?: string; readonly limit?: number };
+	readonly readArguments: { readonly requestId: string; readonly artifactId: string; readonly view?: "text" | "pages"; readonly cursor?: string; readonly limit?: number };
 	readonly continuation: {
 		readonly id: string; readonly originInputSeq: number; readonly originOwnerInputRevision: number;
 		readonly settledReceipt: (ArtifactReadBinding & { readonly settlementId: string }) | null;

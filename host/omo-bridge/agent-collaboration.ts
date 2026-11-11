@@ -97,7 +97,8 @@ async function transport(call: CollaborationInvocation): Promise<unknown> {
 		headers: { authorization: `Bearer ${token}`, "content-type": call.contentType ?? "application/json", "x-zgw-managed-proof": JSON.stringify(call.proof) },
 		...(call.method === "GET" ? {} : { body: Buffer.from(call.body) }),
 		signal: call.signal ? AbortSignal.any([call.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000) });
-	if (response.ok && call.method === "GET") {
+	// Only 200 carries artifact bytes; a held read answers 202 with its JSON receipt.
+	if (response.status === 200 && call.method === "GET") {
 		const bytes = Buffer.from(await response.arrayBuffer());
 		return { artifactId: response.headers.get("x-zgw-artifact-id"), requestId: response.headers.get("x-zgw-request-id"),
 			bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"),

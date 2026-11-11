@@ -61,6 +61,12 @@ Bun.serve({
 		if (OWNER.test(text)) { phase = text; key = `${actor}:${text}`; }
 		else {
 			const envelope: unknown = JSON.parse(text.slice("ZGW_COLLABORATION_INPUT ".length));
+			if (record(envelope) && envelope.origin === "collaboration_artifact_read" && typeof envelope.continuationId === "string" && record(envelope.read)) {
+				// An owner-allowed read continuation: its one allowed call repeats the stored read arguments.
+				phase = "read"; key = envelope.continuationId;
+				if (typeof envelope.read.requestId === "string") context.readRequestId = envelope.read.requestId;
+				if (typeof envelope.read.artifactId === "string") context.readArtifactId = envelope.read.artifactId;
+			} else {
 			if (!record(envelope) || typeof envelope.activationId !== "string" || typeof envelope.requestId !== "string") throw new TypeError("gaps_envelope_invalid");
 			const payload = record(envelope.payload) ? envelope.payload : {};
 			phase = payload.direction === "reply" ? "reply" : typeof payload.text === "string" && payload.text.startsWith("ZGW_DECISION_COMMAND ") ? "answer" : "request";
@@ -71,6 +77,7 @@ Bun.serve({
 			if (typeof files[0] === "string") context.file0 = files[0];
 			const manifest = Array.isArray(payload.manifest) ? payload.manifest : [];
 			if (record(manifest[0]) && typeof manifest[0].id === "string") context.manifest0 = manifest[0].id;
+			}
 		}
 		const staged = toolResults.flatMap(item => {
 			try { const parsed: unknown = JSON.parse(item); return record(parsed) && typeof parsed.artifactId === "string" ? [parsed.artifactId] : []; }

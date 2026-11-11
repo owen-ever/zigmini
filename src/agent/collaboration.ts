@@ -13,6 +13,9 @@ import { CollaborationStoreError, collaborationDigest, collaborationNever, type 
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 import { testCrashPoint } from "../test-crash.ts";
+import type { NativeDocumentBuild } from "../attachments/document-reader.ts";
+import type { ArtifactSecurityHold } from "../security-allow.ts";
+import { presentArtifactRead, type ArtifactReadArguments, type PresentedRead } from "./collaboration-read.ts";
 
 const invalid = (): never => { throw new CollaborationStoreError("invalid_payload", 400); };
 function keys(value: unknown, allowed: readonly string[]): Record<string, unknown> {
@@ -84,6 +87,8 @@ function parse(operation: unknown, value: unknown): Payload {
 }
 const metadata = (a: AgentArtifact) => ({ artifactId: a.id, requestId: a.requestId, sha256: a.sha256, bytes: a.bytes,
 	name: a.originalName, mediaType: a.mediaType, storageClass: a.storageClass, state: a.state });
+/** 294's owner principal (ToolPermissions owner principals are always this ref); the review route compares against it. */
+const OWNER_PRINCIPAL = "owner";
 const unavailable = (capability: string) => Response.json({ error: "capability_unavailable", capability }, { status: 503 });
 
 /** HTTP boundary only. Hub owns execution; Store owns admission, lineage, grants and state transitions. */
@@ -92,7 +97,9 @@ export class AgentCollaboration {
 	private readonly admission: CollaborationAdmission;
 	constructor(private readonly host: { readonly hub: Hub; readonly store: Store; readonly files: AgentFileStore;
 		readonly authority?: CollaborationAuthority;
-		readonly artifactReadAdmission?: (hold: import("../security-allow.ts").ArtifactSecurityHold) => CollaborationGate;
+		readonly artifactReadAdmission?: (hold: ArtifactSecurityHold) => CollaborationGate;
+		/** The 293 native document reader for text/pages views. Absent or null: those views answer native_reader_unavailable. */
+		readonly documentReader?: NativeDocumentBuild | null;
 		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
 		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response }, private readonly token: string) {
 		this.sessions = new CollaborationSessions(host.hub, host.store);
@@ -101,8 +108,9 @@ export class AgentCollaboration {
 			retire: conv => this.sessions.retire(conv), gate: request => this.admission.gate(request),
 			permission: outcome => this.admission.permission(outcome),
 			artifactRead: hold => {
-				if (!host.artifactReadAdmission) throw new CollaborationStoreError("document_representations_unavailable", 503);
-				return host.artifactReadAdmission(hold);
+				if (host.artifactReadAdmission) return host.artifactReadAdmission(hold);
+				if (hold.representation.view !== "raw" && !host.documentReader) throw new CollaborationStoreError("document_representations_unavailable", 503);
+				return this.admission.gate();
 			} });
 	}
 	/**
@@ -121,7 +129,8 @@ export class AgentCollaboration {
 			}
 			const cancel = url.pathname.match(/^\/api\/agent-collaboration\/requests\/([^/]+)\/cancel$/);
 			const download = url.pathname.match(/^\/api\/agent-collaboration\/artifacts\/([^/]+)$/);
-			if (!cancel && !download) return Response.json({ error: "not_found" }, { status: 404 });
+			const review = url.pathname.match(/^\/api\/agent-collaboration\/holds\/([^/]+)$/);
+			if (!cancel && !download && !review) return Response.json({ error: "not_found" }, { status: 404 });
 			if (!this.host.owner) return Response.json({ error: "owner_auth_unavailable" }, { status: 503 });
 			const owner = this.host.owner(req, trusted);
 			if (owner instanceof Response) return owner;
@@ -132,6 +141,12 @@ export class AgentCollaboration {
 				if (receipt.state === "cancel_requested") void this.host.hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
 				this.host.hub.wakeCollaborationReplies();
 				return Response.json(receipt);
+			}
+			if (review && req.method === "POST") {
+				const body: unknown = await req.json();
+				if (!record(body) || (body.choice !== "allow" && body.choice !== "deny") || !Number.isSafeInteger(body.expectedRevision) || !text(body.submissionId)) return invalid();
+				return Response.json(this.reviewHold({ holdId: decodeURIComponent(review[1]!), choice: body.choice, expectedRevision: Number(body.expectedRevision),
+					submissionId: body.submissionId, ownerPrincipalRef: owner.ownerRef }));
 			}
 			if (download && (req.method === "GET" || req.method === "POST")) {
 				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
@@ -298,16 +313,32 @@ export class AgentCollaboration {
 				}
 				case "files.read": {
 					this.participant(payload.requestId, call.binding.convId);
-					if (payload.view) return unavailable("document_representations");
+					const { operation: _operation, ...args } = payload;
 					using core = new AgentContentFiles(files.root);
 					call.assertCurrent();
-					const bytes = new AgentArtifacts(core, store, gate).readGranted({ ...payload, readOperationId: call.operationId }, call.binding);
+					const artifacts = new AgentArtifacts(core, store, gate);
+					const present = async (artifact: AgentArtifact, bytes: Buffer) => {
+						const presented = await presentArtifactRead({ artifact, bytes, args, reader: this.host.documentReader });
+						call.assertCurrent();
+						return { presented, bytes };
+					};
+					type Shown = { readonly presented: PresentedRead; readonly bytes: Buffer } | { readonly held: Record<string, unknown> };
+					const continuation = call.binding.readContinuationId;
+					const shown: Shown = continuation === undefined
+						? await artifacts.readReviewed<Shown>({ ...args, readOperationId: call.operationId }, call.binding, async (artifact, bytes, readId) => {
+							const value = await present(artifact, bytes);
+							if (!this.flagged(value.presented.texts)) return { release: true, value };
+							return { release: false, value: { held: this.holdRead(artifact, readId, value.presented, args, call.binding, gate) } };
+						})
+						: await artifacts.releaseHeld<Shown>(this.continuationHold(continuation, args), call.binding, async (artifact, bytes) => {
+							const value = await present(artifact, bytes);
+							return { sha256: value.presented.representation.sha256, value };
+						});
 					call.assertCurrent();
-					if (download) return new Response(new Uint8Array(bytes), { headers: { "content-type": "application/octet-stream",
+					if ("held" in shown) return Response.json(shown.held, { status: 202 });
+					if (download) return new Response(new Uint8Array(shown.bytes), { headers: { "content-type": "application/octet-stream",
 						"x-zgw-artifact-id": payload.artifactId, "x-zgw-request-id": payload.requestId } });
-					return Response.json({ artifactId: payload.artifactId, requestId: payload.requestId,
-						sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length,
-						preview: bytes.subarray(0, 32768).toString("utf8"), truncated: bytes.length > 32768 });
+					return Response.json(shown.presented.body);
 				}
 				default: return collaborationNever(payload);
 			}
@@ -318,6 +349,42 @@ export class AgentCollaboration {
 			if (error instanceof SyntaxError || error instanceof TypeError) return Response.json({ error: "invalid_payload" }, { status: 400 });
 			throw error;
 		}
+	}
+	/** The gateway's message security check (MessageGuard through the Hub), applied to every text a read would release. */
+	private flagged(texts: readonly string[]): boolean {
+		try {
+			for (const item of texts) this.host.hub.checkCollaborationText(item);
+			return false;
+		} catch (error) {
+			if (error instanceof CollaborationStoreError && error.code === "collaboration_security_review_required") return true;
+			throw error;
+		}
+	}
+	/**
+	 * Flagged content stays unreleased. A peer activation reading a sealed result gets the owner review hold and its inbox
+	 * decision; any other flagged read (owner turn, request input) has no reviewable continuation and is refused.
+	 */
+	private holdRead(artifact: AgentArtifact, readId: string, presented: PresentedRead, args: ArtifactReadArguments, binding: import("./collaboration-types.ts").CollaborationBinding, gate: CollaborationGate) {
+		const { store } = this.host;
+		const activation = binding.activationId === null ? null : store.getAgentActivation(binding.activationId);
+		if (!activation || !artifact.resultId) throw new CollaborationStoreError("collaboration_security_review_required");
+		const hold = store.createArtifactSecurityHold({ readOperationId: readId, originInputSeq: activation.inputSeq, ownerPrincipalRef: OWNER_PRINCIPAL,
+			representation: { ...presented.representation, revision: 1, scanRevision: `message-guard:${store.securityAllowedValues().revision}` }, readArguments: args }, binding, gate);
+		return { state: "held", holdId: hold.id, decisionId: hold.decisionId, revision: hold.revision, requestId: args.requestId, artifactId: args.artifactId,
+			view: args.view ?? "raw", contentReleased: false };
+	}
+	private continuationHold(continuationId: string, args: ArtifactReadArguments): ArtifactSecurityHold {
+		const hold = this.host.store.artifactHoldByContinuation(continuationId);
+		if (!hold || !isDeepStrictEqual(hold.readArguments, args)) throw new CollaborationStoreError("artifact_review_stale");
+		return hold;
+	}
+	private reviewHold(input: { readonly holdId: string; readonly choice: "allow" | "deny"; readonly expectedRevision: number; readonly submissionId: string; readonly ownerPrincipalRef: string }) {
+		const { store, hub } = this.host;
+		const hold = store.artifactSecurityHold(input.holdId);
+		if (!hold) throw new CollaborationStoreError("hold_not_found", 404);
+		const receipt = store.reviewArtifactHold({ ...input, scopeDigest: hold.scopeDigest }, store.artifactReaderBinding(hold.readOperationId), this.admission.gate());
+		if (receipt.reviewState === "allowed") hub.resumeArtifactReview(hold.id);
+		return { ...receipt, resumeState: store.artifactSecurityHold(hold.id)?.continuation.state ?? null };
 	}
 	private participant(id: string, conv: string) {
 		const request = this.host.store.getAgentRequest(id);

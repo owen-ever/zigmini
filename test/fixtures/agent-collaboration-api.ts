@@ -12,19 +12,22 @@ import { CollaborationControl, registerAgentCollaboration } from "../../host/omo
 import { CollaborationSnapshots, type NativeFileSdk, type FilePolicy } from "../../host/omo-bridge/agent-collaboration-files.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import type { AgentCollaboration } from "../../src/agent/collaboration.ts";
+import type { MessageGuard } from "../../src/security-check.ts";
+import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
 
 type Modules = { readonly AgentCollaboration: typeof AgentCollaboration; readonly Hub: typeof Hub;
 	readonly Store: typeof Store; readonly AgentFileStore: typeof AgentFileStore };
 /** Wire-level unit fixture. Native SDK acceptance is separately exercised by api-native.ts. */
 export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started",
-	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response } = {}) {
+	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response;
+		readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">; readonly documentReader?: NativeDocumentBuild | null } = {}) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "api-world-"))), store = new modules.Store(join(root, "data"));
 	const files = new modules.AgentFileStore({ ZIGMINI_HOME: root });
 	const definition = (targets: readonly string[] = []) =>
 		`---\nname: Fixture\ndescription: API boundary\ncollaboration: {targets: ${JSON.stringify(targets)}}\n---\nFixture`;
 	const target = files.create(definition()), actor = role === "agent" ? files.create(definition([target])) : null;
 	const hub = new modules.Hub(store, new DialogGate(1000), { name: "fixture", transcribe: async () => "" }, {
-		cwd: root, sessionDir: root, permissionPreset: "full-access", sttLanguage: "en", agents: files,
+		cwd: root, sessionDir: root, permissionPreset: "full-access", sttLanguage: "en", agents: files, ...(options.guard ? { guard: options.guard } : {}),
 	}, event => events.push(event));
 	const events: unknown[] = [];
 	const targetConv = hub.createConversation("Target", target).id;
@@ -103,7 +106,8 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 			return JSON.parse(JSON.stringify(result));
 		},
 	};
-	ingress = new modules.AgentCollaboration({ hub, store, files, ...(options.owner ? { owner: options.owner } : {}) }, "unit-token");
+	ingress = new modules.AgentCollaboration({ hub, store, files, ...(options.owner ? { owner: options.owner } : {}),
+		...(options.documentReader === undefined ? {} : { documentReader: options.documentReader }) }, "unit-token");
 	hub.attachOmo(rpc); await hub.onOmoStatus("ready");
 	await hub.sendText(conv, "fixture input", { channel: "web", adapter: "unit" }, "owner");
 	const execute = async (operation: string, args: Record<string, unknown>, id: string = randomUUID()) => {
@@ -130,6 +134,11 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 				registerTool: tool => { tools.set(tool.name, tool); } }, { sdk, cwd: root, ...(policy ? { policy } : {}) });
 		},
 		retireNative() { current = false; },
+		/** The native assistant's final stop entry, which the Hub's settle requires after the consumed input. */
+		finishTurn() {
+			entries.push({ id: randomUUID(), parentId: entries.at(-1)?.id ?? null, type: "message",
+				message: { role: "assistant", stopReason: "stop", content: [{ type: "text", text: "done" }] } });
+		},
 		reportEntry(entry: string) { reportedEntry = entry; },
 		interleaveInput() {
 			entries.push({ id: randomUUID(), parentId: entries.at(-1)?.id ?? null, type: "message",

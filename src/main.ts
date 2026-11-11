@@ -305,7 +305,7 @@ const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 // Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
 // after agentToolClients below is initialised.
 const agentCollaboration = new AgentCollaboration({
-	hub, store, files: agentFiles,
+	hub, store, files: agentFiles, documentReader: documentHelperBuild,
 	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
 	authority: { mode: "authority", provider: {
 		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,

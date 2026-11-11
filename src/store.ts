@@ -1957,6 +1957,25 @@ export class Store {
 		return row ? JSON.parse(row.data) : null;
 	}
 
+	artifactHoldByContinuation(continuationId: string): ArtifactSecurityHold | null {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.continuation.id')=?").get(continuationId);
+		return row ? JSON.parse(row.data) : null;
+	}
+
+	/** The exact binding that began this read; owner review and resume are checked against it, never a later binding. */
+	artifactReaderBinding(readOperationId: string): CollaborationBinding {
+		const row = this.db.query<{ data: string }, [string]>("SELECT data FROM events WHERE type='agent.collaboration.reader' AND json_extract(data,'$.readId')=?").get(readOperationId);
+		if (!row) throw new CollaborationStoreError("read_not_found", 404);
+		const reader: { binding: CollaborationBinding } = JSON.parse(row.data);
+		return reader.binding;
+	}
+
+	unsettledArtifactHolds(activationId: string): readonly ArtifactSecurityHold[] {
+		return this.db.query<{ data: string }, [string]>(`SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact'
+			AND json_extract(data,'$.readScope.activationId')=? AND json_extract(data,'$.continuation.settledReceipt') IS NULL
+			AND json_extract(data,'$.continuation.targetBinding') IS NULL ORDER BY rowid`).all(activationId).map(row => JSON.parse(row.data));
+	}
+
 	private writeArtifactHold(hold: ArtifactSecurityHold): ArtifactSecurityHold {
 		this.db.query("UPDATE security_holds SET data=?,intent_submission=? WHERE id=?").run(JSON.stringify(hold), hold.answerSubmissionId, hold.id);
 		this.db.query("UPDATE decisions SET revision=?,status=?,updated_at=? WHERE id=?").run(hold.revision,
