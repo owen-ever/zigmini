@@ -187,7 +187,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.db().query("UPDATE agent_permission_epochs SET authority_epoch = 2 WHERE agent_id = 'agent-a'").run();
 		strictEqual(code(m, () => edit(t, grantId, ["read"], { ...SCOPE, paths: ["docs/"] })), "policy_conflict");
 		t.db().query("UPDATE agent_permission_epochs SET authority_epoch = 1 WHERE agent_id = 'agent-a'").run();
-		t.db().exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('agent-a', 2)");
+		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		strictEqual(code(m, () => edit(t, grantId, ["read"], { ...SCOPE, paths: ["docs/"] })), "policy_conflict");
 		strictEqual(t.store.toolPermissions.grant(grantId)!.revision, 1);
 	}) },
@@ -254,7 +254,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(allow(), "grant_conflict", change);
 			t.db().query(restore).run(grantId);
 		}
-		t.db().exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('agent-a', 2)");
+		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		strictEqual(allow(), "grant_conflict", "lifecycle");
 		deepStrictEqual([t.store.toolPermissions.grant(grantId)!.revision, t.store.toolPermissions.grant(grantId)!.operations, t.store.getDecision(pending.decisionId)!.status], [1, ["read"], "pending"]);
 	}) },

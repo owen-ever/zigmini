@@ -155,7 +155,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "Q09: after the lifecycle moved a migration allow is refused and nothing is granted", run: (m) => withWorld(m, (t) => {
 		const c = card(m, t, null);
-		t.db().exec("CREATE TABLE agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT INTO agent_lifecycle VALUES ('agent-a', 2)");
+		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		strictEqual(code(m, () => t.store.answerAgentToolDecision(c.decisionId, migrationAnswer(t, c, { knowledge_read: "allow", knowledge_write: "deny", history_search: "deny" }), OWNER)), "lifecycle_epoch_mismatch");
 		strictEqual(t.count("agent_tool_grants"), 0);
 	}) },
