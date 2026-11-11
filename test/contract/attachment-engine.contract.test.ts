@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import "../fixtures/attachments/engine/boundary-contracts.ts";
 import { join } from "node:path";
 import { secondOwnerExtensions } from "../fixtures/attachments/engine/resolver-paths.ts";
-import { candidateRoot } from "../fixtures/attachments/engine/candidate.ts";
+import { candidateRoot } from "../fixtures/attachments/engine/candidate-ready.ts";
 import { withNativeEngine, document as runtimeDocument, attachment, inputId, representation, sha, publicModel } from "../fixtures/attachments/engine/runtime.ts";
 import { AdapterPreparationError, captureAdapter } from "../fixtures/attachments/engine/payload.ts";
 import { envelope, firstChunk, history } from "../fixtures/attachments/engine/boundary.ts";

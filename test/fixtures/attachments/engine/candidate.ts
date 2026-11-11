@@ -18,7 +18,15 @@ const override = location.override;
 export const candidateRoot = location.candidateRoot;
 export const engineRoot = location.engineRoot;
 
-export async function buildCandidate(): Promise<string> {
+let built: Promise<string> | undefined;
+
+// Importing this module has no side effect; callers that need the engine await this (see candidate-ready.ts).
+export function buildCandidate(): Promise<string> {
+	built ??= override === undefined ? build() : Promise.resolve().then(() => { candidateExecutable(override); return override; });
+	return built;
+}
+
+async function build(): Promise<string> {
 	const manifest = manifestOf("5.1.51", candidateSources);
 	if (!manifest) throw new Error("candidate_manifest_missing");
 	const omo = join(candidateRoot, "omo");
@@ -35,12 +43,9 @@ export async function buildCandidate(): Promise<string> {
 	return engineRoot;
 }
 
-if (override === undefined) await buildCandidate();
-else candidateExecutable(override);
-
 if (import.meta.main) {
-	const built = engineRoot;
+	const root = await buildCandidate();
 	console.log("T5_CANDIDATE_READY", JSON.stringify({
-		root: built.replace(process.env.HOME ?? "\u0000", "~"), manifestSha256,
+		root: root.replace(process.env.HOME ?? "\u0000", "~"), manifestSha256,
 	}));
 }

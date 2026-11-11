@@ -19,8 +19,9 @@ hashes from the candidate it is checking.
 
 The output is `<cache>/<manifest-sha>/omo/5.1.51-zgw.4`, where `<cache>` is
 `ATTACHMENT_ENGINE_CACHE` or `zgw-attachment-engine` in the OS temp folder.
-Importing the fixture builds the candidate once; later runs verify the fixed
-patched hashes. `ATTACHMENT_ENGINE_ROOT` uses an already built candidate instead.
+Importing `candidate-ready.ts` (or awaiting `buildCandidate()`) builds the
+candidate once; later runs verify the fixed patched hashes. Importing
+`candidate.ts` alone has no side effect. `ATTACHMENT_ENGINE_ROOT` uses an already built candidate instead.
 Without network access and without that variable, the engine tests fail; they
 are never skipped.
 The source snippets in `document-content.js` and `document-content.types.txt`

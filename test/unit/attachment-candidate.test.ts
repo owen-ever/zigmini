@@ -8,7 +8,7 @@ for (const guard of GUARDS) test(`bug 304 candidate location watcher: ${guard.na
 
 test("bug 304: the attachment engine fixtures never read untracked evidence folders", () => {
 	const dir = join(import.meta.dir, "../fixtures/attachments/engine");
-	for (const file of ["candidate.ts", "candidate-paths.ts"]) {
+	for (const file of ["candidate.ts", "candidate-paths.ts", "candidate-ready.ts"]) {
 		expect(readFileSync(join(dir, file), "utf8")).not.toContain(".omo/evidence");
 	}
 });
