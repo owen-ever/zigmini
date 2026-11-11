@@ -1564,7 +1564,10 @@ export class Hub {
 				const data: MainInput = JSON.parse(JSON.stringify(input.data));
 				const entry = this.ledgerInputEntry(ledger, data);
 				const after = entry && this.ledgerAfter(ledger, entry);
-				if (!entry || !after || !turnFinished(after)) return;
+				// The cooperative cancel interrupt ends its run with an aborted final message; that run is over, so it settles too.
+				const cancelInterrupted = !!after && turnAborted(after) && (data.origin === "agent_collaboration" || data.origin === "agent_tool_permission") &&
+					this.store.cancelRequestedExecutions().some(execution => execution.activationId === data.input_ref.activation_id);
+				if (!entry || !after || !(turnFinished(after) || cancelInterrupted)) return;
 				const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
 				if (consumed) this.publishStored(consumed);
 				switch (data.origin) {
@@ -3817,6 +3820,11 @@ function assistantTexts(entries: readonly LedgerEntry[]): string[] {
 function turnFinished(entries: readonly LedgerEntry[]): boolean {
 	const last = entries.filter((entry) => entry.type === "message").at(-1);
 	return last?.role === "assistant" && last.stopReason === "stop";
+}
+
+function turnAborted(entries: readonly LedgerEntry[]): boolean {
+	const last = entries.filter((entry) => entry.type === "message").at(-1);
+	return last?.role === "assistant" && last.stopReason === "aborted";
 }
 
 /** The sentence added to a recovery notice for answers the gateway filled in while it was away (exported for tests). */

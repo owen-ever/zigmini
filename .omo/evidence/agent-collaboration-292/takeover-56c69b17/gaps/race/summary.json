@@ -1,0 +1,50 @@
+{
+ "scope": "agent-collaboration-292 gaps Q-08, Q-11, Q-19 (takeover-56c69b17 gap/race)",
+ "base": "87857d4e",
+ "tests": {
+  "unit": "test/unit/agent-collaboration-gaps-race.test.ts (12 cases, guards in .guards.ts)",
+  "contract": "test/contract/agent-collaboration-gaps-race.contract.test.ts (3 real-engine cases)",
+  "mutation": "test/mutation/agent-collaboration-gaps-race.test.ts"
+ },
+ "failBefore": {
+  "baseUnit": "fail-before-base-unit.log: 5 fail / 7 pass on base 87857d4e",
+  "baseContract": "fail-before-base-contract.log: 2 fail (Q-11 cancel, Q-11 steer) / 1 pass",
+  "hubDefect": "contract-run2.log: store fix only, Q-11 cancel stays cancel_requested with an unquiesced activation after abort"
+ },
+ "passAfter": [
+  "unit-final.log 12/12",
+  "contract-final-gaps-race.log 3/3",
+  "contract-final-*.log all collaboration contract files pass",
+  "typecheck.log exit 0",
+  "unit-split.log 4882 pass, 1 pre-existing fail (attachment-engine, also fails on base: preexisting-attachment-engine-base.log)"
+ ],
+ "mutation": [
+  {
+   "seed": 75974179,
+   "mutants": 10,
+   "kills": 10,
+   "survivors": 0,
+   "log": "mutation-final-random.log"
+  },
+  {
+   "seed": 7612,
+   "mutants": 10,
+   "kills": 10,
+   "survivors": 0,
+   "log": "mutation-final-variant0.log (all first variants)"
+  },
+  {
+   "seed": 2814,
+   "mutants": 10,
+   "kills": 10,
+   "survivors": 0,
+   "log": "mutation-final-variant1.log (all second variants)"
+  }
+ ],
+ "watchers": {
+  "unitCasesWatched": 9,
+  "unitCases": 12,
+  "newCases": 15,
+  "ratio": "9/15 = 60%"
+ }
+}

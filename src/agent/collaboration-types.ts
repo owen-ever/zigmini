@@ -90,6 +90,10 @@ export interface AgentReceipt {
 	readonly state: AgentRequestState;
 	readonly revision: number;
 }
+/** A cancel receipt also reports the state of every descendant request after the cancel. */
+export interface AgentCancelReceipt extends AgentReceipt {
+	readonly children: readonly AgentReceipt[];
+}
 export interface AgentResultInput {
 	readonly requestId: string;
 	readonly expectedRevision: number;

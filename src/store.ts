@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding } from "./security-allow.ts";
-import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, collaborationNever, collaborationStageDecision, type CollaborationBinding, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 import { testCrashPoint } from "./test-crash.ts";
 
@@ -1658,7 +1658,7 @@ export class Store {
 		}).immediate();
 	}
 
-	cancelAgentRequest(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }, binding: CollaborationBinding): AgentReceipt {
+	cancelAgentRequest(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }, binding: CollaborationBinding): AgentCancelReceipt {
 		return this.db.transaction(() => {
 			this.assertAgentBinding(binding);
 			const request = this.getAgentRequest(input.requestId);
@@ -1669,7 +1669,7 @@ export class Store {
 	}
 
 	/** The owner (authenticated at the caller boundary) may cancel any request tree; the same CAS rules apply. */
-	cancelAgentRequestAsOwner(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }): AgentReceipt {
+	cancelAgentRequestAsOwner(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }): AgentCancelReceipt {
 		return this.db.transaction(() => {
 			const request = this.getAgentRequest(input.requestId);
 			if (!request) throw new CollaborationStoreError("request_not_found", 404);
@@ -1677,10 +1677,13 @@ export class Store {
 		}).immediate();
 	}
 
-	private cancelAgentRequestTree(request: AgentRequest, input: { readonly expectedRevision: number; readonly reason: string }): AgentReceipt {
+	/** A final request (interrupted and version_conflict included) is never rewritten; the receipt reports each descendant's state. */
+	private cancelAgentRequestTree(request: AgentRequest, input: { readonly expectedRevision: number; readonly reason: string }): AgentCancelReceipt {
 		return this.db.transaction(() => {
 			if (request.revision !== input.expectedRevision || agentRequestTerminal(request.state)) throw new CollaborationStoreError("request_revision_conflict");
 			const rows = this.db.query<{ data: string }, [string]>(`WITH RECURSIVE tree AS (SELECT * FROM agent_requests WHERE id=? UNION ALL SELECT c.* FROM agent_requests c JOIN tree p ON c.parent_id=p.id) SELECT data FROM tree`).all(request.id);
+			const descendants = rows.map(row => (JSON.parse(row.data) as AgentRequest).id)
+				.filter(id => id !== request.id);
 			let receipt: AgentReceipt = { requestId: request.id, state: request.state, revision: request.revision };
 			for (const row of rows.reverse()) {
 				const child: AgentRequest = JSON.parse(row.data);
@@ -1704,7 +1707,12 @@ export class Store {
 				this.closeQueuedAgentInputs(child.id);
 				if (child.id === request.id) receipt = { requestId: child.id, state: next.state, revision: next.revision };
 			}
-			return receipt;
+			return { ...receipt, children: descendants.map(id => {
+				const child = this.getAgentRequest(id);
+				if (!child) throw new CollaborationStoreError("request_not_found", 404);
+				return { requestId: child.id,
+					state: child.state, revision: child.revision };
+			}) };
 		}).immediate();
 	}
 
