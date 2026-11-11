@@ -298,7 +298,9 @@ export class DecisionService {
 			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!), checked);
 		} else if (operation?.data.commandId?.startsWith("collaboration:") && operation.data.commandId !== "collaboration:ended") {
 			const wake = this.ports.dispatchCollaboration;
-			if (wake) this.dispatch(id, () => wake(decision.ownerConv), checked);
+			// The answer also unblocks queued input elsewhere in the same request tree; those conversations get no other wake.
+			const convs = new Set([decision.ownerConv, ...this.store.agentDecisionDependents(id)]);
+			if (wake) this.dispatch(id, () => Promise.all([...convs].map(conv => wake(conv))).then(() => undefined), checked);
 		}
 		this.refresh();
 		return this.info(this.required(id));

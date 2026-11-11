@@ -1058,7 +1058,7 @@ export class Store {
 			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
 			const request = this.agentExecutionRequest(activation);
 			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
-				this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision);
+				this.writeAgentRequest({ ...request, state: code === "version_conflict" ? "version_conflict" : "interrupted", revision: request.revision + 1 }, request.revision);
 			}
 			this.appendEvent(activation.targetConv, "agent.collaboration.rejected", { activationId, code });
 		}).immediate();
@@ -1431,6 +1431,10 @@ export class Store {
 			const execution = this.agentExecutionRequest(activation);
 			if (execution && (agentRequestTerminal(execution.state) || execution.state === "cancel_requested" ||
 				this.agentRequestBlocked(execution.id))) throw new CollaborationStoreError("request_blocked");
+			// A started execution continues only on the definition it started with; a re-applied one is never reinterpreted.
+			const origin = execution && activation.direction !== "request" ?
+				this.agentActivations(execution.id).find(row => row.direction === "request")?.binding : undefined;
+			if (origin && origin.definitionSha !== binding.definitionSha) throw new CollaborationStoreError("version_conflict", 409);
 			const target = this.agentTarget(request.targetAgent);
 			this.checkAgentAccess(gate, binding, target);
 			if (activation.direction === "request") for (const artifactId of request.payload.files) {
@@ -1484,6 +1488,13 @@ export class Store {
 			this.appendEvent(binding.convId, "agent.collaboration.settled", { ...input, binding });
 			return this.writeAgentActivation({ ...activation, quiesced: true, revision: activation.revision + 1 }, activation.revision);
 		}).immediate();
+	}
+
+	/** Conversations holding queued collaboration input in the request tree that a resolved decision may have unblocked. */
+	agentDecisionDependents(decisionId: string): string[] {
+		return this.db.query<{ conv: string }, [string]>(`SELECT DISTINCT a.target_conv conv FROM agent_question_links l
+			JOIN agent_requests linked ON linked.id=l.request_id JOIN agent_requests r ON r.root_id=linked.root_id
+			JOIN agent_activations a ON a.request_id=r.id WHERE l.decision_id=? AND a.state='queued'`).all(decisionId).map(row => row.conv);
 	}
 
 	private agentRequestBlocked(requestId: string, exceptDecisionId = ""): boolean {

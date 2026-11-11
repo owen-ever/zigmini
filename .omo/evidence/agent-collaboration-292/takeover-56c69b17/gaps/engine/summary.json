@@ -1,0 +1,27 @@
+{
+  "base": "87857d4ef5b6d591876faceb59a0465e0bdc8869",
+  "generatedAt": "2026-11-11T13:45:04.854Z",
+  "contract": {
+    "file": "test/contract/agent-collaboration-gaps-engine.contract.test.ts",
+    "afterFix": "run7-after-fix-all.log (7 pass, 0 fail)",
+    "failBeforeHeadProduction": [
+      "run6-fail-before-head-production.log (Q-07 question, Q-13 handshake, Q-13 cold restore fail on HEAD; Q-07 security-hold failed there by the early-call race)",
+      "run8-fail-before-head-early-call.log (Q-01 early call: 409 instead of 202 on HEAD)"
+    ]
+  },
+  "regression": {
+    "unit": "regress-unit.log (442 pass)",
+    "contract": "regress-contract.log (10 pass)"
+  },
+  "mutation": {
+    "file": "test/mutation/agent-collaboration-gaps-engine.test.ts",
+    "log": "mutation-run1.log",
+    "seed": 790254331,
+    "mutants": 6,
+    "kills": 6,
+    "survivors": 0,
+    "watchers": 5,
+    "newCases": 7,
+    "equivalent": []
+  }
+}
