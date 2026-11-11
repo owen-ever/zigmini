@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "upstream": {
     "omo": "5.1.51",
     "senpi": "2026.10.27-1"
   },
-  "candidate": "<zigmini home>/omo/5.1.51-zgw.4",
+  "candidate": "<zigmini home>/omo/5.1.51-zgw.5",
   "pristine": "<zigmini home>/omo/5.1.51",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
@@ -17,7 +17,8 @@
     "omo-5.1.51-compaction-recovery.patch",
     "omo-5.1.51-provider-failover.patch",
     "omo-5.1.51-compaction-long-context.patch",
-    "omo-5.1.51-chatgpt-terra.patch"
+    "omo-5.1.51-chatgpt-terra.patch",
+    "omo-5.1.51-memory-receipts.patch"
   ],
   "files": [
     {
@@ -374,6 +375,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js",
       "originalSha256": "8cd4a903ea9243667f63b131b9c3cb87ca3d9e1b46f8e8d54cfa2a11add853b2",
       "patchedSha256": "cf6a2a7e06aef03bf8fdc3583578e66c0e0f35951bf6a373107f9e375e00bbd5"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+      "originalSha256": "443394ed1461a1502d91124667dc6fc94d82c458867b07e5549f8080e061080e",
+      "patchedSha256": "e4823cb98e4c7e17ce1cee865ace6fad97613f349e644344b10669ac7bbe9add"
     }
   ]
 }

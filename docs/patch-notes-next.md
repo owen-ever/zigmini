@@ -342,8 +342,9 @@
 - **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
 - **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
 - **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`.
+- **수정:** 엔진 `5.1.51-zgw.5`(manifest 개정 5, `omo-5.1.51-memory-receipts.patch`)의 함수 `L1`은 `system/agreements.md`를 셀 때 엔진의 영수증 판별 함수(`$F`)로 영수증 줄을 뺍니다. 프롬프트 조립(`zF`)도 같은 기준으로 영수증을 뺍니다. 경고 기준 30000과 80% 압박 드림 비율, 영수증 기록과 편집 거절은 바꾸지 않았습니다. `/doctor`의 미커밋 변경 문제는 이번 수정 범위가 아닙니다.
+- **담당 / 예정 버전 / 상태:** 작업 e2de2ae7 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`. 시험: `test/unit/engine-5151-memory-receipts.guards.ts`, `test/mutation/engine-5151-memory-receipts.test.ts`, 증거 `.omo/evidence/memory-receipts-e2de2ae7/`.
 
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 

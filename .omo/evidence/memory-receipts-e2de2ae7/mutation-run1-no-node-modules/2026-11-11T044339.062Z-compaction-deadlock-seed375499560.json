@@ -1,0 +1,186 @@
+{
+  "target": "bug 224 compaction deadlock",
+  "seed": 375499560,
+  "candidates": 69,
+  "excluded": {},
+  "ms": 2912,
+  "results": [
+    {
+      "id": "src/hub.ts#prompt-admission-bypass#0#rt.admitting += 1;",
+      "file": "src/hub.ts",
+      "line": 2078,
+      "operator": "prompt-admission-bypass",
+      "before": "\t\trt.admitting += 1;",
+      "after": "\t\trt.admitting += 0;",
+      "killedBy": "fresh retirement releases only the old prompt admission and late settlement keeps the new hold: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/hub.ts#retired-admission-release-bypass#0#for (const release of rt.promptAdmissions) release();",
+      "file": "src/hub.ts",
+      "line": 1728,
+      "operator": "retired-admission-release-bypass",
+      "before": "\t\tfor (const release of rt.promptAdmissions) release();",
+      "after": "\t\t",
+      "killedBy": "fresh retirement releases only the old prompt admission and late settlement keeps the new hold: turn_running",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (!conv?.threadId || rt.rotating) return;",
+      "file": "src/hub.ts",
+      "line": 1650,
+      "operator": "logical-flip",
+      "before": "\t\tif (!conv?.threadId || rt.rotating) return;",
+      "after": "\t\tif (!conv?.threadId && rt.rotating) return;",
+      "killedBy": "failed compactions cannot start a second retirement during manual rotation: session_ownership_unknown:readiness_unavailable",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#error.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "file": "src/hub.ts",
+      "line": 2134,
+      "operator": "logical-flip",
+      "before": "\t\t\t\terror.command === \"prompt\" && error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "after": "\t\t\t\terror.command === \"prompt\" || error.code === REQUIRED_COMPACTION_REFUSAL && !this.store.mainInputConsumed(input);",
+      "killedBy": "a late refusal from the retired session neither closes its input again nor reports an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return failed.size;",
+      "file": "src/hub.ts",
+      "line": 1709,
+      "operator": "statement-deletion",
+      "before": "\t\treturn failed.size;",
+      "after": "",
+      "killedBy": "fresh retirement releases only the old prompt admission and late settlement keeps the new hold: turn_running",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "file": "src/hub.ts",
+      "line": 2133,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "after": "\t\t\tconst refused = !retired && input !== null || !nativeCommand && error instanceof OmoCommandError &&",
+      "killedBy": "a late refusal from the retired session neither closes its input again nor reports an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#1#this.emit(convId, \"session.transition\", { active: false, label: null }, false);",
+      "file": "src/hub.ts",
+      "line": 1666,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.emit(convId, \"session.transition\", { active: false, label: null }, false);",
+      "after": "\t\t\tthis.emit(convId, \"session.transition\", { active: false, label: null }, true);",
+      "killedBy": "two failed compactions in a row open a fresh session that takes the next message alone: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 276
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (holds.length === 0 || this.store.pendingMainUsers(conv).length > 0) return null;",
+      "file": "src/hub.ts",
+      "line": 1632,
+      "operator": "statement-deletion",
+      "before": "\t\tif (holds.length === 0 || this.store.pendingMainUsers(conv).length > 0) return null;",
+      "after": "",
+      "killedBy": "manual rotation still waits for a user message that was never sent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 249
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "file": "src/hub.ts",
+      "line": 2133,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "after": "\t\t\tconst refused = !retired && input !== null && !nativeCommand || error instanceof OmoCommandError &&",
+      "killedBy": "a late refusal from the retired session neither closes its input again nor reports an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (reason !== \"manual\") return null;",
+      "file": "src/hub.ts",
+      "line": 1629,
+      "operator": "statement-deletion",
+      "before": "\t\tif (reason !== \"manual\") return null;",
+      "after": "",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/hub.ts#logical-flip#3#const refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "file": "src/hub.ts",
+      "line": 2133,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError &&",
+      "after": "\t\t\tconst refused = !retired && input !== null && !nativeCommand && error instanceof OmoCommandError ||",
+      "killedBy": "a late refusal from the retired session neither closes its input again nor reports an error: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (data.status === \"failed\" && data.reason !== \"manual\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "file": "src/hub.ts",
+      "line": 1707,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.status === \"failed\" && data.reason !== \"manual\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "after": "\t\t\tif (data.status === \"failed\" && data.reason === \"manual\" && typeof data.requestId === \"string\") failed.add(data.requestId);",
+      "killedBy": "fresh retirement releases only the old prompt admission and late settlement keeps the new hold: turn_running",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const retired = sessionId !== null && rt.sessionId !== sessionId;",
+      "file": "src/hub.ts",
+      "line": 2130,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst retired = sessionId !== null && rt.sessionId !== sessionId;",
+      "after": "\t\t\tconst retired = sessionId !== null || rt.sessionId !== sessionId;",
+      "killedBy": "a prompt the engine refused before acceptance closes only its input and keeps the message: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/hub.ts#boolean-flip#0#this.emit(convId, \"session.transition\", { active: false, label: null }, false);",
+      "file": "src/hub.ts",
+      "line": 1666,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.emit(convId, \"session.transition\", { active: false, label: null }, false);",
+      "after": "\t\t\tthis.emit(convId, \"session.transition\", { active: true, label: null }, false);",
+      "killedBy": "two failed compactions in a row open a fresh session that takes the next message alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 289
+    },
+    {
+      "id": "src/hub.ts#rotation-reason-change#0#if (reason !== \"manual\") return null;",
+      "file": "src/hub.ts",
+      "line": 1629,
+      "operator": "rotation-reason-change",
+      "before": "\t\tif (reason !== \"manual\") return null;",
+      "after": "\t\tif (reason === \"age\") return null;",
+      "killedBy": "manual rotation retires a residual turn on a proven-idle engine and never replays it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 144
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (this.maintenanceId || this.omoStatus !== \"ready\") return;",
+      "file": "src/hub.ts",
+      "line": 1647,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.maintenanceId || this.omoStatus !== \"ready\") return;",
+      "after": "\t\tif (this.maintenanceId || this.omoStatus === \"ready\") return;",
+      "killedBy": "fresh retirement releases only the old prompt admission and late settlement keeps the new hold: turn_running",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,143 @@
+{
+  "target": "main question release code",
+  "seed": 1560774537,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1279,
+  "results": [
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 315,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: an unbound live card is not answered",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);",
+      "file": "src/decisions.ts",
+      "line": 314,
+      "operator": "equality-flip",
+      "before": "\t\tconst released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);",
+      "after": "\t\tconst released = (decision.bindingState !== \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "file": "src/decisions.ts",
+      "line": 184,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "after": "\t\t\t\t(decision.bindingState === \"closed\" || RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "killedBy": "only a resumable closed reason takes a resume answer; a closed native wait does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "file": "src/store.ts",
+      "line": 451,
+      "operator": "equality-flip",
+      "before": "\tconst title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "after": "\tconst title = typeof withIds.title === \"string\" && withIds.title === \"\" ? withIds.title",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "file": "src/store.ts",
+      "line": 2572,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "after": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState !== \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "killedBy": "chat lines leave a released question open, and its late answer reaches main as a follow-up command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 315,
+      "operator": "literal-swap",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "\t\tif (!supplied && !released && (decision.bindingState !== \"unknown\" || !this.ports.liveBinding(decision))) return false;",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#: questions.map((q) => typeof q.header === \"string\" && q.header !== \"\" ? q.header : typeof q.question === \"string\" ? q.question : \"\").join(\" · \");",
+      "file": "src/store.ts",
+      "line": 452,
+      "operator": "equality-flip",
+      "before": "\t\t: questions.map((q) => typeof q.header === \"string\" && q.header !== \"\" ? q.header : typeof q.question === \"string\" ? q.question : \"\").join(\" · \");",
+      "after": "\t\t: questions.map((q) => typeof q.header !== \"string\" && q.header !== \"\" ? q.header : typeof q.question === \"string\" ? q.question : \"\").join(\" · \");",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "file": "src/store.ts",
+      "line": 451,
+      "operator": "logical-flip",
+      "before": "\tconst title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "after": "\tconst title = typeof withIds.title === \"string\" || withIds.title !== \"\" ? withIds.title",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "logical-flip",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (!blockedMainQuestion(decision) && decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#: questions.map((q) => typeof q.header === \"string\" && q.header !== \"\" ? q.header : typeof q.question === \"string\" ? q.question : \"\").join(\" · \");",
+      "file": "src/store.ts",
+      "line": 452,
+      "operator": "equality-flip",
+      "before": "\t\t: questions.map((q) => typeof q.header === \"string\" && q.header !== \"\" ? q.header : typeof q.question === \"string\" ? q.question : \"\").join(\" · \");",
+      "after": "\t\t: questions.map((q) => typeof q.header === \"string\" && q.header !== \"\" ? q.header : typeof q.question !== \"string\" ? q.question : \"\").join(\" · \");",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "equality-flip",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (!blockedMainQuestion(decision) || decision.status === \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": []
+}

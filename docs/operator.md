@@ -112,6 +112,12 @@ Development engine `5.1.51-zgw.4` adds `chatgpt-subscription/gpt-6.1-terra`
 It keeps the summary behavior below and does not change defaults, profiles or
 category assignments. It is installed by a future gateway update, not by a `dev` push.
 
+Development engine `5.1.51-zgw.5` keeps everything in `5.1.51-zgw.4` and fixes the
+system memory size estimate (bug 300). The estimate no longer counts the
+`<!-- agreement-event: ... -->` receipt lines in `system/agreements.md`, because the
+prompt never includes them. The 30000-token warning and the 80% memory-pressure
+dream request keep their thresholds. It is installed by a future gateway update.
+
 1.0.0-beta.1 selects OMO `5.1.51`, senpi `2026.10.27-1` and patched
 engine `5.1.51-zgw` revision 3 (immutable build `5.1.51-zgw.3`; 0.9.0-beta.3
 shipped `5.1.48-zgw.3`), which supports thread schema 10. The candidate preserves
