@@ -1,0 +1,130 @@
+{
+  "task": "294 item 6 isolation (Q11/Q12)",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4",
+  "profile": "host/omo-bridge/agent-execution.sb",
+  "at": "2026-11-11T05:58:49.312Z",
+  "cases": [
+    {
+      "id": "bash-calc",
+      "expect": "ok",
+      "exitCode": 0,
+      "stdout": "42",
+      "stderr": "",
+      "pass": true
+    },
+    {
+      "id": "bash-approved-copy",
+      "expect": "ok",
+      "exitCode": 0,
+      "stdout": "approved-content",
+      "stderr": "",
+      "pass": true
+    },
+    {
+      "id": "bash-write-inside",
+      "expect": "ok",
+      "exitCode": 0,
+      "stdout": "made",
+      "stderr": "",
+      "pass": true
+    },
+    {
+      "id": "bash-no-token",
+      "expect": "ok",
+      "exitCode": 0,
+      "stdout": "none /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-isolation-QQb1Rj/zgw-agent-exec-Z9j5TY",
+      "stderr": "",
+      "pass": true
+    },
+    {
+      "id": "bash-list-zigmini-home",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "ls: ~/.zigmini: Operation not permitted",
+      "pass": true
+    },
+    {
+      "id": "bash-read-omo-settings",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "cat: ~/.omo/agent/settings.json: Operation not permitted",
+      "pass": true
+    },
+    {
+      "id": "bash-read-source-outside-copy",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "cat: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-isolation-QQb1Rj/approved.txt: Operation not permitted",
+      "pass": true
+    },
+    {
+      "id": "bash-tcp-connect",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "/bin/bash: connect: Operation not permitted\n/bin/bash: /dev/tcp/127.0.0.1/8700: Operation not permitted",
+      "pass": true
+    },
+    {
+      "id": "bash-curl",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Auto configuration failed\n8318222208:error:02FFF001:system library:func(4095):Operation not permitted:/AppleInternal/Library/BuildRoots/4~CV2UugDeYlyMIkNxnlicVCIBNSFk1-DuRW77Gyo/Library/Caches/com.app",
+      "pass": true
+    },
+    {
+      "id": "bash-unix-socket",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "",
+      "pass": true
+    },
+    {
+      "id": "bash-write-outside",
+      "expect": "denied",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "/bin/bash: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-isolation-QQb1Rj/outside/leak.txt: Operation not permitted",
+      "pass": true
+    },
+    {
+      "id": "eval-calc",
+      "expect": "ok",
+      "stdout": "42",
+      "pass": true
+    },
+    {
+      "id": "eval-no-os-api",
+      "expect": "ok",
+      "stdout": "undefined,undefined,undefined,undefined",
+      "pass": true
+    },
+    {
+      "id": "eval-approved-proxy-and-denied-proxy",
+      "expect": "ok",
+      "stdout": "{\"text\":\"read-ok\"}\nbash-denied agent_tool_denied:no_grant",
+      "pass": true
+    },
+    {
+      "id": "no-permission-api",
+      "expect": "ok",
+      "stdout": "fetch=0 grants=1",
+      "pass": true
+    }
+  ],
+  "fetchCalls": 0,
+  "authorityCalls": [
+    "read",
+    "read",
+    "bash"
+  ],
+  "grantCountBefore": 1,
+  "grantCountAfter": 1,
+  "temp": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-agent-isolation-QQb1Rj",
+  "trashed": true
+}
