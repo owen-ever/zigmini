@@ -173,6 +173,12 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.AgentToolGrant
+import dev.zigmini.core.DecisionKind
+import dev.zigmini.core.AgentToolPermissions
+import dev.zigmini.core.ToolGrantProposal
+import dev.zigmini.core.ToolGrantRevokeResult
+import dev.zigmini.core.toolGrantProposal
 import dev.zigmini.core.ContextMessage
 import dev.zigmini.core.sourceContext
 import dev.zigmini.core.DecisionResponse
@@ -276,6 +282,10 @@ class AppActions(
     /** Bug 259: one formal tool's Install button. */
     val installFormal: (String) -> Unit = {},
     val reloadSecuritySettings: () -> Unit = {},
+    /** 294: the agent's tool grants (`GET /api/agents/:id/tool-permissions`); null hides access management. Called off the main thread. */
+    val toolPermissions: (suspend (String) -> AgentToolPermissions)? = null,
+    /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
+    val revokeToolGrant: (suspend (String, String, String, Int) -> ToolGrantRevokeResult)? = null,
 )
 
 @Composable
@@ -1431,7 +1441,7 @@ private class AnswerDraft {
                 }
                 comment = response.comment.orEmpty()
             }
-            DecisionResponse.Deferred, null -> Unit
+            DecisionResponse.Deferred, is DecisionResponse.ToolGrant, null -> Unit
         }
     }
 
@@ -1807,6 +1817,7 @@ private fun describe(response: DecisionResponse, lang: UiLanguage): String = whe
         .filter { it.isNotBlank() }
         .joinToString(" / ")
     DecisionResponse.Deferred -> sl(lang, "screens.answer.later")
+    is DecisionResponse.ToolGrant -> if (response.allow) sl(lang, "screens.tool.allowed") else sl(lang, "screens.tool.denied")
 }
 
 /** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
@@ -2014,6 +2025,10 @@ private fun DecisionBody(a: Answering, actions: AppActions, inChat: Boolean) {
         a.draft.clear()
         actions.confirmLatest(id)
     }
+    if (a.decision.toolPurpose != null) {
+        ToolGrantBody(a, actions, inChat, review)
+        return
+    }
     // A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
     responseOf(a.decision.answer)?.takeIf { a.decision.reason != "user_cancelled" }?.let { Text(sx("screens.myAnswer", "answer" to describe(it, LocalUiLanguage.current)), color = Zig.muted, fontSize = 13.sp) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
@@ -2066,6 +2081,140 @@ private fun DecisionActions(a: Answering, actions: AppActions, inChat: Boolean) 
     }
     hint?.let {
         Text(it, color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("decision-hint"))
+    }
+}
+
+@Composable
+private fun ToolRow(label: String, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, color = Zig.muted, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+        Text(value, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle)
+    }
+}
+
+private fun scopeText(scope: kotlinx.serialization.json.JsonElement): String = when (scope) {
+    is kotlinx.serialization.json.JsonNull -> "-"
+    is kotlinx.serialization.json.JsonPrimitive -> scope.content
+    is kotlinx.serialization.json.JsonObject -> scope.entries.joinToString(", ") { (k, v) -> "$k: ${scopeText(v)}" }
+    is kotlinx.serialization.json.JsonArray -> scope.joinToString(", ") { scopeText(it) }
+}
+
+/**
+ * A tool purpose decision (294 C8): the server's proposal, then Allow this scope / Do not allow as the structured
+ * toolGrant answer for exactly that proposal digest. Cancelling is the inbox's Delete. A proposal this app cannot read
+ * is reviewed on the web; a plain confirm is never offered.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, review: () -> Unit) {
+    val proposal = a.decision.toolGrantProposal()
+    if (proposal == null) {
+        Text(sx("screens.tool.webOnly"), color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("tool-web-only"))
+        return
+    }
+    Column(Modifier.fillMaxWidth().testTag("tool-proposal"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(sx("screens.tool.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if ((a.decision.payload as? kotlinx.serialization.json.JsonObject)?.containsKey("oldGrant") == true) {
+            Text(sx("screens.tool.addedScope"), color = Zig.warn, fontSize = 13.sp)
+        }
+        ToolRow(sx("screens.tool.agent"), proposal.agentId)
+        ToolRow(sx("screens.tool.source"), if (proposal.originKind == "agent_collaboration") {
+            sx("screens.tool.sourceCollaboration", "agent" to (proposal.originAgentId ?: "-"))
+        } else sx("screens.tool.sourceDirect"))
+        ToolRow(sx("screens.tool.tool"), proposal.tool)
+        ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
+        ToolRow(sx("screens.tool.operation"), proposal.operation)
+        ToolRow(sx("screens.tool.duration"), sx("screens.tool.untilRevoked"))
+        Text(sx("screens.tool.notAgain"), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+        Text(sx("screens.tool.notOther"), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+    }
+    val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
+    recorded?.let { Text(describe(it, LocalUiLanguage.current), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
+    a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    if (a.uncertain != null && a.reference == null) {
+        PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
+    }
+    val allow = DecisionResponse.ToolGrant(true, proposal.proposalDigest)
+    val deny = DecisionResponse.ToolGrant(false, proposal.proposalDigest)
+    val send = { body: DecisionResponse -> a.request("answer", body)?.let { actions.submitDecision(a.decision.id, it) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (a.view.kind == DecisionKind.Live) {
+            PillButton(if (a.busy) sx("screens.sending") else sx("screens.tool.allow"), Zig.ok, enabled = a.allows("answer", allow),
+                modifier = Modifier.testTag("tool-allow")) { send(allow) }
+            PillButton(sx("screens.tool.deny"), Zig.neutral, enabled = a.allows("answer", deny), modifier = Modifier.testTag("tool-deny")) { send(deny) }
+        }
+        if (!inChat) {
+            TextButton(onClick = { actions.openOriginal(a.decision) }, modifier = Modifier.testTag("decision-original")) {
+                Text(sx("screens.showOriginal"), color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    if (recorded?.allow == true) ToolGrantManage(a.decision.id, proposal, a.online, actions)
+}
+
+/**
+ * The grant this decision created, opened from its card (no agent editing screen): its state and Revoke access at the
+ * revision shown. A 409 means another screen changed it; the current state is loaded again and nothing is resent.
+ */
+@Composable
+private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, online: Boolean, actions: AppActions) {
+    val load = actions.toolPermissions ?: return
+    val revoke = actions.revokeToolGrant ?: return
+    var open by remember(decisionId) { mutableStateOf(false) }
+    var grant by remember(decisionId) { mutableStateOf<AgentToolGrant?>(null) }
+    var loaded by remember(decisionId) { mutableStateOf(false) }
+    var busy by remember(decisionId) { mutableStateOf(false) }
+    var message by remember(decisionId) { mutableStateOf<String?>(null) }
+    var reload by remember(decisionId) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val lang = LocalUiLanguage.current
+    if (!open) {
+        TextButton(onClick = { open = true }, enabled = online, modifier = Modifier.testTag("tool-manage")) {
+            Text(sx("screens.tool.manage"), color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        return
+    }
+    LaunchedEffect(decisionId, reload) {
+        loaded = false
+        val result = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load(proposal.agentId) } }
+        result.onSuccess { grant = it.grantFor(decisionId, proposal) }
+            .onFailure { message = sl(lang, "screens.tool.loadFailed", "error" to ((it as? dev.zigmini.core.GatewayException)?.error ?: "network")) }
+        loaded = true
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag("tool-manage-sheet"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        message?.let { Text(it, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tool-message")) }
+        val current = grant
+        when {
+            !loaded -> Text(sx("screens.loadingList"), color = Zig.muted, fontSize = 13.sp)
+            current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
+            else -> {
+                ToolRow(sx("screens.tool.tool"), current.toolKey.originalName)
+                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", "))
+                ToolRow(sx("screens.tool.target"), scopeText(current.scope))
+                PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
+                    modifier = Modifier.testTag("tool-revoke")) {
+                    busy = true
+                    val operationId = UUID.randomUUID().toString()
+                    scope.launch {
+                        val result = runCatching {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { revoke(proposal.agentId, current.id, operationId, current.revision) }
+                        }.getOrNull()
+                        message = when (result) {
+                            is ToolGrantRevokeResult.Revoked -> sl(lang, if (result.running.isEmpty()) "screens.tool.revoked" else "screens.tool.revokedRunning")
+                            is ToolGrantRevokeResult.Conflict, is ToolGrantRevokeResult.Gone -> sl(lang, "screens.tool.conflict")
+                            is ToolGrantRevokeResult.Refused -> sl(lang, "screens.tool.loadFailed", "error" to (result.error ?: result.status.toString()))
+                            null -> sl(lang, "screens.failure.noReply")
+                        }
+                        busy = false
+                        reload++
+                    }
+                }
+            }
+        }
     }
 }
 

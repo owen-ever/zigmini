@@ -285,6 +285,21 @@ class GatewayApi(
         return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
+    /** `GET /api/agents/:id/tool-permissions`: the agent's grants; the device credential is the owner principal. */
+    fun toolPermissions(agentId: String, cursor: String? = null): AgentToolPermissions {
+        val url = base.newBuilder().addPathSegments("api/agents").addPathSegment(agentId).addPathSegment("tool-permissions")
+            .apply { cursor?.let { addQueryParameter("cursor", it) } }.build()
+        return GatewayJson.decodeFromJsonElement(AgentToolPermissions.serializer(), ok(withAuth(Request.Builder().url(url)).get()))
+    }
+
+    /** `POST /api/agents/:id/tool-permissions/:grantId/revoke` at the revision on screen; refusals come back as results. */
+    fun revokeToolGrant(agentId: String, grantId: String, operationId: String, expectedRevision: Int): ToolGrantRevokeResult {
+        val url = base.newBuilder().addPathSegments("api/agents").addPathSegment(agentId).addPathSegment("tool-permissions")
+            .addPathSegment(grantId).addPathSegment("revoke").build()
+        val body = buildJsonObject { put("operationId", operationId); put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { toolGrantRevokeOf(it.code, bodyJson(it)) }
+    }
+
     /** Older gateways only expose the enabled setting. Successful allowed-values discovery proves remembering support. */
     fun securityRememberSupported(): Boolean = runCatching { securityAllowedValues(); true }.getOrDefault(false)
 
@@ -366,6 +381,7 @@ class GatewayApi(
 
     private fun withAuth(b: Request.Builder): Request.Builder {
         b.header("User-Agent", userAgent)
+        b.header("X-Zigmini-Features", AGENT_TOOL_FEATURE)
         credential()?.let {
             b.header("Authorization", "Bearer $it")
             if (legacyCookie()) b.header("Cookie", "$DEVICE_COOKIE=$it")

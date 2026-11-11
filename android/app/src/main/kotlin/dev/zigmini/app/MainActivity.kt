@@ -152,6 +152,8 @@ class MainActivity : ComponentActivity() {
             setFormal = model::setFormal,
             installFormal = model::installFormal,
             reloadSecuritySettings = model::loadSecuritySettings,
+            toolPermissions = model::toolPermissions,
+            revokeToolGrant = model::revokeToolGrant,
         )
         setContent {
             ZigTheme {

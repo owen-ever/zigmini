@@ -334,6 +334,9 @@ internal data class AppModelTestHooks(
     val securityBaseline: suspend () -> SecurityBaselinePage = { SecurityBaselinePage(0, emptyList()) },
     val removeSecurityBaselineTerm: suspend (String, Int) -> Unit = { _, _ -> error("baseline unavailable") },
     val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
+    /** 294: `GET /api/agents/:id/tool-permissions` and the single grant revoke, as [GatewayApi] answers them. */
+    val toolPermissions: suspend (String) -> dev.zigmini.core.AgentToolPermissions = { error("toolPermissions is not configured") },
+    val revokeToolGrant: suspend (String, String, String, Int) -> dev.zigmini.core.ToolGrantRevokeResult = { _, _, _, _ -> error("revokeToolGrant is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
     val memo: suspend () -> Memo = { Memo() },
@@ -1247,6 +1250,15 @@ class AppModel internal constructor(
             if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
         }
     }
+
+    /** 294 Manage access on a tool card: the agent's grants from the current session's gateway. A refusal throws. */
+    suspend fun toolPermissions(agentId: String): dev.zigmini.core.AgentToolPermissions =
+        if (testHooks != null) testHooks.toolPermissions(agentId) else remote { toolPermissions(agentId) }
+
+    /** 294 Revoke access at the revision on screen; gateway refusals come back as results, a transport failure throws. */
+    suspend fun revokeToolGrant(agentId: String, grantId: String, operationId: String, expectedRevision: Int): dev.zigmini.core.ToolGrantRevokeResult =
+        if (testHooks != null) testHooks.revokeToolGrant(agentId, grantId, operationId, expectedRevision)
+        else remote { revokeToolGrant(agentId, grantId, operationId, expectedRevision) }
 
     fun confirmLatest(id: String) = _ui.update { it.copy(inbox = it.inbox.confirmLatest(id)) }
 

@@ -18,6 +18,75 @@ import kotlinx.serialization.json.put
 const val DEVICE_COOKIE = "zgw_device"
 const val MAIN_CONV = "main"
 
+/** `X-Zigmini-Features` value (gateway protocol.ts AGENT_TOOL_FEATURE): this app knows tool purpose decisions. Not a credential. */
+const val AGENT_TOOL_FEATURE = "agent-tool-permissions-v1"
+
+/** Permission identity of a tool (gateway ToolKey); the exposed name is not part of it. */
+@Serializable
+data class ToolKeyInfo(val sourceKind: String = "", val ownerId: String = "", val originalName: String = "", val registrationDigest: String = "")
+
+/** One persistent grant (gateway AgentToolGrantRow). */
+@Serializable
+data class AgentToolGrant(
+    val id: String,
+    val agentId: String = "",
+    val incarnation: Int = 0,
+    val authorityEpoch: Int = 0,
+    val toolKey: ToolKeyInfo = ToolKeyInfo(),
+    val operations: List<String> = emptyList(),
+    val scope: JsonElement = JsonNull,
+    val originDecisionId: String = "",
+    /** active | revoked | suspended. */
+    val state: String = "active",
+    val revision: Int = 0,
+)
+
+/** The agent's access state (gateway AgentAccessView). */
+@Serializable
+data class AgentAccessInfo(
+    val agentId: String = "",
+    val lifecycleEpoch: Int = 0,
+    val accessState: String = "open",
+    val authorityEpoch: Int = 0,
+    val policyRevision: Int = 0,
+)
+
+/** `GET /api/agents/:id/tool-permissions`: one page of grants that are not revoked. */
+@Serializable
+data class AgentToolPermissions(val items: List<AgentToolGrant> = emptyList(), val policy: AgentAccessInfo? = null, val nextCursor: String? = null) {
+    /** The active grant a decision created, else the active grant covering the same tool and operation. */
+    fun grantFor(decisionId: String, proposal: ToolGrantProposal): AgentToolGrant? {
+        val active = items.filter { it.state == "active" }
+        return active.firstOrNull { it.originDecisionId == decisionId }
+            ?: active.firstOrNull { it.toolKey.originalName == proposal.tool && proposal.operation in it.operations }
+    }
+}
+
+/** How the gateway took a grant revoke. A transport failure throws instead: then nobody knows whether it was applied. */
+sealed interface ToolGrantRevokeResult {
+    /** [running]: operations that had started and are being stopped. */
+    data class Revoked(val grant: AgentToolGrant, val running: List<String>) : ToolGrantRevokeResult
+    /** 409: the grant changed since it was shown (an older revision), or it was already revoked. */
+    data class Conflict(val error: String?) : ToolGrantRevokeResult
+    data class Gone(val error: String?) : ToolGrantRevokeResult
+    data class Refused(val status: Int, val error: String?) : ToolGrantRevokeResult
+}
+
+fun toolGrantRevokeOf(status: Int, body: JsonObject): ToolGrantRevokeResult {
+    val error = body.str("error")
+    return when (status) {
+        in 200..299 -> (body["grant"] as? JsonObject)
+            ?.let { runCatching { GatewayJson.decodeFromJsonElement(AgentToolGrant.serializer(), it) }.getOrNull() }
+            ?.let { grant ->
+                val running = (body["running"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+                ToolGrantRevokeResult.Revoked(grant, running)
+            } ?: ToolGrantRevokeResult.Refused(status, error ?: "invalid_body")
+        409 -> ToolGrantRevokeResult.Conflict(error)
+        404, 410 -> ToolGrantRevokeResult.Gone(error)
+        else -> ToolGrantRevokeResult.Refused(status, error)
+    }
+}
+
 val GatewayJson = Json {
     ignoreUnknownKeys = true
     explicitNulls = false

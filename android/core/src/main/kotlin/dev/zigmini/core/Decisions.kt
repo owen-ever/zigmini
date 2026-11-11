@@ -18,6 +18,22 @@ const val INBOX_PAGE = 50
 private val UNRESOLVED = setOf("pending", "submitted", "needs_review")
 private val FINISHED_WORK = setOf("completed", "failed", "cancelled")
 
+/** Decision purposes that take only the structured tool grant answer (gateway agent/tool-permissions.ts TOOL_PURPOSES). */
+val TOOL_PURPOSES = setOf("agent_tool_grant", "agent_tool_action", "agent_tool_migration")
+private val PROPOSAL_DIGEST = Regex("^[0-9a-f]{64}$")
+
+/** The server's tool access proposal a tool purpose decision carries in its payload. The app shows it and never edits it. */
+data class ToolGrantProposal(
+    val purpose: String,
+    val agentId: String,
+    val tool: String,
+    val operation: String,
+    val scope: JsonElement,
+    val proposalDigest: String,
+    val originKind: String,
+    val originAgentId: String?,
+)
+
 /** The work a decision belongs to (gateway src/protocol.ts `DecisionInfo.work`). */
 @Serializable
 data class DecisionWork(val id: String, val title: String = "", val status: String = "unknown", val statusReason: String? = null) {
@@ -66,6 +82,9 @@ data class DecisionInfo(
     val security: SecurityHold? = null,
 ) {
     val securityCheck: Boolean get() = (payload as? JsonObject)?.str("kind") == "security-check"
+
+    /** agent_tool_grant and the other tool purposes; null for every other decision. */
+    val toolPurpose: String? get() = (payload as? JsonObject)?.str("purpose")?.takeIf { it in TOOL_PURPOSES }
     /** pending, submitted and needs_review are listed; delivered and closed remain only in the conversation history. */
     val unresolved: Boolean get() = status in UNRESOLVED
 
@@ -118,6 +137,32 @@ fun DecisionInfo.asActionRequest(): ActionRequest {
     )
 }
 
+/** The proposal of a tool purpose decision; null when it is not one or the payload is not a shape this app knows. */
+fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
+    val purpose = toolPurpose ?: return null
+    val p = payload as? JsonObject ?: return null
+    val digest = p.str("proposalDigest") ?: return null
+    if (!PROPOSAL_DIGEST.matches(digest)) return null
+    val agentId = p.str("agentId") ?: return null
+    if (agentId.isBlank()) return null
+    val tool = (p["toolKey"] as? JsonObject)?.str("originalName") ?: return null
+    if (tool.isBlank()) return null
+    val operation = p.str("operation") ?: return null
+    if (operation.isBlank()) return null
+    return ToolGrantProposal(purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"))
+}
+
+/**
+ * The tool purpose rule of [InboxState.requestFor]: a tool decision takes only a live structured answer for the proposal
+ * on screen now (an older proposal's answer is never sent), and an ordinary decision never takes a grant answer.
+ */
+fun toolAnswerAllowed(decision: DecisionInfo, mode: String, body: DecisionResponse?): Boolean {
+    if (decision.toolPurpose == null) return body !is DecisionResponse.ToolGrant
+    val proposal = decision.toolGrantProposal() ?: return false
+    return mode == "answer" && decision.view().kind == DecisionKind.Live &&
+        body is DecisionResponse.ToolGrant && body.proposalDigest == proposal.proposalDigest
+}
+
 /** One chat message a decision is about, quoted read-only in the inbox (gateway `payload.sourceReferences`). */
 data class ContextMessage(val seq: Long, val fromUser: Boolean, val text: String)
 
@@ -149,6 +194,15 @@ data class DecisionView(val kind: DecisionKind, val mode: String?, val recheck: 
  */
 fun DecisionInfo.view(): DecisionView {
     if (securityCheck) return DecisionView(DecisionKind.Terminal, null, false)
+    if (toolPurpose != null) {
+        val kind = when {
+            toolGrantProposal() == null -> DecisionKind.Terminal
+            status == "submitted" -> DecisionKind.Submitted
+            "answer" in allowedActions -> DecisionKind.Live
+            else -> DecisionKind.Terminal
+        }
+        return DecisionView(kind, if (kind == DecisionKind.Live) "answer" else null, false)
+    }
     val kind = when {
         status == "submitted" -> DecisionKind.Submitted
         "answer" in allowedActions && (!permission || bindingState == "live") -> DecisionKind.Live
@@ -175,6 +229,9 @@ sealed interface DecisionResponse {
 
     /** `{cancelled: true}`: the live request was put off without an answer; the decision stays open. */
     data object Deferred : DecisionResponse
+
+    /** `{toolGrant: {choice, proposalDigest}}`: the only answer a tool purpose decision takes (gateway C3). */
+    data class ToolGrant(val allow: Boolean, val proposalDigest: String) : DecisionResponse
 }
 
 /** The durable answer represented by a chat-card submission. */
@@ -200,6 +257,12 @@ fun DecisionResponse.toJson(): JsonObject = when (this) {
         comment?.let { put("comment", it) }
     }
     DecisionResponse.Deferred -> buildJsonObject { put("cancelled", true) }
+    is DecisionResponse.ToolGrant -> buildJsonObject {
+        put("toolGrant", buildJsonObject {
+            put("choice", if (allow) "allow" else "deny")
+            put("proposalDigest", proposalDigest)
+        })
+    }
 }
 
 /** Reads an answer the gateway recorded (`DecisionInfo.answer`) back; null when there is none. */
@@ -207,6 +270,14 @@ fun responseOf(answer: JsonElement): DecisionResponse? {
     val o = answer as? JsonObject ?: return null
     return when {
         o.bool("cancelled") == true -> DecisionResponse.Deferred
+        o["toolGrant"] is JsonObject -> o.obj("toolGrant").let { g ->
+            val digest = g.str("proposalDigest")
+            when (g.str("choice")) {
+                "allow" -> digest?.let { DecisionResponse.ToolGrant(true, it) }
+                "deny" -> digest?.let { DecisionResponse.ToolGrant(false, it) }
+                else -> null
+            }
+        }
         o["value"] is JsonPrimitive -> o.str("value")?.let { DecisionResponse.Value(it) }
         o["confirmed"] is JsonPrimitive -> o.bool("confirmed")?.let { DecisionResponse.Confirmed(it) }
         o["answers"] is JsonObject -> DecisionResponse.Answers(
@@ -244,6 +315,7 @@ fun ActionRequest.accepts(response: DecisionResponse): Boolean = when (response)
             }
         }
     DecisionResponse.Deferred -> false
+    is DecisionResponse.ToolGrant -> false
 }
 
 /** `POST /api/decisions/:id/answer` body: the revision the user saw, an idempotency id and the mode. */
@@ -568,6 +640,7 @@ data class InboxState(
         } else CardGate.Open
         if (isSubmitting(decision)) return CardGate.Busy
         val kind = decision.view().kind
+        if (decision.toolPurpose != null) return CardGate.Elsewhere(kind)
         val displayed = displayedRevisions[actionId]
         return if (kind == DecisionKind.Live && decision.id !in references && displayed == decision.revision) {
             CardGate.Open
@@ -582,6 +655,7 @@ data class InboxState(
         val current = decision(id) ?: return CardGate.Busy
         if (isSubmitting(current)) return CardGate.Busy
         val kind = current.view().kind
+        if (current.toolPurpose != null) return CardGate.Elsewhere(kind)
         return if (kind == DecisionKind.Live && id !in references) CardGate.Open else CardGate.Elsewhere(kind)
     }
 
@@ -593,6 +667,7 @@ data class InboxState(
     fun requestFor(decision: DecisionInfo, mode: String, response: DecisionResponse?, newId: () -> String): DecisionAnswerRequest? {
         if (isSubmitting(decision) || decision.id in references || !decision.unresolved || decision.status == "submitted") return null
         val body = if (mode == "request_permission" || mode == "recheck") null else response
+        if (!toolAnswerAllowed(decision, mode, body)) return null
         val uncertain = uncertainRequest(decision.id)
         if (uncertain != null) {
             val sameIntent = uncertain.mode == mode ||
@@ -603,7 +678,7 @@ data class InboxState(
         }
         val view = decision.view()
         if (mode != view.mode && !(mode == "recheck" && view.recheck)) return null
-        if (mode in setOf("answer", "resume") && (body == null || !decision.asActionRequest().accepts(body))) return null
+        if (decision.toolPurpose == null && mode in setOf("answer", "resume") && (body == null || !decision.asActionRequest().accepts(body))) return null
         val previous = drafts[decision.id]
         if (previous != null && previous.revision == decision.revision && previous.mode == mode && previous.response == body) {
             return DecisionAnswerRequest(previous.revision, previous.submissionId, previous.mode, previous.response)
