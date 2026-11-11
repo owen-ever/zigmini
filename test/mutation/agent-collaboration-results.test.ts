@@ -6,8 +6,8 @@ import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { RESULT_GUARDS } from "../unit/agent-collaboration-results.guards.ts";
 
 const targets = [
-	{ anchor: 'if (request.state !== "running" || this.agentRequestBlocked(request.id) ||', pattern: /request\.state !== "running" \|\|/g,
-		values: ['request.state === "running" ||', 'request.state !== "interrupted" ||'], guard: "settles without a result" },
+	{ anchor: 'if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||', pattern: /request\.state !== "running" &&/g,
+		values: ['request.state === "running" &&', 'request.state !== "interrupted" &&'], guard: "settles without a result" },
 	{ anchor: 'state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing"', pattern: /cancelReason: "result_missing"/g,
 		values: ["cancelReason: null", 'cancelReason: "cancelled"'], guard: "settles without a result" },
 	{ anchor: "if (prior.toolCallId !== input.toolCallId || collaborationDigest(", pattern: /collaborationDigest\(\{ \.\.\.prior, expectedRevision: 0 \}\) !== collaborationDigest\(\{ \.\.\.input, expectedRevision: 0 \}\)/g,

@@ -27,9 +27,10 @@ const targets = [
 		values: ["false", "output"], guard: "file boundary rejects knowledge" },
 	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: '...(loaded ? { expectedIdentity:', match: /loaded\.identity/g,
 		values: ["undefined", "null"], guard: "file boundary preserves complete edit identity" },
-	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'if (signal?.aborted)', match: /signal\?\.aborted/g,
+	// The peer execute fence (after its parts check), not the earlier files.stage fence that the named guards never reach.
+	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'if (!parts.every(segment)) return fail("path_forbidden");', lines: 4, match: /signal\?\.aborted/g,
 		values: ["false", "undefined"], guard: "file boundary keeps aborted native read" },
-	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'const fence = () => {', lines: 2, match: /captured\.assertWritable\(\)/g,
+	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'if (!parts.every(segment)) return fail("path_forbidden");', lines: 3, match: /captured\.assertWritable\(\)/g,
 		values: ["void captured", "void 0"], guard: "file boundary fences old callback" },
 	{ anchor: 'return { ...this.snapshot, ownedInFlight:', match: /this\.fileActivity\(\)/g,
 		values: ["0", "-1"], guard: "file boundary exposes pending helper count" },
