@@ -432,6 +432,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			for (const name of ["../x", "a\\x", ".hidden", ""]) strictEqual((await api.handle(upload(id, name), true)).status, 400);
 			strictEqual((await api.handle(upload(id, "empty", ""), true)).status, 400);
 			strictEqual((await api.handle(upload(id, "large", 10 * 1024 * 1024 + 1), true)).status, 413);
+			// The size check comes before the name check: an oversized upload with an unsafe name is refused as too large.
+			strictEqual((await api.handle(upload(id, "../large", 10 * 1024 * 1024 + 1), true)).status, 413);
 			deepStrictEqual(readdirSync(join(files.root, id, "knowledge/source")), []);
 			// The exact cap is accepted, and a normal filename is sanitized.
 			strictEqual((await api.handle(upload(id, "max", 10 * 1024 * 1024), true)).status, 201);
