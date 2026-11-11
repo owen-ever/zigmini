@@ -90,7 +90,8 @@ test("Q-08 an explicit result seals the listed output, commits after settle and 
 	} finally {
 		await hub?.onOmoStatus("disconnected");
 		await Promise.allSettled([...eventWork]);
-		hub = undefined; store.close();
-		try { await h.stop(); } finally { server.stop(true); }
+		hub = undefined;
+		// Stop the engine first: a late native frame must never reach a closed Store and skip the owned cleanup.
+		try { await h.stop(); } finally { server.stop(true); store.close(); }
 	}
 }, 180000);

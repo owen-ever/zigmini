@@ -108,7 +108,8 @@ test("Q-06 a peer's required owner question holds only its request; the owner's 
 		service?.stop();
 		await hub?.onOmoStatus("disconnected");
 		await Promise.allSettled([...eventWork]);
-		hub = undefined; store.close();
-		try { await h.stop(); } finally { server.stop(true); }
+		hub = undefined;
+		// Stop the engine first: a late native frame must never reach a closed Store and skip the owned cleanup.
+		try { await h.stop(); } finally { server.stop(true); store.close(); }
 	}
 }, 240000);
