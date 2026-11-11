@@ -295,6 +295,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
+
+- **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
+- **원인(코드로 확인됨):** `test/fixtures/attachments/engine/candidate.ts:12-14`가 시험용 엔진 후보를 Git에 올라가지 않는 `.omo/evidence/attachments-293/task-5/attempt-2`와 `attempt-4` 폴더에서 읽습니다. 새 트리에는 이 폴더가 없고, `test:all`이 후보를 먼저 만들지 않습니다.
+- **영향 범위:** 새 worktree나 다른 맥에서 `bun run test:all`을 돌리면 이 33건 때문에 실패할 수 있습니다(추정, test:all 전체로는 아직 실행하지 않음). 292 병합 트리(022db1ab)에서도 같은 33건이 그대로 실패하고, 그 밖의 차이는 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 56c69b17의 비교 실행(2026-11-11), `.omo/evidence/agent-collaboration-292/takeover-56c69b17/baseline-dev.xml`과 `merged.xml`.
+
 ### 303. 메시지 보안검사의 따옴표 끝 계산 변이가 살아남음
 
 - **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
