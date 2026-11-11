@@ -90,6 +90,10 @@ export interface AgentReceipt {
 	readonly state: AgentRequestState;
 	readonly revision: number;
 }
+/** A cancel receipt also reports the state of every descendant request after the cancel. */
+export interface AgentCancelReceipt extends AgentReceipt {
+	readonly children: readonly AgentReceipt[];
+}
 export interface AgentResultInput {
 	readonly requestId: string;
 	readonly expectedRevision: number;
@@ -233,6 +237,10 @@ export function collaborationDigest(value: unknown): string {
 }
 export function agentRequestTerminal(state: AgentRequestState): boolean {
 	return state === "completed" || state === "failed" || state === "cancelled";
+}
+/** A final state never changes again: the terminal outcomes plus interrupted and version_conflict, which never resume. */
+export function agentRequestFinal(state: AgentRequestState): boolean {
+	return agentRequestTerminal(state) || state === "interrupted" || state === "version_conflict";
 }
 export function collaborationNever(value: never): never {
 	throw new CollaborationStoreError("invalid_variant", 400);
