@@ -25,7 +25,7 @@ import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
-import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext } from "./agent/tool-permissions.ts";
+import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
 import { createAgentToolDeliverer, enginePolicy } from "../host/omo-bridge/agent-tool-permissions.ts";
 import { deviceRevision } from "./attachments/service.ts";
 import {
@@ -449,7 +449,12 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 		device = gate.device;
 	}
 	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh(),
-		migration: (agentId) => hub.ensureToolMigration(agentId) });
+		migration: (agentId) => hub.ensureToolMigration(agentId),
+		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy });
+}
+// C10 agent.tool_permissions.updated: after a 200 grant edit, and after the inbox card of a widening edit is answered.
+function publishToolPolicy(data: PolicyUpdatedData): void {
+	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "agent.tool_permissions.updated", data });
 }
 hub.attachDecisions(decisions);
 // 294 C3 internal routes (/internal/agent-tools/*): bearer + shared managed-call proof + the agent session binding.
@@ -1128,6 +1133,10 @@ publish = (e) => {
 	lanServer?.publish(topic, text);
 	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
 	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
+	if (e.type === "decision.updated") {
+		const edited = store.toolPermissions.answeredEditPolicy((e.data as { decision: { id: string } }).decision.id);
+		if (edited) publishToolPolicy(edited);
+	}
 };
 
 omo.start();
