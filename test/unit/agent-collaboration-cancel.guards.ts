@@ -46,7 +46,12 @@ export const CANCEL_GUARDS: readonly { readonly name: string; readonly run: (m: 
 			const final = w.store.getAgentRequest(item.request.id);
 			expect(final?.state).toBe("cancelled");
 			expect(final?.resultId).toBeNull();
-			expect(w.store.agentActivations(item.request.id).filter(a => a.direction === "reply")).toHaveLength(0);
+			// The requester hears of the cancel once; the late result itself is never delivered.
+			const replies = w.store.agentActivations(item.request.id).filter(a => a.direction === "reply");
+			expect(replies.map(a => a.targetConv)).toEqual(["main"]);
+			const intent = w.store.getEvent(replies[0]!.inputSeq)?.data as { messageSeq: number };
+			expect(w.store.getEvent(intent.messageSeq)?.data).toEqual({ requestId: item.request.id, rootId: item.request.rootId, direction: "reply",
+				trust: "delegated", state: "cancelled", reason: "owner", resultId: null, manifest: [] });
 			expect(w.store.agentResultIntent(item.activation.id)?.text).toBe("late");
 			expect(w.store.cancelRequestedExecutions()).toEqual([]);
 		}),

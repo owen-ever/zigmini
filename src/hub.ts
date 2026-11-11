@@ -646,8 +646,12 @@ export class Hub {
 		if (!lifecycle) return;
 		const finished = this.store.finalizeAgentActivation(activationId, request => lifecycle.gate(request));
 		if (finished.result) testCrashPoint("collaboration.result.committed");
-		const request = finished.result ? this.store.getAgentRequest(finished.result.requestId) : null;
-		if (request) void this.dispatchCollaboration(request.requesterConv);
+		this.wakeCollaborationReplies();
+	}
+
+	/** A reply queued by a result or by a final state without one wakes its requester; dispatch keeps owner turns first. */
+	wakeCollaborationReplies(): void {
+		for (const conv of this.store.queuedAgentReplyConvs()) void this.dispatchCollaboration(conv);
 	}
 
 	/** Only Hub opens the existing conversation. A queued peer never steers an active owner. */
@@ -2434,6 +2438,7 @@ export class Hub {
 				if (error instanceof CollaborationStoreError && ["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
 					"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict"].includes(error.code)) {
 					this.store.rejectQueuedAgentInput(collaboration.activation.id, error.code);
+					this.wakeCollaborationReplies();
 				}
 				if (activation?.binding && activation.state !== "queued") this.store.recordAgentActivationEvidence({
 					activationId: activation.id, expectedRevision: activation.revision, state: "unknown" }, activation.binding);
@@ -2455,7 +2460,8 @@ export class Hub {
 			this.emit(convId, "error", refused ? { kind: "compaction-required", message: say(COMPACTION_REQUIRED_MESSAGE) } : this.continuityError(message));
 		} finally {
 			releaseAdmission();
-			if (!authored) void this.dispatchCollaboration(convId);
+			// An owner input that superseded a peer execution ended that request and queued its requester's reply.
+			if (!authored) { void this.dispatchCollaboration(convId); this.wakeCollaborationReplies(); }
 		}
 	}
 

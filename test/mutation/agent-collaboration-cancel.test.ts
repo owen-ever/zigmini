@@ -10,7 +10,7 @@ const targets = [
 		values: ["void 0;", 'this.closeQueuedAgentInputs(child.parentId ?? "");'], guard: "cancelled before dispatch" },
 	{ anchor: 'if (request.state === "cancel_requested") {', pattern: /request\.state === "cancel_requested"/g,
 		values: ["false", 'request.state === "cancelled"'], guard: "only after its run settles" },
-	{ anchor: 'this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision);', pattern: /state: "cancelled"/g,
+	{ anchor: 'this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision)', pattern: /state: "cancelled"/g,
 		values: ['state: "interrupted"', 'state: "cancel_requested"'], guard: "only after its run settles" },
 ] as const;
 

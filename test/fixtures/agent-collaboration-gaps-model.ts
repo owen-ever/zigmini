@@ -9,7 +9,7 @@ const parts = (content: unknown): string[] => typeof content === "string" ? [con
 const OWNER = /^Q\d+[A-Z0-9_]*$/;
 let script: Record<string, readonly Step[]> = {};
 const ordinals = new Map<string, number>();
-const observations: { actor: string; phase: string; ordinal: number; requestId: string | null; toolResults: string[]; roles: string }[] = [];
+const observations: { actor: string; phase: string; ordinal: number; requestId: string | null; toolResults: string[]; roles: string; reply?: unknown }[] = [];
 type Gate = ReturnType<typeof Promise.withResolvers<void>>;
 const parked = new Map<string, { entered: Gate; release: Gate }>();
 const park = (label: string) => {
@@ -57,7 +57,7 @@ Bun.serve({
 			toolResults.unshift(parts(message.content).join(""));
 		}
 		const context: Record<string, string | undefined> = {};
-		let phase: string, key: string;
+		let phase: string, key: string, reply: unknown;
 		if (OWNER.test(text)) { phase = text; key = `${actor}:${text}`; }
 		else {
 			const envelope: unknown = JSON.parse(text.slice("ZGW_COLLABORATION_INPUT ".length));
@@ -65,6 +65,7 @@ Bun.serve({
 			const payload = record(envelope.payload) ? envelope.payload : {};
 			phase = payload.direction === "reply" ? "reply" : typeof payload.text === "string" && payload.text.startsWith("ZGW_DECISION_COMMAND ") ? "answer" : "request";
 			key = envelope.activationId;
+			if (phase === "reply") reply = payload;
 			context.requestId = envelope.requestId;
 			const files = Array.isArray(payload.files) ? payload.files : [];
 			if (typeof files[0] === "string") context.file0 = files[0];
@@ -79,7 +80,7 @@ Bun.serve({
 		const ordinal = ordinals.get(key) ?? 0;
 		ordinals.set(key, ordinal + 1);
 		observations.push({ actor, phase, ordinal, requestId: context.requestId ?? null, toolResults,
-			roles: body.messages.map(m => record(m) ? String(m.role) : "?").join(",") });
+			roles: body.messages.map(m => record(m) ? String(m.role) : "?").join(","), ...(reply === undefined ? {} : { reply }) });
 		const step = script[`${actor}:${phase}`]?.[ordinal];
 		let delta: object, reason = "stop";
 		const id = `gaps-${actor}-${key.slice(0, 12)}-${ordinal}`;
