@@ -36,6 +36,7 @@ import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
 import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
 import { maintenanceAuth } from "./maintenance.ts";
+import { testCrashPoint } from "./test-crash.ts";
 
 class AgentSessionError extends Error {
 	constructor() {
@@ -644,6 +645,7 @@ export class Hub {
 		const lifecycle = this.collaboration;
 		if (!lifecycle) return;
 		const finished = this.store.finalizeAgentActivation(activationId, request => lifecycle.gate(request));
+		if (finished.result) testCrashPoint("collaboration.result.committed");
 		const request = finished.result ? this.store.getAgentRequest(finished.result.requestId) : null;
 		if (request) void this.dispatchCollaboration(request.requesterConv);
 	}
@@ -2402,7 +2404,9 @@ export class Hub {
 					}
 				} else this.collaboration?.retire(convId);
 			}
-			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
+			const sent = this.requireOmo().command<{ disposition?: string }>("prompt", params);
+			if (collaboration) testCrashPoint("collaboration.input.rpc-written");
+			const receipt = await sent;
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 				this.store.ackMainInput(input);
 				if (collaboration) {
@@ -3127,6 +3131,8 @@ export class Hub {
 					const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
 					if (consumed) this.publishStored(consumed);
 				}
+				// A native run that finished while no gateway was attached sends no later agent_end; settle it on the same evidence.
+				if (!streaming) await this.settleMainTurn(conv.id, sessionId);
 				return;
 			case "user": case "work_update": break;
 			default: return collaborationNever(turn.source);

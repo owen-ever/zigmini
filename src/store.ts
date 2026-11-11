@@ -13,6 +13,7 @@ import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding } from "./security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, collaborationNever, collaborationStageDecision, type CollaborationBinding, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
+import { testCrashPoint } from "./test-crash.ts";
 
 export interface SecurityBaselineTerm {
 	readonly id: string;
@@ -1215,7 +1216,9 @@ export class Store {
 			const message = this.appendEvent(target.convId, "message.collaboration", { ...data, outgoing: false });
 			this.newAgentActivation(request, "request", message.seq);
 			if (parent) this.writeAgentRequest({ ...parent, state: "waiting_peer", revision: parent.revision + 1 }, parent.revision);
-			return this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: id, state: request.state, revision: request.revision } });
+			const receipt = this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: id, state: request.state, revision: request.revision } });
+			testCrashPoint("collaboration.admission.before-commit");
+			return receipt;
 		}).immediate();
 	}
 
