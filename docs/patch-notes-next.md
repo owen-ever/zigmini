@@ -295,6 +295,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 311. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
+
+- **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
+- **원인(추정):** 재개 때 범주의 모델 경로를 다시 고르면서 대체 체인(`fallback: google/gemini-4-argon -> anthropic/claude-opus-5`)의 유료 anthropic 모델이 선택되는 것으로 보입니다. 코드로는 확인하지 않았습니다.
+- **영향 범위:** 구독 경로만 쓰기로 한 작업에서도 유료 API 비용이 생길 위험이 있습니다. 이번에는 한도 오류로 멈췄고 실제 과금 여부는 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 56c69b17의 하위 작업 st_01a1c988 완료 알림과 기록(2026-11-11 KST).
+
 ### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
 
 - **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
