@@ -12,6 +12,7 @@ import { ManagedCallError } from "./managed-call.ts";
 import { CollaborationStoreError, collaborationDigest, collaborationNever, type AgentArtifact, type CollaborationGate } from "./collaboration-types.ts";
 import { CollaborationSessions, collaborationRecord as record, collaborationText as text } from "./collaboration-session.ts";
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
+import { testCrashPoint } from "../test-crash.ts";
 
 const invalid = (): never => { throw new CollaborationStoreError("invalid_payload", 400); };
 function keys(value: unknown, allowed: readonly string[]): Record<string, unknown> {
@@ -214,6 +215,7 @@ export class AgentCollaboration {
 						event.type === "message.collaboration" && record(event.data) && text(event.data.requestId) ? [event.data.requestId] : []));
 					const receipt = store.acceptAgentRequest({ toolCallId: call.verified.toolCallId, targetAgentId: payload.agentId,
 						kind: payload.kind, text: payload.text, files: payload.files, ...(payload.retryOf ? { retryOf: payload.retryOf } : {}) }, call.binding, gate);
+					testCrashPoint("collaboration.admission.after-commit");
 					hub.collaborationQueued(receipt.requestId, cursors);
 					return Response.json(receipt, { status: before.has(receipt.requestId) ? 200 : 202 });
 				}
