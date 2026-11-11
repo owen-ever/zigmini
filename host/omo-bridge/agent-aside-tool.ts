@@ -42,6 +42,27 @@ export function asideGrantedOperations(policy: unknown): string[] {
 }
 
 /**
+ * C1/C7: what the session does with one zgw_aside call. An operation the current grant names runs; one it does not name is
+ * held for a new owner card (the engine allows zgw_aside by name, so the session holds the rest itself); a blocked policy
+ * (missing: "deny") or an unknown operation is refused.
+ */
+export function asideCallDecision(policy: unknown, operation: unknown): "run" | "hold" | "refuse" {
+	const needed = typeof operation === "string" && Object.hasOwn(ASIDE_OPERATIONS, operation) ? ASIDE_OPERATIONS[operation]! : null;
+	if (needed === null) return "refuse";
+	if (asideGrantedOperations(policy).includes(needed)) return "run";
+	return (policy as { missing?: unknown } | null)?.missing === "hold" ? "hold" : "refuse";
+}
+
+/**
+ * The card scope of a held call on a tab this session knows: an owned work tab stays the session's own target (the gateway
+ * never carries it); a borrowed tab the owner designated keeps its gateway handle. Unknown or no handle: no scope.
+ */
+export function heldAsideScope(target: { readonly handle: string; readonly kind: "borrowed" | "owned"; readonly origin: string } | null): Record<string, string> | null {
+	if (!target) return null;
+	return { kind: target.kind === "owned" ? "owned_target" : "browser_target", targetHandle: target.handle, targetLabel: target.origin };
+}
+
+/**
  * `aside account status` marks the active account with "*". The host confirms an account only when exactly one line is
  * marked and signed in; otherwise it cannot tell and the adapter refuses (target_identity_unclear).
  */

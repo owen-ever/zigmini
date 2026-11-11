@@ -11,10 +11,10 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { ActionTickets, AsideTargetRegistry, actionDigest } from "../../src/agent/aside-targets.ts";
-import { agentToolActionId } from "../../src/agent/tool-delivery.ts";
-import { ASIDE_OPERATIONS, heldToolRequest } from "../../src/agent/tool-catalog.ts";
+import { agentToolActionId, agentToolOperationId } from "../../src/agent/tool-delivery.ts";
+import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
-import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideGrantedOperations, asidePermits, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldAsideScope, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
 import { canonicalJson } from "../../src/agent/tool-permissions.ts";
 import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
@@ -256,8 +256,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		name: ASIDE_TOOL, label: "Aside browser", description: ASIDE_DESCRIPTION, parameters: ASIDE_PARAMETERS,
 		async execute(toolCallId, params) {
 			// The engine authority already allowed the tool; the operation must also be one the current grant names.
-			const granted = asideGrantedOperations(await gateway("policy", toolCallId, null));
-			const needed = typeof params.operation === "string" && Object.hasOwn(ASIDE_OPERATIONS, params.operation) ? ASIDE_OPERATIONS[params.operation]! : null;
+			const policy = await gateway("policy", toolCallId, null);
+			const granted = asideGrantedOperations(policy);
+			const decision = asideCallDecision(policy, params.operation);
 			const key = canonicalJson(params);
 			const bound = carried.get(key);
 			carried.delete(key);
@@ -268,8 +269,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const carriedTicket = carriedActions.get(canonicalJson(input));
 			carriedActions.delete(canonicalJson(input));
 			let result: unknown;
-			if (needed === null || !granted.includes(needed)) {
+			if (decision === "refuse") {
 				result = { ok: false, refused: "permission_denied" };
+			} else if (decision === "hold") {
+				result = await holdOperation(toolCallId, ctx, input);
 			} else if ((input.operation === "click" || input.operation === "fill") && carriedTicket === undefined) {
 				result = await asideScope.run(granted, () => requestAction(toolCallId, ctx, adapter, input));
 			} else {
@@ -280,6 +283,33 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
+	// Operations of this session already sent to the gateway as a grant card, by engine operation id.
+	const heldRequested = new Set<string>();
+	/**
+	 * C1/C7: an operation the current zgw_aside grant does not name. The engine allows zgw_aside by name, so the session holds
+	 * the call the way the engine holds an ungranted one: recorded once as agent-op:<toolCallId> with its exact input and sent
+	 * to the gateway as one new grant card. After the owner allows, the gateway executes that operation once and continues.
+	 */
+	async function holdOperation(toolCallId: string, ctx: { agentId: string; incarnation: number }, input: Record<string, unknown>): Promise<unknown> {
+		const operationId = agentToolOperationId(toolCallId);
+		if (!heldRequested.has(operationId)) {
+			heldRequested.add(operationId);
+			pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: ASIDE_TOOL, toolCallId, input, path: "direct" });
+		}
+		const known = typeof input.targetHandle === "string" ? asideRegistry.resolve(input.targetHandle, ctx.agentId, ctx.incarnation) : null;
+		const scope = heldAsideScope(known && !("refused" in known) ? known : null);
+		const info = pi.getAllTools?.().find((tool) => tool.name === ASIDE_TOOL);
+		const source = info?.sourceInfo?.source;
+		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
+		const { toolKey, operation } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
+		try {
+			const card = await gateway("request", toolCallId, { operation, toolKey, args: input, scope }) as { requestId?: unknown };
+			return { ok: false, state: "permission_pending", requestId: card.requestId, operationId };
+		} catch (error) {
+			heldRequested.delete(operationId);
+			return { ok: false, refused: "permission_denied", reason: error instanceof Error ? error.message : "unknown" };
+		}
+	}
 	/**
 	 * C8: a click/fill without its confirmation. The call is checked and described (never run), recorded once as the engine
 	 * operation agent-action:<toolCallId> with its exact input, and sent to the gateway as one agent_tool_action card. After

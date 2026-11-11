@@ -191,6 +191,13 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "게시, 입력, 다른 대상의 조작은 허용하지 않습니다."
         ),
     "screens.tool.addedScope" to ("Approve the added scope" to "추가 범위를 확인합니다"),
+    "screens.tool.actionTitle" to ("Confirm one action" to "동작 한 번 확인"),
+    "screens.tool.actionDuration" to ("This action only, once" to "이 동작 한 번만"),
+    "screens.tool.actionNote" to (
+        "Allowing runs exactly this action on this element once. A changed element or value asks again." to
+            "허용하면 이 요소에 이 동작을 정확히 한 번 실행합니다. 요소나 값이 바뀌면 다시 묻습니다."
+        ),
+    "screens.tool.actionRestriction" to ("Nothing else is clicked, typed or posted." to "다른 클릭, 입력, 게시는 하지 않습니다."),
     "screens.tool.allow" to ("Allow this scope" to "이 범위 허용"),
     "screens.tool.deny" to ("Do not allow" to "허용하지 않음"),
     "screens.tool.allowed" to ("Access allowed." to "권한을 허용했습니다."),

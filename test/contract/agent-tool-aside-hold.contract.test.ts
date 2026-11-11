@@ -270,6 +270,7 @@ test("D4/C1: the bridge lists tabs for the picker, the gateway binds one, and th
 function fakeAsideCli(bin: string): string {
 	mkdirSync(bin, { recursive: true });
 	const clicks = join(bin, "clicks.log");
+	const reads = join(bin, "reads.log");
 	writeFileSync(join(bin, "repl.ts"), `import { appendFileSync } from "node:fs";
 const [cmd, sub] = process.argv.slice(2);
 if (cmd === "account" && sub === "status") { console.log("* u0  fixture  signed in  profiles: Profile 0"); process.exit(0); }
@@ -285,8 +286,8 @@ for await (const line of console) {
 	let out = {};
 	if (code.includes("await openTab(A.url)")) { tabs.set("T9", A.url); out = { opened: { targetId: "T9", url: A.url } }; }
 	else if (code.includes("el.click()")) { appendFileSync(${JSON.stringify(clicks)}, JSON.stringify({ targetId: A.targetId, index: A.index }) + "\\n"); out = { pre: seen, acted: true, post: seen }; }
-	else if (code.includes("mainDocument(p, A.limit)")) out = { pre: seen, post: seen, doc: { title: "Fixture", text: "hello", textLength: 5, frames: 0,
-		items: [{ ref: "e0", tag: "button", role: "", name: "Post" }] } };
+	else if (code.includes("mainDocument(p, A.limit)")) { appendFileSync(${JSON.stringify(reads)}, JSON.stringify({ targetId: A.targetId }) + "\\n"); out = { pre: seen, post: seen, doc: { title: "Fixture", text: "hello", textLength: 5, frames: 0,
+		items: [{ ref: "e0", tag: "button", role: "", name: "Post" }] } }; }
 	else if (code.includes("closeTab(p)")) { tabs.delete(A.targetId); out = { pre: seen, closed: true }; }
 	console.log("ZGW_ASIDE_RESULT " + JSON.stringify(out));
 	console.log("ZGW_ASIDE_END " + seq);
@@ -409,6 +410,120 @@ test("C8: a click on a granted owned tab opens one agent_tool_action card; the o
 			mkdirSync(out, { recursive: true });
 			writeFileSync(join(out, "aside-action-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts (C8 action)",
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
+				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
+		}
+		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));
+	}
+}, 300_000);
+
+test("C1/C7: with only open_owned granted, the agent's read of its work tab is held as one new card (not refused); after the owner's allow it runs once and the work continues once", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "agent-tool-aside-grow-"));
+	const store = new Store(join(temp, "store"));
+	const bindings = new AgentToolBindings();
+	let api: AgentToolInternalApi | null = null;
+	const gateway = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/api/profile") return Response.json({ nickname: "N", agentName: "A" });
+		if (AgentToolInternalApi.route(path)) return api ? api.handle(request, true) : new Response("not ready", { status: 503 });
+		if (path === `/internal/agent/${AGENT}`) return Response.json(agentDefinition());
+		return new Response("not found", { status: 404 });
+	} });
+	const evidence: Record<string, unknown> = {};
+	const h = await startHarness({ workUrl: `http://127.0.0.1:${gateway.port}`, omoBin: join(buildCandidate(temp), "node_modules/.bin/omo"),
+		modelFixture: join(REPO, "test/fixtures/agent-tool-aside-model.ts"), extensions: [join(REPO, "host/omo-bridge/agent-control.ts")] });
+	try {
+		api = new AgentToolInternalApi({ store, resolver: bindings.resolver, omoToken: h.token, changed: () => {}, policy: enginePolicy });
+		const bin = join(dirname(h.home), "home", ".local", "bin");
+		fakeAsideCli(bin);
+		const reads = () => { try { return readFileSync(join(bin, "reads.log"), "utf8").trim().split("\n").filter(Boolean).length; } catch { return 0; } };
+		store.createConversation(CONV, "agent", AGENT);
+		store.toolPermissions.startManaged(AGENT);
+		store.appendEvent(CONV, "message.user", { text: "ASIDE_GROW" });
+		const knowledge = join(h.home, "agents", AGENT, "knowledge");
+		mkdirSync(join(knowledge, "source"), { recursive: true });
+		const sessionPath = join(h.sessionDir, "aside-grow.jsonl");
+		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive",
+			promptSurface: "app", permissionPreset: agentSessionPreset("read-only", store.toolPermissions.mode(AGENT)), retain_on_disconnect: true,
+			context: { zgw_conv: CONV, zgw_role: "agent", zgw_agent: AGENT } });
+		const sessionId = opened.sessionId;
+		const command = (type: string, params: Record<string, unknown>) => h.omo.command(type, { ...params, sessionId });
+		const since = (from: number, label: string, pred: (e: OmoEvent) => boolean) =>
+			h.waitForEvent(label, (e) => h.events.indexOf(e) >= from && e.sessionId === sessionId && pred(e), 90_000);
+		const issued = bindings.bind({ role: "agent", agentId: AGENT, convId: CONV, convEpoch: 1, lifecycleEpoch: store.toolPermissions.policyGrants(AGENT).view.lifecycleEpoch,
+			sessionPath, durableSessionId: opened.state.sessionId }, () => true);
+		await command("extension_request", { name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
+		expect((await pushSessionPolicy({ ledger: store.toolPermissions, engine: engineCommands(command) }, { agentId: AGENT, durableSessionId: opened.state.sessionId })).state).toBe("applied");
+		// The production listener and deliverer behind the real answer route (src/main.ts).
+		const registry = new AsideTargetRegistry();
+		const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: () => command, generation: 21,
+			target: (id) => sessionAsideTarget(store.asideTargets.boundCall(id), registry), action: (id) => store.toolPermissions.actionCarry(id),
+			review: (id, reason) => { store.reviewAgentToolOutcome(id, reason); } });
+		const service = new DecisionService(store, { liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {}, dispatchMain: async () => {},
+			reconcile: async () => {} }, () => {}, { onError: (error) => { throw error; } });
+		const deliveries: Promise<unknown>[] = [];
+		service.useToolPrincipal(() => OWNER);
+		service.useToolGranted((id) => { deliveries.push(deliverer.deliver(id)); });
+		const db = (store as unknown as { db: import("bun:sqlite").Database }).db;
+		const cards = () => db.query<{ decision_id: string; operation: string; logical_call_id: string; scope_json: string }, []>(
+			"SELECT decision_id, operation, logical_call_id, scope_json FROM agent_tool_requests ORDER BY rowid").all();
+		const allow = async (decisionId: string) => {
+			const record = store.toolPermissions.requestByDecision(decisionId)!;
+			const before = deliveries.length;
+			const response = await service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${decisionId}/answer`, { method: "POST",
+				body: JSON.stringify({ expectedRevision: store.getDecision(decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
+					response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }) }));
+			expect(response.status).toBe(200);
+			expect(deliveries).toHaveLength(before + 1);
+			return deliveries[before] as Promise<{ state: string }>;
+		};
+		const log = () => h.fakeModelRequests() as unknown as { kind: string; last: string }[];
+		// Given: the ungranted open_owned is held by the engine as the first card.
+		const first = h.events.length;
+		const held = since(first, "grow turn settled", (e) => e.type === "agent_settled");
+		await command("prompt", { message: "ASIDE_GROW open a work tab and read it" });
+		await held;
+		expect(cards().map((row) => [row.operation, row.logical_call_id])).toEqual([["open_owned", "agent-op:call_grow_1"]]);
+		// When: the owner allows it; the tab opens and the agent then reads it, which the open_owned grant does not name.
+		const afterOpen = h.events.length;
+		const readHeld = since(afterOpen, "read call settled", (e) => e.type === "agent_settled");
+		expect((await allow(cards()[0]!.decision_id)).state).toBe("resumed");
+		await readHeld;
+		// Then: the read is held as exactly one new card naming the session's own work tab; nothing was read and nothing refused.
+		const rows = cards();
+		expect(rows.map((row) => [row.operation, row.logical_call_id])).toEqual([["open_owned", "agent-op:call_grow_1"], ["read", "agent-op:call_grow_2"]]);
+		expect(JSON.parse(rows[1]!.scope_json)).toMatchObject({ kind: "owned_target", targetLabel: "https://example.com" });
+		expect(store.getDecision(rows[1]!.decision_id)!.status).toBe("pending");
+		expect(reads()).toBe(0);
+		const pendingEnds = h.events.filter((e, i) => i >= afterOpen && e.sessionId === sessionId && e.type === "tool_execution_end");
+		expect(JSON.stringify(pendingEnds)).toContain("permission_pending");
+		expect(JSON.stringify(pendingEnds)).not.toContain("permission_denied");
+		// When: the owner allows the read.
+		const afterRead = h.events.length;
+		const done = since(afterRead, "read continuation settled", (e) => e.type === "agent_settled");
+		const outcome = await allow(rows[1]!.decision_id);
+		await done;
+		// Then: the read ran exactly once on the work tab and the work answered once with its snapshot.
+		expect(outcome.state).toBe("resumed");
+		expect(reads()).toBe(1);
+		const finals = log().filter((r) => r.kind === "final");
+		expect(finals).toHaveLength(1);
+		expect(finals[0]!.last).toContain("snapshotRevision");
+		expect(store.toolPermissions.grants(AGENT).filter((grant) => grant.state === "active").map((grant) => grant.operations)).toEqual([["open_owned"], ["read"]]);
+		expect(cards()).toHaveLength(2);
+		const entries = readFileSync(sessionPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { customType?: string; data?: { operationId?: string } });
+		expect(entries.filter((e) => e.customType === "agent_tool_started" && e.data?.operationId === "agent-op:call_grow_2")).toHaveLength(1);
+		service.stop();
+		Object.assign(evidence, { cards: rows.map((row) => ({ operation: row.operation, logicalCallId: row.logical_call_id, scope: JSON.parse(row.scope_json) })),
+			readsBeforeAllow: 0, outcome, reads: reads(), finals: finals.length, finalResult: finals[0]!.last.slice(0, 300) });
+	} finally {
+		await h.stop();
+		await gateway.stop(true);
+		store.close();
+		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
+		if (out) {
+			mkdirSync(out, { recursive: true });
+			writeFileSync(join(out, "aside-grow-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts (C1/C7 grow)",
+				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, manifest patches applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
 				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
 		}
 		renameSync(temp, join(homedir(), ".Trash", `${basename(temp)}-${crypto.randomUUID()}`));

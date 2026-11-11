@@ -137,6 +137,19 @@ fun DecisionInfo.asActionRequest(): ActionRequest {
     )
 }
 
+/** The dictionary keys of a tool card's copy (ScreensStrings). */
+data class ToolCardCopy(val title: String, val duration: String, val note: String, val restriction: String)
+
+/**
+ * C8: an agent_tool_action card confirms exactly one action once (the gateway issues a one-shot ticket), so it never says
+ * "until revoked"; a grant card lasts until the owner revokes it. Same wording as the web card (web/i18n/decisions.js).
+ */
+fun ToolGrantProposal.cardCopy(): ToolCardCopy = if (purpose == "agent_tool_action") {
+    ToolCardCopy("screens.tool.actionTitle", "screens.tool.actionDuration", "screens.tool.actionNote", "screens.tool.actionRestriction")
+} else {
+    ToolCardCopy("screens.tool.title", "screens.tool.untilRevoked", "screens.tool.notAgain", "screens.tool.notOther")
+}
+
 /** The proposal of a tool purpose decision; null when it is not one or the payload is not a shape this app knows. */
 fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
     val purpose = toolPurpose ?: return null
