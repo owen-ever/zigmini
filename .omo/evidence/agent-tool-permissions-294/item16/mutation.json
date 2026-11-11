@@ -1,0 +1,104 @@
+{
+  "status": "draft - final values are recorded after the merged-tree gate",
+  "plan_item": 16,
+  "branch": "feat/agent-tool-permissions-294-83f99d33",
+  "generated": "2026-11-11 (KST)",
+  "suites": {
+    "agent-tool-catalog": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T112746.401Z-agent-tool-catalog-seed1603643459.json",
+      "seed": 1603643459,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-execution": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T111653.249Z-agent-tool-execution-seed1793534781.json",
+      "seed": 1793534781,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-permissions-ledger": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T140242.200Z-agent-tool-permissions-ledger-seed1960497941.json",
+      "seed": 1960497941,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "agent-tool-resume": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T142823.433Z-agent-tool-resume-seed1317954957.json",
+      "seed": 1317954957,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-aside": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T111631.800Z-agent-tool-aside-seed613212738.json",
+      "seed": 613212738,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-adapters": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T090135.386Z-agent-tool-adapters-seed521361855.json",
+      "seed": 521361855,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-migration": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T090318.164Z-agent-tool-migration-seed691166759.json",
+      "seed": 691166759,
+      "mutants": 60,
+      "survivors": 0
+    },
+    "agent-tool-web": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T140246.432Z-agent-tool-web-seed48031787.json",
+      "seed": 48031787,
+      "mutants": 24,
+      "survivors": 0
+    },
+    "agent-tool-packaging": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T090840.456Z-agent-tool-packaging-seed1179951587.json",
+      "seed": 1179951587,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "agent-tool-edit": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T092646.319Z-agent-tool-edit-seed62259954.json",
+      "seed": 62259954,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-delivery-recovery": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T140239.226Z-agent-tool-delivery-recovery-seed485869617.json",
+      "seed": 485869617,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-aside-targets": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T111634.270Z-agent-tool-aside-targets-seed2135852454.json",
+      "seed": 2135852454,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "agent-tool-client-origin": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T111635.967Z-agent-tool-client-origin-seed1003742679.json",
+      "seed": 1003742679,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "agent-tool-held": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T113439.311Z-agent-tool-held-seed148258304.json",
+      "seed": 148258304,
+      "mutants": 20,
+      "survivors": 0
+    },
+    "agent-tool-aside-bind": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T122138.623Z-agent-tool-aside-bind-seed806898252.json",
+      "seed": 806898252,
+      "mutants": 88,
+      "survivors": 0
+    },
+    "agent-tool-continuation-action": {
+      "evidence": ".omo/evidence/mutation/2026-11-11T140236.666Z-agent-tool-continuation-action-seed374627735.json",
+      "seed": 374627735,
+      "mutants": 20,
+      "survivors": 0
+    }
+  }
+}
