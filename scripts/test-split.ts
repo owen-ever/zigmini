@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { Subprocess } from "bun";
+import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 export const LIST_FILE = "test/timing-sensitive.json";
 export type Suite = "unit" | "contract";
@@ -75,12 +76,18 @@ export async function runPlan(work: Plan, runner: Runner, log: (line: string) =>
 	return failed.length === 0 ? 0 : 1;
 }
 
+/** Bug 310: the contract suite needs an OMO; without an explicit ZGW_OMO_BIN it builds the CI one (test/fixtures/contract-engine.ts). */
+export function needsContractEngine(suite: Suite, env: Readonly<Record<string, string | undefined>>): boolean {
+	return suite === "contract" && !env.ZGW_OMO_BIN;
+}
+
 let current: Subprocess | null = null;
 
 /** `bun test ./<file>...`: a leading ./ makes bun take each argument as an exact path, not as a name filter. */
 function bunRunner(root: string): Runner {
 	return async (files) => {
-		current = Bun.spawn([process.execPath, "test", ...files.map((file) => `./${file}`)], { cwd: root, stdio: ["inherit", "inherit", "inherit"] });
+		// An explicit env: Bun.spawn's default does not see process.env changes made at run time (the contract engine).
+		current = Bun.spawn([process.execPath, "test", ...files.map((file) => `./${file}`)], { cwd: root, env: withoutProductionInstall({ ...process.env }), stdio: ["inherit", "inherit", "inherit"] });
 		const code = await current.exited;
 		current = null;
 		return code;
@@ -101,5 +108,10 @@ if (import.meta.main) {
 	}
 	const root = join(import.meta.dir, "..");
 	const work = plan(suiteFiles(root, suite), parseTimingList(readFileSync(join(root, LIST_FILE), "utf8")), suite);
+	if (needsContractEngine(suite, process.env)) {
+		const { buildContractEngine } = await import("../test/fixtures/contract-engine.ts");
+		process.env.ZGW_OMO_BIN = await buildContractEngine();
+		console.log(`TEST_SPLIT contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);
+	}
 	process.exit(await runPlan(work, bunRunner(root), (line) => console.log(line)));
 }

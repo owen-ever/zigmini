@@ -2,7 +2,7 @@
 /**
  * bun run test:mutation (bug 121). Takes the shared heavy lock (/tmp/zgw-heavy.lock, ZGW_HEAVY_LOCK), then runs each
  * test/mutation/*.test.ts (ZGW_MUTATION_DIR) as its own `bun test <file>` process group with a per-file limit
- * (ZGW_MUTATION_FILE_S, 300 s) inside a whole-run limit (ZGW_MUTATION_TOTAL_S, 1800 s). A file over its limit is killed
+ * (ZGW_MUTATION_FILE_S, 300 s) inside a whole-run limit (ZGW_MUTATION_TOTAL_S, 3600 s; bug 312). A file over its limit is killed
  * with SIGKILL and reported with its seed; files left when the run limit ends are reported as not run. The lock is
  * released on success, failure, limit and SIGINT/SIGTERM/SIGHUP. A lock held by an ancestor process (a caller that
  * took the lock around this command) is used as is and left to that caller. Arguments filter file names by substring.
@@ -17,12 +17,13 @@ import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
 import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
+import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
 const DIR = process.env.ZGW_MUTATION_DIR ?? join(ROOT, "test/mutation");
 const FILE_S = Number(process.env.ZGW_MUTATION_FILE_S ?? 300);
-const TOTAL_S = Number(process.env.ZGW_MUTATION_TOTAL_S ?? 1800);
+const TOTAL_S = Number(process.env.ZGW_MUTATION_TOTAL_S ?? 3600);
 const POLL_MS = Number(process.env.ZGW_HEAVY_LOCK_POLL_MS ?? 15_000);
 const SIGNALS = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 } as const;
 
@@ -109,7 +110,7 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 	chownSync(temp, process.getuid!(), process.getgid!());
 	currentTemp = temp;
 	const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
-		{ cwd: ROOT, env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+		{ cwd: ROOT, env: { ...withoutProductionInstall(process.env), TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	current = child;
 	const seen: string[] = [];
 	const output = Promise.all([pump(child.stdout, process.stdout, seen), pump(child.stderr, process.stderr, seen)]);

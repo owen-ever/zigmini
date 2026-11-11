@@ -94,6 +94,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(child.getAttribute("data-tip"), "도움말");
 		strictEqual(child.getAttribute("placeholder"), "힌트");
 		m.web.applyI18n(null);
+		// Bug 299: a root without matches() (a Document) still translates its descendants instead of throwing.
+		const inDocument = element({ "data-i18n": "guard.hint" });
+		m.web.applyI18n({ querySelectorAll: () => [inDocument] });
+		strictEqual(inDocument.textContent, "힌트");
 		m.web.setLanguage("en", null);
 	} },
 	{ name: "the-saved-language-defaults-to-english-for-a-missing-or-invalid-file", run: (m) => inTempHome((home) => {
