@@ -251,6 +251,8 @@ function describeBlockers(blockers: readonly RotationBlocker[]): string {
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
+/** ensureSession/prompt refusals that mean "the session is not ready now", not a dispatch failure. */
+const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
 const COMPACTION_REQUIRED_MESSAGE: Text = {
 	en: "The engine did not receive this message because the conversation summary did not finish. The message stays in the history and will not be sent again automatically. Fix the cause of the summary failure or press 'New session'.",
 	ko: "대화 요약이 끝나지 않아 엔진이 이 메시지를 받지 않았습니다. 메시지는 기록에 남아 있고 자동으로 다시 보내지 않습니다. 요약 실패 원인을 해결하거나 '새 세션'을 눌러 주세요.",
@@ -737,15 +739,25 @@ export class Hub {
 				rootId: next.request.rootId, activationId: next.activation.id, trust: "delegated", payload })}`;
 			await this.prompt(convId, body, { collaboration: next });
 		})().catch(error => {
-			if (!(error instanceof CollaborationStoreError)) throw error;
-			if (generation === this.generation) this.emit(convId, "agent.collaboration.blocked", { code: error.code });
+			// Every caller drops this promise (`void`), so nothing may escape it. A flight whose engine generation ended, or
+			// whose session was not ready, is stale rather than failed: its input was never claimed and stays queued for the
+			// next ready/settle dispatch.
+			if (generation !== this.generation || this.omoStatus !== "ready" || error instanceof MaintenanceError ||
+				(error instanceof Error && DISPATCH_NOT_READY.has(error.message))) {
+				console.info(`collaboration dispatch (${convId}) not ready: ${errorMessage(error)}`);
+				return;
+			}
+			// Any other failure is logged and reported on the conversation. An input that never crossed the prompt stays
+			// queued (the next dispatch retries it); prompt() itself already recorded the delivery state of one that did.
+			console.error(`collaboration dispatch failed (${convId}): ${errorMessage(error)}`);
+			this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "dispatch_failed" });
 		}).finally(() => {
 			if (this.collaborationFlights.get(convId) !== flight) return;
 			this.collaborationFlights.delete(convId);
 			// A settle before the prompt ACK must not lose the wake for the next FIFO item.
 			if (available() && (this.store.nextAgentInput(convId)?.activation.id !== first?.activation.id ||
 				this.store.nextArtifactReadInput(convId)?.hold.id !== firstRead?.hold.id)) void this.dispatchCollaboration(convId);
-		});
+		}).catch(error => console.error(`collaboration dispatch wake failed (${convId}): ${errorMessage(error)}`));
 		this.collaborationFlights.set(convId, flight);
 		return flight;
 	}
@@ -1595,8 +1607,10 @@ export class Hub {
 				const entry = this.ledgerInputEntry(ledger, data);
 				const after = entry && this.ledgerAfter(ledger, entry);
 				// The cooperative cancel interrupt ends its run with an aborted final message; that run is over, so it settles too.
+				// A stopped reply to a root requester executes no request, so nothing else could ever settle it.
 				const cancelInterrupted = !!after && turnAborted(after) && (data.origin === "agent_collaboration" || data.origin === "agent_tool_permission") &&
-					this.store.cancelRequestedExecutions().some(execution => execution.activationId === data.input_ref.activation_id);
+					(this.store.cancelRequestedExecutions().some(execution => execution.activationId === data.input_ref.activation_id) ||
+						this.store.agentReplyWithoutExecution(data.input_ref.activation_id));
 				if (!entry || !after || !(turnFinished(after) || cancelInterrupted)) return;
 				const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
 				if (consumed) this.publishStored(consumed);
@@ -2528,7 +2542,19 @@ export class Hub {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
 		if (!rt.sessionId || !rt.running) return;
-		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
+		// Stopping a run that executes a peer request is the owner cancelling that request: it is recorded before the abort,
+		// so the aborted run settles once on the cancel path and the requester gets one result-less final reply.
+		const activationId = this.store.agentBinding(convId)?.activationId ?? null;
+		const executing = activationId !== null && (this.store.mainTurn(convId)?.inputs.some(input => {
+			const data: MainInput = JSON.parse(JSON.stringify(input.data));
+			return (data.origin === "agent_collaboration" || data.origin === "agent_tool_permission") && data.input_ref.activation_id === activationId;
+		}) ?? false);
+		const cancelled = executing ? this.store.cancelStoppedAgentExecution(convId, activationId, "owner_stopped") : null;
+		if (cancelled) {
+			this.wakeCollaborationReplies();
+			// Aborts this run and any running execution of a child cancelled with it.
+			await this.interruptCancelledCollaboration();
+		} else await this.requireOmo().command("abort", { sessionId: rt.sessionId });
 		this.dialogs.cancelScope(this.conversationScope(convId), say(HUB_TEXT.userStopped));
 	}
 
