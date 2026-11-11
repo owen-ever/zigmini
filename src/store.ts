@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { AttachmentStore } from "./attachments/store.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -493,12 +494,15 @@ function completeDecisionAnswer(method: DecisionMethod, payload: unknown, respon
 
 export class Store {
 	private readonly db: Database;
+	readonly attachments: AttachmentStore;
 	private readonly securityReceiptListeners = new Set<() => void>();
 
 	constructor(dataDir: string) {
 		mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 		chmodSync(dataDir, 0o700);
 		this.db = new Database(join(dataDir, "gateway.sqlite"), { create: true });
+		// Independent writers serialize admission instead of failing immediately during another short transaction.
+		this.db.exec("PRAGMA busy_timeout = 5000;");
 		this.db.exec("PRAGMA journal_mode = WAL;");
 		// Linux builds of bun:sqlite default to synchronous=FULL, which fsyncs every appended event (~80x slower,
 		// and a stalled disk stalls the gateway). WAL + NORMAL cannot corrupt the database; a power cut may drop
@@ -703,6 +707,13 @@ export class Store {
 				id TEXT PRIMARY KEY, source_key TEXT UNIQUE, intent_submission TEXT UNIQUE, data TEXT NOT NULL
 			);
 		`);
+		this.attachments = new AttachmentStore(this.db, (conv, data, receipt) => this.acceptMainUser(conv, data, receipt));
+		try {
+			this.attachments.migrate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
 		for (const suffix of ["", "-wal", "-shm"]) {
 			const path = join(dataDir, `gateway.sqlite${suffix}`);
 			if (existsSync(path)) chmodSync(path, 0o600);

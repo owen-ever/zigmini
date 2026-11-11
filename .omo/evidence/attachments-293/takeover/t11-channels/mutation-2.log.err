@@ -1,0 +1,2 @@
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "850" sh -c "bun test/fixtures/attachments/runtime/mutation-run.ts"
+error: script "heavy" exited with code 1

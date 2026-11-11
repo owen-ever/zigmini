@@ -1,0 +1,338 @@
+{
+  "schema": 1,
+  "kind": "AdversarialVerify",
+  "task": "T5",
+  "scope": "attachment-engine",
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "frozenAt": "2026-11-06T03:34:10.433Z",
+  "independent": true,
+  "implementationAccepted": false,
+  "wholeFeatureAccepted": false,
+  "producerCompletionClaimed": false,
+  "producerStatus": "blocked",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "bun": "1.4.2 (744846f84)"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baselineHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "plan": {
+    "approvedSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+    "executionSha256": "d8fb839a960d26ab4e9486cf13320ce2b0f44d19928f5071620dcfcd0e59bbc0",
+    "selectedPath": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+    "taskLines": "405-413"
+  },
+  "summary": "CONFIRMED: T5 후보/제품 변경/계약 시험이 없으며 지정 명령이 exit 1입니다. 필요한 실제 엔진 동작은 미검증이므로 needs-fix입니다. 후보 이름 결정은 별도 부모 결정으로 남깁니다.",
+  "findings": [
+    {
+      "id": "E1",
+      "severity": "blocking",
+      "classification": "CONFIRMED",
+      "title": "T5 엔진 구현과 실행 가능한 계약 시험이 없습니다.",
+      "evidence": [
+        ".omo/evidence/attachments-293/task-5/done-claim.json:24-28",
+        ".omo/evidence/attachments-293/task-5/done-claim.json:90-94",
+        "engine-raw.json#/commands/2",
+        "engine-raw.json#/commands/3"
+      ],
+      "detail": "지정 명령은 no matching test files로 종료 코드 1입니다. 실행한 엔진 시험은 0건이며, 엔진 소스/패치/계약 시험 범위의 HEAD 대비 diff와 untracked 파일도 없습니다. 후보 path/source/build hash가 모두 null입니다.",
+      "required": "허용된 식별자를 가진 재현 가능한 격리 후보, T5 패치 및 실제 engine 계약 시험을 제공해야 합니다."
+    },
+    {
+      "id": "E2",
+      "severity": "blocking",
+      "classification": "CONFIRMED",
+      "title": "payload와 Q18 replay 및 엔진 코드 변이 증거가 없습니다.",
+      "evidence": [
+        ".omo/evidence/attachments-293/task-5/done-claim.json:76-88",
+        "engine-source-hashes.json#/fixtureReceipts",
+        "engine-raw.json#/filesystemObservations"
+      ],
+      "detail": "엔진 신설 시험/감시 시험은 0/0건입니다. 비율과 seed/survivors는 null이며 통과가 아닙니다. T1 schema 변이 성공을 엔진 의미 검증으로 대체할 수 없습니다.",
+      "required": "RPC/queue/history/adapter/capability/replay의 실제 I/O와 >=20% 감시 비율, 새 seed의 실제 엔진 코드 변이 및 설명 없는 생존 0개를 증명해야 합니다."
+    },
+    {
+      "id": "E3",
+      "severity": "decision",
+      "classification": "CONFIRMED",
+      "title": "별도 격리 후보 이름은 부모의 범위 결정이 필요합니다.",
+      "evidence": [
+        "src/engine/build-id.ts:2-9",
+        "src/engine/install.ts:101-105",
+        "host/omo-check/check.ts:193-196",
+        "engine-raw.json#/moduleProbe"
+      ],
+      "detail": "현재 빌더는 omoDir로 물리적 격리는 지원하지만 출력 basename을 숫자 revision에서만 만듭니다. 문자열 후보 revision은 실제 함수에서 engine_revision_invalid로 거절됐습니다. 이는 파일시스템 격리 불가나 빌더 결함의 증명이 아닙니다.",
+      "required": "부모가 미출하 후보 식별자 지원의 수정 범위 또는 명시적으로 허용할 후보 식별 방식을 정해야 합니다. 검증자는 revision을 예약하거나 빌더를 고치지 않았습니다."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "T5-build",
+      "plan": "IS-6; C3; T5",
+      "required": "재현 가능한 격리 패치 후보와 소스/빌드 해시",
+      "status": "needs-fix",
+      "evidence": "후보가 없고 manifest가 기준과 같습니다."
+    },
+    {
+      "id": "T5-normalization",
+      "plan": "IS-3/4; C3/C4; T5",
+      "required": "DocumentContent를 managed RPC와 user normalization에 보존",
+      "status": "needs-fix",
+      "evidence": "T1 JSON 구조만 있습니다. 실제 RPC 증거가 없습니다."
+    },
+    {
+      "id": "T5-durability",
+      "plan": "IS-3/4; C3/C5; Q11/Q18",
+      "required": "영속 queue/history에서 input ID와 grant-bound reference 및 provenance 보존",
+      "status": "needs-fix",
+      "evidence": "실제 엔진 및 재시작 시험이 없습니다."
+    },
+    {
+      "id": "T5-public-payload",
+      "plan": "IS-3; C3; Q03",
+      "required": "공개 경로의 native PDF outbound payload",
+      "status": "needs-fix",
+      "evidence": "OpenAI/Anthropic adapter의 실제 outbound capture가 없습니다."
+    },
+    {
+      "id": "T5-subscription-payload",
+      "plan": "IS-3; C3; Q03/Q18",
+      "required": "구독 경로 text/image와 text-only OCR 표현, PDF를 image MIME으로 위장하지 않음",
+      "status": "needs-fix",
+      "evidence": "실제 구독 변환 및 replay capture가 없습니다."
+    },
+    {
+      "id": "T5-limits",
+      "plan": "IS-3; C3; Q13",
+      "required": "직렬화된 history/base64/request/context 한도를 dispatch 전 확인",
+      "status": "needs-fix",
+      "evidence": "후보가 없어 한도 및 전송 전 fallback을 검증하지 못했습니다."
+    },
+    {
+      "id": "T5-reference-release",
+      "plan": "IS-2/4; C3/C4/C5; Q06/Q10/Q11",
+      "required": "회수/소실 blob과 정확한 활성 input, epoch, grant revision 검증",
+      "status": "needs-fix",
+      "evidence": "실제 grant-bound resolver/release 시험이 없습니다. 292 공통 인증을 가짜로 대체하지 않았습니다."
+    },
+    {
+      "id": "T5-replay",
+      "plan": "IS-3/4; C3/C5; Q18",
+      "required": "cold seed/compaction/provider change/restart/rotation 뒤 무손실 재열람",
+      "status": "needs-fix",
+      "evidence": "Q18 엔진 실행 증거가 없습니다."
+    },
+    {
+      "id": "T5-invalid",
+      "plan": "IS-2/3; C3/C4; Q09/Q15",
+      "required": "MIME/authority/old RPC/capability 불일치 명시 거절",
+      "status": "needs-fix",
+      "evidence": "schema rejection은 동결 T1 수준이며 실제 엔진 거절이 아닙니다."
+    },
+    {
+      "id": "T5-mutation",
+      "plan": "Verification strategy; T5; T12",
+      "required": "신규 시험 >=20% 실제 엔진 코드 감시, 새 seed 변이 및 생존 0",
+      "status": "needs-fix",
+      "evidence": "신규 엔진 시험과 변이 실행이 없습니다. 0/0은 통과 비율이 아닙니다."
+    }
+  ],
+  "adversarial": [
+    {
+      "class": "malformed-input",
+      "status": "blocked-runtime",
+      "observation": "후보 ID 함수에 9개 잘못된 revision을 직접 넣어 모두 거절을 관찰했습니다. 문서 MIME/base64/authority의 실제 엔진 경계는 후보가 없어 미검증입니다.",
+      "evidence": "engine-raw.json#/moduleProbe"
+    },
+    {
+      "class": "prompt-injection",
+      "status": "blocked-runtime",
+      "observation": "파일명/문서 내용의 명령이 native/adapter 경로에서 데이터로 유지되는지 확인할 엔진이 없습니다. T1 schema 근거로 통과시키지 않았습니다."
+    },
+    {
+      "class": "cancel-resume",
+      "status": "blocked-runtime",
+      "observation": "실제 queue와 consumption 증거가 없어 취소/재개를 실행하지 못했습니다."
+    },
+    {
+      "class": "stale-state",
+      "status": "blocked-runtime",
+      "observation": "grant revision/epoch/input 교체 및 provider 변경 뒤 늦은 release를 실행하지 못했습니다."
+    },
+    {
+      "class": "dirty-worktree",
+      "status": "confirmed-inspection-only",
+      "observation": "공유 트리는 dirty지만 엔진/패치/contract 범위는 HEAD 대비 변경 및 untracked 0개입니다. 주장한 8개 source hash와 T1 고정 파일 10개 hash가 일치합니다.",
+      "evidence": "engine-source-hashes.json"
+    },
+    {
+      "class": "hung-command",
+      "status": "bounded-attempt-not-runtime-proof",
+      "observation": "600초 처리 한도와 660초 monitor 한도에서 지정 명령이 즉시 exit 1로 끝났습니다. 엔진 hang/cancellation 처리는 시험되지 않았습니다.",
+      "evidence": "engine-raw.json#/commands/2"
+    },
+    {
+      "class": "flaky-test",
+      "status": "unproved-no-test-cases",
+      "observation": "실행할 계약 시험이 없어 재시도하거나 통과를 골라 세지 않았습니다. 시도는 1회이며 안정성 통과 주장은 없습니다."
+    },
+    {
+      "class": "misleading-success",
+      "status": "confirmed-rejection-of-completion",
+      "observation": "생산자는 blocked/completionClaimed=false를 정확히 표기했습니다. 독립 명령도 exit 1입니다. 완료를 잘못 주장한 것은 아니지만 T5 완료로 수락할 수 없습니다."
+    },
+    {
+      "class": "repeated-interruption",
+      "status": "blocked-runtime",
+      "observation": "영속 후보 queue/transcript가 없어 반복 중단/rotation/unknown-delivery 재실행 금지를 시험하지 못했습니다."
+    }
+  ],
+  "proofLevels": {
+    "frozenSchema": "동일 source hash를 가진 T1 unit/surface/mutation 증거만 재사용했습니다.",
+    "actualModule": "src/engine/build-id.ts의 실제 함수만 직접 실행했습니다.",
+    "nativePatchedEngine": "not_run_candidate_missing",
+    "outboundPayload": "not_captured",
+    "durableReplay": "not_run",
+    "modelSemantics": "not_authorized_not_run",
+    "providerCalls": 0
+  },
+  "requiredCommand": {
+    "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun test test/contract/attachment-engine.contract.test.ts; result=$?; printf \"ENGINE_CONTRACT_EXIT=%s\\n\" \"$result\"; exit \"$result\"",
+    "exitCode": 1,
+    "attempts": 1,
+    "testsExecuted": 0,
+    "rawArtifact": "engine-raw.json#/commands/2",
+    "candidatePath": null,
+    "candidateSourceSha256": null,
+    "candidateBuildSha256": null
+  },
+  "mutation": {
+    "T5": {
+      "newTests": 0,
+      "watchers": 0,
+      "ratio": null,
+      "seed": null,
+      "mutants": null,
+      "killed": null,
+      "survivors": null,
+      "status": "needs-fix",
+      "reason": "엔진 구현과 시험이 없어 엔진 코드 변이를 실행하지 않았습니다."
+    },
+    "T1Reused": {
+      "scope": "schema only; not T5",
+      "unitCases": 23,
+      "mutationCases": 1,
+      "watchers": 5,
+      "includingMutationPercent": 20.833333333333336,
+      "seed": 131453913,
+      "mutants": 1,
+      "killed": 1,
+      "survivors": 0,
+      "source": "test/fixtures/attachments/contracts/schema.ts:35",
+      "mutation": "additionalProperties: false -> true",
+      "rawPath": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/recovery-results.json",
+      "rawSha256": "4d55634329078abbee669c3f47d99f5342bf370b9165ab29b48e1a14ad820cab",
+      "rerun": false,
+      "reason": "고정 파일 10개가 동일하므로 불필요한 T1 반복 실행을 하지 않았습니다."
+    }
+  },
+  "interfaceMatrix": [
+    {
+      "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "provider": "engine builder",
+      "consumer": "293 T5",
+      "contract": "src/engine/install.ts:101-105; src/engine/build-id.ts:2-9",
+      "compatibility": "물리적 격리는 가능하나 별도 미출하 식별자는 없음",
+      "conflictOwner": "부모가 빌더 쓰기 범위/후보 식별 방식을 결정",
+      "verification": "실제 build ID 함수 + E1 지정 명령 실패"
+    },
+    {
+      "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha": null,
+      "provider": "T1 frozen document wire",
+      "consumer": "293 T5/T6",
+      "contract": "documentContent/documentReference/documentRpc/documentHistory",
+      "compatibility": "동결 hash 일치, 실제 엔진 호환 미검증",
+      "conflictOwner": "T5 패치 생산자",
+      "verification": "engine-source-hashes.json#/fixtureReceipts"
+    },
+    {
+      "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha": "2d2afe7982f4a0330c55122601ca2008baeae889",
+      "provider": "292 T4 managed-call",
+      "consumer": "293 T5/T6",
+      "contract": "공통 HMAC/nonce/session/input/logicalCallId",
+      "compatibility": "T1 reference-only; 이번 검증에서 해당 구현을 import하거나 실행하지 않음",
+      "conflictOwner": "292 T4 첫 구현; 부모가 연결 범위 조율",
+      "verification": "J06/J07 미검증; 별도 인증 구현 없음"
+    }
+  ],
+  "cleanup": {
+    "ownedSessions": [
+      {
+        "id": "bash_1",
+        "exitCode": 0
+      },
+      {
+        "id": "bash_2",
+        "exitCode": 0
+      },
+      {
+        "id": "bash_3",
+        "exitCode": 1
+      },
+      {
+        "id": "bash_4",
+        "exitCode": 0
+      }
+    ],
+    "ownedRunningProcesses": 0,
+    "engineProcessesStarted": 0,
+    "serversStarted": 0,
+    "temporaryRuntimeRootsCreated": [],
+    "containersCreated": [],
+    "trashMoves": [],
+    "trashRequired": false,
+    "heavySlot": "기존 heavy wrapper test 슬롯 사용; wrapper 종료를 관찰했습니다. 운영 홈 inventory는 하지 않았습니다.",
+    "productionAccess": false,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false,
+    "productionHomeException": "필수 heavy wrapper가 관리하는 heavy-slots만 사용했습니다.",
+    "permanentDeletion": false,
+    "otherWorktreeWrites": false,
+    "sourceEdits": false,
+    "commitMergePushVersion": false
+  },
+  "checks": {
+    "jsonSerialization": "JSON.stringify 후 JSON.parse로 구조 검사",
+    "lsp": "자동 진단 불가: Command not found: biome. 검증 증거 작성 때문에 의존성을 설치하지 않았습니다.",
+    "securityScan": "not_run; evidence-only verification, no commit/merge/release, production baseline access forbidden",
+    "fullSuites": "not_run; T5 시험 자체가 없고 T1 동일 증거를 재사용했습니다."
+  },
+  "artifacts": [
+    {
+      "path": "engine-raw.json",
+      "sha256": "e95ffe693f92019e246dbeafcddce0ca0c9ca5c83649005ee75381126fc72662"
+    },
+    {
+      "path": "engine-source-hashes.json",
+      "sha256": "66146692d52a6cdaf6a30e6ed97305f5448bae5cfea889c6f53b267087663ed2"
+    },
+    {
+      "path": "engine-report.md"
+    }
+  ],
+  "remainingDependencies": [
+    "부모의 격리 후보 식별자/빌더 범위 결정",
+    "T5 구현과 실제 격리 엔진 계약 시험",
+    "실제 outbound payload와 Q18 replay 증거",
+    "실제 엔진 코드의 >=20% 감시 및 새 seed 변이 결과",
+    "T6에서 검증된 292 managed-call 연결; 별도 HMAC 우회 금지"
+  ],
+  "noWaiver": true
+}

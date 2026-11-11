@@ -1,0 +1,180 @@
+{
+  "observedAt": "2026-11-06T04:49:34.097Z",
+  "resources": [
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-qLaPNy",
+      "destination": "~/.Trash/attachment-protocol-qLaPNy",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-p6fKIA",
+      "destination": "~/.Trash/attachment-store-p6fKIA",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-43EkjT",
+      "destination": "~/.Trash/attachment-store-43EkjT",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-EaxdE4",
+      "destination": "~/.Trash/attachment-store-EaxdE4",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-koSXYj",
+      "destination": "~/.Trash/attachment-store-koSXYj",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-oBONq1",
+      "destination": "~/.Trash/attachment-store-oBONq1",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-ZEnNBn",
+      "destination": "~/.Trash/attachment-store-ZEnNBn",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-jnyB3c",
+      "destination": "~/.Trash/attachment-store-jnyB3c",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-HMgw1C",
+      "destination": "~/.Trash/attachment-store-HMgw1C",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-LA62TY",
+      "destination": "~/.Trash/attachment-store-LA62TY",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-store-m1QbWi",
+      "destination": "~/.Trash/attachment-store-m1QbWi",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-0kocbH",
+      "destination": "~/.Trash/attachment-protocol-mutant-0kocbH",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-rVVnMd",
+      "destination": "~/.Trash/attachment-protocol-mutant-rVVnMd",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-4K8SXm",
+      "destination": "~/.Trash/attachment-protocol-mutant-4K8SXm",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-mutant-HE32zy",
+      "destination": "~/.Trash/attachment-protocol-mutant-HE32zy",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-contract-mutant-GqZFKO",
+      "destination": "~/.Trash/attachment-contract-mutant-GqZFKO",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-contract-mutant-mbhDJC",
+      "destination": "~/.Trash/attachment-contract-mutant-mbhDJC",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-contract-mutant-WXwS0c",
+      "destination": "~/.Trash/attachment-contract-mutant-WXwS0c",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-Dk76WM",
+      "destination": "~/.Trash/attachment-protocol-Dk76WM",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-tg2MDL",
+      "destination": "~/.Trash/attachment-protocol-tg2MDL",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-8c0AhF",
+      "destination": "~/.Trash/attachment-protocol-8c0AhF",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-Uf5QcG",
+      "destination": "~/.Trash/attachment-protocol-Uf5QcG",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-KxI4xL",
+      "destination": "~/.Trash/attachment-protocol-KxI4xL",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-protocol-VldmCv",
+      "destination": "~/.Trash/attachment-protocol-VldmCv",
+      "sourceAbsent": true,
+      "trashPresent": true
+    }
+  ],
+  "ownedProcesses": [],
+  "psExit": 0,
+  "monitors": [
+    {
+      "id": "mon_K2NY90N987VE4FGY",
+      "bashId": "bash_1",
+      "terminal": true
+    },
+    {
+      "id": "mon_7D86RNKV1236EY0Y",
+      "bashId": "bash_2",
+      "terminal": true
+    },
+    {
+      "id": "mon_P6311W7DAHZZA39P",
+      "bashId": "bash_3",
+      "terminal": true
+    },
+    {
+      "id": "mon_7BKKH16618MYE6VA",
+      "bashId": "bash_4",
+      "terminal": true
+    },
+    {
+      "id": "mon_GMWMA3PWV8ZWRP8B",
+      "bashId": "bash_5",
+      "terminal": true
+    }
+  ],
+  "productionHomeInspected": false,
+  "protectedNativeContainerCreated": false
+}

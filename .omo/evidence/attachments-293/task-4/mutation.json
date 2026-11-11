@@ -1,0 +1,70 @@
+{
+  "kind": "ActualCodeMutationReceipt",
+  "status": "confirmed-by-producer-only",
+  "seed": 3437628890,
+  "replay": "ZGW_MUTATION_SEED=3437628890 bun test test/mutation/document-prepare.test.ts",
+  "productionSource": "src/attachments/prepare.ts",
+  "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+  "selection": "For family index i, choices[(seed >>> i) & 1]. New bounded random uint32 seed unless explicitly replayed.",
+  "control": "passed",
+  "mutations": [
+    {
+      "before": "fatal: true",
+      "after": "fatal: false",
+      "occurrences": 1,
+      "killedBy": ["invalid UTF8 requires an explicit encoding instead of replacement"]
+    },
+    {
+      "before": "text.includes(\"\\0\")",
+      "after": "text.length < 0",
+      "occurrences": 2,
+      "killedBy": ["decoded NUL never becomes a ready representation"],
+      "note": "The same predicate is changed at both decoding and final-text validation sites. A single-site removal here would leave redundant NUL rejection intact."
+    },
+    {
+      "before": "bytes + size > 48 * 1024",
+      "after": "bytes + size > 49 * 1024",
+      "occurrences": 1,
+      "killedBy": ["giant Unicode lines advance inside exact byte budget"]
+    },
+    {
+      "before": "lines >= lineLimit",
+      "after": "lines > lineLimit + 1",
+      "occurrences": 1,
+      "killedBy": [
+        "line bound counts final LF without an extra phantom line",
+        "cursor binds original representation and exact preparation options"
+      ]
+    },
+    {
+      "before": "cursor.originalSha256 !== document.originalSha256",
+      "after": "cursor.originalSha256 === \"\"",
+      "occurrences": 1,
+      "killedBy": ["cursor binds original representation and exact preparation options"]
+    },
+    {
+      "before": "input.byteLength > 10 * 1024 * 1024",
+      "after": "input.byteLength > 11 * 1024 * 1024",
+      "occurrences": 1,
+      "killedBy": ["original byte ceiling rejects overflow before decoding"]
+    }
+  ],
+  "killed": 6,
+  "survivors": 0,
+  "timeouts": 0,
+  "equivalents": [],
+  "watchers": 6,
+  "newUnitCases": 18,
+  "newRunnerCases": 1,
+  "surveillanceFractionIncludingRunner": "6/19",
+  "nativeMutationClaim": false,
+  "runtime": "Actual changed source modules imported in bounded child Bun processes, no compiler-error or timeout kills.",
+  "cleanup": {
+    "source": "$TMPDIR/document-prepare-mutants-q3YGyh",
+    "destination": "~/.Trash/document-prepare-mutants-q3YGyh",
+    "beforeMove": "DOCUMENT_CLEANUP printed the exact owned root before renameSync.",
+    "afterMove": "DOCUMENT_CLEANUP_CONFIRMED original_absent trash_present",
+    "childReap": "Every child exited and was awaited in finally; runner exited 0."
+  },
+  "evidence": "Monitor document-text-mutation, bash_5, completion exit 0, 2026-11-06."
+}

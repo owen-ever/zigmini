@@ -1,0 +1,109 @@
+{
+  "task": "T7 웹 호스트 파일 완성과 칩 (계획 항목 7)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": "high",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "observedBy": "첫 동작의 eval 출력" },
+  "summary": "지정된 세 시험 파일은 통과합니다. 그러나 선택에 실패한 칩을 제거할 수 없는 제품 결함을 실제 mountHostFiles로 재현했습니다. 이 칩이 남으면 해당 대화의 전송이 막힙니다. 따라서 판정은 needs-fix입니다.",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "status": "CONFIRMED",
+      "title": "서버 attachment ID가 없는 실패 칩은 × 버튼으로 제거되지 않습니다",
+      "requirement": "C6 (계획 216행 부근): 부분 실패는 초안을 유지하고 재시도 또는 제거를 요구합니다.",
+      "cause": "web/attachments.js:135-137의 discard는 item.removed를 true로 바꾼 뒤 if (item.id) 안에서만 draft.items에서 항목을 뺍니다. 선택 요청이 실패하면 item.id가 없으므로 항목이 남습니다.",
+      "effect": "web/attachments.js:84의 ready는 removed 항목이 있으면 false입니다. web/app.js:2020-2021은 항목이 있고 ready가 false이면 전송을 비활성화합니다. 다시 시도도 계속 실패하면(파일 삭제, 토큰 만료 등) 칩을 없앨 방법이 없어 해당 대화의 전송이 막힙니다.",
+      "evidence": "verify-t7-repro.test.ts의 'C6 requires a failed selection chip to be removable'이 실패했습니다. 기대 0, 실제 1 (verify-t7-repro.log 참조).",
+      "whyExistingProofMissed": "qa.ts의 취소 시나리오는 영수증이 뒤늦게 도착하거나 다시 시도가 성공하는 경우만 다룹니다 (test/fixtures/attachments/web/qa.ts:184-206). 다시 시도가 계속 실패하는 경로는 없습니다. 1440-dark-error.png에도 제거 불가능한 × 버튼이 보입니다."
+    },
+    {
+      "id": "F2",
+      "severity": "gap",
+      "status": "CONFIRMED",
+      "title": "상태 기계에 대한 저장소 단위 시험과 변이 감시가 없습니다",
+      "detail": "test/unit/attachment-compose.test.ts:2-3과 guards는 순수 함수만 다룹니다. mountHostFiles의 키 처리, 늦은 콜백, 제거 흐름은 qa.ts 브라우저 절차에만 있습니다. F1이 시험 통과 상태로 남은 이유입니다. 이번 판정은 변이 실행을 다시 하지 않았습니다."
+    },
+    {
+      "id": "F3",
+      "severity": "gap",
+      "status": "CONFIRMED",
+      "title": "계획 수용 기준의 실제 IME QA가 수행되지 않았습니다",
+      "detail": "계획 433행은 실제 Aside 키보드, 터치, IME QA를 요구합니다. qa.ts:102는 합성 이벤트이며 스스로 'not a real OS IME claim'이라고 적었습니다. 승인 실행의 엔진은 소유 헤드리스 Chrome입니다. 터치는 터치 에뮬레이션입니다."
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "status": "CONFIRMED",
+      "title": "칩에 원시 오류 코드가 표시될 수 있습니다",
+      "detail": "web/attachments.js의 reason은 번역이 없으면 코드를 그대로 돌려줍니다. 1440-dark-error.png에 fixture_lost_receipt가 보입니다. 이 값은 합성 서버 코드이며, 실제 코드 집합은 T6 이후에 확인할 수 있습니다."
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "status": "CONFIRMED",
+      "title": "메뉴를 닫은 뒤에도 aria-controls가 입력창에 남습니다",
+      "detail": "close는 aria-activedescendant만 지웁니다 (web/attachments.js close 함수). textarea에는 role=combobox와 aria-expanded가 없고 팝업의 검색 입력만 combobox입니다. DoneClaim도 전수 WCAG 감사는 주장하지 않았습니다."
+    }
+  ],
+  "checks": {
+    "IME": { "result": "code-and-synthetic-pass", "status": "CONFIRMED", "detail": "web/attachments.js:285와 web/app.js:2484가 조합 중, keyCode 229, isComposing을 막습니다. 재현 시험의 대조군이 통과했습니다. 실제 운영체제 IME는 증명되지 않았습니다 (F3)." },
+    "Enter": { "result": "pass-in-probe", "status": "CONFIRMED", "detail": "메뉴가 보이고 활성 행이 없으면 Enter를 소비하고 선택하지 않습니다 (web/attachments.js:294, 대조군 통과). Shift+Enter는 선택하지 않습니다. 메뉴 안에 포커스가 있을 때 폼 제출은 web/app.js:2378에서 멈춥니다. 검증자는 검색 입력이나 체크박스의 암묵 제출이 메시지를 보낸다고 의심했으나 이 행으로 반증했습니다." },
+    "lateCallbacks": { "result": "pass-in-probe", "status": "CONFIRMED", "detail": "닫은 뒤 늦게 온 목록은 메뉴를 다시 그리지 않습니다. 대화 전환 뒤 늦은 영수증은 원래 초안 A에만 붙고 B의 트레이는 비어 있습니다. 두 대조군이 통과했습니다. 합성 포트와 요소 대체물 기준입니다." },
+    "namesAsText": { "result": "pass", "status": "CONFIRMED", "detail": "web/attachments.js:99의 node는 textContent만 씁니다. 대조군에서 HTML 이름이 행과 칩에 그대로 들어가고 innerHTML 설정은 0회입니다. 1440-dark-inert-filename.png에서 이름이 문자로 보입니다." },
+    "screenshots": { "result": "pass-with-note", "status": "CONFIRMED", "detail": "1440-light-picker, 1440-dark-picker, 390-light-picker, 390-dark-picker, 1440-light-ready, 390-dark-ready, 1440-dark-inert-filename, 1440-dark-error를 직접 보았습니다. 겹침이나 잘림은 없습니다. light는 새 선택기와 칩에만 적용되고 앱 전체는 어두운 색 그대로입니다. 390-light-initial과 390-dark-initial의 해시가 같은 것은 새 구성요소가 없는 화면이므로 이 설명과 맞습니다. 32장 중 8장만 열었고, 32장 모두 DoneClaim 해시와 일치합니다." }
+  },
+  "probes": {
+    "stale_state": { "result": "clean", "status": "CONFIRMED", "detail": "DoneClaim의 원본 11개와 캡처 32개의 sha256이 현재 파일과 모두 일치합니다. 마지막 제품 원본 수정은 11-06 15:08:19이고 캡처는 15:10 이후입니다." },
+    "dirty_worktree": { "result": "expected-uncommitted", "status": "CONFIRMED", "detail": "T7 구현은 커밋되지 않은 상태이며 DoneClaim이 그렇게 밝혔습니다. 같은 트리에 다른 작업의 Android 변경도 미커밋으로 있습니다. 검토 중 제품 파일 변경은 없고 다른 프로세스의 쓰기도 없었습니다." },
+    "misleading_success_output": { "result": "found", "status": "CONFIRMED", "detail": "DoneClaim의 148건은 다섯 파일 기준이고 이번 세 파일은 40건입니다. 어느 쪽도 상태 기계의 제거 실패를 시험하지 않으므로 녹색 결과가 F1을 가립니다. DoneClaim 자체는 status needs-contract-confirmation, complete false로 완료를 주장하지 않습니다." }
+  },
+  "proofBoundary": {
+    "syntheticFixtureOnly": [
+      "호스트 파일 API 전부 (선택기, 목록, 선택, 상태, 준비, 폐기, 다운로드). 실제 서버 API는 T6 이전이라 없습니다.",
+      "websocket 접수와 거부 응답 형식, submissionId 위치 (DoneClaim unmet C4)",
+      "qa.ts 브라우저 절차 전체. 이번 노드는 브라우저를 띄우지 않아 재실행하지 않았고 기존 캡처만 보았습니다.",
+      "이번 재현 시험. 실제 web/attachments.js를 쓰지만 DOM과 HTTP는 대체물입니다."
+    ],
+    "notProven": ["실제 호스트 파일 I/O", "인증과 권한", "네이티브 파서", "원본 바이트 다운로드", "모델 이해 Q01-Q03", "실제 OS IME", "전수 WCAG 2.2 AA", "bun run test:all"]
+  },
+  "evidence": [
+    ".omo/evidence/attachments-293/takeover/verification/verify-t7-repro.test.ts",
+    ".omo/evidence/attachments-293/takeover/verification/verify-t7-repro.log",
+    ".omo/evidence/attachments-293/task-7/done-claim.json"
+  ],
+  "repro": {
+    "acceptance": {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts",
+      "exit": 0,
+      "result": "40 pass, 0 fail, 113 expect"
+    },
+    "defect": {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t7-repro.test.ts",
+      "exit": 1,
+      "result": "7 pass, 1 fail. 실패 1건이 F1입니다."
+    },
+    "resources": "실행 전 swap 5171.12M/6144M, 디스크 여유 87GiB. 실행 후 swap 5624.00M/6144M, 디스크 여유 86GiB. 95% 한도 미만입니다."
+  },
+  "notes": [
+    "지시문의 C6 범위 232-243행은 현재 계획 파일에서 C8과 C9입니다. 실제 C6은 211-222행이며 그 구간으로 검증했습니다.",
+    "DoneClaim의 actualRuntime은 chatgpt-subscription이고 이번 검증 실행은 anthropic-subscription입니다.",
+    "제품 파일은 수정하지 않았습니다. 커밋, 머지, push는 없습니다. 위임과 브라우저 실행도 없습니다."
+  ],
+  "source_sha256": {
+    "web/attachments.js": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78",
+    "web/attachments.d.ts": "f6940a45a970e7be4694f5a81458dd37d42e79b12953a61f447edd017e442cf7",
+    "web/i18n/attachments.js": "38a4cddec06daa4e9eeced708f722111f7e8b31aede2ab15fdd8a83b27e2d41b",
+    "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4",
+    "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+    "web/style.css": "4a8c5d2977d5292aeca371472a852fd900863576751726ae7ce37206f93e7512",
+    "test/unit/attachment-compose.test.ts": "a2a77afd5b1db027568052b676ab90537a6cf4614d33cd16917f7c7ea2c47bfd",
+    "test/unit/attachment-compose.guards.ts": "e22af53a5fd8d6d00b863c8fa56514edd5c42495068d82dc9d50d62510677467",
+    "test/mutation/attachment-compose.test.ts": "95040eec45ccff535ce602aa46c71cb900ab86d62b6ba8dda80d9bb86830a91d",
+    "test/fixtures/attachments/web/server.ts": "246db6794cc1e4e282fb793c0ab6bb65d183c82d56e7fdbf600958438653ba74",
+    "test/fixtures/attachments/web/qa.ts": "af21f9f1b24014553a3da3f807e876a08db4cfb85955c70db12be1b2f6a671b9",
+    "test/unit/slash.test.ts": "922e403710433c0c5a151dc3ad675e059145f29c868e5faf9ad1a0ff147209b1",
+    "test/unit/reference-upload-web.test.ts": "a6a67eecbff5e7de52f20479a32ffd5862f3b21062dc12dd7c01d7f14be11467",
+    ".omo/evidence/attachments-293/takeover/verification/verify-t7-repro.test.ts": "f36e438cedf066c5a80615ed2e6d8c461f5a2219c50b87f69ccad879ba0b493d"
+  }
+}

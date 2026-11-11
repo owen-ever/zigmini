@@ -1,0 +1,16 @@
+{
+  "source": "$TMPDIR/document-prepare-mutants-qwDVCk",
+  "destination": "~/.Trash/document-prepare-mutants-qwDVCk",
+  "sourceAbsent": true,
+  "trashDirectory": true,
+  "nativeChildrenStarted": 0,
+  "listeners": "finally server.stop(true) in both completed test commands",
+  "wrapperExits": {
+    "focused": 1,
+    "mutation": 0,
+    "probe": 1
+  },
+  "absenceCode": "ENOENT",
+  "processProbeExit": 0,
+  "ownedProcessMatches": 0
+}

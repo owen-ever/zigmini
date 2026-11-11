@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun run tsc --noEmit
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+슬롯 대기: test (사용 중: 87361, 87586)
+error: "tsc" exited with code 1
+error: script "heavy" exited with code 1

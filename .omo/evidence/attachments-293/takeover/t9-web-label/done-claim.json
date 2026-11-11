@@ -1,0 +1,34 @@
+{
+  "task": "정리 항목 attachment-cleanup의 웹 표시 이름을 영어와 한국어로 추가했습니다.",
+  "labels": {
+    "key": "gc.attachmentCleanup",
+    "en": "Unused attachment",
+    "ko": "쓰지 않는 첨부 파일"
+  },
+  "changed_files": [
+    {
+      "path": "web/i18n/gc.js",
+      "sha256": "8fb2822e44aa60cf41be9a51c9bfde44e03f35c60766a6e5c06bddc89b10a75a",
+      "claim": "CONFIRMED: en과 ko 사전에 gc.attachmentCleanup을 gc.reconcileWork 바로 뒤에 추가했습니다."
+    },
+    {
+      "path": "web/gc.js",
+      "sha256": "5d04f0be9d4719028ad1d24c2833e38fcfa0ce8bbb1f0e1cd672f9323bbfd9e4",
+      "claim": "CONFIRMED: KIND_LABELS에 attachment-cleanup을 연결했습니다."
+    }
+  ],
+  "tests": [
+    {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/gc-web.test.ts",
+      "exit": 0,
+      "result": "CONFIRMED: 19 pass, 0 fail, 420 expect() calls"
+    }
+  ],
+  "test_limits": "CONFIRMED: 이 작업 트리의 src/housekeeping/collectors에는 attachment-cleanup 수집기가 없습니다. 그래서 gc-web.test.ts의 '등록된 수집기마다 이름이 있다' 시험은 이번 이름을 검사하지 못했습니다. 수집기가 있는 트리와 합친 뒤 같은 시험을 실행해야 이 이름까지 검사합니다.",
+  "new_test_cases": "CONFIRMED: 새 시험을 추가하지 않았으므로 뮤테이션 감시 대상이 없습니다.",
+  "manual_qa": "해당 없음: 지시 범위가 이름 추가와 기존 시험 실행입니다. 화면 확인은 하지 않았습니다.",
+  "resources": "CONFIRMED: 시험 전후 swap 2630.94M/4096.00M, 디스크 여유 76GiB입니다. 큰 bun 프로세스의 최대 RSS는 약 2.5GiB이고, 메모리 상위 5개에 fseventsd는 없었습니다.",
+  "cleanup": "CONFIRMED: 임시 폴더나 남은 프로세스를 만들지 않았습니다.",
+  "risks": "GUESS: 합친 뒤 수집기 이름이 attachment-cleanup에서 바뀌면 표시 이름이 연결되지 않습니다. 근거: wave1 트리 src/housekeeping/collectors/attachment-cleanup.ts:18",
+  "provider": "anthropic-subscription / claude-opus-5-5"
+}

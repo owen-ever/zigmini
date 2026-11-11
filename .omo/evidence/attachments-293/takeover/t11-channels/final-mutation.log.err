@@ -1,0 +1,1 @@
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "2100" bun test/fixtures/attachments/runtime/mutation-run.ts

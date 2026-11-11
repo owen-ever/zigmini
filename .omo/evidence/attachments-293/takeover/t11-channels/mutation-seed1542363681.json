@@ -1,0 +1,37 @@
+{
+ "seed": 1542363681,
+ "candidates": 2,
+ "sampled": 2,
+ "control": "the same scenarios pass unmutated in runtime/coverage.json",
+ "mutants": [
+  {
+   "id": "src/attachments/service.ts#runtime-attachment-dir#0#private attachmentDir(id: string): string { return join(this.o.runtimeHome, \"attachments\", id); }",
+   "label": "attachment-dir",
+   "file": "src/attachments/service.ts",
+   "line": 366,
+   "scenario": "J01-revoke",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO J01-revoke failed the cleanup removed a UX source"
+  },
+  {
+   "id": "src/agent/api.ts#runtime-ux-source-trash#0#renameSync(target.file, this.path([\".file-trash\", id, entry]));",
+   "label": "ux-source-trash",
+   "file": "src/agent/api.ts",
+   "line": 262,
+   "scenario": "J01-ux",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO J01-ux failed source not moved to its Trash: still listed"
+  }
+ ],
+ "survivors": 0,
+ "excluded": [
+  {
+   "label": "listener-auth",
+   "file": "src/attachments/api.ts",
+   "line": 70,
+   "reason": "EQUIVALENT: on the app port src/main.ts returns appPortGate's error before the attachment API unless a device is set, and AttachmentApi.authorize returns from its if (ctx.device) branch first. So ctx.trusted === false with ctx.device === null never reaches line 70."
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+  "kind": "AttachmentEngineIndependentSourceIdentity",
+  "baseHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "d8fb839a960d26ab4e9486cf13320ce2b0f44d19928f5071620dcfcd0e59bbc0",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "sourceReceipts": [
+    {
+      "path": "src/engine/compat.json",
+      "sha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816",
+      "actualSha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816",
+      "matches": true
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "sha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+      "actualSha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+      "matches": true
+    },
+    {
+      "path": "src/engine/install.ts",
+      "sha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d",
+      "actualSha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d",
+      "matches": true
+    },
+    {
+      "path": "src/engine/apply-patch.ts",
+      "sha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488",
+      "actualSha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488",
+      "matches": true
+    },
+    {
+      "path": "host/omo-check/check.ts",
+      "sha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3",
+      "actualSha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3",
+      "matches": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+      "sha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9",
+      "actualSha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "actualSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "actualSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "matches": true
+    }
+  ],
+  "sourceFinal": [
+    {
+      "path": "src/engine/compat.json",
+      "sha256": "ec95a9e90ba965c22fceaac57405da46696ccd025a1daeab736a0f76d2113816",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "src/engine/build-id.ts",
+      "sha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "src/engine/install.ts",
+      "sha256": "10ad969f85ee1483300ecaef5221f39bce4ca9943a4d4eee2d254c3887c2a09d",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "src/engine/apply-patch.ts",
+      "sha256": "1ef532a8cbc8f2f1dd9772bf52c4026c0e40f92fe129fe225972fc1cb4f66488",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "host/omo-check/check.ts",
+      "sha256": "d0239d5b468e50d2388c8dd024488ce1bf996eb049a46d88d5dc543fa7a69fe3",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+      "sha256": "317ce1e220ea1d89a95c9bfd948c858d29491658e04667a2676e839edfd4f8f9",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "unchangedSinceInitial": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "unchangedSinceInitial": true
+    }
+  ],
+  "fixtureReceipts": [
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "expectedSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "actualSha256": "79ba9b385cdf2bc14b8d88b7700d0f85013b5bb6113aed14150abe022e5016db",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "expectedSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "actualSha256": "d2bb435a026b0a1c9ff97bdea2a5da3bc292c6fb5b89660864a5981c8fb19d51",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/surface.ts",
+      "expectedSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "actualSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "expectedSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "actualSha256": "33725cf42870928e22426c12f2968556f32601ddfa5908c0292172be6933f9bb",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "expectedSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "actualSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "expectedSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "actualSha256": "9c311c036d610680c16e471bc512fe6effe39bef73336f8e83c5d318a5dae1e3",
+      "matches": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "expectedSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "actualSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "matches": true
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "expectedSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "actualSha256": "adb2f261f09c080081e2d4fbf0a72dbaa55eb69e155290da07935e0e69c3d031",
+      "matches": true
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "expectedSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "actualSha256": "469b1cc6ab8872022902d567f98326347550e618db78f721756e7f85377b398d",
+      "matches": true
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "expectedSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "actualSha256": "2210f51df04babcf9bf8d17da4d72193aa60c6f1678212fc0feba2e3d2774162",
+      "matches": true
+    }
+  ],
+  "evidenceHashes": [
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/done-claim.json",
+      "sha256": "5eddf8285f25289a76b4697aecdf2b6f7e302741b0e8d98f6469beeed78f9cf6"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/blocker.md",
+      "sha256": "ae9c9513c6ae8a99d1a53cb0059aa801a6c6cd5411dc393f0cd5b2a94f6ffd1a"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/recovery-complete.json",
+      "sha256": "dec736e7d61133992f8a95cd3fe8fe9b95bf902b59cd5430a2f5612ac6b341e2"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/recovery-results.json",
+      "sha256": "4d55634329078abbee669c3f47d99f5342bf370b9165ab29b48e1a14ad820cab"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/contracts/interfaces.md",
+      "sha256": "947b0d1870aa756b12f0564b2e5f166c5397e647e6ec08e0c1823d8e0001c3dd"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1-worker-rules.md",
+      "sha256": "931c945b7f6ac47df3c10096144f791f16fa06bba5d787c504e5f7b6816c8cf7"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1.md",
+      "sha256": "d7925cc068f0c9e693dbc5b4a274956e419c0575048748470c5b36fe968e1da3"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/AGENTS.md",
+      "sha256": "842ef17f74c7220592b66d089fe97bb81c00f923aced05e5c89f626497ab6587"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/host/heavy-slot.ts",
+      "sha256": "f351923becbb5d050104ff9cd07d73187ef3314c97eff2fba5c9a81684b3e383"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/package.json",
+      "sha256": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+    }
+  ],
+  "fixtureSchemaEqualsExecutableDefinitions": true,
+  "scopedGitDiffEmpty": true,
+  "scopedUntrackedEmpty": true,
+  "scope": [
+    "host/omo-check/patches",
+    "src/engine",
+    "test/contract"
+  ],
+  "wholeTreeClean": false,
+  "note": "공유 작업트리의 Store/native/fixture 변경을 보존했습니다. 엔진 범위의 HEAD 대비 diff와 untracked는 둘 다 비어 있습니다. T5 후보 소스/빌드 hash는 제공되지 않았습니다."
+}

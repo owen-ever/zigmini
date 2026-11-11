@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "kind": "DoneClaim",
+  "task": "T5 fix3 (plan follow-up 16): 실제 RPC 호스트의 문서 resolver 등록 경로",
+  "work": "98016156, takeover of 441e6fd3",
+  "date": "2026-11-08",
+  "status": "ready_for_independent_verification",
+  "independentlyConfirmed": false,
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "planEvidence": ".omo/evidence/attachments-293/task-5/task-5-engine.json",
+  "gatewayApi": {
+    "call": "pi.setDocumentResolver(resolve)",
+    "where": "엔진이 `omo --mode rpc --listen unix://... -e <gateway extension>`으로 읽는 확장의 기본 내보내기 함수 안, 또는 그 뒤 활성 상태일 때",
+    "signature": "setDocumentResolver(resolve: DocumentResolver | undefined): void; DocumentResolver 형식은 @earendil-works/pi-ai의 types.d.ts:1306입니다.",
+    "resolverRequest": "{ reference, mode: 'native-document'|'pages'|'ocr', sessionId, inputId, originInputId, model, signal }",
+    "resolverReply": "ready 표현(status, originalSha256, representationSha256, payloadSha256, grantRevision, estimatedTokens, content, coverage, 선택 nextCursor) 또는 { status: 'attachment_revoked'|'attachment_unavailable'|'attachment_text_held' }",
+    "ownership": "세션당 한 확장만 소유합니다. 다른 확장이 호출하면 Error('document_resolver_already_registered')를 던집니다. 함수나 undefined가 아니면 TypeError('document_resolver_invalid')입니다.",
+    "perSession": "CONFIRMED: 확장은 세션 런타임마다 다시 읽히므로 등록 코드는 확장 로드 때 실행하면 됩니다. GUESS: 세션 교체 뒤 재등록은 확장 재로드에 의존하며, 이번 실제 호스트 시험은 세션 교체를 돌리지 않았습니다.",
+    "capability": "실제 호스트의 get_protocol_info capabilities에 document_content_v1이 들어 있습니다.",
+    "promptShape": "실제 호스트 시험은 prompt에 { sessionId, message, clientInputId, documents, attachments }를 보냈습니다.",
+    "gatewayMustDo": "resolver 안에서 managed binding과 활성 grant를 인증해야 합니다. 엔진은 인증하지 않습니다(README 'Engine boundary', R5-T6-01~04). 이번 작업은 src/와 host/omo-bridge/를 바꾸지 않았습니다."
+  },
+  "c3Check": {
+    "inlineBytesAtRequestTime": "CONFIRMED: 실제 호스트 HTTP 본문에 input_file과 PDF base64가 있고, 해석 기록의 mode는 native-document입니다.",
+    "historyKeepsReference": "CONFIRMED: 세션 jsonl에 origin owner-attachment가 있고 PDF base64는 없습니다.",
+    "pagesRoute": "CONFIRMED: 공개 경로가 아닌 제공자로 바꾸면 input_image가 가고 application/pdf 이미지는 없습니다.",
+    "revokedOrMissing": "CONFIRMED: attachment_revoked는 라벨로 전송되고 바이트가 없습니다. resolver가 없으면 attachment_unavailable 라벨이고 바이트가 없습니다.",
+    "noGenericFileRead": "CONFIRMED: 패치는 resolver 등록 함수만 더하며 파일 읽기 코드를 더하지 않습니다."
+  },
+  "changed_files": [
+    { "path": "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch", "sha256": "fc4e40b7890618eeb28ff76075cd1e466025eeb65700c2d3b8bcecae081645c4" },
+    { "path": "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json", "sha256": "cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5" },
+    { "path": "host/omo-check/patches/attachments-293/README.md", "sha256": "c9adb20c189c378be3a2b4aff3ca83132f43bce0ea8f3b570c7f78492541f866" },
+    { "path": "test/contract/attachment-engine.contract.test.ts", "sha256": "375ddfb9962d16b5451d24700fbfef40e8f8b9379708d4d9a37f6b8b5ca251b7" },
+    { "path": "test/mutation/attachment-engine.test.ts", "sha256": "35ee74e4b654ea215d14e94e5fd8bc6455f46d1fe8d8bca0a4fa6da4e36e059d" },
+    { "path": "test/fixtures/attachments/engine/runtime.ts", "sha256": "60a3713749291d82efce6194a8b34b0cc6e17e978c16ba874ab68ac88d043bd5" },
+    { "path": "test/fixtures/attachments/engine/real-rpc.ts", "sha256": "83081c8ac43ee1c732fccf14805e6e0aa45b389cc0cd49554f938da2a1a61fc0" },
+    { "path": "test/fixtures/attachments/engine/resolver-extension.ts", "sha256": "72afaa97f97c76533a66a00786e990ffe4bdb2898b720680816ed2ae971aac69" },
+    { "path": "test/fixtures/attachments/engine/resolver-second-extension.ts", "sha256": "1d25657ec67e0df8fabe6c38896cc4ebe9263e9eeea8c77a09d41beb8a18bb55" },
+    { "path": "test/fixtures/attachments/engine/resolver-paths.ts", "sha256": "c7d5ca13c0eaf2eca9460736445e4f912ea40c2604a35899bb7aaaf3a76c66c2" },
+    { "path": ".omo/evidence/attachments-293/task-5/task-5-engine.json", "note": "지시에 따라 새 해시로 갱신했습니다." }
+  ],
+  "patchScope": "CONFIRMED: 패치 id, 라벨 5.1.51-zgw.4, manifest revision 4는 그대로이고 새 revision을 예약하지 않았습니다. documents 패치에 core/extensions/loader.js, core/extensions/runner.js, core/agent-session.js, core/extensions/types.d.ts, modes/rpc/host-capabilities.js 변경을 더했습니다.",
+  "additionalFinding": {
+    "classification": "CONFIRMED",
+    "text": "이전 후보는 document_content_v1을 modes/rpc/connection-handler.js에만 넣었습니다. 실제 --listen 호스트는 modes/rpc/host-capabilities.js의 목록을 돌려주므로 이 capability가 없었습니다(red-f16.log). 이번에 host-capabilities.js에도 넣었습니다."
+  },
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-4/cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5/omo/5.1.51-zgw.4",
+    "rebuilt": true,
+    "buildRoute": "CONFIRMED: test/fixtures/attachments/engine/candidate.ts의 buildPatched 경로입니다. ~/.zigmini/omo/current를 쓰지 않았습니다.",
+    "sourceSha256": "b1aa2c60712c3a813584a3c4cf19187e8e9c59732ecc36255c2470293659325f",
+    "manifestSha256": "cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5",
+    "patchSha256": "fc4e40b7890618eeb28ff76075cd1e466025eeb65700c2d3b8bcecae081645c4",
+    "typesSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0",
+    "buildSha256": "55e961fc56611636d3b5f08d8204d5f78636bb1e6e9ef246be5dac182e9574cd",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "files": 29692,
+    "links": 13,
+    "bytes": 503662655,
+    "fingerprintState": "CONFIRMED: 위의 buildSha256, files, bytes는 첫 실행 준비 전의 값입니다. fingerprint.log를 만든 뒤 첫 실행 준비가 후보를 바꿨습니다(reverify-t5.json R5-03). 첫 기록에서 이 구분을 빠뜨렸습니다.",
+    "postPreparation": {
+      "treeSha256": "cc9cf096d5b7339b2fa3c120679ce0c0d80a6b166364e6900eb45da30c3b7a97",
+      "files": 29693,
+      "links": 13,
+      "bytes": 503663147,
+      "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+      "rpcModeSha256": "24ba3b251a1be617649cf990cd21efffbed72e4f4e67f7aa9ed92fd2e352b9da",
+      "changes": "CONFIRMED: reverify-t5.json R5-03은 준비가 .omo-engine-prepared를 더하고 dist/modes/rpc/rpc-mode.js를 다시 썼다고 기록했습니다. 이번 지문의 files는 준비 전보다 1개 많습니다.",
+      "evidence": "fingerprint-post-preparation.log",
+      "evidenceSha256": "8f3a97d314d80b32a1b8992f8496d96ebc9ce170b979904b659c1a605bfe027a",
+      "command": "heavy omo-check, bound 300, bun test/fixtures/attachments/engine/run.ts bun test/fixtures/attachments/engine/fingerprint.ts",
+      "exit": 0
+    },
+    "unpublished": true,
+    "revisionReserved": false
+  },
+  "tests": [
+    { "wrapper": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy <kind> -- perl -e 'alarm shift; exec @ARGV' <bound> bun test/fixtures/attachments/engine/run.ts <command>" },
+    { "stage": "red", "candidate": "82a8b16e...", "kind": "test", "bound": 300, "command": "bun test test/contract/attachment-engine.contract.test.ts -t F16", "exit": 1, "result": "1 pass, 2 fail. 실제 호스트에서 capability 없음, pi.setDocumentResolver is not a function. 통과한 1건은 resolver 없는 경우의 attachment_unavailable 기준선입니다.", "artifact": "red-f16.log", "sha256": "11506a1cc799808efd35d92a4896a65792352f7f0417aac944d2c312b48a250e" },
+    { "stage": "build", "kind": "omo-check", "bound": 600, "command": "bun test/fixtures/attachments/engine/candidate.ts", "exit": 0, "artifact": "build.log", "sha256": "c025e37f07b884aa185b3d5909c61b940f88cc5f7815b9082a81a091c317846e" },
+    { "stage": "build", "kind": "omo-check", "bound": 300, "command": "bun test/fixtures/attachments/engine/fingerprint.ts", "exit": 0, "artifact": "fingerprint.log", "sha256": "5ad0b9c5dc7dea208c2a03505124fbc8d034bcfecbd3e4fb45f0081d7e3f90e4" },
+    { "stage": "green", "kind": "test", "bound": 300, "command": "bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "23 pass, 0 fail, 139 expect", "artifact": "contract.log", "sha256": "54b815f25d6160a7e75f6aea3c753f30f673b53f4893c2ebd7a374059be901aa" },
+    { "stage": "green", "kind": "mutation", "bound": 500, "command": "bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts", "exit": 0, "result": "11 pass, 0 fail", "artifact": "mutation.log", "sha256": "7b76805cff19af8648d7b3ffd4be5772aeafdecd5520822b8d61cfb934bd2bf0" },
+    { "stage": "green", "kind": "test", "bound": 240, "command": "bun run typecheck", "exit": 0, "result": "진단 0건", "artifact": "typecheck.log", "sha256": "5708815d34eff57aed7534c8d37c5150ef75ac98c0a300907229d09bcc80328f" }
+  ],
+  "contractRunNote": "CONFIRMED: 계약 시험은 두 번 실행했습니다. 첫 실행은 exit 1, 22 pass, 1 fail이었습니다. 시험 fixture의 transcript()가 세션 폴더만 찾아 빈 문자열을 돌려줬기 때문입니다. 제품이나 기대값은 바꾸지 않고 fixture가 격리 폴더 전체의 jsonl을 읽게 고쳤습니다. contract.log는 두 번째 실행이고 첫 실행 로그는 덮어써졌습니다.",
+  "mutation": {
+    "typesSeed": 3542640635,
+    "typesKilled": 9,
+    "hostSeed": 4043820642,
+    "hostKilled": 4,
+    "survivors": 0,
+    "equivalents": [],
+    "newCases": 4,
+    "newWatcherCases": 1,
+    "watcherRatio": 0.25,
+    "hostMutants": [
+      { "guard": "pending_flush", "selectedThisRun": "if (pendingDocumentResolver === undefined)" },
+      { "guard": "session_action", "selectedThisRun": "setDocumentResolver: () => {}," },
+      { "guard": "single_owner", "selectedThisRun": "documentResolverOwner === undefined && ..." },
+      { "guard": "host_capability", "selectedThisRun": "\"document_content_v0\"," }
+    ],
+    "note": "CONFIRMED: 변이는 후보를 clonefile로 복제한 임시 트리의 실제 파일을 바꾸고 실제 RPC 호스트로 시험합니다. 시드마다 명세당 1개를 고릅니다. 변이 본문 해시는 mutation.log의 T5_HOST_MUTATIONS 줄에 있습니다.",
+    "artifact": "mutation.log"
+  },
+  "manual_qa": {
+    "artifact": "contract.log",
+    "note": "CONFIRMED: 격리 HOME과 agent 폴더로 후보의 실제 omo --mode rpc --listen을 띄우고 인증된 unix 소켓으로 시험했습니다. 모델 HTTP 응답만 스크립트입니다. 실제 모델, 게이트웨이 확장 자체, managed-call 인증은 시험하지 않았습니다."
+  },
+  "cleanup": {
+    "ownedTempRoots": "CONFIRMED: 시험 임시 폴더는 fixture가 ~/.Trash로 옮겼습니다(T5_OWNED_CLEANUP 줄). 남은 시험 프로세스는 0개입니다.",
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "installedEngineChanges": 0,
+    "productionAccess": false
+  },
+  "evidencePathScan": "CONFIRMED: t5-fix3의 로그에서 시스템 임시 폴더 경로와 홈 절대경로 일치는 0건입니다. 로그 저장 때 실행 도구가 시스템 임시 폴더를 $TMPDIR로, 홈을 ~로, 사용자 이름을 <user>로 바꿨습니다.",
+  "resources": "CONFIRMED: 각 무거운 명령 전 swap 약 62%, 디스크 여유 74GiB 이상입니다.",
+  "risks": [
+    "CONFIRMED: bundle/chunks 쪽 번들 코드에는 documents 패치가 없습니다. 이번 실제 --listen 호스트 시험은 패치된 dist 코드로 동작했습니다. GUESS: 번들 설치 경로로 실행되는 환경이 있다면 따로 확인해야 합니다.",
+    "CONFIRMED: 전체 test:all과 저장소 보안 검사는 돌리지 않았습니다.",
+    "CONFIRMED: 이번 후보는 독립 검증을 받지 않았습니다."
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bash test/fixtures/attachments/android/check.sh mutation 1077162784",
+  "monitor": "mon_P9C2GYP4B0SK3FYY",
+  "exit": 0,
+  "gradle": "BUILD SUCCESSFUL in 3m 3s",
+  "seed": 1077162784,
+  "seedSource": "New bounded cryptographic random integer; explicit CLI value permits exact replay.",
+  "mechanism": "Existing project ASM CodeMutator replaces conditional bytecode instructions in the actual compiled dev.zigmini.core.HostDocumentsKt hostDocumentsSupported and hostUpdateMatches methods. Guards call the loaded mutated implementation. This does not randomize inputs or copy the implementation into an oracle.",
+  "candidates": 20,
+  "chosen": 12,
+  "equivalents": [],
+  "survivors": [],
+  "mutants": [
+    {"id": "hostUpdateMatches@IFEQ#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#1:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#3:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#3:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#2:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#4:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFNULL#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFNONNULL#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#1:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFLE#0:boundary", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFNE#0:negate", "result": "killed:AssertionError"}
+  ],
+  "coverage": {
+    "newNormalTestCases": 29,
+    "newSeparateMutationCases": 1,
+    "newGuardCasesReusedAgainstActualMutants": 6,
+    "ratio": "6 / 30 = 20%",
+    "guards": [
+      "numericCapabilityIsExact",
+      "missingCapabilityStaysDisabled",
+      "notifyOnlyCannotEnableHostFiles",
+      "eventsStayInTheirConversationAndDraft",
+      "eventsMatchOneAttachmentOnly",
+      "onlyStrictlyNewerRevisionsApply"
+    ]
+  },
+  "sourceOfResults": "android/app/build/test-results/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentMutationTest.xml, tests=1 skipped=0 failures=0 errors=0; actual system-out preserved above before the full gate replaces result XML.",
+  "cleanup": "T8_CLEANED container=zgw-t8-android-30882 lock=released exit=0",
+  "pressure": {
+    "swapUsedMiBBefore": 6234.62,
+    "swapUsedMiBAfter": 6226.62,
+    "freeDiskGiB": 101,
+    "containerMemoryLimitMiB": 3584
+  },
+  "notClaimed": "No CI mutation execution, actual host authorization, parser or model read. Final target bytecode equality is checked at the final gate before this evidence is reused."
+}

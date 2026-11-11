@@ -1,0 +1,60 @@
+{
+  "node": "reverify-t8-ui",
+  "round": 2,
+  "date": "2026-11-09",
+  "note": "2026-11-09 재검증: 1차 판정 needs-fix의 UI-1 수정과 2개 행 표시의 사용성을 판정했습니다. 1차 판정 전문은 reverify-t8-ui.round1.json(sha256 108ef088075f558389551a57a6fedb3ff0d3fa8968e3cf9cec4bc6a4cdcf615e)에 보존했습니다. 1차의 판정 항목 1, 2, 5는 변경 범위 밖이라 유지합니다. 1차 UI-1에 적은 'xxhdpi 환산'은 틀린 표현이며, 캡처 너비 720px의 밀도 2.0이 맞습니다. 38dp라는 결론은 같습니다.",
+  "scope": "UI-1 수정(파일 행 48dp), 스킬 행 불변, 시험 조건, 280dp 시트의 표시 행 수",
+  "history": [
+    { "round": 1, "date": "2026-11-09", "verdict": "needs-fix", "failure_class": "product", "blockers": ["UI-1 파일 행 48dp 터치 높이 상실"], "artifact": ".omo/evidence/attachments-293/takeover/verification/reverify-t8-ui.round1.json" }
+  ],
+  "verdict": "confirmed",
+  "failure_class": "none",
+  "confidence": "high. 코드, 결과 XML, 원본 로그, 캡처를 직접 확인했습니다. 증거로 판단할 수 있어 빌드와 에뮬레이터는 다시 실행하지 않았습니다.",
+  "provider": "anthropic-subscription / claude-opus-5-5 (CONFIRMED: 이번 차례 첫 동작에서 PI_PROVIDER, PI_MODEL 출력)",
+  "tree": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+    "head": "eec3bb3bca3f793f6b17a73b0ae4663b743797cf",
+    "note": "커밋되지 않은 변경이 있는 트리입니다. 판정 대상은 아래 source_sha256의 파일 내용이며, DoneClaim의 ui1_fix.file_hashes와 같습니다."
+  },
+  "blockers": [],
+  "rulings": {
+    "UI_1_fixed": "해결했습니다. CONFIRMED: MenuRow는 Screens.kt:773에서 heightIn(min = menuRowMinHeightDp(touchTarget).dp)를 적용하고, HostDocuments.kt:69가 touchTarget true에 48, false에 0을 돌려주며, HostDocuments.kt:133이 touchTarget = true를 넘깁니다. 클릭 영역과 강조가 같은 Row에 있어 행 전체가 48dp 터치 영역입니다. HostPickerStyleTest XML 출력은 ROW_HEIGHTS skill=38.0.dp file=48.0.dp입니다. side-by-side-dark.png의 파일 행 간격은 96px로, 밀도 2.0에서 48dp입니다.",
+    "skill_rows_unchanged": "확인했습니다. CONFIRMED: SlashRow(Screens.kt:754)는 touchTarget을 넘기지 않아 기본값 false이고 최소 높이는 0dp입니다. 그 외 표면과 글자 코드는 공유 그대로입니다. 스킬 행 간격은 수정 전후 캡처 모두 76px, 38dp입니다.",
+    "test_requires_48dp": "확인했습니다. CONFIRMED: HostPickerStyleTest의 fileRowsKeepTheApprovedTouchHeightAndSkillRowsDoNotGrow가 파일 행 >= 48.dp와 스킬 행 < 48.dp를 단언합니다. 1차에서 지적한 < 44.dp 단언은 없어졌습니다. red-ui1.log는 이 시험 1건이 HostPickerStyleTest.kt:97의 AssertionError로 실패했음을 보여 주고, green-ui1.log와 최종 실행은 통과입니다. 실패 값 38.0.dp는 로그에서 줄 번호만 확인했고 값 자체는 DoneClaim 기록입니다.",
+    "tests_and_mutation": "충족합니다. CONFIRMED: final-android-test-ui1.log는 BUILD SUCCESSFUL이고 XML 합계는 app 543 + core 162 = 705건, 실패 0, 오류 0입니다. app XML 시각 04:45Z(13:45 KST)는 소스 수정 13:40 뒤입니다. core:test는 UP-TO-DATE이고 core 건너뜀 1건은 이전과 같습니다. 종료 코드 0은 DoneClaim 기록을 로그와 대조했습니다. mutation-seed-680126751.txt는 후보 5, 처치 5, 생존 0, 동등 0입니다. 이번 수정의 새 사례는 시험 교체 1과 MenuRowHeightMutationTest 1로 1/2입니다. 이 작업 전체로는 HostPickerStyleTest 3, HostRowMutationTest 1, MenuRowHeightMutationTest 1로 2/5, 40%입니다. 변이는 순수 함수만 바꾸지만, 호출 연결은 위 파일 행과 스킬 행 높이 단언이 지킵니다.",
+    "two_visible_rows": "차단 항목이 아닙니다. 사용 가능합니다. 계획 C6는 작은 선택 시트를 요구할 뿐 최소 표시 행 수를 정하지 않았습니다. CONFIRMED: 조작 요소가 잘리지 않았고(side-by-side-dark.png), q15-result.json list_scrolls는 5개 중 2개가 완전히 보이고 실제 input swipe로 q03-text.pdf에 도달했음을 기록합니다(file-scrolled.png, ui_runner.py:288-291). 현재 폴더 검색과 폴더 이동도 그대로라 긴 목록도 찾을 수 있습니다. 2개 행은 조여 보이고 스킬 메뉴의 7개 행과 분명히 다르지만, 소유자가 원한 모양과 승인된 터치 높이를 함께 지킨 결과입니다.",
+    "optional_improvement": "요구 사항은 아닙니다. 소유자가 더 많은 행을 원하면 스킬 메뉴의 모양과 모든 조작 요소를 유지한 채 Home, Computer, Parent 버튼 줄을 머리글 줄로 합쳐 약 40dp를 확보할 수 있습니다. GUESS: 그러면 약 1행이 더 보입니다. 좁은 화면이나 한국어 라벨에서는 머리글 문구를 줄여야 할 수 있습니다."
+  },
+  "repro": [
+    { "command": "git status, shasum, python3 -I로 test-results XML 합계 계산(읽기 전용)", "exit": 0, "result": "app 543, core 162, 실패 0, 오류 0. 판정 파일 해시가 DoneClaim ui1_fix.file_hashes와 일치" }
+  ],
+  "evidence": [
+    "CONFIRMED t8-ui-match/side-by-side-dark.png(갱신본), file-scrolled.png 직접 확인",
+    "CONFIRMED t8-ui-match/red-ui1.log, green-ui1.log, final-android-test-ui1.log, mutation-seed-680126751.txt, q15-result.json 직접 확인"
+  ],
+  "findings": [
+    "차단 항목은 없습니다.",
+    "CONFIRMED (참고) draft.busy나 draft.error가 표시되면 조작 요소 아래 목록 높이가 더 줄어듭니다(HostDocuments.kt의 busy, error 분기). GUESS: 큰 글꼴 설정에서는 목록이 매우 낮아질 수 있으나 시험하지 않았습니다.",
+    "CONFIRMED (참고) DoneClaim의 risks대로 긴 상대 경로가 크기를 말줄임으로 가릴 수 있습니다. 이번 수정과 무관합니다.",
+    "CONFIRMED (참고) Save original 버튼을 실제로 누른 증거가 없다는 1차의 공백은 그대로입니다. 이번 수정은 그 코드를 건드리지 않았습니다."
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED app XML 시각과 ROW_HEIGHTS 출력이 수정 뒤 실행분입니다. side-by-side-dark.png는 1:47 캡처로 갱신본이고, 1차 캡처는 history-before-ui1에 보존되어 있습니다. core는 UP-TO-DATE로 이전 실행분입니다.",
+    "dirty_worktree": "CONFIRMED 커밋되지 않은 변경이 있는 트리이며 판정 파일 해시가 DoneClaim과 같습니다. 제품 파일은 고치지 않았습니다.",
+    "misleading_success_output": "CONFIRMED BUILD SUCCESSFUL만 믿지 않고 XML 합계와 ROW_HEIGHTS 값, 변이별 killed 줄을 확인했습니다. final-android-test.log는 1차 실행분이어서 쓰지 않고 final-android-test-ui1.log를 썼습니다. done-claim.json의 tests와 changed_files 절은 옛 값이며, ui1_fix의 해시와 시험 기록이 이를 대체한다고 적혀 있습니다."
+  },
+  "cleanup": "CONFIRMED 무거운 명령과 임시 폴더를 만들지 않았고 ~/.zigmini/data 아래는 열지 않았습니다. 포트 15037, 5680, 5681에 수신자가 없습니다.",
+  "source_sha256": {
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "30204e07f2f0087b1c9051ad116be74b1143b13eefc92ec65d557119ff396a0d",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "ad4f9d9de9da29ae1225974b734c776ac182a40d5113edb6adad428608e031ad",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt": "1339b2aec335738b573f1f8587a95325448c5626806d30ce60e750d712d16480",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "2ffd841c28b88165ceb6bf0a504346f8d076087df10e55f052e199923d76fce0",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostPickerStyleTest.kt": "b99c0c369301d7abeff496a27e674cf9eba8d3ab7436605e286cc8956ff81d19",
+    "android/app/src/test/kotlin/dev/zigmini/app/MenuRowHeightMutationTest.kt": "6b65b5d10685fe66152253f61fe458d6cb6c5ebdd9e90b8892eec56e197f9e6e",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostRowMutationTest.kt": "75a286eea01cad7832190dc454f108524bd051af28005941e1a8f66241772f29",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostPickerReopenTest.kt": "9b92691403fb196bef701365572f3ec6b9493f1354b8a61719994c9e31408254",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentScreenTest.kt": "792822e0d75dea127ed9b2bdeece7297ffb461b72fcd277b0ebf44aaae7f4965",
+    "test/fixtures/attachments/android/ui_runner.py": "66b5810345afe8bc24bb455dafd519ff7e32254ba250343b1ce41377aa3fdfde"
+  },
+  "product_files_edited": false
+}

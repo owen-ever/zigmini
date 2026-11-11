@@ -1,0 +1,43 @@
+{
+  "level": "T1-schema-only",
+  "documents": [
+    {
+      "format": "html", "name": "note.html",
+      "original": "<html><body><p>ATTACHMENT_HTML_293</p><script>INERT_293</script></body></html>\n",
+      "id": "00000000-0000-4000-8000-000000000001", "grantId": "10000000-0000-4000-8000-000000000001",
+      "bytes": 79, "sha256": "c40fb3eff16048d6b1449b563d2ae2d2dc368e0eb2c89fbf3638f77adfd8e242", "readMode": "text",
+      "identity": {"device":"1","inode":"100","size":79,"mtimeNs":"1000000000","ctimeNs":"1000000000","nlink":1}
+    },
+    {
+      "format": "md", "name": "note.md", "original": "# ATTACHMENT_MD_293\n한글 fixture\n",
+      "id": "00000000-0000-4000-8000-000000000002", "grantId": "10000000-0000-4000-8000-000000000002",
+      "bytes": 35, "sha256": "e62270fc42bb9aae37b59455298f71a7b02f26015fe74382de74e86bb57008fa", "readMode": "text",
+      "identity": {"device":"1","inode":"101","size":35,"mtimeNs":"1000000000","ctimeNs":"1000000000","nlink":1}
+    },
+    {
+      "format": "txt", "name": "note.txt", "original": "ATTACHMENT_TXT_293\r\n한글 fixture\r\n",
+      "id": "00000000-0000-4000-8000-000000000003", "grantId": "10000000-0000-4000-8000-000000000003",
+      "bytes": 36, "sha256": "261fab362b45563746cf4a805067fa38ef5fbffb1f87ed24dff23711974a1f69", "readMode": "text",
+      "identity": {"device":"1","inode":"102","size":36,"mtimeNs":"1000000000","ctimeNs":"1000000000","nlink":1}
+    },
+    {
+      "format": "pdf", "name": "note.pdf",
+      "original": "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+      "id": "00000000-0000-4000-8000-000000000004", "grantId": "10000000-0000-4000-8000-000000000004",
+      "bytes": 193, "sha256": "794abaa4f6f06fc519895c22944a0ab43ad02b4fb32bdefa1952ce81613cb47b", "readMode": "pages",
+      "identity": {"device":"1","inode":"103","size":193,"mtimeNs":"1000000000","ctimeNs":"1000000000","nlink":1}
+    }
+  ],
+  "client": {
+    "pickerCreate": {"convId":"fixture-conversation","draftId":"20000000-0000-4000-8000-000000000001"},
+    "pickerList": {"directoryToken":"opaque-directory","query":"","showHidden":false},
+    "select": {"entryToken":"opaque-entry","operationId":"30000000-0000-4000-8000-000000000001"},
+    "prepare": {"expectedRevision":2,"operationId":"30000000-0000-4000-8000-000000000002","encoding":"cp949"},
+    "discard": {"expectedRevision":2},
+    "revoke": {"grantId":"10000000-0000-4000-8000-000000000001","expectedRevision":4},
+    "read": {"attachmentId":"00000000-0000-4000-8000-000000000004","view":"pages","limit":2},
+    "input": {"type":"input.text","conv":"fixture-conversation","data":{"text":"","attachments":["00000000-0000-4000-8000-000000000004"],"submissionId":"40000000-0000-4000-8000-000000000001"}},
+    "stage": {"agentId":"fixture-target","attachmentId":"00000000-0000-4000-8000-000000000004"},
+    "artifactReadRequest": {"requestId":"50000000-0000-4000-8000-000000000001","artifactId":"60000000-0000-4000-8000-000000000001","view":"pages","limit":2}
+  }
+}

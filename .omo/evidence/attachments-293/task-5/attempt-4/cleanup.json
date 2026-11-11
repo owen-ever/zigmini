@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "ownedRootsMovedToTrash": [
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-48VX97",
+      "destination": "~/.Trash/attachment-engine-48VX97-77ca2b5f-12ca-4120-bdfe-0daaaacce1db",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-5X7V4w",
+      "destination": "~/.Trash/attachment-engine-5X7V4w-69a72f6c-2540-4911-afdf-7419f24db927",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-mutants-C9JvtL",
+      "destination": "~/.Trash/attachment-engine-mutants-C9JvtL-766609aa-30a9-47e2-952a-651674feba1e",
+      "action": "move_to_trash"
+    }
+  ],
+  "ownedProcessCount": 0,
+  "allCommandsTerminal": true,
+  "serversStopped": true,
+  "candidatesAndFailedEvidencePreserved": true,
+  "productionAccess": false,
+  "productionHomeEnumerated": false,
+  "containersCreated": 0,
+  "installedEngineChanges": 0
+}

@@ -1,0 +1,45 @@
+{
+	"task": "D5 (final/qa.md 33·74행): 폰 너비(390×844)에서 칩 4개 + 긴 목록이면 들어 올린 메뉴의 머리(제목·닫기 버튼·검색 입력 상단)가 뷰포트 위로 밀려남. 메뉴 전체가 화면 안에 있고, 머리가 닿고, 목록이 스크롤되며, 스킬 메뉴 모양과 데스크톱 배치는 그대로여야 함. 규칙을 공유하는 슬래시 메뉴도 같은 조건에서 확인",
+	"node": "f-fix-web (round r2-d5)",
+	"previous_claims": ["done-claim.json (1차: D1·D2·D3·B1·F3)", "done-claim-r1-b1r.json (B1-R)"],
+	"tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 (head b2429ba7, 이번 라운드 변경은 작업 트리 미커밋)",
+	"provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-fable-5-1", "observedBy": "이 노드 첫 동작의 eval 출력 (CONFIRMED)" },
+	"status": "done-and-verified-in-isolated-gateway; no commit",
+	"complete": true,
+	"cause": "CONFIRMED: 공유 메뉴 규칙 `.slash-menu, .host-file-menu`의 max-height: min(360px, 45vh)가 트레이 위 남은 공간을 모릅니다(web/style.css 228행). lift()는 메뉴 바닥을 트레이 위로 올리기만 했습니다(web/attachments.js, 1차 D3). 390×844에서 칩 4개면 트레이 상단이 약 324~360px이라 360px 메뉴의 상단이 화면 밖으로 나갑니다(qa.md: top -42.5).",
+	"fix": "lift()가 메뉴 바닥이 닿는 가장자리(작성창 위에 보이는 트레이·알림 중 가장 위, 없으면 작성창 상단)를 구해 --menu-lift와 함께 --menu-room(가장자리 − 6px 간격 − 8px 여백, 0 이상)을 작성창에 설정하고, 공유 규칙의 max-height를 min(360px, 45vh, var(--menu-room, 360px))로 바꿨습니다. 메뉴는 화면 상단 8px 아래에서 시작해 트레이 위까지만 차지하고, 파일 메뉴는 grid 안의 #host-file-list가(기존 overflow-y: auto), 슬래시 메뉴는 메뉴 자체가(기존 overflow-y: auto) 스크롤됩니다. 창 크기가 바뀌면(회전·키보드·창 조절) resize 리스너가 다시 잽니다. 메뉴 모양(배경·테두리·모서리·그림자·행)은 건드리지 않았고, 공간이 360px 이상인 곳(데스크톱, 칩 없는 폰)은 값이 그대로입니다.",
+	"changed_files": {
+		"web/attachments.js": { "sha256": "36347f6c50b9dcd36f5a217a89f6fc966739a6ad2ef87831164371420d43f939", "change": "343-356행 lift(): above(보이는 트레이·알림의 top) → edge = min(작성창 top, …) → --menu-lift = top − edge(이전과 같은 값), --menu-room = max(0, edge − 6 − 8)px. 386행: window resize에서 lift() 재실행(브라우저에서만 등록)." },
+		"web/style.css": { "sha256": "35bd2bd2aa707be2f18c6d138e3ec952070cae7f84d55e356010ad7259e70a89", "change": "228행 공유 규칙 max-height: min(360px, 45vh, var(--menu-room, 360px)). 다른 선언 변경 없음(슬래시 메뉴는 이 공유 규칙 외에 손대지 않음)." },
+		"test/unit/attachment-compose.machine.ts": { "sha256": "fd6834953500c007a53743bc4f4657eca0104b68fe8491ac3680b1d82372091d", "change": "새 감시 1개(960-979행): 작성창 800·트레이 324·알림 705 → lift 476px·room 310px; 위에 아무것도 없으면 room 786px; 가장자리가 맨 위(10px)면 room 0px; 메뉴를 열 때 다시 잼(400 → 386px). 변이 영역 anchor를 새 lift() 줄로 옮기고 4줄로 확장." }
+	},
+	"unchanged": { "web/attachments.d.ts": "fc22e486a4cf4cd062f32a7ad5404507f60fbe1b22b99a55620c87949214aeb5", "web/i18n/attachments.js": "11dd440de85fcb9b97180b05ef6d0659c763a45ddd04693ac993be7349cf7501 (문구 변경 없음 → 문서 변경 없음)", "web/app.js, web/slash.js, web/index.html, src, android": "손대지 않음" },
+	"tests": [
+		{ "name": "red (failing first)", "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts", "exit": 1, "result": "69 pass, 1 fail (room 감시; 제품 코드 수정 전 상태에서 실행)", "log": "r2-d5-01-red.log" },
+		{ "name": "green", "command": "같은 명령", "exit": 0, "result": "70 pass", "log": "r2-d5-02-green.log" },
+		{ "name": "full mutant enumeration (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test ./.omo/evidence/attachments-293/takeover/f-fix-web/scratch/machine-mutants-all.test.ts", "exit": 0, "result": "후보 62개 전부 killed(새 lift 줄의 offsetParent 비교 변이 killedBy 2), 생존 0", "log": "r2-d5-03-machine-mutants-all.log" },
+		{ "name": "mutation runner (fresh seed)", "command": "env -i … bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose", "exit": 0, "result": "seed 99128439, 4/4 + 8/8 killed, 생존 0", "log": "r2-d5-04-mutation-runner.log" },
+		{ "name": "typecheck", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun run typecheck", "exit": 0, "result": "통과", "log": "r2-d5-05-typecheck.log" },
+		{ "name": "compose command (final sources)", "command": "red와 같은 명령", "exit": 0, "result": "70 pass", "log": "r2-d5-06-unit-final.log" }
+	],
+	"mutation": { "new_cases": { "total": 1, "mutation_watchers": 1, "watcher_share": "100%" }, "regions_changed": ["web/attachments.js:352-355 (anchor 'const above = …', 4줄)"], "excluded_equivalent": [], "reproduce": "ZGW_MUTATION_SEED=99128439", "note": "새 room 계산 줄(353·355행)에는 픽스처 연산자가 바꿀 비교·논리 연산이 없어 후보 변이가 없습니다. room 값 자체는 감시가 세 상황(310·786·0px)과 재측정(386px)으로 고정합니다." },
+	"manual_qa": {
+		"gateway": "test/fixtures/attachments/runtime/browser-world.ts를 heavy test 슬롯에서 clean env로 한 번 띄움(r2-d5-00-browser-world.log: READY → STOPPED). many/row-01..60.txt는 픽스처의 격리 홈 Downloads에만 넣었습니다. stop 파일로 종료, pid 종료와 STOPPED 확인.",
+		"browser": "1순위 Aside CLI(aside repl one-shot). 제 배경 탭만 열고 닫음(steps.jsonl r2-d5-*: tabs before 14/after 14, 활성 탭 변화 없음, 제 탭 잔여 0; 닫기 전 테마·뷰포트 복원).",
+		"procedure": "조합마다(390×844 dark, 390×844 light, 1440×1000 dark 대조): 파일 4개 선택(칩 4개, 모두 Ready) → `@many` Enter로 50행 폴더 진입 → 메뉴·제목·닫기 버튼·검색 입력·목록·첫 행의 좌표와 elementFromPoint, 목록 scrollHeight/clientHeight, --menu-lift/--menu-room, 계산된 max-height 측정 → 캡처 → Escape → `/`로 슬래시 메뉴 → 같은 측정 → 캡처.",
+		"facts_390": "dark·light 동일: 파일 메뉴 8~353.5px(높이 345.5 = room 345.5 = 트레이 상단 359.5 − 14), 트레이 359.5~733. 제목 21.5~34.5·닫기 버튼 16~40·검색 입력 46~74 모두 화면 안이고 elementFromPoint가 자기 자신(hit true). 목록 139~348.5, scrollHeight 1450 / clientHeight 210 → 스크롤, 첫 행 보임(hit true), 50행. 슬래시 메뉴도 8~353.5(max-height 345.5px), 항목 12개, scrollHeight 392 / clientHeight 344 → 스크롤, 첫 항목 hit true. 두 메뉴 모두 onScreen true·aboveTray true (CONFIRMED).",
+		"facts_1440": "파일 메뉴 373.5~733.5(높이 360, max-height 360px, room 725.5px), 슬래시 메뉴 373.5~733.5(360px) — 데스크톱 배치 변화 없음 (CONFIRMED).",
+		"screenshots": ["aside/r2-d5-390-dark-files-4chips-50rows.png", "aside/r2-d5-390-dark-slash-4chips.png", "aside/r2-d5-390-light-files-4chips-50rows.png", "aside/r2-d5-390-light-slash-4chips.png", "aside/r2-d5-1440-dark-files-4chips-50rows.png", "aside/r2-d5-1440-dark-slash-4chips.png"],
+		"looked_at": "390 dark 파일 메뉴: 'FILES ON THIS MAC'·'Close file picker'·검색 입력·Home/Computer/Parent/숨김/다음 50개가 화면 맨 위부터 모두 보이고 row-01…row-07이 그 아래에서 스크롤 영역으로 보임, 칩 4개와 작성창은 그대로. 390 light 파일 메뉴: 같음. 390 light 슬래시 메뉴: 첫 항목부터 보이고 아래가 잘려 스크롤됨. 겹침 없음, 메뉴 모양은 1차와 같음. 메뉴가 채팅 머리글(헤더) 영역을 덮지만 헤더는 쌓임 맥락이 없어 메뉴(z-index 10)가 위에 그려지고 닿습니다(hit true)."
+	},
+	"known_limits": [
+		"가장자리가 화면 맨 위 가까이 오면(칩이 화면을 거의 다 채우는 아주 낮은 뷰포트) room이 작아져 메뉴가 머리만큼도 못 펴질 수 있습니다. 최소 높이를 두면 다시 화면 밖으로 나가므로 두지 않았습니다(GUESS: 390×844 세로에서는 칩 4개 + 알림까지 있어도 room ≥ 약 300px).",
+		"iOS에서 가상 키보드가 올라와도 레이아웃 뷰포트는 그대로라 innerHeight 기준 계산은 변하지 않습니다(기존과 같은 제약, GUESS)."
+	],
+	"cleanup": { "gateway": "T11_BROWSER_GATEWAY_STOPPED 확인, bash 세션 종료 코드 0, 프로세스 없음", "aside_tabs": "제 탭 잔여 0", "temp": "/tmp/f-fix-web-world-1794221197395 → ~/.Trash/f-fix-web-world-1794221197395 (이동, 삭제 없음); 픽스처 임시(host-selector-KOpySk)는 픽스처가 휴지통으로 옮김", "locks_slots": "/tmp/zgw-heavy.lock 없음, slot 점유 없음", "privacy_scan": "증거 폴더에서 홈 절대경로·로컬 사용자 이름·개인 이메일·Aside 계정 줄 패턴 없음(CONFIRMED)", "disk": "47 GiB 여유(15 GiB 한계 미달 없음; 다른 작업자 활동으로 계속 줄고 있음)" },
+	"risks": [
+		"공유 규칙이므로 슬래시 메뉴 높이도 같은 room 제한을 받습니다. 데스크톱과 칩 없는 폰에서는 room ≥ 360px이라 값이 같고(1440 대조 측정), 칩이 있는 폰에서만 줄어듭니다.",
+		"--menu-room은 attachments.js의 lift()가 설정하므로, 메뉴를 쓰는 다른 화면에서 attachments 모듈이 마운트되지 않으면 변수 없이 fallback 360px로 기존 동작입니다."
+	],
+	"no_commit": "커밋·머지·push 없음. 위임 없음. 운영 게이트웨이·~/.zigmini/data 접근 없음. src·android·web/app.js·web/slash.js 수정 없음."
+}

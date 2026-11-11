@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
+import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
+import { ManagedBindings } from "./attachments/managed-binding.ts";
+import type { DeviceRecord } from "./store.ts";
+import { AttachmentService } from "./attachments/service.ts";
+import { AttachmentStoreError } from "./attachments/types.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -123,6 +129,7 @@ const housekeepingCollectors = housekeepingRegistry({
 	worktree: systemWorktreeDeps({ workRepos: () => gcRoots.kind === "npm" ? workCwds(false) : [], unfinishedWorkCwds: () => workCwds(true) }),
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
+	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
@@ -207,6 +214,27 @@ const securityAllowedUpdated = (revision: number) => {
 	securityBaseline.export();
 	securityEvent("security-check.allowed-values.updated", { revision });
 };
+const documentBindings = new ManagedBindings(store);
+const documentSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+const documentGeneration = crypto.randomUUID();
+// ZGW_DOCUMENT_READER_DIR is for isolated tests only, like ZGW_OMO_BIN; production uses the packaged helper.
+const documentAssets = process.env.ZGW_DOCUMENT_READER_DIR ?? join(import.meta.dir, "..", "assets", "document-reader");
+function documentHelper(): (NativeDocumentBuild & { readonly selectorSha256: string }) | null {
+	const manifestFile = join(documentAssets, "manifest.json");
+	if (process.platform !== "darwin" || !existsSync(manifestFile)) return null;
+	const { executables } = JSON.parse(readFileSync(manifestFile, "utf8")) as { executables?: Record<string, { sourceSha256: string; buildSha256: string } | undefined> };
+	const reader = executables?.["document-reader"], selector = executables?.["host-selector"];
+	if (!reader || !selector) return null;
+	const privateHome = join(runtimeHome(), "attachments", ".helper");
+	mkdirSync(privateHome, { recursive: true, mode: 0o700 });
+	return { executable: join(documentAssets, "document-reader"), sourceSha256: reader.sourceSha256, buildSha256: reader.buildSha256, privateHome, selectorSha256: selector.buildSha256 };
+}
+const documentHelperBuild = documentHelper();
+// host-selector binds libSystem on import, so it is loaded only where the signed helper exists.
+const documentSelector = documentHelperBuild ? (await import("./attachments/selector-port.ts")).verifiedSelectorPort({
+	executable: join(documentAssets, "host-selector"), expectedSha256: documentHelperBuild.selectorSha256, runtimeHome: runtimeHome(), generation: documentGeneration,
+	current: scope => attachmentService.currentPicker(scope),
+}) : null;
 const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
 }), { store, state: (state) => {
@@ -214,6 +242,14 @@ const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityC
 	if (state.status === "sent" || state.status === "cancelled") securityEvent("security-check.resolved", { id: state.id, outcome: state.status === "sent" ? "sent" : "dropped" });
 }, allowedUpdated: securityAllowedUpdated,
 	decisionUpdated: () => securityDecisionRefresh() });
+const attachmentService = new AttachmentService({
+	store, runtimeHome: runtimeHome(), selector: documentSelector, helper: documentHelperBuild, bindings: documentBindings, generation: documentGeneration,
+	agentExists: id => agentFiles.list().some(agent => agent.id === id), guard: messageGuard,
+	emit: (principal, event) => { for (const ws of documentSockets.get(principal) ?? []) ws.send(JSON.stringify(event)); },
+	notice: (conv, code) => hub.emitNotice(conv, code),
+	documentRoute: conv => hub.documentRoute(conv),
+});
+attachmentService.recover();
 const hub = new Hub(
 	store,
 	dialogs,
@@ -235,6 +271,7 @@ const hub = new Hub(
 		}),
 		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 		guard: messageGuard,
+		documents: attachmentService,
 	},
 	(e) => publish(e),
 );
@@ -256,6 +293,7 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
 function requesterId(slot: RuntimeSlot): string {
 	const key = slot === "a" ? "omo.requesterConnectionId" : `omo.requesterConnectionId.${slot}`;
@@ -419,7 +457,7 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 }
 
 /** `notifyOnly`: the app's background connection (`/ws?role=notify`); it gets phone notifications and no chat traffic. */
-type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean };
+type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean; attachmentPrincipal: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
@@ -495,7 +533,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh() }));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				expirePairing();
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
@@ -537,18 +575,18 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			hub.createConversation(msg.data.title);
 			return;
 		case "input.text":
-			await hub.admitNative(() =>
-				hub.sendText(
-					msg.conv,
-					typeof msg.data.text === "string" ? msg.data.text : "",
-					WEB_SOURCE,
-					"owner",
-					Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
-					msg.data.references,
-					false,
-					msg.data.submissionId,
-				),
-			);
+			try {
+				const text = typeof msg.data.text === "string" ? msg.data.text : "";
+				const images = Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [];
+				const documents = Array.isArray(msg.data.attachments) ? msg.data.attachments.filter((id): id is string => typeof id === "string") : [];
+				await hub.admitNative(() => documents.length
+					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
+						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)) })
+					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal));
+			} catch (error) {
+				if (!(error instanceof AttachmentStoreError)) throw error;
+				ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+			}
 			return;
 		case "input.action":
 			try {
@@ -701,7 +739,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 	}
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
+	if (url.pathname === "/internal/attachment-read") return attachmentApi.internalRead(req, trusted);
+	if (url.pathname === "/internal/attachment-document") return attachmentApi.internalDocument(req, trusted);
 	let deviceId: string | null = null;
+	let device: DeviceRecord | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return Response.json({ state: "trusted" });
 		if (url.pathname === ENROLL_TOKENS_PATH) {
@@ -755,11 +796,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
 		deviceId = gate.device.id;
+		device = gate.device;
 	}
 	if (url.pathname === "/ws") {
 		const notifyOnly = url.searchParams.get("role") === "notify";
-		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
+		const selector: { principal: string | null; setCookie?: string } = notifyOnly ? { principal: null }
+			: device ? { principal: attachmentApi.devicePrincipal(device) } : attachmentApi.webSocketPrincipal(req.headers);
+		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false, attachmentPrincipal: selector.principal },
+			...(selector.setCookie ? { headers: { "set-cookie": selector.setCookie } } : {}) }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
+	const documentResponse = await attachmentApi.handle(req, url, { trusted, device });
+	if (documentResponse) return documentResponse;
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
@@ -1000,6 +1047,11 @@ const websocket: WebSocketHandler<Conn> = {
 			ws.subscribe(THINKING_TOPIC);
 		}
 		if (ws.data.trusted && !ws.data.notifyOnly) ws.subscribe(TRUSTED_TOPIC);
+		if (ws.data.attachmentPrincipal) {
+			const sockets = documentSockets.get(ws.data.attachmentPrincipal) ?? new Set();
+			sockets.add(ws);
+			documentSockets.set(ws.data.attachmentPrincipal, sockets);
+		}
 		const id = ws.data.deviceId;
 		if (id) {
 			store.touchDevice(id);
@@ -1014,6 +1066,11 @@ const websocket: WebSocketHandler<Conn> = {
 		);
 	},
 	close(ws) {
+		if (ws.data.attachmentPrincipal) {
+			const sockets = documentSockets.get(ws.data.attachmentPrincipal);
+			sockets?.delete(ws);
+			if (sockets?.size === 0) documentSockets.delete(ws.data.attachmentPrincipal);
+		}
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
 		questionNotifications.disconnectDevice(ws);
 		replyNotifications.disconnectDevice(ws);

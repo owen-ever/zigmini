@@ -1,0 +1,47 @@
+{
+  "task": "Final review B1-R, Android: render the sent block from per-grant grantRevoked",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "note": "No commit, merge or push was made. done-claim.json is the earlier B1 claim; done-claim-before-b1r.json is its copy.",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "change": "MessageDocument parses optional grantRevoked. sentGrantIsLive and sentDisplayStatus in core decide per grant. When grantRevoked is true the block shows Unavailable with the caveat, Save original disabled and no Revoke, and the app makes no status read or revoke call. A revoke made in the current session keeps its Revoked wording. An absent field keeps the earlier behavior.",
+  "tests": [
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.HostGrantRevokedTest", "phase": "red against a stub", "exit": 1, "result": "3 of 5 failed: restart, multi-grant and no-download cases. The parsing and older-server cases passed on the stub. red-b1r.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.Host*", "phase": "green", "exit": 0, "result": "BUILD SUCCESSFUL after correcting one test that matched two nodes with the same tag. green-b1r.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh test", "phase": "final", "exit": 0, "result": "BUILD SUCCESSFUL, 718 test cases in result XML, 0 failures or errors. final-android-test-b1r.log" },
+    { "command": "CLEAN UI_AFFECTED=4 bun run heavy android -- perl alarm 1000 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py", "phase": "emulator, one run", "exit": 0, "result": "q15-result.json step revoke_flow. Only test files changed after this run." }
+  ],
+  "emulator_proof": {
+    "method": "Real taps on the installed app against the isolated fixture gateway: send a document, revoke it, force-stop, relaunch.",
+    "observed": "After restart the block shows Unavailable, the caveat and no Revoke, and no attachment status GET was made during the restart, so the state came from the grant field.",
+    "capture": "44-grant-unavailable-after-restart.png, looked at",
+    "scope": "The several-grants case is proved by HostGrantRevokedTest, not on the emulator."
+  },
+  "mutation": {
+    "seed": 347889324,
+    "runs": [
+      { "target": "sentGrantIsLive", "candidates": 6, "killed": 6, "survivors": 0, "equivalents": ["sentGrantIsLive@ICONST_1#0:1to2: the JVM reads any non-zero int as a true boolean at every branch and through reflection, so no input can observe it"] },
+      { "target": "sentDisplayStatus", "candidates": 4, "killed": 4, "survivors": 0, "equivalents": [] }
+    ],
+    "artifact": "mutation-b1r-seed-347889324.txt",
+    "share": { "new_cases": 7, "mutation_surveillance": 2, "percent": 28 },
+    "earlier_seed": "An earlier run with seed 967535288 found the equivalent mutant as a survivor (mutation-b1r-seed-967535288.txt)."
+  },
+  "not_verified": "data.references[].attachments[] parsing of grantRevoked has no dedicated test. GUESS: it follows the same MessageDocument decoder; the reference display code was not changed.",
+  "changed_files_sha256": {
+    "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt": "2bf34841450e88b4af081dc253439068dfd2e9e867e7941a8c19a50e792f4db5",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "0ebc0ffeb7d2072f9faef38be92e963c213c474efe16546b9e15de74ac086132",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "8834d00563fa2cec6a9ebe8cdb81af4e869c1a358a2f9a89471a10d60bffc5f8",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostGrantRevokedTest.kt": "cbc4867c1c4dddc39c5813f3fdf0a54f5457dc991e46b22a2f54ee322e224238",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostGrantRevokedMutationTest.kt": "035a5ea70cfe329c52d06eec70494b9ee4ebc1dfcba5cff699a50639e8493bbc",
+    "test/fixtures/attachments/android/ui_runner.py": "2b30b261f819f2fd65e86ac46620406cb913845096212f084507d376e393f905"
+  },
+  "cleanup": {
+    "owned_processes_left": 0,
+    "ports_15037_5680_5681_listeners": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_zgw_android_temp_left": 0,
+    "temp_folders": "Test temp roots were moved to macOS Trash by the fixtures. Nothing was deleted directly.",
+    "gateway_data": "nothing under ~/.zigmini/data was opened"
+  }
+}

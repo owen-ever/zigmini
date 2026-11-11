@@ -6,6 +6,7 @@ import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "
 import { loadEngineSdk } from "../../src/engine/index.ts";
 import { validateAgentFields } from "../../src/agent/definition.ts";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
+import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension } from "./attachment-read.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string }; readonly ui: { notify(message: string, level: "warning"): void } };
@@ -155,6 +156,7 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 }
 
 export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>(), now: () => number = Date.now): void {
+	const attachmentRead = installAttachmentRead(pi as unknown as AttachmentExtension);
 	const id = pi.sessionContext.zgw_agent;
 	if (pi.sessionContext.zgw_role !== "agent" || pi.sessionKind !== "interactive" || !id) return;
 	pi.registerTool({
@@ -181,6 +183,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let root = "", sessionId = "", prompt = "", ready = false, agentName = "";
 	let maxBytes = 0;
 	let tools: string[] = [], skills: string[] = [];
+	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
+	const activeTools = () => attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools;
 	const skillSnapshots = new Map<string, string>();
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
@@ -288,7 +292,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.on("before_agent_start", async (event) => {
 		if (!ready) throw new Error("agent_not_ready");
 		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
-		pi.setActiveTools(tools);
+		pi.setActiveTools(activeTools());
 		// File tools remain confined to knowledge. Approved skill bodies are loaded here, not through a read exception.
 		for (const skill of event.systemPromptOptions.skills ?? []) {
 			if (skills.includes(skill.name) && !skillSnapshots.has(skill.name)) skillSnapshots.set(skill.name, readFileSync(skill.filePath, "utf8"));
@@ -316,7 +320,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		return { action: "continue" };
 	});
 	pi.on("tool_call", async (event) => {
-		if (!ready || !tools.includes(event.toolName)) return blocked("agent_tool_not_allowed");
+		if (!ready || !activeTools().includes(event.toolName)) return blocked("agent_tool_not_allowed");
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		try {
 			if (typeof event.input.path !== "string" || event.input.path === "") return blocked("agent_path_required");

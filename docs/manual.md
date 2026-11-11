@@ -149,6 +149,44 @@ state, problem, fix direction), the agent uses a table.
 
 You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when you send.
 
+#### Files on this Mac
+
+Type `@` at the start of the input box or after a space, or click **Mac files**. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
+
+The picker opens in `~/Downloads` when it can, and **Home** and **Computer** take you elsewhere. Search covers the current folder only. Hidden files stay out of the list until you turn on **Show hidden files**. Links can't be selected.
+
+| Item | Limit |
+| --- | --- |
+| Formats | `.html`, `.htm`, `.md`, `.markdown`, `.txt`, `.pdf` |
+| File size | 10 MiB per file, not empty |
+| PDF length | 300 pages |
+| One message | 4 different documents, counting documents from referenced messages |
+| Selected but not sent | 16 files and 64 MiB per web or phone client |
+
+Images keep using the separate image button.
+
+The gateway saves a private copy of the file the moment you select it. That copy can't change, so editing the source file afterwards has no effect on it. To send a newer version, select the file again. The gateway never moves or changes the source file.
+
+Each file shows its progress on a chip above the input box. Send waits until every file is **Ready**. If one fails, retry it or remove it. A text file that isn't UTF-8 asks you to **Choose encoding**.
+
+Selecting a file gives no agent access. **Send** lets only the receiving conversation's agent read it. Other conversations and agent clones get nothing, and the file isn't copied into an agent's knowledge or memory. Agents read it with a narrow tool, `zgw_attachment_read`, which can open only the files granted to that conversation. It can't take a path, so an agent can't use it to browse the Mac.
+
+How a PDF reaches the model depends on the model in use. The gateway decides this for you and doesn't switch models:
+
+| Model route | What the model receives | Chip label |
+| --- | --- | --- |
+| Public OpenAI or Anthropic API with PDF input | The PDF itself | **PDF input** |
+| ChatGPT or Claude subscription | Page text plus page images | **Page images** |
+| Text-only model | Page text plus OCR on this Mac | **OCR text** |
+
+The gateway keeps your original copy, and a sent file's name in the message downloads it. HTML is only downloaded, never opened as a page.
+
+To revoke a sent file, press **Revoke** on that file in your sent message and confirm. The file then shows **Unavailable**, whether its delivery was still pending, and what revocation does not take back. Revoking a sent file denies future reads and future downloads. It can't erase what a model has already read, files you've already downloaded, or anything made from the file. Cleanup happens only when you ask for it and moves the files to the macOS Trash. Nothing is deleted automatically.
+
+If a row or chip says **Mac access denied**, macOS privacy protection blocked that location. Other locations keep working. See 5.4.
+
+An older gateway shows **This gateway does not support Mac file attachments.** An older app that receives a sent file shows its name as `[Attached: name]` text.
+
 #### Referencing earlier messages
 
 Right-click a message to attach it as a reference tag above the input box. The message's 참조 (reference) button does the same. You can add up to 4 references. Images from referenced messages plus new attachments can't go over 4 in one send. To drop a tag, click its button, or focus it and press Delete or Backspace.
@@ -477,6 +515,12 @@ Tap the Zig face to open it. Slot states include running, waiting for input, wai
 
 The 매뉴얼 button on the gateway connection screen opens this document. See 2.10, Viewing the manual.
 
+### 4.10 Mac files
+
+Type `@` in the input field or tap **Mac files** to open **Files on this gateway Mac**. This sheet lists files on the gateway Mac, not on your phone. It's separate from the phone image picker, which works as before. Only a registered phone can open it. The formats, limits and rules are the same as on the web; see "Files on this Mac" in 2.3. **Save original** on a sent file saves the original to the phone.
+
+If you revoke a phone's registration on the Mac, that phone immediately loses listing, selecting, status, download and send. Files already sent stay readable by their conversation until they're revoked.
+
 ## 5. Common
 
 ### 5.1 Giving work to Zig
@@ -508,6 +552,7 @@ The conversation may keep going while a question waits. If you can't tell whethe
 | The gateway won't start and says consent is missing. | Run `zigmini consent` in the Mac terminal. |
 | The app can't connect. | Check 외부 접속 in web settings. Without a choice, the phone can't connect. If the app shows auth refused, register the phone again. |
 | Phone registration is locked. | Click 잠금 해제 on the request line in the web screen. |
+| A Mac file shows **Mac access denied**. | macOS privacy protection is blocking the gateway from that location. Allow it yourself in System Settings > Privacy & Security, under Files and Folders or Full Disk Access. zigmini never changes System Settings. |
 
 ## 6. CLI
 

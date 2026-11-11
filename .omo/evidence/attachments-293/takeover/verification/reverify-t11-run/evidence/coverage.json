@@ -1,0 +1,118 @@
+{
+ "Q01": {
+  "status": "passed",
+  "proof": {
+   "digests": {
+    "report.html": "116c3f912708234cb144734a286d127e2d9e4c3a4a9dde3dd6eb720a6ff6ad9e",
+    "note.md": "60a26aaf60d73fc178929ad12ac7d26152db7cd8b0b79de4e875d597cd5582b6",
+    "plain.txt": "6304bd6d8797ce171e690f3ae289e05d2cc25ada4639fd26156d6e9b605fe1fd"
+   },
+   "toolResults": 3,
+   "htmlNetworkCalls": 0
+  }
+ },
+ "Q02": {
+  "status": "passed",
+  "proof": {
+   "unregistered": 403,
+   "appPortBrowser": 401,
+   "approvedDevice": 200
+  }
+ },
+ "Q03": {
+  "status": "passed",
+  "proof": {
+   "routes": {
+    "ocr": {
+     "sentinels": [
+      "text",
+      "scan",
+      "mixed",
+      "rotated"
+     ]
+    },
+    "pages": {
+     "pageImages": 1
+    },
+    "native-document": {
+     "nativeFileSha256": "a924dce75c5d363f1ec1546f7b53036792a4681d898897c3a6da55a09118ee61",
+     "path": "/v1/responses"
+    }
+   }
+  }
+ },
+ "Q05": {
+  "status": "passed",
+  "proof": {
+   "refusedCode": "attachment_not_ready",
+   "batch": "attachment_not_ready",
+   "preparationState": "preparing"
+  }
+ },
+ "Q06": {
+  "status": "passed",
+  "proof": {
+   "denied": "attachment_revoked",
+   "crossSend": "attachment_scope_mismatch"
+  }
+ },
+ "Q07": {
+  "status": "passed",
+  "proof": {
+   "distinctMessages": 1,
+   "retryReceiptSeq": 1,
+   "conflict": "submission_conflict"
+  }
+ },
+ "Q08": {
+  "status": "unexercised",
+  "reason": "same-name Unicode pair: APFS treats NFC and NFD names as one file, so two distinct files cannot exist here",
+  "proof": {
+   "results": {
+    "leaf-link.txt": "not-selectable",
+    "hard.txt": "not-selectable",
+    "pipe.txt": "not-selectable",
+    "replacedInode": 202
+   }
+  }
+ },
+ "Q08-swap": {
+  "status": "passed",
+  "proof": {
+   "state": "error",
+   "downloadStatus": 409
+  }
+ },
+ "Q10": {
+  "status": "unexercised",
+  "reason": "read-release barrier winner race: the gateway exposes no isolated hook to pause between read and release, so only the unit guards exercise it",
+  "proof": {
+   "resurrect": "attachment_revoked",
+   "restoredStatus": 200,
+   "restoredRead": "attachment_revoked"
+  }
+ },
+ "Q11": {
+  "status": "unexercised",
+  "reason": "crash exactly between seal and bind: the helper has no stage after sealing, so the crash is taken at copy.before and at the held model turn",
+  "proof": {
+   "crashState": "error",
+   "corruptedState": "error"
+  }
+ },
+ "Q12": {
+  "status": "passed",
+  "proof": {
+   "cross": "message_reference_unavailable",
+   "cap": "too_many_attachments",
+   "unavailable": "attachment_reference_unavailable"
+  }
+ },
+ "Q18": {
+  "status": "unexercised",
+  "reason": "compaction and provider change: those engine paths are covered by test/contract/attachment-engine.contract.test.ts, not driven through this gateway",
+  "proof": {
+   "coldSeedReread": true
+  }
+ }
+}

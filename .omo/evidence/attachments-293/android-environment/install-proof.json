@@ -1,0 +1,67 @@
+{
+  "status": "CONFIRMED",
+  "date": "2026-11-06",
+  "run": "bash_5",
+  "exitCode": 0,
+  "archiveBytesTotal": 1242960636,
+  "uncompressedBytesTotal": 3387975108,
+  "packages": [
+    {
+      "archive": "platform-tools_r37.0.1-darwin.zip",
+      "archiveBytes": 16110554,
+      "uncompressedBytes": 38814256,
+      "entries": 14,
+      "sha1": "6ae73f4de6452dc57e62ec02b68eed92a4c21661",
+      "sha256": "ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d",
+      "beforeExtractFreeBytes": 100723425280
+    },
+    {
+      "archive": "emulator-darwin_aarch64-16740729.zip",
+      "archiveBytes": 416113219,
+      "uncompressedBytes": 1309741043,
+      "entries": 404,
+      "sha1": "6c5e61b873e11c7d1d08683bea089f762baee070",
+      "sha256": "9e50ac521c38949d412f69250c0df9a4afa684d5be54ab4b80fc0205a73f5054",
+      "beforeExtractFreeBytes": 100684513280
+    },
+    {
+      "archive": "arm64-v8a-36_r02.zip",
+      "archiveBytes": 810736863,
+      "uncompressedBytes": 2039419809,
+      "entries": 20,
+      "sha1": "62ad6714df790f89c8a8ad32552ffe20bb16fe87",
+      "sha256": "c6194eb8ace128b174ea86b5fbc0c78204147123b3b5ce6d0e3d615a06ad31d1",
+      "beforeExtractFreeBytes": 99372527616
+    }
+  ],
+  "checks": [
+    "HTTP Content-Length matched official manifest bytes before each download",
+    "Actual complete archive length matched manifest",
+    "Actual SHA1 matched official manifest before extraction",
+    "SHA256 computed over actual downloaded archive",
+    "ZIP central directory sizes summed before extraction",
+    "Absolute paths and parent traversal rejected before unzip",
+    "Free disk exceeded all extracted bytes plus 10GiB runtime reserve",
+    "Clean existing heavy android slot, total2/android1 limits, 900-second bound"
+  ],
+  "afterExtract": {
+    "sdkAllocatedKiB": 3319788,
+    "downloadsAllocatedKiB": 1230200,
+    "filesystemAvailableKiB": 95042688,
+    "physicalMemoryBytes": 25769803776,
+    "memoryPressureFreePercent": 47,
+    "swapUsedMiB": 6737.75,
+    "fseventsdRssKiB": 4080,
+    "largeBunRssKiB": {"31014": 591888, "39337": 1812080, "71432": 1464400}
+  },
+  "host": {
+    "architecture": "arm64",
+    "macOS": "27.0",
+    "build": "26A428",
+    "kern.hv_support": 1,
+    "jdk": null,
+    "jdkReason": "java_home reported no runtime; bounded existing JDK candidates had no usable installation. Emulator and adb are native executables; no JDK is needed. APK build remains the unchanged existing Docker toolchain.",
+    "emulatorArchitecture": "Mach-O arm64",
+    "adbArchitecture": "Mach-O universal x86_64 and arm64; native arm64 slice runs here"
+  }
+}

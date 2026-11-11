@@ -34,6 +34,7 @@ function refreshStrings() {
 		"docker-image": t("gc.dockerImage"),
 		"docker-build-cache": t("gc.dockerBuildCache"),
 		"reconcile-work": t("gc.reconcileWork"),
+		"attachment-cleanup": t("gc.attachmentCleanup"),
 	});
 	REASON_LABELS = Object.freeze(Object.fromEntries(REASON_CODES.map((code) => [code, t(`gc.reason.${code}`)])));
 	GC_EMPTY_LINE = t("gc.empty");

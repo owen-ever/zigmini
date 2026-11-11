@@ -1,0 +1,192 @@
+{
+  "kind": "AdversarialVerify",
+  "task": "T8 Android client and actual user surface",
+  "verdict": "needs-fix",
+  "frozen": true,
+  "frozenAt": "2026-11-06T06:00:04.825Z",
+  "lastAuthoredReceipt": true,
+  "writtenAfterCleanup": true,
+  "fullyDone": false,
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "verifier": {
+    "independent": true,
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "delegation": false
+  },
+  "identity": {
+    "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+    "implementationCommit": null,
+    "selectedPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "c6ContractSha256": "2134cbd107f1268fc544d7c221ac9ba0c9020bd89cc65e2350d9c4d0624f64dd",
+    "producerReceipt": ".omo/evidence/attachments-293/task-8/done-claim.json",
+    "producerReceiptSha256": "215af4784db053f96f81a2d34c7b1c3b1d5e22f58803468171aa8a3f9805b6e5",
+    "sourceHashLedger": "android/source-hashes.json",
+    "producerFilesMatched": 16,
+    "producerFilesMismatched": 0,
+    "androidSnapshotFilesMatched": 15,
+    "command12ContractFilesMatched": 10,
+    "command12ContractFilesMismatched": 0,
+    "originalWave0HashesUsedForAmendedStatuses": false,
+    "producerSourcesUnchangedAtCleanup": true
+  },
+  "findings": [
+    {
+      "id": "ANDROID-F1",
+      "severity": "high",
+      "status": "confirmed",
+      "title": "Cancelled selection is resurrected when the picker is reopened before its reply",
+      "source": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:1399-1401,1443-1477",
+      "decisiveLine": 1467,
+      "sourceSha256": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+      "planCriteria": ["C5", "C6", "Q05"],
+      "reproduction": "Pause the real AppModel's selection response, close the picker, reopen it, then release the original matching receipt.",
+      "expected": "Cancelled selection is discarded; zero chips and zero selection callbacks.",
+      "actual": "documents=1 operations=1 discarded=0 callbacks=1",
+      "passingControl": "Without reopening: documents=0 operations=0 discarded=1 callbacks=0",
+      "rootCause": "Cancellation depends on the current picker being closed, rather than preserving cancellation of the exact earlier operation across a later open.",
+      "repairOwner": "T8 producer",
+      "producerEditedByVerifier": false,
+      "raw": "android/raw/app-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml",
+      "boundary": "Confirmed compiled client-model defect under Robolectric. No real server grant, emulator flow or model read is asserted."
+    }
+  ],
+  "confirmedCriteria": [
+    "The full selected plan and current C6/command12 contracts were read; all ten copied contract hashes match the amended baseline.",
+    "All final producer source/test/runner hashes and the independently tested Android snapshot match the producer receipt.",
+    "Twelve core and seventeen original app consumer cases passed independently; the added closed-picker control passed.",
+    "Truthful null initial SHA/readMode and preparation revision zero remain distinct from strict ready admission.",
+    "Consumer tests cover capability negotiation, notify-only exclusion, owner fallback-marker semantics, request formation, per-draft correlation, references and retry behavior.",
+    "Producer real-code mutation evidence matches the final compiled target: seed 1242492555, twelve killed, zero survivors, six surveillance cases of thirty.",
+    "Independent fresh source mutation seed 2376912199 changed the actual copied AppModel condition and was killed by a previously passing control: one guard of two new probe cases.",
+    "Owned commands and watchers ended, no owned container remains, the shared Gradle lock is absent, and the sole disposable root was moved to Trash."
+  ],
+  "tests": {
+    "independentNormalDistinct": 31,
+    "passed": 30,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "focusedCommandExit": 1,
+    "coreFollowupExit": 0,
+    "coreFollowupReason": "The combined focused run stopped at the failing app task before :core:test; only the missing core task was then run.",
+    "mutation": {
+      "freshIndependentSeed": 2376912199,
+      "actualSourceMutants": 1,
+      "killed": 1,
+      "survivors": [],
+      "equivalents": [],
+      "rawMutantTestExit": 1,
+      "interpretation": "Expected assertion kill, not a normal-suite pass.",
+      "independentSurveillance": "1/2 = 50%",
+      "combinedSurveillance": "7/32 = 21.875%",
+      "snapshotRestored": true
+    },
+    "fullAndroidBuild": {
+      "reusedProducerEvidence": true,
+      "independentlyRerun": false,
+      "producerExit": 0,
+      "corePassed": 161,
+      "appPassed": 534,
+      "preExistingCoreSkip": "GatewayLiveTest requires its separate test-live fixture; not a live authorization pass.",
+      "apkSha256Verified": "892756ab8a9101f58c21aeaa3de79d76e2c964ed1216628b32616c9157fe6ff2",
+      "reason": "Final source/test and APK identities match; no identical-input full-build repeat."
+    }
+  },
+  "unmetCriteria": [
+    {
+      "id": "ANDROID-F1",
+      "owner": "T8",
+      "requirement": "Cancellation must survive a later picker open and a late response without appending the cancelled file."
+    },
+    {
+      "id": "ANDROID-G1",
+      "owner": "T8 actual-surface verification",
+      "requirement": "Actual owned emulator flow remains mandatory.",
+      "reason": "No installed emulator binary or matching system image was found; no installation or physical-phone substitution was performed.",
+      "unpassed": [
+        "Native Korean IME/229, composition completion and Shift+Enter",
+        "Actual touch/keyboard/focus and accessible active rows/chip controls",
+        "Malformed names, quotes/spaces and original filename presentation",
+        "Cancel/reopen, late callbacks, retry, cross-draft/conversation switching",
+        "Ordinary old-server startup and reconnect downgrade",
+        "Existing phone-image, slash-command and message-reference UI flows",
+        "Native original-save destination and device-revocation UI"
+      ]
+    },
+    {
+      "id": "ANDROID-G2",
+      "owner": "T6/T11 and applicable native/engine/lifecycle providers",
+      "requirement": "Real integrated host channel and provider proof, not consumer fixtures.",
+      "unpassed": [
+        "Actual enrolled Android host selection and per-call approval; revoked/unregistered/app-port-browser refusal",
+        "Descriptor-safe host file I/O, immutable original bytes and authorized download",
+        "HTML/MD/TXT/PDF decoding, native parser, scan/page/OCR coverage and processing bounds",
+        "Durable message/grant admission, matching acceptance/rejection, lost acknowledgements and exact retry",
+        "Grant/read-release races, conversation/session/agent lifecycle, restart and corruption recovery",
+        "Canonical document references, held-text admission, explicit runtime Trash and tombstones",
+        "Engine dispatch, document/page transport, replay/compaction/provider changes and separately authorized semantic model proof",
+        "Applicable C9/J01-J07 authority, provenance, transfer and revoke-all integration"
+      ]
+    },
+    {
+      "id": "ANDROID-G3",
+      "owner": "Independent verification evidence",
+      "requirement": "Fresh paired resource sampling around every command",
+      "reason": "Initial, during-final-run and post-cleanup samples exist, but not a fresh before/after pair for each command. No missing measurement is invented."
+    }
+  ],
+  "proofBoundaries": {
+    "actualCompiledConsumerCode": true,
+    "robolectricComposeConsumerChecks": true,
+    "actualEmulatorUi": false,
+    "realHostFileIo": false,
+    "realServerEnrollmentAuthorization": false,
+    "nativeParserOrOcr": false,
+    "realGatewayAdmissionOrGrant": false,
+    "realEngineDocumentDelivery": false,
+    "modelComprehension": false,
+    "ordinaryOldGatewaySupportFaked": false
+  },
+  "cleanup": {
+    "receipt": "android/cleanup.json",
+    "completedBeforeThisReceipt": true,
+    "ownedContainersRemaining": 0,
+    "ownedEmulatorOrAdbRemaining": 0,
+    "ownedCommandsPending": 0,
+    "ownedMonitorsPending": 0,
+    "sharedGradleLockAbsent": true,
+    "trashedRoot": "~/.Trash/attachments293-android-verify-st01a1af51-20261106",
+    "temporarySourceAbsent": true,
+    "permanentDeletion": false,
+    "productionHomeEqualityClaimed": false
+  },
+  "evidence": {
+    "android/source-hashes.json": "6a6fd7537d45e66ac39b0e5908481b483cc999715dffc3072e7091355d0eb87c",
+    "android/run-results.json": "595f4dd7ef44278c226458a308af0fe7b1daa0660b9073fafbc131fec1d93613",
+    "android/findings.md": "a3eaeea8ac5f5558d8f7b9bd78af3a470860acfcdbd39e35264ff119d029595b",
+    "android/remaining-criteria.md": "962038fd0d0c5251af192af96f9a93d5716f8409a71372f036c065cebe38b3cb",
+    "android/cleanup.json": "b225da1fde64ec66561bd56d6f109691957e4d1ff269b7741bc03f2825456911",
+    "android/emulator-preflight.json": "fbd8168a511551938cc6e079e8b21253aa3261051bc5e9709babf88ed7686ac6",
+    "android/mutation-plan.json": "376d4c9fa66d17119214c92952192c8d6957ec250b140751c7379288fecd181f",
+    "android/HostDocumentIndependentTest.kt": "32b2b8f326a0e8a216dd5636e4385f7bf7d5f3c8383d6ac93c92b519fd9a18bf",
+    "android/raw/app-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml": "29e9add61e8132737b9fdedb2b50e7959a3b6a13978351c2f4c0c719fa92aa7a",
+    "android/raw/focused/app/test-results/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml": "215f9f66909d619999092ad74d43e0c9162437e4bc91fef8a8099f348f25890f",
+    "android/raw/core/test/TEST-dev.zigmini.core.HostDocumentContractTest.xml": "d3c3b806ccfd2c1a3f170ea677a2858f5c0eb31a71f6ffc3a66b2526b07beecd",
+    "android/raw/core/test/TEST-dev.zigmini.core.HostDocumentsTest.xml": "6ed06adb8851bae9dfc487a549974e0ad279355d5cae8bcf41a255fc5a4c578d",
+    "android/raw/mutation-probe/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentIndependentTest.xml": "1c298c1012768195751009fb88d12cc30b5839f03ab33fa9cce14323f74e7100",
+    "android/raw/producer-mutation.stdout.txt": "02f6704f33d83243395a8b294f81fc6d655c7637b5324113559073e67fcb21fd"
+  },
+  "scopeCompliance": {
+    "authoredWrites": "Only Android verification evidence and the exact owned disposable QA root",
+    "producerSourceEdits": false,
+    "sharedContractEdits": false,
+    "commitsMergesPushesVersionChanges": false,
+    "deploymentsPhoneInstallsPaidProviders": false,
+    "globalSettingsAuthChanges": false,
+    "releaseNotesEdited": false,
+    "interfaceInventory": ".omo/evidence/attachments-293/task-8/interfaces.json",
+    "resolvedCounterpartConflicts": [],
+    "remainingDependencyInventory": "android/remaining-criteria.md"
+  }
+}

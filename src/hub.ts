@@ -14,6 +14,8 @@ import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { COMPACT_COMMAND, compactInstructions } from "./compact.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
+import type { AttachmentService } from "./attachments/service.ts";
+import { AttachmentStoreError, type AttachmentMetadata } from "./attachments/types.ts";
 import { readProfile } from "./profile.ts";
 import type { MessageGuard, SecurityChecker } from "./security-check.ts";
 import { SecurityRuntimeError, type SecurityReceipt } from "./security-allow.ts";
@@ -80,6 +82,8 @@ export interface HubOptions {
 	usageReport?: () => Promise<string>;
 	/** Improvement 165: the security check of user text; a finding keeps the text from omo and the store. */
 	guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
+	/** Selected host documents; absent when this gateway has no attachment service wired. */
+	documents?: AttachmentService;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -344,6 +348,10 @@ interface ConvRuntime {
 	atomicQueuedResume: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
+	/** Current attachment-read binding of this native session. */
+	documentIncarnation?: string;
+	/** The host advertises document input and this session's gateway extension registered the resolver. */
+	documentResolver?: boolean;
 	waking: Promise<void> | null;
 	wake: WorkWake | null;
 	notified: Set<string>;
@@ -799,7 +807,8 @@ export class Hub {
 	 */
 	history(conv: string, query: HistoryQuery = {}): HistoryPage {
 		const limit = Math.min(Math.max(Math.trunc(query.limit ?? HISTORY_PAGE), 1), HISTORY_MAX_PAGE);
-		const toEnvelope = (e: StoredEvent): Envelope => {
+		const toEnvelope = (stored: StoredEvent): Envelope => {
+			const e = this.withAttachmentState(stored);
 			const action = e.data;
 			if (e.type !== "action.request" || typeof action !== "object" || action === null || Array.isArray(action) ||
 				!("actionId" in action) || typeof action.actionId !== "string" || "decisionId" in action) {
@@ -924,7 +933,9 @@ export class Hub {
 				rt.sessionId = null;
 			}
 			const entry = trash();
-			this.store.setConversationHidden(convId, true);
+			const hide = () => this.store.setConversationHidden(convId, true);
+			if (this.options.documents) this.options.documents.retireRecipient(convId, conv.agentId, hide);
+			else hide();
 			return entry;
 		} finally {
 			this.deletingAgents.delete(convId);
@@ -995,9 +1006,9 @@ export class Hub {
 				if (pendingUsers.length > 0) {
 					await this.ensureSession(current);
 					for (const user of pendingUsers) {
-						const data = user.data as { text: string; images?: string[]; references?: MessageReference[] };
-						const input = referencedInput(data.text, data.images ?? [], data.references);
-						await this.prompt(conv.id, input.text, input.images, user.seq, true);
+						const data = user.data as { text: string; images?: string[]; references?: MessageReference[]; attachments?: AttachmentMetadata[]; documentFallback?: boolean };
+						const input = referencedInput(data.documentFallback ? "" : data.text, data.images ?? [], data.references, data.attachments);
+						await this.prompt(conv.id, input.text, input.images, user.seq, true, undefined, false, data.attachments);
 					}
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
@@ -1027,7 +1038,7 @@ export class Hub {
 	}
 
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string): Promise<void> {
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false, submissionId?: string, principal: string | null = null): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		this.requireVisibleAgent(convId);
 		if (submissionId !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(submissionId)) throw new SecurityRuntimeError("held_conflict");
@@ -1039,6 +1050,9 @@ export class Hub {
 		const body = text.trim();
 		const source = structuredClone(src);
 		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
+		if (references.some((reference) => reference.attachments?.length)) {
+			return this.sendDocuments({ convId, text, src: source, trust, images, referenceIds, attachments: [], submissionId, principal });
+		}
 		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
 			return;
@@ -1090,6 +1104,107 @@ export class Hub {
 			return;
 		}
 		await send();
+	}
+
+	/**
+	 * Documents enter through one Store transaction after the exact manifest is inspected. This path has no command
+	 * shortcuts, and a held send keeps its fixed plan: release fails if the prepared content changed meanwhile.
+	 */
+	async sendDocuments(input: { convId: string; text: string; src: Source; trust: Trust; images: string[]; referenceIds: unknown; attachments: string[]; submissionId: string | undefined; principal: string | null; reply?: (frame: unknown) => void }): Promise<void> {
+		const { convId, text, src, trust, images, referenceIds, attachments, submissionId, principal } = input;
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.requireVisibleAgent(convId);
+		const documents = this.options.documents;
+		if (!documents) throw new AttachmentStoreError("attachment_provider_invalid", 503);
+		if (principal === null) throw new AttachmentStoreError("attachment_owner_inactive", 403);
+		if (submissionId === undefined) throw new AttachmentStoreError("invalid_attachment_input", 400);
+		const context = { key: JSON.stringify(["message", convId, submissionId]), submissionId,
+			snapshot: structuredClone({ text, src, trust, images, referenceIds, attachments }) };
+		// An approved hold is already an accepted submission: the plan below returns its receipt or refuses a changed payload.
+		const held = this.options.guard?.existing(context);
+		if (held && held.status !== "sent") return;
+		const references = structuredClone(resolveMessageReferences(this.store, convId, referenceIds));
+		const dir = this.options.media?.dir;
+		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)) : [];
+		const plan = await documents.plan({ convId, principal, text, images: attached, references, src: structuredClone(src), trust, submissionId, attachments });
+		const imageSnapshot = this.attachments(attached);
+		const send = async (receipt?: (ref: SecurityReceipt) => void) => {
+			this.requireVisibleAgent(convId);
+			const accepted = documents.commit(plan, receipt);
+			const stored = this.store.getEvent(accepted.messageSeq);
+			// Only the live frame names the submission: the stored message and its request digest keep their shape.
+			const echoed = stored && { ...stored, data: { ...(this.withAttachmentState(stored).data as Record<string, unknown>), submissionId } };
+			if (!accepted.fresh) {
+				if (echoed) input.reply?.({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: echoed.ts, conv: echoed.conv, type: echoed.type, data: echoed.data, seq: echoed.seq });
+				return;
+			}
+			if (echoed) this.publishStored(echoed);
+			this.decisions?.refresh();
+			const rotationDone = this.rt(convId).rotationDone;
+			if (rotationDone) await rotationDone;
+			if (this.closeUncertain(convId)) {
+				this.scheduleCloseRecovery(convId);
+				return;
+			}
+			const prompt = referencedInput(plan.body, attached, references, accepted.attachments);
+			await this.prompt(convId, prompt.text, prompt.images, accepted.messageSeq, true, imageSnapshot, receipt !== undefined, accepted.attachments);
+		};
+		if (plan.findings) {
+			this.options.guard?.hold(convId, "message", [...plan.findings], send, plan.body, context);
+			return;
+		}
+		await send();
+	}
+
+	/**
+	 * The live session's provider, API and input types pick the representation; a client never supplies them. A native
+	 * route also needs a host that registered this gateway's resolver, otherwise support is unproven and pages are used.
+	 */
+	async documentRoute(convId: string): Promise<"native-document" | "pages" | "ocr"> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const { sessionId } = await this.ensureSession(conv);
+		const state = await this.requireOmo().command<{ model?: { input?: unknown; provider?: unknown; api?: unknown } | null }>("get_state", { sessionId });
+		const input = state.model?.input;
+		if (!Array.isArray(input)) throw new Error("model_capability_unknown");
+		if (!input.includes("image")) return "ocr";
+		const publicRoute = (state.model?.provider === "openai" && state.model?.api === "openai-responses") ||
+			(state.model?.provider === "anthropic" && state.model?.api === "anthropic-messages");
+		return publicRoute && this.rt(convId).documentResolver === true ? "native-document" : "pages";
+	}
+
+	emitNotice(convId: string, kind: string): void {
+		this.emit(convId, "notice", { kind, level: "warning", message: kind });
+	}
+
+	/** Rotates the read secret on every native open; a failed bind leaves only a refused tool. */
+	private async bindDocuments(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
+		const documents = this.options.documents;
+		if (!documents || !rt.durableId) return;
+		const issued = documents.bindings.bind({
+			role: conv.agentId ? "agent" : "main", agentId: conv.agentId ?? null, convId: conv.id, convEpoch: 1, lifecycleEpoch: documents.lifecycleEpoch(conv.id),
+			sessionPath, durableSessionId: rt.durableId,
+		}, () => generation === this.generation && rt.sessionId === sessionId);
+		rt.documentIncarnation = issued.identity.sessionIncarnation;
+		const last = this.store.getEvent(this.store.lastSeq(conv.id, "main.input"));
+		const data = last?.data as { input_id?: unknown; session_path?: unknown } | undefined;
+		const inputId = typeof data?.input_id === "string" && data.session_path === sessionPath ? data.input_id : null;
+		if (last && inputId) documents.bindings.setInput(conv.id, issued.identity.sessionIncarnation, inputId, last.seq);
+		try {
+			const bound = await this.requireOmo().command<{ documentResolver?: unknown } | null>("extension_request", { sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId } });
+			const protocol = this.requireOmo().protocolInfo as { capabilities?: unknown } | null;
+			rt.documentResolver = bound?.documentResolver === true && Array.isArray(protocol?.capabilities) && protocol.capabilities.includes("document_content_v1");
+		} catch (error) {
+			documents.bindings.retire(conv.id);
+			rt.documentResolver = false;
+			console.error(`attachment read bind failed (${conv.id}): ${errorMessage(error)}`);
+		}
+	}
+
+	/** The extension signs with this id, so it must learn it before the native turn can call the tool. */
+	private async announceDocumentInput(sessionId: string, incarnation: string, inputId: string): Promise<void> {
+		try { await this.requireOmo().command("extension_request", { sessionId, name: "zgw.attachment_input", data: { sessionIncarnation: incarnation, inputId } }); }
+		catch (error) { console.error(`attachment read input failed: ${errorMessage(error)}`); }
 	}
 
 	/** Reserve gateway report admission before its HTTP body is parsed. The source
@@ -1945,7 +2060,7 @@ export class Hub {
 	}
 
 	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
-	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false): Promise<void> {
+	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false, attachmentSnapshot?: ReturnType<Hub["attachments"]>, protectedPayload = false, documents: readonly AttachmentMetadata[] = []): Promise<void> {
 		this.requireVisibleAgent(convId);
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
@@ -1986,6 +2101,13 @@ export class Hub {
 				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
+			const native = documents.filter((item) => item.readMode === "native-document");
+			if (native.length && this.options.documents && rt.clientInputIdentity) {
+				try { Object.assign(params, this.options.documents.dispatchDocuments(convId, native)); }
+				catch (error) { if (!(error instanceof AttachmentStoreError)) throw error; }
+			}
+			const incarnation = this.options.documents ? rt.documentIncarnation : undefined;
+			if (incarnation && sessionId) await this.announceDocumentInput(sessionId, incarnation, inputId);
 			input = this.emit(convId, "main.input", {
 				origin: "user", input_ref: { message_seq: reference },
 				session_path: this.store.getConversation(convId)?.threadId, handoff,
@@ -1993,6 +2115,7 @@ export class Hub {
 					input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
 				} : {}),
 			});
+			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
@@ -3021,6 +3144,7 @@ export class Hub {
 				}
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
+				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
 				if (agent) {
 					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
@@ -3147,7 +3271,11 @@ export class Hub {
 				console.error(`transcript append failed (${conv}): ${errorMessage(error)}`);
 			}
 		}
-		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored.ts, conv, type, data, seq: stored.seq });
+		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored.ts, conv, type, data: this.withAttachmentState(stored).data, seq: stored.seq });
+	}
+
+	private withAttachmentState(stored: StoredEvent): StoredEvent {
+		return stored.type === "message.user" ? { ...stored, data: this.store.attachments.withGrantState(stored.data) } : stored;
 	}
 }
 

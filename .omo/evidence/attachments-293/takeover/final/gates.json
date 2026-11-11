@@ -1,0 +1,943 @@
+{
+  "head_sha": "b2429ba75399b38b55ca9c884de30292d08a8241",
+  "origin_dev_sha": "d80f8429a8f0503d1ab2962471de63ba72e7c2d5",
+  "origin_dev_is_ancestor": true,
+  "commits_on_origin_dev_not_in_head": 0,
+  "provider": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "overall": "fail",
+  "verdict": {
+    "test_all": "pass",
+    "documents_native": "pass",
+    "android": "pass",
+    "mutation": "fail",
+    "attachment_runtime": "pass",
+    "attachment_contract": "pass",
+    "scan_tree": "pass",
+    "scan_dev": "pass"
+  },
+  "gates": [
+    {
+      "id": "test_all",
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME ZGW_OMO_BIN=<candidate> bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun run test:all",
+      "exit_code": 0,
+      "duration_s": 1027,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/test-all.log",
+      "summary": "통과했습니다. unit shared=235, alone=4, failed=none이고 contract shared=66, alone=3, failed=none입니다."
+    },
+    {
+      "id": "documents_native",
+      "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:documents:native",
+      "exit_code": 0,
+      "duration_s": 96,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/documents-native.log",
+      "summary": "종료 코드 0입니다."
+    },
+    {
+      "id": "android",
+      "command": "CLEAN bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 2400 ./android/build.sh test",
+      "exit_code": 0,
+      "duration_s": 18,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/android.log",
+      "summary": "종료 코드 0입니다."
+    },
+    {
+      "id": "mutation",
+      "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 2400 bun run test:mutation",
+      "exit_code": 1,
+      "duration_s": 1799,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/mutation.log",
+      "summary": "실패했습니다. 172개 파일 중 111 통과, 2 실패, 1 시간 초과, 58개 미실행입니다. 1800초 전체 한도에 도달해 실행이 끝까지 가지 못했습니다."
+    },
+    {
+      "id": "attachment_runtime",
+      "command": "CLEAN ATTACHMENT_EVIDENCE_DIR=<final>/run-b2429ba7/runtime bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 2400 bun scripts/check-attachments.ts --scenario Q01,Q02,Q03,Q05,Q06,Q07,Q08,Q10,Q11,Q12,Q18,J01-ux,J01-isolation,J01-traversal,J01-revoke --provider fixture",
+      "exit_code": 0,
+      "duration_s": 97,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/attachment-runtime.log",
+      "summary": "Q 시나리오와 J01-ux, J01-isolation, J01-traversal, J01-revoke가 모두 passed입니다. provider fixture만 사용했습니다."
+    },
+    {
+      "id": "attachment_contract",
+      "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun test test/contract/attachment-flow.contract.test.ts",
+      "exit_code": 0,
+      "duration_s": 43,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/attachment-contract.log",
+      "summary": "9 pass, 0 fail입니다."
+    },
+    {
+      "id": "scan_tree",
+      "command": "CLEAN bin/zigmini scan <tree> --scope all",
+      "exit_code": 0,
+      "duration_s": 90,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/scan-tree.log",
+      "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+      "findings": 0,
+      "rules": {}
+    },
+    {
+      "id": "scan_dev",
+      "command": "CLEAN bin/zigmini scan <tree> --scope git --dev-ref origin/dev",
+      "exit_code": 0,
+      "duration_s": 68,
+      "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/scan-dev.log",
+      "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+      "findings": 0,
+      "rules": {}
+    }
+  ],
+  "engine_candidate": "<candidate> = ~/.zigmini-gateway/omo/5.1.51-zgw.4/node_modules/omo-ai/bin/omo.js",
+  "mutation_failures": [
+    {
+      "kind": "FAILED",
+      "file": "agent-rules.test.ts",
+      "seed": "852830507",
+      "survivors": [
+        "src/agent-rules.ts#equality-flip#0#const unknown = mapping.filter((entry) => entry.state === \"unknown_id\").map((entry) => entry.replaces);",
+        "src/agent-rules.ts#number-shift#0#if (unknown.length > 0) notes.push(`unknown_ids=${unknown.join(\",\")}`);",
+        "src/agent-rules.ts#number-shift#0#if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+        "src/agent-rules.ts#equality-flip#1#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+        "src/agent-rules.ts#logical-flip#0#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];"
+      ],
+      "in299": true,
+      "ids": [
+        {
+          "id": "src/agent-rules.ts#equality-flip#0#const unknown = mapping.filter((entry) => entry.state === \"unknown_id\").map((entry) => entry.replaces);",
+          "known": true
+        },
+        {
+          "id": "src/agent-rules.ts#number-shift#0#if (unknown.length > 0) notes.push(`unknown_ids=${unknown.join(\",\")}`);",
+          "known": true
+        },
+        {
+          "id": "src/agent-rules.ts#number-shift#0#if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+          "known": true
+        },
+        {
+          "id": "src/agent-rules.ts#equality-flip#1#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+          "known": true
+        },
+        {
+          "id": "src/agent-rules.ts#logical-flip#0#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+          "known": true
+        }
+      ],
+      "log_line": 293,
+      "classification": "bug-299",
+      "cause": "파일과 생존 변이 id가 모두 기록과 일치합니다."
+    },
+    {
+      "kind": "FAILED",
+      "file": "agent-web.test.ts",
+      "seed": "2022204165",
+      "survivors": [
+        "web/agents.js#equality-flip#0#lane.saved = result !== false;",
+        "web/agents.js#boolean-flip#0#lane.saved = result !== false;"
+      ],
+      "in299": true,
+      "ids": [
+        {
+          "id": "web/agents.js#equality-flip#0#lane.saved = result !== false;",
+          "known": false,
+          "dev": true
+        },
+        {
+          "id": "web/agents.js#boolean-flip#0#lane.saved = result !== false;",
+          "known": false,
+          "dev": true
+        }
+      ],
+      "log_line": 374,
+      "classification": "pre-existing-new-id",
+      "origin_dev": {
+        "seed": "2022204165",
+        "command": "CLEAN ZGW_MUTATION_SEED=2022204165 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-web.test.ts",
+        "exit_code": 1,
+        "duration_s": 1,
+        "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/replay/dev-agent-web.test.ts.log"
+      },
+      "cause": "bug 299에 기록되지 않은 생존 변이 id이지만 origin/dev 같은 시드에서 재현되었습니다. bug 299 목록에 추가할 항목입니다."
+    },
+    {
+      "kind": "TIMEOUT",
+      "file": "private-git-scope.test.ts",
+      "seed": "1881955262",
+      "survivors": [],
+      "in299": false,
+      "ids": [],
+      "log_line": 3086,
+      "classification": "new-budget-exhaustion",
+      "origin_dev": {
+        "seed": "1881955262",
+        "command": "CLEAN ZGW_MUTATION_SEED=1881955262 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation private-git-scope.test.ts",
+        "exit_code": 0,
+        "duration_s": 3,
+        "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-b2429ba7/replay/dev-private-git-scope.test.ts.log"
+      },
+      "cause": "CONFIRMED: 전체 한도가 소진되어 파일 한도가 1초로 줄어든 상태에서 시간 초과되었습니다. origin/dev 같은 시드에서는 9/9 killed로 통과합니다. 이 SHA에서 정상 한도로는 실행되지 않았습니다."
+    }
+  ],
+  "mutation_budget": {
+    "limit_s": 1800,
+    "run_s": 1799,
+    "not_run_count": 58,
+    "not_run": [
+      "private-strings.test.ts",
+      "profile-icon.test.ts",
+      "profile-prompt.test.ts",
+      "profile-text.test.ts",
+      "profile-web.test.ts",
+      "question-deadlock.test.ts",
+      "question-rebind.test.ts",
+      "reconcile-store.test.ts",
+      "reconcile-work.test.ts",
+      "release-pack.test.ts",
+      "release-publish.test.ts",
+      "replacement-question-ids.test.ts",
+      "required-question-resume.test.ts",
+      "rotate-main.test.ts",
+      "rotation-hold.test.ts",
+      "rotation-ownership.test.ts",
+      "rotation-recovery.test.ts",
+      "rotation-retry.test.ts",
+      "rpc-host-gc.test.ts",
+      "runtime-generations.test.ts",
+      "runtime-paths.test.ts",
+      "schema-guard.test.ts",
+      "secret-scan.test.ts",
+      "security-baseline.test.ts",
+      "security-check.test.ts",
+      "security-scan-cli.test.ts",
+      "security-web.test.ts",
+      "server-text.test.ts",
+      "settings-i18n-web.test.ts",
+      "settings-text.test.ts",
+      "setup-hint.test.ts",
+      "setup-wizard.test.ts",
+      "shortcuts-web.test.ts",
+      "stale-report.test.ts",
+      "test-split.test.ts",
+      "thread-gateway-schema.test.ts",
+      "tooltip-web.test.ts",
+      "tour-web.test.ts",
+      "turn-stats-web.test.ts",
+      "turn-stats.test.ts",
+      "ui-language.test.ts",
+      "update-check.test.ts",
+      "update-handoff.test.ts",
+      "update-helper.test.ts",
+      "update-text.test.ts",
+      "update-web.test.ts",
+      "usage-command.test.ts",
+      "version.test.ts",
+      "voice-host.test.ts",
+      "voice-install.test.ts",
+      "voice-setting.test.ts",
+      "voice-web.test.ts",
+      "web-i18n-c.test.ts",
+      "work-id-copy-web.test.ts",
+      "work-question-handoff.test.ts",
+      "work-question-release.test.ts",
+      "work-reconnect.test.ts",
+      "work-watch-interrupt.test.ts"
+    ],
+    "feature_files_not_run": [],
+    "cause": "CONFIRMED: 이번 head의 새 파일 attachment-read-ocr.test.ts 119초와 attachment-pdf-budget.test.ts 99초가 합계에 더해졌습니다. GUESS: mutation-runner.test.ts 239초(이전 91초)는 기기 공유로 늘어난 것일 수 있습니다. 같은 파일 합계는 이전 1410초, 이번 1793초입니다.",
+    "note": "미실행 58개 파일에는 bug 299의 release-pack, release-publish, security-check, security-web, gc, ui-language 등이 포함됩니다. 재실행이나 한도 변경은 하지 않았습니다."
+  },
+  "mutation_ledger": {
+    "method": "origin/dev..HEAD에 추가된 시험 파일의 정적 계수입니다. guards의 name 항목을 뮤테이션 감시로 세고, test/mutation 밖의 test( 호출을 일반 시험으로 셉니다.",
+    "surveillance_cases": 138,
+    "other_new_cases": 150,
+    "total_new_cases": 288,
+    "ratio": 0.479,
+    "meets_20_percent": true,
+    "feature_mutation_files": 15,
+    "feature_mutation_files_failed_timeout_or_not_run": 0
+  },
+  "no_repair": true,
+  "no_commit_push_merge": true,
+  "previous_runs": [
+    {
+      "head_sha": "7f9187095640599e2894420a5280233ad2286759",
+      "expected_head_sha": "7f9187095640599e2894420a5280233ad2286759",
+      "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+      "origin_dev_is_ancestor": true,
+      "provider": {
+        "PI_PROVIDER": "anthropic-subscription",
+        "PI_MODEL": "claude-opus-5-5"
+      },
+      "overall": "fail",
+      "verdict": {
+        "test_all": "fail",
+        "documents_native": "pass",
+        "android": "pass",
+        "mutation": "fail",
+        "attachment_runtime": "pass",
+        "attachment_contract": "pass",
+        "scan_tree": "pass",
+        "scan_dev": "pass"
+      },
+      "gates": [
+        {
+          "id": "test_all",
+          "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun run test:all",
+          "exit_code": 1,
+          "duration_s": 327,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/test-all.log",
+          "summary": "실패했습니다. unit 공유 묶음에서 3건이 실패했고, && 때문에 test-split contract 단계는 실행되지 않았습니다(CONFIRMED, test-all.log:5027-5140).",
+          "failures": [
+            {
+              "test": "doc links (Todo 31) > every `zigmini <command>` in the public README exists in `zigmini --help`",
+              "output": "Expected: \"doesn\" Received: \"missing: doesn\"",
+              "at": "test/unit/doc-links.test.ts:104",
+              "log_line": 1392,
+              "attribution": "이 기능 변경 가능성이 높습니다(GUESS). README.md가 origin/dev 대비 14줄 늘었습니다."
+            },
+            {
+              "test": "every omo prompt and decision answer entry goes through the message guard",
+              "output": "received has one extra \"prompt.text\" entry",
+              "at": "test/unit/security-check.test.ts:25",
+              "log_line": 4015,
+              "attribution": "이 기능 변경 가능성이 높습니다(GUESS). HEAD의 src/hub.ts:1149에 prompt.text 호출이 있고, origin/dev의 src/hub.ts prompt.text 검색 결과는 \"origin/dev:src/hub.ts:2\"입니다."
+            },
+            {
+              "test": "index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale",
+              "output": "unexpected keys: documents.pending, documents.limit",
+              "at": "test/unit/settings-i18n-web.test.ts:144",
+              "log_line": 4280,
+              "attribution": "이 기능에서 생긴 실패입니다(CONFIRMED). documents.pending은 HEAD의 web/app.js에만 있고 origin/dev에는 없습니다."
+            }
+          ]
+        },
+        {
+          "id": "documents_native",
+          "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:documents:native",
+          "exit_code": 0,
+          "duration_s": 99,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/documents-native.log",
+          "summary": "47 pass, 0 fail입니다."
+        },
+        {
+          "id": "android",
+          "command": "CLEAN bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 2400 ./android/build.sh test",
+          "exit_code": 0,
+          "duration_s": 18,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/android.log",
+          "summary": "BUILD SUCCESSFUL입니다. 53개 작업이 모두 UP-TO-DATE여서 Gradle이 같은 입력의 이전 결과를 재사용했습니다(CONFIRMED, android.log)."
+        },
+        {
+          "id": "mutation",
+          "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 2400 bun run test:mutation",
+          "exit_code": 1,
+          "duration_s": 1756,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/mutation.log",
+          "summary": "실패했습니다. 169개 파일 중 160 통과, 8 실패, 1 시간 초과입니다. 로그에 살아남은 변이 10건이 있습니다."
+        },
+        {
+          "id": "attachment_runtime",
+          "command": "CLEAN ATTACHMENT_EVIDENCE_DIR=<final>/runtime bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 2400 bun scripts/check-attachments.ts --scenario Q01,Q02,Q03,Q05,Q06,Q07,Q08,Q10,Q11,Q12,Q18 --provider fixture",
+          "exit_code": 0,
+          "duration_s": 102,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/attachment-runtime.log",
+          "summary": "provider fixture로 요청한 시나리오가 모두 통과했습니다(종료 코드 0). 실제 모델 Q03은 실행하지 않았습니다.",
+          "evidence_dir": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/runtime"
+        },
+        {
+          "id": "attachment_contract",
+          "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun test test/contract/attachment-flow.contract.test.ts",
+          "exit_code": 0,
+          "duration_s": 32,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/attachment-contract.log",
+          "summary": "test/contract/attachment-flow.contract.test.ts 5 pass, 0 fail입니다. 계획에 묶음 명령이 없어 Task 11이 지정한 파일을 직접 실행했습니다."
+        },
+        {
+          "id": "scan_tree",
+          "command": "CLEAN bin/zigmini scan <tree> --scope all",
+          "exit_code": 0,
+          "duration_s": 89,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/scan-tree.log",
+          "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+          "rules": {},
+          "findings": 0
+        },
+        {
+          "id": "scan_dev",
+          "command": "CLEAN bin/zigmini scan <tree> --scope git --dev-ref origin/dev",
+          "exit_code": 0,
+          "duration_s": 68,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/scan-dev.log",
+          "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+          "rules": {},
+          "findings": 0
+        }
+      ],
+      "pre_existing": {
+        "proven": [],
+        "note": "origin/dev에서 같은 시험을 실행하지 않았으므로 기존 실패로 증명된 항목은 없습니다."
+      },
+      "not_done": [
+        "test:all의 contract 단계는 앞선 unit 실패로 실행되지 않았습니다. 재실행하지 않았습니다.",
+        "실제 모델 Q03은 범위 밖이라 실행하지 않았습니다."
+      ],
+      "side_effects": [
+        "테스트 실행이 test/fixtures/engine/request-rules/evidence/seed1596127492.json과 test/fixtures/engine/turn-stats/evidence/engine-turn-stats-seed1613430323.json을 추적되지 않은 파일로 남겼습니다. 지우지 않았습니다."
+      ],
+      "no_commit_push_merge": true,
+      "repair": {
+        "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+        "baseline": "임시 분리 체크아웃에서 T12와 같은 시드로 실행했습니다. 끝난 뒤 휴지통으로 옮겼습니다.",
+        "counts": {
+          "fixed": 5,
+          "pre_existing": 7,
+          "survivors_in_pre_existing": 10
+        },
+        "items": [
+          {
+            "item": "test/unit/doc-links.test.ts: README zigmini 명령 검사",
+            "classification": "caused-by-feature",
+            "cause": "이 기능이 README.md:207에 산문 \"zigmini doesn't\"를 넣어 검사가 doesn을 명령으로 읽었습니다(CONFIRMED, origin/dev 통과).",
+            "fix": "README.md:207, README.ko.md:207 문구 변경",
+            "origin_dev_baseline": {
+              "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/doc-links.test.ts",
+              "exit_code": 0,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-doc-links.log"
+            },
+            "targeted": [
+              {
+                "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/doc-links.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-doc-links.log"
+              }
+            ]
+          },
+          {
+            "item": "test/unit/security-check.test.ts: 메시지 guard 경로 목록",
+            "classification": "caused-by-feature",
+            "cause": "이 기능이 src/hub.ts:1149 문서 전송 경로를 추가해 prompt.text 항목이 하나 늘었습니다(CONFIRMED). 이 경로는 plan.findings로 guard 보류를 거칩니다.",
+            "fix": "test/unit/security-check.test.ts:25-27. 시험이 승인된 계획이 바꾼 이전 목록을 고정하고 있어 기대값을 고쳤고(계획 186행, 419행), 새 경로의 guard 보류를 확인하는 단언을 추가했습니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/security-check.test.ts",
+              "exit_code": 0,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-security-check-unit.log"
+            },
+            "targeted": [
+              {
+                "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/security-check.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-security-check-unit.log"
+              }
+            ],
+            "test_expectation_changed": true,
+            "plan_lines": [
+              186,
+              419
+            ]
+          },
+          {
+            "item": "test/unit/settings-i18n-web.test.ts: app.js 번역 키 검사",
+            "classification": "caused-by-feature",
+            "cause": "web/app.js가 attachments 사전의 키를 직접 불렀습니다. 앱 화면 사전 세 개에는 없는 키입니다(CONFIRMED, origin/dev 통과).",
+            "fix": "web/attachments.js:176-179, 300에 refuseSend 추가. web/app.js:2062, 2065가 이를 호출합니다. 시험은 고치지 않았습니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/settings-i18n-web.test.ts",
+              "exit_code": 0,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-i18n-web.log"
+            },
+            "targeted": [
+              {
+                "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/settings-i18n-web.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-i18n-web.log"
+              },
+              {
+                "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/attachment-compose.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-attachment-compose.log"
+              },
+              {
+                "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation attachment-compose.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-m-attachment-compose.log"
+              }
+            ]
+          },
+          {
+            "item": "test/mutation/agent-control.test.ts: mutation_anchor_missing",
+            "classification": "caused-by-feature",
+            "cause": "이 기능이 host/omo-bridge/agent-control.ts:323을 activeTools()로 바꿔 변이 anchor가 없어졌습니다(CONFIRMED, origin/dev 통과).",
+            "fix": "test/unit/agent-control.guards.ts:12 anchor를 새 줄로 변경. 기대값이 아니라 변이 위치입니다(계획 409행, 419행).",
+            "origin_dev_baseline": {
+              "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-control.test.ts",
+              "exit_code": 0,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-agent-control.log"
+            },
+            "targeted": [
+              {
+                "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-control.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-m-agent-control.log"
+              }
+            ],
+            "plan_lines": [
+              409,
+              419
+            ]
+          },
+          {
+            "item": "test/mutation/attachment-api.test.ts: 300초 시간 초과",
+            "classification": "caused-by-feature",
+            "cause": "코드 원인이며 기기 공유 때문이 아닙니다(CONFIRMED). 단독 실행도 343초였고, PDF guard를 쓰는 9개 규칙이 변이마다 mutant.ts에서 네이티브 helper를 다시 빌드해 규칙당 약 38초가 걸립니다(probe-b-rules.log). origin/dev에는 이 파일이 없습니다.",
+            "fix": "test/fixtures/attachments/api/mutation-rules.ts로 규칙을 옮기고 test/mutation/attachment-api.test.ts와 attachment-api-b.test.ts로 나눴습니다. 파일 한도는 그대로 300초이고 33개 규칙을 모두 실행합니다.",
+            "origin_dev_baseline": {
+              "absent_on_origin_dev": true
+            },
+            "targeted": [
+              {
+                "command": "CLEAN ZGW_MUTATION_FILE_S=1700 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1750 bun run test:mutation attachment-api.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/measure-attachment-api.log"
+              },
+              {
+                "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1300 bun /tmp/zgw-probe293/probe.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/probe-b-rules.log"
+              },
+              {
+                "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation attachment-api.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix2-m-attachment-api.log"
+              },
+              {
+                "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation attachment-api-b.test.ts",
+                "exit_code": 0,
+                "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix2-m-attachment-api-b.log"
+              }
+            ],
+            "note": "measure-attachment-api의 ZGW_MUTATION_FILE_S=1700은 원인 측정에만 썼습니다. 저장소 한도는 바꾸지 않았습니다. fix2 결과: 17 killed/0 survivors 153초, 16 killed/0 survivors 192초."
+          },
+          {
+            "item": "test/mutation/agent-rules.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev 같은 시드 821004441에서 10/16 killed, T12 생존 변이 6건이 모두 나옵니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=821004441 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-agent-rules.log"
+            },
+            "changed": false,
+            "kind": "survivor"
+          },
+          {
+            "item": "test/mutation/agent-web.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev 같은 시드 1098193249에서 23/24 killed, 같은 생존 변이입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=1098193249 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-web.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-agent-web.log"
+            },
+            "changed": false,
+            "kind": "survivor"
+          },
+          {
+            "item": "test/mutation/gc.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev 같은 시드 162808521에서 19/20 killed, 같은 생존 변이입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=162808521 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation gc.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-gc.log"
+            },
+            "changed": false,
+            "kind": "survivor"
+          },
+          {
+            "item": "test/mutation/release-publish.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev에서도 mutation_control_killed: Cannot find module ../src/security/repo-scan.ts입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=1168594770 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation release-publish.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-release-publish.log"
+            },
+            "changed": false,
+            "kind": "control_failure"
+          },
+          {
+            "item": "test/mutation/security-check.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev 같은 시드 1634612209에서 15/16 killed, 같은 생존 변이입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=1634612209 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation security-check.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-security-check.log"
+            },
+            "changed": false,
+            "kind": "survivor"
+          },
+          {
+            "item": "test/mutation/security-web.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev에서도 mutation_control_killed: Cannot find module ./i18n.js입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=1349451916 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation security-web.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-security-web.log"
+            },
+            "changed": false,
+            "kind": "control_failure"
+          },
+          {
+            "item": "test/mutation/ui-language.test.ts",
+            "classification": "pre-existing",
+            "cause": "origin/dev 같은 시드 1820822999에서 11/12 killed, 같은 생존 변이입니다.",
+            "origin_dev_baseline": {
+              "command": "CLEAN ZGW_MUTATION_SEED=1820822999 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation ui-language.test.ts",
+              "exit_code": 1,
+              "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/dev-m-ui-language.log"
+            },
+            "changed": false,
+            "kind": "survivor"
+          }
+        ],
+        "attachment_product_changes_for_rereview": [
+          "web/attachments.js:176-179",
+          "web/attachments.js:300",
+          "web/app.js:2062",
+          "web/app.js:2065"
+        ],
+        "type_check": {
+          "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bunx tsc --noEmit",
+          "exit_code": 0,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/repair/fix-tsc-final.log"
+        },
+        "not_run": "전체 test:all과 test:mutation은 지시대로 다시 실행하지 않았습니다. 커밋 뒤 전체 실행에서 확인해야 합니다. CHANGELOG는 작업 규칙에 따라 고치지 않았습니다.",
+        "new_tests": "새 시험 케이스는 없습니다. 기존 시험의 단언 추가와 파일 분리입니다.",
+        "provider": {
+          "PI_PROVIDER": "anthropic-subscription",
+          "PI_MODEL": "claude-opus-5-5"
+        }
+      }
+    },
+    {
+      "head_sha": "9975f987463f22419c863fde89b8de4274734f24",
+      "expected_head_sha": "9975f987463f22419c863fde89b8de4274734f24",
+      "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+      "origin_dev_is_ancestor": true,
+      "commits_on_origin_dev_not_in_head": 0,
+      "provider": {
+        "PI_PROVIDER": "anthropic-subscription",
+        "PI_MODEL": "claude-opus-5-5"
+      },
+      "overall": "fail",
+      "verdict": {
+        "test_all": "fail",
+        "documents_native": "pass",
+        "android": "pass",
+        "mutation": "fail",
+        "attachment_runtime": "pass",
+        "attachment_contract": "pass",
+        "scan_tree": "pass",
+        "scan_dev": "pass",
+        "test_all_contract_stage_with_candidate": "pass",
+        "test_all_unit_stage": "pass"
+      },
+      "gates": [
+        {
+          "id": "test_all",
+          "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 3600 bun run test:all",
+          "exit_code": 1,
+          "duration_s": 923,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/test-all.log",
+          "summary": "실패했습니다. unit 묶음은 통과했고(shared=233, alone=4, failed=none), contract 묶음에서 7건이 실패했습니다.",
+          "failures": [
+            {
+              "tests": 3,
+              "file": "test/contract/agent-request-rules.contract.test.ts:29",
+              "output": "request-rules contract requires an explicit patched ZGW_OMO_BIN candidate"
+            },
+            {
+              "tests": 2,
+              "file": "test/fixtures/diagram-server.ts:17 (test/contract/diagrams.contract.test.ts:43)",
+              "output": "diagram_delivery_requires_explicit_immutable_pinned_engine"
+            },
+            {
+              "tests": 2,
+              "file": "test/contract/turn-stats.contract.test.ts:22,88",
+              "output": "turn-stats contract requires explicit combined candidate ZGW_OMO_BIN"
+            }
+          ],
+          "classification": "CONFIRMED: 7건 모두 테스트가 요구하는 명시 엔진 후보(ZGW_OMO_BIN 등)가 없어 시작 단계에서 실패했습니다. 지정된 명령은 이 값을 설정하지 않습니다. GUESS: 환경 전제 조건 문제입니다. 이 브랜치는 세 contract 파일과 diagram-server를 바꾸지 않았지만, origin/dev에서 실행하지 않아 기존 실패로 증명하지는 않았습니다."
+        },
+        {
+          "id": "documents_native",
+          "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:documents:native",
+          "exit_code": 0,
+          "duration_s": 95,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/documents-native.log",
+          "summary": "종료 코드 0입니다."
+        },
+        {
+          "id": "android",
+          "command": "CLEAN bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 2400 ./android/build.sh test",
+          "exit_code": 0,
+          "duration_s": 96,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/android.log",
+          "summary": "종료 코드 0입니다."
+        },
+        {
+          "id": "mutation",
+          "command": "CLEAN bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 2400 bun run test:mutation",
+          "exit_code": 1,
+          "duration_s": 1706,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log",
+          "summary": "실패했습니다. 170개 파일 중 164 통과, 6 실패, 시간 초과 0입니다. 새 실패는 release-pack.test.ts 1건입니다."
+        },
+        {
+          "id": "attachment_runtime",
+          "command": "CLEAN ATTACHMENT_EVIDENCE_DIR=<final>/run-9975f987/runtime bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 2400 bun scripts/check-attachments.ts --scenario Q01,Q02,Q03,Q05,Q06,Q07,Q08,Q10,Q11,Q12,Q18 --provider fixture",
+          "exit_code": 0,
+          "duration_s": 91,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/attachment-runtime.log",
+          "summary": "provider fixture 시나리오가 종료 코드 0으로 끝났습니다. 실제 모델 Q03은 실행하지 않았습니다."
+        },
+        {
+          "id": "attachment_contract",
+          "command": "CLEAN bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1200 bun test test/contract/attachment-flow.contract.test.ts",
+          "exit_code": 0,
+          "duration_s": 33,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/attachment-contract.log",
+          "summary": "종료 코드 0입니다."
+        },
+        {
+          "id": "scan_tree",
+          "command": "CLEAN bin/zigmini scan <tree> --scope all",
+          "exit_code": 0,
+          "duration_s": 89,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/scan-tree.log",
+          "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+          "findings": 0,
+          "rules": {}
+        },
+        {
+          "id": "scan_dev",
+          "command": "CLEAN bin/zigmini scan <tree> --scope git --dev-ref origin/dev",
+          "exit_code": 0,
+          "duration_s": 68,
+          "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/scan-dev.log",
+          "summary": "발견 0건, byRule 없음, baseline revision 4, freshness verified입니다.",
+          "findings": 0,
+          "rules": {}
+        }
+      ],
+      "bug299_comparison": {
+        "method": "파일 단위 비교",
+        "failed_files": [
+          "agent-rules.test.ts",
+          "release-pack.test.ts",
+          "release-publish.test.ts",
+          "security-check.test.ts",
+          "security-web.test.ts",
+          "ui-language.test.ts"
+        ],
+        "in_bug_299": [
+          "agent-rules.test.ts",
+          "release-publish.test.ts",
+          "security-check.test.ts",
+          "security-web.test.ts",
+          "ui-language.test.ts"
+        ],
+        "new_failures": [
+          "release-pack.test.ts"
+        ],
+        "bug299_files_that_passed_this_seed": [
+          "agent-web.test.ts",
+          "gc.test.ts"
+        ],
+        "release_pack_note": "release-pack.test.ts의 생존 변이는 origin/dev 같은 시드에서 재현되었습니다. bug 299 목록에는 없지만 이 브랜치가 만든 실패는 아닙니다."
+      },
+      "mutation_ledger": {
+        "method": "origin/dev..HEAD에 추가된 시험 파일의 정적 계수입니다. guards 파일의 name 항목을 뮤테이션 감시로 세고, 그 밖의 test( 호출을 일반 시험으로 셉니다. guards 13개 중 2개는 이 방식으로 0건이라 감시 수는 적게 잡힐 수 있습니다.",
+        "surveillance_cases": 138,
+        "other_new_cases": 150,
+        "total_new_cases": 288,
+        "ratio": 0.479,
+        "meets_20_percent": true,
+        "feature_mutation_files": 13,
+        "feature_mutation_files_failed": 0,
+        "feature_survivors": 0
+      },
+      "no_repair": true,
+      "no_commit_push_merge": true,
+      "contract_stage": {
+        "candidate": {
+          "path": "~/.zigmini-gateway/omo/5.1.51-zgw.4/node_modules/omo-ai/bin/omo.js",
+          "version": "omo 5.1.51 (engine: senpi 2026.10.27-1)",
+          "build_id": "5.1.51-zgw.4",
+          "manifest_revision": 4,
+          "source": "src/engine/compat.json omo 5.1.51, host/omo-check/patches manifest revision 4, test/fixtures/diagram-server.ts:12-17 경로 검사",
+          "note": "CONFIRMED: 이 경로는 공개된 테스트 고정본이며 이 기능의 미공개 문서 패치는 포함하지 않습니다. 첨부 엔진 contract 시험은 test/fixtures/attachments/engine/candidate.ts의 자체 후보를 사용합니다."
+        },
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME ZGW_OMO_BIN=~/.zigmini-gateway/omo/5.1.51-zgw.4/node_modules/omo-ai/bin/omo.js bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 2400 bun run test:contract",
+        "exit_code": 0,
+        "duration_s": 625,
+        "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/contract-stage.log",
+        "summary": "contract 묶음 shared=66, alone=3, failed=none입니다."
+      },
+      "survivor_classification": [
+        {
+          "survivor_id": "src/agent-rules.ts#equality-flip#0#const unknown = mapping.filter((entry) => entry.state === \"unknown_id\").map((entry) => entry.replaces);",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/agent-rules.ts#number-shift#0#if (unknown.length > 0) notes.push(`unknown_ids=${unknown.join(\",\")}`);",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/agent-rules.ts#number-shift#0#if (replaced.size > 0) notes.push(`replaced=${[...replaced].join(\",\")}`);",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/agent-rules.ts#logical-flip#0#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/agent-rules.ts#equality-flip#0#const mapping = install.status === \"used\" && pkg.status === \"used\" ? ruleMapping(pkg.raw, install.raw) : [];",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/agent-rules.ts#equality-flip#0#const replaced = new Set(mapping.filter((entry) => entry.state === \"replaces\").map((entry) => entry.replaces!));",
+          "file": "agent-rules.test.ts",
+          "seed": "592645758",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=592645758 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation agent-rules.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-agent-rules.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "scripts/release-pack.ts#logical-flip#0#registry: env.ZIGMINI_REGISTRY_URL || null,",
+          "file": "release-pack.test.ts",
+          "seed": "598493463",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=598493463 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation release-pack.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-release-pack.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "src/security-allow.ts#number-shift#0#const finish = at < 0 ? text.length : at + closing.length;",
+          "file": "security-check.test.ts",
+          "seed": "32101788",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=32101788 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation security-check.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-security-check.test.ts.log"
+          },
+          "classification": "pre-existing"
+        },
+        {
+          "survivor_id": "web/i18n.js#logical-flip#0#if (typeof root.matches === \"function\" && root.matches(SELECTOR)) translate(root);",
+          "file": "ui-language.test.ts",
+          "seed": "66117775",
+          "head_9975f987": {
+            "survived": true,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/mutation.log"
+          },
+          "origin_dev_2183330a": {
+            "survived": true,
+            "command": "CLEAN ZGW_MUTATION_SEED=66117775 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 420 bun run test:mutation ui-language.test.ts",
+            "exit_code": 1,
+            "log": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/takeover/final/run-9975f987/survivors/dev-ui-language.test.ts.log"
+          },
+          "classification": "pre-existing"
+        }
+      ],
+      "survivor_classification_counts": {
+        "reproduced_on_origin_dev": 9,
+        "not_reproduced": 0
+      },
+      "overall_note": "mutation 게이트는 종료 코드 1이며 실패 파일의 생존 변이는 모두 origin/dev에서 재현되었습니다. release-publish, security-web의 대조 실행 실패는 이전 repair 절에서 origin/dev 재현이 확인되었습니다."
+    }
+  ]
+}

@@ -16,6 +16,24 @@
 	font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
+/* The document tray under the composer: wrapping chips in the chat's tokens (the @ menu itself is styled with the slash menu below). */
+.document-list:empty, .host-file-status:empty { display: none; }
+.document-list { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 16px 8px; list-style: none; max-width: 100%; }
+.document-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 8px; background: var(--bg-card); color: var(--text); border: 1px solid #4e5058; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.document-chip strong, .document-chip a { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.document-chip a { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
+.document-chip span { flex: 1 0 100%; font-size: 12px; color: var(--muted); }
+.document-chip select { max-width: 100%; min-height: 24px; font: inherit; font-size: 12px; background: var(--bg-input); color: var(--text); border: 1px solid #4e5058; border-radius: 4px; }
+.document-chip .text-btn { min-height: 24px; }
+.document-chip button:hover:not(:disabled) { background: var(--bg-hover); }
+.document-chip button:active:not(:disabled) { background: var(--bg-input); }
+.document-chip :disabled { color: var(--muted); opacity: 1; cursor: default; }
+.document-chip.revoked strong { color: var(--muted); }
+.document-chip :focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#document-tray .document-chip { gap: 6px; padding: 2px 2px 2px 8px; background: transparent; border-radius: 4px; }
+#document-tray .document-chip strong { font-weight: 400; }
+#document-tray .document-chip span { flex: 0 1 auto; }
+@media (max-width: 640px) { #document-tray .document-chip span { flex: 1 1 80px; min-width: 0; } }
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -210,14 +228,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .transition-status { flex: none; color: var(--warn); font-size: 13px; font-weight: 600; }
 .composer.transitioning { opacity: 0.72; }
 .composer :disabled { cursor: default; }
-.slash-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; max-height: min(360px, 45vh); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
-.slash-menu[hidden] { display: none; }
-.slash-item { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
-.slash-item.active { background: #404249; }
-.slash-name { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text); }
-.slash-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #949ba4; }
-.slash-src { flex: none; font-size: 11px; color: #949ba4; border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
-.slash-note { padding: 7px 10px; font-size: 12px; color: #949ba4; }
+/* The slash menu and the @ file menu share one idiom: panel, rows, active row, names, descriptions and notes. */
+.slash-menu, .host-file-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px + var(--menu-lift, 0px)); z-index: 10; max-height: min(360px, 45vh, var(--menu-room, 360px)); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
+.slash-menu[hidden], .host-file-menu[hidden] { display: none; }
+.slash-item, .host-file-option { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.slash-item.active, .host-file-option[aria-selected="true"] { background: #404249; }
+.slash-name, .host-file-option > span { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text); }
+.slash-desc, .host-file-option small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #949ba4; }
+.slash-src, .host-file-nav .text-btn { flex: none; font-size: 11px; color: #949ba4; border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
+.slash-note, .host-file-status { padding: 7px 10px; font-size: 12px; color: #949ba4; }
+/* The @ file menu adds its own layout: a toolbar row (title, search combobox, roots, parent, hidden files, paging),
+   the listbox that owns the bounded scroll, and a status line. Everything else comes from the shared rules above. */
+.host-file-menu { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.host-file-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 6px 5px; }
+.host-file-nav strong { flex: 1 1 auto; font-size: 11px; font-weight: 700; color: #949ba4; text-transform: uppercase; letter-spacing: 0.02em; }
+.host-file-nav .text-btn { background: transparent; min-height: 24px; padding: 2px 8px; font-size: 12px; }
+.host-file-nav .text-btn:hover:not(:disabled) { color: var(--text); background: #404249; }
+.host-file-nav .text-btn:disabled { opacity: 0.5; cursor: default; }
+.host-file-nav label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-size: 12px; color: #949ba4; cursor: pointer; }
+.host-file-nav input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+.host-file-query-label { flex: 1 1 100%; }
+.host-file-query-label input { flex: 1; min-width: 0; min-height: 28px; padding: 4px 8px; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid #4e5058; border-radius: 6px; }
+.host-file-nav :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+#host-file-list { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.host-file-option > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-file-option small { flex: none; max-width: 50%; }
+.host-file-option[aria-disabled="true"] { cursor: default; }
+.host-file-option[aria-disabled="true"] > span { color: #949ba4; }
+.host-file-status { flex: none; margin: 0 16px 8px; color: var(--text); overflow-wrap: anywhere; }
+.host-file-menu .host-file-status { margin: 0; color: #949ba4; }
 .composer textarea { flex: 1; resize: none; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.4; max-height: 200px; padding: 6px 4px; outline: none; }
 .mic, .send { border: 0; border-radius: 6px; padding: 6px 12px; background: #4e5058; color: #fff; font-size: 13px; font-weight: 600; }
 .send { background: var(--accent); }

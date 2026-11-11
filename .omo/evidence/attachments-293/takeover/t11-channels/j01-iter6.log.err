@@ -1,0 +1,21 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun scripts/check-attachments.ts --scenario "J01-isolation" --provider fixture
+error: script "heavy" exited with code 1
+1322)
+슬롯 대기: test (사용 중: 81321, 81322)
+690 | decisions=${JSON.stringify(await (await fetch(`${world.server.webUrl}/api/decisions`)).json()).slice(0, 500)}; log=${wor
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           ^
+error: "await" can only be used inside an "async" function
+    at ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/attachments/runtime/scenarios.ts:690:694
+
+690 | finished.then(() => null), next]).catch(error => { throw new Error(`approval_turn_stalled: ${String(error)}; ${JSON.stri
+                                                                                   ^
+note: Consider adding the "async" keyword here
+   at ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/attachments/runtime/scenarios.ts:690:78
+
+690 | d.server.webUrl}/api/decisions`)).json()).slice(0, 500)}; log=${world.server.log().split("\n").slice(-6).join(" | ").sli
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ^
+error: Expected "}" but found ")"
+    at ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/test/fixtures/attachments/runtime/scenarios.ts:690:747
+
+Bun v1.4.2 (macOS arm64)
+error: script "heavy" exited with code 1

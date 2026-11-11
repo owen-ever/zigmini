@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "900" bun test test/contract/attachment-flow.contract.test.ts --timeout "300000"
+
+test/contract/attachment-flow.contract.test.ts:
+(pass) Q01 holds on a real isolated gateway [2548.88ms]
+(pass) Q02 holds on a real isolated gateway [2050.69ms]
+(pass) Q06 holds on a real isolated gateway [4617.75ms]
+(pass) Q07 holds on a real isolated gateway [2733.28ms]
+(pass) Q08-swap holds on a real isolated gateway [2147.37ms]
+
+ 5 pass
+ 0 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [14.14s]

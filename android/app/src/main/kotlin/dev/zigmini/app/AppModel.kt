@@ -16,6 +16,13 @@ import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.isDecisionCommand
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.HostDraft
+import dev.zigmini.core.HostEntry
+import dev.zigmini.core.HostOperation
+import dev.zigmini.core.HostPreparationOperation
+import dev.zigmini.core.HostSubmission
+import dev.zigmini.core.HostDocument
+import dev.zigmini.core.hostDocumentsSupported
 import dev.zigmini.core.MessageReference
 import dev.zigmini.core.MAX_REFERENCES
 import dev.zigmini.core.reference
@@ -204,6 +211,10 @@ data class UiState(
     val hasOlder: Boolean = false,
     val loadingOlder: Boolean = false,
     val attachments: List<Attachment> = emptyList(),
+    val hostSupported: Boolean = false,
+    val hostDrafts: Map<String, HostDraft> = emptyMap(),
+    /** What this device knows about each sent document, by grant. */
+    val sentDocuments: Map<String, dev.zigmini.core.SentDocumentState> = emptyMap(),
     val preparingImages: Boolean = false,
     val sendingImages: Boolean = false,
     /** The confirmation inbox: the gateway's unresolved decisions, independent of the loaded chat page. */
@@ -255,6 +266,7 @@ data class UiState(
     val manual: ManualView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
+    val hostDraft: HostDraft? get() = hostDrafts[chat.conv]
     /** Current gateways include opaque security rows in their generic counters; render each held identity only once. */
     val confirmationBadge: Int get() {
         val listed = inbox.items.values.filter { it.securityCheck && it.status in setOf("pending", "needs_review") }.map { it.id }
@@ -269,6 +281,43 @@ data class UiState(
  * Test-only I/O boundary for AppModel regressions. Production keeps using GatewayApi/GatewaySocket/ReplyPlayer;
  * tests replace only those external effects while exercising the actual AppModel state and event wiring.
  */
+internal sealed interface HostStep {
+    data class Root(val name: String) : HostStep
+    data object Up : HostStep
+    data class Into(val name: String) : HostStep
+}
+
+/** Picker tokens die with their picker, so the place the user browsed to is remembered as steps a fresh picker can repeat. */
+internal object HostLocationTrail {
+    fun after(trail: List<HostStep>, token: String, roots: List<HostEntry>, listing: dev.zigmini.core.HostListing): List<HostStep> {
+        roots.firstOrNull { it.entryToken == token }?.let { return listOf(HostStep.Root(it.name)) }
+        if (token == listing.parentToken) return if (trail.lastOrNull() is HostStep.Into) trail.dropLast(1) else trail + HostStep.Up
+        val entered = listing.entries.firstOrNull { it.entryToken == token && it.kind == "directory" } ?: return trail
+        return trail + HostStep.Into(entered.name)
+    }
+
+    fun dead(error: String): Boolean = error == "invalid_token" || error == "picker_expired"
+}
+
+/** Remembers which exact selections the user cancelled, so a later reopen of the picker cannot revive them. */
+internal class HostSelectionCancels {
+    private val cancelled = mutableSetOf<String>()
+
+    fun cancel(operations: List<HostOperation>) {
+        for (operation in operations) if (operation.attachmentId == null) cancelled += operation.operationId
+    }
+
+    fun reselect(operationId: String) {
+        cancelled -= operationId
+    }
+
+    /** A reconnect keeps its exact receipt; otherwise a cancelled operation or a sheet closed since the request is discarded. */
+    fun shouldDiscard(operationId: String, open: Boolean, requestChanged: Boolean, sameConnection: Boolean): Boolean {
+        val wasCancelled = cancelled.remove(operationId)
+        return (wasCancelled || (!open && requestChanged)) && sameConnection
+    }
+}
+
 internal data class AppModelTestHooks(
     val initialState: UiState,
     val initialHistory: List<Envelope> = emptyList(),
@@ -292,6 +341,13 @@ internal data class AppModelTestHooks(
     val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
     val dismissWork: suspend (String) -> WorkStatus = { error("dismissWork is not used") },
     val upload: suspend (Attachment) -> String = { it.filename },
+    val hostCreate: suspend (String, String) -> dev.zigmini.core.HostPicker = { _, _ -> error("host picker unavailable") },
+    val hostList: suspend (String, String, String, Boolean, String?) -> dev.zigmini.core.HostListing = { _, _, _, _, _ -> error("host list unavailable") },
+    val hostSelect: suspend (String, String, String) -> dev.zigmini.core.HostSelection = { _, _, _ -> error("host selection unavailable") },
+    val hostStatus: suspend (String) -> HostDocument = { error("host status unavailable") },
+    val hostPrepare: suspend (String, Long, String, String) -> Unit = { _, _, _, _ -> error("host preparation unavailable") },
+    val hostDiscard: suspend (String, Long) -> Unit = { _, _ -> error("host discard unavailable") },
+    val hostRevoke: suspend (String, String, Long) -> dev.zigmini.core.HostRevocation = { _, _, _ -> error("host revoke unavailable") },
     /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
     val prepare: ((Uri) -> Attachment)? = null,
     /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
@@ -362,6 +418,7 @@ class AppModel internal constructor(
     private val userAgent = userAgent()
 
     private val _ui = MutableStateFlow(testHooks?.initialState ?: gatewayState(gateways.list()))
+    private val hostSent = mutableMapOf<String, () -> Unit>()
     val ui: StateFlow<UiState> = _ui
 
     private var session = if (testHooks != null) Session(null, null) else gateways.list().activeEntry.let { entry ->
@@ -657,6 +714,7 @@ class AppModel internal constructor(
     }
 
     private fun stopChat() {
+        hostSent.clear()
         socket?.stop()
         socket = null
         deltaFlush?.cancel()
@@ -677,6 +735,7 @@ class AppModel internal constructor(
         connectionGeneration++
         _ui.update {
             it.copy(
+                hostSupported = false, hostDrafts = emptyMap(), sentDocuments = emptyMap(),
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 security = SecurityHolds(), allowedValues = SecurityAllowedValues(), securityBaseline = SecurityBaseline(),
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
@@ -697,6 +756,10 @@ class AppModel internal constructor(
         _ui.update {
             it.copy(
                 connection = state,
+                hostSupported = if (state == GatewaySocket.State.OPEN) it.hostSupported else false,
+                hostDrafts = if (state == GatewaySocket.State.OPEN) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
+                    d.copy(open = false, picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, request = d.request + 1)
+                },
                 activity = if (state == GatewaySocket.State.OPEN) it.activity else null,
                 inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
                 security = if (state == GatewaySocket.State.OPEN) it.security else it.security.disconnected(),
@@ -747,6 +810,47 @@ class AppModel internal constructor(
      * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
      */
     internal fun receive(e: Envelope) {
+        if (e.type == "state.snapshot") {
+            val supported = hostDocumentsSupported(e.data)
+            _ui.update { it.copy(hostSupported = supported, hostDrafts = if (supported) it.hostDrafts else it.hostDrafts.mapValues { (_, d) ->
+                d.copy(open = false, busy = false, request = d.request + 1)
+            }) }
+            if (_ui.value.hostSupported) refreshHostDocuments()
+        }
+        if (e.type == "attachment.updated" && e.str("state") == "revoked") {
+            val id = e.str("attachmentId")
+            _ui.update { state -> state.copy(sentDocuments = state.sentDocuments.mapValues { (_, sent) ->
+                if (sent.attachmentId == id && sent.status != dev.zigmini.core.SENT_REVOKED) sent.copy(status = dev.zigmini.core.SENT_REVOKED, error = null) else sent
+            }) }
+        }
+        if (e.type == "attachment.updated") {
+            val draft = _ui.value.hostDrafts[e.conv] ?: return
+            if (e.str("draftId") != draft.draftId) return
+            changeHost(e.conv) { it.apply(e) }
+            refreshHostDocuments(e.conv)
+            return
+        }
+        // An input is settled only by the server's matching stored message, never WebSocket.send's enqueue result.
+        if (e.type == "message.user") {
+            val draft = _ui.value.hostDrafts[e.conv]
+            val pending = draft?.submission
+            val documents = dev.zigmini.core.messageDocuments(e.obj)
+            if (draft != null && pending != null && e.seq != null && e.str("submissionId") == pending.id &&
+                e.str("origin") == "owner-attachment" && documents.map { it.id } == draft.documents.map { it.id } &&
+                documents.zip(draft.documents).all { (accepted, selected) ->
+                    accepted.sha256 == selected.sha256 && accepted.bytes == selected.bytes && accepted.name == selected.name && accepted.format == selected.format
+                }) {
+                changeHost(e.conv) { HostDraft(e.conv) }
+                hostSent.remove(pending.id)?.invoke()
+            }
+        }
+        if (e.type == "error") {
+            val pending = _ui.value.hostDrafts[e.conv]?.submission
+            if (pending != null && e.str("submissionId") == pending.id) {
+                changeHost(e.conv) { it.copy(submission = null, error = e.str("message") ?: "submission_rejected") }
+                hostSent.remove(pending.id)
+            }
+        }
         if (inboxRetry == connectionGeneration) {
             inboxRetry = null
             loadInbox(reset = true)
@@ -1206,7 +1310,7 @@ class AppModel internal constructor(
 
     fun addReference(seq: Long) {
         _ui.update { s ->
-            if (s.sendingImages) return@update s
+            if (s.sendingImages || s.hostDraft?.submission != null) return@update s
             val reference = s.chat.items.firstNotNullOfOrNull { it.reference()?.takeIf { ref -> ref.seq == seq } } ?: return@update s
             if (s.references.any { it.seq == seq }) return@update s
             if (s.references.size >= MAX_REFERENCES) return@update s.copy(notice = tx("app.referenceLimit", "max" to MAX_REFERENCES.toString()))
@@ -1215,15 +1319,18 @@ class AppModel internal constructor(
     }
 
     fun removeReference(seq: Long) = _ui.update { s ->
-        if (s.sendingImages) s else s.copy(referenceConv = s.chat.conv, draftReferences = s.references.filterNot { it.seq == seq })
+        if (s.sendingImages || s.hostDraft?.submission != null) s else s.copy(referenceConv = s.chat.conv, draftReferences = s.references.filterNot { it.seq == seq })
     }
 
     fun sendText(text: String): Boolean {
         val state = _ui.value
+        if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) return false
+        if (state.references.any { it.documents.isNotEmpty() } && !state.hostSupported) return false
         if (state.sendingImages) return false
         val body = text.trim()
         if (body.isEmpty() && state.references.isEmpty()) return false
-        if (state.references.flatMap { it.images }.distinct().size > MAX_ATTACHMENTS) {
+        if (state.references.flatMap { it.images }.distinct().size +
+            state.references.flatMap { it.documents }.map { it.id }.distinct().size > MAX_ATTACHMENTS) {
             _ui.update { it.copy(notice = tx("app.referenceImageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return false
         }
@@ -1236,8 +1343,9 @@ class AppModel internal constructor(
     }
 
     fun addImages(uris: List<Uri>) {
+        if (_ui.value.hostDraft?.submission != null) return
         if (uris.isEmpty()) return
-        val room = MAX_ATTACHMENTS - _ui.value.attachments.size
+        val room = MAX_ATTACHMENTS - _ui.value.attachments.size - _ui.value.hostDraft?.documents.orEmpty().size
         if (uris.size > room) _ui.update { it.copy(notice = tx("app.photoLimit", "max" to MAX_ATTACHMENTS.toString())) }
         if (room <= 0) return
         val resolver = getApplication<Application>().contentResolver
@@ -1257,18 +1365,25 @@ class AppModel internal constructor(
         }
     }
 
-    fun removeAttachment(id: String) = _ui.update { s -> s.copy(attachments = s.attachments.filterNot { it.id == id }) }
+    fun removeAttachment(id: String) = _ui.update { s ->
+        if (s.hostDraft?.submission != null) s else s.copy(attachments = s.attachments.filterNot { it.id == id })
+    }
 
     /** Uploads the pending photos, then sends them with [text]; on any failure the draft and photos stay. */
     fun sendWithImages(text: String, onSent: () -> Unit) {
         val state = _ui.value
+        if (state.hostDraft?.let { it.documents.isNotEmpty() || it.operations.isNotEmpty() || it.submission != null } == true) {
+            sendWithHostDocuments(text, onSent)
+            return
+        }
         val photos = state.attachments
         if (photos.isEmpty()) {
             if (sendText(text)) onSent()
             return
         }
         if (state.sendingImages || state.preparingImages) return
-        if (state.references.flatMap { it.images }.distinct().size + photos.size > MAX_ATTACHMENTS) {
+        if (state.references.flatMap { it.images }.distinct().size + photos.size +
+            state.references.flatMap { it.documents }.map { it.id }.distinct().size > MAX_ATTACHMENTS) {
             _ui.update { it.copy(notice = tx("app.imageLimit", "max" to MAX_ATTACHMENTS.toString())) }
             return
         }
@@ -1302,6 +1417,342 @@ class AppModel internal constructor(
             } finally {
                 _ui.update { it.copy(sendingImages = false) }
             }
+        }
+    }
+
+    private fun changeHost(conv: String, change: (HostDraft) -> HostDraft) = _ui.update { state ->
+        val draft = state.hostDrafts[conv] ?: return@update state
+        state.copy(hostDrafts = state.hostDrafts + (conv to change(draft)))
+    }
+
+    private fun hostNotice(): String = if (_ui.value.uiLanguage == UiLanguage.KO)
+        "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 계속 첨부할 수 있습니다."
+        else "This gateway does not support Mac documents. Phone images are still available."
+
+    fun openHostFiles(query: String = "") {
+        val state = _ui.value
+        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = hostNotice()) }
+            return
+        }
+        val conv = state.chat.conv
+        if (state.hostDraft == null) _ui.update { it.copy(hostDrafts = it.hostDrafts + (conv to HostDraft(conv))) }
+        if (_ui.value.hostDraft?.submission != null) return
+        changeHost(conv) { it.copy(open = true) }
+        loadHostFiles(query = query)
+    }
+
+    private val hostSelectionCancels = HostSelectionCancels()
+
+    fun closeHostFiles() {
+        val conv = _ui.value.chat.conv
+        _ui.value.hostDrafts[conv]?.let { hostSelectionCancels.cancel(it.operations) }
+        changeHost(conv) { it.copy(open = false, request = it.request + 1, busy = false) }
+    }
+
+    fun retryHostSelection(entryToken: String) {
+        val draft = _ui.value.hostDraft ?: return
+        if (draft.operations.none { it.entryToken == entryToken && it.attachmentId == null }) return
+        selectHostFile(HostEntry(entryToken, "file", "", "", true))
+    }
+
+    fun loadHostFiles(directory: String? = null, query: String = "", hidden: Boolean? = null, more: Boolean = false) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || !draft.open || draft.submission != null) return
+        if (query.codePointCount(0, query.length) > 200) {
+            changeHost(draft.conv) { it.copy(error = "query_too_long") }
+            return
+        }
+        val owner = session
+        val request = draft.request + 1
+        changeHost(draft.conv) { it.copy(busy = true, request = request, query = query, showHidden = hidden ?: it.showHidden, error = null) }
+        scope.launch {
+            try {
+                val picker = draft.picker ?: if (testHooks != null) testHooks.hostCreate(draft.conv, draft.draftId) else remote { createHostPicker(draft.conv, draft.draftId) }
+                val token = if (draft.picker == null) reopenHostLocation(draft.draftId, picker, hidden ?: draft.showHidden)
+                    else directory ?: draft.directory ?: picker.currentDirectoryToken
+                val cursor = if (more) draft.listing.nextCursor else null
+                val listing = hostListing(picker.pickerId, token, query, hidden ?: draft.showHidden, cursor)
+                if (draft.picker != null && directory != null && _ui.value.hostDrafts[draft.conv]?.request == request) {
+                    hostTrails[draft.draftId] = HostLocationTrail.after(hostTrails[draft.draftId].orEmpty(), directory, picker.rootEntries, draft.listing)
+                }
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                    else it.copy(picker = picker, directory = token, listing = if (more) listing.copy(entries = it.listing.entries + listing.entries) else listing, busy = false)
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request) it
+                    else if (HostLocationTrail.dead(hostError(e))) it.copy(picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostError(e))
+                    else it.copy(busy = false, error = hostError(e))
+                }
+            }
+        }
+    }
+
+    private val hostTrails = mutableMapOf<String, List<HostStep>>()
+
+    private suspend fun hostListing(pickerId: String, token: String, query: String, hidden: Boolean, cursor: String?): dev.zigmini.core.HostListing =
+        if (testHooks != null) testHooks.hostList(pickerId, token, query, hidden, cursor)
+        else remote { listHostFiles(pickerId, token, query, hidden, cursor) }
+
+    /** Walks a fresh picker back to the remembered place and stops at the deepest folder that still exists. It only lists; it never selects. */
+    private suspend fun reopenHostLocation(draftId: String, picker: dev.zigmini.core.HostPicker, hidden: Boolean): String {
+        val trail = hostTrails[draftId].orEmpty()
+        var token = picker.currentDirectoryToken
+        trail.forEachIndexed { index, step ->
+            val next = when (step) {
+                is HostStep.Root -> picker.rootEntries.firstOrNull { it.name == step.name }?.entryToken
+                HostStep.Up -> hostListing(picker.pickerId, token, "", hidden, null).parentToken
+                is HostStep.Into -> findHostFolder(picker.pickerId, token, step.name, hidden)
+            }
+            if (next == null) {
+                hostTrails[draftId] = trail.take(index)
+                return token
+            }
+            token = next
+        }
+        return token
+    }
+
+    private suspend fun findHostFolder(pickerId: String, token: String, name: String, hidden: Boolean): String? {
+        var cursor: String? = null
+        do {
+            val page = hostListing(pickerId, token, name, hidden, cursor)
+            page.entries.firstOrNull { it.kind == "directory" && it.name == name }?.let { return it.entryToken }
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return null
+    }
+
+    /** Retrying an uncertain selection uses the exact original entry and operation UUID, never another file. */
+    fun selectHostFile(entry: HostEntry, selected: () -> Unit = {}) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        val previous = draft.operations.firstOrNull { it.entryToken == entry.entryToken && it.attachmentId == null }
+        val pickerId = previous?.pickerId?.takeIf { it.isNotBlank() } ?: draft.picker?.pickerId ?: return
+        if (!state.hostSupported || draft.busy || draft.submission != null || !entry.selectable || entry.kind != "file") return
+        if (draft.documents.size + state.attachments.size + draft.operations.count { it.attachmentId == null } >= MAX_ATTACHMENTS &&
+            previous == null) return
+        val operation = previous ?: HostOperation(entry.entryToken, pickerId = pickerId)
+        hostSelectionCancels.reselect(operation.operationId)
+        val owner = session
+        val generation = connectionGeneration
+        val request = draft.request
+        changeHost(draft.conv) { it.copy(busy = true, error = null, operations = (it.operations.filterNot { op -> op.entryToken == entry.entryToken } + operation)) }
+        scope.launch {
+            try {
+                val receipt = if (testHooks != null) testHooks.hostSelect(pickerId, operation.entryToken, operation.operationId)
+                    else remote { selectHostFile(pickerId, operation.entryToken, operation.operationId) }
+                val document = if (testHooks != null) testHooks.hostStatus(receipt.attachmentId) else remote { hostDocument(receipt.attachmentId) }
+                if (document.id != receipt.attachmentId || document.revision < receipt.revision)
+                    throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                val current = _ui.value.hostDrafts[draft.conv]
+                if (current?.draftId != draft.draftId) return@launch
+                // A cancelled sheet must not resurrect a selection. A reconnect instead retains its exact receipt.
+                if (hostSelectionCancels.shouldDiscard(operation.operationId, current.open, current.request != request, generation == connectionGeneration)) {
+                    if (testHooks != null) testHooks.hostDiscard(document.id, document.revision) else remote { discardHostDocument(document.id, document.revision) }
+                    changeHost(draft.conv) { it.copy(operations = it.operations.filterNot { op -> op.operationId == operation.operationId }) }
+                    return@launch
+                }
+                changeHost(draft.conv) { it.copy(
+                    busy = false, open = false,
+                    operations = it.operations.map { op -> if (op.operationId == operation.operationId) op.copy(attachmentId = document.id) else op },
+                    documents = if (it.documents.any { d -> d.id == document.id }) it.documents else it.documents + document,
+                ) }
+                if (_ui.value.chat.conv == draft.conv && generation == connectionGeneration) selected()
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it
+                }
+            }
+        }
+    }
+
+    private fun hostError(e: Exception): String = if (e is GatewayException) e.error else "connection_failed"
+
+    fun refreshHostDocuments(conv: String = _ui.value.chat.conv) {
+        val draft = _ui.value.hostDrafts[conv] ?: return
+        if (!_ui.value.hostSupported) return
+        val owner = session
+        scope.launch {
+            var failed = false
+            for (document in draft.documents) try {
+                val next = if (testHooks != null) testHooks.hostStatus(document.id) else remote { hostDocument(document.id) }
+                if (next.id != document.id) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                changeHost(conv) { if (it.draftId == draft.draftId) it.withStatus(next) else it }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                failed = true
+                if (session === owner) changeHost(conv) { if (it.draftId == draft.draftId) it.copy(error = hostError(e)) else it }
+            }
+            if (!failed && session === owner) changeHost(conv) {
+                if (it.draftId == draft.draftId && it.error == draft.error) it.copy(error = null) else it
+            }
+        }
+    }
+
+    fun prepareHostDocument(id: String, encoding: String) {
+        val draft = _ui.value.hostDraft ?: return
+        val document = draft.documents.firstOrNull { it.id == id } ?: return
+        if (!_ui.value.hostSupported || draft.busy || draft.submission != null || document.state == "bound") return
+        val previous = draft.preparationOperation
+        if (previous != null && (previous.id != id || previous.encoding != encoding)) return
+        val op = previous ?: HostPreparationOperation(id, document.revision, encoding)
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true, error = null, preparationOperation = op) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.hostPrepare(id, op.revision, op.operationId, op.encoding) else remote { prepareHostDocument(id, op.revision, op.operationId, op.encoding) }
+                val next = if (testHooks != null) testHooks.hostStatus(id) else remote { hostDocument(id) }
+                if (next.id != id || next.revision < op.revision) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId == draft.draftId) it.withStatus(next).copy(busy = false, preparationOperation = null) else it
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it }
+            }
+        }
+    }
+
+    fun removeHostDocument(id: String) {
+        val draft = _ui.value.hostDraft ?: return
+        val document = draft.documents.firstOrNull { it.id == id } ?: return
+        if (!_ui.value.hostSupported || draft.busy || draft.submission != null) return
+        val operation = draft.discardOperation ?: dev.zigmini.core.HostDiscardOperation(id, document.revision)
+        if (operation.id != id) return
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true, discardOperation = operation) }
+        scope.launch {
+            try {
+                if (testHooks != null) testHooks.hostDiscard(id, operation.revision) else remote { discardHostDocument(id, operation.revision) }
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId) it else it.copy(busy = false, discardOperation = null, error = null, documents = it.documents.filterNot { d -> d.id == id },
+                        operations = it.operations.filterNot { op -> op.attachmentId == id })
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false, error = hostError(e)) else it }
+            }
+        }
+    }
+
+    private fun setSent(grantId: String, sent: dev.zigmini.core.SentDocumentState?) = _ui.update {
+        it.copy(sentDocuments = if (sent == null) it.sentDocuments - grantId else it.sentDocuments + (grantId to sent))
+    }
+
+    /** Asks the gateway once per grant. A connection failure stays unknown, so the next connection can ask again. */
+    fun loadSentDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments.containsKey(document.grantId)) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_CHECKING))
+        scope.launch {
+            try {
+                val status = if (testHooks != null) testHooks.hostStatus(document.id) else remote { hostDocument(document.id) }
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.sentDocumentStatus(status.state)))
+            } catch (e: CancellationException) { throw e
+            } catch (e: GatewayException) {
+                if (session !== owner) return@launch
+                val kind = dev.zigmini.core.hostRevokeFailure(e.error)
+                val status = when {
+                    e.error == "attachment_not_found" || kind == dev.zigmini.core.HostRevokeFailure.Blocked -> dev.zigmini.core.SENT_NOT_OWNED
+                    kind == dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    kind == dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    else -> null
+                }
+                setSent(document.grantId, status?.let { dev.zigmini.core.SentDocumentState(document.id, it) })
+            } catch (e: Exception) {
+                if (session === owner) setSent(document.grantId, null)
+            }
+        }
+    }
+
+    fun revokeHostDocument(document: dev.zigmini.core.MessageDocument) {
+        val state = _ui.value
+        if (!dev.zigmini.core.sentGrantIsLive(document) || !state.hostSupported || state.connection != GatewaySocket.State.OPEN || state.sentDocuments[document.grantId]?.status != dev.zigmini.core.SENT_ACTIVE) return
+        val owner = session
+        setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKING))
+        scope.launch {
+            try {
+                val receipt = if (testHooks != null) testHooks.hostRevoke(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION)
+                    else remote { revokeHostDocument(document.id, document.grantId, dev.zigmini.core.HOST_GRANT_FIRST_REVISION) }
+                if (receipt.grantId != document.grantId) throw GatewayException(409, "attachment_receipt_mismatch")
+                if (session === owner) setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, dev.zigmini.core.SENT_REVOKED, receipt.pendingDelivery))
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session !== owner) return@launch
+                val code = hostError(e)
+                setSent(document.grantId, dev.zigmini.core.SentDocumentState(document.id, when (dev.zigmini.core.hostRevokeFailure(code)) {
+                    dev.zigmini.core.HostRevokeFailure.Already -> dev.zigmini.core.SENT_REVOKED
+                    dev.zigmini.core.HostRevokeFailure.Gone -> dev.zigmini.core.SENT_UNAVAILABLE
+                    else -> dev.zigmini.core.SENT_ACTIVE
+                }, error = code.takeIf { dev.zigmini.core.hostRevokeFailure(it) != dev.zigmini.core.HostRevokeFailure.Already }))
+            }
+        }
+    }
+
+    fun retryHostSubmission() {
+        val draft = _ui.value.hostDraft ?: return
+        if (!_ui.value.hostSupported) return
+        draft.submission?.let { sendFrame(it.frame) }
+    }
+
+    private fun sendWithHostDocuments(text: String, onSent: () -> Unit) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || state.connection != GatewaySocket.State.OPEN || !draft.canSend ||
+            draft.submission != null || state.sendingImages || state.preparingImages) return
+        val referenced = state.references.flatMap { it.documents }.map { it.id }
+        if ((referenced + draft.documents.map { it.id }).distinct().size +
+            state.references.flatMap { it.images }.distinct().size + state.attachments.size > MAX_ATTACHMENTS) return
+        val owner = session
+        changeHost(draft.conv) { it.copy(busy = true) }
+        _ui.update { it.copy(sendingImages = true) }
+        scope.launch {
+            try {
+                val images = state.attachments.map { upload(it) }
+                if (session !== owner) return@launch
+                val current = _ui.value.hostDrafts[draft.conv] ?: return@launch
+                if (current.draftId != draft.draftId || _ui.value.chat.conv != draft.conv ||
+                    current.documents != draft.documents || !_ui.value.hostSupported) return@launch
+                val id = UUID.randomUUID().toString()
+                val frame = ClientMessages.text(draft.conv, text, images, state.references.map { it.seq }, draft.documents.map { it.id }, id)
+                hostSent[id] = {
+                    _ui.update { s -> s.copy(
+                        attachments = s.attachments.filterNot { it in state.attachments },
+                        draftReferences = if (s.referenceConv == draft.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
+                    ) }
+                    onSent()
+                }
+                changeHost(draft.conv) { it.copy(submission = HostSubmission(id, frame)) }
+                sendFrame(frame)
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(error = hostError(e)) else it }
+            } finally {
+                if (session === owner) {
+                    changeHost(draft.conv) { if (it.draftId == draft.draftId) it.copy(busy = false) else it }
+                    _ui.update { it.copy(sendingImages = false) }
+                }
+            }
+        }
+    }
+
+    fun saveHostDocument(document: dev.zigmini.core.MessageDocument, uri: Uri) = io {
+        val bytes = remote { downloadHostDocument(document.id, document.sha256) }
+        withContext(ioDispatcher) {
+            getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: throw java.io.IOException("download_destination_unavailable")
         }
     }
 

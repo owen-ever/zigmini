@@ -1,0 +1,2 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "450" sh -c "bun scripts/check-attachments.ts --scenario Q12,Q18 --provider fixture"
+error: script "heavy" exited with code 1

@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "task": "T5",
+  "attempt": "attempt-3",
+  "date": "2026-11-06",
+  "status": "ready_for_independent_verification",
+  "completionClaimed": true,
+  "claimScope": "Reproducible isolated engine source patches and local candidate document contracts only.",
+  "independentlyConfirmed": false,
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "planSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-3/4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff/omo/5.1.51-zgw.4",
+    "sourceSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+    "originalSourceFileSetSha256": "9b7924b77b525181257c3f312e8a5ec6a2a86a29c8073ae9b57c1e0242cdf288",
+    "manifestSha256": "4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff",
+    "patchSha256": "2f2ce4171f02e83cd33b4c562e5b77d88c8bdd1a44dd249dcabba4768420e655",
+    "buildSha256": "7e14af4400c48ee8a6453b3e7768df78badb5370e35bccd0e74977ca8b882224",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "files": 29692,
+    "links": 13,
+    "bytes": 503660293,
+    "label": "5.1.51-zgw.4",
+    "unpublished": true,
+    "revisionReserved": false
+  },
+  "changedPaths": [
+    "host/omo-check/patches/attachments-293/document-content.js",
+    "host/omo-check/patches/attachments-293/document-content.types.txt",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch",
+    "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json",
+    "test/contract/attachment-engine.contract.test.ts",
+    "test/fixtures/attachments/engine/candidate.ts",
+    "test/fixtures/attachments/engine/run.ts",
+    "test/fixtures/attachments/engine/runtime.ts",
+    "test/fixtures/attachments/engine/payload.ts",
+    "test/fixtures/attachments/engine/fingerprint.ts",
+    "test/unit/attachment-engine.guards.ts",
+    "test/unit/attachment-engine.test.ts",
+    "test/mutation/attachment-engine.test.ts",
+    "host/omo-check/patches/attachments-293/README.md"
+  ],
+  "verification": {
+    "contract": {
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+      "exitCode": 0,
+      "cases": 14,
+      "evidence": "attempt-3/commands.json"
+    },
+    "watchers": {
+      "cases": 4,
+      "exitCode": 0,
+      "evidence": "attempt-3/history/commands-through-29.json",
+      "sequence": 26
+    },
+    "mutation": {
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+      "exitCode": 0,
+      "seed": 3984861582,
+      "killed": 4,
+      "survivors": 0,
+      "equivalents": [],
+      "watcherRatio": 0.2222222222222222,
+      "includingMutationRunnerRatio": 0.21052631578947367,
+      "reusedUnchangedTarget": true,
+      "evidence": "attempt-3/mutation.json"
+    },
+    "typecheck": {
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun run typecheck",
+      "exitCode": 1,
+      "t5Diagnostics": 0,
+      "concurrentOutsideScopeError": "test/native/attachment-protocol.test.ts:334 TS2488: string | undefined is not iterable.",
+      "lastEarlierPassSequence": 25,
+      "latestSequence": 31,
+      "ownerAction": "Reported; native test not edited or suppressed."
+    },
+    "deterministicRedGreen": {
+      "baseline": "Two original native validation/adapter failures.",
+      "discovered": [
+        "Compaction request resolution bypass",
+        "Checkpoint reference loss after mirror trimming",
+        "Reader SHA versus delivery SHA collision",
+        "Native context overflow did not select pages",
+        "New-session append_session_entry rejected document history"
+      ],
+      "history": "attempt-3/history/commands-through-29.json"
+    },
+    "payloads": "attempt-3/payloads.json",
+    "Q18": "passed_native_reopen_compaction_new_session_replay_and_revoke",
+    "managedCallAuthentication": "not_run_292_T4_owned",
+    "configuredProviderCalls": 0,
+    "securityScan": "not_run_T12_gate_no_merge_or_production_baseline_access",
+    "lsp": "Unavailable: TypeScript 7 lacks tsserver.js; no Biome installed. Existing tsc command used."
+  },
+  "decisions": {
+    "candidateIdentity": "Physical manifest-hashed root with existing numeric revision 4; no installer/build-ID or released-manifest change.",
+    "provenance": "Grant references in pending input, transcript and compaction checkpoint; resolve at each request.",
+    "digest": "Preserve reader representationSha256; separately verify normalized delivery payloadSha256.",
+    "uncertainDelivery": "No model-request retry after uncertain document dispatch; local pre-dispatch page reselection is separate."
+  },
+  "remainingDependencies": [
+    "Independent verification of this source-frozen candidate.",
+    "T6/Gateway registration of the trusted resolver, actual active-grant/read-release/security-hold checks.",
+    "292 T4 managed-call authentication and secret rotation; no duplicate implementation created.",
+    "T4 real PDFKit/Vision representation generation; engine fixtures do not prove OCR quality.",
+    "Claude SDK-internal HTTP framing and real-model Q03 semantics remain unverified; no configured calls authorized by this worker.",
+    "Concurrent native protocol test TS2488 must be resolved by its owner for the combined type gate."
+  ],
+  "interfaceMatrix": "attempt-3/interface-matrix.md",
+  "counterpartVersion": "292 reference-only 2d2afe7982f4a0330c55122601ca2008baeae889; contract-repair normalized ready/document shapes unchanged.",
+  "artifacts": {
+    "sources": "attempt-3/frozen-sources.json",
+    "commands": "attempt-3/commands.json",
+    "payloads": "attempt-3/payloads.json",
+    "mutation": "attempt-3/mutation.json",
+    "history": "attempt-3/history/commands-through-29.json",
+    "previousBlockedClaim": "attempt-3/history/attempt-1-done-claim.json"
+  },
+  "cleanup": {
+    "finalRuntimeRoots": [
+      {
+        "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-B2Zefp",
+        "destination": "~/.Trash/attachment-engine-B2Zefp-d52c472e-bb2d-4341-bc43-563bc7bee279",
+        "action": "move_to_trash"
+      },
+      {
+        "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-lVaJAc",
+        "destination": "~/.Trash/attachment-engine-lVaJAc-35f31cac-f6e7-45ae-92f1-9dcb2564dcb6",
+        "action": "move_to_trash"
+      }
+    ],
+    "ownedCommandsRemaining": 0,
+    "ownedServersStopped": true,
+    "ownedRuntimeRootsMovedToTrash": true,
+    "containersCreated": 0,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false,
+    "preservedCandidateRoots": true
+  },
+  "release": {
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "installedEngineChanges": 0,
+    "compatPinChanges": 0,
+    "releasedBaselineFilesUnchanged": 14
+  }
+}

@@ -1,0 +1,7 @@
+type 'help' for usage, 'state' to inspect tool state, 'exit' to quit
+repl > ✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://localhost:55658/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+REF {"w":1440,"h":900}
+[ok | 565ms]
+repl > 

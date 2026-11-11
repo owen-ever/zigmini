@@ -1,0 +1,8 @@
+type 'help' for usage, 'state' to inspect tool state, 'exit' to quit
+repl > ✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://localhost:53340/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+TypeError: page.addInitScript is not a function. Aside's Playwright API has no addInitScript().
+    at <anonymous> (repl.js:1:95)
+[error | 568ms]
+repl > 

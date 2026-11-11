@@ -1,0 +1,96 @@
+{
+  "kind": "IndependentStoreCleanup",
+  "frozenAt": "2026-11-06T04:22:12.302Z",
+  "roots": [
+    {
+      "source": "/private/tmp/attachment-store-NyfnM1",
+      "destination": "~/.Trash/attachment-store-NyfnM1",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-XEczWb",
+      "destination": "~/.Trash/attachment-store-XEczWb",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-UElT3K",
+      "destination": "~/.Trash/attachment-store-UElT3K",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-Khhf1x",
+      "destination": "~/.Trash/attachment-store-Khhf1x",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-kKk9yn",
+      "destination": "~/.Trash/attachment-store-kKk9yn",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-GB39oL",
+      "destination": "~/.Trash/attachment-store-GB39oL",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-sxyMSY",
+      "destination": "~/.Trash/attachment-store-sxyMSY",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/private/tmp/attachment-store-DwI19N",
+      "destination": "~/.Trash/attachment-store-DwI19N",
+      "sourceAbsent": true,
+      "trashPresent": true
+    }
+  ],
+  "ownedRoots": 8,
+  "remainingOwnedRoots": 0,
+  "disposition": "macOS Trash; no permanent deletion",
+  "processes": [
+    {
+      "monitor": "mon_JAFW1WVNZAXZPTB3",
+      "status": "exited_1",
+      "exitCode": 1,
+      "meaning": "known DTO acceptance failure"
+    },
+    {
+      "monitor": "mon_F48F4GJ18WGYFYRX",
+      "status": "completed",
+      "exitCode": 0
+    },
+    {
+      "monitor": "mon_2Z84MPP4NEPRFDHA",
+      "status": "completed",
+      "exitCode": 0
+    },
+    {
+      "monitor": "mon_RH3M6Q0TVNBET9VF",
+      "status": "completed",
+      "exitCode": 0
+    },
+    {
+      "pid": 91672,
+      "kind": "SQLite competing writer",
+      "exitCode": 1,
+      "signal": null,
+      "waitedForExit": true,
+      "watchdogKilled": false,
+      "meaning": "SQLITE_BUSY observed before retry"
+    }
+  ],
+  "pendingOwnedCommands": 0,
+  "productionHomeEnumerated": false,
+  "productionHomeEquality": "not observed/not claimed; forbidden by scope",
+  "productionDbOrApiAccess": false,
+  "protectedContainersCreated": [],
+  "heavySlots": "mandated wrapper only; release in host/heavy-slot.ts finally; no manual slot bypass",
+  "preserved": "all producer source, historical failure evidence, and verifier source/raw/mutants"
+}

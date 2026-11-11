@@ -1,0 +1,511 @@
+{
+  "schema": 1,
+  "kind": "AdversarialVerify",
+  "task": "T5",
+  "scope": "attachment-engine",
+  "attempt": 2,
+  "producerAttempt": "attempt-3",
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "frozenAt": "2026-11-06T05:53:21.784Z",
+  "independent": true,
+  "implementationAccepted": false,
+  "wholeFeatureAccepted": false,
+  "producerCompletionClaimed": true,
+  "producerStatus": "ready_for_independent_verification",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "bun": "1.4.2 (744846f84)"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baselineHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "plan": {
+    "approvedSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+    "executionSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md",
+    "T5Lines": "405-413"
+  },
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-3/4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff/omo/5.1.51-zgw.4",
+    "sourceSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+    "originalSourceFileSetSha256": "9b7924b77b525181257c3f312e8a5ec6a2a86a29c8073ae9b57c1e0242cdf288",
+    "manifestSha256": "4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff",
+    "patchSha256": "2f2ce4171f02e83cd33b4c562e5b77d88c8bdd1a44dd249dcabba4768420e655",
+    "buildSha256": "7e14af4400c48ee8a6453b3e7768df78badb5370e35bccd0e74977ca8b882224",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "files": 29692,
+    "links": 13,
+    "bytes": 503660293,
+    "label": "5.1.51-zgw.4",
+    "unpublished": true,
+    "revisionReserved": false
+  },
+  "sourceFrozen": {
+    "sourceSetSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+    "changedFiles": 14,
+    "preservedFiles": 14,
+    "candidateManifestFiles": 84,
+    "stagedPatches": 9,
+    "allHashesMatched": true,
+    "releasedFilesGitDiffExit": 0,
+    "finalHashes": "engine-attempt2-raw.json#/sourceFinalHashChecks"
+  },
+  "summary": "CONFIRMED: 실제 구현과 정상 계약은 확인했습니다. rendered-image 무이미지 전송과 bounded OCR continuation 거절의 두 결함으로 needs-fix입니다.",
+  "findings": [
+    {
+      "id": "E2-01",
+      "severity": "high",
+      "classification": "CONFIRMED",
+      "title": "페이지 이미지가 없어도 rendered-image coverage로 실제 전송됩니다.",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:181-211",
+      "plan": [
+        "C3",
+        "Q03",
+        "Q09",
+        "Q18"
+      ],
+      "evidence": [
+        "engine-attempt2-execution.log:68",
+        "engine-attempt2-boundary.log:5"
+      ],
+      "input": "mode=pages; one rendered-image coverage page; content=[empty text]; valid payloadSha256",
+      "observed": "Actual candidate resolution accepted it; actual ChatGPT subscription HTTP body contained 0 input_image blocks and retained rendered-image coverage; scripted provider returned stop.",
+      "required": "T5 must correlate declared page coverage with actual delivered image/text content and reject missing rendered pages before dispatch.",
+      "owner": "T5",
+      "modelSemanticsProved": false
+    },
+    {
+      "id": "E2-02",
+      "severity": "high",
+      "classification": "CONFIRMED",
+      "title": "여러 페이지 OCR의 bounded continuation을 거절합니다.",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:186-188",
+      "plan": [
+        "C3",
+        "Q13"
+      ],
+      "evidence": [
+        "engine-attempt2-continuation.log:4",
+        "engine-attempt2-continuation-probe.ts:7-31",
+        "../../contract-repair/interfaces.md"
+      ],
+      "input": "Two-page original and matching metadata; page-one OCR chunk; matching original and payload digests; nextCursor for page two.",
+      "observed": "attachment_ocr_incomplete; command exit 1.",
+      "required": "T5 must distinguish all-pages OCR preparation from bounded representation delivery and support the approved grant-bound continuation without collecting an unbounded response.",
+      "owner": "T5",
+      "initialProbeCorrection": "The first diagnostic used one-page metadata. The separate consistent two-page probe reproduced the same rejection; only the latter is the decisive evidence."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "T5-build",
+      "plan": "IS-6/C3/T5",
+      "status": "confirmed",
+      "observation": "Full isolated root, 84 pristine/patched hashes, nine staged patches and whole tree/executable hashes match. Numeric revision4 is only a nested label.",
+      "evidence": "engine-attempt2-source-hashes.json; engine-attempt2-execution.log:75"
+    },
+    {
+      "id": "T5-normalization",
+      "plan": "C3/C4/T5",
+      "status": "confirmed",
+      "observation": "Actual RPC rejects malformed documents; durable records preserve grant references and origin without PDF base64.",
+      "evidence": "engine-attempt2-contract.log:21; engine-attempt2-execution.log:68"
+    },
+    {
+      "id": "T5-durability",
+      "plan": "C3/C5/Q11/Q18",
+      "status": "confirmed",
+      "observation": "Actual in-process native runtime disposal/reopen reads persistent queue/transcript, compacts, replays in a replacement session, and refuses stale queue epoch. Not an OS-process crash proof.",
+      "evidence": "engine-attempt2-contract.log; engine-attempt2-execution.log"
+    },
+    {
+      "id": "T5-public-payload",
+      "plan": "C3/Q03",
+      "status": "confirmed",
+      "observation": "Actual public OpenAI and Anthropic HTTP clients emit native PDF file/document blocks. Synthetic provider replies only.",
+      "evidence": "engine-attempt2-contract.log"
+    },
+    {
+      "id": "T5-subscription-payload",
+      "plan": "C3/Q03/Q18",
+      "status": "needs-fix",
+      "observation": "Positive ChatGPT page/OCR HTTP and Claude SDK-prompt boundaries work, but missing images can be advertised as rendered pages. Claude internal HTTP and model semantics remain unverified.",
+      "evidence": "E2-01; engine-attempt2-boundary.log:5"
+    },
+    {
+      "id": "T5-limits-continuation",
+      "plan": "C3/Q13",
+      "status": "needs-fix",
+      "observation": "Serialized byte budgets and native context fallback pass. Valid bounded multi-page OCR continuation fails.",
+      "evidence": "E2-02; engine-attempt2-continuation.log:4"
+    },
+    {
+      "id": "T5-reference-release",
+      "plan": "C3/C4/C5",
+      "status": "confirmed-engine-seam-only",
+      "observation": "Fresh resolver calls enforce returned revoke/unavailable/hold/digest status. Authentication, epoch/grant linearization and current release checks remain T6; no authorization proof inferred.",
+      "evidence": "engine-attempt2-contract.log; engine-attempt2-execution.log:68"
+    },
+    {
+      "id": "T5-replay",
+      "plan": "C3/C5/Q18",
+      "status": "confirmed-engine-seam-only",
+      "observation": "Queue reopen/compaction/new-session reference replay and >8 cold-seed page image retention pass. Provider-change mode selection is tested at actual module boundary, not full gateway authentication rotation.",
+      "evidence": "engine-attempt2-contract.log"
+    },
+    {
+      "id": "T5-invalid",
+      "plan": "C3/C4/Q09/Q15",
+      "status": "needs-fix",
+      "observation": "Five malformed native inputs rejected before dispatch; representation-level coverage omission remains accepted. Capability advertised; old-gateway negotiation is not proved here.",
+      "evidence": "E2-01; engine-attempt2-execution.log:68"
+    },
+    {
+      "id": "T5-mutation",
+      "plan": "Verification/T5/T12",
+      "status": "confirmed",
+      "observation": "Four watcher cases pass on normal source; fresh seed3657506309 creates four actual-code mutants, all killed, no survivors/equivalents.4/19=21.0526%.",
+      "evidence": "engine-attempt2-execution.log:32; engine-attempt2-cleanup.json"
+    }
+  ],
+  "adversarial": [
+    {
+      "class": "malformed-input",
+      "status": "needs-fix",
+      "evidence": "Five native RPC inputs rejected with zero dispatch; representation false coverage accepted (E2-01)."
+    },
+    {
+      "class": "prompt-injection",
+      "status": "confirmed-structure-only",
+      "evidence": "Filename containing JSON role/system fragments remained a file field; no system role was created. Model instruction resistance not tested."
+    },
+    {
+      "class": "cancel-resume",
+      "status": "confirmed-native-queue-and-http",
+      "evidence": "Explicit queue clear plus three runtime reopen operations caused no document dispatch. Pre-aborted actual HTTP dispatched zero requests; event-driven abort after arrival dispatched once and stopped."
+    },
+    {
+      "class": "stale-state",
+      "status": "confirmed-engine-seam-only",
+      "evidence": "resume_queued_input returned stale_epoch; returned revoke status and wrong payload digest fail closed. Actual grant/recipient epochs are T6-dependent."
+    },
+    {
+      "class": "dirty-worktree",
+      "status": "confirmed",
+      "evidence": "Shared tree remains dirty; own source scope frozen and all 14 released baseline paths have git diff exit0. No other edits reverted."
+    },
+    {
+      "class": "hung-command",
+      "status": "confirmed-http-cancellation",
+      "evidence": "Real local HTTP handler stalled until an event barrier; abort settled actual adapter with stopReason=aborted, one request, no retry; server stopped. First watcher/mutation attempts timed out only while waiting for shared slots."
+    },
+    {
+      "class": "flaky-test",
+      "status": "no-flake-observed-not-a-statistical-proof",
+      "evidence": "Existing 14-case contract ran once. No retry-to-green or sleep synchronization. Initial slot waits are retained as failures to launch, not test failures/passes."
+    },
+    {
+      "class": "misleading-success",
+      "status": "confirmed-defect",
+      "evidence": "Actual HTTP success with zero page images and rendered-image coverage reproduced (E2-01). Scripted ACK never counted as comprehension."
+    },
+    {
+      "class": "repeated-interruption",
+      "status": "confirmed-runtime-reopen-only",
+      "evidence": "Three dispose/reopen cycles after explicit cancellation preserved the canceled state. Hard process-kill and managed secret rotation not exercised."
+    }
+  ],
+  "nonBlockingObservations": [
+    {
+      "id": "E2-O1",
+      "classification": "CONFIRMED",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:147-173",
+      "observation": "resolveDocumentMessages itself returns ready data after AbortSignal abort when its trusted resolver ignores the signal.",
+      "adjudication": "Not claimed as an outbound leak: real adapter honored pre-abort (0 HTTP requests) and in-flight abort (1 request, no retry). T6 must enforce its documented release/epoch checks.",
+      "evidence": [
+        "engine-attempt2-execution.log:68",
+        "engine-attempt2-boundary.log:6-7"
+      ]
+    }
+  ],
+  "proofLevels": {
+    "actualModule": "real candidate source modules",
+    "nativeRuntime": "real CLI/session/RPC modules in process, persistent filesystem transcript, disposal/reopen, compaction, new native session replay",
+    "outboundPayload": "actual loopback public OpenAI/Anthropic/ChatGPT HTTP bodies",
+    "claudeSubscription": "actual adapter SDK query/prompt boundary; SDK response scripted, internal HTTP not exercised",
+    "preparedPageAndOcr": "synthetic prepared representation inputs; not PDFKit/Vision proof",
+    "modelSemantics": "not_authorized_not_run",
+    "configuredProviderCalls": 0,
+    "managedCallAuthentication": "not_run_T6_owned"
+  },
+  "commands": [
+    {
+      "id": "contract",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+      "exitCode": 0,
+      "raw": "engine-attempt2-contract.log",
+      "tests": 14,
+      "assertions": 78
+    },
+    {
+      "id": "watchers-wait",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts",
+      "exitCode": 1,
+      "testStarted": false,
+      "reason": "monitor timeout while shared heavy slots occupied",
+      "raw": "engine-attempt2-slot-timeouts.json"
+    },
+    {
+      "id": "mutation-wait",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+      "exitCode": 1,
+      "testStarted": false,
+      "reason": "monitor timeout while shared heavy slots occupied",
+      "raw": "engine-attempt2-slot-timeouts.json"
+    },
+    {
+      "id": "watchers",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts",
+      "exitCode": 0,
+      "tests": 4,
+      "raw": "engine-attempt2-execution.log"
+    },
+    {
+      "id": "mutation",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+      "exitCode": 0,
+      "tests": 1,
+      "raw": "engine-attempt2-execution.log"
+    },
+    {
+      "id": "probe",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun .omo/evidence/attachments-293/wave1/verification/engine-attempt2-probe.ts",
+      "exitCode": 1,
+      "diagnosticCases": 8,
+      "passed": 5,
+      "failed": 3,
+      "raw": "engine-attempt2-execution.log"
+    },
+    {
+      "id": "fingerprint",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test/fixtures/attachments/engine/fingerprint.ts",
+      "exitCode": 0,
+      "raw": "engine-attempt2-execution.log"
+    },
+    {
+      "id": "boundary",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun .omo/evidence/attachments-293/wave1/verification/engine-attempt2-boundary-probe.ts",
+      "exitCode": 0,
+      "raw": "engine-attempt2-boundary.log",
+      "meaning": "confirms false coverage transmission and no HTTP leak on abort; not overall feature acceptance"
+    },
+    {
+      "id": "continuation",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun .omo/evidence/attachments-293/wave1/verification/engine-attempt2-continuation-probe.ts",
+      "exitCode": 1,
+      "raw": "engine-attempt2-continuation.log",
+      "meaning": "reproduced attachment_ocr_incomplete with consistent two-page identity"
+    }
+  ],
+  "mutation": {
+    "seed": 3657506309,
+    "targetSha256": "d6aa88d9bdaca5eeb3f9ed7dc570f5a65408a7db8ec974b5bd9ab604cfb27758",
+    "mutants": [
+      {
+        "guard": "grant_identity",
+        "before": "metadata.grantId !== source.grantId",
+        "after": "false",
+        "sourceSha256": "db5eab9fcfbc3a536eeca507054a4f7f6a1ba3302b2d75c46835b11163440cdb",
+        "killed": true
+      },
+      {
+        "guard": "sealed_digest",
+        "before": "createHash(\"sha256\").update(bytes).digest(\"hex\") !== document.provenance.originalSha256",
+        "after": "createHash(\"sha256\").update(bytes).digest(\"hex\") === document.provenance.originalSha256",
+        "sourceSha256": "8ec055833ad2187c0e5f196fb24fac2dae506a7db50153d634cebfcb32135c8a",
+        "killed": true
+      },
+      {
+        "guard": "provider_capability",
+        "before": "if ((model.provider === \"openai\" && model.api === \"openai-responses\") ||",
+        "after": "if ((model.api === \"openai-responses\") ||",
+        "sourceSha256": "b3ac1536bc2ac64b06196ac27919a0d5791eebbce1f53cdf9dc3dfa8c687a926",
+        "killed": true
+      },
+      {
+        "guard": "serialized_budget",
+        "before": "if (bytes > documentRequestLimit(model))",
+        "after": "if (bytes < documentRequestLimit(model))",
+        "sourceSha256": "07e6ed79c580c2e02fc741f6b5b2f766f1c97430c5038e414afc432e473e02d8",
+        "killed": true
+      }
+    ],
+    "killed": 4,
+    "survivors": 0,
+    "equivalents": [],
+    "watchers": 4,
+    "newProducerCasesIncludingMutationRunner": 19,
+    "ratio": 0.21052631578947367,
+    "reproductionCommand": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 env ATTACHMENT_MUTATION_SEED=3657506309 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+    "reproductionExecuted": false,
+    "raw": "engine-attempt2-execution.log:32",
+    "actualMutantHashEvidence": "engine-attempt2-cleanup.json"
+  },
+  "interfaceMatrix": [
+    {
+      "referencePlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationSourceSetSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+      "provider": "baseline builder",
+      "consumer": "T5 candidate",
+      "contract": "buildPatched(version, omoDir, patchDir); numeric revision4 nested beneath manifest-hashed unpublished root",
+      "compatibility": "confirmed; no build-id API or release mapping change",
+      "owner": "T5",
+      "verification": "84 original/patched hashes and whole-tree fingerprint"
+    },
+    {
+      "referencePlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationSourceSetSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+      "provider": "T1/contract-repair and T4",
+      "consumer": "T5/T6",
+      "contract": "original/representation SHA; bounded coverage and nextCursor; separate delivery payloadSha256",
+      "compatibility": "reader digest separation confirmed; OCR continuation conflicts with T5",
+      "owner": "T5 must fix E2-02; shared protocol must not be weakened",
+      "verification": "engine-attempt2-continuation.log:4"
+    },
+    {
+      "referencePlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationSourceSetSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+      "provider": "T5 resolver",
+      "consumer": "actual provider adapters",
+      "contract": "DocumentReference -> native PDF or pages/OCR; owner provenance and session/current input context",
+      "compatibility": "positive routes confirmed; missing rendered image accepted",
+      "owner": "T5 E2-01; T6 release authorization",
+      "verification": "engine-attempt2-boundary.log:5"
+    },
+    {
+      "referencePlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationHead": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+      "implementationSourceSetSha256": "8788994f555002d45581f62d121cdf16cdf0ce44430f0d1403982cc0ee4aaada",
+      "provider": "292 T4",
+      "consumer": "293 T6",
+      "contract": "buildManagedCallProof/verifyManagedCall; exact identity proof, not domain authorization",
+      "compatibility": "parent reports primitive commit bc45299dddf0831916e558162f8c17d19d9d03f3; not imported/executed by this verifier",
+      "owner": "292 owns primitive; T6 owns live binding/nonce/grant/epoch/release",
+      "verification": "parent preparation/provider-command13.json; no duplicate HMAC implementation"
+    }
+  ],
+  "counterpart": {
+    "primitiveCommit": "bc45299dddf0831916e558162f8c17d19d9d03f3",
+    "receipt": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/provider-command13.json",
+    "primitiveAvailabilityIsNotABlocker": true,
+    "executedByThisVerifier": false
+  },
+  "cleanup": {
+    "artifact": "engine-attempt2-cleanup.json",
+    "rootsMovedToTrash": 5,
+    "remainingOwnedProcesses": 0,
+    "serversStopped": true,
+    "allMonitorsTerminal": true,
+    "containersCreated": 0,
+    "productionGatewayAccess": false,
+    "productionHomeEnumerated": false,
+    "productionHomeEqualityClaimed": false,
+    "allowedException": "existing heavy wrapper slot metadata only",
+    "permanentDeletion": false,
+    "candidateAndFailedEvidencePreserved": true,
+    "producerEdits": false,
+    "otherWorktreeWrites": false,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "versionChanges": 0
+  },
+  "checks": {
+    "lsp": "Unavailable: installed TypeScript has no tsserver.js and Biome is absent. No dependency/config installed.",
+    "typecheck": "Producer sequence31 exit1: test/native/attachment-protocol.test.ts:334 TS2488; no T5 diagnostic reported. Independent full typecheck not rerun.",
+    "security": "Not run: no commit/merge and no production-baseline access authorized.",
+    "fullSuites": "Not rerun; unchanged T1/build evidence reused and affected T5 surfaces executed."
+  },
+  "history": {
+    "initialVerdict": "engine-attempt1.json",
+    "sha256": "d8c9f461027d251ffc2b1b7308f6e1e652c16689abadc0ec5cbb50877d288f8c",
+    "preservedByteForByte": true,
+    "source": "Initial engine.json"
+  },
+  "remainingDependencies": [
+    "T5 producer fixes E2-01 and E2-02, then only affected source-frozen checks must run again.",
+    "T6 trusted resolver registration, live input/session binding, active grant/epoch/security-hold and release serialization.",
+    "T4 actual PDFKit/Vision prepared representations and final combined runtime tests.",
+    "Claude SDK-internal HTTP and separately authorized real-model Q03 semantics.",
+    "Final combined type/native/privacy/Android gates remain separate."
+  ],
+  "report": "engine-attempt2-report.md",
+  "artifacts": [
+    {
+      "path": "engine-attempt2-cleanup.json",
+      "sha256": "81b277718e35c8a806080af920df646ab421e617ecbc48f410e36c5bea4f2c11"
+    },
+    {
+      "path": "engine-attempt2-boundary.log",
+      "sha256": "326ed3cf70f07d5d1c6290a4732b0d0cc3c6549d24cc19f144e8a8f3c3f15654"
+    },
+    {
+      "path": "engine-attempt2-raw.json",
+      "sha256": "a348d38506bb2da89d99d6f9b401968a80be7caf2424c8af90418794504c001e"
+    },
+    {
+      "path": "engine-attempt2-watchers.log",
+      "sha256": "2ff026696aeba2a3e4115293fc8c972334e34ca83425d84a87b94361cb951a71"
+    },
+    {
+      "path": "engine-attempt2-probe.ts",
+      "sha256": "fdbcd4107b40b602d619dac530f47dd356cbb8954d704d1c412434973f5da15d"
+    },
+    {
+      "path": "engine-attempt2-mutation.log",
+      "sha256": "93d33b121a9dc1e66c7a34d3e83a88e294e411fad897a454c3f198980c37abb9"
+    },
+    {
+      "path": "engine-attempt2-slot-timeouts.json",
+      "sha256": "4fb8327340ad5a038b32dfafca154fb679515b7ecae02e147125afd133749bc1"
+    },
+    {
+      "path": "engine-attempt2-boundary-probe.ts",
+      "sha256": "d23efb6689e912fcdcc8f539c8c1722798307c2d52e34ff9092f53bf84b5b754"
+    },
+    {
+      "path": "engine-attempt2-execution.log",
+      "sha256": "dcd648a1e26d7f7cf1a5c5a94a7bb82dddb02cbc460154c2b8a4332a8b56ae6b"
+    },
+    {
+      "path": "engine-attempt2-continuation.log",
+      "sha256": "1219f016cde12abc822a268c4da300a9c210b07705fe431ad3b264f79769ea48"
+    },
+    {
+      "path": "engine-attempt2-contract.log",
+      "sha256": "18276ca474f70dc19cc2f0e9f6d4c1ad6d33391e642967e6069e9d080a656f43"
+    },
+    {
+      "path": "engine-attempt2-plan.md",
+      "sha256": "5fcbcfa485080e1406e97b76aa2e0a9464f67934d73e67266035dd4b151c51bd"
+    },
+    {
+      "path": "engine-attempt2-source-hashes.json",
+      "sha256": "4b5f6f2cab3bdbd254ae47da4432466af88e33b7a67d3618c807449469cd83d0"
+    },
+    {
+      "path": "engine-attempt2-report.md",
+      "sha256": "f4d07b44ee6ff26398c7db7a32d1dd94706a4caea0a8da10bb0a55d7e9a7a9e9"
+    },
+    {
+      "path": "engine-attempt2-continuation-probe.ts",
+      "sha256": "cbffd17ebe4b2e424bf7dd0e38e37e75b1c0cf61d38c16ce7733748b418e3729"
+    }
+  ],
+  "noWaiver": true
+}

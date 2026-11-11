@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store.json",
+      "sha256": "8946b30f1ce5b7b7fad67ade7f8be55f00cad68af5f9c38b805ad0613eabcd9c"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-report.md",
+      "sha256": "0680a199ca87e8b218bed009de8b36adc1cb8892f530f9bc1990ca28f072b1e2"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-command10-probes.log",
+      "sha256": "07badee494081300276c0a7dcfe3a10b724e7431d0513102e83a2e4da1a8b515"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-2/final-unit.log",
+      "sha256": "926e807545dd424d26aba8cee21d3d39299fe62c39fcbe61623d4b954a82660c"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-2/done-claim.json",
+      "sha256": "8a54874779a111c9cdb436c7675c4fd7e928a4d67f009086cf8b63ecc785243d"
+    },
+    {
+      "path": ".omo/evidence/attachments-293/task-3/protocol/done-claim.json",
+      "sha256": "2f48ac613f936bdc8701ece999f307fef8d8e5f105a539e686f660a5d7532255"
+    }
+  ],
+  "sourceStoreUnchanged": true,
+  "treatment": "Historical failures and baseline results are immutable. No prior verdict is overwritten."
+}

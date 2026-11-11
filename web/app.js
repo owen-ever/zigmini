@@ -1,4 +1,5 @@
 import { ClapDetector } from "./clap.js";
+import { hostFileRequest, mountHostFiles, replaceAttachmentQuery, sentDocumentBlock, validDocument, visibleOwnerText } from "./attachments.js";
 import { renderDiagramMarkdown } from "./diagram.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
@@ -491,6 +492,7 @@ function renderSessionTransition() {
 	for (const id of ["input", "send", "attach", "mic", "rotate-session"]) {
 		$(id).disabled = active;
 	}
+	documents.render();
 }
 
 const els = {
@@ -1095,8 +1097,13 @@ function renderEvent(e, fromHistory = false) {
 			const quoted = sentReferences(e.data);
 			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
-			textBlock(body, e.data.text ?? "");
-			const source = referenceSource(e);
+			if (Array.isArray(e.data.attachments)) body.appendChild(sentDocumentBlock(e.data.attachments));
+			textBlock(body, visibleOwnerText(e.data));
+			const documents = (Array.isArray(e.data.attachments) ? e.data.attachments : []).filter(validDocument);
+			if (documents.length) documentSources.set(`${e.conv}:${e.seq}`, documents);
+			const source = referenceSource(e) ?? (documents.length ? {
+				seq: e.seq, role: "user", text: documents.map(d => d.name).join(", "), images: [],
+			} : null);
 			if (source) markReferenceable(body.parentElement, source);
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
@@ -1277,14 +1284,19 @@ function clearMessages(conv) {
 function selectConversation(requested, resume = false) {
 	// Improvement 262: a hidden conversation (old "+" conversation, a decision or link that names one) opens main.
 	const id = shownConversation(state.conversations, requested);
+	const changing = id !== state.current;
 	const canResume = resume && id === state.current && hist.conv === id && hist.newest > 0;
 	if (id !== state.current) {
+		saveDocumentDraftView();
 		clearPendingReportSpeech(state.current);
 		clearReferences(refs.state);
 		renderReferences();
 		resetSlashCommands();
 	}
 	state.current = id;
+	if (changing) restoreDocumentDraftView();
+	documents.close();
+	documents.render();
 	const conv = state.conversations.find((c) => c.id === id);
 	els.title.textContent = conv ? conv.title : id;
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
@@ -1413,6 +1425,7 @@ function recountPending(approvals) {
 }
 
 function onServerEvent(e, generation, statusGeneration) {
+	if (e.type === "message.user") finishDocumentSubmission(e, true);
 	if (e.type !== "security-check.held") devLog("in", e);
 	// "지금 적용" requests waiting for their rotation see every event first (agent-ux todo 21).
 	for (const wait of applyWaits) wait(e);
@@ -1420,6 +1433,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	switch (e.type) {
 		case "state.snapshot":
+			documents.snapshot(e.data);
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
 			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
@@ -1431,10 +1445,14 @@ function onServerEvent(e, generation, statusGeneration) {
 			void loadAgents();
 			selectConversation(state.current, true);
 			return;
+		case "attachment.updated":
+			documents.event(e);
+			return;
 		case "decision.updated":
 			onDecisionUpdated(e.data);
 			return;
 		case "error":
+			if (e.data?.submissionId) finishDocumentSubmission(e, false);
 			if (typeof e.data?.actionId === "string") onActionError(e.data);
 			break;
 		case "history":
@@ -1875,7 +1893,7 @@ function connect() {
 		void allowedValues.connect();
 		void securityBaseline.connect();
 		renderInboxOnline();
-		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0", capabilities: { hostFileAttachments: 1 } } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readUiLanguage();
@@ -1897,6 +1915,7 @@ function connect() {
 		endGeneration(activity, generation);
 		if (endStatusGeneration(workStatus, statusGeneration)) renderWorkStatusAll();
 		connState = "waiting";
+		documents.disconnect();
 		renderConn();
 		$("head-avatar").classList.remove("live");
 		renderActivity();
@@ -1947,6 +1966,7 @@ els.messages.addEventListener("click", (ev) => {
 
 function sendText() {
 	if (state.sessionTransitions.has(state.current)) return;
+	if (attach.interceptSend?.()) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
 	const plan = planSend(text, refs.state, parseOptionCommand, attach.items.length);
@@ -1969,6 +1989,7 @@ function sendText() {
 	}
 	// Not taken by the socket (offline): the draft and the tags stay for a retry.
 	if (!send({ type: "input.text", conv: state.current, data: plan.data })) return;
+	attach.onSent?.(state.current);
 	clearReferences(refs.state);
 	renderReferences();
 	els.input.value = "";
@@ -1981,6 +2002,136 @@ const MAX_ATTACH = 4;
 const MAX_SIDE = 2048;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attach-input"), button: $("attach") };
+const documentSources = new Map();
+const documentDraftViews = new Map();
+const documents = mountHostFiles({
+	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"), button: $("host-files"),
+}, {
+	conv: () => state.current,
+	conversations: () => state.conversations.map(c => c.id),
+	request: hostFileRequest,
+	locked: () => attach.busy || state.sessionTransitions.has(state.current),
+	closeSlash: () => closeSlashMenu(),
+	changed: () => {
+		const draft = documents.current();
+		attach.documentLocked = !!draft.submission;
+		attach.documentCount = draft.items.length;
+		els.input.readOnly = !!draft.submission;
+		$("send").disabled = state.sessionTransitions.has(state.current)
+			|| (!!draft.items.length && !documents.ready()) || !!draft.submission;
+		$("attach").disabled = !!draft.submission || state.sessionTransitions.has(state.current);
+	},
+	selected: (draft, span) => {
+		if (draft.conv === state.current && documents.current() === draft) {
+			els.input.value = replaceAttachmentQuery(els.input.value, span);
+			els.input.dispatchEvent(new Event("input"));
+		} else {
+			const view = documentDraftViews.get(draft.conv);
+			if (view?.draftId === draft.id) view.text = replaceAttachmentQuery(view.text, span);
+		}
+	},
+	retry: draft => void transmitDocumentSubmission(draft),
+});
+attach.interceptSend = () => {
+	if (documents.composing) return true;
+	if (!documents.current().items.length && !documents.current().submission && !referencedDocuments().length) return false;
+	void sendDocumentComposition();
+	return true;
+};
+attach.onSent = conv => { documentDraftViews.delete(conv); documents.drafts.reset(conv); };
+function saveDocumentDraftView() {
+	documentDraftViews.set(state.current, {
+		draftId: documents.current().id, text: els.input.value,
+		references: { ...refs.state, items: [...refs.state.items] }, images: attach.items,
+	});
+}
+function restoreDocumentDraftView() {
+	const view = documentDraftViews.get(state.current);
+	els.input.value = view?.text ?? "";
+	refs.state = view?.references ?? createReferences();
+	attach.items = view?.images ?? [];
+	renderReferences();
+	renderTray();
+}
+function referencedDocuments() {
+	return refs.state.items.flatMap(r => documentSources.get(`${state.current}:${r.seq}`) ?? []);
+}
+async function sendDocumentComposition() {
+	const draft = documents.current();
+	if (draft.submission || attach.busy) return;
+	if (!documents.ready()) { documents.refuseSend("pending"); return; }
+	const ids = draft.items.map(i => i.id);
+	if (new Set([...ids, ...referencedDocuments().map(d => d.id)]).size > 4) {
+		documents.refuseSend("limit"); return;
+	}
+	// Preserve the existing image+reference preflight and upload semantics.
+	const plan = planSend(els.input.value, refs.state, () => null, attach.items.length);
+	if (plan.kind === "blocked") { refs.state.notice = plan.notice; renderReferences(); return; }
+	draft.submission = {
+		id: crypto.randomUUID(), state: "uploading", text: els.input.value,
+		references: referenceSeqs(refs.state), attachments: ids, images: [...attach.items], uploaded: [],
+	};
+	const referenceState = refs.state;
+	referenceState.locked = true;
+	documents.close();
+	documents.render();
+	try {
+		for (const item of draft.submission.images) draft.submission.uploaded.push(await uploadImage(item.file));
+		await transmitDocumentSubmission(draft);
+	} catch (e) {
+		if (!(e instanceof Error)) throw e;
+		draft.notice = e.message;
+		draft.submission = null;
+	} finally {
+		if (!draft.submission) referenceState.locked = false;
+		documents.render();
+		renderTray();
+		renderReferences();
+		els.input.readOnly = !!documents.current().submission;
+	}
+}
+async function transmitDocumentSubmission(draft) {
+	const s = draft.submission;
+	if (!s || (s.state !== "uploading" && s.state !== "uncertain")) return;
+	if (!documents.ready(draft)) return;
+	s.state = "awaiting";
+	const data = inputData(s.text, { images: s.uploaded, references: s.references });
+	if (s.attachments.length) data.attachments = [...s.attachments];
+	data.submissionId = s.id;
+	if (!send({ type: "input.text", conv: draft.conv, data })) s.state = "uncertain";
+	draft.notice = t(s.state === "uncertain" ? "documents.uncertain" : "documents.sending");
+	documents.render();
+}
+function finishDocumentSubmission(event, accepted) {
+	const draft = documents.drafts.get(event.conv);
+	const s = draft.submission;
+	if (!s || event.data?.submissionId !== s.id) return;
+	if (accepted && s.attachments.length) {
+		const received = (Array.isArray(event.data.attachments) ? event.data.attachments : []).filter(validDocument).map(d => d.id);
+		if (JSON.stringify(received) !== JSON.stringify(s.attachments)) return;
+	}
+	if (!accepted) {
+		draft.notice = event.data.message ?? event.data.error ?? "send_failed";
+		draft.submission = null;
+		const view = documentDraftViews.get(draft.conv);
+		if (view) view.references.locked = false;
+	} else {
+		for (const image of s.images) URL.revokeObjectURL(image.url);
+		documentDraftViews.delete(draft.conv);
+		documents.drafts.reset(draft.conv);
+		if (state.current === draft.conv) {
+			attach.items = [];
+			clearReferences(refs.state);
+			els.input.value = "";
+			els.input.style.height = "";
+		}
+	}
+	if (state.current === draft.conv) {
+		refs.state.locked = false;
+		els.input.readOnly = false;
+		renderTray(); renderReferences(); documents.render();
+	}
+}
 
 function imageStrip(names) {
 	const strip = document.createElement("div");
@@ -2032,7 +2183,7 @@ function renderTray() {
 }
 
 function addAttachments(files) {
-	if (attach.busy) {
+	if (attach.busy || attach.documentLocked) {
 		systemLine(t("attach.busy"));
 		return;
 	}
@@ -2083,6 +2234,8 @@ async function sendWithImages(text) {
 	// The conversation and the tags as they are now go out with the images; the tags are locked until the upload ends.
 	const conv = state.current;
 	const draft = els.input.value;
+	const items = [...attach.items];
+	const referenceState = refs.state;
 	const references = referenceSeqs(refs.state);
 	attach.busy = true;
 	refs.state.locked = true;
@@ -2090,12 +2243,13 @@ async function sendWithImages(text) {
 	renderReferences();
 	try {
 		const names = [];
-		for (const item of attach.items) names.push(await uploadImage(item.file));
+		for (const item of items) names.push(await uploadImage(item.file));
 		if (state.sessionTransitions.has(conv)) return;
 		if (!send({ type: "input.text", conv, data: inputData(text, { images: names, references }) })) return;
-		for (const item of attach.items) URL.revokeObjectURL(item.url);
-		attach.items = [];
-		clearReferences(refs.state);
+		for (const item of items) URL.revokeObjectURL(item.url);
+		if (state.current === conv) attach.items = [];
+		clearReferences(referenceState);
+		attach.onSent?.(conv);
 		if (state.current === conv && els.input.value === draft) {
 			els.input.value = "";
 			els.input.style.height = "";
@@ -2105,7 +2259,7 @@ async function sendWithImages(text) {
 		systemLine(t("attach.uploadFailed", { error: error.message }), true);
 	} finally {
 		attach.busy = false;
-		refs.state.locked = false;
+		referenceState.locked = false;
 		renderTray();
 		renderReferences();
 	}
@@ -2221,6 +2375,7 @@ async function applyOptionCommand(command) {
 
 els.composer.addEventListener("submit", (ev) => {
 	ev.preventDefault();
+	if ($("host-file-menu").contains(document.activeElement)) return;
 	sendText();
 });
 const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
@@ -2306,7 +2461,7 @@ function pickSlashCommand(i) {
 }
 
 function slashMenuKey(ev) {
-	if (slash.el.hidden || ev.isComposing) return false;
+	if (slash.el.hidden || ev.isComposing || ev.keyCode === 229 || documents.composing) return false;
 	if (ev.key === "Escape") {
 		closeSlashMenu();
 		return true;
@@ -2326,6 +2481,8 @@ function slashMenuKey(ev) {
 }
 
 els.input.addEventListener("keydown", (ev) => {
+	if (ev.isComposing || ev.keyCode === 229 || documents.composing) return;
+	if (documents.key(ev)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
 		ev.preventDefault();
 		return;
@@ -2356,8 +2513,15 @@ els.input.addEventListener("input", (ev) => {
 	els.input.style.height = "auto";
 	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
 	slash.index = 0;
-	renderSlashMenu();
+	if (!documents.composing && !ev.isComposing) {
+		documents.input();
+		if (!documents.visible) renderSlashMenu();
+	}
 });
+els.input.addEventListener("compositionstart", () => { closeSlashMenu(); documents.composition(true); });
+els.input.addEventListener("compositionend", () => { documents.composition(false); if (!documents.visible) renderSlashMenu(); });
+els.input.addEventListener("click", () => documents.input());
+els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
 els.input.addEventListener("blur", closeSlashMenu);
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
@@ -2958,7 +3122,7 @@ renderFormal();
 
 /** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */
 function restoreDraft(conv, text) {
-	if (typeof text !== "string" || state.current !== conv || els.input.value !== "" || attach.items.length || refs.state.items.length) return;
+	if (typeof text !== "string" || state.current !== conv || els.input.value !== "" || attach.items.length || refs.state.items.length || attach.documentCount) return;
 	els.input.value = text;
 	els.input.focus();
 }
@@ -6473,6 +6637,7 @@ function rerenderLanguage() {
 	renderWorkStatusAll();
 	renderTray();
 	renderReferences();
+	documents.render();
 	renderDeviceRequests();
 	if (!slash.el.hidden) renderSlashMenu();
 	renderInboxBadge();

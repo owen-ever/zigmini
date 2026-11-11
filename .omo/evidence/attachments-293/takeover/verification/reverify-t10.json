@@ -1,0 +1,319 @@
+{
+  "verdict": "confirmed",
+  "recommendation": "APPROVE",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "originalIntent": "계획 항목 10: 문서 도우미를 재현 가능한 사전 빌드 형태로 패키지에 넣고, 사용자 문서(영어·한국어 쌍)에 실제 동작을 적는 것입니다.",
+  "desiredOutcome": "컴파일러 없이 패키지에서 도우미 두 개가 실행되고, 문서에 적힌 동작이 모두 코드로 뒷받침되는 상태입니다.",
+  "userOutcomeReview": "패키징은 두 차례 재실행으로 재현했습니다. 문서의 PDF 경로 서술은 이제 존재하는 코드와 맞고, CHANGELOG와 버그 297 기록도 사실과 맞습니다. 항목 10의 차단 사항은 없습니다. 공개 PDF 경로 자체의 검증은 reverify-t16.json 몫이며 이 판정에 포함하지 않았습니다.",
+  "blockers": [],
+  "open_items": {
+    "a_fresh_install_gc": {
+      "judgment": "별도의 기존 결함입니다. 통과로 세지 않습니다. 이번 변경이 만든 결함은 아닙니다.",
+      "evidence": [
+        "CONFIRMED: 제 격리 실행에서도 18 pass, 1 fail, 1 skip이고 gc만 실패했습니다(23,721ms, 같은 socket closed 오류). 제작자 로그는 현재 트리 23,764ms, 기준 23,608ms입니다.",
+        "CONFIRMED: 격리 gateway.log의 마지막 줄(121/121)이 'Bun.serve() timed out a request after 10 seconds'입니다. src/main.ts:1080,1082의 Bun.serve에 idleTimeout이 없고, 기준 커밋 src/main.ts의 idleTimeout 수도 0입니다.",
+        "CONFIRMED: housekeeping에서 기준 대비 바뀐 파일은 registry.ts뿐이고 attachment collector 등록 3줄입니다.",
+        "GUESS: 원인은 /api/gc 처리 시간이 Bun 기본 유휴 제한을 넘는 것으로 보입니다. 제작자의 추정과 같은 방향이며, 처리 시간 내역까지 재지는 않았습니다."
+      ],
+      "evidence_gaps": [
+        "기준 커밋 실행은 다시 하지 않았고 fresh-install-baseline.log만 읽었습니다.",
+        "그 기준 실행은 순수 6eba9a63이 아닙니다. 6eba9a63의 스크립트 694행은 '엔진:'만 받는데 로그의 setup은 'Engine:'으로 통과했고 HEAD도 151113b38c43입니다. 즉 스크립트를 고친 임시 커밋이며, DoneClaim에 이 점이 적혀 있지 않습니다. gc 판단을 뒤집지는 않습니다."
+      ],
+      "follow_up": "/api/gc 실패는 실제 설치에서 사용자에게 보이는 결함이므로 별도 버그로 기록해야 합니다."
+    },
+    "b_update_292s": {
+      "judgment": "재현되지 않았고 원인은 찾지 못했습니다. 현재 트리의 고정 지연은 아닙니다. 이번 변경과의 관련 여부는 미확정입니다.",
+      "evidence": [
+        "CONFIRMED: 현재 트리 사본(임시 커밋 3fd7ee90e993)의 update 단계는 11,956ms로 기준 12,065ms와 같습니다.",
+        "CONFIRMED: 이 실행의 update 로그에서 restart(generationHandoff)는 14:03:43.258Z부터 14:03:51.438Z까지 8.2초였습니다.",
+        "CONFIRMED: rollback 단계는 136,074ms로 제작자 값 136,235ms와 일치합니다.",
+        "GUESS: 292초 실행의 지연은 handoff 대기나 당시 기기 부하일 수 있습니다. src/update/handoff.ts:62의 drain 주기가 60초여서 후보이지만, 뒷받침할 로그가 없습니다."
+      ],
+      "evidence_gaps": [
+        "292초 실행의 격리 홈과 update 로그는 제작자 정리 단계에서 지워졌습니다. 그래서 어느 단계에서 시간을 썼는지 확인할 수 없습니다.",
+        "제 실행은 1회이고, 제작자 트리와 src/main.ts가 다릅니다(58327c… 대 dfdec8…). 간헐적 지연의 부재는 증명하지 못합니다."
+      ]
+    },
+    "c_release_pack_apk": {
+      "judgment": "항목 10의 패키지 증명을 무효로 만들지 않습니다. 이 항목은 Android를 바꾸지 않았고, 대체된 것은 APK를 만드는 buildApk 하나뿐입니다. 다만 전체 릴리스 증명은 아닙니다.",
+      "exercised": "release-flow.ts는 실제 releaseDeps를 쓰므로 npm pack, 크기 제한(16,677,978B, 상한 62,914,560B), 추출 tarball에서 두 도우미를 실행하는 documentGate가 돌았습니다. release-flow-tarball-probe.log의 problems는 비어 있고 해시는 manifest와 같습니다.",
+      "not_exercised": [
+        "android/build.sh release에 의한 APK 빌드와 서명",
+        "현재 소스에서 빌드한 APK의 포함 검사(1.0.0-beta.3의 기존 APK를 복사했습니다)",
+        "실제 보안 기준으로 하는 비밀 검사(ZIGMINI_PRIVATE_STRINGS 임시 합성 목록을 썼습니다)",
+        "실제 저장소 태그와 커밋에서의 실행(일회용 사본입니다), npm 발행"
+      ],
+      "evidence_gap": "release-pack은 다시 실행하지 않았고 제작자 로그와 release-flow.ts를 읽어 판단했습니다."
+    }
+  },
+  "evidence": {
+    "commands_rerun": [
+      {
+        "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/package-shape.test.ts test/unit/document-package.test.ts",
+        "exit": 0,
+        "result": "66 pass, 0 fail, 4.58s"
+      },
+      {
+        "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 570 bun run test:documents:native",
+        "exit": 0,
+        "result": "47 pass, 0 fail, 143 expect, 102.82s"
+      },
+      {
+        "command": "일회용 사본에서 heavy test 슬롯 안에 HOME을 격리한 scripts/fresh-install-check.ts --apk <기존 APK> --out <JSON> (alarm 1500)",
+        "exit": 1,
+        "result": "18 pass, 1 fail(gc), 1 skip. document-helpers 736ms 통과. 첫 시도는 제가 띄운 방식의 SIGHUP으로 pack 단계에서 끊겨 --cleanup 후 다시 실행했습니다."
+      }
+    ],
+    "package": {
+      "binary_sha_match_manifest": "CONFIRMED: document-reader af297383…, host-selector 4306852f…가 manifest의 buildSha256과 같습니다.",
+      "source_digest_real": "CONFIRMED: Protocol.swift+DocumentRead.swift를 직접 이어 계산한 값이 25dd5cef…, Protocol.swift+HostSelector.swift+main.swift가 32dfda80…로 manifest와 같습니다.",
+      "no_home_path": "CONFIRMED: manifest와 두 실행 파일의 문자열에서 홈 절대경로 0건입니다.",
+      "no_runtime_compiler": "CONFIRMED: package.json에 install 계열 스크립트가 없고, native 시험 'both shipped helpers start with no compiler on PATH'가 통과했습니다. 제 fresh-install 실행의 PATH에는 /usr/bin 등이 있어 이 항목의 근거로 쓰지 않았습니다.",
+      "selector_links": "CONFIRMED: otool -L에서 host-selector에 PDFKit, Vision, CoreText가 없고 document-reader에는 있습니다.",
+      "tarball_cap": "CONFIRMED(제작자 로그): 16,677,978B와 16,630,998B로 상한 안입니다."
+    },
+    "self_test_delta": {
+      "result": "CONFIRMED: git diff는 selfTest()와 main()의 --self-test 분기 39줄 추가뿐이고 삭제가 없습니다. stdin, 인자 경로, 문서 경로를 읽지 않습니다.",
+      "detail": "입력은 코드 안에서 만든 1쪽 PDF와 빈 비트맵, bootstrap의 고정 문구입니다. 유일한 파일 접근은 /private/etc/hosts를 격리 뒤 여는 시도로, 거부되는지 확인하는 용도이며 사용자 파일이 아닙니다.",
+      "note": "t10a의 GUESS대로 Vision 초기화가 ~/Library/Caches를 쓸 수 있는지는 확인하지 않았습니다."
+    },
+    "docs": {
+      "pairs_changed_together": "CONFIRMED: README, docs/manual, docs/operator, android/README가 각각 영어와 한국어에서 같은 줄 수로 바뀌었습니다(14/14, 45/45, 15/15, 1/1). 아직 커밋 전이므로 '같은 커밋' 조건은 커밋 때 다시 봐야 합니다.",
+      "labels_match_dictionary": "CONFIRMED: Mac files, Files on this Mac, Home, Computer, Show hidden files, Ready, Choose encoding, Page images, OCR text, PDF input, Mac access denied, 구형 게이트웨이 문구와 한국어 대응이 web/i18n/attachments.js와 같습니다. Android 'Files on this gateway Mac', 'Save original', 'Mac files'도 HostDocuments.kt:82,209와 Screens.kt:2227에 있습니다.",
+      "supported_by_code": [
+        "10 MiB, 16개, 64 MiB: t10b 인용 위치 store.ts:12,193 및 store.ts:185",
+        "~/Downloads 시작: HostSelector.swift:64",
+        "단어 안의 @, \\@, @@ 비발동: clients web/attachments.js:15의 정규식",
+        "회수 뒤 거절: service.ts:334-337,395",
+        "명시 정리와 휴지통: service.ts:342-352,361, attachment-cleanup.ts(confirmation operator, reversibility trash), main.ts:132",
+        "구형 게이트웨이 표시: clients web/attachments.js:268-269, Android Screens.kt:2240-2241"
+      ],
+      "claimed_without_evidence": [
+        "공개 API의 PDF 직접 입력과 칩 'PDF input'(B1): 코드 경로가 없습니다.",
+        "회수 조작: POST /api/attachments/:id/revoke는 src/attachments/api.ts:110,128에 있지만 clients 사전과 Android 라벨에 회수 버튼이 없습니다. 서술 자체는 API로 뒷받침되나 사용자가 화면에서 할 방법은 없습니다.",
+        "PDF 300쪽, 읽기당 이미지 2장, TCC 설정 이름: t10b 스스로 계획 근거라고 적었고, 이번 검증에서 실행으로 확인하지 않았습니다.",
+        "구형 앱의 [Attached: name] 표시: 저장 글 생성 코드만 있고 구형 앱에서 시험하지 않았습니다.",
+        "웹·Android 흐름 전체: clients 트리 코드 기준이며 이 트리에 합쳐지지 않았고 항목 11 시험 전입니다."
+      ]
+    },
+    "mutation": {
+      "result": "CONFIRMED(기록 확인, 재실행 안 함): 시드 2057290040, package-shape.ts 78/78 잡음, selector-port.ts 실제 변이 4/4, Swift 실제 변이 3/3입니다. survivors와 excluded는 비어 있습니다.",
+      "real_mutants": "CONFIRMED: test/mutation/document-package.test.ts가 실제 소스 줄을 바꿔 실행하고, Swift 변이는 컴파일한 실행 파일로 게이트를 돌립니다.",
+      "fresh_seed": "CONFIRMED: 이전 기록의 시드들과 다릅니다. 다만 이 시드는 ZGW_MUTATION_SEED로 지정해 실행했습니다.",
+      "ratio": "CONFIRMED: 변이 감시 가드 41건이 새 시험(unit 46, native 8, mutation 3) 57건의 약 72%로 20%를 넘습니다.",
+      "currency": "CONFIRMED: package-shape.ts 22:27, guards 22:38 수정이 22:39 변이 실행보다 앞서고 두 파일 해시는 DoneClaim과 같습니다."
+    },
+    "overfit_slop_pass": "지적 없음. 가드는 실제 실패 코드 경로를 검사하고, package.json 스크립트 문자열 비교 1건은 기계가 쓰는 값입니다.",
+    "home_writes": "CONFIRMED: 22:10 이후 ~/.zigmini에서 바뀐 파일은 5개뿐이고, omo·logs·sessions·DB·agent 제외 결과는 data/transcripts/main/2026-11-08.jsonl 하나입니다. 이는 운영 게이트웨이의 자체 기록이며, 제작자나 제 시험의 파일은 없습니다. heavy-slots 폴더는 비어 있습니다. DB는 열지 않았습니다."
+  },
+  "probes": {
+    "stale_state": "발견: DoneClaim의 src/main.ts 해시 58327c…는 현재 dfdec8…와 다릅니다. mtime 22:58은 DoneClaim(22:57) 뒤입니다. documentHelper와 documentSelector 코드는 main.ts:222-246에 그대로 있고, native 47건을 현재 파일로 다시 통과했습니다. 나머지 DoneClaim 해시는 일치합니다.",
+    "dirty_worktree": "작업 트리는 커밋 전 상태입니다. assets/document-reader와 scripts/build-document-reader.ts는 미추적이며, 커밋되지 않으면 package-shape 시험은 다른 체크아웃에서 통과하지 못합니다. 제가 검토한 25개 파일은 검토 전후 해시가 같습니다.",
+    "misleading_success_output": "발견 2건: 'release_pack 통과'는 합성 비공개 목록과 복사 APK 조건 아래의 통과입니다(DoneClaim에 명시됨). 기준 커밋 실패 주장은 스크립트를 고친 임시 커밋 위의 결과인데 DoneClaim에 적혀 있지 않습니다."
+  },
+  "repro": "트리: ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3. 위 commands_rerun 명령을 실행하고, rg -n 'native-document' src 와 service.ts:265를 확인합니다. 제 작업 폴더와 로그는 ~/.Trash/rv-t10.TlbvNV 에 옮겼습니다.",
+  "cleanup": "QA 라벨, 포트, /tmp/zigmini-qa-32 폴더는 제품 정리 단계 결과 0입니다. 제 임시 폴더는 macOS 휴지통으로 옮겼습니다.",
+  "findings": [
+    "B1, B2는 해소되었습니다.",
+    "/api/gc 실패는 버그 297로 기록된 기존 결함이며 통과로 세지 않습니다.",
+    "update 292초는 2026-11-08 기록대로 원인 미확정이고 재실행에서는 재현되지 않았습니다. 지시대로 다시 판단하지 않았습니다.",
+    "DoneClaim의 src/main.ts 해시는 sibling 변경으로 낡았습니다. 판단 근거는 현재 해시 c0205135…입니다.",
+    "NOTE: docs/patch-notes-next.md의 근거 줄 번호가 현재 코드와 어긋납니다. 커밋 직전에 갱신해야 합니다.",
+    "NOTE: 경로표는 그 밖의 이미지 지원 공개 공급자가 pages로 간다는 점을 따로 적지 않았습니다."
+  ],
+  "checked_artifacts": [
+    ".omo/evidence/attachments-293/takeover/t10a-package/done-claim.json",
+    ".omo/evidence/attachments-293/takeover/t10a-package/task-10-package.json",
+    ".omo/evidence/attachments-293/takeover/t10a-package/fresh-install-flow-2.log",
+    ".omo/evidence/attachments-293/takeover/t10a-package/fresh-install-baseline.log",
+    ".omo/evidence/attachments-293/takeover/t10a-package/release-flow.log",
+    ".omo/evidence/attachments-293/takeover/t10a-package/release-flow.ts",
+    ".omo/evidence/attachments-293/takeover/t10a-package/release-flow-tarball-probe.log",
+    ".omo/evidence/attachments-293/takeover/t10a-package/mutation-selector.log",
+    ".omo/evidence/attachments-293/takeover/t10b-docs/done-claim.json"
+  ],
+  "code_review_report_coverage": "입력에 별도의 코드 리뷰 보고서가 없어 skill 관점 대조는 하지 못했습니다. remove-ai-slops와 programming 기준은 이 세션에서 스킬 파일로 불러오지 못해, 지시문의 기준을 직접 적용했습니다.",
+  "source_sha256": {
+    "src/main.ts": "c020513596af72b98d6d74bfc9a2aa2bfdb6a3396d6c1ad02c57e12ed3fbfb8a",
+    "src/attachments/service.ts": "ebb10458183cdbe0320da46c224c1251e930e5c78f730e3cd5afd5eb03e6637c",
+    "src/attachments/selector-port.ts": "377d283b398f249433402069f910f58882fbbf7ec5b4e58355e9bed2ba1f5964",
+    "src/attachments/types.ts": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+    "src/attachments/store.ts": "09215231374ed4ec6d0efab2793ef475c7fc2cd100e0c3d541ee03e277296052",
+    "src/message-references.ts": "488e055c497e9fcbfc7032c8c64830afc79b8caa6ad8e533943fb4e698a4228e",
+    "src/hub.ts": "d46419c0473b74ab187e944c4d1ea233a08775a5bc9118123741feec5472cecc",
+    "host/document-reader/DocumentRead.swift": "374c72c2c2b9c0d022f5b7605951a230f5aa60c0372bea52adea79a2ce3dd91e",
+    "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    "scripts/build-document-reader.ts": "ebe5cc05a22ff2b05a335d360ae1446b87e5adade9586031cd4c1a009b731fbc",
+    "scripts/release-pack.ts": "1e6e350209a2ea3b98acf3f4fe6ae3f9bdee8487364baf2998813ae8a26a5112",
+    "scripts/fresh-install-check.ts": "fd37d2d331c9d4c1aa8ffffb8d7d7e4f3244eb69b2e3f4ff7426585c1a212a49",
+    "scripts/package-shape.ts": "a9f0ea7e318e3a996b1d8970175ed6a32575258e9183fafd8d60742413665b3a",
+    "package.json": "bf2355e065c08ea5d2411925d9152d14d439cbad89abb5735786a98796188f18",
+    "assets/document-reader/document-reader": "af2973837fd6dee11e091389cdd8854717cc71f7608a016e05a025fa16ce2b9c",
+    "assets/document-reader/host-selector": "4306852f253515aba064c560f02fc27cff253c3a6534dd22994d8b8c3acc9dd9",
+    "assets/document-reader/manifest.json": "2195693fe67d9025a60a5c19931707fc48c2e3434a5089c72236529e158e53db",
+    "test/unit/document-package.test.ts": "e910f6b1d8e110936761ea1364262ad11a4db8d96fa7e695873e4309492434fe",
+    "test/unit/document-package.guards.ts": "908626600336bcebe0f506c25f4c4f40c36f1ed582992be52639e5714619310e",
+    "test/unit/document-package.native.ts": "00ffa8bd633e0c842e30edc65040f836f551d27bdc633ce35a07e46e6de77e5a",
+    "test/mutation/document-package.test.ts": "7f0769ac1000b67bc4bd35ad06e80ef8311121a0af8a054be8308f7b625f7765",
+    "README.md": "301725ec10d686c35b20a5164437bfc6e90b6065d7ffd20e7217db20004c8225",
+    "README.ko.md": "c8d9fc3d61541fdbfd9e0cab2261c71512c3335f94de64ac92de8e6399874fc9",
+    "docs/manual.md": "f07b874633ec07b887fd617c287bf36f1021957eb7a4a48e11e6f13bcef48f97",
+    "docs/manual.ko.md": "ccd4c32b0d11253b402f0b466bf99e234804c3f6792afafe8dc4f9bcc70801bb",
+    "docs/operator.md": "834df7b204bd4df4e1756f2af27c98cdf4b0b954395fae41b39242381eb7da2b",
+    "docs/operator.ko.md": "a8647d5c50e41939d12f3932f741a65405bf84df7c9b59f447814cdab351cdf2",
+    "android/README.md": "e3552de0fb12422bd484568e28f5436cc71ec8da3ce384210b01c3c482051dd1",
+    "android/README.ko.md": "89faca751f7648c7e2549bb80ea8b5b8cab5b88503c1fef8eae5fedfab17d5b0",
+    "docs/patch-notes-next.md": "6bf47ab39d7e3bb8acc5395ea27ef9c1a72f91b881ec0f75a15d09997b92df4c",
+    "CHANGELOG.md": "d5221592e7544f0d702e635771959c6db35da6dbf4643b0b307d91680e3228d3"
+  },
+  "history": [
+    {
+      "verdict": "needs-fix",
+      "recommendation": "REJECT",
+      "failure_class": "product",
+      "confidence": "high",
+      "blockers": [
+        {
+          "id": "B1",
+          "violatedCriterion": "검증 지시 Docs: every behavior statement is supported by code",
+          "observation": "CONFIRMED: 문서는 공개 API 경로가 PDF 자체를 받고 칩에 'PDF input'이 보인다고 적었지만, 게이트웨이는 readMode를 ocr 또는 pages로만 정합니다. src 안의 native-document는 타입 선언과 저장소 검증뿐이고, src와 host/omo-bridge에 DocumentContent나 type \"document\" 생성 코드가 없습니다.",
+          "evidencePointer": "src/attachments/service.ts:265, src/attachments/types.ts:4, src/attachments/store.ts:250; 서술 위치 README.md:198 절, README.ko.md 같은 절, docs/manual.md 'Files on this Mac'의 경로표, docs/manual.ko.md 같은 표, docs/operator.md와 docs/operator.ko.md의 PDF routes 항목, docs/patch-notes-next.md 293 절. t10b DoneClaim의 risks도 실행 근거가 없다고 적었습니다.",
+          "fixDirection": "공개 경로 구현과 증명이 들어오기 전에는 해당 줄을 예정 동작으로 낮추거나, 계획 C3대로 페이지 이미지·OCR 경로로 적습니다. 다만 계획 항목 10 QA는 direct 경로 서술을 요구하므로, 어느 쪽으로 맞출지는 루트가 정해야 합니다."
+        },
+        {
+          "id": "B2",
+          "violatedCriterion": "계획 항목 10 Files: CHANGELOG/patch-notes",
+          "observation": "CONFIRMED: CHANGELOG.md는 변경되지 않았고, Unreleased의 293 항목은 'nothing is wired to a route'라고 적혀 있습니다. 현재 src/main.ts는 AttachmentService와 selector를 연결하므로 이 문장은 더 이상 사실이 아닙니다.",
+          "evidencePointer": "CHANGELOG.md '## Unreleased' 첫 항목; git status에 CHANGELOG.md 없음; src/main.ts:232-246. t10b DoneClaim의 changed_files에도 없습니다."
+        }
+      ],
+      "userOutcomeReview": "패키징 부분은 재현했습니다. 문서는 사용자가 실제로 받을 수 없는 'PDF 원본 직접 입력' 경로를 현재 동작처럼 안내하므로, 지시된 '모든 동작 서술이 코드로 뒷받침됨' 기준을 통과하지 못합니다.",
+      "findings": [
+        "B1, B2는 수정이 필요합니다.",
+        "/api/gc 실패는 기존 결함이며 별도 기록이 필요합니다.",
+        "update 292초는 원인 미확정이고 재실행에서는 재현되지 않았습니다.",
+        "DoneClaim의 src/main.ts 해시는 sibling 변경으로 낡았습니다."
+      ],
+      "probes": {
+        "stale_state": "발견: DoneClaim의 src/main.ts 해시 58327c…는 현재 dfdec8…와 다릅니다. mtime 22:58은 DoneClaim(22:57) 뒤입니다. documentHelper와 documentSelector 코드는 main.ts:222-246에 그대로 있고, native 47건을 현재 파일로 다시 통과했습니다. 나머지 DoneClaim 해시는 일치합니다.",
+        "dirty_worktree": "작업 트리는 커밋 전 상태입니다. assets/document-reader와 scripts/build-document-reader.ts는 미추적이며, 커밋되지 않으면 package-shape 시험은 다른 체크아웃에서 통과하지 못합니다. 제가 검토한 25개 파일은 검토 전후 해시가 같습니다.",
+        "misleading_success_output": "발견 2건: 'release_pack 통과'는 합성 비공개 목록과 복사 APK 조건 아래의 통과입니다(DoneClaim에 명시됨). 기준 커밋 실패 주장은 스크립트를 고친 임시 커밋 위의 결과인데 DoneClaim에 적혀 있지 않습니다."
+      },
+      "source_sha256": {
+        "src/main.ts": "dfdec86966f90ccd9bbaf19757636f9594947852245a78a119a5ba34093b5184",
+        "src/attachments/selector-port.ts": "377d283b398f249433402069f910f58882fbbf7ec5b4e58355e9bed2ba1f5964",
+        "host/document-reader/DocumentRead.swift": "374c72c2c2b9c0d022f5b7605951a230f5aa60c0372bea52adea79a2ce3dd91e",
+        "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+        "scripts/build-document-reader.ts": "ebe5cc05a22ff2b05a335d360ae1446b87e5adade9586031cd4c1a009b731fbc",
+        "scripts/release-pack.ts": "1e6e350209a2ea3b98acf3f4fe6ae3f9bdee8487364baf2998813ae8a26a5112",
+        "scripts/fresh-install-check.ts": "fd37d2d331c9d4c1aa8ffffb8d7d7e4f3244eb69b2e3f4ff7426585c1a212a49",
+        "scripts/package-shape.ts": "a9f0ea7e318e3a996b1d8970175ed6a32575258e9183fafd8d60742413665b3a",
+        "package.json": "bf2355e065c08ea5d2411925d9152d14d439cbad89abb5735786a98796188f18",
+        "assets/document-reader/document-reader": "af2973837fd6dee11e091389cdd8854717cc71f7608a016e05a025fa16ce2b9c",
+        "assets/document-reader/host-selector": "4306852f253515aba064c560f02fc27cff253c3a6534dd22994d8b8c3acc9dd9",
+        "assets/document-reader/manifest.json": "2195693fe67d9025a60a5c19931707fc48c2e3434a5089c72236529e158e53db",
+        "test/unit/document-package.test.ts": "e910f6b1d8e110936761ea1364262ad11a4db8d96fa7e695873e4309492434fe",
+        "test/unit/document-package.guards.ts": "908626600336bcebe0f506c25f4c4f40c36f1ed582992be52639e5714619310e",
+        "test/unit/document-package.native.ts": "00ffa8bd633e0c842e30edc65040f836f551d27bdc633ce35a07e46e6de77e5a",
+        "test/mutation/document-package.test.ts": "7f0769ac1000b67bc4bd35ad06e80ef8311121a0af8a054be8308f7b625f7765",
+        "README.md": "301725ec10d686c35b20a5164437bfc6e90b6065d7ffd20e7217db20004c8225",
+        "README.ko.md": "c8d9fc3d61541fdbfd9e0cab2261c71512c3335f94de64ac92de8e6399874fc9",
+        "docs/manual.md": "f07b874633ec07b887fd617c287bf36f1021957eb7a4a48e11e6f13bcef48f97",
+        "docs/manual.ko.md": "ccd4c32b0d11253b402f0b466bf99e234804c3f6792afafe8dc4f9bcc70801bb",
+        "docs/operator.md": "834df7b204bd4df4e1756f2af27c98cdf4b0b954395fae41b39242381eb7da2b",
+        "docs/operator.ko.md": "a8647d5c50e41939d12f3932f741a65405bf84df7c9b59f447814cdab351cdf2",
+        "android/README.md": "e3552de0fb12422bd484568e28f5436cc71ec8da3ce384210b01c3c482051dd1",
+        "android/README.ko.md": "89faca751f7648c7e2549bb80ea8b5b8cab5b88503c1fef8eae5fedfab17d5b0",
+        "docs/patch-notes-next.md": "d2a888df0c17aa9a51e827433918f0f9bae71a7ca6c9a4af732fb91f7990ff07"
+      },
+      "date": "2026-11-08",
+      "evidence_commands_rerun": [
+        {
+          "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/package-shape.test.ts test/unit/document-package.test.ts",
+          "exit": 0,
+          "result": "66 pass, 0 fail, 4.58s"
+        },
+        {
+          "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 570 bun run test:documents:native",
+          "exit": 0,
+          "result": "47 pass, 0 fail, 143 expect, 102.82s"
+        },
+        {
+          "command": "일회용 사본에서 heavy test 슬롯 안에 HOME을 격리한 scripts/fresh-install-check.ts --apk <기존 APK> --out <JSON> (alarm 1500)",
+          "exit": 1,
+          "result": "18 pass, 1 fail(gc), 1 skip. document-helpers 736ms 통과. 첫 시도는 제가 띄운 방식의 SIGHUP으로 pack 단계에서 끊겨 --cleanup 후 다시 실행했습니다."
+        }
+      ]
+    }
+  ],
+  "update_2026_11_09": {
+    "date": "2026-11-09",
+    "time_kst": "2026-11-09 00:50",
+    "provider": {
+      "PI_PROVIDER": "anthropic-subscription",
+      "PI_MODEL": "claude-opus-5-5"
+    },
+    "scope": "B1 문서-코드 일치, B2 CHANGELOG와 버그 297, DoneClaim의 src/main.ts 해시, T10 패키지 시험 재실행만 확인했습니다. open_items는 2026-11-08 판단을 그대로 둡니다.",
+    "B1": {
+      "status": "해소",
+      "judgment": "CONFIRMED: 문서의 세 경로가 현재 코드의 경로 선택과 맞습니다. 문서 파일은 2026-11-08 검토 때와 해시가 같습니다.",
+      "code": [
+        "src/hub.ts:1155-1165: 모델 input에 image가 없으면 ocr, provider openai+api openai-responses 또는 provider anthropic+api anthropic-messages이고 documentResolver가 참이면 native-document, 그 밖은 pages입니다.",
+        "src/attachments/service.ts:262-267: PDF의 readMode가 route 값이므로 clients 사전의 documents.native-document(PDF input/PDF 입력) 칩으로 이어집니다.",
+        "src/attachments/service.ts:569-571: native-document는 PDF base64를 type document로 만듭니다.",
+        "src/attachments/service.ts:573: pages는 읽기당 최대 2장입니다.",
+        "src/hub.ts:2096-2100: 전송 시 native-document 항목을 프롬프트에 붙입니다.",
+        "src/main.ts:250: documentRoute가 hub.documentRoute에 연결되어 있습니다."
+      ],
+      "notes": [
+        "NOTE: 문서의 with PDF input 조건에 해당하는 코드 조건은 공급자·API 일치, 이미지 입력, documentResolver입니다. 사용자용 표현으로는 맞습니다.",
+        "NOTE: 경로표의 구독 행은 ChatGPT·Claude 구독만 적었지만 코드에서는 그 밖의 이미지 지원 경로도 pages입니다. 거짓 서술은 아닙니다."
+      ],
+      "not_checked": "경로의 실제 동작과 공개 API 호환은 지시대로 보지 않았습니다. reverify-t16.json 결과에 따릅니다."
+    },
+    "B2": {
+      "status": "해소",
+      "changelog": "CONFIRMED: Unreleased의 293 항목은 기능 브랜치 진행 중·미배포로 바뀌었습니다. 라우트와 도구 연결은 src/main.ts:296,742,743,808과 host/omo-bridge/agent-control.ts:187에 있습니다. 문서 없는 이미지·슬래시 전송 경로는 src/hub.ts 차이에서 참조 첨부가 있을 때만 sendDocuments로 갈라지므로 코드상 유지됩니다. 이 무변경 서술을 전용 시험으로 확인하지는 않았습니다(GUESS 아님, 코드 읽기 근거).",
+      "bug_297_accuracy": "CONFIRMED: 수치 23,721/23,764/23,608ms, 18·1·1, 로그 마지막 줄, idleTimeout 부재, 원인 추정 표시, 임시 커밋 단서가 2026-11-08 기록과 같습니다. 근거 키 open_items.a_fresh_install_gc도 이 파일에 유지했습니다.",
+      "bug_297_unused_on_origin_dev": "CONFIRMED: origin/dev 2183330ae32f에서 git grep 패턴 (버그|bug|개선|###|표 행) 297에 일치 0건, git log --grep (bug|버그) 297도 0건입니다.",
+      "notes": [
+        "NOTE: 버그 297의 근거 src/main.ts:1080,1082는 현재 1081,1083입니다.",
+        "NOTE: 293 절의 근거 service.ts:308-319,356도 어긋났습니다. [Attached 문구는 현재 service.ts:436, attachment_revoked 거절은 service.ts:397입니다.",
+        "NOTE: 표 행이 없는 것은 295, 296과 같은 관례입니다."
+      ]
+    },
+    "main_ts_hash_note": {
+      "status": "유지, 갱신",
+      "done_claim_sha256": "58327c5aab16d87a8b805c8bac971b9dee4f3bd05542880a5b0212c4512f160b",
+      "at_2026_11_08_review": "dfdec86966f90ccd9bbaf19757636f9594947852245a78a119a5ba34093b5184",
+      "now": "c020513596af72b98d6d74bfc9a2aa2bfdb6a3396d6c1ad02c57e12ed3fbfb8a",
+      "mtime": "11-08 23:27",
+      "judgment": "CONFIRMED: DoneClaim 해시는 낡았고 이후에도 형제 작업으로 바뀌었습니다. 해시 일치는 근거로 쓰지 않습니다. documentHelper와 documentSelector는 src/main.ts:222-234에 있고, 실제 게이트웨이 연결 시험을 포함한 native 47건이 현재 파일로 통과했습니다."
+    },
+    "commands_rerun": [
+      {
+        "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/package-shape.test.ts test/unit/document-package.test.ts",
+        "exit": 0,
+        "result": "66 pass, 0 fail, 8.05s"
+      },
+      {
+        "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 570 bun run test:documents:native",
+        "exit": 0,
+        "result": "47 pass, 0 fail, 143 expect, 104.67s"
+      }
+    ],
+    "probes": {
+      "stale_state": "src/main.ts 외 T10 패키지 파일, 실행 파일, manifest, 시험, 문서 쌍은 2026-11-08 해시와 같습니다. 변경은 src/main.ts, service.ts 등 follow-up 16 범위와 CHANGELOG, patch-notes입니다.",
+      "dirty_worktree": "여전히 커밋 전입니다. 검토한 31개 파일의 전후 해시는 같습니다.",
+      "misleading_success_output": "새 지적은 없습니다. 위 NOTE의 낡은 줄 번호만 있습니다. 이번 재실행 판정 범위 밖 항목은 not_checked에 적었습니다."
+    },
+    "home_writes": "이번 재실행 구간에 ~/.zigmini에서 운영 게이트웨이 자체 기록 외의 파일은 없습니다.",
+    "mutation": "이번에 다시 돌리지 않았습니다. 변이 대상과 시험 파일 해시가 2026-11-08과 같아 기존 기록이 유효합니다.",
+    "cleanup": "임시 폴더를 macOS 휴지통으로 옮겼습니다."
+  }
+}

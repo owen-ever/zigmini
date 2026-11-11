@@ -1,0 +1,87 @@
+{
+ "resources": [
+  {
+   "kind": "selector-cache",
+   "path": "<q03-temp>/h/t/attachment-selector-8f62efc88a961917",
+   "state": "created"
+  },
+  {
+   "kind": "gateway",
+   "pid": 83792,
+   "state": "started"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "<q03-temp>/h/t/attachment-corpus-0e0001f6e5b62e16",
+   "state": "created"
+  },
+  {
+   "kind": "q03-native-counts",
+   "state": "{\"started\":4,\"succeeded\":4,\"failed\":0}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"callers\":[\"auth-attempt.js\"],\"observedAt\":1794365870596}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"observedAt\":1794365873136,\"phase\":\"control-init\",\"controlStatus\":\"resolved\"}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":1,\"customServer\":true,\"callers\":[],\"observedAt\":1794365873158,\"phase\":\"init\",\"attachmentTool\":true,\"customStatus\":\"connected\"}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"callers\":[\"auth-attempt.js\"],\"observedAt\":1794365883937}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"observedAt\":1794365884071,\"phase\":\"control-init\",\"controlStatus\":\"resolved\"}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":1,\"customServer\":true,\"callers\":[],\"observedAt\":1794365884097,\"phase\":\"init\",\"attachmentTool\":true,\"customStatus\":\"connected\"}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"callers\":[\"auth-attempt.js\"],\"observedAt\":1794365889618}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":0,\"customServer\":true,\"observedAt\":1794365889761,\"phase\":\"control-init\",\"controlStatus\":\"resolved\"}"
+  },
+  {
+   "kind": "q03-sdk-shape",
+   "state": "Q03_SDK_SHAPE {\"toolCount\":1,\"customServer\":true,\"callers\":[],\"observedAt\":1794365889790,\"phase\":\"init\",\"attachmentTool\":true,\"customStatus\":\"connected\"}"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "<q03-temp>/h/t/zgw-contract-uDUhwB",
+   "state": "trashed:~/.Trash/zgw-contract-uDUhwB-1794365896902"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "<q03-temp>/h/t/zgw-inbox-server-vTG6i7",
+   "state": "trashed:~/.Trash/zgw-inbox-server-vTG6i7-1794365896902"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "q03-relay-counts",
+   "state": "{\"used\":3,\"denied\":{\"route\":3,\"apiKey\":0,\"authorization\":0,\"body\":0,\"model\":0,\"budget\":0}}"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "<q03-temp>/h/t/attachment-corpus-0e0001f6e5b62e16",
+   "state": "trashed:~/.Trash/attachment-corpus-0e0001f6e5b62e16-1794365896903"
+  },
+  {
+   "kind": "q03-root",
+   "path": "~/.Trash/q3-live-DWKukP-1794365900177",
+   "state": "trashed"
+  }
+ ]
+}

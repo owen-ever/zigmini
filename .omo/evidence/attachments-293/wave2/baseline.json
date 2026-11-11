@@ -1,0 +1,150 @@
+{
+  "kind": "ClientBaselineHydration",
+  "command_seq": 12,
+  "hydratedAt": "2026-11-06",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "authority": {
+    "manifest": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/client-baseline-command12.json",
+    "wave1SourceIdentity": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/wave1/verification/store-command11-source-hashes.json",
+    "independentStoreVerdict": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/wave1/verification/store-command11.json",
+    "statusVerdict": "confirmed",
+    "scope": "Store initial-state DTO/status and original TS2769 repair; not whole-feature or combined type-gate approval",
+    "nativeProtocolVerdict": "pending; not required for client-only status/UX work"
+  },
+  "files": {
+    "test/fixtures/attachments/contracts/schema.ts": {
+      "sourceSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "destinationSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/contracts.ts": {
+      "sourceSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "destinationSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/surface.ts": {
+      "sourceSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "destinationSha256": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/schemas.json": {
+      "sourceSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "destinationSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/corpus.json": {
+      "sourceSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "destinationSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/recovery.json": {
+      "sourceSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "destinationSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "match": true
+    },
+    "test/fixtures/attachments/contracts/wire.json": {
+      "sourceSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "destinationSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "match": true
+    },
+    "test/unit/attachment-contract.test.ts": {
+      "sourceSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "destinationSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "match": true
+    },
+    "test/unit/attachment-contract.guards.ts": {
+      "sourceSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "destinationSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "match": true
+    },
+    "test/mutation/attachment-contract.test.ts": {
+      "sourceSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "destinationSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "match": true
+    }
+  },
+  "dependencies": {
+    "command": "bun install --frozen-lockfile",
+    "heavyWrapper": "env -i … bun run heavy test -- perl -e alarm 900 …",
+    "exitCode": 0,
+    "packagesInstalled": 10,
+    "nodeModules": "ready",
+    "packageJsonSha256": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7",
+    "bunLockSha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "manifestAndLockUnchanged": true
+  },
+  "previousAttemptHistory": {
+    "command11": {
+      "verdict": "confirmed",
+      "scope": "Store initial status and TS2769 only"
+    },
+    "command10": {
+      "verdict": "needs-fix",
+      "preservedReceipt": "store-command10-history.json",
+      "sha256": "8946b30f1ce5b7b7fad67ade7f8be55f00cad68af5f9c38b805ad0613eabcd9c",
+      "byteIdentical": true,
+      "oldRawArtifactsUnchanged": true
+    },
+    "historicalArtifacts": {
+      "allStable": true,
+      "reference": "Wave1 store-command11-source-hashes.json historicalArtifacts"
+    },
+    "contractDelta": {
+      "changedKeys": [
+        "attachmentUpdated",
+        "attachmentStatus",
+        "helperRequest",
+        "helperFrame"
+      ],
+      "unchangedKeys": 27,
+      "ownerDocumentAdmissionAndEngineShapesUnchanged": true
+    }
+  },
+  "installResources": {
+    "diskFreeGiB": {
+      "before": 102,
+      "after": 102
+    },
+    "swapUsedMiB": {
+      "before": 4832.19,
+      "after": 4832.19
+    },
+    "swapFreeMiB": {
+      "before": 1311.81,
+      "after": 1311.81
+    },
+    "fseventsdRssKiB": {
+      "before": 5088,
+      "after": 5104
+    },
+    "largeNodeBunRssKiB": {
+      "before": [
+        502464,
+        2150688,
+        759488
+      ],
+      "after": [
+        502480,
+        2149920,
+        755488
+      ]
+    }
+  },
+  "cleanup": {
+    "temporaryRoots": "none created",
+    "sharedHeavyLock": "/tmp/zgw-heavy.lock removed; absent after command",
+    "generatedNodeModules": "retained as requested",
+    "existingDestinationEvidence": "wave2/verification/README.md preserved"
+  },
+  "verification": {
+    "method": "SHA-256 source and destination comparison",
+    "matched": 10,
+    "mismatched": 0,
+    "testsRerun": false,
+    "reason": "byte-copy only; unchanged passed T1 tests were not rerun"
+  },
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-luna"
+  }
+}

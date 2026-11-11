@@ -1,0 +1,7 @@
+gradle exit=0
+kotlin seed=771132443420
+kotlin exit=0
+cap exit=0
+FINISHED
+gradle2 exit=0
+FINISHED2

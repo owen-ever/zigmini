@@ -1,0 +1,70 @@
+{
+  "capturedAt": "2026-11-06T05:30:52.542Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "branch": "feat/attachments293-wave1-441e6fd3",
+  "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "dirtyAtEntry": true,
+  "productionSourceChangesByVerifier": 0,
+  "claimedSourceHashesMatch": true,
+  "before": {
+    "src/attachments/prepare.ts": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+    "test/unit/document-prepare.test.ts": "e664957573357018a92b4a6bdbf0d700d89cae34771b2b9251161965056d6f37",
+    "test/unit/document-prepare.guards.ts": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2",
+    "test/mutation/document-prepare.test.ts": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad",
+    "test/fixtures/attachments/documents/hostile.html": "f31fb3cbfeea0a84a2640590da0779869bbe7707c42273424c51e23486c3a687",
+    "test/fixtures/attachments/documents/mutant.ts": "de22e4237610f11ea53ba5af597a93e1c56b44aa40284041851fe28afa3525dd",
+    "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    ".omo/evidence/attachments-293/task-4/done-claim.json": "ba89dbe92c057e5320a46945df956e06d4e8a80bc4ff82164c4c5e3adee12fb3",
+    ".omo/evidence/attachments-293/wave1/verification/protocol.json": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d",
+    "test/fixtures/attachments/contracts/corpus.json": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+    "test/fixtures/attachments/contracts/schemas.json": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3"
+  },
+  "after": {
+    "src/attachments/prepare.ts": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+    "test/unit/document-prepare.test.ts": "e664957573357018a92b4a6bdbf0d700d89cae34771b2b9251161965056d6f37",
+    "test/unit/document-prepare.guards.ts": "149a935a3922e6591c2c403df550262a5dabcf95ffda5ff4e0a0695e5eaceea2",
+    "test/mutation/document-prepare.test.ts": "98ef3bf0af510de3c017f91faf87717528615b04846abe6cd0d61b6c935166ad",
+    "test/fixtures/attachments/documents/hostile.html": "f31fb3cbfeea0a84a2640590da0779869bbe7707c42273424c51e23486c3a687",
+    "test/fixtures/attachments/documents/mutant.ts": "de22e4237610f11ea53ba5af597a93e1c56b44aa40284041851fe28afa3525dd",
+    "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    ".omo/evidence/attachments-293/task-4/done-claim.json": "ba89dbe92c057e5320a46945df956e06d4e8a80bc4ff82164c4c5e3adee12fb3",
+    ".omo/evidence/attachments-293/wave1/verification/protocol.json": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d",
+    "test/fixtures/attachments/contracts/corpus.json": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+    "test/fixtures/attachments/contracts/schemas.json": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3"
+  },
+  "drift": [],
+  "missing": [
+    {
+      "path": "src/attachments/document-reader.ts",
+      "exists": false,
+      "error": "ENOENT"
+    },
+    {
+      "path": "host/document-reader/DocumentRead.swift",
+      "exists": false,
+      "error": "ENOENT"
+    },
+    {
+      "path": "test/native/document-reader.test.ts",
+      "exists": false,
+      "error": "ENOENT"
+    },
+    {
+      "path": "test/mutation/document-reader.test.ts",
+      "exists": false,
+      "error": "ENOENT"
+    }
+  ],
+  "planHashes": {
+    "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "~/Developer/zigmini-gateway-wt/plan-local-file-57e12875/.omo/plans/local-file-attachment-57e12875.md": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+    "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1-worker-rules.md": "d72ff1a0f60a1543e2abdcade423ff4ef490df39c6c48bf9fc5c88eaed637674",
+    "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/ulw-execute/wave1.md": "d7925cc068f0c9e693dbc5b4a274956e419c0575048748470c5b36fe968e1da3"
+  },
+  "protocolObservation": {
+    "producerClaim": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "current": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    "verdictReferencedSource": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+    "detail": "프로토콜은 독립 문서 검증 시작 전에 바뀌었습니다. 과거 needs-fix를 현재 수정 소스의 재현 결과로 주장하지 않습니다. 현재 해시의 confirmed 판정은 이 검증에서 제공되지 않았습니다."
+  }
+}

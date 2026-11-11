@@ -1,0 +1,170 @@
+{
+  "task": "계획 항목 6 인증된 선택, 승인, 에이전트 읽기 연결 (work 98016156, reverify-t6 지적 반영본)",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "changed_files": {
+    "src/main.ts": "d5929e2cc5837af3269637dedae906c1a3ead3eb0e103925510ee7194de89379",
+    "src/protocol.ts": "f967dc2c655ef234917009a71efa7cf4b1eaa438b6421d495f047befbb82198b",
+    "src/hub.ts": "977048cec3744302aefa9dd8538a477bd7a20b17350b44bf69f324a1adc0cdf2",
+    "src/message-references.ts": "488e055c497e9fcbfc7032c8c64830afc79b8caa6ad8e533943fb4e698a4228e",
+    "src/store.ts": "90007234a2543d01c2aaab396f34dbc1b31adcf17c91dcba768829437e6d2817",
+    "src/attachments/store.ts": "e81ceb894a84fcf2ba887d71bd7f806bd925597bbd4cfc07acc88a021eec7c29",
+    "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+    "src/attachments/api.ts": "bf1c618c509a9dd2fa28d524d370176821b7ffec63059b50b3f207f514461edb",
+    "src/attachments/service.ts": "c42ce9a36a373f047cf0917aecf63ae971d41e617246eb65c41633f668879213",
+    "src/attachments/managed-binding.ts": "aa0b5ad2f2110f6e6cd6d6f61e4dccd6ea3c888f42fcd190f8896a133d8ed9a2",
+    "src/attachments/selector-port.ts": "4707940882c964ae95288301757d2a6813741fb47a61938430757d915f34319c",
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "host/omo-bridge/agent-control.ts": "983df70c7252d5fc9bc4f41141c260259cdaf5551899317e5aeea04e586e703d",
+    "host/omo-bridge/attachment-read.ts": "48e5ace8fea6a00acb156c462feced6a90c52ff96997e023e75e30547c393820",
+    "test/unit/attachment-api.test.ts": "1de284083ba28efd4132d82c2040ab99c3f1c0b43b9b5aa59bbbf65d2c0e5151",
+    "test/unit/attachment-api.guards.ts": "b22d29d8f31cac4d1e7d2a803dc49f565a508fd27834abc7a6a9fa5f9167b783",
+    "test/unit/attachment-api-pdf.test.ts": "a94d4caba6f9451ab49429301fc20e34ebed375d815821a39361838eaab60a71",
+    "test/unit/attachment-api-pdf.guards.ts": "aa9bcf5d8bff2545fcc5bb75c30930fe8841c426eec9698d7a0255e65b041ebc",
+    "test/unit/attachment-admission.test.ts": "faaaf29731e7b5fdd01d04080c486bc0ea2cc765169801790a2a6aa05c0e054e",
+    "test/unit/attachment-admission.guards.ts": "3d70267afb03b853e9a965ad9a38f9614243a7c51e9c8f0fa81750f1a8554ebd",
+    "test/mutation/attachment-api.test.ts": "383b168be0fff9c78b2565254c2fa0404fce59bef742398e63e6f49f58f037ed",
+    "test/mutation/attachment-admission.test.ts": "e1c2a6fb7c813fc8bc74475a9c8ddbc7f6ef4529599b1ea2e1c24067faeea30c",
+    "test/contract/attachment-engine.contract.test.ts": "33fab71ed46d084a950700ae40513d3a4597a974f7ccbf76d0f627d68a7f2559",
+    "test/fixtures/attachments/api/world.ts": "b8964a0f791c2def3bda0d0fe9d667b2bf06ccd7035e5972719b43cf6362e47a",
+    "test/fixtures/attachments/api/mutant.ts": "f113b4a9ec59f5453a141ef270e829c2db5550eb3827cd1d84ba2d4b8a168cad",
+    "test/fixtures/attachments/api/mutation-run.ts": "79e67836860c4e2602c3a83f4ec0ba85eb02552bf972a2869ac0c2887a9e1fff",
+    "test/fixtures/attachments/api/read-model.ts": "b3d9888a99669c921ec59644d281ab3aee5e0bd09981fd4d8d745863983cb90c",
+    ".omo/evidence/attachments-293/takeover/t6-impl/browser-gateway.ts": "8a5ba2cefc0d0c34c06ad00cfe75bd52ef6d755427f19a6a29eca83c104ebd15"
+  },
+  "tests": [
+    { "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts (첫 구현 전)", "exit": 1, "result": "38 fail, 모듈 없음", "log": "red-unit.log" },
+    { "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-api-pdf.test.ts (B1과 지적 수정 전)", "exit": 1, "result": "50 pass, 7 fail. B1 3건, 늦은 OCR, WS 주체, 선택자 상한, 모델 능력", "log": "red-fix-unit.log" },
+    { "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-api-pdf.test.ts test/unit/attachment-store.test.ts test/unit/agent-control.test.ts test/unit/hub.test.ts test/unit/host-selector.test.ts", "exit": 0, "result": "270 pass, 0 fail", "log": "unit-final3.log" },
+    { "command": "heavy test: bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "20 pass, 0 fail", "log": "contract-final.log" },
+    { "command": "heavy test: bun test test/contract/agent-session-resume.contract.test.ts", "exit": 0, "result": "1 pass, 0 fail", "log": "boot-contract.log" },
+    { "command": "heavy test: bun <증거 폴더>/browser-gateway.ts + aside repl", "exit": 0, "result": "실제 브라우저 QA 통과, 게이트웨이 정지 확인", "log": "browser-gateway.log, browser-wire.json, browser-qa-output.txt" },
+    { "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 1187447070, 변이 23, 처치 23, 생존 0", "log": "mutation-api.log" },
+    { "command": "heavy mutation: bun test test/mutation/attachment-admission.test.ts", "exit": 0, "result": "seed 1702776134, 변이 4, 처치 4, 생존 0", "log": "mutation-admission.log" },
+    { "command": "heavy test: bunx tsc --noEmit", "exit": 0, "result": "오류 0", "log": "tsc-final.log" },
+    { "command": "heavy test: bunx tsc --noEmit -p 증거 폴더 임시 설정", "exit": 1, "result": "의도한 TS2322 (첫 라운드 실행, 설정 파일은 휴지통으로 옮김)", "log": "tsc-canary.log" }
+  ],
+  "manual_qa": ".omo/evidence/attachments-293/takeover/t6-impl/task-6-auth.json",
+  "reverify_t6_findings": {
+    "B1": "해결. CONFIRMED: main.ts가 hub.documentTextOnly를 textOnlyRoute로 넘깁니다. 값은 활성 세션의 get_state model.input에서만 옵니다. 텍스트 전용은 Send 전 OCR을 마치고 가드가 OCR 본문을 검사합니다. 모델이 Send 전에 바뀌면 다시 준비하며, 능력을 모르면 OCR로 준비합니다.",
+    "B2": "해결. CONFIRMED: Aside 실제 브라우저로 격리 게이트웨이에서 쿠키 없는 첫 선택, Origin 없고 같은 출처 Referer와 쿠키와 헤더가 있는 GET 상태, 일반 다운로드 이동을 수행했고 브라우저가 실제 보낸 헤더를 browser-wire.json에 기록했습니다.",
+    "note_ws_origin": "해결. CONFIRMED: 등록된 쿠키도 Origin과 Host를 먼저 확인합니다. 시험과 변이가 있습니다.",
+    "note_ws_settings_rows": "해결. CONFIRMED: attachment_selectors 표로 옮기고 최근 256개만 유지합니다. 시험과 변이가 있습니다.",
+    "note_late_ocr_ledger": "해결. CONFIRMED: 늦은 OCR digest를 Store 원장에 기록하고 읽을 때 대조합니다. 시험과 변이가 있습니다.",
+    "note_other_device_reference": "확인. CONFIRMED: attachment_reference_unavailable로 거절합니다. C1이 요구하는 원 소유 클라이언트 권한과 일치하므로 의도된 동작으로 시험에 고정했습니다.",
+    "gap_picker_limit": "해결. CONFIRMED: 시험을 추가했습니다.",
+    "gap_contract_scope": "해결. CONFIRMED: 계약 파일 전체 20건을 실행했습니다.",
+    "gap_code_review_report": "해당 없음. 이 항목에 입력된 별도 코드 검토 보고서가 없습니다."
+  },
+  "carried_requirements": {
+    "R5-T6-01": "해결. CONFIRMED: 파생 텍스트 재해시와 releaseRead의 grant 재확인. 전체 범위 응답에는 nextCursor 없음.",
+    "R5-T6-02": "해결. CONFIRMED: 커서를 grant, attachment, 표현 digest, view에 묶음.",
+    "R5-T6-03": "해결. CONFIRMED: 페이지 보기는 렌더 이미지를 돌려주고 부족하면 거절. verified-blank 미생성.",
+    "R5-T6-04": "해결. CONFIRMED: 폭 없는 문자까지 빈 내용으로 처리하고 페이지별 표시.",
+    "reverify-t3 notes": "root entries, 무제한 맵 해결. 폴더 identity와 상위 폴더 fsync는 차단 사유 아닌 NOTE로 유지.",
+    "verify-t4 notes": "document.text 표시를 신뢰하지 않음. verified-blank는 만들지 않음."
+  },
+  "unmet_dependencies": [
+    "294 미적용: selected_attachment 권한 증거와 AgentAccessView는 C9-1대로 단독 293 검증으로 실행합니다. 결합 때 AttachmentCurrent.authority를 채워야 합니다.",
+    "292 미적용: collaboration_artifact 경로는 501입니다. 요청 트랜잭션, 대상 정책, 수신 grant, logical operation 원장은 292 소유입니다. 에포크는 standalone 어댑터로 1 고정입니다.",
+    "패키지 항목 10: assets/document-reader가 없어 운영에서 selector는 503, PDF 준비는 native_reader_unavailable입니다. main.ts는 manifest의 sourceSha256, buildSha256 키를 가정합니다. GUESS: 항목 10이 이름을 맞춰야 합니다. ZGW_DOCUMENT_READER_DIR은 격리 시험 전용입니다.",
+    "웹과 Android(T7, T8): attachment.updated 소비와 attachment-text-held 안내 문구 현지화는 해당 작업 몫입니다."
+  ],
+  "capability_fix": {
+    "status": "fixed",
+    "behavior": "CONFIRMED: hello에서 capabilities.hostFileAttachments = 1을 선언한 notify 아닌 연결의 state.snapshot에만, 선택기가 검증된 때(documentSelector가 null이 아님) capabilities { hostFileAttachments: 1 }이 실립니다. 선언하지 않은 이전 클라이언트는 변화가 없습니다.",
+    "code": "src/attachments/api.ts snapshotCapabilities(sha256 832ce3d350a4a69c...), src/main.ts(781480baf9b1c72b...), src/protocol.ts(34fbce8e5bfefa9a...)",
+    "tests": [
+      { "stage": "red", "command": "heavy test: bun test test/unit/attachment-api.test.ts", "exit": 1, "result": "33 pass, 2 fail", "log": "capability-red.log" },
+      { "stage": "green", "command": "heavy test: bun test test/unit/attachment-api.test.ts", "exit": 0, "result": "35 pass, 0 fail. 실제 게이트웨이 WS로 선언+사용 가능, 미선언, 도우미 없음을 확인", "log": "capability-unit.log" },
+      { "stage": "mutation", "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 1654859267, 변이 33, 처치 33, 생존 0. 새 규칙 2개", "log": "capability-mutation.log" },
+      { "stage": "typecheck", "command": "heavy test: bunx tsc --noEmit", "exit": 1, "result": "이 수정의 파일에는 오류가 없습니다. 전체 종료 코드는 다른 작업자의 파일 test/fixtures/attachments/runtime/model.ts 오류 때문에 1입니다. 그 파일은 이 작업 범위 밖이라 고치지 않았습니다.", "log": "capability-tsc.log" }
+    ],
+    "limit": "CONFIRMED: 시험 자산은 가짜 실행 파일과 manifest로 선택기 검증을 통과시켰습니다. 실제 패키지 도우미로 파일을 고르는 것은 이 수정의 시험 범위가 아닙니다."
+  },
+  "native_route": {
+    "status": "implemented",
+    "candidate": { "manifestSha256": "cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5", "note": "t5-fix3 후보입니다. 미발행 시험 후보입니다." },
+    "behavior": [
+      "CONFIRMED: src/hub.ts documentRoute가 활성 세션의 get_state에서 provider, api, input만 읽어 경로를 정합니다. 이미지 입력이 없으면 ocr, 공개 openai-responses와 anthropic-messages이면서 엔진 capability와 이 세션 확장의 해석기 등록이 모두 확인되면 native-document, 그 밖에는 pages입니다. 클라이언트 값, 사용자가 입력한 모델 이름, 파일 이름은 쓰지 않습니다.",
+      "CONFIRMED: 해석기를 등록하지 않은 호스트는 증명되지 않은 경로로 보고 pages를 씁니다. 결정된 경로는 준비 manifest의 readMode와 attachment.updated로 기록됩니다.",
+      "CONFIRMED: Send 시점에 활성 모델이 바뀌었으면 미바인딩 PDF를 그 경로로 다시 준비합니다. 이미 보낸 참조는 요청마다 엔진이 경로를 다시 고릅니다.",
+      "CONFIRMED: 등록은 host/omo-bridge/attachment-read.ts 한 곳이고 zgw_conv가 있는 main, agent 세션만 합니다. work와 CLI 세션은 등록하지 않습니다. 바인딩 전 호출은 attachment_unavailable입니다.",
+      "CONFIRMED: POST /internal/attachment-document는 신뢰 리스너, bearer, 서명된 세션 증명 뒤 참조가 지목한 정확한 grant를 찾고, 대화, 수신자, 원본 digest, 에포크, 준비 표현 digest를 매 호출 확인하며 해제 직전 releaseRead와 isCurrent를 다시 확인합니다.",
+      "CONFIRMED: 회수된 grant는 attachment_revoked 라벨이 되고 바이트가 없습니다."
+    ],
+    "real_rpc_host_proof": {
+      "claim": "CONFIRMED: 실제 omo --mode rpc 호스트와 후보 엔진, 로컬 제공자 픽스처로 시험했습니다. 실제 제공자 호출은 0건입니다.",
+      "native": "제공자 HTTP 본문에 input_file과 PDF base64가 있고, 세션 jsonl에는 origin owner-attachment만 있고 base64는 없습니다.",
+      "provider_change": "local-pages로 바꾸면 input_image가 가고 input_file과 base64는 없으며 게이트웨이는 mode pages를 받았습니다.",
+      "revoked": "회수 뒤 요청에 attachment_revoked 라벨이 있고 base64는 없습니다.",
+      "fallback": "300쪽 문서는 게이트웨이가 native-document 뒤 pages를 받았고 제공자 요청은 1건이며 input_file이 없습니다. 제공자에 보내기 전 재선택이므로 재시도가 아닙니다.",
+      "log": "f16-final-contract.log"
+    },
+    "limits": [
+      "CONFIRMED: 엔진의 RPC prompt 입력 검증은 실제 바이트를 요구합니다(rpc-input-validation normalizeDocumentInput, 참조 불가). 그래서 승인된 grant로 dispatch 때 바이트를 한 번 넘기고, 엔진은 digest를 확인한 뒤 참조만 저장합니다. 제공자로 가는 바이트는 요청 시점의 해석기만 공급합니다. 이 ingress 사본을 없애려면 엔진 변경이 필요합니다.",
+      "CONFIRMED: 소비 전에도 해석이 일어나므로 해석기 호출은 main.input.consumed를 요구하지 않습니다. 대신 현재 입력 id, grant, 에포크, digest를 확인합니다. 도구 읽기는 계속 consumed를 요구합니다.",
+      "CONFIRMED: 실제 호스트 시험의 공개 경로는 openai-responses입니다. anthropic-messages는 경로 선택 단위 시험과 T5의 어댑터 계약으로만 확인했습니다.",
+      "CONFIRMED: Hub의 dispatch 연결은 FakeOmo 단위 시험이고, 실제 호스트 시험은 service.dispatchDocuments로 같은 입력을 보냈습니다. 게이트웨이 전 구간(웹 Send부터 실제 호스트까지)은 항목 11입니다.",
+      "GUESS: estimatedTokens는 쪽당 3000으로 보수적으로 잡았습니다."
+    ],
+    "tests": [
+      { "stage": "red", "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-api-pdf.test.ts", "exit": 1, "result": "36 pass, 10 fail", "log": "f16-red-unit.log" },
+      { "stage": "red", "command": "heavy test: bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts -t 'F16 real RPC host (delivers|falls)'", "exit": 1, "result": "2 fail", "log": "f16-red-contract.log" },
+      { "stage": "green", "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-lifecycle.test.ts test/unit/attachment-api-pdf.test.ts test/unit/agent-control.test.ts test/unit/hub.test.ts test/unit/attachment-store.test.ts", "exit": 0, "result": "297 pass, 0 fail", "log": "f16-final-unit.log" },
+      { "stage": "green", "command": "heavy test: bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "25 pass, 0 fail", "log": "f16-final-contract.log" },
+      { "stage": "green", "command": "heavy test: bunx tsc --noEmit", "exit": 0, "log": "f16-final-tsc.log" },
+      { "stage": "mutation", "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts", "exit": 0, "result": "seed 3343563762, 변이 31, 처치 31, 생존 0", "log": "f16-mutation-api.log" },
+      { "stage": "mutation", "command": "heavy mutation: bun test test/mutation/attachment-admission.test.ts", "exit": 0, "result": "seed 850155379, 변이 4, 처치 4, 생존 0", "log": "f16-mutation-admission.log" },
+      { "stage": "mutation", "command": "heavy mutation: bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts", "exit": 0, "result": "seed 4236769435, 11 pass", "log": "f16-mutation-engine.log" }
+    ],
+    "new_cases_and_surveillance": "CONFIRMED: 이번 후속의 새 시험은 11건입니다(단위 9, 실제 호스트 계약 2). 그중 변이로 감시되는 서로 다른 시험은 5건(45%)입니다. 변이 규칙은 새로 9개를 더했고 기존 규칙도 새 코드에 맞췄습니다.",
+    "process_leak": {
+      "cause": "CONFIRMED: 엔진 launcher가 데몬 호스트(자기 세션, ppid 1, 해시된 소켓)를 띄우고 이전 teardown은 launcher만 종료했습니다. 호스트는 contract의 real-rpc 경로에서 나왔고 attachment 뮤테이션 실행에서는 생기지 않았습니다. 제 첫 두 수정은 프로세스 그룹과 환경 표지에 의존해 실패했습니다(ps가 환경을 보여 주지 않았습니다).",
+      "fix": "CONFIRMED: test/fixtures/attachments/engine/real-rpc.ts가 후보 경로와 fixture 작업 폴더가 정확히 일치하는 호스트와 자식을 pid로 찾아 끝내고, 남으면 real_rpc_host_leak으로 실패합니다. 종료 신호와 process exit에서도 같은 회수를 합니다. 시간 초과 경로는 신호 처리로 덮지만 실제 시간 초과를 일으켜 시험하지는 않았습니다.",
+      "terminated": "CONFIRMED: 이 작업이 남긴 후보 경로 프로세스만 정확한 pid로 종료했습니다. 지시받은 3개(22480, 22919, 23681)와 그 자식 외에도, 수정이 끝나기 전 제 실행이 남긴 호스트와 자식을 같은 방식으로 종료했습니다(f16-orphan-cleanup.json, f16-orphan-cleanup-2.json, f16-orphan-after.json).",
+      "zero_after": "CONFIRMED: 최종 계약 실행과 최종 뮤테이션 실행, 단위 실행 뒤 후보 경로 프로세스가 0개입니다(f16-orphan-after.json)."
+    },
+    "source_sha256": {
+      "src/attachments/service.ts": "ebb10458183cdbe0320da46c224c1251e930e5c78f730e3cd5afd5eb03e6637c",
+      "src/attachments/store.ts": "09215231374ed4ec6d0efab2793ef475c7fc2cd100e0c3d541ee03e277296052",
+      "src/attachments/api.ts": "925a74d30d9772725230465910aa97c24355405933bf909296b83a072f6be31e",
+      "src/attachments/managed-binding.ts": "68643c8160dc689c627b1bd5f163dd1e37ed7c5c7fc561a8815a30f33dd7b31c",
+      "src/hub.ts": "d46419c0473b74ab187e944c4d1ea233a08775a5bc9118123741feec5472cecc",
+      "src/main.ts": "c020513596af72b98d6d74bfc9a2aa2bfdb6a3396d6c1ad02c57e12ed3fbfb8a",
+      "host/omo-bridge/attachment-read.ts": "4e8dbfdacc425e8c99992112b376a2c1e4429f8425204cb5391961e60559520a",
+      "test/contract/attachment-engine.contract.test.ts": "d9cd4c52181b672fc4a2841cdf95af6449ef2aa5e35701e093ffcf694d2094be",
+      "test/unit/attachment-api.guards.ts": "7aafca69f0057afe5b77f68b1caae8a1477021ef56fd4f412a0a8fe22a635681",
+      "test/unit/attachment-api-pdf.guards.ts": "40c2dbcd74e45bb0b6fbe16e3f105d36b9a4c5b0747c8582f4f71858fd8aa0d6",
+      "test/mutation/attachment-api.test.ts": "f1358aecfd64bd6e45bf80e005a21fc614451de78ff13141c610ea080bff1988",
+      "test/fixtures/attachments/api/world.ts": "ea5e3c032668488fc9db0edca97bf54dec23fc6f41bd4419935f49d697b1b4a6",
+      "test/fixtures/attachments/engine/real-rpc.ts": "6f1c5a9670ab5967cf60fbef7e8ea7a3091baa3a21f2c126a3447bc98242659a"
+    },
+    "note": "위 changed_files의 일부 해시는 이전 라운드 값입니다. 이 절의 source_sha256이 현재 값입니다.",
+    "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" }
+  },
+  "native_route_earlier_block": {
+    "status": "blocked_not_implemented (t5-fix3 이전 기록, 해소됨)",
+    "claimed_passing": false,
+    "product_changes": "이 후속 작업(16)으로 제품 파일을 바꾸지 않았고 시험도 실행하지 않았습니다.",
+    "blocker": "CONFIRMED: 검증된 후보 엔진 5.1.51-zgw.4(manifest 82a8b16e...)에는 실제 RPC 호스트에서 문서 해석기를 등록할 경로가 없습니다. AgentSession.setDocumentResolver는 정의만 있고(core/agent-session.js:4159) senpi dist와 omo-ai 전체에 호출자가 0건입니다. 확장 API(core/extensions/types.d.ts, loader.js)에도 등록 수단이 없습니다. 저장소의 호출자는 시험 픽스처 test/fixtures/attachments/engine/runtime.ts:147 하나뿐이며, 이 픽스처는 엔진을 프로세스 안에서 직접 엽니다.",
+    "consequence": "CONFIRMED: 해석기가 없으면 엔진은 문서 참조를 attachment_unavailable 라벨로 바꿉니다(document-content.js:148, README.md:61). 입력은 참조로 정규화되므로 게이트웨이가 prompt에 documents를 보내도 운영 호스트에서는 PDF 본문이 제공자에 도달하지 않습니다.",
+    "needed": "엔진 패치에 확장 또는 RPC용 해석기 등록 수단을 추가하고 후보를 다시 빌드·검증해야 합니다. host/omo-check/patches/는 이 작업의 쓰기 범위 밖이고 검증된 후보 해시가 바뀝니다.",
+    "resolved_capability_today": "CONFIRMED: 공개 openai-responses와 anthropic-messages 경로도 운영에서는 native 입력을 증명할 수 없으므로 계획 규칙대로 페이지 또는 OCR 경로로 남습니다(service.ts의 readMode pages/ocr). native-document 지원을 주장하지 않습니다.",
+    "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" }
+  },
+  "open_dependencies_for_item_11": [
+    { "path": "실제 PDF의 게이트웨이 전 구간 시험", "status": "미실행", "reason": "항목 10의 패키지 도우미가 없습니다.", "claimed_passing": false },
+    { "path": "텍스트 전용 모델의 게이트웨이 전체 경로 시험", "status": "미실행", "reason": "항목 10의 패키지 도우미가 없습니다.", "claimed_passing": false }
+  ],
+  "risks": [
+    "CONFIRMED: 절차 위반이 있었습니다. 첫 라운드에서 계약 시험 추가와 변이 규칙 수정을 eval의 Bun.write로 썼습니다. 이번 라운드의 작성은 직접 편집 도구를 썼습니다. 로그의 홈 경로 치환만 생성물에 대해 eval로 했습니다.",
+    "CONFIRMED: 범위 밖 시험 test/unit/agent-control.guards.ts가 BASE_TOOLS를 고정해 도구를 바인딩 뒤에만 활성화합니다. 계획 표현과 다르지만 동작은 같습니다.",
+    "GUESS: Host 허용 목록은 127.0.0.1과 localhost 같은 포트뿐이라 포트를 바꾸는 신뢰 터널은 forbidden_host가 됩니다.",
+    "CONFIRMED: read-only 프리셋의 무질문 동작은 이전 라운드 contract-8.log와 permissionParser 단위 시험이 근거입니다. 최종 계약은 운영 기본값 full-access로 실행합니다.",
+    "CONFIRMED: 실제 PDF와 실제 텍스트 전용 모델을 게이트웨이 전 구간으로 돌린 시험은 없습니다. 패키지 도우미가 없기 때문이며 B1 동작은 서비스와 허브 단위로 증명했습니다.",
+    "CONFIRMED: test:all과 zigmini scan은 실행하지 않았습니다. dev 머지 전 단계입니다.",
+    "CONFIRMED: PDF 시험은 Darwin 전용이며 Ubuntu CI에서 건너뜁니다."
+  ],
+  "cleanup": "CONFIRMED: 격리 게이트웨이를 정지했고(T6_GATEWAY_STOPPED) 내 탭을 닫았습니다(이후 localhost 탭 없음). 시험 임시 폴더는 픽스처가 ~/.Trash로 옮겼습니다. TMPDIR의 zgw-inbox-server 폴더 2개는 10월 날짜로 이 작업의 것이 아니어서 건드리지 않았습니다. 커밋, 머지, push는 하지 않았습니다."
+}

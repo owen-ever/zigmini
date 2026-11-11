@@ -1,0 +1,284 @@
+{
+ "trace": [
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/enroll/exchange",
+   "status": 200,
+   "requestBytes": 151,
+   "responseBytes": 175
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/device/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 20
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/memo",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 67
+  },
+  {
+   "dir": "up",
+   "type": "hello"
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main"
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 176
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 2563
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/model",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 213
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/upload",
+   "status": 200,
+   "requestBytes": 995,
+   "responseBytes": 42
+  },
+  {
+   "dir": "up",
+   "type": "input.text",
+   "conv": "main",
+   "text": "q15 older gateway image",
+   "images": [
+    "up-20261108T171226-285feba8.jpg"
+   ]
+  },
+  {
+   "dir": "down",
+   "type": "message.user",
+   "conv": "main",
+   "text": "q15 older gateway image",
+   "images": [
+    "up-20261108T171226-285feba8.jpg"
+   ],
+   "seq": 1
+  },
+  {
+   "dir": "down",
+   "type": "main.input",
+   "conv": "main",
+   "origin": "user",
+   "seq": 3
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/media/up-20261108T171226-285feba8.jpg",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 785
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "state": "busy"
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*"
+  },
+  {
+   "dir": "down",
+   "type": "main.input.consumed",
+   "conv": "main",
+   "seq": 6
+  },
+  {
+   "dir": "down",
+   "type": "turn.started",
+   "conv": "main",
+   "origin": "user",
+   "seq": 7
+  },
+  {
+   "dir": "down",
+   "type": "message.delta",
+   "conv": "main"
+  },
+  {
+   "dir": "down",
+   "type": "message.final",
+   "conv": "main",
+   "text": "T11_TURN_END",
+   "seq": 8
+  },
+  {
+   "dir": "down",
+   "type": "message.stats",
+   "conv": "main",
+   "seq": 9
+  },
+  {
+   "dir": "down",
+   "type": "activity.updated",
+   "conv": "main",
+   "state": "idle"
+  },
+  {
+   "dir": "down",
+   "type": "turn.completed",
+   "conv": "main",
+   "seq": 10
+  },
+  {
+   "dir": "down",
+   "type": "work.status",
+   "conv": "*"
+  }
+ ],
+ "selected": []
+}

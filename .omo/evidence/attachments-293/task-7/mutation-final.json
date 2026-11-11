@@ -1,0 +1,54 @@
+{
+  "scope": "Actual web/attachments.js source, compiled after one selected condition is changed in memory",
+  "sourceSha256": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78",
+  "seed": 1666081932,
+  "candidateCount": 6,
+  "selectedCount": 4,
+  "control": "passed",
+  "survivors": 0,
+  "excluded": [],
+  "maxMutants": 4,
+  "maxSeconds": 20,
+  "exit": 0,
+  "watchers": 7,
+  "newRegisteredUnitCases": 29,
+  "newMutationHarnessCases": 1,
+  "surveillanceFractionIncludingHarness": "7/30",
+  "selectionRecovery": "The console archive clipped a long JSON line. sampleMutants was replayed with the recorded seed to recover these choices, without running another test. The original final harness passed and asserted that no selected mutant survived.",
+  "mutants": [
+    {
+      "file": "web/attachments.js",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "return snapshot?.capabilities?.hostFileAttachments === 1 && snapshot.notifyOnly !== true;",
+      "after": "return snapshot?.capabilities?.hostFileAttachments !== 1 && snapshot.notifyOnly !== true;",
+      "survived": false
+    },
+    {
+      "file": "web/attachments.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "const item = draft.items.find(item => item.id === data.attachmentId);",
+      "after": "const item = draft.items.find(item => item.id !== data.attachmentId);",
+      "survived": false
+    },
+    {
+      "file": "web/attachments.js",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "return snapshot?.capabilities?.hostFileAttachments === 1 && snapshot.notifyOnly !== true;",
+      "after": "return snapshot?.capabilities?.hostFileAttachments === 1 && snapshot.notifyOnly === true;",
+      "survived": false
+    },
+    {
+      "file": "web/attachments.js",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "if (!draft || draft.id !== data?.draftId) return false;",
+      "after": "if (!draft || draft.id === data?.draftId) return false;",
+      "survived": false
+    }
+  ],
+  "replay": "ZGW_MUTATION_SEED=1666081932 bun test test/mutation/attachment-compose.test.ts",
+  "execution": "The actual run used a fresh random seed, clean env, the shared mutation heavy slot and a 90-second process deadline. The test itself has a 20-second bound. Replay must use that same clean wrapper; it is not a CI requirement."
+}

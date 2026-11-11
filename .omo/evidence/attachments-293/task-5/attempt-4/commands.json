@@ -1,0 +1,478 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "build",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy omo-check -- perl -e 'alarm shift; exec @ARGV' 600 bun test/fixtures/attachments/engine/run.ts bun test/fixtures/attachments/engine/candidate.ts",
+      "exitCode": 0,
+      "log": "build.log",
+      "resources": [
+        {
+          "phase": "pre",
+          "at": "2026-11-06T06:12:17.806Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 545680,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1361840,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5440,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1428400,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    47947.\nPages active:                                 312671.\nPages inactive:                               329313.\nPages speculative:                              3711.\nPages throttled:                                   0.\nPages wired down:                             353616.\nPages purgeable:                                8853.\n\"Translation faults\":                    40061928455.\nPages copy-on-write:                      2565881159.\nPages zero filled:                       34136712067.\nPages reactivated:                       11476920276.\nPages purged:                              428489731.\nFile-backed pages:                            171043.\nAnonymous pages:                              474652.\nPages stored in compressor:                   885976.\nPages occupied by compressor:                 482601.\nDecompressions:                           9527084558.\nCompressions:                             9917344783.\nPageins:                                   867967649.\nPageouts:                                     797575.\nSwapins:                                   142757992.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 343118828  90974484    80% 6137879 909744840    1%   /System/Volumes/Data"
+        },
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:12:30.822Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 266144,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1631200,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5536,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 989968,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    15307.\nPages active:                                 297506.\nPages inactive:                               292851.\nPages speculative:                              3251.\nPages throttled:                                   0.\nPages wired down:                             357463.\nPages purgeable:                                6086.\n\"Translation faults\":                    40062821368.\nPages copy-on-write:                      2565884979.\nPages zero filled:                       34137806216.\nPages reactivated:                       11477129017.\nPages purged:                              428494599.\nFile-backed pages:                            224269.\nAnonymous pages:                              369339.\nPages stored in compressor:                  1014488.\nPages occupied by compressor:                 563479.\nDecompressions:                           9527204358.\nCompressions:                             9917609618.\nPageins:                                   867977528.\nPageouts:                                     797577.\nSwapins:                                   142757996.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 343523852  90569460    80% 6204091 905694600    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": true
+    },
+    {
+      "name": "contract",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+      "exitCode": 0,
+      "log": "contract-green.log",
+      "resources": [
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:13:51.945Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 555248,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 2095248,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 124256,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 7648,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1976880,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    23001.\nPages active:                                 383807.\nPages inactive:                               382739.\nPages speculative:                               495.\nPages throttled:                                   0.\nPages wired down:                             332752.\nPages purgeable:                                7948.\n\"Translation faults\":                    40063945348.\nPages copy-on-write:                      2565909152.\nPages zero filled:                       34140869280.\nPages reactivated:                       11477259592.\nPages purged:                              428504794.\nFile-backed pages:                            127234.\nAnonymous pages:                              639807.\nPages stored in compressor:                   762283.\nPages occupied by compressor:                 407063.\nDecompressions:                           9527460962.\nCompressions:                             9917647315.\nPageins:                                   867992394.\nPageouts:                                     797583.\nSwapins:                                   142758044.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 343531056  90562256    80% 6203071 905622560    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": false
+    },
+    {
+      "name": "typecheck",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun run typecheck",
+      "exitCode": 1,
+      "log": "typecheck.log",
+      "resources": [
+        {
+          "phase": "pre",
+          "at": "2026-11-06T06:14:02.528Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 482048,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1959248,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 121088,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 6320,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1599520,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     7332.\nPages active:                                 389832.\nPages inactive:                               387766.\nPages speculative:                               808.\nPages throttled:                                   0.\nPages wired down:                             333112.\nPages purgeable:                                5196.\n\"Translation faults\":                    40064123781.\nPages copy-on-write:                      2565915860.\nPages zero filled:                       34141286876.\nPages reactivated:                       11477331886.\nPages purged:                              428507077.\nFile-backed pages:                            126365.\nAnonymous pages:                              652041.\nPages stored in compressor:                   767847.\nPages occupied by compressor:                 411008.\nDecompressions:                           9527476644.\nCompressions:                             9917670109.\nPageins:                                   867998765.\nPageouts:                                     797583.\nSwapins:                                   142758044.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 343532284  90561028    80% 6203096 905610280    1%   /System/Volumes/Data"
+        },
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:14:03.271Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 476448,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1932032,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 115296,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 6304,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1468976,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    50172.\nPages active:                                 363185.\nPages inactive:                               362020.\nPages speculative:                               747.\nPages throttled:                                   0.\nPages wired down:                             333087.\nPages purgeable:                                4481.\n\"Translation faults\":                    40064204516.\nPages copy-on-write:                      2565916400.\nPages zero filled:                       34141357649.\nPages reactivated:                       11477342309.\nPages purged:                              428507738.\nFile-backed pages:                            128155.\nAnonymous pages:                              597797.\nPages stored in compressor:                   802191.\nPages occupied by compressor:                 420646.\nDecompressions:                           9527476800.\nCompressions:                             9917713952.\nPageins:                                   868000185.\nPageouts:                                     797583.\nSwapins:                                   142758044.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 343532948  90560364    80% 6203096 905603640    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": true
+    },
+    {
+      "name": "mutation",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 120 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts",
+      "exitCode": 0,
+      "log": "mutation.log",
+      "resources": [
+        {
+          "phase": "pre",
+          "at": "2026-11-06T06:14:59.380Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 462352,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1477808,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 109840,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5872,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1453456,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     7506.\nPages active:                                 361814.\nPages inactive:                               361633.\nPages speculative:                               207.\nPages throttled:                                   0.\nPages wired down:                             365820.\nPages purgeable:                                2969.\n\"Translation faults\":                    40065463054.\nPages copy-on-write:                      2565970619.\nPages zero filled:                       34143710556.\nPages reactivated:                       11477735435.\nPages purged:                              428517910.\nFile-backed pages:                            144796.\nAnonymous pages:                              578858.\nPages stored in compressor:                   811227.\nPages occupied by compressor:                 432879.\nDecompressions:                           9527676610.\nCompressions:                             9917930647.\nPageins:                                   868025374.\nPageouts:                                     797583.\nSwapins:                                   142758048.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344006860  90086452    80% 6203617 900864520    1%   /System/Volumes/Data"
+        },
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:14:59.505Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 462352,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1478272,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 109840,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5872,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 1455792,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    14582.\nPages active:                                 358645.\nPages inactive:                               357725.\nPages speculative:                               217.\nPages throttled:                                   0.\nPages wired down:                             365816.\nPages purgeable:                                3103.\n\"Translation faults\":                    40065483083.\nPages copy-on-write:                      2565970734.\nPages zero filled:                       34143725454.\nPages reactivated:                       11477735435.\nPages purged:                              428517912.\nFile-backed pages:                            137119.\nAnonymous pages:                              579468.\nPages stored in compressor:                   810973.\nPages occupied by compressor:                 432789.\nDecompressions:                           9527676863.\nCompressions:                             9917930647.\nPageins:                                   868025456.\nPageouts:                                     797583.\nSwapins:                                   142758048.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344007236  90086076    80% 6203634 900860760    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": true
+    },
+    {
+      "name": "payload-probe",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun .omo/evidence/attachments-293/task-5/attempt-4/payload-probe.ts",
+      "exitCode": 0,
+      "log": "payload-probe.log",
+      "resources": [
+        {
+          "phase": "pre",
+          "at": "2026-11-06T06:17:48.587Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 407344,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1151664,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 135968,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5024,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 974544,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    48338.\nPages active:                                 333962.\nPages inactive:                               331175.\nPages speculative:                              3005.\nPages throttled:                                   0.\nPages wired down:                             330468.\nPages purgeable:                                5070.\n\"Translation faults\":                    40068257094.\nPages copy-on-write:                      2566038959.\nPages zero filled:                       34150398349.\nPages reactivated:                       11478448526.\nPages purged:                              428544513.\nFile-backed pages:                            176796.\nAnonymous pages:                              491346.\nPages stored in compressor:                   883546.\nPages occupied by compressor:                 482911.\nDecompressions:                           9528053525.\nCompressions:                             9918421015.\nPageins:                                   868095470.\nPageouts:                                     797593.\nSwapins:                                   142758260.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344652004  89441308    80% 6205290 894413080    1%   /System/Volumes/Data"
+        },
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:17:48.679Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 407344,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1153312,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 136000,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5024,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 974560,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    48585.\nPages active:                                 334869.\nPages inactive:                               331930.\nPages speculative:                              3009.\nPages throttled:                                   0.\nPages wired down:                             328851.\nPages purgeable:                                5069.\n\"Translation faults\":                    40068265862.\nPages copy-on-write:                      2566039091.\nPages zero filled:                       34150402149.\nPages reactivated:                       11478448526.\nPages purged:                              428544513.\nFile-backed pages:                            177394.\nAnonymous pages:                              492414.\nPages stored in compressor:                   882809.\nPages occupied by compressor:                 482615.\nDecompressions:                           9528054263.\nCompressions:                             9918421015.\nPageins:                                   868095542.\nPageouts:                                     797593.\nSwapins:                                   142758260.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344652868  89440444    80% 6205303 894404440    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": true
+    },
+    {
+      "name": "fingerprint",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test/fixtures/attachments/engine/fingerprint.ts",
+      "exitCode": 0,
+      "log": "fingerprint.log",
+      "resources": [
+        {
+          "phase": "pre",
+          "at": "2026-11-06T06:17:49.104Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 407504,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 1158864,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 136336,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 5024,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 975664,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    44413.\nPages active:                                 331787.\nPages inactive:                               331929.\nPages speculative:                              3016.\nPages throttled:                                   0.\nPages wired down:                             336317.\nPages purgeable:                                1096.\n\"Translation faults\":                    40068277400.\nPages copy-on-write:                      2566039256.\nPages zero filled:                       34150423414.\nPages reactivated:                       11478448526.\nPages purged:                              428544534.\nFile-backed pages:                            177814.\nAnonymous pages:                              488918.\nPages stored in compressor:                   881905.\nPages occupied by compressor:                 482397.\nDecompressions:                           9528054894.\nCompressions:                             9918421015.\nPageins:                                   868095609.\nPageouts:                                     797593.\nSwapins:                                   142758260.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344660820  89432492    80% 6205306 894324920    1%   /System/Volumes/Data"
+        },
+        {
+          "phase": "post",
+          "at": "2026-11-06T06:17:54.691Z",
+          "processes": [
+            {
+              "pid": 31014,
+              "ppid": 31010,
+              "rssKiB": 376608,
+              "name": "bun"
+            },
+            {
+              "pid": 39337,
+              "ppid": 39336,
+              "rssKiB": 842624,
+              "name": "bun"
+            },
+            {
+              "pid": 39486,
+              "ppid": 1,
+              "rssKiB": 121872,
+              "name": "bun"
+            },
+            {
+              "pid": 56958,
+              "ppid": 1,
+              "rssKiB": 3584,
+              "name": "fseventsd"
+            },
+            {
+              "pid": 71432,
+              "ppid": 71429,
+              "rssKiB": 878048,
+              "name": "bun"
+            }
+          ],
+          "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     9912.\nPages active:                                 310893.\nPages inactive:                               310194.\nPages speculative:                               260.\nPages throttled:                                   0.\nPages wired down:                             376215.\nPages purgeable:                                5554.\n\"Translation faults\":                    40068438375.\nPages copy-on-write:                      2566041226.\nPages zero filled:                       34150683613.\nPages reactivated:                       11478611884.\nPages purged:                              428548424.\nFile-backed pages:                            220199.\nAnonymous pages:                              401148.\nPages stored in compressor:                   957462.\nPages occupied by compressor:                 522385.\nDecompressions:                           9528130484.\nCompressions:                             9918571402.\nPageins:                                   868118628.\nPageouts:                                     797593.\nSwapins:                                   142758268.\nSwapouts:                                  149437301.",
+          "swap": "vm.swapusage: total = 8192.00M  used = 6919.12M  free = 1272.88M  (encrypted)",
+          "disk": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   482797652 344690700  89402612    80% 6205322 894026120    1%   /System/Volumes/Data"
+        }
+      ],
+      "logComplete": true
+    }
+  ],
+  "red": "red.json",
+  "captureLimitation": "contract-green.log contains lines 11-51 only. Its pre-resource snapshot and large E2 payload lines were emitted but cannot be recovered from the consumed tool tail. No same-input successful tests rerun. payload-probe.log records complete pre/post and exact outbound bodies for new short two-page inputs."
+}

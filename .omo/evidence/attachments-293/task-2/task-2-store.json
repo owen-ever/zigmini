@@ -1,0 +1,94 @@
+{
+  "kind": "AttachmentT2ActualSQLiteEvidence",
+  "classification": "CONFIRMED local synthetic Store/SQLite only",
+  "rows": {
+    "source": "~/.Trash/attachment-store-tiQfUo/data/gateway.sqlite",
+    "observation": "postmortem read-only query after Store close and owned Trash cleanup",
+    "journalMode": {
+      "journal_mode": "wal"
+    },
+    "integrity": {
+      "integrity_check": "ok"
+    },
+    "attachments": [
+      {
+        "id": "c456963c-5803-48a6-ba56-9fdcc044eeef",
+        "conv_id": "main",
+        "recipient_kind": "main",
+        "recipient_id": "main",
+        "conv_epoch": 1,
+        "recipient_epoch": 1,
+        "bytes": 7,
+        "sha256": "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d",
+        "state": "bound",
+        "revision": 5,
+        "preparation_revision": 1
+      }
+    ],
+    "grants": [
+      {
+        "id": "e4484a1f-3d60-4693-bc30-2afb65aa8b41",
+        "attachment_id": "c456963c-5803-48a6-ba56-9fdcc044eeef",
+        "conv_id": "main",
+        "recipient_id": "main",
+        "message_seq": 1,
+        "revision": 1,
+        "revoked_at": null,
+        "conv_epoch": 1,
+        "recipient_epoch": 1,
+        "recipient_authority_epoch": null
+      }
+    ],
+    "submissions": [
+      {
+        "conv_id": "main",
+        "submission_id": "936e231e-ba3b-4707-bf3c-1aeca7225fe5",
+        "request_digest": "62271c240caf8acf88b1c75d872481dad4787c0fdf91713fa62c3c37e71e5029",
+        "message_seq": 1
+      }
+    ],
+    "events": [
+      {
+        "seq": 1,
+        "conv": "main",
+        "type": "message.user",
+        "data": "{\"text\":\"send\",\"images\":[\"image.png\"],\"references\":[],\"src\":{\"channel\":\"web\"},\"trust\":\"owner\",\"extra\":{\"retained\":true},\"origin\":\"owner-attachment\",\"attachments\":[{\"id\":\"c456963c-5803-48a6-ba56-9fdcc044eeef\",\"grantId\":\"e4484a1f-3d60-4693-bc30-2afb65aa8b41\",\"name\":\"same-name.txt\",\"format\":\"txt\",\"bytes\":7,\"sha256\":\"f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d\",\"readMode\":\"text\"}]}"
+      },
+      {
+        "seq": 2,
+        "conv": "main",
+        "type": "main.user.pending",
+        "data": "{\"message_seq\":1}"
+      }
+    ]
+  },
+  "transactionObservables": {
+    "Q07": {
+      "attachments": 1,
+      "grants": 1,
+      "submissions": 1,
+      "events": 2
+    },
+    "rollback": {
+      "attachments": 1,
+      "grants": 0,
+      "submissions": 0,
+      "events": 0
+    },
+    "concurrentWriters": {
+      "attachments": 1,
+      "grants": 1,
+      "submissions": 1,
+      "events": 2
+    },
+    "crashThenRetry": {
+      "attachments": 1,
+      "grants": 1,
+      "submissions": 1,
+      "events": 2
+    }
+  },
+  "assertions": "test/unit/attachment-store.test.ts and test/unit/attachment-store.guards.ts",
+  "raw": ".omo/evidence/attachments-293/task-2/accepted-unit.log",
+  "limits": "Lifecycle/inspection fixture ports query real synthetic SQLite state and real sealed fixture files. They are not implementations of 292, 294, managed-call, parser, or production security scanning."
+}

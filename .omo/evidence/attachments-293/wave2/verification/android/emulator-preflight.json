@@ -1,0 +1,54 @@
+{
+  "kind": "IndependentAndroidPrerequisiteObservation",
+  "date": "2026-11-06",
+  "verifier": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-astra"
+  },
+  "status": "missing-prerequisite",
+  "actualEmulatorFlowPassed": false,
+  "observations": {
+    "emulatorOnPath": false,
+    "adbOnPath": false,
+    "dockerOnPath": true,
+    "ANDROID_HOME_set": false,
+    "ANDROID_SDK_ROOT_set": false,
+    "ANDROID_AVD_HOME_set": false,
+    "directoriesAbsent": [
+      "~/Library/Android/sdk",
+      "~/Android",
+      "~/.android-sdk",
+      "/opt/homebrew/share/android-commandlinetools",
+      "/usr/local/share/android-sdk",
+      "/opt/android-sdk"
+    ],
+    "installedToolchainImage": "sha256:945de9f8575455920b22b9dc65fdb94dcd1e4b08223e12de961f8749449465a9",
+    "producerImageHashMatches": true,
+    "producerImageProbeReused": "task-8/emulator-prerequisites.json: existing image contains no emulator or system-images under /opt/android-sdk at bounded depth 3",
+    "sourceCorroboration": "android/toolchain/Dockerfile installs platforms;android-36, build-tools;35.0.0 and platform-tools, not an emulator/system image"
+  },
+  "method": {
+    "host": "Bun.which for emulator/adb/docker; environment presence only; stat of six explicit SDK candidates",
+    "image": "docker image inspect zigmini-android-toolchain --format '{{.Id}}'",
+    "notClaimed": "An exhaustive disk search or absence of the existing physical-device adb binary."
+  },
+  "unpassedActualUi": [
+    "APK launch and real Compose rendering on an owned emulator",
+    "Korean IME composition and keyboard/touch selection",
+    "Malformed filenames and accessibility semantics",
+    "Cancel/reopen, late completion, retry and cross-draft state",
+    "Old-server startup and reconnect downgrade",
+    "Existing image, slash and message-reference flows",
+    "Original download and device-revocation UI"
+  ],
+  "resources": {
+    "ownedEmulators": [],
+    "ownedAdbServers": [],
+    "ownedAvds": [],
+    "installedPackages": [],
+    "physicalDevicesTouched": false,
+    "defaultAdbTouched": false,
+    "productionHomeInspected": false
+  },
+  "boundary": "No emulator screenshot, actual screen pass or host/server/parser/model pass is asserted. This is a prerequisite observation, not the final receipt."
+}

@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "kind": "DoneClaim",
+  "task": "T5 fix2 (plan item 5, lines 405-414, contract C3): verify-t5.json 지적 처리",
+  "work": "98016156 command_seq 1, takeover of 441e6fd3",
+  "date": "2026-11-08",
+  "status": "ready_for_independent_verification",
+  "independentlyConfirmed": false,
+  "planEvidence": ".omo/evidence/attachments-293/task-5/task-5-engine.json",
+  "planEvidenceNote": "CONFIRMED: 계획 412행이 정한 산출물입니다. reverify-t5.json의 R5-01에 따라 추가했고 제품 파일은 바꾸지 않았습니다.",
+  "logCaptureCorrection": "CONFIRMED: 아래 evidence-temp-path 항목의 설명이 빠뜨린 사실을 밝힙니다. 이 폴더의 로그는 저장할 때 실행 도구가 시스템 임시 폴더 경로를 $TMPDIR로, 홈을 ~로, 사용자 이름을 <user>로 바꿨습니다. cleanup 줄 수정만으로는 임시 경로가 모두 없어지지 않습니다. 저장소의 시험을 그대로 돌린 로그에는 /var/folders 경로가 남을 수 있습니다(reverify-t5.json notes). 시험 결과 줄은 바뀌지 않았습니다.",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "changed_files": [
+    { "path": "host/omo-check/patches/attachments-293/document-content.js", "sha256": "57e12b048b6cb625ff41514654f83d3879a7a07385c27530758d1b7c58fb1b28" },
+    { "path": "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch", "sha256": "06316ba8d86ccb09bcbabdf53c7596e6340c458c70d8ebac7dc743cbb586785e" },
+    { "path": "host/omo-check/patches/attachments-293/omo-5.1.51-gateway-port.manifest.json", "sha256": "82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c" },
+    { "path": "host/omo-check/patches/attachments-293/README.md", "sha256": "56231a71d7e28efb01b3205a8f12831c3a442724ce2725b5729ed4e491c8be60" },
+    { "path": "test/contract/attachment-engine.contract.test.ts", "sha256": "a7d08b314f7fbce35e7006f6b9b07effa5d9c549625793116c3575f1e0b54c65" },
+    { "path": "test/unit/attachment-engine.guards.ts", "sha256": "f4beb8e75b507aa77549c6002e705e9953d5f94d5cf604829dc0a88f4d784c08" },
+    { "path": "test/mutation/attachment-engine.test.ts", "sha256": "b44a23bdfa881abe9e91611dcb62f45a3f373acd825e60c6aaec2f9b8b7e07f5" },
+    { "path": "test/fixtures/attachments/engine/runtime.ts", "sha256": "8ce219ff795850a6ff82a5166fc1ee076929112ca9c20109a1ab9b02efa46dee" }
+  ],
+  "candidate": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3/.omo/evidence/attachments-293/task-5/attempt-4/82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c/omo/5.1.51-zgw.4",
+    "rebuilt": true,
+    "buildRoute": "CONFIRMED: test/fixtures/attachments/engine/candidate.ts의 buildCandidate가 기존 buildPatched를 부릅니다. ~/.zigmini/omo/current를 쓰지 않았고 새 revision을 예약하지 않았습니다(manifest revision 4 그대로).",
+    "sourceSha256": "ef5c9e240a3045d7064a2c1d3b05cbdc40b537296615e863203f080438c1989f",
+    "sourceSha256Algorithm": "CONFIRMED: task-5/attempt-4/frozen-sources.json의 파일 목록과 순서로 SHA256(JSON.stringify(files))를 계산했습니다.",
+    "manifestSha256": "82a8b16e95a7190a0873cb61c270afae30bd4817eaf78ee1aa0712aab9d3956c",
+    "patchSha256": "06316ba8d86ccb09bcbabdf53c7596e6340c458c70d8ebac7dc743cbb586785e",
+    "typesSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0",
+    "buildSha256": "dc20e7911ad39cf173bdc61633ffd2a4e1bbda2f38e6bf1f9b6aabad0ecfd6d6",
+    "executableSha256": "cb68c40e583323c95095d7ab1461e11c34bbf7ed6fbf235af1ded05a99c5f2b5",
+    "files": 29692,
+    "links": 13,
+    "bytes": 503661086,
+    "label": "5.1.51-zgw.4",
+    "unpublished": true,
+    "revisionReserved": false,
+    "previousCandidatePreserved": "CONFIRMED: 이전 후보 task-5/attempt-4/7e9e2a69.../ 는 건드리지 않았습니다.",
+    "evidence": ["build.log", "fingerprint.log"]
+  },
+  "findings": [
+    {
+      "id": "V5-01",
+      "verdict": "fixed",
+      "classification": "CONFIRMED",
+      "source": "host/omo-check/patches/attachments-293/document-content.js:218",
+      "change": "빈 text 조건 textBytes === 0을 trim 뒤 내용이 있는 text part가 없는지 보는 조건으로 바꿨습니다. native-text나 ocr-text로 표시한 페이지가 있으면 attachment_coverage_incomplete로 거절합니다. verified-blank만 표시한 응답은 계속 통과합니다.",
+      "red": "red-probe.log: whitespace-only-ocr-text accepted true requests 1. red-v5.log: exit 1, 3 fail, 1 pass.",
+      "green": "green-probe.log: whitespace-only-ocr-text accepted false requests 0 code attachment_coverage_incomplete. contract.log: 19 pass, 0 fail.",
+      "limit": "GUESS: U+200B 같은 폭 없는 문자는 JS trim이 지우지 않으므로 공백으로 판단하지 않습니다. 지적의 요구는 trim 뒤 길이였습니다."
+    },
+    {
+      "id": "V5-02",
+      "verdict": "fixed",
+      "classification": "CONFIRMED",
+      "source": "test/mutation/attachment-engine.test.ts, test/unit/attachment-engine.guards.ts",
+      "change": "빈 text 조건의 변이 감시 visible_text와 text_page_kinds 2종을 넣었습니다.",
+      "green": "mutation.log: seed 1382002916, 9개 변이 전부 잡힘, 생존 0."
+    },
+    {
+      "id": "V5-03",
+      "verdict": "no_engine_change_t6_owned",
+      "classification": "CONFIRMED",
+      "reason": "verify-t5.json이 불합격 사유로 세지 않은 정보 항목입니다. 엔진에는 representationSha256과 grantRevision의 기대값이 없습니다. GUESS: 전체 범위에 붙은 cursor는 계획 C3의 한 줄 안 cursor 진행과 겹칠 수 있어 엔진에서 거절하면 정상 응답을 막을 수 있습니다. T6 검증에서 확인해야 합니다."
+    },
+    {
+      "id": "V5-04",
+      "verdict": "no_engine_change_t6_owned",
+      "classification": "CONFIRMED",
+      "reason": "이어 읽기 tool 결과의 cursor 권한과 조각 일치 검사는 document-content.js 머리 주석과 README의 경계대로 T6 소유입니다. 이번에 증명하지 않았습니다."
+    },
+    {
+      "id": "V5-05",
+      "verdict": "no_change_consistent_with_design",
+      "classification": "GUESS",
+      "reason": "verify-t5.json이 설계의 페이지 표현 구분에 맞는다고 본 정보 항목입니다. rendered-image를 표시했는데 이미지가 없으면 계속 거절합니다."
+    },
+    {
+      "id": "evidence-temp-path",
+      "verdict": "fixed",
+      "classification": "CONFIRMED",
+      "source": "test/fixtures/attachments/engine/runtime.ts:255, test/mutation/attachment-engine.test.ts:63",
+      "change": "T5_OWNED_CLEANUP 줄의 source를 폴더 이름만 출력하게 바꿨습니다. 이 폴더의 로그 8개와 이 파일 작성 전 검색에서 /var/folders, /private/var, /Users/ 일치는 0건입니다.",
+      "limit": "CONFIRMED: 이전 증거 파일 verify-t5-contract.log, verify-t5-mutation.log와 task-5/done-claim.json의 임시 경로는 덮어쓰기 금지 규칙과 쓰기 범위 때문에 고치지 않았습니다. dev 머지 전 보안 검사에서 처리해야 합니다."
+    }
+  ],
+  "tests": [
+    { "wrapper": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy <kind> -- perl -e 'alarm shift; exec @ARGV' <bound> bun test/fixtures/attachments/engine/run.ts <command>" },
+    { "stage": "red", "kind": "test", "bound": 240, "command": "bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts", "exit": 0, "result": "11 pass. 이 프로브의 공백 사례는 관찰만 하므로 종료 코드가 아니라 accepted true requests 1이 red 증거입니다.", "artifact": "red-probe.log", "sha256": "b3bc2fb9776cc81f8043ec53260ea6796f2a608424f16fddb36072ef2ee8954b" },
+    { "stage": "red", "kind": "test", "bound": 240, "command": "bun test test/unit/attachment-engine.test.ts test/contract/attachment-engine.contract.test.ts -t V5-01|visible_text|text_page_kinds", "exit": 1, "result": "1 pass, 3 fail (수정 전 후보)", "artifact": "red-v5.log", "sha256": "10aa937f0a2b56c59bcc6e0aaa26681b864a1f22b706ffb0b6ff72cb66bf4899" },
+    { "stage": "build", "kind": "omo-check", "bound": 600, "command": "bun test/fixtures/attachments/engine/candidate.ts", "exit": 0, "result": "T5_CANDIDATE_READY", "artifact": "build.log", "sha256": "3f2d911382c0c8e378fa00eb55d04e35a86ed20bb2aedfa2561ac478f7aec7d0" },
+    { "stage": "build", "kind": "omo-check", "bound": 300, "command": "bun test/fixtures/attachments/engine/fingerprint.ts", "exit": 0, "result": "T5_FINGERPRINT", "artifact": "fingerprint.log", "sha256": "6b64be2d493061946fa7c94b64b04ef6c6ea138c84a8ca99c60f52fad0d3b595" },
+    { "stage": "green", "kind": "test", "bound": 240, "command": "bun test ./.omo/evidence/attachments-293/takeover/verification/verify-t5-probe.test.ts", "exit": 0, "result": "11 pass, 0 fail", "artifact": "green-probe.log", "sha256": "508c38212accea8214e0053755834ec28332d53e99ae8005846b72931aa4c209" },
+    { "stage": "green", "kind": "test", "bound": 240, "command": "bun test test/contract/attachment-engine.contract.test.ts", "exit": 0, "result": "19 pass, 0 fail, 111 expect", "artifact": "contract.log", "sha256": "68c4caa22cf8edca5c9ae70c23818f0217f42bc322332b4d4d7832affd69a612" },
+    { "stage": "green", "kind": "mutation", "bound": 240, "command": "bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts", "exit": 0, "result": "10 pass, 0 fail", "artifact": "mutation.log", "sha256": "a2a11ec59e5bbf8a1509554f33f8bc594c75bb12ad5803bfd93070f86cc066b7" },
+    { "stage": "green", "kind": "test", "bound": 240, "command": "bun run typecheck", "exit": 0, "result": "진단 0건", "artifact": "typecheck.log", "sha256": "234206a43064caf60bcfb2d0e1717c885849fc5e7349ebba7441c68e8fa6f067" }
+  ],
+  "mutation": {
+    "seed": 1382002916,
+    "sourceSha256": "aea8468f54da78747ee2e1d46ca29cc84536a6a85d68df64a2eb4a57edff5fb0",
+    "newCases": 4,
+    "newWatcherCases": 2,
+    "watcherRatio": 0.5,
+    "killed": 9,
+    "survivors": 0,
+    "equivalents": [],
+    "newMutants": [
+      { "guard": "visible_text", "selectedThisRun": "false", "candidates": ["false", "조건 반전", "trim 제거"] },
+      { "guard": "text_page_kinds", "selectedThisRun": "pages.every(...)", "candidates": ["native-text 제거", "ocr-text 제거", "some을 every로"] }
+    ],
+    "note": "CONFIRMED: 시드마다 명세당 변이 1개를 고릅니다. 나머지 후보는 이번 시드에서 실행하지 않았습니다. 전체 9개의 변이 본문과 해시는 mutation.log의 T5_MUTATIONS 줄에 있습니다.",
+    "artifact": "mutation.log"
+  },
+  "manual_qa": {
+    "artifact": "green-probe.log",
+    "note": "CONFIRMED: 실제 후보 resolver와 loopback HTTP에서 공백 text는 requests 0으로 거절됩니다. 실제 모델 호출과 실제 PDFKit, Vision 출력은 시험하지 않았습니다."
+  },
+  "cleanup": {
+    "ownedTempRoots": "CONFIRMED: 시험이 만든 임시 폴더는 fixture가 ~/.Trash로 옮겼습니다(contract.log, mutation.log의 T5_OWNED_CLEANUP).",
+    "ownedProcessCount": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "installedEngineChanges": 0
+  },
+  "resources": "CONFIRMED: 각 무거운 명령 전 swap 약 69%, 디스크 여유 90GiB입니다. 중단 기준에 닿지 않았습니다.",
+  "risks": [
+    "CONFIRMED: 전체 test:all과 저장소 보안 검사는 이번 범위가 아니어서 돌리지 않았습니다.",
+    "CONFIRMED: V5-03, V5-04의 인증 검사는 T6 검증이 남아 있습니다.",
+    "CONFIRMED: 이번 수정의 독립 검증은 아직 없습니다."
+  ]
+}

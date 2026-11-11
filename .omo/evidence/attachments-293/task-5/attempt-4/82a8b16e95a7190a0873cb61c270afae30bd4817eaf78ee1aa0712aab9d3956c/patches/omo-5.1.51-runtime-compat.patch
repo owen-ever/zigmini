@@ -1,0 +1,31 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
+@@ -124,6 +124,7 @@ export async function generateSummaryMessage(options) {
+             headers,
+             extraBody: options.auth.extraBody,
+             env: options.auth.env,
++            cwd: options.context.cwd,
+             streamKind: "auxiliary",
+             onPayload: async (payload, model) => {
+                 const sanitized = model.api === "anthropic-messages" ? sanitizeAnthropicPayload(payload) : payload;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
+@@ -235,7 +235,7 @@ async function runSocketHost(options, socketPath) {
+         onHandoffParked: async (ids) => {
+             await Promise.all(ids.map(async (id) => {
+                 await writer.flushConnection(id);
+-                connections.get(id)?.close();
++                await connections.get(id)?.finish();
+             }));
+         },
+     }, hostContext, {
+@@ -374,7 +374,8 @@ async function runSocketHost(options, socketPath) {
+                     process.stderr.write(`senpi rpc connection ${id} release failed: ${errorMessage(cause)}\n`);
+                 });
+             };
+-            connections.set(id, { id, sink, detach, close: () => socket.destroy() });
++            connections.set(id, { id, sink, detach, close: () => socket.destroy(),
++                finish: () => new Promise((resolve) => socket.end(resolve)) });
+             socket.once("close", detach);
+             socket.once("error", () => detach());
+         };

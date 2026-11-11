@@ -1,0 +1,10 @@
+type 'help' for usage, 'state' to inspect tool state, 'exit' to quit
+repl > ✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://localhost:55658/)
+[png saved]
+[png saved]
+[png saved]
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+RESULT {"name":"desktop-light","checks":{"viewport":true,"menuClosed_email":true,"menuClosed_escaped":true,"menuClosed_quoted":true,"emptyEnterNoSend":true,"escapeKeepsDraft":true,"activeOption":true,"imeEnterNoSend":true,"queryReplaced":true,"trayClearedAfterSend":false,"sameOriginStatusDownload":true,"cancelBeforeSelection":true,"cancelDuringPreparation":false,"removeOneChipSendsRest":true},"dims":{"w":1440,"h":1000,"dark":false},"trayAfterSend":"보고서.txt\nTXT · 22 B · Ready · Text\nChoose encoding\nutf-8\nutf-16le\nutf-16be\neuc-kr\ncp949\n×\nRetry submission","sameOrigin":{"status":200,"state":"bound","dl":200,"body":"T11_BROWSER_KO 한글\n","noHeader":403,"cookieVisible":false},"bigStateAtCancel":"88870 B · Selecting","draftAfterCancel":"초안 @big","chipsAfterCancel":0,"bigKey":"802ff0e6-e500-4357-9e1d-b3ddb4781437","bg":"rgb(49, 51, 56)","overflow":true}
+[ok | 10652ms]
+repl > 

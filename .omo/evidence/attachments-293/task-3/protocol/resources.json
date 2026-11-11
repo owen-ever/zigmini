@@ -1,0 +1,38 @@
+{
+  "kind": "NativeProtocolResources",
+  "date": "2026-11-06",
+  "ownedRunningProcesses": 0,
+  "ownedProcessEvidence": "Every native command awaits its compiler and runtime child exit. Completed monitor receipts are preserved. bash_9 was explicitly tree-killed and its only registered temporary root was moved with /usr/bin/trash in bash_10, exit 0.",
+  "normalCleanup": "harness.ts afterAll verifies exact realpath ownership and renameSync moves each whole root into ~/.Trash.",
+  "temporaryRootNames": [
+    "attachment-protocol-r7BkUa",
+    "attachment-protocol-grpg8j",
+    "attachment-protocol-qxZqzb",
+    "attachment-protocol-DTluOW",
+    "attachment-protocol-TFyDFB",
+    "attachment-protocol-gbeQcJ",
+    "attachment-protocol-pu1j48",
+    "attachment-protocol-BsFept",
+    "attachment-protocol-2yNGnv",
+    "attachment-protocol-lBf8JX",
+    "attachment-protocol-su4twM",
+    "attachment-protocol-ckTSpD"
+  ],
+  "cleanup": "12 owned roots moved to macOS Trash, including compiler module caches and executables. Source, failed candidates and evidence preserved.",
+  "pressure": {
+    "before": {
+      "freeMemoryPercent": 54,
+      "diskAvailableGiB": 109
+    },
+    "after": {
+      "freeMemoryPercent": 51,
+      "diskAvailableGiB": 107
+    }
+  },
+  "production": {
+    "accessed": false,
+    "homeInventoryPerformed": false,
+    "claim": "No production-home before/after equality claim: inspection was prohibited. No protected container created."
+  },
+  "heavy": "Clean wrapper entry with ZIGMINI_HOME and ZGW_HOME unset. Test harness sets both to an owned isolated root only after slot acquisition. Native tests use test slots; mutants use mutation slots. No bypass or duplicate live run."
+}

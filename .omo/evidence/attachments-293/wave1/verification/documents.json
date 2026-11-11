@@ -1,0 +1,372 @@
+{
+  "kind": "AdversarialVerify",
+  "node": "verify-documents",
+  "verdict": "needs-fix",
+  "status": "needs-fix",
+  "frozen": true,
+  "frozenAt": "2026-11-06T05:32:38.856Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "wholeT4Complete": false,
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+  "producerDoneClaim": {
+    "path": ".omo/evidence/attachments-293/task-4/done-claim.json",
+    "sha256": "ba89dbe92c057e5320a46945df956e06d4e8a80bc4ff82164c4c5e3adee12fb3",
+    "claimedComplete": false,
+    "interpretation": "부분 텍스트 작업은 독립 확인했습니다. blocked DoneClaim은 전체 T4 pass가 아닙니다."
+  },
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "observedThrough": "eval env(PI_PROVIDER), env(PI_MODEL)",
+    "bun": "1.4.2 (744846f84)",
+    "accountSelection": "not inferred",
+    "delegatedChildren": 0,
+    "paidCalls": 0,
+    "semanticModelCalls": 0
+  },
+  "sourceIdentity": "documents/source-identity.json",
+  "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+  "findings": [
+    {
+      "id": "DOCUMENTS-F1",
+      "status": "CONFIRMED",
+      "severity": "high",
+      "criterion": [
+        "T4",
+        "IS-3",
+        "C3",
+        "Q03",
+        "Q13",
+        "Q14"
+      ],
+      "title": "네이티브 문서 모듈과 필수 시험이 없습니다.",
+      "source": [
+        "src/attachments/document-reader.ts",
+        "host/document-reader/DocumentRead.swift",
+        "test/native/document-reader.test.ts"
+      ],
+      "evidence": [
+        "documents/source-identity.json",
+        "documents/focused.log:62-72"
+      ],
+      "expected": "실제 PDFKit/Vision 처리, 격리와 resource/cancel 수락 시험",
+      "actual": "세 경로 ENOENT; bun test test/native/document-reader.test.ts exit 1",
+      "impact": "텍스트/스캔/혼합/회전 PDF의 실제 읽기와 문서 child 격리를 제공하지 못합니다.",
+      "owner": "T4-document; native packaging interface is coordinated by parent with T10",
+      "requiredCorrection": "현재 고정 protocol의 독립 confirmed 뒤 실제 native reader와 supervisor 및 필수 corpus 시험을 구현하고 독립 검증하십시오."
+    },
+    {
+      "id": "DOCUMENTS-F2",
+      "status": "CONFIRMED",
+      "severity": "high",
+      "criterion": [
+        "T4",
+        "IS-3",
+        "C3",
+        "Q09"
+      ],
+      "title": "CP949/EUC-KR 한글 읽기를 지원하지 않습니다.",
+      "source": "src/attachments/prepare.ts:102-105",
+      "sourceSha256": "9f4e53bebfd0e69ede98794da2151b19bf49c5d2928d77a632aa17087d661923",
+      "reproducer": "documents/independent.test.ts:114-132",
+      "evidence": [
+        "documents/probe.log:52-86"
+      ],
+      "expected": "CP949 TXT 명시 선택 및 EUC-KR HTML metadata에서 한글 sentinel과 동일 original SHA",
+      "actual": "두 실제 입력 모두 DocumentPreparationError native_reader_unavailable; 독립 시험 2 fail",
+      "owner": "T4-document",
+      "requiredCorrection": "승인된 Foundation decoder와 연결하십시오. unavailable를 기대하는 시험만 통과해도 ready/send/read 완료로 세면 안 됩니다."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "C3 UTF8/UTF16 and original preservation; Q09",
+      "verdict": "confirmed",
+      "scope": "UTF 경로에 한정",
+      "evidence": [
+        "documents/focused.log:38-61",
+        "documents/probe.log:38-51"
+      ]
+    },
+    {
+      "id": "C3 inert HTML and complete entity tokens; Q09",
+      "verdict": "confirmed",
+      "scope": "실제 nonexecuting parser와 reachable loopback. 모델 의미 또는 모든 HTML 렌더링 동등성은 아님",
+      "evidence": [
+        "documents/probe.log:42-43",
+        "documents/independent.test.ts:40-68"
+      ]
+    },
+    {
+      "id": "C3 Foundation CP949/EUC-KR; Q09",
+      "verdict": "needs-fix",
+      "finding": "DOCUMENTS-F2"
+    },
+    {
+      "id": "C3 PDFKit text/render and Vision ko/en mixed/rotated scans; Q03",
+      "verdict": "needs-fix",
+      "finding": "DOCUMENTS-F1",
+      "executed": false
+    },
+    {
+      "id": "C3 Unicode cursor, 48KiB, 2000 lines, original/prepared cap; Q13",
+      "verdict": "confirmed",
+      "scope": "텍스트 모듈만. PDF page/pixel/image/output 제한은 미구현",
+      "evidence": [
+        "documents/focused.log:38-55",
+        "documents/probe.log:50-51",
+        "documents/mutation.json"
+      ]
+    },
+    {
+      "id": "C3 native 1GiB RSS, 60s/page, 600s total, 300 pages, 12MP, 1568px/4MiB/2 images, 16MiB output; Q13",
+      "verdict": "needs-fix",
+      "finding": "DOCUMENTS-F1",
+      "executed": false
+    },
+    {
+      "id": "C3 pre-stdin sandbox, network/host-file/sibling denial and cancel/reap; Q14",
+      "verdict": "needs-fix",
+      "finding": "DOCUMENTS-F1",
+      "executed": false
+    },
+    {
+      "id": "C2/C5 stale publication and interrupted recovery; Q05/Q11",
+      "verdict": "needs-fix",
+      "scope": "native job/CAS publication 없음. 순수 text cursor 재준비만 확인; T6/T9 결합을 대체하지 않음",
+      "evidence": [
+        "documents/probe.log:50-51",
+        "documents/source-identity.json"
+      ]
+    },
+    {
+      "id": "actual-code mutation watcher >=20%",
+      "verdict": "confirmed",
+      "scope": "텍스트 구현만",
+      "evidence": [
+        "documents/mutation.json",
+        "documents/mutation.log:38-45"
+      ],
+      "watchers": 6,
+      "cases": 19,
+      "includingIndependentProbes": 25,
+      "fractionIncludingIndependentProbes": 0.24
+    },
+    {
+      "id": "source identity and owned cleanup",
+      "verdict": "confirmed",
+      "evidence": [
+        "documents/source-identity.json",
+        "documents/cleanup.json"
+      ]
+    },
+    {
+      "id": "IS-3 full T4 completion",
+      "verdict": "needs-fix",
+      "finding": "DOCUMENTS-F1,DOCUMENTS-F2"
+    }
+  ],
+  "commands": [
+    {
+      "name": "working-tree-identity",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && GIT_MASTER=1 git status --short && GIT_MASTER=1 git rev-parse HEAD && GIT_MASTER=1 git branch --show-current && bun --version",
+      "exit": 0,
+      "background": "bash_1",
+      "evidence": "documents/source-identity.json"
+    },
+    {
+      "name": "specified-tests",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 sh -c 'bun test test/unit/document-prepare.test.ts; u=$?; printf \"UNIT_EXIT %s\\n\" \"$u\"; bun test test/native/document-reader.test.ts; n=$?; printf \"NATIVE_EXIT %s\\n\" \"$n\"; test \"$u\" -eq 0 && test \"$n\" -eq 0'; rc=$?; pressure POST; printf 'VERIFY_EXIT focused %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 1,
+      "unitExit": 0,
+      "unitPassed": 18,
+      "unitFailed": 0,
+      "nativeExit": 1,
+      "nativeCasesExecuted": 0,
+      "monitor": "mon_RWZMCSBG3DCJQC8A",
+      "background": "bash_2",
+      "raw": "documents/focused.log"
+    },
+    {
+      "name": "new-seed-code-mutation",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 120 bun test test/mutation/document-prepare.test.ts; rc=$?; pressure POST; printf 'VERIFY_EXIT mutation %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 0,
+      "seed": 1201838635,
+      "killed": 6,
+      "survivors": 0,
+      "monitor": "mon_1T941KD87ZWWZKZZ",
+      "background": "bash_3",
+      "raw": "documents/mutation.log"
+    },
+    {
+      "name": "independent-runtime-falsification",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && pressure() { printf 'PRESSURE %s\\n' \"$1\"; date -u '+%Y-%m-%dT%H:%M:%SZ'; ps -axo pid,ppid,rss,comm | awk '$4 ~ /fseventsd$/ || ($3 >= 262144 && $4 ~ /(node|bun)$/) {n=split($4,a,\"/\"); print $1,$2,$3,a[n]}'; vm_stat; sysctl vm.swapusage; df -k .; }; pressure PRE; env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 sh -c './node_modules/.bin/tsc --ignoreConfig --noEmit --strict --noUncheckedIndexedAccess --target ES2022 --module ESNext --moduleResolution bundler --types bun --skipLibCheck --allowImportingTsExtensions --verbatimModuleSyntax --resolveJsonModule .omo/evidence/attachments-293/wave1/verification/documents/independent.test.ts && bun test ./.omo/evidence/attachments-293/wave1/verification/documents/independent.test.ts'; rc=$?; pressure POST; printf 'VERIFY_EXIT probe %s\\n' \"$rc\"; exit \"$rc\"",
+      "exit": 1,
+      "typecheckExit": 0,
+      "passed": 4,
+      "failed": 2,
+      "monitor": "mon_9V11SQ363BPBPXWJ",
+      "background": "bash_4",
+      "raw": "documents/probe.log"
+    }
+  ],
+  "adversarialClasses": [
+    {
+      "class": "malformed-input",
+      "result": "confirmed-text-only",
+      "evidence": "documents/probe.log:44-49",
+      "remaining": "malformed/locked PDF native path absent"
+    },
+    {
+      "class": "prompt-injection",
+      "result": "confirmed-data-only",
+      "evidence": "documents/independent.test.ts:40-68; documents/probe.log:42-43",
+      "remaining": "실제 모델 semantic proof 없음; 콘텐츠를 실행하거나 권한으로 해석하지 않는 module 경계만 확인"
+    },
+    {
+      "class": "cancel-resume",
+      "result": "blocked-native-absent",
+      "evidence": "documents/probe.log:50-51",
+      "detail": "stateless cursor 3 chunks만 확인. 실제 process cancel/reap를 모사하지 않았습니다."
+    },
+    {
+      "class": "stale-state",
+      "result": "confirmed-cursor-only",
+      "evidence": "documents/focused.log:42; documents/independent.test.ts:85-112",
+      "remaining": "native job/CAS stale publication 미검증"
+    },
+    {
+      "class": "dirty-worktree",
+      "result": "confirmed",
+      "evidence": "documents/source-identity.json",
+      "detail": "시작 dirty 상태를 보존했고 주장된 6개 파일은 동일 hash입니다."
+    },
+    {
+      "class": "hung-command",
+      "result": "harness-bounded-not-product-proof",
+      "evidence": "documents.json commands; documents/source-identity.json",
+      "detail": "각 명령 120초 alarm/180초 tracked monitor, mutant child 10초 hard bound. 실제 product watchdog은 없어 강제 hang 수락 시험 불가."
+    },
+    {
+      "class": "flaky-test",
+      "result": "no-retry-observed",
+      "evidence": "documents/focused.log; documents/probe.log",
+      "detail": "기존 시험과 독립 probe 각 1회. sleep/poll 성공 대기와 retry 없음. 실패 2건은 missing decoder의 결정적 throw입니다."
+    },
+    {
+      "class": "misleading-success",
+      "result": "needs-fix",
+      "evidence": "documents/focused.log:48,57-71; documents/probe.log:52-86",
+      "detail": "18 pass를 native/legacy 성공으로 올리지 않았고 missing native 시험을 pass/skip으로 세지 않았습니다."
+    },
+    {
+      "class": "repeated-interruption",
+      "result": "blocked-native-absent",
+      "evidence": "documents/source-identity.json",
+      "detail": "재준비 3회와 실제 worker interruption은 다릅니다. 대상 native worker가 없어 중단 실증을 만들지 않았습니다."
+    }
+  ],
+  "proofLevels": {
+    "fixtureSchema": "읽기 전용 계약 참고. 실제 parser 의미로 세지 않음",
+    "actualTextRuntime": "confirmed partial: real I/O + prepareText/readPreparedText + HTMLRewriter + loopback",
+    "actualAppleParserRenderOCR": "not executed: product implementation absent",
+    "actualNativeIsolation": "not executed: no approved product runtime",
+    "providerPayload": "not tested in this lane",
+    "modelSemantics": "not tested; no paid/model calls"
+  },
+  "mutationEvidence": "documents/mutation.json",
+  "cleanup": "documents/cleanup.json",
+  "cleanupComplete": true,
+  "resourceAccounting": "모든 heavy 전후 fseventsd/큰 Bun 프로세스 RSS, vm_stat, swap, disk는 raw 로그에 있습니다. 공유 Mac 수치이며 이 작업 단독 사용량으로 해석하지 않습니다.",
+  "sourceDrift": [],
+  "counterparts": {
+    "protocol": {
+      "producerClaim": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "current": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "verdictReferencedSource": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "detail": "프로토콜은 독립 문서 검증 시작 전에 바뀌었습니다. 과거 needs-fix를 현재 수정 소스의 재현 결과로 주장하지 않습니다. 현재 해시의 confirmed 판정은 이 검증에서 제공되지 않았습니다."
+    },
+    "interfaceMatrix": "documents/interfaces.md",
+    "conflictsResolved": 0
+  },
+  "reusedEvidence": [
+    {
+      "path": ".omo/evidence/attachments-293/task-4/done-claim.json",
+      "scope": "생산자 red/first-failure/typecheck 역사 보존; 최초 red 재실행 없음"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/attachments293-wave0-441e6fd3/.omo/evidence/attachments-293/task-1/verification/native-attempt-1/verdict.json",
+      "scope": "읽기 전용 feasibility 한계만 참고. 현재 T4 제품 성공으로 재사용하지 않음"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/task1-finalization.json",
+      "scope": "제거된 원래 container 정리 영수증을 존중. 접근/재생성/feasibility 반복 없음"
+    }
+  ],
+  "remainingDependencies": [
+    "현재 공유 protocol hash에 대한 독립 confirmed와 부모 소유 조율",
+    "T4 실제 Foundation/PDFKit/Vision 구현 및 native supervisor/sandbox acceptance",
+    "T6/T9 grant/CAS/runtime 연결과 T10 실제 배포 패키지 경계",
+    "T12/F1-F4 전체 combined gate와 별도 승인 model semantic 검증"
+  ],
+  "diagnostics": {
+    "typescript": "focused strict CLI exit 0 before independent probes",
+    "lsp": "TypeScript 7.0.2 has no tsserver.js; Biome is not installed. No dependency installation.",
+    "fullGate": "not run: parent-owned T12; no broad duplicate suite",
+    "redGreen": "독립 required-behavior red 2건을 보존. verifier는 producer source 수정 권한이 없어 green을 만들지 않음."
+  },
+  "boundaries": {
+    "producerSourceEdits": 0,
+    "rootLedgerEdits": 0,
+    "otherWorktreeWrites": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "versionChanges": 0,
+    "productionAccess": false,
+    "productionHomeEqualityClaimed": false,
+    "protectedContainerCreated": false,
+    "feasibilityRerun": false
+  },
+  "artifacts": [
+    {
+      "path": "documents/focused.log",
+      "sha256": "f434b09701f49e6e4a11a9f575aec7e8ceda17e3763117315502883d4c6f3396"
+    },
+    {
+      "path": "documents/mutation.log",
+      "sha256": "05f128ce5273dfb7d03f13f575b5f7cc2f80e3f1929a2f3fbea76c8d5515cb63"
+    },
+    {
+      "path": "documents/probe.log",
+      "sha256": "cc31f0b5068252d113a6c0547dccff0b600fa6b4d6e2c27f5dfed65479f77970"
+    },
+    {
+      "path": "documents/source-identity.json",
+      "sha256": "772f271cc4a3db3d69b1565e42c1f29f6bb16de0e135515856546d0c532f02aa"
+    },
+    {
+      "path": "documents/mutation.json",
+      "sha256": "09e15540266bd6c5e44cf48622a7c083365bbc9333621c6a9022d20f23cc18cb"
+    },
+    {
+      "path": "documents/cleanup.json",
+      "sha256": "2b6667657412662957c558e40a6163a52e57411f277a0903b1caa58105e5a671"
+    },
+    {
+      "path": "documents/report.md",
+      "sha256": "1252bfaf9394f044f9c68bad08bc1968f09f0cc223cd57d733f569f7e6c863e9"
+    },
+    {
+      "path": "documents/interfaces.md",
+      "sha256": "c3db494184e4a7bbc3f0df75455a2d14fa76a381910258250b323174ef05a867"
+    },
+    {
+      "path": "documents/independent.test.ts",
+      "sha256": "3c0b0f3a57d2daf3382f368de23e6a23a9c2d1f3bb23fadd242f9f6ff8dd63fa"
+    }
+  ],
+  "rawSanitization": "홈 경로는 ~로, 생성된 변이 임시 root는 $TMPDIR로 치환했습니다. 그 밖의 출력/실패는 보존했습니다.",
+  "report": "documents/report.md"
+}

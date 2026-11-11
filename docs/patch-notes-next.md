@@ -295,6 +295,46 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 303. 메시지 보안검사의 따옴표 끝 계산 변이가 살아남음
+
+- **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
+- **원인(추정):** 닫는 따옴표가 값의 첫 위치(0)에 오는 경우를 시험하지 않습니다. 코드 결함인지 동등 변이인지는 확인하지 않았습니다.
+- **영향 범위:** 메시지 보안검사의 허용 범위 계산 시험만 해당합니다. 293 작업은 이 파일을 바꾸지 않았습니다(`git diff origin/dev..HEAD -- src/security-allow.ts` 변경 없음).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 48dc2f28의 뮤테이션 실행(2026-11-11), `ZGW_MUTATION_SEED=594708529 bun test test/mutation/security-check.test.ts` 재현.
+
+### 301. 에이전트 대화의 권한 요청에 답해도 엔진에 전달되지 않음
+
+- **증상(확인됨):** 에이전트 대화에서 나온 권한 요청에 답해도 그 답이 엔진에 전달되지 않습니다.
+- **원인(코드와 재현으로 확인됨):** `host/omo-bridge/task-control.ts:137-139`가 agent 역할 세션에서 먼저 돌아가서 `task-control.ts:147-154`의 `permission_asked` 수신기가 등록되지 않습니다. 그래서 `src/decisions.ts:347-348`이 연결 상태를 `unknown`으로 저장합니다.
+- **영향 범위:** 에이전트 대화의 권한 요청입니다. origin/dev에도 같은 파일이 있지만 그곳에서 실행해 보지는 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/t11-channels/product-defects.md`.
+
+### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
+
+- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. `test/mutation/agent-web.test.ts`에서는 살아남은 변이 `web/agents.js#equality-flip#0#lane.saved = result !== false;`와 `web/agents.js#boolean-flip#0#lane.saved = result !== false;`도 같은 시드의 origin/dev에서 재현되어 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/final/gates.json`의 `repair` 절, `.omo/evidence/attachments-293/takeover/verification/reverify-t12-repair.json`.
+
+### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
+
+- **증상(코드 검토로 확인됨, 실행 재현은 안 함):** `옵션`, `기기` 같은 한글 슬래시 명령을 입력할 때 Safari의 이벤트 순서와 macOS Chrome의 이중 keydown에서는 조합을 끝내는 Enter가 메뉴의 명령을 고를 수 있습니다.
+- **원인(검토로 확인됨):** `web/slash.js`와 `web/app.js`의 슬래시 키 처리 경로에는 조합을 끝내는 Enter를 막는 장치가 없습니다. `compositionend`가 다시 그린 슬래시 메뉴(`web/app.js:2522`)에서 `slashMenuKey`(`web/app.js:2486`)가 Enter로 항목을 고릅니다.
+- **영향 범위:** 슬래시 메뉴만 해당합니다. 첨부 기능 293 이전부터 있던 결함입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t7.json`의 finding `SLASH-IME`.
+
+### 297. 새 설치 점검의 `/api/gc` 요청이 약 23.7초 뒤 소켓 닫힘 오류로 실패함
+
+- **증상(확인됨):** 새 설치 점검(fresh-install check)에서 `/api/gc`만 약 23.7초 뒤 socket closed 오류로 실패합니다. 격리 실행 결과는 18 통과, 1 실패, 1 건너뜀이고 실패 시간은 23,721ms입니다. 첫 실행의 현재 트리는 23,764ms, 기준 실행은 23,608ms입니다.
+- **원인(로그 줄은 확인됨, 원인 연결은 추정):** 격리 `gateway.log`의 마지막 줄이 `Bun.serve() timed out a request after 10 seconds`입니다(확인됨). `src/main.ts`의 `Bun.serve`에는 `idleTimeout`이 없습니다(확인됨). `/api/gc` 처리 시간이 Bun 기본 유휴 제한을 넘어 연결이 닫힌 것으로 보입니다(추정, 처리 시간 내역은 재지 않았습니다).
+- **영향 범위:** 새 설치 점검과 실제 설치의 정리(housekeeping) API. 개선 293에서 생긴 결함은 아닙니다. 기준 실행의 로그에서도 같은 실패가 나옵니다. 다만 그 기준 실행은 설치 문구 검사를 고친 임시 커밋에서 돌렸고, 다시 실행하지는 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t10.json`의 `open_items.a_fresh_install_gc`, `src/main.ts:1080,1082`.
+
 ### 300. 엔진의 기억 용량 경고가 합의 기록 영수증 줄까지 셈
 
 - **증상:** 세션에 "system memory ~30986 tokens exceeds advisory 30000; consider /doctor" 경고가 표시됩니다.
@@ -1101,6 +1141,7 @@
 | 183 | 완료 응답의 엔진 실측 TPS·모델 처리 시간·캐시 적중률 표시 | 수정 완료·배포 대기 | 다음 beta | 작업 4e82ccb4 |
 | 249 | [작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)](#249-작업-상태창에서-쉬는-중포그라운드백그라운드-구분-백그라운드는-머리-위-번개-파티클만-깜빡임) | 미착수 | 미정 | 미배정 |
 | 257 | [터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)](#257-터미널-cli-출력의-영어한국어-선택개선-253에서-뺀-범위) | 미착수(기록만) | 1.0.0-beta.1 배포 뒤 다음 버전 | 미배정 |
+| 293 | [게이트웨이 Mac의 파일을 선택해 대화에 첨부](#293-게이트웨이-mac의-파일을-선택해-대화에-첨부) | 수정 완료·배포 대기(dev 머지, 미배포) | 미정 | 작업 98016156, 48dc2f28 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
@@ -1525,6 +1566,26 @@
 - **방법(제안):** 남은 문구를 `src/cli/messages.ts` 문구표로 옮기고, 각 명령은 `resolveLanguage`로 언어를 고릅니다. 기계가 읽는 값(`ok=`, `rolledBack=` 같은 결과 키), 로그, 엔진에 보내는 글은 바꾸지 않습니다. `doctor` 출력을 읽는 스크립트나 테스트가 한국어 표시에 기대는지 먼저 확인합니다.
 - **담당:** 미배정. **예정 버전:** 1.0.0-beta.1 배포 뒤 다음 버전. **상태:** 미착수(기록만).
 - **근거:** 개선 253의 "뺀 범위", `src/cli/messages.ts:1-168`, `src/cli/doctor.ts:26`, `src/cli/rotate-main.ts:42`, `src/cli/migrate.ts:27`, `src/cli/launchd.ts:32`, `src/update/cli.ts:32`. dev `013d7d02` 기준.
+
+### 293. 게이트웨이 Mac의 파일을 선택해 대화에 첨부
+
+- **배경:** 웹과 등록한 Android 앱에서 `@` 또는 "Mac 파일"로 게이트웨이 Mac의 파일을 골라 대화에 첨부합니다. 소유자는 폴더·기기 설정 없이 선택하는 방식을 골랐습니다.
+- **동작(계획과 코드 기준):** HTML, Markdown, TXT, PDF를 파일당 10 MiB, 메시지당 문서 4개, 클라이언트별 미전송 16개·64 MiB까지 받습니다. 선택 시 바뀌지 않는 사본을 저장하고, 보내기는 받는 대화에만 읽기 권한을 줍니다. 에이전트는 전용 도구 `zgw_attachment_read`로 읽습니다.
+- **PDF 전달 경로:** PDF 입력을 지원하는 공개 API는 PDF를 받고, 구독 경로는 페이지 텍스트와 페이지 이미지를 받고, 텍스트 전용 모델은 페이지 텍스트와 로컬 OCR 결과를 받습니다.
+- **보존과 회수:** 원본 사본을 보존합니다. 회수는 이후의 읽기와 내려받기를 거절하지만 모델이 이미 읽은 내용, 내려받은 파일, 파생 결과물은 지우지 못합니다. 정리는 명시적으로 요청할 때 macOS 휴지통으로 옮기며 자동 삭제는 없습니다.
+- **영향 범위:** 게이트웨이, 브리지 도구, 웹, Android, 패키지의 기본 제공 도우미(`assets/document-reader/`).
+- **담당:** 작업 98016156, 48dc2f28(4ce1922f의 Q03 결과를 합침). **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. dev에 합쳤고 배포하지 않았습니다.
+- **Q03 실제 모델 시험(2026-11-11):** Claude 구독 Opus 5.5에 합성 PDF 3종을 보내 요청 3회, 읽기 3회, 6쪽으로 통과했습니다. 운영자가 고른 `--transport sdk-isolated` 방식입니다. SDK 자식 격리, 중계의 요청 상한과 모델 확인, 도구 제한, 메모리 자격은 켜고, OMO 호스트 자체의 네트워크 격리는 켜지 않았습니다. 호스트 격리와 SDK 중계를 함께 켜면 SDK 제어 초기화가 거절되어 실패합니다(미해결).
+- **남은 확인:** 실제 IME 입력 1단계(`ime-test-steps.md` 5단계)와 실제 기기의 웹 터치는 운영자 확인 항목입니다.
+- **근거:** `src/attachments/store.ts:12,193`, `src/attachments/service.ts:308-319,356`, `host/omo-bridge/attachment-read.ts:8`, `web/i18n/attachments.js`(클라이언트 작업 브랜치).
+
+### 302. 참조 문서만 지우면 파일 4개 제한 안내가 남음
+
+- **배경:** 참조 문서만 지우면 파일 4개 제한 안내가 다음 칩 제거나 보내기 때까지 남습니다. 표시만의 문제이고 보내기는 막지 않습니다.
+- **원인(코드 읽기로만 확인함):** `web/app.js:1943`의 참조 제거 경로는 안내를 지우는 `forget()`을 지나지 않고, `renderReferences`(`web/app.js:1939-1947`)도 문서 안내를 다시 그리지 않습니다.
+- **영향 범위:** 웹 작성창의 안내 표시만 해당합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/attachments-293/takeover/f-fix-web/done-claim-r3-d7.json`.
 
 ## 운영 메모 (제품 버그 아님)
 

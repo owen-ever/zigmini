@@ -1,0 +1,78 @@
+{
+  "kind": "IndependentAndroidSourceIdentity",
+  "date": "2026-11-06",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "implementationCommit": null,
+  "method": "SHA-256 over actual file bytes; compare producer receipt and verifier disposable snapshot, not filenames or Git HEAD alone",
+  "authority": {
+    "selectedPlan": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "clientContract": "2134cbd107f1268fc544d7c221ac9ba0c9020bd89cc65e2350d9c4d0624f64dd",
+    "wave2Baseline": "ab8e6ec76e2c1bd31985f4288163ac77b389404a691cc09b1d2636b10563cf1e",
+    "command12Manifest": "12cc0896172480c099355d4261a3c221bf54bbe6fd46707c04b3b0fae05041b6",
+    "producerDoneClaim": "215af4784db053f96f81a2d34c7b1c3b1d5e22f58803468171aa8a3f9805b6e5"
+  },
+  "files": {
+    "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt": "15567d9765c43d642feef6cb434f789bf22e9ff8f6f6697833df8bef5eee29fb",
+    "android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt": "d92762f832e81d6bd07047b34eecae6f5915d8a7adcbbf15a45e92cad397811e",
+    "android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt": "9d60c0c69a9142ce7a8f9df9e8f42f048ee23b1f37b47a5422e63ee6b2a850ba",
+    "android/core/src/main/kotlin/dev/zigmini/core/Chat.kt": "05d0d9ab6f3c3a107b9ec57e139771023bd57c7894cb763a0780207c87caac37",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+    "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt": "9b6287b8c292426a08bc6ab154a966780c0616b45840bbb0c7c2bad3414c2107",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "c27de41a3d21b7888f3b0315359842196cd0b40914c2b170d7e73cbf44a09b6d",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "9205dc47eb59855196a1eb49f79f75a4bd5c28b84ac03ceebf612b726b51a6e0",
+    "android/core/src/test/kotlin/dev/zigmini/core/HostDocumentContractTest.kt": "71379de0f635c02cf0346a02823bfcda6e2286a7b11126f799d06183756627e2",
+    "android/core/src/test/kotlin/dev/zigmini/core/HostDocumentsTest.kt": "eadf3c48f5cf4e5ac6ed33e03282de8e949799ef762dc3580b181d357dae3eaf",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentAsyncTest.kt": "e09ced9cf2f400175a2f520eb026c55112b3948c0bf1f0f063b542ebd087ce90",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentGuardTest.kt": "252b15e44e1da7e7e7e3cafe6a280f5b4689e8424a1cea84bd4ec72fe9ab4317",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentModelTest.kt": "f9419667e509fdafc13597b3c358a6b4674181df7d050802fca7671035e520f5",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentMutationTest.kt": "7e1534b6745c1eaa754a9bc4cba08391be9e843e458edaaa83092fc02b7201c1",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentScreenTest.kt": "792822e0d75dea127ed9b2bdeece7297ffb461b72fcd277b0ebf44aaae7f4965",
+    "test/fixtures/attachments/android/check.sh": "dac76aae3a812494a487c77400fdaf48be504db6882d314f1f36e7fe083aab68"
+  },
+  "producerReceiptMatches": 16,
+  "producerReceiptMismatches": 0,
+  "independentSnapshot": {
+    "root": "/tmp/attachments293-android-verify-st01a1af51",
+    "androidFilesMatched": 15,
+    "androidFilesMismatched": 0,
+    "extraVerifierProbe": "HostDocumentIndependentTest.kt",
+    "scope": "Generated Android source snapshot only; no producer source or shared contract edit"
+  },
+  "contracts": {
+    "test/fixtures/attachments/contracts/schema.ts": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+    "test/fixtures/attachments/contracts/contracts.ts": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+    "test/fixtures/attachments/contracts/surface.ts": "2464c826622342ae0037e78b2be5e955b976090b03da2f777966b132b88adeb4",
+    "test/fixtures/attachments/contracts/schemas.json": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+    "test/fixtures/attachments/contracts/corpus.json": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+    "test/fixtures/attachments/contracts/recovery.json": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+    "test/fixtures/attachments/contracts/wire.json": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+    "test/unit/attachment-contract.test.ts": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+    "test/unit/attachment-contract.guards.ts": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+    "test/mutation/attachment-contract.test.ts": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9"
+  },
+  "command12ContractMatches": 10,
+  "command12ContractMismatches": 0,
+  "reusedGeneratedArtifacts": {
+    "android/app/build/outputs/apk/debug/app-debug.apk": {
+      "sha256": "892756ab8a9101f58c21aeaa3de79d76e2c964ed1216628b32616c9157fe6ff2",
+      "bytes": 13159548,
+      "matchesProducerFinalGate": true
+    },
+    "android/core/build/classes/kotlin/main/dev/zigmini/core/HostDocumentsKt.class": {
+      "sha256": "34a6f3ac29847b6a57a5300fba48ae42430e7043bb00dc3442de54e600eaf571",
+      "bytes": 10173,
+      "matchesProducerFinalGateAndMutation": true
+    },
+    "android/app/build/test-results/testDebugUnitTest/TEST-dev.zigmini.app.HostDocumentMutationTest.xml": {
+      "sha256": "70041e2e7d9cf2433a9b69de39731ff744d02d8b9f2d20c7ee9c85359590a3fd",
+      "bytes": 1305,
+      "stdoutPreserved": "raw/producer-mutation.stdout.txt",
+      "timestamp": "2026-11-06T05:42:26.236Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

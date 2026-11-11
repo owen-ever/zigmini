@@ -1,0 +1,115 @@
+{
+  "kind": "NativeBoundsSourceFreeze",
+  "finding": "PROTOCOL-C11-F1",
+  "status": "CONFIRMED",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-5.6-sol",
+    "accountSelection": "not inferred",
+    "modelCalls": 0,
+    "delegatedChildren": 0
+  },
+  "continuation": "The four-line correction, three C11 regression groups, five additional mutation candidates and native-green.log were preserved from the earlier run. A later full typecheck found TS2488 in the feasible-boundary loop; the cases are now explicitly typed as readonly two-string tuples without changing runtime values or assertions.",
+  "sources": [
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "before": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "after": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+      "change": "Lines 496-499 only: remaining scalar count includes prefix and suffix; residual bytes must be between one and four bytes per remaining scalar.",
+      "proof": "Removing the single exact four-line insertion reproduces the frozen before SHA-256. Every other source byte is identical."
+    },
+    {
+      "path": "test/native/attachment-protocol.test.ts",
+      "before": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "after": "1972345bdc099056328ba39162d82bd4ee10ad5632d3224aa76bdca1b459ee28",
+      "change": "Three C11 real-codec groups add 3 impossible-minimum inputs, 3 impossible-maximum inputs and 12 feasible multibyte prefix/suffix inputs. The feasible case matrix is explicitly typed as readonly two-string tuples for strict noUncheckedIndexedAccess compatibility."
+    },
+    {
+      "path": "test/mutation/attachment-protocol.test.ts",
+      "before": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "after": "1c1aa52634a4fadcb9d3e2042429b4806c129b45f3c8f964643453e36d7e013a",
+      "change": "Five C11 code mutants were added to the four existing candidates; all three new behavioral groups are mutation watchers. The inner deterministic test bound is 360 seconds for nine serial compile-and-watch candidates, inside the unchanged 420 second command alarm and 100 second per-candidate bound."
+    }
+  ],
+  "unchangedNativeFixtures": [
+    {
+      "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+      "sha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/harness.ts",
+      "sha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7"
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/text.ts",
+      "sha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de"
+    }
+  ],
+  "preservedHistoricalEvidence": [
+    {
+      "path": "../wave1/verification/protocol.json",
+      "sha256": "f0a645060e6b6aa8b72a6c9d8c22f07b3e90479340c5e89642671dc59546700d",
+      "verdict": "needs-fix; not rewritten"
+    },
+    {
+      "path": "../wave1/verification/protocol/command11-probe.ts",
+      "sha256": "f6bd7d33b80042342073cedbe64654fa823226dbafc942e10685c56d5638a51c",
+      "lines": "190-199"
+    },
+    {
+      "path": "../wave1/verification/protocol/command11-probe.log",
+      "sha256": "8658d8f4f8c745bd7759ad1453d8daf96cad53dd8fc8e785984a2bbc90e2d5cb",
+      "lines": "81-83"
+    },
+    {
+      "path": "../contract-repair/done-claim.json",
+      "sha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83",
+      "authority": "Historical receipt only; the after Protocol.swift hash above is authoritative for this delta."
+    }
+  ],
+  "nativeGreen": {
+    "path": "native-green.log",
+    "sha256": "bf1b528ea6e8c87f7cc04ce6267776c623c8d05d020686d95e5c9d5b344a4f6a",
+    "startedAt": "2026-11-06T05:24:04Z",
+    "finishedAt": "2026-11-06T05:24:30Z",
+    "exit": 0,
+    "pass": 32,
+    "fail": 0,
+    "expectations": 255,
+    "repeated": false,
+    "reuseReason": "The current Swift/native test/fixtures match the already verified correction; no subsequent source edit."
+  },
+  "focusedTypecheck": {
+    "path": "focused-typecheck.json",
+    "exit": 0,
+    "files": [
+      "test/native/attachment-protocol.test.ts",
+      "test/mutation/attachment-protocol.test.ts"
+    ],
+    "corrected": "TS2488 at the feasible prefix/suffix matrix; no suppression and no runtime assertion change."
+  },
+  "mutation": {
+    "path": "mutation.json",
+    "seed": 357757112,
+    "generated": 9,
+    "compiled": 9,
+    "killed": 9,
+    "survived": 0,
+    "timedOut": 0,
+    "newBehavioralGroupsWatched": "3/3"
+  },
+  "cleanup": {
+    "path": "cleanup.json",
+    "complete": true,
+    "ownedRunningProcesses": 0,
+    "ownedTempRoots": 0
+  },
+  "diagnostics": {
+    "swift": "Native green compiled with -warnings-as-errors, exit 0; mutation control also compiles the real codec.",
+    "typescriptLsp": "Unavailable: installed TypeScript 7.0.2 has no tsserver.js. No LSP or installed dependency repair attempted.",
+    "unrelatedSuites": "Store, contract, engine and whole-repository checks not rerun."
+  },
+  "readerCompatibility": "compatibility.json:1-62; no new wire field, initializer, method signature, parser, authority helper or limit. HelperCodec.readFrames validates through decodeFrame/state.accept before emit; HelperFrameWriter uses the same validation.",
+  "assumption": "The unseen prefix and suffix are unknown; validate their aggregate UTF-8 feasibility, not their contents or digest. Existing digest-bound cursor and complete-representation checks remain unchanged."
+}

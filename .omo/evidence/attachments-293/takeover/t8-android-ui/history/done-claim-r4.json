@@ -1,0 +1,75 @@
+{
+  "task": "8 Android attachment interoperability: exact-duplicate receipt and hub mutation surveillance",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c, with uncommitted changes; no commit, merge or push was made",
+  "supersedes": "history/done-claim-r4-blocked.json. Earlier results stay in history/done-claim-r3.json (D1, D2, Q02, send-unlock, reconnect) and history/done-claim-r2.json (Q03, Q15, other failure cases).",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "selector_build": "CONFIRMED: the emulator run used the compile-time HOST_SELECTOR_TESTING fixture build of host-selector in an owned ZGW_DOCUMENT_READER_DIR. The shipping selector was not opened.",
+  "fix": {
+    "duplicate_receipt": "FIXED, CONFIRMED. src/hub.ts sendDocuments sends one message.user frame with the original seq, the existing message and the submissionId through a reply callback when the submission is an exact duplicate, and returns with no broadcast, new message, input or dispatch. src/main.ts:583-584 passes reply: frame => ws.send(JSON.stringify(frame)), the only change made in that file by this task.",
+    "changed_manifest": "Still refused, with error carrying submissionId (real WS test)."
+  },
+  "tests": [
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts", "phase": "red before the fix", "exit": 1, "result": "exact retry failed with inbox_event_timeout. r4/red-duplicate-ws.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 200 bun test test/fixtures/attachments/android/submission-echo.test.ts test/unit/attachment-api.test.ts", "phase": "Hub level", "exit": 0, "result": "38 pass, 0 fail. r4/green-hub.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts test/fixtures/attachments/android/submission-echo.test.ts", "phase": "green on the real WebSocket path", "exit": 0, "result": "5 pass, 0 fail, including exact retry on the requesting connection only, a second connection receiving nothing, 1 stored message and no new model request. r4/green-ws.log" },
+    { "command": "CLEAN UI_AFFECTED=2 bun run heavy android -- perl alarm 1100 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py", "phase": "emulator, once", "exit": 0, "result": "duplicate retry and send-unlock passed. r4/q15-result.json" }
+  ],
+  "android_gradle": "./android/build.sh test was not rerun. No file under android/ changed since its last pass (702 tests, 0 failures, history/done-claim-r3.json).",
+  "emulator_r4": {
+    "method": "The relay in ui-world.ts dropped exactly one live message.user frame, to reproduce a lost receipt. Every other frame was forwarded unchanged.",
+    "duplicate_retry": "PASS. Without the frame the draft stayed locked and offered Retry this exact submission (r4/30-locked-after-lost-receipt.png). Tapping it sent the same submissionId, the app received the original seq, the draft unlocked and the message appeared (r4/31-unlocked-after-receipt.png). No new model request.",
+    "send_unlock": "PASS. A second document sent normally and the draft unlocked without an app restart (r4/33-unlocked-after-second-send.png). In the trace 3 input.text submissionIds equal 3 message.user submissionIds, counting the dropped frame."
+  },
+  "mutation": {
+    "runner": "CLEAN ZGW_MUTATION_DIR=test/fixtures/attachments/android/mutation bun run heavy mutation -- perl alarm 500 bun run test:mutation (scripts/mutation-run.ts)",
+    "exit": 0,
+    "seed": 22962753,
+    "candidates": 7,
+    "mutants": ["echo-drops-submission", "duplicate-test-inverted", "receipt-not-sent", "receipt-wrong-seq", "receipt-loses-submission", "duplicate-falls-through", "fresh-not-published"],
+    "killed": 7,
+    "survivors": 0,
+    "equivalents": 0,
+    "artifact": "r4/mutation.log, sha256 0bb1476f820f58e8edd9087583421b266702e1909d6bb2767ab204da93da8ec4",
+    "share_this_round": { "new_cases": 3, "mutation_surveillance": 1, "percent": 33, "cases": ["exact retry on real WS", "exact-duplicate Hub guard", "seeded hub mutation case"] },
+    "limits": "All 7 candidates were run, so the seed did not reduce the set. src/hub.ts is byte-identical to the mutated source. The one-argument src/main.ts wiring has no seeded mutant; the real WS retry test failed before it was added and passes after."
+  },
+  "known_gap": "A retry of a message that was held and then approved returns early at guard.existing in src/hub.ts sendDocuments, before commit, so it gets no receipt. CONFIRMED by reading src/hub.ts and src/security-check.ts; not exercised and not changed.",
+  "changed_files": [
+    { "path": "src/main.ts", "sha256": "7c2f4758b8f3825e24c864fccfb94a5f26c3021ea5365405304136d8da185a8a", "note": "this file also holds the earlier uncommitted t6-impl capability change" },
+    { "path": "src/hub.ts", "sha256": "e8ba7036baebfa9e04293b60ea27a468d7f16ed7ca47378df5bd7c9f22ca9b53" },
+    { "path": "test/fixtures/attachments/android/submission-echo.guards.ts", "sha256": "7b1709518b2d347c315352810efbf316b7c15a019fae140d9d28c804d4c76ddb" },
+    { "path": "test/fixtures/attachments/android/submission-echo.test.ts", "sha256": "630da0c0912fa9903487c0d4cd7a99223a43924a5fbd26a3de554ca699fec73c" },
+    { "path": "test/fixtures/attachments/android/submission-echo-ws.test.ts", "sha256": "378eaf6ccd3eb287e54ac255ce176c4939e7b79bb2bca3278a72e34f37ac805b" },
+    { "path": "test/fixtures/attachments/android/mutation/submission-echo.test.ts", "sha256": "2c9a824679161e15f61bceb156d04fa534c68698e5fb56d463d27e65f3d0d972" },
+    { "path": "test/fixtures/attachments/android/ui-world.ts", "sha256": "dd22444db9424c446c1993ef43af1a6ced74dc86655cc99d57184564f87835fd" },
+    { "path": "test/fixtures/attachments/android/ui_runner.py", "sha256": "a2c6b9bc711e262d7accec1a70d21195513381344315e1b5be0cafcc92bd02c0" }
+  ],
+  "manual_qa": {
+    "engine": "owned AVD attachments293-api36-arm64, private adb on port 15037, serial emulator-5680. No new AVD or copy was created.",
+    "apk_sha256": "9fd1af8dc30658223a066c52747f91f949a54fa776f6cd9c50d8f4cfc4c171d5",
+    "artifacts_dir": "r4/",
+    "sha256": {
+      "r4/trace.json": "10c90313b512559d5240b28a8aa0efb940dd4575e942dc5a0b294e89d80d6c68",
+      "r4/q15-result.json": "18849482d5ac9aa8cf77b171fa9ddab9d9314ab24ee8f53d40432da6f9c783e4"
+    }
+  },
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": { "gateway": 0, "vm": 0, "adb": 0 },
+    "ports_15037_5680_5681_listeners": 0,
+    "owned_processes_left": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_zgw_android_temp_left": 0,
+    "disk_free_gib_at_end": 20.18,
+    "disk_note": "Emulator entry at 19.54 GiB, above the root's revised 15 GiB stop line and the 12 GiB emulator condition.",
+    "kept_on_purpose": "The owned SDK and AVD and the installed debug app remain in place.",
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched"
+  },
+  "risks": [
+    "The held-then-approved retry gap above is open.",
+    "The stored message has no submissionId, so a client that learns of acceptance only from history replay cannot settle by it. An explicit exact retry now does settle it.",
+    "The web tray was not run in this task. GUESS: it clears through the same frame, because web/app.js:2108 checks the field the server now sends.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task. The parent owns recording these fixes."
+  ]
+}
