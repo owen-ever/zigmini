@@ -1,5 +1,5 @@
 {
-  "status": "draft - final values are recorded after the merged-tree gate",
+  "status": "final",
   "plan_item": 16,
   "branch": "feat/agent-tool-permissions-294-83f99d33",
   "generated": "2026-11-11 (KST)",
@@ -71,10 +71,18 @@
       "survivors": 0
     },
     "agent-tool-aside-targets": {
-      "evidence": ".omo/evidence/mutation/2026-11-11T111634.270Z-agent-tool-aside-targets-seed2135852454.json",
-      "seed": 2135852454,
+      "evidence": ".omo/evidence/mutation/2026-11-11T173707.975Z-agent-tool-aside-targets-seed1139463656.json",
+      "seed": 1139463656,
       "mutants": 16,
-      "survivors": 0
+      "survivors": 0,
+      "recheck": {
+        "evidence": ".omo/evidence/mutation/2026-11-11T173705.761Z-agent-tool-aside-targets-seed1715383755.json",
+        "seed": 1715383755,
+        "mutants": 16,
+        "survivors": 0,
+        "note": "replay of the run2 failing seed after the guards added in 484842f8"
+      },
+      "replaces": "seed 2135852454 (before the 484842f8 guard fix)"
     },
     "agent-tool-client-origin": {
       "evidence": ".omo/evidence/mutation/2026-11-11T111635.967Z-agent-tool-client-origin-seed1003742679.json",
@@ -100,5 +108,221 @@
       "mutants": 20,
       "survivors": 0
     }
+  },
+  "guardShare": {
+    "range": "653df59f..ab96b617 (unit branch feat/agent-tool-permissions-294-83f99d33)",
+    "rule": [
+      "Files: every file added or modified in the range under test/unit, test/contract, test/native, test/mutation (*.ts) and android/**/src/test/**/*.kt (git diff --name-status 653df59f..HEAD -- test/unit test/contract test/native test/mutation android). No file was deleted; test/native has no change.",
+      "A test case is one bun test()/it() case as bun runs it (or one Kotlin @Test function). A case is new when its title (Kotlin: function name) does not exist in the same file at 653df59f (multiset difference HEAD minus base, so a renamed title would count as new; none of the counted files lost a title).",
+      "Expansion: `for (const x of [a, b]) test(...)` counts one case per element; test.each([...BARRIER_POINTS]) counts 10 (BARRIER_POINTS in test/fixtures/agent-tool-engine.ts); the pre-existing 2x2 loop in agent-control.test.ts is unchanged (4 at base, 4 at HEAD); each isolatedContract(...) call in a *.contract.test.ts counts as 1 wrapper case in addition to the cases of the .inproc.ts file it runs (counted on purpose: it lowers the share).",
+      "Guard cases: entries of the guard arrays exported by *.guards.ts (objects with a string name and a run function) that a test/mutation suite runs (GuardSpec.guards, default [\"GUARDS\"]). Each guard also runs once as an unmutated unit case through `for (const guard of GUARDS) test(...)`; that loop is counted as the guard entries only, never twice. A guard is new when its name is not in the same array at 653df59f.",
+      "Each test/mutation/*.test.ts runner case (one per suite) counts as a new non-guard case.",
+      "Android: the three @Test functions of AgentToolPermissionGuardTest (AgentToolPermissionMutationTest.kt) are the watch guards that seededCodeMutantsOfTheToolPermissionRulesAreKilledByTheWatchGuards runs against each mutant (explicitly labelled guards); every other new @Test is a non-guard case.",
+      "Share = new guard cases / new test cases. The per-suite rows attribute test/unit/agent-tool-<s>.test.ts, test/unit/agent-tool-<s>.guards.ts and test/mutation/agent-tool-<s>.test.ts to suite <s> (permissions-ledger uses agent-tool-permissions.*). Files outside a suite are listed under other."
+    ],
+    "commands": [
+      "git diff --name-status 653df59f..HEAD -- test/unit test/contract test/native test/mutation android",
+      "git worktree add --detach /tmp/zgw-base-653df59f 653df59f && ln -s <unit tree>/node_modules /tmp/zgw-base-653df59f/node_modules",
+      "guard names per tree: bun guards.ts <tree> <changed *.guards.ts...> with guards.ts = \"const [root, ...files] = process.argv.slice(2); const out = {}; for (const f of files) { const mod = await import(`${root}/${f}`); out[f] = Object.fromEntries(Object.entries(mod).filter(([, v]) => Array.isArray(v) && v.length && v.every((g) => g && typeof g.name === \\\"string\\\" && typeof g.run === \\\"function\\\")).map(([k, v]) => [k, v.map((g) => g.name)])); } console.log(JSON.stringify(out));\"",
+      "test titles per file and tree: regex (?<![\\w.$])(test|it)(\\.each\\(...\\)|\\.skip|\\.only|\\.if\\(...\\))?\\( on the comment-stripped source, title = first string literal argument; Kotlin: @Test fun <name>"
+    ],
+    "suites": [
+      {
+        "suite": "agent-tool-adapters",
+        "guardModule": "test/unit/agent-tool-adapters.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 29,
+        "newOtherUnitCases": 21,
+        "newMutationRunnerCases": 1,
+        "newCases": 51,
+        "guardShare": 0.5686
+      },
+      {
+        "suite": "agent-tool-aside",
+        "guardModule": "test/unit/agent-tool-aside.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 23,
+        "newOtherUnitCases": 4,
+        "newMutationRunnerCases": 1,
+        "newCases": 28,
+        "guardShare": 0.8214
+      },
+      {
+        "suite": "agent-tool-aside-bind",
+        "guardModule": "test/unit/agent-tool-aside-bind.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 8,
+        "newOtherUnitCases": 2,
+        "newMutationRunnerCases": 1,
+        "newCases": 11,
+        "guardShare": 0.7273
+      },
+      {
+        "suite": "agent-tool-aside-targets",
+        "guardModule": "test/unit/agent-tool-aside-targets.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 19,
+        "newOtherUnitCases": 1,
+        "newMutationRunnerCases": 1,
+        "newCases": 21,
+        "guardShare": 0.9048
+      },
+      {
+        "suite": "agent-tool-catalog",
+        "guardModule": "test/unit/agent-tool-catalog.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 10,
+        "newOtherUnitCases": 8,
+        "newMutationRunnerCases": 1,
+        "newCases": 19,
+        "guardShare": 0.5263
+      },
+      {
+        "suite": "agent-tool-client-origin",
+        "guardModule": "test/unit/agent-tool-client-origin.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 10,
+        "newOtherUnitCases": 2,
+        "newMutationRunnerCases": 1,
+        "newCases": 13,
+        "guardShare": 0.7692
+      },
+      {
+        "suite": "agent-tool-continuation-action",
+        "guardModule": "test/unit/agent-tool-continuation-action.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 17,
+        "newOtherUnitCases": 0,
+        "newMutationRunnerCases": 1,
+        "newCases": 18,
+        "guardShare": 0.9444
+      },
+      {
+        "suite": "agent-tool-delivery-recovery",
+        "guardModule": "test/unit/agent-tool-delivery-recovery.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 9,
+        "newOtherUnitCases": 0,
+        "newMutationRunnerCases": 1,
+        "newCases": 10,
+        "guardShare": 0.9
+      },
+      {
+        "suite": "agent-tool-edit",
+        "guardModule": "test/unit/agent-tool-edit.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 14,
+        "newOtherUnitCases": 5,
+        "newMutationRunnerCases": 1,
+        "newCases": 20,
+        "guardShare": 0.7
+      },
+      {
+        "suite": "agent-tool-execution",
+        "guardModule": "test/unit/agent-tool-execution.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 8,
+        "newOtherUnitCases": 3,
+        "newMutationRunnerCases": 1,
+        "newCases": 12,
+        "guardShare": 0.6667
+      },
+      {
+        "suite": "agent-tool-held",
+        "guardModule": "test/unit/agent-tool-held.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 5,
+        "newOtherUnitCases": 1,
+        "newMutationRunnerCases": 1,
+        "newCases": 7,
+        "guardShare": 0.7143
+      },
+      {
+        "suite": "agent-tool-migration",
+        "guardModule": "test/unit/agent-tool-migration.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 12,
+        "newOtherUnitCases": 4,
+        "newMutationRunnerCases": 1,
+        "newCases": 17,
+        "guardShare": 0.7059
+      },
+      {
+        "suite": "agent-tool-packaging",
+        "guardModule": "test/unit/agent-tool-packaging.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 12,
+        "newOtherUnitCases": 1,
+        "newMutationRunnerCases": 1,
+        "newCases": 14,
+        "guardShare": 0.8571
+      },
+      {
+        "suite": "agent-tool-permissions-ledger",
+        "guardModule": "test/unit/agent-tool-permissions.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 26,
+        "newOtherUnitCases": 18,
+        "newMutationRunnerCases": 1,
+        "newCases": 45,
+        "guardShare": 0.5778
+      },
+      {
+        "suite": "agent-tool-resume",
+        "guardModule": "test/unit/agent-tool-resume.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 28,
+        "newOtherUnitCases": 8,
+        "newMutationRunnerCases": 1,
+        "newCases": 37,
+        "guardShare": 0.7568
+      },
+      {
+        "suite": "agent-tool-web",
+        "guardModule": "test/unit/agent-tool-web.guards.ts",
+        "guardArray": "GUARDS",
+        "newGuardCases": 31,
+        "newOtherUnitCases": 18,
+        "newMutationRunnerCases": 1,
+        "newCases": 50,
+        "guardShare": 0.62
+      },
+      {
+        "suite": "engine-5151-failover",
+        "guardModule": "test/unit/engine-5151-failover.guards.ts",
+        "guardArray": "BEHAVIOR_GUARDS",
+        "newGuardCases": 0,
+        "newOtherUnitCases": 0,
+        "newMutationRunnerCases": 0,
+        "newCases": 0,
+        "guardShare": null
+      }
+    ],
+    "other": {
+      "contract (test/contract/agent-tool-*: aside-hold 6, engine 5+1, isolation 4, migration 3+1, races 17+1, resume 6+1)": {
+        "newGuardCases": 0,
+        "newCases": 45
+      },
+      "unit outside the suites (agent-tool-production 9, agent-tool-action-copy 1, release-pack 1, agent-control 1)": {
+        "newGuardCases": 0,
+        "newCases": 12
+      },
+      "agent-control guard (test/unit/agent-control.guards.ts GUARDS, run by test/mutation/agent-control.test.ts)": {
+        "newGuardCases": 1,
+        "newCases": 1
+      },
+      "android (AgentToolPermissionMutationTest.kt 4, AgentToolPermissionTest.kt 12, AppModelTest.kt 1, DecisionStateTest.kt 1)": {
+        "newGuardCases": 3,
+        "newCases": 18
+      }
+    },
+    "engine5151Note": "engine-5151-failover: the range changes 6 lines of engine-5151-failover.guards.ts and 4 of its runner (patch revision); the guard names in BEHAVIOR_GUARDS and GUARDS are identical at 653df59f and HEAD (27/28), so it has 0 new cases and no ratio (n/a). Same for engine-5151-terra.guards.ts (3/4 unchanged).",
+    "total": {
+      "newGuardCases": 265,
+      "newCases": 449,
+      "guardShare": 0.5902
+    },
+    "minPerSuite": 0.5263,
+    "meetsTwentyPercent": true
   }
 }
