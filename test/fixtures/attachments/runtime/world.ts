@@ -10,6 +10,7 @@ import { candidateExecutable } from "../../../../src/engine/install.ts";
 import { engineRoot } from "../engine/candidate.ts";
 import { cleanup as cleanupSelector, fixture as selectorFixture, root as repository, type World as SelectorWorld } from "../host-selector/harness.ts";
 import { connectInboxSocket, startInboxServer, type InboxServer, type InboxSocket } from "../../inbox-server.ts";
+import type { HarnessOptions } from "../../../contract/harness.ts";
 
 export const sha = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 export const safe = (value: string) => value.replaceAll(homedir(), "~");
@@ -100,14 +101,25 @@ export class WebClient {
 	}
 }
 
-export interface StartOptions { readonly barrierManual?: boolean; readonly readerBarrier?: boolean; readonly barrierStage?: string; readonly gatewayEntry?: () => string; readonly env?: Record<string, string> }
+export interface StartOptions {
+	readonly barrierManual?: boolean;
+	readonly readerBarrier?: boolean;
+	readonly barrierStage?: string;
+	readonly gatewayEntry?: () => string;
+	readonly env?: Record<string, string>;
+	readonly omoBin?: string;
+	readonly q03?: HarnessOptions["q03"];
+}
 export interface Selected { readonly attachmentId: string; readonly operationId: string; readonly pickerId: string; readonly entryToken: string }
 
 export class RuntimeWorld {
 	private reached = Promise.withResolvers<void>();
 	private released = Promise.withResolvers<void>();
 	private barrier: NetServer | null = null;
-	private constructor(readonly server: InboxServer, readonly files: SelectorWorld, readonly web: WebClient, readonly route: Route, readonly modelLog: string) {}
+	private constructor(
+		readonly server: InboxServer, readonly files: SelectorWorld, readonly web: WebClient,
+		readonly route: Route, readonly modelLog: string, readonly q03: boolean,
+	) {}
 	private armed = { value: true };
 	private readerControl: string | null = null;
 	barrierArm(): void { this.armed.value = true; }
@@ -128,7 +140,12 @@ export class RuntimeWorld {
 	static async start(route: Route = "ocr", options: StartOptions = {}): Promise<RuntimeWorld> {
 		const files = selectorFixture();
 		const readerControl = options.readerBarrier ? join(files.temp, "reader-control") : null;
-		const dir = await assets(files.temp, readerControl);
+		let dir: string;
+		try { dir = await assets(files.temp, readerControl); }
+		catch (error) {
+			if (options.q03) cleanupSelector();
+			throw error;
+		}
 		const armed = { value: !options.barrierManual };
 		let log = "";
 		const reached = Promise.withResolvers<void>(), released = Promise.withResolvers<void>();
@@ -150,13 +167,23 @@ export class RuntimeWorld {
 			env.HOST_SELECTOR_TEST_STAGE = options.barrierStage;
 		}
 		const server = await startInboxServer({
-			cleanupRoot: trash, omoBin: route === "ocr" ? candidateExecutable(engineRoot) : routeWrapper(files.temp, route), modelFixture: join(import.meta.dir, "model.ts"), gatewayEntry: options.gatewayEntry,
+			cleanupRoot: trash,
+			omoBin: options.q03 ? undefined : (options.omoBin ?? (route === "ocr" ? candidateExecutable(engineRoot) : routeWrapper(files.temp, route))),
+			modelFixture: options.q03 ? undefined : join(import.meta.dir, "model.ts"),
+			q03: options.q03,
+			gatewayEntry: options.gatewayEntry,
 			env: { ZGW_DOCUMENT_READER_DIR: dir, HOST_SELECTOR_TEST_HOME: files.home, HOST_SELECTOR_TEST_COMPUTER: files.computer, ...env },
 			prepare: harness => { log = harness.fakeModelLog; },
+		}).catch((error: unknown) => {
+			if (options.q03) {
+				barrier?.close();
+				try { cleanupSelector(); } catch (cleanup) { throw new AggregateError([error, cleanup], "Q03 startup cleanup failed"); }
+			}
+			throw error;
 		});
 		ledger.resources.push({ kind: "gateway", pid: server.gatewayPid ?? -1, state: "started" });
 		const web = new WebClient(server.webUrl);
-		const world = new RuntimeWorld(server, files, web, route, log);
+		const world = new RuntimeWorld(server, files, web, route, log, options.q03 !== undefined);
 		world.bindControls(armed, readerControl);
 		if (barrier) world.attach(barrier, reached, released);
 		return world;
@@ -189,10 +216,12 @@ export class RuntimeWorld {
 		await this.reconnect();
 	}
 	requests(): { path: string; body: Record<string, unknown> }[] {
+		if (this.q03) throw new Error("q03_fixture_requests_unavailable");
 		if (!existsSync(this.modelLog)) return [];
 		return readFileSync(this.modelLog, "utf8").trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
 	}
 	private saveModelLog(): void {
+		if (this.q03) return;
 		const dir = join(repository, ".omo/evidence/attachments-293/runtime/model-logs");
 		mkdirSync(dir, { recursive: true });
 		const rows = this.requests().map(row => { const { tools: _tools, ...rest } = row.body; return { path: row.path, body: rest }; });

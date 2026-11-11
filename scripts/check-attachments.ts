@@ -1,8 +1,12 @@
 #!/usr/bin/env bun
 // bun scripts/check-attachments.ts --scenario Q01,Q02 --provider fixture
 // Runs named attachment scenarios against a real isolated gateway. Exit 0: all passed; 1: any failed; 3: none failed but a row has unproven sub-cases.
-import { appendFileSync, mkdirSync, statfsSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, statfsSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
+import { engineRoot } from "../test/fixtures/attachments/engine/candidate.ts";
+import { configuredQ03Arguments } from "../test/fixtures/attachments/runtime/live-q03-cli.ts";
+import { Q03BoundaryError } from "../test/fixtures/attachments/runtime/live-q03-policy.ts";
 import { ledger, safe } from "../test/fixtures/attachments/runtime/world.ts";
 import { configure, releaseCorpus, SCENARIOS, type Outcome } from "../test/fixtures/attachments/runtime/scenarios.ts";
 
@@ -11,7 +15,60 @@ function option(name: string): string | undefined {
 	return index >= 0 ? process.argv[index + 1] : undefined;
 }
 const requested = (option("scenario") ?? "").split(",").filter(Boolean);
-if (option("provider") !== "fixture" || requested.length === 0) {
+const provider = option("provider");
+if (provider === "configured") {
+	const evidenceBase = process.env.ATTACHMENT_EVIDENCE_DIR ?? join(import.meta.dir, "..", ".omo/evidence/attachments-293/runtime");
+	const evidence = join(evidenceBase, `q03-${crypto.randomUUID()}`);
+	function recordQ03(result: unknown): void {
+		try {
+			mkdirSync(evidenceBase, { recursive: true });
+			mkdirSync(evidence);
+			writeFileSync(join(evidence, "coverage.json"), JSON.stringify({ Q03: result }, null, 1));
+			writeFileSync(join(evidence, "resources.json"), JSON.stringify(ledger, null, 1));
+			console.log("Q03_EVIDENCE", safe(evidence));
+		} catch {
+			console.error("Q03_FAILED evidence_write");
+			process.exit(1);
+		}
+	}
+	const args = process.argv.slice(2);
+	if (!configuredQ03Arguments(args)) {
+		recordQ03({ status: "blocked", reason: "invalid_arguments" });
+		console.error("Q03_INVALID_ARGUMENTS");
+		process.exit(2);
+	}
+	const candidateRoot = process.env.ATTACHMENT_Q03_ENGINE_ROOT ?? engineRoot;
+	if (!existsSync(join(candidateRoot, "node_modules/@code-yeongyu/senpi/dist/cli.js"))) {
+		recordQ03({ status: "blocked", reason: "candidate_required" });
+		console.error("Q03_BLOCKED candidate_required");
+		process.exit(3);
+	}
+	const authPath = process.env.ATTACHMENT_Q03_AUTH_PATH ?? join(homedir(), ".omo", "agent", "auth.json");
+	if (!existsSync(authPath)) {
+		recordQ03({ status: "blocked", reason: "credential_store_missing" });
+		console.error("Q03_BLOCKED credential_store_missing");
+		process.exit(3);
+	}
+	try {
+		const { runConfiguredQ03 } = await import("../test/fixtures/attachments/runtime/live-q03.ts");
+		const result = await runConfiguredQ03({ candidateRoot, authPath });
+		recordQ03(result);
+		console.log("ATTACHMENT_SCENARIO", "Q03", result.status);
+		process.exit(result.status === "passed" ? 0 : 3);
+	} catch (error) {
+		const reason = error instanceof Q03BoundaryError ? error.code : "runtime_or_cleanup";
+		if (error instanceof Q03BoundaryError &&
+			(error.code === "credential_unavailable" || error.code === "host_network_unverified")) {
+			recordQ03({ status: "blocked", reason });
+			console.error("Q03_BLOCKED", reason);
+			process.exit(3);
+		}
+		recordQ03({ status: "failed", reason });
+		console.error("Q03_FAILED", reason);
+		process.exit(1);
+	}
+}
+if (provider !== "fixture" || requested.length === 0) {
 	console.error("usage: check-attachments --scenario Q01,Q02 --provider fixture");
 	process.exit(2);
 }

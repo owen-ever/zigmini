@@ -30,6 +30,10 @@
 .document-chip :disabled { color: var(--muted); opacity: 1; cursor: default; }
 .document-chip.revoked strong { color: var(--muted); }
 .document-chip :focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#document-tray .document-chip { gap: 6px; padding: 2px 2px 2px 8px; background: transparent; border-radius: 4px; }
+#document-tray .document-chip strong { font-weight: 400; }
+#document-tray .document-chip span { flex: 0 1 auto; }
+@media (max-width: 640px) { #document-tray .document-chip span { flex: 1 1 80px; min-width: 0; } }
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
