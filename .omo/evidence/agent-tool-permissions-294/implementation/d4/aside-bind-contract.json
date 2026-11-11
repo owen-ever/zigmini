@@ -1,0 +1,17 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (D4/C1)",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, agent-tool-authority patch applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI script in the fixture home (no real browser)",
+  "evidence": {
+    "c1DailyInstruction": false,
+    "candidates": 1,
+    "bindStatus": 200,
+    "outcome": {
+      "state": "resumed",
+      "continuationId": "c0f0bb08-0e5d-4fd2-94eb-8f92e1aa80a6"
+    },
+    "finalResult": "[agent_tool_permission] {\"origin\":\"agent_tool_permission\",\"operationId\":\"agent-op:call_aside_2\",\"continuationId\":\"c0f0bb08-0e5d-4fd2-94eb-8f92e1aa80a6\",\"requestId\":\"agent-tool-request:agent-op:call_aside_2\",\"toolName\":\"zgw_aside\",\"state\":\"succeeded\",\"result\":\"{\\\"ok\\\":false,\\\"refused\\\":\\\"account_changed\\\",\\\"targetHandle\\\":\\\"ash_9225ecab-075a-4071-84c4-16759d45c48b\\\"}\"}",
+    "argsUnchanged": true
+  }
+}

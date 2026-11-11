@@ -7,6 +7,7 @@ import { definition, isBlocked, promptEvent, promptOf, userTurn, withAgent } fro
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 type Modules = typeof Control;
+export const MANAGED_CONTEXT = { zgw_role: "agent", zgw_agent: "fixture", zgw_tool_authority: "managed" };
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'return part === ""', lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'if (!ready || !activeTools().includes', lines: 1 },
@@ -19,13 +20,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (scope && !writable(root, path)) return", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "function writable(" },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("agent_end"' },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reminder = remind === kstDate(", lines: 2 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reminder = writes && remind === kstDate(", lines: 2 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (write && path === dailyPath(", lines: 1 },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("tool_result"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return blocked(WRITE_DOTDOT_REASON)", lines: 1 },
 	// agent-ux todo 9: the agent's nickname line is the agent variant (its role instructions may set another form of address).
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
+	// 294 C6 / 293 J01: a managed (full-access) session asks the owner external_directory before refusing outside knowledge.
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (reason === OUTSIDE_KNOWLEDGE_REASON && pi.sessionContext.zgw_tool_authority === \"managed\")", lines: 3 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "export function outsideKnowledgePrompt(" },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -229,6 +233,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(prompt.includes("as the rules say"), false);
 		strictEqual(prompt.indexOf("ROLE_FIXTURE") < prompt.indexOf("unless your role instructions"), true);
 	}) },
+	{ name: "a managed session asks the owner external_directory and still refuses a read outside knowledge", run: async m => {
+		// Given: a legacy session (its native preset asks). Then: refused without a second prompt.
+		await withAgent(m, async f => {
+			deepStrictEqual(await f.call(f.api, "read", { path: join(f.home, "attachments/a1/original") }), { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
+			strictEqual(f.api.selects.length, 0);
+		});
+		// Given: the Hub opened the session full-access for a managed agent.
+		await withAgent(m, async f => {
+		const outside = join(f.home, "attachments/a1/original");
+		let answer: (value: string) => void = () => undefined;
+		f.api.selectAnswer = () => new Promise((resolve) => { answer = resolve; });
+		// When: the model reads outside knowledge.
+		const pending = f.api.emit("tool_call", { toolName: "read", toolCallId: "outside", input: { path: outside } });
+		// Then: the call waits on one native-form owner prompt that names the path; nothing is decided before the answer.
+		strictEqual(await Promise.race([pending, Promise.resolve("open")]), "open");
+		deepStrictEqual(f.api.selects.map(({ options, toolCallId }) => ({ options, toolCallId })), [{ options: ["Deny"], toolCallId: "outside" }]);
+		strictEqual(f.api.selects[0]!.title.split("\n")[0], "Permission required: external_directory");
+		strictEqual(f.api.selects[0]!.title.includes(outside), true);
+		answer("Deny");
+		deepStrictEqual(await pending, { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
+		// And: a read inside knowledge is not asked.
+		f.api.selectAnswer = async () => "Deny";
+		strictEqual(await f.call(f.api, "read", { path: "MEMORY.md" }), undefined);
+		strictEqual(f.api.selects.length, 1);
+		}, { context: MANAGED_CONTEXT });
+	} },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.
 		const next = await f.start("session-b");

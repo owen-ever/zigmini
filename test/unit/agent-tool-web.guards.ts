@@ -195,7 +195,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.isToolGrant(toolDecision()), true);
 		strictEqual(m.isToolGrant(plainDecision()), false);
 		strictEqual(m.isToolGrant(toolDecision({ proposalDigest: "short" })), false);
-		strictEqual(m.isToolGrant(toolDecision({ purpose: "agent_tool_action" })), false);
+		// C8: the one-shot action card takes the same structured answer; the migration card has its own form.
+		strictEqual(m.isToolGrant(toolDecision({ purpose: "agent_tool_action" })), true);
+		strictEqual(m.isToolGrant(toolDecision({ purpose: "agent_tool_migration" })), false);
 		strictEqual(m.isToolGrant({ ...toolDecision(), payload: null }), false);
 		strictEqual(m.isToolGrant({ ...toolDecision(), payload: "agent_tool_grant" }), false);
 		strictEqual(m.toolGrantPayload(plainDecision()), null);
@@ -247,6 +249,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(control.rows.find((row) => row.key === "tool")?.value, "Aside - 클릭");
 			strictEqual(control.restriction, "이 동작과 대상 밖의 조작은 허용하지 않습니다.");
 		});
+	} },
+	{ name: "an-action-card-shows-the-one-shot-copy-with-the-exact-element-and-value-and-takes-the-structured-answer", run: (m) => {
+		const action = toolDecision({ purpose: "agent_tool_action", operation: "fill",
+			scope: { targetHandle: "ash_1", targetLabel: "https://example.com", element: "textarea \"Reply\"", value: "hello there" } });
+		inLanguage(m, "en", () => {
+			const view = m.decisions.toolGrantView(action, { agentName });
+			strictEqual(view.title, "Confirm one action");
+			strictEqual(view.rows.find((row) => row.key === "target")?.value, "https://example.com (textarea \"Reply\", hello there)");
+			strictEqual(view.rows.find((row) => row.key === "duration")?.value, "This action only, once");
+			strictEqual(view.note, "Allowing runs exactly this action on this element once. A changed element or value asks again.");
+			strictEqual(view.restriction, "Nothing else is clicked, typed or posted.");
+			strictEqual(view.targetNeeded, false);
+			strictEqual(m.decisions.toolGrantView(toolDecision(), { agentName }).title, "Tool access request");
+		});
+		inLanguage(m, "ko", () => strictEqual(m.decisions.toolGrantView(action, { agentName }).title, "동작 한 번 확인"));
+		deepStrictEqual(m.decisions.composeToolGrantResponse(action, { choice: "allow" }), { ok: true, response: { toolGrant: { choice: "allow", proposalDigest: DIGEST } } });
+		deepStrictEqual(m.decisions.composeResponse(action, { confirmed: true }), { ok: false, reason: "unsupported" });
 	} },
 	{ name: "the-english-card-uses-the-english-dictionary-labels", run: (m) => {
 		inLanguage(m, "en", () => {

@@ -1,0 +1,35 @@
+$ bun host/heavy-slot.ts run mutation -- sh "~/Developer/zigmini-gateway-wt/fix-memory-receipts-e2de2ae7/.omo/evidence/memory-receipts-e2de2ae7/triage-dev-653df59f-solo.txt.sh"
+=== agent-rules seed=1167007868
+MUTATION_RESULT seed=1167007868 killed=11/16 ms=1548
+error: expect(received).toEqual(expected)
+(fail) improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files [1549.62ms]
+=== agent-web seed=614443671
+MUTATION_RESULT seed=614443671 killed=23/24 ms=1685
+error: expect(received).toEqual(expected)
+(fail) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1692.36ms]
+=== release-pack seed=182962591
+MUTATION_RESULT seed=182962591 killed=19/20 ms=25007
+error: expect(received).toEqual(expected)
+(fail) release-pack guard tests kill a seeded sample of mutants of scripts/release-pack.ts [25009.47ms]
+=== release-publish seed=327743078
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module '../src/security/repo-scan.ts' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-bj7TTb/scripts/release-publish.ts
+(fail) bug 222 release-publish guards kill a seeded sample of code mutants [89.06ms]
+=== security-check seed=287425402
+MUTATION_RESULT seed=287425402 killed=16/16 ms=12677
+(pass) improvement 165 guard tests kill a seeded sample of code mutants of the message security check [12680.96ms]
+=== security-scan-cli seed=1845307733
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+300 | 	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+error: mutation_control_slow: 1074 ms is over a tenth of the 10000 ms mutant limit
+(fail) scan CLI guards kill a fresh seeded sample of argument and exit-code mutations [1112.29ms]
+=== security-web seed=294625793
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module './i18n.js' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-PmfAIr/web/security-inbox.js
+(fail) security inbox web guards kill bounded seeded code mutants [79.53ms]
+=== setup-wizard seed=2131159628
+MUTATION_RESULT seed=2131159628 killed=24/24
+(pass) setup wizard watches kill fresh seeded language, login, QR and readiness mutants [3800.86ms]
+=== attachment-engine seed=
+(fail) seeded actual-code mutants are killed by document contract watchers [0.56ms]
+(fail) seeded real RPC host mutants are killed by the resolver registration watcher [2.62ms]

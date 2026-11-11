@@ -3,16 +3,19 @@
 ## OMO 5.1.51 revision 6: registered-agent tool authority (294 items 3 and 13)
 
 Manifest revision 6 builds `5.1.51-zgw.6` from the same pins (OMO `5.1.51`, senpi
-`2026.10.27-1`, thread schema 10). On this branch, nine patches bind 74 files. Manifest
-SHA-256: `d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c`.
-Revision 5 was already taken on `dev` (`5.1.51-zgw.5`, bug 300, memory receipts), so
-this is the next unused number; `5.1.51-zgw.4` and `5.1.51-zgw.5` keep their bytes.
+`2026.10.27-1`, thread schema 10). Ten patches bind 75 files: revision 5's nine patches
+(ending with memory receipts, bug 300, below) and then `omo-5.1.51-agent-tool-authority.patch`.
+Manifest SHA-256: `9599397d70814c79797d9763d53cbfdd536e001436b6157a16300bf5924e0e3a`.
+Revision 5 was taken on `dev` first (`5.1.51-zgw.5`, bug 300), so this is the next unused
+number; `5.1.51-zgw.4` and `5.1.51-zgw.5` keep their bytes. Revision 6 includes the
+memory-receipts change, so installing `5.1.51-zgw.6` carries both fixes.
 
 Dev merge: the memory-receipts patch and this patch change disjoint files
-(`omo-ai/plugin/extensions/omo.js` against the six files below), so every listed hash
-stays valid. The merged revision 6 lists both patches, memory receipts before agent tool
-authority, and binds the union of the two file lists (75 files). Only that merged manifest is
-shipped as revision 6. Branch builds of `5.1.51-zgw.6` exist only in temp test homes.
+(`omo-ai/plugin/extensions/omo.js` against the six files below). The merged manifest
+binds the union of the two file lists. Every original and patched hash was recomputed from
+a stock `omo-ai@5.1.51` install with the gateway's applier (`installStock`, `applyPatch`)
+and matched the listed values; `buildPatched` then built `5.1.51-zgw.6` with both hash sets
+verified. Evidence: `.omo/evidence/agent-tool-permissions-294/implementation/devmerge-prep.md`.
 
 `omo-5.1.51-agent-tool-authority.patch` changes six files. Three were already listed,
 so only their patched hashes change: `core/agent-session.js`,
@@ -83,6 +86,39 @@ Not done by this patch: the OS-confined executor for bash and powershell is item
 Until it lands, a governed session gets bash only through an explicit grant. The
 MCP proxy path is checked at `authorizeToolDispatch`; the test calls it directly
 rather than through a live MCP server.
+
+## OMO 5.1.51 revision 5: memory estimate without agreement receipts (bug 300)
+
+Manifest revision 5 builds `5.1.51-zgw.5` from the same pins. Nine patches bind 72 files.
+The new `omo-5.1.51-memory-receipts.patch` changes only function `L1` in
+`omo-ai/plugin/extensions/omo.js` (a file the earlier patches leave pristine).
+
+That file is one 853 KB minified line. A line diff would copy the whole stock line
+twice, and the stock line holds sample values that the repository security check
+reports. So `src/engine/apply-patch.ts` gains a replace block (user decision,
+2026-11-11): after the file headers, `@@ replace @@`, then `-<old text>` and
+`+<new text>`. The old text must occur exactly once in the file, otherwise the build
+fails (`patch_replace_match`). Blocks of one file section apply in order; a section
+uses either replace blocks or line hunks. The manifest's whole-file original and
+patched hashes still bind the result. Earlier patches keep their line hunks.
+
+CONFIRMED: the prompt builds `<agreements>` from the items that `zF` parses; `zF`
+sets `<!-- agreement-event: <64 hex> -->` receipt lines aside with `$F` after trimming.
+`L1` counted the raw bytes of every `system/*.md` file, so receipts inflated both the
+"system memory exceeds advisory" warning and the per-request memory-pressure note.
+The patched `L1` drops, from `system/agreements.md` only, the lines that `$F`
+accepts after trimming. Other files, the 30000-token default, the 80% pressure dream
+ratio, receipt writing and the memory tool's receipt protection are byte-equal.
+
+GUESS: an estimate cached under `system-token-estimate` for an unchanged memory
+revision may show the old value until the memory changes.
+
+Guards: `test/unit/engine-5151-memory-receipts.guards.ts`; fixture:
+`test/fixtures/engine-5151-memory-receipts-pristine.json`, and the installer guard
+"replace-blocks-change-exactly-one-occurrence-and-chain-in-order". Two of the six new
+tests (33%) are seeded mutation sentinels: `test/mutation/engine-5151-memory-receipts.test.ts`
+(mutates the patched estimate) and `test/mutation/engine-apply-replace.test.ts`
+(mutates the replace-block branch of the applier).
 
 ## OMO 5.1.51 revision 4: GPT-6.1 Terra for ChatGPT subscriptions
 

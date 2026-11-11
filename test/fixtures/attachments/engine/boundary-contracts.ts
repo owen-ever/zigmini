@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { engineRoot } from "./candidate.ts";
+import { engineRoot } from "./candidate-ready.ts";
 import { captureAdapter, AdapterPreparationError } from "./payload.ts";
 import { document, attachment, inputId, object, publicModel, representation } from "./runtime.ts";
 import { envelope, firstChunk, history, nextCursor, preparedPages, preparedSha256, originalSha256 } from "./boundary.ts";

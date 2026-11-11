@@ -295,46 +295,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 314. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
-
-- **증상(확인됨):** `test/mutation/agent-rules.test.ts`에서 `src/agent-rules.ts:122`, `:123`, `:134`의 변이 7건이 살아남습니다(9/16 죽음).
-- **원인:** 추정: 이 줄들을 보는 감시 시험이 없습니다. 확인하지 않았습니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 891411077).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 315. host-selector 감시(surveillance) 시험 10건이 실패함
-
-- **증상(확인됨):** `test/mutation/host-selector.test.ts`의 surveillance 시험 10건이 실패합니다(범위 확인, 재시도 영수증, PDF magic, 원자적 게시, nofollow 등).
-- **원인:** 추정: 조사하지 않았습니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 2419385314).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 316. release-pack 변이 1건이 살아남음
-
-- **증상(확인됨):** `test/mutation/release-pack.test.ts`에서 `scripts/release-pack.ts:262` 변이가 살아남습니다.
-- **원인:** 추정: 이 줄을 보는 감시 시험이 없습니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 1794943379).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 317. 메시지 보안검사 허용 위치 변이가 살아남음
-
-- **증상(확인됨):** `test/mutation/security-check.test.ts`에서 `src/security-allow.ts`의 `at < 0` → `at < 1` 변이가 살아남습니다.
-- **원인:** 추정: 위치 0 경계를 보는 감시 시험이 없습니다. 동등 변이인지는 확인하지 않았습니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 898739663).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
-
-- **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
-- **원인:** 추정: 이 줄을 보는 감시 시험이 없습니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 825390479).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
 ### 319. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 
 - **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
@@ -343,13 +303,56 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 56c69b17의 하위 작업 st_01a1c988 완료 알림과 기록(2026-11-11 KST).
 
-### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
+### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청 판정에서 실패함
 
-- **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
-- **원인(코드로 확인됨):** `test/fixtures/attachments/engine/candidate.ts:12-14`가 시험용 엔진 후보를 Git에 올라가지 않는 `.omo/evidence/attachments-293/task-5/attempt-2`와 `attempt-4` 폴더에서 읽습니다. 새 트리에는 이 폴더가 없고, `test:all`이 후보를 먼저 만들지 않습니다.
-- **영향 범위:** 새 worktree나 다른 맥에서 `bun run test:all`을 돌리면 이 33건 때문에 실패할 수 있습니다(추정, test:all 전체로는 아직 실행하지 않음). 292 병합 트리(022db1ab)에서도 같은 33건이 그대로 실패하고, 그 밖의 차이는 없습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 작업 56c69b17의 비교 실행(2026-11-11), `.omo/evidence/agent-collaboration-292/takeover-56c69b17/baseline-dev.xml`과 `merged.xml`.
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 실패했습니다.
+- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)으로 dev 4c66b3e2는 1회 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 단독 2회와 `test:all` 1회 모두 실패(5.4초, 6.4초)했습니다.
+- **원인(확인됨, 작업 d918eedc):** 시험이 가짜 모델 요청을 글자만으로 골랐습니다. OMO의 배경 메모리 추출도 대화 글을 담아 가짜 모델을 부르므로, 그 요청을 main 요청으로 잘못 고를 수 있었습니다. 또 이전 OMO 호스트가 잡고 있던 모델 호출이 닫히기 전에 판정했습니다. 처음 적은 추정("상태 요청 전에 판정")은 일부만 맞았습니다.
+- **수정:** 시험이 main 세션의 호출(`zgw_work_start`를 제공하는 요청)만 보고, 이전 OMO 호스트가 잡은 모델 호출이 닫힐 때까지 기다립니다. 시간 의존이 없어졌습니다.
+- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
+
+### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
+
+- **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
+- **원인(확인됨):** `matches()`가 없는 루트(Document)를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/ui-language.guards.ts`에 감시를 더했고, 같은 시드 825390479로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 825390479).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 317. 메시지 보안검사 허용 위치 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/security-check.test.ts`에서 `src/security-allow.ts`의 `at < 0` → `at < 1` 변이가 살아남습니다.
+- **원인(확인됨):** 동등 변이입니다(버그 303과 같음). `at`은 BEGIN 줄 뒤에서 찾은 위치라 -1이거나 0보다 큽니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 898739663으로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 898739663).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 316. release-pack 변이 1건이 살아남음
+
+- **증상(확인됨):** `test/mutation/release-pack.test.ts`에서 `scripts/release-pack.ts:262` 변이가 살아남습니다.
+- **원인(확인됨):** 동등 변이입니다. `deps.scan`은 항상 `baselineSource`를 넘겨 `runScan`이 그것으로 비공개 목록을 읽고(`scripts/secret-scan.ts:252`), `privateList`는 보고서의 `privateStrings.list`에만 쓰이며 `scan()`은 건수만 돌려줍니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 1794943379로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 1794943379).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 315. host-selector 감시(surveillance) 시험 10건이 실패함
+
+- **증상(확인됨):** `test/mutation/host-selector.test.ts`의 surveillance 시험 10건이 실패합니다(범위 확인, 재시도 영수증, PDF magic, 원자적 게시, nofollow 등).
+- **원인(확인됨):** 결함이 아닙니다. 이 파일의 `(fail) surveillance ...` 줄은 변이 사본에서 감시가 변이를 잡은(죽인) 자식 실행의 출력입니다. 같은 시드 2419385314로 origin/dev 51eb628e와 작업 d918eedc 브랜치 모두 `MUTATION_RUN files=1 passed=1`, 종료 코드 0입니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 2419385314).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 결함 아님(닫음).
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 314. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
+
+- **증상(확인됨):** `test/mutation/agent-rules.test.ts`에서 `src/agent-rules.ts:122`, `:123`, `:134`의 변이 7건이 살아남습니다(9/16 죽음).
+- **원인(확인됨):** 설치 규칙이 공통 규칙 id를 대체하는 경우와 공통 규칙이 없는 경우를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/agent-rules.guards.ts`에 감시 2건을 더했고, 같은 시드 891411077로 생존 0건입니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 891411077).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
 ### 313. 다른 작업이 변이 슬롯을 잡고 있을 때 `host/heavy-slot.ts`가 EPERM으로 실패함
 
 - **증상(확인됨, 1회 관찰):** 294 구현 10번 작업 중 다른 작업자가 mutation 슬롯을 잡고 있는 동안 `host/heavy-slot.ts`가 EPERM으로 한 번 실패했습니다.
@@ -358,12 +361,69 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 294 구현 10번 작업의 관찰 보고(작업 83f99d33). 실패 출력은 보존하지 못했습니다.
 
+### 312. test:mutation 전체 실행이 총 시간 상한(1800초)을 넘음
+
+- **증상(확인됨):** `bun run test:mutation`이 196개 파일 중 마지막 9개를 실행하지 못하고 `MUTATION_TOTAL_TIMEOUT limit=1800s`로 끝납니다. 최근 전체 실행은 1667~1730초가 걸렸고, 다른 실행 1건도 1800초에 걸렸습니다.
+- **원인(확인됨):** 뮤테이션 파일이 늘어 전체 실행 시간이 `scripts/mutation-run.ts`의 총 상한 기본값(1800초)에 닿았습니다. 실행되지 못한 파일은 따로 실행하면 모두 통과합니다.
+- **영향 범위:** dev 머지 전 로컬 `test:mutation`.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기. 총 상한 기본값을 3600초로 올렸습니다(2026-11-11 운영자 결정 "상한 올리고, 나눠서 실행"). 파일별 상한(300초)과 변이별 상한은 그대로입니다.
+- **근거:** 작업 d918eedc 게이트 실행 로그(2026-11-11), `.omo/evidence/` 이전 실행 요약.
+
+### 310. 계약 시험 일부가 ZGW_OMO_BIN 없이 실행되면 바로 실패함
+
+- **증상(확인됨):** `ZGW_OMO_BIN` 없이 `bun scripts/test-split.ts contract`를 돌리면 request-rules·turn-stats·diagram 계약이 "requires an explicit ... ZGW_OMO_BIN" 오류로 실패합니다.
+- **원인:** 확인됨(코드): 이 계약들은 패치된 후보를 `ZGW_OMO_BIN`으로 지정해야 합니다. CI contract job은 지정하지만 로컬 `test:all` 기본 방식은 지정하지 않습니다.
+- **영향 범위:** 특별한 환경변수 없이 돌리는 dev 머지 전 로컬 `test:all` 계약 단계. 653df59f에서도 같습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 309. 고정 omo가 없는 브리지가 오류 없이 종료 코드 0으로 끝남
+
+- **증상(확인됨):** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 종료 코드 0을 받아 실패합니다.
+- **원인(확인됨):** 버그 306과 같습니다. 물려받은 `ZGW_RUNTIME_SLOT=b` 때문에 브리지가 slot 확인 단계에서 종료 코드 0으로 끝나고, 고정 omo 확인까지 가지 않습니다. 이 맥의 omo 설치와는 관계없습니다(작업 d918eedc, 2026-11-11).
+- **영향 범위:** `test:all` 단위 단계. 653df59f에서도 단독 실행으로 같이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 308. 뮤테이션 실행기의 변이 사본에 필요한 파일이 빠짐
+
+- **증상(확인됨):** `test/mutation/release-publish.test.ts`(시드 1730195457)는 `../src/security/repo-scan.ts`를, `test/mutation/security-web.test.ts`(시드 77587083)는 `./i18n.js`를 변이 사본에서 찾지 못해 `mutation_control_killed`로 실패합니다.
+- **원인:** 추정: 변이 사본에 복사할 파일 목록이 최근 import를 따라가지 못합니다.
+- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 307. 에이전트 정의 필드의 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/agent-definition.test.ts`(시드 63108876)에서 `src/agent/fields.ts#boolean-flip#2`(schema 필드의 `hidden`) 변이를 감시 시험이 잡지 못합니다.
+- **원인:** 추정: 이 필드의 숨김 여부를 보는 감시가 없습니다. 동등 변이인지는 확인하지 않았습니다.
+- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 306. 시험용 브리지가 "slot b is not starting"으로 뜨지 않음
+
+- **증상(확인됨):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"와 계약 단계의 많은 시험(reopened-rotation, update-restart-continuity, work-routing 등)이 "omo bridge slot b is not starting or active in .../runtime-slots.json"으로 실패합니다.
+- **원인(확인됨):** 작업 세션은 운영 게이트웨이의 launchd 서비스 환경을 물려받습니다(`ZGW_RUNTIME_SLOT=b`, `ZGW_RUNTIME_ENGINE`, `src/cli/launchd.ts` slotBridgeSpec). 시험 하네스의 `isolatedBridgeEnvironment`(`test/contract/harness.ts`)는 RPC 변수만 지워서, 시험 브리지가 slot b 모드로 뜨고 `host/omo-bridge/bridge.ts:29-40`에서 종료 코드 0으로 끝납니다. 두 변수를 빼면 같은 시험이 통과합니다(작업 d918eedc, 2026-11-11).
+- **영향 범위:** `test:all` 단위·계약 단계. 653df59f에서도 같은 시험이 단독으로 실패합니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
+
+- **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
+- **원인(코드로 확인됨):** `test/fixtures/attachments/engine/candidate.ts:12-14`가 시험용 엔진 후보를 Git에 올라가지 않는 `.omo/evidence/attachments-293/task-5/attempt-2`와 `attempt-4` 폴더에서 읽습니다. 새 트리에는 이 폴더가 없고, `test:all`이 후보를 먼저 만들지 않습니다.
+- **영향 범위:** 새 worktree나 다른 맥에서 `bun run test:all`을 돌리면 이 33건 때문에 실패할 수 있습니다(추정, test:all 전체로는 아직 실행하지 않음). 292 병합 트리(022db1ab)에서도 같은 33건이 그대로 실패하고, 그 밖의 차이는 없습니다.
+- **수정:** 후보 엔진을 순정 `omo-ai@5.1.51`(기존 `installStock`, npm 레지스트리)과 저장소의 패치(`host/omo-check/patches/attachments-293`, 기존 `buildPatched`와 고정 해시)로 만들고, 저장소 밖 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>` 또는 `ATTACHMENT_ENGINE_CACHE`)에 둡니다. `ATTACHMENT_ENGINE_ROOT`를 주면 그 엔진을 씁니다. 엔진을 만들 수 없으면 시험은 실패하고 건너뛰지 않습니다. 감시 시험 `test/unit/attachment-candidate.test.ts`, 뮤테이션 `test/mutation/attachment-candidate.test.ts`.
+- **담당 / 예정 버전 / 상태:** 작업 a96ee2a1 / 다음 beta / 수정 완료·배포 대기.
+- **근거:** 작업 56c69b17의 비교 실행(2026-11-11), `.omo/evidence/agent-collaboration-292/takeover-56c69b17/baseline-dev.xml`과 `merged.xml`. 수정 증거 `.omo/evidence/bug304-a96ee2a1/`.
+
 ### 303. 메시지 보안검사의 따옴표 끝 계산 변이가 살아남음
 
 - **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
 - **원인(추정):** 닫는 따옴표가 값의 첫 위치(0)에 오는 경우를 시험하지 않습니다. 코드 결함인지 동등 변이인지는 확인하지 않았습니다.
 - **영향 범위:** 메시지 보안검사의 허용 범위 계산 시험만 해당합니다. 293 작업은 이 파일을 바꾸지 않았습니다(`git diff origin/dev..HEAD -- src/security-allow.ts` 변경 없음).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 작업 48dc2f28의 뮤테이션 실행(2026-11-11), `ZGW_MUTATION_SEED=594708529 bun test test/mutation/security-check.test.ts` 재현.
 
 ### 301. 에이전트 대화의 권한 요청에 답해도 엔진에 전달되지 않음
@@ -377,9 +437,10 @@
 ### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
 
 - **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. `test/mutation/agent-web.test.ts`에서는 살아남은 변이 `web/agents.js#equality-flip#0#lane.saved = result !== false;`와 `web/agents.js#boolean-flip#0#lane.saved = result !== false;`도 같은 시드의 origin/dev에서 재현되어 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **2026-11-11 추가(작업 a96ee2a1, 653df59f에서도 재현):** agent-rules(시드 1817880524, `src/agent-rules.ts` equality-flip 2건: `unknown_id` 필터, `install.status === "used"`), security-check(시드 1100911684, `src/security-allow.ts` relational-flip `start >= match.index`), ui-language(시드 617196471, `web/i18n.js` logical-flip `root.matches` 조건). 근거 `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 - **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/attachments-293/takeover/final/gates.json`의 `repair` 절, `.omo/evidence/attachments-293/takeover/verification/reverify-t12-repair.json`.
 
 ### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
@@ -405,8 +466,9 @@
 - **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
 - **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
 - **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`.
+- **수정:** 엔진 `5.1.51-zgw.5`(manifest 개정 5, `omo-5.1.51-memory-receipts.patch`)의 함수 `L1`은 `system/agreements.md`를 셀 때 엔진의 영수증 판별 함수(`$F`)로 영수증 줄을 뺍니다. 프롬프트 조립(`zF`)도 같은 기준으로 영수증을 뺍니다. 경고 기준 30000과 80% 압박 드림 비율, 영수증 기록과 편집 거절은 바꾸지 않았습니다. `/doctor`의 미커밋 변경 문제는 이번 수정 범위가 아닙니다.
+- **담당 / 예정 버전 / 상태:** 작업 e2de2ae7 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`. 시험: `test/unit/engine-5151-memory-receipts.guards.ts`, `test/mutation/engine-5151-memory-receipts.test.ts`, 증거 `.omo/evidence/memory-receipts-e2de2ae7/`.
 
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 
@@ -1207,32 +1269,6 @@
 | 293 | [게이트웨이 Mac의 파일을 선택해 대화에 첨부](#293-게이트웨이-mac의-파일을-선택해-대화에-첨부) | 수정 완료·배포 대기(dev 머지, 미배포) | 미정 | 작업 98016156, 48dc2f28 |
 | 294 | [등록 에이전트 도구 권한: 확인함 허가, 편집·회수, Aside 선택 탭](#294-등록-에이전트-도구-권한-확인함-허가-편집회수-aside-선택-탭) | 수정 중(기능 브랜치, dev 미머지) | 미정(버전 미배정) | 작업 83f99d33 |
 
-### 292. 에이전트 협업 기능의 기반과 검증 접점 준비
-
-- **T6 증거 저장 형식(확인됨, 보안 재검사 전):** 정식 검사에서 T6 인계 JSON의 파일명 메타데이터 1곳을 검출했습니다. 아래 원문 인계 경로는 로컬에 바이트 그대로 보존합니다. 저장소에는 `producer/command22-r1-handoff.repository.json` 전체 사본과 `producer/command22-r1-handoff.repository-map.json`을 보관하며, 한 개 키 이름만 달리 표현하고 모든 값은 평문 그대로 둡니다. 역변환으로 원문 전체 바이트·해시를 복원합니다. 제품·시험·검사기·기준·허용 목록·제외 규칙을 바꾸거나 원 실패 기록을 지우지 않습니다. 두 파일은 `.omo/evidence/agent-collaboration-292/task-6/` 아래에 있으며 최종 보안 판정은 별도 영수증으로 확인합니다.
-
-- **T6 공통 입력 구성요소(확인됨, 독립 검증·검토 통과):** 기존 user/work 입력을 보존하고 협업·권한 continuation·artifact-read 출처를 같은 장부와 직렬 실행에 연결했습니다. owner 실행 중 peer steer를 막고 FIFO/CAS와 실제 input 소비를 대조합니다. owner가 native bind와 Store claim 사이에 들어오면 미전송 예약까지 폐기되어 재접수가 막히던 미배포 R1을 실제 native RED로 확인했습니다. Store 미전송 근거와 native reserved/armed/released ticket을 결합해 같은 activation/inputId를 한 번만 실행하도록 고쳤으며 armed/consumed/unknown 재사용 금지는 유지했습니다. 직접 32/0, 타입 종료 0, seed1502641645 변이 15개 검출·생존 0, API의 불변 31개와 보정 1개, pending-main-users 8/0, 변경 입력의 work-routing 13/0 및 원 PRE/POST·정리 증거를 독립 확인했습니다. 과거 work-routing PRE 누락과 초기 실패 기록은 보존했으며 새 값으로 복원했다고 주장하지 않습니다. 실제 293/294, B3 owner release, T7/T8 및 전체 공동 수락은 남습니다. 최종 보안검사·로컬 고정 결과는 별도 영수증으로 관리하며 dev 통합·배포 완료가 아닙니다. 근거: `.omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json`, `verification/command22-r1-verification.json`, `verification/review-command22-r1.md`.
-
-- **T5 보안검사 발견 후속(확인됨, 검사 전 고정 기록):** 첫 정식 검사에서 증거 경로 항목 1곳과 합성 시험 인증 표현 2곳이 발견되어 커밋을 중단했습니다. 제품 코드는 바꾸지 않았습니다. 시험의 실제 값·assertion을 유지하고, 원본 실패 기록을 그대로 보존하면서 전체 내용을 복원할 수 있는 저장소용 사본과 매핑을 마련했습니다. 독립 대조에서 값·원본 복원과 새 타입 검사 종료 0, API/native 32건, seed119904133 변이 10개 검출·생존 0을 확인했습니다. 검사 규칙·기준·허용 목록·제외 규칙은 바꾸지 않았습니다. 최종 제안 파일의 정식 재검사와 로컬 고정 결과는 별도 finalization 영수증으로 기록하며, 전체 T5 상태는 아래와 같이 미완료입니다. 근거: `.omo/evidence/agent-collaboration-292/task-5/combined/command22-security-audit.json`, 같은 task-5의 `component-acceptance-command22-final.json`.
-- **T5 native API 구성요소(확인됨, 독립 승인·통합 대기):** 실제 main/agent 도구의 소비 입력 계보와 gateway binding을 대조하고 nonce·논리 호출·요청별 grant로 접수, 파일 stage와 recipient 다운로드를 연결했습니다. 동일 논리 다운로드의 fresh nonce 재시도는 두 번째 release를 만들지 않습니다. 목록에는 안정 agent id와 convId를 제공합니다. 타입 오류 8개를 수정했고 전체 typecheck 종료 0, API/native 32건, 변경 file fixture 8건, seed2130533896 변이 10개 검출·생존 0, 기존 endpoint 1건의 증거를 독립 대조했습니다. 빠졌던 첫 슬롯 대기 감시의 원문도 복구·독립 확인했습니다. 코드 검토는 구성요소 범위 APPROVE이며 전체 T5는 미완료입니다. 실제 owner artifact 다운로드, T6 dispatch, T7 owner ingress, T8 result/settle 및 293/294 공동 수락은 남습니다. 담당은 협업 292, 예정 버전은 미정이며 기본 비활성·schema·버전은 바꾸지 않았습니다. 근거: `.omo/evidence/agent-collaboration-292/task-5/component-acceptance-command22.json`, 같은 폴더 `combined/command22-deadline-audit.json`과 `api/command22-type-repair/manifest.json`.
-- **T4 native extension 구성요소(확인됨, 독립 승인·통합 대기):** 실제 interactive main/agent 신원과 기본 비활성 방향별 targets를 연결했습니다. native private outputs의 read/write/edit와 snapshot은 같은 SDK queue를 사용하며 freeze/drain 뒤 immutable 영수증을 봉인합니다. 취소·exact read-only·foreign knowledge lock 제한과 기존 사용자 MEMORY/notes 쓰기·source 읽기 전용 동작을 유지합니다. 미출하 증분 내부의 read-only work/history 우회는 실제 실패를 보존하고 수정했습니다. unit 70건·타입 종료 0, 실제 SDK 2세션/8라운드/28 tool results/network 0, seed2909305558 소스 변이 15개 검출/생존 0 및 watcher 15/38의 동일 입력 증거를 재사용합니다. 기존 검토자 st_01a1bb15 epoch 2의 최신 APPROVE/CONFIRMED는 원 DAG의 cached NOT_READY보다 뒤의 판정입니다. 검토자 추가 bash_4(2026-11-08T14:05:46Z)는 완료 출력 미회수이며 임시 root 부재를 PASS나 exit 0으로 세지 않습니다. 담당은 T4 extension, 예정 버전은 미정입니다. T5/T6 live Hub provisioning·nonce custody·HTTP/domain 최종 권한·path-stage·stable list IDs, T8 durable result/settle, 외부 293/294와 전체 협업 출하는 별도 미완료입니다. 기존 Store/common-auth/mutable B1 기록의 수락 범위는 유지하며 버전·이전 절차는 바꾸지 않습니다. 근거: `.omo/evidence/agent-collaboration-292/task-4/extension/{source-final-r2.json,native-final-r2.json,mutation-final-r2.json,operations-final.log,extension-review-command21-confirmed.md,finalization-scope.md}`.
-- **T3 mutable 로컬 코어(확인됨, 독립 승인·통합 대기):** native 동일 이름 생성·덮어쓰기와 identity 포함 읽기를 추가했습니다. 소비자는 ancestry를 포함한 전체 identity를 보존하며 stale edit는 `file_changed` 409로 거절됩니다. admission은 첫 filesystem 변경 전에 실행합니다. immutable publish는 유지합니다. 담당은 T3 mutable core, 예정 버전은 미정입니다. 직접 35건·기존 회귀 76건·타입 종료 0, Ubuntu 신규 4건과 기존 31건, 새 seed318590292 소스 변이 11개 검출/생존 0의 독립 확인 증거를 재사용합니다. 실제 T4 registered writer/snapshot·freeze/drain 연결과 전체 T3·협업 수락은 미완료입니다. 기존 endpoint·schema·버전·이전 절차는 바뀌지 않습니다. 근거: `.omo/evidence/agent-collaboration-292/task-3/mutable/accepted.md`, `reviews.md`, `source-map.json`.
-- **292 내부 미출하 B1(확인됨, 수정 완료·통합 대기):** 생성자 root stat 또는 chain 등록 전 ancestor stat가 실패하면 취득한 fd가 남았습니다. 원인은 등록 전 fd의 오류 소유권 누락이며 영향은 로컬 파일 코어의 해당 오류 경로입니다. 획득자가 fd를 닫고 원 오류를 전파하도록 수정했습니다. 수정 전 각 경계의 fd 1개 누수와 수정 후 잔여 0, admission 거절 전후 bytes·metadata·directory 불변을 확인했습니다. 새 버그 번호를 배정하지 않았습니다. 담당·예정 버전은 위 mutable 항목과 같습니다. 근거: 같은 폴더 `attempt-b1/DoneClaim.md`, `raw/b1-red.log`, `raw/b1-green.log`, 독립 승인 원문은 `reviews.md`에 고정했습니다.
-- **공통 helper 시험 표현 보정(확인됨):** 합성 malformed-proof 입력의 보안 탐지를 기존 입력·거절 단정과 실행 동등한 표현으로 수정했습니다. 수정 입력의 unit 32건·타입·고정 후보 기본 보안검사와 소유 자원 정리가 독립 APPROVE/confirmed입니다. scanner 규칙·허용 목록과 제품 동작은 바뀌지 않았습니다. 근거: `.omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/verification-independent-command18.md`. 최종 커밋 대상 전체의 보안검사는 별도입니다.
-- **공통 managed-call 증분(확인됨):** bridge proof builder와 gateway verifier의 인증 helper만 추가했습니다. 신뢰한 native 실행 신원, 호출 목적, 실제 body bytes와 nonce를 결합합니다. 동일 입력의 helper 32건·seed3118504138 변이 10개 검출/생존 0을 재사용하며, B1 command18의 실제 설치 SDK 1건·타입·초기 spawn 실패 정리는 독립 APPROVE/confirmed, 차단 0입니다. 담당은 T4 공통 모듈, 예정 버전은 미정이며 부모 기능 통합 전입니다. 전체 T4, 생산 provisioning·live identity 조회·resolver/nonce custody·domain 최종 재검사·292/293/294 소비부 연결은 완료가 아닙니다. 기존 endpoint·schema·버전·이전 절차는 바뀌지 않습니다. 근거: `.omo/evidence/agent-collaboration-292/task-4/managed-call/B1/verification-independent-command18.md`, 같은 경로의 `execution.json`과 `finalization/scope.md`.
-- **T3 로컬 구성요소(확인됨, 독립 승인·통합 대기):** no-follow descriptor 기반의 일관된 bytes 봉인과 비덮어쓰기 게시, ordinary 사본 독립성, scoped 결과의 직접 입력·실제 release·소비된 child 계보, stage 재검사와 결과 준비 이후 release fence를 확인했습니다. 기존 업로드·출처·Trash 동작을 유지합니다. Store focused 53건·타입 검사·seed2787013236 변이 8개 검출과 아래 플랫폼 검증을 재사용합니다. OMO native snapshot, cold lifecycle lease, 실제 293/294 provider, T8 settle 연결은 미완료이며 부모 T3 체크박스는 OPEN입니다. 근거: `.omo/evidence/agent-collaboration-292/task-3/verification-independent-command18.md`, 같은 폴더의 `platform/verification-independent-command18.md`와 `command18-interfaces.md`. 기존 리뷰의 환경 관측 한계는 역사로 보존하고 `platform/command-envelope-proof.json`의 실제 외곽 명령 증거로 보완합니다.
-- **T3 플랫폼 회귀(확인됨, 수정 완료·통합 대기):** Darwin 전용 top-level dlopen의 Ubuntu API/artifacts import 실패를 실제 재현하고 Linux/glibc syscall 선택만 수정했습니다. descriptor/no-follow·배타 원자 게시를 유지하며 Ubuntu와 macOS 영향 시험 각 76건, 타입 검사, 새 시드 변이 9개 검출/생존 0을 확인했습니다. 전체 T3/E2E 완료는 아닙니다. 근거: `.omo/evidence/agent-collaboration-292/task-3/platform/DoneClaim.md`.
-- **증상:** child reply로 재개한 부모의 취소가 현재 reply 정산 전에 확정되고, 질문은 완료 child를 다시 waiting_owner로 바꾸며, 정상 부모 stage는 transfer_scope_changed로 거절됐습니다. 같은 혼용이 unknown 전달과 결과 읽기·hold에도 남아 있었습니다.
-- **원인(확인됨):** immutable child correlation인 activation.requestId를 현재 실행 request로 사용하는 소비자가 섞여 있었습니다. grant의 파일 귀속과 현재 실행의 귀속도 구별되지 않았습니다. 수정 전 실제 Store 전이로 B3/B4/B5 및 관련 읽기 실패를 재현했습니다.
-- **B6 추가 수리(확인됨):** content delivery가 released라는 이유로 dispatched fresh read를 취소 정산 조회에서 제외했습니다. 실제 release·fresh settle 0에서 조기 cancelled를 재현한 뒤 해당 필터 한 줄만 제거했습니다. 이제 잘못된 binding·원 read receipt·미정산 증거로는 취소를 끝낼 수 없고 정확한 fresh settle 뒤에만 cancelled가 됩니다. 이미 fresh settle이 있으면 즉시 취소되며 완료 child/result와 새 owner binding은 보존됩니다.
-- **영향 범위:** 현재 T2 Store의 접수·질문·stage·결과·취소·reader/hold 저장 경계입니다. 완료 child의 result와 원 상관 ID는 보존합니다. 기존 B1 취소 grant fence와 B2 부모 prepare→commit 정상·부정 회귀도 유지합니다.
-- **수정 내용:** 작은 공통 실행 귀속 해석을 기존 소비부에 적용했습니다. 부모가 소유한 reply/reader/stage와 read-only continuation의 실제 정산 전에는 cancel_requested를 유지합니다. 질문·stage·permission link는 정확한 부모/request/activation/input을 사용하고, 결과 준비와 게시의 binding/revision/epoch 검사를 유지합니다. read-only fresh binding도 원 부모의 취소·질문을 우회하지 못합니다. 원 read settlement는 보존하고 기존 events에 정확한 fresh settlement를 기록합니다. parent 없는 main 결과 알림은 원 요청을 다시 열거나 새 협업 root를 만들지 않습니다.
-- **현재 범위와 한계:** T2 Store 수리, 공통 인증 helper와 검증된 T3 로컬 files/Store/platform 증분이며 전체 협업 완료가 아닙니다. 로컬 봉인 bytes와 계보·fence는 위 승인 범위에 포함됩니다. 293 첨부 export/document reader와 실제 PDF/OCR, 294 권한 provider, 공통 managed-call의 생산 연결, Hub/API/UI, OMO native snapshot·cold lifecycle·HTTP/provider 및 T8 settle 연결은 후속 담당 범위입니다. 현재 기능 브랜치의 결합 입력에는 bug295 dev가 포함됩니다. T2 결합 검증은 `.omo/evidence/agent-collaboration-292/combined-after-T2/verification.json`, 이번 두 로컬 구성요소의 결합 검증은 `.omo/evidence/agent-collaboration-292/integration/combined-local-components/verification.json`에서 구분합니다. 전체 T2 증분은 기존 데이터를 보존하면서 협업 저장 테이블과 decision route schema를 확장했습니다. 이번 문서 충돌 해결에는 추가 DB schema migration이 없으며 배포하지 않았습니다.
-- **검증(구현자 로컬, attempt5/command12):** B6 수정 전 1 pass / 1 fail로 실제 조기 cancelled를 재현했습니다. 수정 뒤 직접 Store 66 pass / 0 fail과 tsc --noEmit을 통과했습니다. fresh seed1269161140의 실제 source mutation40개는 모두 killed, survivor/exclusion/timeout0입니다. B6 두 회귀는 실제 delivery 필터 복원 및 fresh settlement 무시 변이를 각각 검출했습니다. 실제 감시 비율은 전체33/67(49.25%), 기존 추가분21/25(84%), 이번 B6 추가분2/2(100%)입니다. B1-B5/E1과 기존 변경 없는 외부 소비 회귀242개의 증거를 재사용하고 attempt4와 과거 실패를 보존했습니다. green.log는 관측 발췌와 터미널 화면이며 full raw unit log가 아닙니다. LSP는 설치 문제로 미사용이며 독립 T2 승인이나 전체 test:all 결과로 확대하지 않습니다.
-- **담당 / 예정 버전 / 상태:** agent-collaboration-292 T2 / 미정 / Store 구현·독립 확인·로컬 커밋 완료, 전체 협업의 후속 연결 대기.
-- **T2 최종 확인:** 독립 판정은 APPROVE/confirmed, 차단 0입니다. attempt6은 전후 자원 관측을 포함해 Store 66건·타입 검사·seed 2403944928의 변이 40개 검출/생존 0과 최종 120파일 기본 보안검사 종료 0/발견 0을 기록합니다. 실제 커밋은 `2d2afe7982f4a0330c55122601ca2008baeae889`이며 `task-2/finalization.json`이 최종 영수증입니다. 이후 bug295 결합 입력의 관련 197건·타입·보안검사는 통과했습니다. 그 결합 실행에서 빠진 디스크·개별 프로세스 관측은 `combined-after-T2/resource-observation-deviation.json`에 남겼으며 전체 절차 준수로 확대하지 않습니다. command13은 이 누락을 면제하지 않고 즉시 같은 결합 입력의 최소 197건과 타입 검사를 완전한 전후 자원 관측으로 다시 확인했습니다. 원래 누락 기록은 보존하며 최종 제안 파일 검사와 정리 결과는 `combined-after-T2/command13/closure.json`에 따로 기록합니다.
-- **근거:** .omo/evidence/agent-collaboration-292/task-2/DoneClaim.md의 B6 접점표와 같은 task-2의 attempt-5/{red.log,green.log,mutation.log,mutation.json,state.json,commands.json,cleanup.json}. B1-B5/E1의 독립 확인과 B6 최초 판정은 attempt-4/verification.md에 그대로 있습니다. 기존 소비자 전체 대조는 attempt-4/DoneClaim-before-B6.md를 재사용하며 attempt1-4와 모든 실패 기록을 보존했습니다.
-
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)
 
@@ -1685,6 +1721,24 @@
 - **영향 범위:** 웹 작성창의 안내 표시만 해당합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/f-fix-web/done-claim-r3-d7.json`.
+
+### 305. 작업 세션의 모델을 쓸 수 없을 때 다른 모델(Claude↔GPT)로 정리까지 하고 닫기
+
+- **요청 내용:** 작업 세션의 원래 모델(GPT 또는 Claude)을 한도 등으로 쓸 수 없어도, 다른 모델(Claude↔GPT)로 정리(소유 자원 정리 확인, 최종 보고)까지 하고 작업을 닫아야 합니다. 운영자 원문: "그거 개선 예정으로 내용 추가해야겠다. 지피티 쓰던 작업을 클로드로 종료처리 못하는게 내 의도랑은 다른 방향이다. 지피티를 사용해서 하던 작업이라도 클로드로 닫을수 있어야되고, 클로드를 사용하던거라도 지피티로 정리할 수 있게하고 싶음."
+- **현재 동작(확인됨):** ChatGPT 구독으로 연 작업 5b22e7fc에 main이 취소 명령을 세 번 보냈습니다.
+  - cooperative 취소(23번 2026-11-09, 24번 2026-11-11)는 세션이 처리해야 합니다. 23번은 세션이 깨어나자마자 "You have hit your ChatGPT usage limit" 오류로 거절되었고, 24번은 전달 대기로 남았습니다. 그동안 카드는 unknown/`runtime_not_running`("확인 중")으로 남았습니다.
+  - interrupt 취소(25번)는 세션 처리 없이 카드를 닫았습니다. 게이트웨이는 2026-11-11 14:19 KST에 "Turn interruption requested; child cleanup is unconfirmed"(cleanupConfirmed=false)를 기록했고, 14:20 KST에 cancelled/`cancel_stopped`로 닫았습니다. 세션 기록의 마지막 줄은 그 전의 상태 기록이므로, 자식·자원 정리 확인과 최종 보고는 없습니다.
+  - 즉 지금은 "원래 모델로 정리하고 닫기" 또는 "정리 없이 닫기" 둘 중 하나뿐입니다.
+- **원인(확인됨):**
+  - 작업 세션의 모델은 세션을 처음 만들 때만 정해집니다(`src/work.ts:517-522`, 저장된 `omo.model`을 첫 생성에만 적용하고 이어 열기에는 적용하지 않음).
+  - 취소 방식은 cooperative(기본)와 interrupt 둘입니다(`src/work.ts:352-353`).
+  - cooperative 경로: 취소를 일반 명령처럼 `prompt`로 원래 세션에 보냅니다(`src/work.ts:466-468`). 세션이 받아들여야(`delivery === "accepted"`) 취소로 판정합니다(`src/work-watch.ts:247-250`). 세션이 멈춰 있으면 unknown/`runtime_not_running`으로 둡니다(`src/work.ts:705-710`).
+  - interrupt 경로: 모델을 부르지 않고 `abort`만 보내며, 열린 질문을 취소하고 cleanupConfirmed=false를 기록합니다(`src/work.ts:466-474`). 전달 결과는 `turn_aborted_cleanup_unconfirmed`입니다(`src/work.ts:479`). 이후 세션이 멈춘 상태가 일정 시간 유지되면 `cancel_stopped`로 닫습니다(`src/work-watch.ts:247-250`).
+- **원인(추정):** 정리 규칙 D1은 받아들여지지 않은 취소를 세션이 idle이거나 다시 시도할 수 없게 거절했거나 닫혔을 때만 닫습니다(`src/housekeeping/reconcile/work.ts:105-106`). 한도 오류가 다시 시도할 수 있는 거절로 분류되면 cooperative 취소만으로는 카드가 닫히지 않는 것으로 추정합니다.
+- **영향 범위:** 모든 작업 세션(GPT·Claude 공통). 원래 모델의 한도가 풀릴 때까지, 작업을 닫으려면 자원 정리 확인과 최종 보고를 포기해야 합니다.
+- **검토할 방향(추정):** 종료·정리 전용 명령을 원래 세션 대신 다른 모델의 정리 세션이 원장과 세션 기록을 읽어 처리하는 방법, 또는 원래 세션 파일을 다른 모델로 이어 여는 방법. 설계는 정하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 게이트웨이 작업 원장의 작업 5b22e7fc 명령 23·24·25, 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d7af126…e8fe7eb.jsonl` 끝부분, 위 코드 위치(dev 653df59f 기준).
 
 ## 운영 메모 (제품 버그 아님)
 

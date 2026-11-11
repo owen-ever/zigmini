@@ -111,7 +111,7 @@ async function withLedger(m: Modules, run: (t: ReturnType<typeof ledger>) => voi
 }
 /** Fake production ledger for the deliverer: records ACKs and the start ACK argument. */
 function deliveryLedger(target: { collaboration: boolean } | null, ready: string[] = []) {
-	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0 };
+	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0, continued: [] as string[] };
 	const w = fakeWorld();
 	const led: Resume.DeliveryLedger = {
 		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration },
@@ -122,6 +122,8 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 		reserve: (id, gen) => w.ledger.reserve(id, gen),
 		start: (id, gen, ack) => { seen.startAck.push(ack); return w.ledger.start(id, gen) as { state: "started" }; },
 		result: (id, gen, outcome) => w.ledger.result(id, gen, outcome) as { continuationId: string },
+		continued: (id) => { seen.continued.push(id); return true; },
+		staleStarted: () => [],
 	};
 	return { led, seen, w };
 }
@@ -134,6 +136,63 @@ const engineFor = (calls: string[], hold?: Promise<void>) => async (type: string
 };
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key", run: async (m) => {
+		const { led } = deliveryLedger({ collaboration: false });
+		const log: string[] = [];
+		const engine = async (type: string, params: Record<string, unknown>) => {
+			if (type === "extension_request" && params.name === "zgw.aside_target") {
+				const data = params.data as { args: unknown; target: { handle: string } | null };
+				log.push(`aside:${data.target === null ? "clear" : data.target.handle}:${JSON.stringify(data.args)}`);
+				return { ok: true };
+			}
+			log.push(type);
+			return engineFor([])(type, params);
+		};
+		const bound = { args: { operation: "read" }, target: { handle: "ash_1", kind: "borrowed" as const, host: "local", account: "u0", targetId: "T1",
+			origin: "https://example.com", agentId: "agent-b", incarnation: 1, selectionSeq: 2 } };
+		const out = await m.createAgentToolDeliverer({ ledger: led, engine: () => engine, generation: 3, target: () => bound }).deliver("inv-1");
+		strictEqual(out.state, "resumed");
+		deepStrictEqual(log, ['aside:ash_1:{"operation":"read"}', "zgw.agent_tool_policy", "extension_request", "zgw.agent_tool_execute", "zgw.agent_tool_resume",
+			'aside:clear:{"operation":"read"}']);
+	} },
+	{ name: "D4: an unusable bound tab never starts the call and touches no engine; no bound tab delivers as before", run: async (m) => {
+		const gone = deliveryLedger({ collaboration: false });
+		const calls: string[] = [];
+		deepStrictEqual(await m.createAgentToolDeliverer({ ledger: gone.led, engine: () => engineFor(calls), generation: 3, target: () => ({ unavailable: "target_closed" }) }).deliver("inv-1"),
+			{ state: "not_deliverable", reason: "target_target_closed" });
+		deepStrictEqual([calls.length, gone.w.state(), gone.seen.startAck.length, gone.seen.continued], [0, "ready", 0, []]);
+		const plain = deliveryLedger({ collaboration: false });
+		strictEqual((await m.createAgentToolDeliverer({ ledger: plain.led, engine: () => engineFor(calls), generation: 3, target: () => null }).deliver("inv-1")).state, "resumed");
+		strictEqual(calls.includes("extension_request"), true);
+		strictEqual(calls.filter((type) => type === "zgw.agent_tool_execute").length, 1);
+	} },
+	{ name: "D4: bound deliveries of one conversation run one at a time, and a failed clear keeps the delivery outcome", run: async (m) => {
+		const { led } = deliveryLedger({ collaboration: false });
+		const gate = Promise.withResolvers<void>();
+		const log: string[] = [];
+		let failClear = true;
+		const engine = async (type: string, params: Record<string, unknown>) => {
+			if (type === "extension_request" && params.name === "zgw.aside_target") {
+				const data = params.data as { target: { handle: string } | null };
+				log.push(data.target === null ? "clear" : `set:${data.target.handle}`);
+				if (data.target === null && failClear) { failClear = false; throw new Error("clear_failed"); }
+				return { ok: true };
+			}
+			if (type === "zgw.agent_tool_execute") { log.push("execute"); await gate.promise; }
+			return engineFor([])(type, params);
+		};
+		const target = (handle: string) => ({ args: { operation: "read" }, target: { handle, kind: "borrowed" as const, host: "local", account: "u0", targetId: "T1",
+			origin: "https://example.com", agentId: "agent-b", incarnation: 1, selectionSeq: 2 } });
+		const d = m.createAgentToolDeliverer({ ledger: led, engine: () => engine, generation: 3, target: (id) => target(`ash_${id}`) });
+		const first = d.deliver("a");
+		const second = d.deliver("b");
+		await Promise.resolve();
+		gate.resolve();
+		const [one, two] = await Promise.all([first, second]);
+		strictEqual(one.state, "resumed");
+		strictEqual(two.state === "resumed" || two.state === "duplicate", true);
+		deepStrictEqual(log.slice(0, 4), ["set:ash_a", "execute", "clear", "set:ash_b"]);
+	} },
 	{ name: "policy pushes only the agent's active grants of the current epoch and incarnation", run: (m) => {
 		const p = m.enginePolicy(view(), [grant(), grant({ id: "old-epoch", authorityEpoch: 1 }), grant({ id: "revoked", state: "revoked" }),
 			grant({ id: "other-agent", agentId: "agent-a", toolKey: { ...KEY, originalName: "write" } }), grant({ id: "old-life", incarnation: 0, toolKey: { ...KEY, originalName: "bash" } })]);
@@ -229,11 +288,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session", run: async (m) => {
 		const idle = deliveryLedger({ collaboration: false });
 		deepStrictEqual(await m.createAgentToolDeliverer({ ledger: idle.led, engine: () => null, generation: 3 }).deliver("inv-1"), { state: "engine_unavailable" });
-		deepStrictEqual([idle.seen.ack.length, idle.w.state()], [0, "ready"]);
+		deepStrictEqual([idle.seen.ack.length, idle.w.state(), idle.seen.continued], [0, "ready", []]);
 		const live = deliveryLedger({ collaboration: false });
 		const calls: string[] = [];
 		const out = await m.createAgentToolDeliverer({ ledger: live.led, engine: () => engineFor(calls), generation: 3 }).deliver("inv-1");
 		strictEqual(out.state, "resumed");
+		// C4: only an accepted (or duplicate) continuation is persisted as continued, exactly once per delivery.
+		deepStrictEqual(live.seen.continued, [out.state === "resumed" ? out.continuationId : ""]);
 		deepStrictEqual(live.seen.ack, [["durable-b", "agent-b", 3]]);
 		deepStrictEqual(live.seen.startAck, [{ durableSessionId: "durable-b" }]);
 		deepStrictEqual(calls.filter((type) => type === "zgw.agent_tool_execute"), ["zgw.agent_tool_execute"]);

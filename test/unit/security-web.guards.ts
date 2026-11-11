@@ -1375,4 +1375,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/security-inbox.js", anchor: "export function scopesFor" },
 	{ file: "web/security-inbox.js", anchor: "export function repoScopeBlock" },
 ];
-export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "web/security-inbox.js"));
+// Bug 308: the guards read Korean texts, so the tree's own i18n module (the one security-inbox.js imports) is set to Korean.
+export const load = async (_src: string, root: string): Promise<Modules> => {
+	(await import(join(root, "web/i18n.js")) as { setLanguage: (lang: string) => boolean }).setLanguage("ko");
+	return await import(join(root, "web/security-inbox.js"));
+};

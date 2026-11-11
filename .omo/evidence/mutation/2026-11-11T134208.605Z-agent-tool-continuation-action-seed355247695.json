@@ -1,0 +1,234 @@
+{
+  "target": "294 gate B1/B2 (src/agent/tool-permissions.ts readyInvocations/staleStarted/continued/markOutcomeUnknown/action tickets, src/store.ts createAgentToolAction/reviewAgentToolOutcome, src/agent/tool-delivery.ts deliverer continuation/review/action carry, src/hub.ts action route, host/omo-bridge/agent-aside.ts prepareAction)",
+  "seed": 355247695,
+  "count": 20,
+  "candidates": 130,
+  "excluded": {
+    "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (\"refused\" in request) return { ok: false, refused: request.refused };": "same result: the operation check that follows returns the identical invalid_input refusal",
+    "src/hub.ts#statement-deletion#0#if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError(\"tool_request_invalid\");": "same 400 tool_request_invalid and no row: proposal() validates originInputSeq >= 1 in the same transaction"
+  },
+  "ms": 3837,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#!agentToolLabel(element.tag) || !agentToolLabel(element.role) || !agentToolLabel(element.name) || (operation === \"fill\") !== agentToolText(args.text)) {",
+      "file": "src/hub.ts",
+      "line": 3518,
+      "operator": "logical-flip",
+      "before": "\t\t!agentToolLabel(element.tag) || !agentToolLabel(element.role) || !agentToolLabel(element.name) || (operation === \"fill\") !== agentToolText(args.text)) {",
+      "after": "\t\t!agentToolLabel(element.tag) && !agentToolLabel(element.role) || !agentToolLabel(element.name) || (operation === \"fill\") !== agentToolText(args.text)) {",
+      "killedBy": "B2/C8: the internal action route builds the card scope from the session's prepared call and refuses anything malformed: {\"operation\":\"click\",\"args\":{\"operation\":\"click\",\"targetHandle\":\"ash_1\",\"snapshotRevision\":\"rev-1\",\"ref\":\"e0\"},\"target\":",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#continuation-literal-flip#0#return this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 828,
+      "operator": "continuation-literal-flip",
+      "before": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "after": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'queued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#return { ok: true, target: { handle: target.handle, origin: target.origin }, element: { tag: item.tag, role: item.role, name: item.name } };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 407,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ok: true, target: { handle: target.handle, origin: target.origin }, element: { tag: item.tag, role: item.role, name: item.name } };",
+      "after": "",
+      "killedBy": "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 176
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!this.deps.authorize(permissionFor(request.operation), target)) return { ok: false, refused: \"permission_denied\", targetHandle: target.handle };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 401,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!this.deps.authorize(permissionFor(request.operation), target)) return { ok: false, refused: \"permission_denied\", targetHandle: target.handle };",
+      "after": "",
+      "killedBy": "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return out;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 349,
+      "operator": "statement-deletion",
+      "before": "\t\treturn out;",
+      "after": "",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 289,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "after": "\t\t\tif (outcome.state === \"resumed\" && outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/hub.ts#negation-removal#2#!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || !agentToolRecord(element) ||",
+      "file": "src/hub.ts",
+      "line": 3517,
+      "operator": "negation-removal",
+      "before": "\t\t!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || !agentToolRecord(element) ||",
+      "after": "\t\t!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || agentToolRecord(element) ||",
+      "killedBy": "B2/C8: the internal action route builds the card scope from the session's prepared call and refuses anything malformed: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 160
+    },
+    {
+      "id": "src/store.ts#call-drop#0#this.toolPermissions.markOutcomeUnknown(invocationId);",
+      "file": "src/store.ts",
+      "line": 1957,
+      "operator": "call-drop",
+      "before": "\t\t\tthis.toolPermissions.markOutcomeUnknown(invocationId);",
+      "after": "\t\t\tvoid (invocationId);",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#.filter((row) => !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 823,
+      "operator": "negation-removal",
+      "before": "\t\t\t.filter((row) => !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return { state: \"action_confirmation_pending\", requestId: request.id, decisionId: request.decisionId };",
+      "file": "src/hub.ts",
+      "line": 3622,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { state: \"action_confirmation_pending\", requestId: request.id, decisionId: request.decisionId };",
+      "after": "",
+      "killedBy": "B2/C8: the signed internal action route records one card for the session's call under agent-action:<toolCallId>, from the trusted input, and refuses a call without a tool key or original input: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#continuation-literal-flip#0#if (outcome.state === \"outcome_unknown\") deps.review?.(invocationId, outcome.reason);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 290,
+      "operator": "continuation-literal-flip",
+      "before": "\t\t\tif (outcome.state === \"outcome_unknown\") deps.review?.(invocationId, outcome.reason);",
+      "after": "\t\t\tif (outcome.state === \"cancelled\") deps.review?.(invocationId, outcome.reason);",
+      "killedBy": "B1/C5: a lost execute answer in a live delivery goes to review right away and is never executed again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!this.toolPermissions.actionGrant(input.agentId, input.toolKey, input.operation)) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "file": "src/store.ts",
+      "line": 1937,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!this.toolPermissions.actionGrant(input.agentId, input.toolKey, input.operation)) throw new AgentToolPermissionError(\"grant_conflict\");",
+      "after": "",
+      "killedBy": "B2/C8: an action card needs an active grant naming the operation; it records one agent_tool_action card with the element and value; the same call returns it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "after": "\t\t\tif (outcome.state !== \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (!item) return { ok: false, refused: \"stale_ref\", targetHandle: target.handle };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 406,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!item) return { ok: false, refused: \"stale_ref\", targetHandle: target.handle };",
+      "after": "",
+      "killedBy": "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused: undefined is not an object (evaluating 'item.tag')",
+      "verdict": "killed",
+      "ms": 180
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (view.access_state === \"blocked\") return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 609,
+      "operator": "equality-flip",
+      "before": "\t\tif (view.access_state === \"blocked\") return null;",
+      "after": "\t\tif (view.access_state !== \"blocked\") return null;",
+      "killedBy": "B2/C8: an action card needs an active grant naming the operation; it records one agent_tool_action card with the element and value; the same call returns it: grant_conflict",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.run(new Date().toISOString(), invocationId).changes === 1;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 835,
+      "operator": "equality-flip",
+      "before": "\t\t\t.run(new Date().toISOString(), invocationId).changes === 1;",
+      "after": "\t\t\t.run(new Date().toISOString(), invocationId).changes !== 1;",
+      "killedBy": "B1/C5: a lost execute answer in a live delivery goes to review right away and is never executed again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (outcome === \"allowed\" && this.purpose(decisionId) === \"agent_tool_action\") {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 558,
+      "operator": "equality-flip",
+      "before": "\t\tif (outcome === \"allowed\" && this.purpose(decisionId) === \"agent_tool_action\") {",
+      "after": "\t\tif (outcome !== \"allowed\" && this.purpose(decisionId) === \"agent_tool_action\") {",
+      "killedBy": "B2/C8: allow issues one unused ticket bound to the args and target and one ready execution naming it; no grant or policy change; deny issues nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#sourceRequestId: `agent-tool-action:${proposal.requestId}`, method: \"confirm\", permission: false, required: true,",
+      "file": "src/store.ts",
+      "line": 1941,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tsourceRequestId: `agent-tool-action:${proposal.requestId}`, method: \"confirm\", permission: false, required: true,",
+      "after": "\t\t\t\tsourceRequestId: `agent-tool-action:${proposal.requestId}`, method: \"confirm\", permission: true, required: true,",
+      "killedBy": "B2/C8: an action card needs an active grant naming the operation; it records one agent_tool_action card with the element and value; the same call returns it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 189
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if (request.operation !== \"click\" && request.operation !== \"fill\") return { ok: false, refused: \"invalid_input\" };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 398,
+      "operator": "statement-deletion",
+      "before": "\t\tif (request.operation !== \"click\" && request.operation !== \"fill\") return { ok: false, refused: \"invalid_input\" };",
+      "after": "",
+      "killedBy": "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#1#const item = kind === \"main\" && snapshot?.revision === request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 405,
+      "operator": "equality-flip",
+      "before": "\t\tconst item = kind === \"main\" && snapshot?.revision === request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;",
+      "after": "\t\tconst item = kind === \"main\" && snapshot?.revision !== request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;",
+      "killedBy": "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 198
+    }
+  ],
+  "survivors": []
+}

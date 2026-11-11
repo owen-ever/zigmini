@@ -1,7 +1,7 @@
 import { createReadStream, readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { candidateExecutable } from "../../../../src/engine/install.ts";
-import { engineRoot, manifestSha256 } from "./candidate.ts";
+import { engineRoot, manifestSha256 } from "./candidate-ready.ts";
 
 const tree = new Bun.CryptoHasher("sha256");
 let files = 0, links = 0, bytes = 0;

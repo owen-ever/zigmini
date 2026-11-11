@@ -52,6 +52,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ file: "test/contract/b.contract.test.ts", bugs: [270], reason: "fixed limit" },
 		]);
 		deepStrictEqual(m.parseTimingList("[]"), []);
+		// Bug 299: bug number 1 is a valid positive number.
+		deepStrictEqual(m.parseTimingList(list(entry("test/unit/a.test.ts", [1])))[0]!.bugs, [1]);
 		for (const [text, error] of [
 			['{"file":"test/unit/a.test.ts"}', "timing_list_invalid:not_array"],
 			["[null]", "timing_list_invalid:0"],

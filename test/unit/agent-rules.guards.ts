@@ -46,6 +46,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(rules.text, `${m.PACKAGE_RULES_HEADING}\n\nrule A\n\n${m.INSTALL_RULES_HEADING}\n\nrule B`);
 		strictEqual(rules.log, `agent rules: package=used(${pkg}) install=used(${join(home, m.INSTALL_RULES_FILE)})`);
 	}) },
+	// Bug 299: an install item naming a package id replaces that package item; a name the package lacks is logged as unknown.
+	{ name: "an-install-replacement-drops-the-package-item-and-an-unknown-id-is-logged", run: (m) => withHome(({ home, pkg }) => {
+		writeFileSync(pkg, "1. rule A <!-- id:aaaaaa -->\n2. rule C <!-- id:cccccc -->\n");
+		writeFileSync(join(home, m.INSTALL_RULES_FILE), "1. new A <!-- replaces:aaaaaa -->\n2. orphan <!-- replaces:bbbbbb -->\n3. plain\n");
+		const rules = m.agentRules({ ZIGMINI_HOME: home }, pkg);
+		strictEqual(rules.text.includes("rule A"), false);
+		strictEqual(rules.text.includes("2. rule C"), true);
+		for (const item of ["1. new A", "2. orphan", "3. plain"]) strictEqual(rules.text.includes(item), true);
+		strictEqual(rules.log, `agent rules: package=used(${pkg}) install=used(${join(home, m.INSTALL_RULES_FILE)}) replaced=aaaaaa unknown_ids=bbbbbb`);
+	}) },
+	{ name: "without-package-rules-an-install-replacement-is-not-reported-as-unknown", run: (m) => withHome(({ home, pkg }) => {
+		writeFileSync(join(home, m.INSTALL_RULES_FILE), "1. new A <!-- replaces:aaaaaa -->\n");
+		strictEqual(m.agentRules({ ZIGMINI_HOME: home }, pkg).log, `agent rules: package=missing install=used(${join(home, m.INSTALL_RULES_FILE)})`);
+	}) },
 	{ name: "a-file-over-the-cap-is-skipped-and-one-at-the-cap-is-used", run: (m) => withHome(({ home, pkg }) => {
 		const install = join(home, m.INSTALL_RULES_FILE);
 		writeFileSync(install, "x".repeat(m.AGENT_RULES_MAX_BYTES + 1));

@@ -15,7 +15,8 @@ test("bridge without a pinned omo stops with the cause and never runs the omo on
 		writeFileSync(join(pathBin, "omo"), `#!/bin/sh\ntouch "${ran}"\nexit 1\n`);
 		chmodSync(join(pathBin, "omo"), 0o700);
 		const proc = Bun.spawn([process.execPath, BRIDGE], {
-			env: { ...isolatedBridgeEnvironment(process.env), HOME: home, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_BIN: "",
+			// Bug 309: the slot identity of the installed gateway that launched this session must not reach the test bridge.
+			env: { ...isolatedBridgeEnvironment({ ...process.env, ZGW_RUNTIME_SLOT: "b", ZGW_RUNTIME_ENGINE: "production-engine" }), HOME: home, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_BIN: "",
 				ZGW_OMO_AGENT_DIR: join(home, "agent"), ZGW_OMO_PORT: "0", PATH: `${pathBin}:${process.env.PATH}` },
 			stdin: "ignore", stdout: "pipe", stderr: "pipe",
 		});

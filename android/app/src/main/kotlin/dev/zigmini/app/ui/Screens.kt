@@ -179,6 +179,7 @@ import dev.zigmini.core.AgentToolPermissions
 import dev.zigmini.core.ToolGrantProposal
 import dev.zigmini.core.ToolGrantRevokeResult
 import dev.zigmini.core.toolGrantProposal
+import dev.zigmini.core.cardCopy
 import dev.zigmini.core.ContextMessage
 import dev.zigmini.core.sourceContext
 import dev.zigmini.core.DecisionResponse
@@ -2112,8 +2113,9 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         Text(sx("screens.tool.webOnly"), color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("tool-web-only"))
         return
     }
+    val copy = proposal.cardCopy()
     Column(Modifier.fillMaxWidth().testTag("tool-proposal"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(sx("screens.tool.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(sx(copy.title), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if ((a.decision.payload as? kotlinx.serialization.json.JsonObject)?.containsKey("oldGrant") == true) {
             Text(sx("screens.tool.addedScope"), color = Zig.warn, fontSize = 13.sp)
         }
@@ -2124,9 +2126,9 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         ToolRow(sx("screens.tool.tool"), proposal.tool)
         ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
         ToolRow(sx("screens.tool.operation"), proposal.operation)
-        ToolRow(sx("screens.tool.duration"), sx("screens.tool.untilRevoked"))
-        Text(sx("screens.tool.notAgain"), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
-        Text(sx("screens.tool.notOther"), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+        ToolRow(sx("screens.tool.duration"), sx(copy.duration))
+        Text(sx(copy.note), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+        Text(sx(copy.restriction), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
     }
     val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
     recorded?.let { Text(describe(it, LocalUiLanguage.current), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }

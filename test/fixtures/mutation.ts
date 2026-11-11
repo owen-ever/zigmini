@@ -1,6 +1,6 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, normalize } from "node:path";
 import { tildeHome } from "../../src/security/terms.ts";
 import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
 
@@ -259,12 +259,45 @@ export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pi
  * Copies the spec's paths into a temp tree, changes the mutant's line, and runs the guards against that tree in a child
  * process with the per-mutant limit; the first failing guard kills the mutant. The tree is always removed.
  */
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g;
+const SOURCE_FILE = /\.(?:ts|js|mjs)$/;
+
+function sourceFiles(root: string, path: string): string[] {
+	const full = join(root, path);
+	if (!existsSync(full)) return [];
+	if (!statSync(full).isDirectory()) return SOURCE_FILE.test(path) ? [path] : [];
+	return readdirSync(full).filter((name) => name !== "node_modules").flatMap((name) => sourceFiles(root, join(path, name)));
+}
+
+/**
+ * Bug 308: the repository files a mutant copy needs besides `copy`: every file reached by a relative static import
+ * from the copied sources, followed transitively. A hand-written copy list missed new imports (web/i18n.js,
+ * src/security/repo-scan.ts) and the unmutated control then failed in the copy instead of testing the guards.
+ */
+export function importClosure(root: string, copy: readonly string[]): string[] {
+	const covered = (path: string) => copy.some((entry) => path === entry || path.startsWith(`${entry}/`));
+	const added: string[] = [];
+	const queue = copy.flatMap((entry) => sourceFiles(root, entry));
+	const seen = new Set(queue);
+	while (queue.length > 0) {
+		const file = queue.shift() as string;
+		for (const match of readFileSync(join(root, file), "utf8").matchAll(RELATIVE_IMPORT)) {
+			const target = normalize(join(dirname(file), match[1] as string));
+			if (target.startsWith("..") || seen.has(target) || !existsSync(join(root, target))) continue;
+			seen.add(target);
+			if (covered(target)) continue;
+			added.push(target);
+			if (SOURCE_FILE.test(target)) queue.push(target);
+		}
+	}
+	return added.sort();
+}
+
 export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<MutantResult> {
 	const root = spec.root ?? ROOT;
 	const copy = spec.copy ?? ["src"];
-	// Repository src/security-check.ts imports these files; synthetic roots keep their explicit fixture contents.
-	const dependencies = root === ROOT && copy.includes("src")
-		? ["scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] : [];
+	// Every copy also gets the files its sources import (only files that exist under the root are added).
+	const dependencies = importClosure(root, copy);
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
 		for (const path of [...copy, ...dependencies]) {

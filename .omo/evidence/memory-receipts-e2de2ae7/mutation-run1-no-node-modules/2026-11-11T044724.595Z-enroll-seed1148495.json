@@ -1,0 +1,190 @@
+{
+  "target": "todo 14 QR enrollment (src/enroll.ts, src/devices.ts, src/store.ts)",
+  "seed": 1148495,
+  "count": 16,
+  "candidates": 153,
+  "excluded": {
+    "src/enroll.ts#number-shift#0#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
+    "src/enroll.ts#number-shift#1#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical"
+  },
+  "ms": 2431,
+  "results": [
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (typeof url === \"string\" && /^https?:\\/\\/[^\\s/]+(?:\\/\\S*)?$/.test(url)) return url.replace(/\\/+$/, \"\");",
+      "file": "src/enroll.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof url === \"string\" && /^https?:\\/\\/[^\\s/]+(?:\\/\\S*)?$/.test(url)) return url.replace(/\\/+$/, \"\");",
+      "after": "\t\tif (typeof url !== \"string\" && /^https?:\\/\\/[^\\s/]+(?:\\/\\S*)?$/.test(url)) return url.replace(/\\/+$/, \"\");",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (typeof token !== \"string\" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "file": "src/enroll.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\tif (typeof token !== \"string\" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "after": "\tif (typeof token === \"string\" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#if (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "file": "src/enroll.ts",
+      "line": 171,
+      "operator": "number-shift",
+      "before": "\tif (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "after": "\tif (refusedAsBrowser(headers)) return { status: 404, error: \"app_only\" };",
+      "killedBy": "the-app-port-gate-wants-an-approved-credential-then-the-app-headers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (typeof url === \"string\" && /^https?:\\/\\/[^\\s/]+(?:\\/\\S*)?$/.test(url)) return url.replace(/\\/+$/, \"\");",
+      "file": "src/enroll.ts",
+      "line": 85,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof url === \"string\" && /^https?:\\/\\/[^\\s/]+(?:\\/\\S*)?$/.test(url)) return url.replace(/\\/+$/, \"\");",
+      "after": "",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#export const EXCHANGE_LIMIT = 10;",
+      "file": "src/enroll.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "export const EXCHANGE_LIMIT = 10;",
+      "after": "export const EXCHANGE_LIMIT = 11;",
+      "killedBy": "the-shipped-limits-are-ten-per-minute-and-ten-minute-tokens: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/enroll.ts#negation-removal#0#if (!body) return Response.json({ error: \"invalid_body\" }, { status: 400 });",
+      "file": "src/enroll.ts",
+      "line": 149,
+      "operator": "negation-removal",
+      "before": "\tif (!body) return Response.json({ error: \"invalid_body\" }, { status: 400 });",
+      "after": "\tif (body) return Response.json({ error: \"invalid_body\" }, { status: 400 });",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "file": "src/enroll.ts",
+      "line": 126,
+      "operator": "statement-deletion",
+      "before": "\tif (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "after": "",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: {\"token\":\"npyGw31xURU6l1uMQpN735lekt4aH5suC4V4AzOAVJM\",\"deviceName\":\"   \",\"model\":\" Pixel 9 Pro \"}",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/store.ts#relational-flip#0#this.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "file": "src/store.ts",
+      "line": 1490,
+      "operator": "relational-flip",
+      "before": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "after": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at <= ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "killedBy": "tokens-that-ended-a-day-ago-are-dropped-when-a-new-one-is-made: exactly one day after expiry is kept",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "file": "src/enroll.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (refusedAsBrowser(headers)) return { status: 403, error: \"app_only\" };",
+      "after": "",
+      "killedBy": "the-app-port-gate-wants-an-approved-credential-then-the-app-headers: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/enroll.ts#number-shift#2#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 17 && b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.16.0.1",
+      "verdict": "killed",
+      "ms": 136
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#0#const recent = (this.hits.get(key) ?? []).filter((at) => now - at < this.windowMs);",
+      "file": "src/enroll.ts",
+      "line": 42,
+      "operator": "relational-flip",
+      "before": "\t\tconst recent = (this.hits.get(key) ?? []).filter((at) => now - at < this.windowMs);",
+      "after": "\t\tconst recent = (this.hits.get(key) ?? []).filter((at) => now - at <= this.windowMs);",
+      "killedBy": "exchange-allows-ten-calls-per-ip-per-minute-without-locking: the window slides; no lockout",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "file": "src/store.ts",
+      "line": 623,
+      "operator": "negation-removal",
+      "before": "\t\tif (!deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "after": "\t\tif (deviceColumns.some((c) => c.name === \"model\")) this.db.exec(\"ALTER TABLE devices ADD COLUMN model TEXT\");",
+      "killedBy": "enrollment-notification-fires-once-after-the-approved-device-is-stored: table devices has no column named model",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#if (appPort <= 0) return null;",
+      "file": "src/enroll.ts",
+      "line": 89,
+      "operator": "number-shift",
+      "before": "\tif (appPort <= 0) return null;",
+      "after": "\tif (appPort <= 1) return null;",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "file": "src/enroll.ts",
+      "line": 159,
+      "operator": "number-shift",
+      "before": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "after": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 411 });",
+      "killedBy": "enrollment-notification-does-not-fire-for-used: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (device?.status !== \"approved\") return { status: 401, error: \"device_not_approved\" };",
+      "file": "src/enroll.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\tif (device?.status !== \"approved\") return { status: 401, error: \"device_not_approved\" };",
+      "after": "",
+      "killedBy": "the-app-port-gate-wants-an-approved-credential-then-the-app-headers: null is not an object (evaluating 'device.model')",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#if (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "file": "src/enroll.ts",
+      "line": 123,
+      "operator": "logical-flip",
+      "before": "\tif (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "after": "\tif (typeof deviceName !== \"string\" && typeof model !== \"string\") return null;",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: deviceName.trim is not a function. (In 'deviceName.trim()', 'deviceName.trim' is undefined)",
+      "verdict": "killed",
+      "ms": 103
+    }
+  ],
+  "survivors": []
+}

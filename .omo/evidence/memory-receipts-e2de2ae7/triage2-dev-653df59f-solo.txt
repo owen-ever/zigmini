@@ -1,0 +1,74 @@
+$ bun host/heavy-slot.ts run mutation -- sh "~/Developer/zigmini-gateway-wt/fix-memory-receipts-e2de2ae7/.omo/evidence/memory-receipts-e2de2ae7/triage2-dev-653df59f-solo.txt.sh"
+=== unit attachment-engine
+error: Cannot find module '~/Developer/zigmini-gateway-wt/baseline-dev-e2de2ae7/.omo/evidence/attachments-293/task-5/attempt-4/cf4295a06e045bb41cb350060c804b9b7324b7c8cb2aecc4444317b8fd6d12c5/omo/5.1.
+ 0 pass
+ 1 fail
+=== agent-rules seed=1007766323
+MUTATION_SEED seed=1007766323 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=1007766323 killed=10/16 ms=1490
+error: expect(received).toEqual(expected)
+(fail) improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files [1492.85ms]
+=== release-publish seed=1643967817
+MUTATION_SEED seed=1643967817 sample=20 candidates=95 excluded=7
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module '../src/security/repo-scan.ts' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-1uVrXs/scripts/release-publish.ts
+(fail) bug 222 release-publish guards kill a seeded sample of code mutants [75.75ms]
+=== security-scan-cli seed=1238962924
+MUTATION_SEED seed=1238962924 sample=24 candidates=254 excluded=0
+MUTATION_RESULT seed=1238962924 killed=24/24 ms=6578
+(pass) scan CLI guards kill a fresh seeded sample of argument and exit-code mutations [6581.04ms]
+=== security-web seed=664156840
+MUTATION_SEED seed=664156840 sample=24 candidates=241 excluded=0
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module './i18n.js' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-5hyUt5/web/security-inbox.js
+(fail) security inbox web guards kill bounded seeded code mutants [75.54ms]
+=== ui-language seed=2028448495
+MUTATION_SEED seed=2028448495 sample=12 candidates=27 excluded=1
+MUTATION_RESULT seed=2028448495 killed=11/12 ms=1123
+error: expect(received).toEqual(expected)
+(fail) the UI language guard tests kill a seeded sample of code mutants of the language API and the web i18n module [1124.68ms]
+=== voice-host seed=1669384782
+MUTATION_SEED seed=1669384782 sample=12 candidates=35 excluded=5 budgetMs=325000 mutantLimitMs=90000
+MUTATION_RESULT seed=1669384782 killed=12/12 ms=181540
+(pass) improvement 71 guard tests kill a seeded sample of shell mutants of host/voice/lib.sh [181541.75ms]
+=== attachment-engine seed=
+16 | 	const seed = process.env.ATTACHMENT_MUTATION_SEED === undefined ? randomBytes(4).readUInt32LE() : Number(process.env.ATTACHMENT_MUTATION_SEED);
+(fail) seeded actual-code mutants are killed by document contract watchers [0.62ms]
+T5_HOST_MUTATION_SEED 4239450726
+(fail) seeded real RPC host mutants are killed by the resolver registration watcher [3.27ms]
+=== voice-install seed=
+MUTATION_SEED seed=1474477689 slice=none sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=1474477689 killed=16/16 ms=3194
+(pass) Todo 26 guard tests kill a seeded sample of code mutants of the voice install [3197.81ms]
+=== voice-setting seed=
+MUTATION_SEED seed=1556063867 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=1556063867 killed=16/16 ms=1566
+(pass) improvement 71 guard tests kill a seeded sample of code mutants of the voice setting [1567.61ms]
+=== voice-web seed=
+MUTATION_SEED seed=2105636678 sample=16 candidates=33 excluded=0
+MUTATION_RESULT seed=2105636678 killed=16/16 ms=994
+(pass) improvement 71 guard tests kill a seeded sample of code mutants of web/voice.js [995.97ms]
+=== web-i18n-c seed=
+MUTATION_SEED seed=1102556310 sample=16 candidates=53 excluded=0
+MUTATION_RESULT seed=1102556310 killed=16/16 ms=1399
+(pass) the English/Korean text guard tests kill a seeded sample of code mutants of the commands, wake, lastsent, workid and voice web modules [1401.29ms]
+=== work-id-copy-web seed=
+MUTATION_SEED seed=1803666288 sample=12 candidates=23 excluded=0
+MUTATION_RESULT seed=1803666288 killed=12/12 ms=761
+(pass) improvement 76 guard tests kill a seeded sample of code mutants of web/workid.js [762.32ms]
+=== work-question-handoff seed=
+MUTATION_SEED seed=1773296004 sample=16 candidates=59 excluded=0
+MUTATION_RESULT seed=1773296004 killed=16/16 ms=2205
+(pass) bug 127 guard tests kill a seeded sample of code mutants of the work question handoff [2207.88ms]
+=== work-question-release seed=
+MUTATION_SEED seed=1130521991 sample=12 candidates=36 excluded=0
+MUTATION_RESULT seed=1130521991 killed=12/12 ms=1506
+(pass) work question release guards (bug 236) kill a seeded sample of code mutants of the release code [1507.66ms]
+=== work-reconnect seed=
+MUTATION_SEED seed=1145097003 sample=12 candidates=14 excluded=0
+MUTATION_RESULT seed=1145097003 killed=12/12 ms=1724
+(pass) work reconnect guards kill a fresh seeded sample of router mutants [1725.61ms]
+=== work-watch-interrupt seed=
+MUTATION_SEED seed=2057810691 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=2057810691 killed=10/10 ms=956
+(pass) bug 108 guards kill a fresh seeded sample of interrupted-work watcher mutants [957.49ms]

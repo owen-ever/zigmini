@@ -34,7 +34,8 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
-import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
+import { agentToolActionId, agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
+import { ASIDE_OPERATIONS } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { testCrashPoint } from "./test-crash.ts";
 
@@ -3464,6 +3465,7 @@ export class Hub {
 			}
 		}
 		const resumed = existsSync(sessionPath);
+		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -3474,12 +3476,13 @@ export class Hub {
 			...(model ?? {}),
 			...(typeof agent?.fields.thinking === "string" ? { thinkingLevel: agent.fields.thinking } : {}),
 			cwd,
-			permissionPreset: this.options.permissionPreset,
+			permissionPreset: agentSessionPreset(this.options.permissionPreset, agentMode),
 			retain_on_disconnect: true,
 			kind: "interactive",
 			promptSurface: "app",
 			context: conv.agentId
-				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId }
+				// C6: the session's adapter learns that the agent authority (not a native preset) governs it.
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened, agent, resumed };
@@ -3854,12 +3857,22 @@ export function recoveredNote(count: number): string {
 	return count === 1 ? say(HUB_TEXT.recoveredOne) : say(HUB_TEXT.recoveredMany, { count });
 }
 
+/**
+ * 294 C6: a registered agent under managed tool permissions has one authority, the gateway's agent authority, which runs
+ * before every native hook. Its session therefore opens full-access, so an owner-allowed stored call is not asked a second
+ * time by a native preset prompt nobody answers. Main, work and legacy agents keep the gateway preset.
+ */
+export function agentSessionPreset(gatewayPreset: string, agentMode: "legacy" | "managed" | null): string {
+	return agentMode === "managed" ? "full-access" : gatewayPreset;
+}
+
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
 export const AGENT_TOOL_INTERNAL_ROUTES: Readonly<Record<string, { method: "GET" | "POST"; operation: string }>> = {
 	"/internal/agent-tools/request": { method: "POST", operation: "agent_tool.request" },
+	"/internal/agent-tools/action": { method: "POST", operation: "agent_tool.action" },
 	"/internal/agent-tools/reserve": { method: "POST", operation: "agent_tool.reserve" },
 	"/internal/agent-tools/start": { method: "POST", operation: "agent_tool.start" },
 	"/internal/agent-tools/result": { method: "POST", operation: "agent_tool.result" },
@@ -3902,6 +3915,24 @@ export class AgentToolBindings {
 const agentToolRefuse = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 const agentToolText = (value: unknown): value is string => typeof value === "string" && value.length > 0;
 const agentToolInt = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+const agentToolRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const agentToolLabel = (value: unknown): value is string => typeof value === "string" && value.length <= 200;
+export type AgentToolActionScope = { operation: "click" | "fill"; args: Record<string, unknown>; scope: Record<string, string> };
+
+/**
+ * C8: the card scope of a click/fill the session prepared on a granted target. The owner sees the element and the exact
+ * value; the target handle stays opaque. Anything malformed is refused, never shown partly.
+ */
+export function agentToolActionScope(input: Record<string, unknown>): AgentToolActionScope {
+	const { operation, args, target, element } = input;
+	if ((operation !== "click" && operation !== "fill") || !agentToolRecord(args) || args.operation !== operation || !agentToolText(args.targetHandle) ||
+		!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || !agentToolRecord(element) ||
+		!agentToolLabel(element.tag) || !agentToolLabel(element.role) || !agentToolLabel(element.name) || (operation === "fill") !== agentToolText(args.text)) {
+		throw new AgentToolPermissionError("tool_request_invalid");
+	}
+	const label = `${element.tag}${element.role ? ` [${element.role}]` : ""}${element.name ? ` "${element.name}"` : ""}`;
+	return { operation, args, scope: { targetHandle: args.targetHandle, targetLabel: target.origin, element: label, ...(operation === "fill" ? { value: args.text as string } : {}) } };
+}
 
 /**
  * 294 C3 internal routes. Listener and bearer first, then the signed session identity (shared managed-call verifier).
@@ -3987,6 +4018,20 @@ export class AgentToolInternalApi {
 				});
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
+			}
+			case "/internal/agent-tools/action": {
+				// C8: one agent_tool_action card per click/fill call; the session recorded the call as agent-action:<toolCallId>.
+				const { operation, args, scope } = agentToolActionScope(input);
+				if (typeof input.toolKey !== "object" || input.toolKey === null) throw new AgentToolPermissionError("tool_request_invalid");
+				const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
+				if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
+				const request = this.d.store.createAgentToolAction({
+					agentId, convId: call.convId, originInputSeq, originKind: "user", durableSessionId: call.durableSessionId,
+					logicalCallId: agentToolActionId(call.toolCallId), sourceToolCallId: call.toolCallId,
+					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: ASIDE_OPERATIONS[operation]!, args, scope,
+				});
+				this.d.changed();
+				return { state: "action_confirmation_pending", requestId: request.id, decisionId: request.decisionId };
 			}
 			case "/internal/agent-tools/reserve":
 				if (!agentToolInt(input.executorGeneration)) throw new AgentToolPermissionError("tool_request_invalid");

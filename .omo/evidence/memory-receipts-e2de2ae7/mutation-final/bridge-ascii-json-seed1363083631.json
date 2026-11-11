@@ -1,0 +1,50 @@
+{
+  "seed": 1363083631,
+  "results": [
+    {
+      "id": "host/omo-bridge/ascii-json.ts#decimal-escape#0#return line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "file": "host/omo-bridge/ascii-json.ts",
+      "line": 4,
+      "operator": "decimal-escape",
+      "before": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "after": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(10).padStart(4, \"0\")}`);",
+      "killedBy": "large-unicode-json-remains-ascii-and-round-trips: false == true",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "host/omo-bridge/ascii-json.ts#short-escape#0#return line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "file": "host/omo-bridge/ascii-json.ts",
+      "line": 4,
+      "operator": "short-escape",
+      "before": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "after": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(1, \"0\")}`);",
+      "killedBy": "large-unicode-json-remains-ascii-and-round-trips: JSON Parse error: \"\\ue9 \\\" is not a valid unicode escape",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "host/omo-bridge/ascii-json.ts#wrong-code-unit#0#return line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "file": "host/omo-bridge/ascii-json.ts",
+      "line": 4,
+      "operator": "wrong-code-unit",
+      "before": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "after": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(1).toString(16).padStart(4, \"0\")}`);",
+      "killedBy": "large-unicode-json-remains-ascii-and-round-trips: false == true",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "host/omo-bridge/ascii-json.ts#statement-deletion#0#return line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "file": "host/omo-bridge/ascii-json.ts",
+      "line": 4,
+      "operator": "statement-deletion",
+      "before": "\treturn line.replace(/[^\\x00-\\x7f]/g, (character) => `\\\\u${character.charCodeAt(0).toString(16).padStart(4, \"0\")}`);",
+      "after": "",
+      "killedBy": "large-unicode-json-remains-ascii-and-round-trips: undefined is not an object (evaluating 'wire.includes')",
+      "verdict": "killed",
+      "ms": 27
+    }
+  ],
+  "survivors": []
+}

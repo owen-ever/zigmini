@@ -7,6 +7,7 @@ import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.t
 import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03-env.ts";
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
+import { withoutProductionInstall } from "../fixtures/production-env.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
@@ -85,9 +86,8 @@ export interface HarnessOptions {
 }
 
 const RPC_CONTROL_ENV = /^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/;
-
 export function isolatedBridgeEnvironment(inherited: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
-	const env = { ...inherited };
+	const env = withoutProductionInstall(inherited);
 	for (const key of Object.keys(env)) {
 		if (RPC_CONTROL_ENV.test(key)) delete env[key];
 	}

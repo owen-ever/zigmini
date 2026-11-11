@@ -1,0 +1,233 @@
+{
+  "target": "294 item 5 granted operation delivery (src/agent/tool-delivery.ts)",
+  "seed": 1662994318,
+  "count": 20,
+  "candidates": 81,
+  "excluded": {
+    "src/agent/tool-permissions.ts#number-shift#0#VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,": "write-only column value: executor_generation in agent_tool_session_policy is never read"
+  },
+  "ms": 2461,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (grant.toolKey.sourceKind === \"mcp\") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 73,
+      "operator": "equality-flip",
+      "before": "\t\tif (grant.toolKey.sourceKind === \"mcp\") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });",
+      "after": "\t\tif (grant.toolKey.sourceKind !== \"mcp\") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (bound === null) return await run();",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 288,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (bound === null) return await run();",
+      "after": "",
+      "killedBy": "D4: an unusable bound tab never starts the call and touches no engine; no bound tab delivers as before: bound is not an Object. (evaluating '\"unavailable\" in bound')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { deliver, deliverReady };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 313,
+      "operator": "statement-deletion",
+      "before": "\treturn { deliver, deliverReady };",
+      "after": "",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: undefined is not an object (evaluating 'm.createAgentToolDeliverer({ ledger: led, engine: () => engine, generation: 3, target: () => bound }).deliver')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 764,
+      "operator": "negation-removal",
+      "before": "\t\t\t.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state === \"ready\" || this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "ledger: the ready list offers a reservation of a generation not live in this process and hides a live one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 189,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "after": "",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: undefined is not an object (evaluating 'out.state')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "\tif (value?.accepted !== false) return { accepted: false, duplicate: false };",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#1#if (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 199,
+      "operator": "boolean-flip",
+      "before": "\tif (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "after": "\tif (value?.duplicate === true) return { accepted: true, duplicate: true };",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return out;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 311,
+      "operator": "statement-deletion",
+      "before": "\t\treturn out;",
+      "after": "",
+      "killedBy": "production deliverer: a second trigger while one delivery runs is in_flight; ready delivery visits each id: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "after": "",
+      "killedBy": "blocked access pushes no grant and refuses instead of holding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "after": "",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 764,
+      "operator": "logical-flip",
+      "before": "\t\t\t.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state === \"ready\" && !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "ledger: the ready list offers a reservation of a generation not live in this process and hides a live one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return await turn;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 303,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn await turn;",
+      "after": "",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: undefined is not an object (evaluating 'out.state')",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#number-shift#0#return { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 76,
+      "operator": "number-shift",
+      "before": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "after": "\treturn { revision: Math.max(view.policyRevision, 2), grants: out, missing: \"hold\" };",
+      "killedBy": "blocked access pushes no grant and refuses instead of holding: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 201,
+      "operator": "logical-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted === true && typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return await run();",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 296,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\treturn await run();",
+      "after": "",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: undefined is not an object (evaluating 'out.state')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#negation-removal#0#if (!target) return { state: \"not_deliverable\", reason: \"invocation_not_found\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 268,
+      "operator": "negation-removal",
+      "before": "\t\tif (!target) return { state: \"not_deliverable\", reason: \"invocation_not_found\" };",
+      "after": "\t\tif (target) return { state: \"not_deliverable\", reason: \"invocation_not_found\" };",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#1#g.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 99,
+      "operator": "logical-flip",
+      "before": "\t\tg.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "after": "\t\tg.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest ||",
+      "killedBy": "recipient check: a sender grant never transfers and the exact tool identity is required: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 764,
+      "operator": "equality-flip",
+      "before": "\t\t\t.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state !== \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "ledger: the ready list offers a reservation of a generation not live in this process and hides a live one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (bound === null) return await run();",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 288,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (bound === null) return await run();",
+      "after": "\t\t\tif (bound !== null) return await run();",
+      "killedBy": "D4: a bound delivery carries the tab before the execute and clears it after; the stored args are carried as the key: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

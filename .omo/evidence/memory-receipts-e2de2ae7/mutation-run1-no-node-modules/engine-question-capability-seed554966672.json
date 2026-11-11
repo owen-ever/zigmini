@@ -1,0 +1,118 @@
+{
+  "seed": 554966672,
+  "count": 10,
+  "candidates": 13,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#1#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "after": "+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) || capabilities.includes(capability))",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#0#+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) || options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 10,
+      "operator": "logical-flip",
+      "before": "+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) || options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)",
+      "after": "+        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) && options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)",
+      "killedBy": "the binding's question asks the session's connections when its own capabilities lack question: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#negation-removal#0#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 50,
+      "operator": "negation-removal",
+      "before": "+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "after": "+            if (this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+            return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "+            return false;",
+      "after": "+            return true;",
+      "killedBy": "attached connections decide: one without question is not overruled by another host connection: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#0#+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "+            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "after": "+            if (!this.releasedConnections.has(connection) || this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+                return true;",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 45,
+      "operator": "boolean-flip",
+      "before": "+                return true;",
+      "after": "+                return false;",
+      "killedBy": "an attached connection that advertised question makes the session ask structured questions: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#logical-flip#0#+            if (!sessions.has(sessionId) || this.releasedConnections.has(connection))",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "+            if (!sessions.has(sessionId) || this.releasedConnections.has(connection))",
+      "after": "+            if (!sessions.has(sessionId) && this.releasedConnections.has(connection))",
+      "killedBy": "released or unregistered connections never count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+            attached = true;",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 43,
+      "operator": "boolean-flip",
+      "before": "+            attached = true;",
+      "after": "+            attached = false;",
+      "killedBy": "attached connections decide: one without question is not overruled by another host connection: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+        let attached = false;",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "+        let attached = false;",
+      "after": "+        let attached = true;",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-question-capability.patch#boolean-flip#0#+        return false;",
+      "file": "host/omo-check/patches/omo-5.1.35-question-capability.patch",
+      "line": 52,
+      "operator": "boolean-flip",
+      "before": "+        return false;",
+      "after": "+        return true;",
+      "killedBy": "with no connection attached (a handoff reopen), a live host connection that advertised question decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

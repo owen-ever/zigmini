@@ -13,6 +13,7 @@ import { buildManagedCallProof, type ManagedCallContext } from "./managed-call.t
 
 export const AGENT_TOOL_ROUTES = {
 	request: "/internal/agent-tools/request",
+	action: "/internal/agent-tools/action",
 	reserve: "/internal/agent-tools/reserve",
 	start: "/internal/agent-tools/start",
 	result: "/internal/agent-tools/result",

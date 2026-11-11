@@ -1,0 +1,273 @@
+{
+  "target": "setup wizard 169, 171, 172 and diagnostics 168",
+  "seed": 1719132359,
+  "count": 24,
+  "candidates": 37,
+  "results": [
+    {
+      "id": "src/cli/messages.ts#logical-flip#0#const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "file": "src/cli/messages.ts",
+      "line": 141,
+      "operator": "logical-flip",
+      "before": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "after": "\tconst locale = env.LC_ALL && env.LC_MESSAGES || env.LANG || \"\";",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#let install = current === null;",
+      "file": "src/cli/setup.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tlet install = current === null;",
+      "after": "\t\tlet install = current !== null;",
+      "killedBy": "invalid language answers retry and Enter or EOF keeps the selected fallback: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#if (isLanguage(saved)) return saved;",
+      "file": "src/cli/messages.ts",
+      "line": 140,
+      "operator": "statement-deletion",
+      "before": "\tif (isLanguage(saved)) return saved;",
+      "after": "",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (current !== null && current !== version) {",
+      "file": "src/cli/setup.ts",
+      "line": 167,
+      "operator": "logical-flip",
+      "before": "\t\tif (current !== null && current !== version) {",
+      "after": "\t\tif (current !== null || current !== version) {",
+      "killedBy": "interactive setup asks language first and persists either selection before service start: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 399,
+      "operator": "equality-flip",
+      "before": "\tif (access === null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "after": "\tif (access !== null) deps.out(`${message(lang, \"setupAccessGuidance\")}\\n`);",
+      "killedBy": "setup never draws QR and puts missing-access guidance before web settings in either language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/cli/messages.ts#equality-flip#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value !== \"en\" || value === \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#if (providers >= 1) {",
+      "file": "src/cli/setup.ts",
+      "line": 181,
+      "operator": "relational-flip",
+      "before": "\tif (providers >= 1) {",
+      "after": "\tif (providers > 1) {",
+      "killedBy": "the same global version skips installation and logged-in accounts skip the login prompt: false == true",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!install) deps.out(message(lang, \"globalKeep\", { current, version }));",
+      "file": "src/cli/setup.ts",
+      "line": 172,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!install) deps.out(message(lang, \"globalKeep\", { current, version }));",
+      "after": "\t\t\tif (install) deps.out(message(lang, \"globalKeep\", { current, version }));",
+      "killedBy": "a different global version is replaced only after interactive y: false == true",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (current === version || install) deps.out(message(lang, \"globalDone\", { version }));",
+      "file": "src/cli/setup.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\t\tif (current === version || install) deps.out(message(lang, \"globalDone\", { version }));",
+      "after": "\t\tif (current !== version || install) deps.out(message(lang, \"globalDone\", { version }));",
+      "killedBy": "the same global version skips installation and logged-in accounts skip the login prompt: false == true",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (health?.omo === \"disconnected\") disconnectedSince ??= now;",
+      "file": "src/cli/launchd.ts",
+      "line": 333,
+      "operator": "equality-flip",
+      "before": "\t\tif (health?.omo === \"disconnected\") disconnectedSince ??= now;",
+      "after": "\t\tif (health?.omo !== \"disconnected\") disconnectedSince ??= now;",
+      "killedBy": "persistent disconnection reports bridge log and engine repair without claiming a root cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#return locale.toLowerCase().startsWith(\"ko\") ? \"ko\" : \"en\";",
+      "file": "src/cli/messages.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\treturn locale.toLowerCase().startsWith(\"ko\") ? \"ko\" : \"en\";",
+      "after": "",
+      "killedBy": "language fallback respects locale priority and invalid saved values: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "file": "src/cli/launchd.ts",
+      "line": 340,
+      "operator": "logical-flip",
+      "before": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "after": "\t\t\t} else if (disconnectedSince !== null || now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "killedBy": "a brief disconnection resets the persistence interval and produces no engine repair hint: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (current === version || install) deps.out(message(lang, \"globalDone\", { version }));",
+      "file": "src/cli/setup.ts",
+      "line": 175,
+      "operator": "logical-flip",
+      "before": "\t\tif (current === version || install) deps.out(message(lang, \"globalDone\", { version }));",
+      "after": "\t\tif (current === version && install) deps.out(message(lang, \"globalDone\", { version }));",
+      "killedBy": "the same global version skips installation and logged-in accounts skip the login prompt: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/messages.ts#statement-deletion#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#globalOmoCommand: () => globalBin === null || Bun.which(\"omo\", { PATH: env.PATH }) === globalBin ? \"omo\" : globalBin,",
+      "file": "src/cli/setup.ts",
+      "line": 450,
+      "operator": "equality-flip",
+      "before": "\t\tglobalOmoCommand: () => globalBin === null || Bun.which(\"omo\", { PATH: env.PATH }) === globalBin ? \"omo\" : globalBin,",
+      "after": "\t\tglobalOmoCommand: () => globalBin === null || Bun.which(\"omo\", { PATH: env.PATH }) !== globalBin ? \"omo\" : globalBin,",
+      "killedBy": "the global probe and login hint use the same binary when another OMO precedes BUN_INSTALL on PATH: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#0#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 134,
+      "operator": "logical-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value === \"en\" && value === \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (health === null) {",
+      "file": "src/cli/launchd.ts",
+      "line": 336,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (health === null) {",
+      "after": "\t\t\tif (health !== null) {",
+      "killedBy": "no health gives launchd state and only the final gateway log line at ten second intervals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#globalOmoCommand: () => globalBin === null || Bun.which(\"omo\", { PATH: env.PATH }) === globalBin ? \"omo\" : globalBin,",
+      "file": "src/cli/setup.ts",
+      "line": 450,
+      "operator": "equality-flip",
+      "before": "\t\tglobalOmoCommand: () => globalBin === null || Bun.which(\"omo\", { PATH: env.PATH }) === globalBin ? \"omo\" : globalBin,",
+      "after": "\t\tglobalOmoCommand: () => globalBin !== null || Bun.which(\"omo\", { PATH: env.PATH }) === globalBin ? \"omo\" : globalBin,",
+      "killedBy": "the global probe and login hint use the same binary when another OMO precedes BUN_INSTALL on PATH: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (answer === null || answer.trim().toLowerCase() === \"s\") {",
+      "file": "src/cli/setup.ts",
+      "line": 193,
+      "operator": "equality-flip",
+      "before": "\t\tif (answer === null || answer.trim().toLowerCase() === \"s\") {",
+      "after": "\t\tif (answer !== null || answer.trim().toLowerCase() === \"s\") {",
+      "killedBy": "Enter rechecks auth until one provider exists without advancing to Notion early: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/messages.ts#logical-flip#2#const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "file": "src/cli/messages.ts",
+      "line": 141,
+      "operator": "logical-flip",
+      "before": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || \"\";",
+      "after": "\tconst locale = env.LC_ALL || env.LC_MESSAGES || env.LANG && \"\";",
+      "killedBy": "language fallback respects locale priority and invalid saved values: undefined is not an object (evaluating '(env.LC_ALL || env.LC_MESSAGES || env.LANG && \"\").toLowerCase')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (answer === null || answer.trim().toLowerCase() === \"s\") {",
+      "file": "src/cli/setup.ts",
+      "line": 193,
+      "operator": "logical-flip",
+      "before": "\t\tif (answer === null || answer.trim().toLowerCase() === \"s\") {",
+      "after": "\t\tif (answer === null && answer.trim().toLowerCase() === \"s\") {",
+      "killedBy": "interactive setup asks language first and persists either selection before service start: null is not an object (evaluating 'answer.trim')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/messages.ts#equality-flip#1#return value === \"en\" || value === \"ko\";",
+      "file": "src/cli/messages.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"en\" || value === \"ko\";",
+      "after": "\treturn value === \"en\" || value !== \"ko\";",
+      "killedBy": "language flag accepts exactly en and ko and rejects missing or unsupported values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "file": "src/cli/launchd.ts",
+      "line": 340,
+      "operator": "relational-flip",
+      "before": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {",
+      "after": "\t\t\t} else if (disconnectedSince !== null && now - disconnectedSince > DIAGNOSTIC_EVERY_MS) {",
+      "killedBy": "persistent disconnection reports bridge log and engine repair without claiming a root cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#let global = true;",
+      "file": "src/cli/setup.ts",
+      "line": 163,
+      "operator": "boolean-flip",
+      "before": "\tlet global = true;",
+      "after": "\tlet global = false;",
+      "killedBy": "non-interactive login prints the simple command or the dedicated agent assignment without waiting: false == true",
+      "verdict": "killed",
+      "ms": 94
+    }
+  ],
+  "survivors": []
+}

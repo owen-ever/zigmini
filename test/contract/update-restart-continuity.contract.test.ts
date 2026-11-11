@@ -71,6 +71,14 @@ function bridgeEnv(root: string, h: { home: string; url: string; agentDir: strin
 	};
 }
 
+/**
+ * Bug 311: the main session's own model calls (main offers zgw_work_start). OMO's background memory extractor also
+ * reaches the fake model with the conversation text in its payload, so matching the text alone could pick its call.
+ */
+function mainRequests(h: { fakeModelRequests: () => { userMessages: string[]; tools: string[] }[] }) {
+	return h.fakeModelRequests().filter((r) => r.tools.includes("zgw_work_start"));
+}
+
 async function stopProc(proc: Proc | null, drained: Promise<void> | null): Promise<void> {
 	if (proc === null) return;
 	if (proc.exitCode === null && proc.signalCode === null) proc.kill("SIGTERM");
@@ -200,7 +208,7 @@ test("bug 118: a restarted gateway waits out the previous OMO host's session cla
 		const outcome = await until(after, "main turn after the old host let the session go",
 			(event) => event.conv === "main" && (event.type === "turn.completed" || event.type === "error"), mark);
 		expect(outcome.type).toBe("turn.completed");
-		const lastMain = h.fakeModelRequests().filter((r) => r.userMessages.some((m) => m.includes("after-restart"))).at(-1);
+		const lastMain = mainRequests(h).filter((r) => r.userMessages.some((m) => m.includes("after-restart"))).at(-1);
 		expect(lastMain?.userMessages.some((m) => m.includes("before-restart"))).toBe(true);
 	} catch (error) {
 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-4000)}`);
@@ -252,12 +260,18 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		const bridgePid = Number(readFileSync(pidFile, "utf8"));
 		const bridgeGone = Promise.withResolvers<void>();
 		const watcher = watch(dirname(pidFile), () => { if (!existsSync(pidFile)) bridgeGone.resolve(); });
+		const closed = control("closed", "GET");
+		closed.catch(() => {});
 		process.kill(bridgePid, "SIGTERM");
 		try {
 			await within(bridgeGone.promise, "old bridge exit", 30_000);
 		} finally {
 			watcher.close();
 		}
+		// Bug 311: the bridge exits without waiting for its OMO host (bug 118). Releasing the gate while the old host still
+		// holds the work's model call let that host finish the work itself, so no status request was needed. Wait until the
+		// held call's connection is closed: the update really cut the call.
+		expect((await within(closed, "old OMO host closed the held work call", 60_000)).status).toBe(200);
 		await launch(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], bridgeEnv(root, h, base), /omo bridge: ws:\/\//, "bridge-2");
 		await before.close();
 		await stopProc(gateway, owned.find((o) => o.proc === gateway)?.drained ?? null);
@@ -272,7 +286,7 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		expect(JSON.stringify(history.data)).toContain("ZGW_TEST_MAIN_PING before-update");
 
 		await mainTurn(after, "ZGW_TEST_MAIN_PING after-update");
-		const lastMain = h.fakeModelRequests().filter((r) => r.userMessages.some((m) => m.includes("after-update"))).at(-1);
+		const lastMain = mainRequests(h).filter((r) => r.userMessages.some((m) => m.includes("after-update"))).at(-1);
 		expect(lastMain?.userMessages.some((m) => m.includes("before-update"))).toBe(true);
 
 		const done = (rows: WorkRow[]) => rows.some((w) => w.id === started.id && w.state === "completed");

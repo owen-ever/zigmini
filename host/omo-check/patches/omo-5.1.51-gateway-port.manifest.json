@@ -18,6 +18,7 @@
     "omo-5.1.51-provider-failover.patch",
     "omo-5.1.51-compaction-long-context.patch",
     "omo-5.1.51-chatgpt-terra.patch",
+    "omo-5.1.51-memory-receipts.patch",
     "omo-5.1.51-agent-tool-authority.patch"
   ],
   "files": [
@@ -390,6 +391,11 @@
       "path": "node_modules/@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts",
       "originalSha256": "107e41edbfd1d0403a62d8265a18c62042c0f6b48e0a5a2f65d171b9fcdc914b",
       "patchedSha256": "5ee8e1aca3f0ca73067c0da7387051c95211e784288a25c153b9c9112640f49f"
+    },
+    {
+      "path": "node_modules/omo-ai/plugin/extensions/omo.js",
+      "originalSha256": "443394ed1461a1502d91124667dc6fc94d82c458867b07e5549f8080e061080e",
+      "patchedSha256": "e4823cb98e4c7e17ce1cee865ace6fad97613f349e644344b10669ac7bbe9add"
     }
   ]
 }

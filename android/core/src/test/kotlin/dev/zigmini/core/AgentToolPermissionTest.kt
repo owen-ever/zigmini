@@ -199,4 +199,17 @@ class AgentToolPermissionTest {
         assertEquals("Allow this scope", ScreensStrings["screens.tool.allow"]?.first)
         assertEquals("이 범위 허용", ScreensStrings["screens.tool.allow"]?.second)
     }
+
+    @Test fun anActionCardConfirmsOneActionOnceAndAGrantCardLastsUntilRevoked() {
+        val action = DecisionInfo(id = "a1", revision = 1, payload = toolPayload(DIGEST_A, "agent_tool_action")).toolGrantProposal()
+        val copy = assertNotNull(action).cardCopy()
+        assertEquals(ToolCardCopy("screens.tool.actionTitle", "screens.tool.actionDuration", "screens.tool.actionNote", "screens.tool.actionRestriction"), copy)
+        val grant = assertNotNull(toolDecision().toolGrantProposal()).cardCopy()
+        assertEquals(ToolCardCopy("screens.tool.title", "screens.tool.untilRevoked", "screens.tool.notAgain", "screens.tool.notOther"), grant)
+        for (key in listOf(copy.title, copy.duration, copy.note, copy.restriction)) {
+            val pair = assertNotNull(ScreensStrings[key], key)
+            assertTrue(pair.first.isNotBlank() && pair.second.isNotBlank(), key)
+            assertTrue(pair.first != ScreensStrings["screens.tool.untilRevoked"]?.first, key)
+        }
+    }
 }

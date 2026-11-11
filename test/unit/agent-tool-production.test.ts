@@ -176,3 +176,34 @@ test("an agent session opened by the Hub is bound for /internal/agent-tools and 
 		"x-zigmini-managed-call": Buffer.from(JSON.stringify({ version: 1, identity, ...content, mac })).toString("base64") } }), true);
 	expect(response.status).toBe(200);
 });
+
+test("B1 live: under a read-only gateway the Hub opens a managed agent's session full-access and a legacy agent's with the gateway preset", async () => {
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-tool-preset-")));
+	const s = new store.Store(join(home, "data"));
+	const files = new AgentFileStore({ ZIGMINI_HOME: home });
+	const rpc = startSessionRpc();
+	const hub = new Hub(s, new DialogGate(60_000), { name: "fake", transcribe: async () => "" },
+		{ cwd: join(home, "work"), sessionDir: join(home, "sessions"), permissionPreset: "read-only", sttLanguage: "ko", agents: files,
+			agentTools: { bindings: new AgentToolBindings(), ready: () => {} } }, () => {});
+	const opened = Promise.withResolvers<void>();
+	const client = new OmoClient(rpc.url, "fixture", { onEvent: (event) => hub.onEvent(event),
+		onStatus(status) { if (status === "ready") void hub.onOmoStatus(status).then(() => opened.resolve(), opened.reject); } });
+	hub.attachOmo(client);
+	client.start();
+	cleanups.push(async () => { client.stop(); await hub.onOmoStatus("disconnected"); rpc.stop(); s.close(); rmSync(home, { recursive: true, force: true }); });
+	await Promise.race([opened.promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout:omo_ready")), 10_000))]);
+	const presetOf = (convId: string) => (rpc.calls.find((call) => call.type === "open_session" &&
+		(call.context as { zgw_conv?: string } | undefined)?.zgw_conv === convId) as { permissionPreset?: unknown } | undefined)?.permissionPreset;
+	const managed = files.create("---\nname: Managed\ndescription: New\n---\nROLE_FIXTURE\n");
+	s.toolPermissions.startManaged(managed);
+	const managedConv = hub.createConversation("Managed", managed);
+	await hub.commands(managedConv.id);
+	const legacy = files.create("---\nname: Legacy\ndescription: Old\n---\nROLE_FIXTURE\n");
+	const legacyConv = hub.createConversation("Legacy", legacy);
+	await hub.commands(legacyConv.id);
+	expect([presetOf(managedConv.id), presetOf(legacyConv.id)]).toEqual(["full-access", "read-only"]);
+	// The managed session's adapter is told that the agent authority governs it (it then asks external_directory itself).
+	const authorityOf = (convId: string) => (rpc.calls.find((call) => call.type === "open_session" &&
+		(call.context as { zgw_conv?: string } | undefined)?.zgw_conv === convId)?.context as { zgw_tool_authority?: unknown } | undefined)?.zgw_tool_authority;
+	expect([authorityOf(managedConv.id), authorityOf(legacyConv.id)]).toEqual(["managed", undefined]);
+});

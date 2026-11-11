@@ -48,6 +48,9 @@ export class FakeExtension implements Api {
 	readonly entries: { name: string; data: unknown }[] = [];
 	readonly emitted: { name: string; data: unknown }[] = [];
 	readonly notices: { message: string; level: string }[] = [];
+	/** ui.select calls (the owner prompts), in order; selectAnswer decides what the owner answers. */
+	readonly selects: { title: string; options: string[]; toolCallId: string | undefined }[] = [];
+	selectAnswer: () => Promise<string | undefined> = async () => "Deny";
 	readonly rpcHandlers = new Map<string, (data?: unknown) => unknown>();
 	readonly rpc = {
 		emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); },
@@ -68,7 +71,13 @@ export class FakeExtension implements Api {
 	async emit(name: string, data: unknown = {}): Promise<unknown> {
 		const fn = this.handlers.get(name);
 		if (typeof fn !== "function") return undefined;
-		return fn(data, { ...this.context, ui: { notify: (message: string, level: string) => { this.notices.push({ message, level }); } } });
+		return fn(data, { ...this.context, ui: {
+			notify: (message: string, level: string) => { this.notices.push({ message, level }); },
+			select: (title: string, options: string[], opts?: { toolCallId?: string }) => {
+				this.selects.push({ title, options, toolCallId: opts?.toolCallId });
+				return this.selectAnswer();
+			},
+		} });
 	}
 }
 export async function withAgent<T>(m: typeof Control, run: (fixture: {
@@ -76,7 +85,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 	settings: { definition: unknown; status: number };
 	start(sessionId?: string): Promise<FakeExtension>;
 	call(api: FakeExtension, name: string, input: Record<string, unknown>): Promise<unknown>;
-}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk>; now?: () => number } = {}): Promise<T> {
+}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk>; now?: () => number; context?: Record<string, string> } = {}): Promise<T> {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-control-")));
 	const saved = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_WORK_URL: process.env.ZGW_WORK_URL, ZGW_OMO_TOKEN_FILE: process.env.ZGW_OMO_TOKEN_FILE };
 	const knowledge = join(home, "agents/fixture/knowledge");
@@ -103,7 +112,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
 		const start = async (sessionId = "session-a") => {
 			const manager = { getSessionId: () => sessionId, getSessionFile: () => join(home, `${sessionId}.jsonl`), getEntries: () => [] };
-			const api = new FakeExtension({ cwd: knowledge, sessionManager: manager });
+			const api = new FakeExtension({ cwd: knowledge, sessionManager: manager }, "interactive", options.context);
 			m.default(api, options.loadSdk ?? (async () => fakeSdk), options.now);
 			sessions.push(api);
 			await api.emit("session_start");

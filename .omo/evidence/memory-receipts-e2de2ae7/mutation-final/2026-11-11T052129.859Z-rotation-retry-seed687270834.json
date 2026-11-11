@@ -1,0 +1,66 @@
+{
+  "target": "sweep rotation retry (src/hub.ts retryRotation)",
+  "seed": 687270834,
+  "count": 16,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 1882,
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#0#if (failed && this.now() - failed.at < ROTATION_RETRY_MS) return;",
+      "file": "src/hub.ts",
+      "line": 1937,
+      "operator": "logical-flip",
+      "before": "\t\tif (failed && this.now() - failed.at < ROTATION_RETRY_MS) return;",
+      "after": "\t\tif (failed || this.now() - failed.at < ROTATION_RETRY_MS) return;",
+      "killedBy": "a failed rotation waits the retry interval and its repeated failure is logged once: undefined is not an object (evaluating 'failed.at')",
+      "verdict": "killed",
+      "ms": 323
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.rotationFailures.set(convId, { message, at: this.now() });",
+      "file": "src/hub.ts",
+      "line": 1944,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.rotationFailures.set(convId, { message, at: this.now() });",
+      "after": "",
+      "killedBy": "a failed rotation waits the retry interval and its repeated failure is logged once: no new attempt inside the retry interval",
+      "verdict": "killed",
+      "ms": 217
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (failed?.message !== message) console.error(`session rotation failed (${label}): ${message}`);",
+      "file": "src/hub.ts",
+      "line": 1943,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (failed?.message !== message) console.error(`session rotation failed (${label}): ${message}`);",
+      "after": "\t\t\tif (failed?.message === message) console.error(`session rotation failed (${label}): ${message}`);",
+      "killedBy": "a failed rotation waits the retry interval and its repeated failure is logged once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 277
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.rotationFailures.delete(convId);",
+      "file": "src/hub.ts",
+      "line": 1940,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.rotationFailures.delete(convId);",
+      "after": "",
+      "killedBy": "a failed rotation waits the retry interval and its repeated failure is logged once: a success forgets the failure, so it is logged again",
+      "verdict": "killed",
+      "ms": 227
+    },
+    {
+      "id": "src/hub.ts#relational-flip#0#if (failed && this.now() - failed.at < ROTATION_RETRY_MS) return;",
+      "file": "src/hub.ts",
+      "line": 1937,
+      "operator": "relational-flip",
+      "before": "\t\tif (failed && this.now() - failed.at < ROTATION_RETRY_MS) return;",
+      "after": "\t\tif (failed && this.now() - failed.at <= ROTATION_RETRY_MS) return;",
+      "killedBy": "a failed rotation waits the retry interval and its repeated failure is logged once: tried again after the interval",
+      "verdict": "killed",
+      "ms": 257
+    }
+  ],
+  "survivors": []
+}

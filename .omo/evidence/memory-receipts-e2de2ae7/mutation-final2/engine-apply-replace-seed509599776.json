@@ -1,0 +1,133 @@
+{
+  "seed": 509599776,
+  "candidates": [
+    "src/engine/apply-patch.ts#equality-flip#0#if (lines[i] === REPLACE_BLOCK) {",
+    "src/engine/apply-patch.ts#equality-flip#0#while (lines[i] === REPLACE_BLOCK) {",
+    "src/engine/apply-patch.ts#logical-flip#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#logical-flip#1#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#negation-removal#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#negation-removal#1#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#number-shift#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#statement-deletion#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+    "src/engine/apply-patch.ts#number-shift#0#const old = from.slice(1);",
+    "src/engine/apply-patch.ts#logical-flip#0#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+    "src/engine/apply-patch.ts#number-shift#0#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+    "src/engine/apply-patch.ts#number-shift#1#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+    "src/engine/apply-patch.ts#statement-deletion#0#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+    "src/engine/apply-patch.ts#number-shift#0#text = text.slice(0, at) + to.slice(1) + text.slice(at + old.length);",
+    "src/engine/apply-patch.ts#number-shift#1#text = text.slice(0, at) + to.slice(1) + text.slice(at + old.length);"
+  ],
+  "results": [
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 36,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+      "after": "\t\t\t\tif (at < 0 && text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/apply-patch.ts#negation-removal#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "after": "\t\t\t\tif (from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: patch_replace_invalid:f",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/apply-patch.ts#number-shift#0#const old = from.slice(1);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 34,
+      "operator": "number-shift",
+      "before": "\t\t\t\tconst old = from.slice(1);",
+      "after": "\t\t\t\tconst old = from.slice(2);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#1#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "after": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 && !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: The input did not match the regular expression /patch_replace_invalid/. Input:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);",
+      "after": "",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/engine/apply-patch.ts#negation-removal#1#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 33,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "after": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 || to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: patch_replace_invalid:f",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#while (lines[i] === REPLACE_BLOCK) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\t\t\twhile (lines[i] === REPLACE_BLOCK) {",
+      "after": "\t\t\twhile (lines[i] !== REPLACE_BLOCK) {",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: patch_old_header_invalid",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/apply-patch.ts#number-shift#0#text = text.slice(0, at) + to.slice(1) + text.slice(at + old.length);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\t\t\t\ttext = text.slice(0, at) + to.slice(1) + text.slice(at + old.length);",
+      "after": "\t\t\t\ttext = text.slice(1, at) + to.slice(1) + text.slice(at + old.length);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/engine/apply-patch.ts#number-shift#0#if (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 33,
+      "operator": "number-shift",
+      "before": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 2 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "after": "\t\t\t\tif (!from.startsWith(\"-\") || from.length < 3 || !to.startsWith(\"+\")) throw new Error(`patch_replace_invalid:${path}`);",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: patch_replace_invalid:f",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (lines[i] === REPLACE_BLOCK) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\t\tif (lines[i] === REPLACE_BLOCK) {",
+      "after": "\t\tif (lines[i] !== REPLACE_BLOCK) {",
+      "killedBy": "replace-blocks-change-exactly-one-occurrence-and-chain-in-order: patch_hunk_invalid:f",
+      "verdict": "killed",
+      "ms": 52
+    }
+  ],
+  "survivors": []
+}
