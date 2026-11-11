@@ -1,5 +1,38 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 5: memory estimate without agreement receipts (bug 300)
+
+Manifest revision 5 builds `5.1.51-zgw.5` from the same pins. Nine patches bind 72 files.
+The new `omo-5.1.51-memory-receipts.patch` changes only function `L1` in
+`omo-ai/plugin/extensions/omo.js` (a file the earlier patches leave pristine).
+
+That file is one 853 KB minified line. A line diff would copy the whole stock line
+twice, and the stock line holds sample values that the repository security check
+reports. So `src/engine/apply-patch.ts` gains a replace block (user decision,
+2026-11-11): after the file headers, `@@ replace @@`, then `-<old text>` and
+`+<new text>`. The old text must occur exactly once in the file, otherwise the build
+fails (`patch_replace_match`). Blocks of one file section apply in order; a section
+uses either replace blocks or line hunks. The manifest's whole-file original and
+patched hashes still bind the result. Earlier patches keep their line hunks.
+
+CONFIRMED: the prompt builds `<agreements>` from the items that `zF` parses; `zF`
+sets `<!-- agreement-event: <64 hex> -->` receipt lines aside with `$F` after trimming.
+`L1` counted the raw bytes of every `system/*.md` file, so receipts inflated both the
+"system memory exceeds advisory" warning and the per-request memory-pressure note.
+The patched `L1` drops, from `system/agreements.md` only, the lines that `$F`
+accepts after trimming. Other files, the 30000-token default, the 80% pressure dream
+ratio, receipt writing and the memory tool's receipt protection are byte-equal.
+
+GUESS: an estimate cached under `system-token-estimate` for an unchanged memory
+revision may show the old value until the memory changes.
+
+Guards: `test/unit/engine-5151-memory-receipts.guards.ts`; fixture:
+`test/fixtures/engine-5151-memory-receipts-pristine.json`, and the installer guard
+"replace-blocks-change-exactly-one-occurrence-and-chain-in-order". Two of the six new
+tests (33%) are seeded mutation sentinels: `test/mutation/engine-5151-memory-receipts.test.ts`
+(mutates the patched estimate) and `test/mutation/engine-apply-replace.test.ts`
+(mutates the replace-block branch of the applier).
+
 ## OMO 5.1.51 revision 4: GPT-6.1 Terra for ChatGPT subscriptions
 
 Manifest revision 4 builds `5.1.51-zgw.4` from the same OMO `5.1.51`, senpi

@@ -1,0 +1,188 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 90678855,
+  "count": 16,
+  "candidates": 81,
+  "excluded": {},
+  "ms": 2186,
+  "peakRssKb": 46576,
+  "results": [
+    {
+      "id": "src/engine/omo-ai.ts#negation-removal#1#if ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 49,
+      "operator": "negation-removal",
+      "before": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "after": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin && process.env.ZGW_OMO_BIN) {",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#if (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "after": "\t\tif (ch !== '\"' || ch === \"'\" || ch === \"`\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed_string",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#2#return [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "file": "src/engine/omo-ai.ts",
+      "line": 33,
+      "operator": "engine-wire-literal",
+      "before": "\treturn [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "after": "\treturn [\"--mode\", \"rpc\", \"--listen-mutated\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/engine/thread-schema.ts#negation-removal#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "src/engine/thread-schema.ts",
+      "line": 43,
+      "operator": "negation-removal",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "\tif (declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_not_found:Q$e",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#else if (text[i] === quote) return i;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 10,
+      "operator": "equality-flip",
+      "before": "\t\telse if (text[i] === quote) return i;",
+      "after": "\t\telse if (text[i] !== quote) return i;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/thread-schema.ts#logical-flip#0#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch === \",\" || depth === 1) commas++;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#2#if (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "after": "\t\tif (ch === '\"' || ch === \"'\" || ch !== \"`\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed_string",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#const root = options.engineRoot ?? join(options.home, \"omo\", \"current\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 45,
+      "operator": "engine-wire-literal",
+      "before": "\tconst root = options.engineRoot ?? join(options.home, \"omo\", \"current\");",
+      "after": "\tconst root = options.engineRoot ?? join(options.home, \"omo-mutated\", \"current\");",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#export const CORE_NAME = \"senpi\";",
+      "file": "src/engine/omo-ai.ts",
+      "line": 8,
+      "operator": "engine-wire-literal",
+      "before": "export const CORE_NAME = \"senpi\";",
+      "after": "export const CORE_NAME = \"senpi-mutated\";",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#supportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo\", \"current\")),",
+      "file": "src/engine/omo-ai.ts",
+      "line": 69,
+      "operator": "engine-wire-literal",
+      "before": "\tsupportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo\", \"current\")),",
+      "after": "\tsupportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo-mutated\", \"current\")),",
+      "killedBy": "adapter-schema-reads-current-and-rejects-missing-installation: ENOENT: no such file or directory, open '/tmp/zgw-mutant-run-lbFDqE/zgw-engine-mvi6lp/omo-mutated/current/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs'",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#0#if ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "after": "\tif ((options.kind ?? installKind()) !== \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "after": "",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return [options.bun ?? process.execPath, join(root, \"node_modules\", \"omo-ai\", \"bin\", \"omo.js\"), ...args];",
+      "file": "src/engine/omo-ai.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [options.bun ?? process.execPath, join(root, \"node_modules\", \"omo-ai\", \"bin\", \"omo.js\"), ...args];",
+      "after": "",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#else if (ch.trim() !== \"\") content = true;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch.trim() !== \"\") content = true;",
+      "after": "\t\telse if (ch.trim() === \"\") content = true;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "after": "\t\t} else if (ch !== \"]\" || ch === \"}\" || ch === \")\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#if (override) return override;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (override) return override;",
+      "after": "",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

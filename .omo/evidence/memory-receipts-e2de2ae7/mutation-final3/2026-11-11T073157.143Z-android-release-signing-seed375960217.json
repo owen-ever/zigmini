@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 375960217,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 7361,
+  "results": [
+    {
+      "id": "path-change#0#android/build.sh:shasum -a 256 \"$HERE/dist/zigmini.apk\"",
+      "file": "android/build.sh",
+      "line": 152,
+      "operator": "path-change",
+      "before": "\tshasum -a 256 \"$HERE/dist/zigmini.apk\"",
+      "after": "\tshasum -a 256 \"$HERE/dist/zigmini.apkx\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: shasum: /tmp/zgw-mutant-run-VevijS/zgw-release-sign-odTTMy/android/dist/zigmini.apkx: No such file or directory"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 126,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS_X ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with exactly one variable missing exits 1 naming it, for each of the four variables: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "not-empty-flip#0#android/app/build.gradle.kts:if (releaseTask && signingMissing.isNotEmpty()) {",
+      "file": "android/app/build.gradle.kts",
+      "line": 22,
+      "operator": "not-empty-flip",
+      "before": "    if (releaseTask && signingMissing.isNotEmpty()) {",
+      "after": "    if (releaseTask && signingMissing.isEmpty()) {",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: check is not conditional on a release task and a missing variable"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 46,
+      "operator": "name-change",
+      "before": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "after": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X\")).readText().trim()",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_KEY_PASSWORD_FILE not used"
+    },
+    {
+      "id": "mount-flip#0#android/build.sh:DOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "file": "android/build.sh",
+      "line": 136,
+      "operator": "mount-flip",
+      "before": "\t\tDOCKER_EXTRA=(-v \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "after": "\t\tDOCKER_EXTRA=(-e \"${volume%%/*}\":/signing/keystore-volume:ro)",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "file": "android/build.sh",
+      "line": 146,
+      "operator": "variable-rename",
+      "before": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "after": "\t\t-e ZIGMINI_ANDROID_KEYSTORE=\"$container_keystore\" -e ZIGMINI_ANDROID_KEY_ALIAS_X=\"$ZIGMINI_ANDROID_KEY_ALIAS\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: alias env missing"
+    },
+    {
+      "id": "exit-change#0#android/build.sh:[ -n \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 1; }",
+      "file": "android/build.sh",
+      "line": 127,
+      "operator": "exit-change",
+      "before": "\t\t[ -n \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 1; }",
+      "after": "\t\t[ -n \"${!name:-}\" ] || { echo \"릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)\" >&2; exit 0; }",
+      "killedBy": "release without any signing variable exits 1 and never starts a container: exit 0"
+    },
+    {
+      "id": "and-or#0#android/app/build.gradle.kts:if (releaseTask && signingMissing.isNotEmpty()) {",
+      "file": "android/app/build.gradle.kts",
+      "line": 22,
+      "operator": "and-or",
+      "before": "    if (releaseTask && signingMissing.isNotEmpty()) {",
+      "after": "    if (releaseTask || signingMissing.isNotEmpty()) {",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: check is not conditional on a release task and a missing variable"
+    },
+    {
+      "id": "and-or#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "and-or",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    val releaseTask = allTasks.any { it.project == project || Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:volume=\"${keystore#volume:}\"",
+      "file": "android/build.sh",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\tvolume=\"${keystore#volume:}\"",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    }
+  ],
+  "survivors": []
+}

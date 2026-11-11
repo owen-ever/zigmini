@@ -1,0 +1,231 @@
+{
+  "target": "housekeeping engine, audit, trash, binding and API (src/housekeeping)",
+  "seed": 1668090678,
+  "count": 20,
+  "candidates": 135,
+  "excluded": {},
+  "ms": 2203,
+  "results": [
+    {
+      "id": "src/housekeeping/trash.ts#equality-flip#1#if (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\tif (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "after": "\t\tif (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr !== \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "killedBy": "trash-rejects-unsafe-paths-and-reports-command-failures: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/housekeeping/engine.ts#equality-flip#0#if (item.verdict.kind !== \"act\") {",
+      "file": "src/housekeeping/engine.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (item.verdict.kind !== \"act\") {",
+      "after": "\t\t\t\t\tif (item.verdict.kind === \"act\") {",
+      "killedBy": "clean-re-judges-acts-only-on-picks-and-reports-kept-failed-and-missing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/housekeeping/trash.ts#logical-flip#0#if (fake !== undefined && fake !== \"\") return [fake, path];",
+      "file": "src/housekeeping/trash.ts",
+      "line": 38,
+      "operator": "logical-flip",
+      "before": "\tif (fake !== undefined && fake !== \"\") return [fake, path];",
+      "after": "\tif (fake !== undefined || fake !== \"\") return [fake, path];",
+      "killedBy": "trash-picks-the-command-in-order-and-passes-the-path-as-one-argument: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/trash.ts#return-change#0#return null;",
+      "file": "src/housekeeping/trash.ts",
+      "line": 41,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "without-trash-commands-only-db-backup-is-deleted-for-good: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/api.ts#statement-deletion#0#return Response.json(gcView(view(kind, housekeeping.report())));",
+      "file": "src/housekeeping/api.ts",
+      "line": 155,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json(gcView(view(kind, housekeeping.report())));",
+      "after": "",
+      "killedBy": "http-routes-validate-input-and-call-the-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/engine.ts#equality-flip#1#if (c.confirmation === \"operator_via_main\" && actor === \"operator\") {",
+      "file": "src/housekeeping/engine.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (c.confirmation === \"operator_via_main\" && actor === \"operator\") {",
+      "after": "\t\t\t\t\tif (c.confirmation === \"operator_via_main\" && actor !== \"operator\") {",
+      "killedBy": "operator-picks-of-reconcile-collectors-confirm-through-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/housekeeping/api.ts#number-shift#0#bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0),",
+      "file": "src/housekeeping/api.ts",
+      "line": 52,
+      "operator": "number-shift",
+      "before": "\t\tbytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0),",
+      "after": "\t\tbytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 1), 0),",
+      "killedBy": "view-splits-roles-and-lists-open-verdicts-kept-and-totals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/housekeeping/engine.ts#boolean-flip#0#audit.append({ at: at(), trigger: null, actor, collector: c.name, id: item.candidate.id, target: item.candidate.target, verdict: \"act\", evidence: item.verdict.evidence, method: null, ok: false, error });",
+      "file": "src/housekeeping/engine.ts",
+      "line": 108,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\t\taudit.append({ at: at(), trigger: null, actor, collector: c.name, id: item.candidate.id, target: item.candidate.target, verdict: \"act\", evidence: item.verdict.evidence, method: null, ok: false, error });",
+      "after": "\t\t\t\t\t\taudit.append({ at: at(), trigger: null, actor, collector: c.name, id: item.candidate.id, target: item.candidate.target, verdict: \"act\", evidence: item.verdict.evidence, method: null, ok: true, error });",
+      "killedBy": "operator-picks-of-reconcile-collectors-confirm-through-main: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/housekeeping/trash.ts#logical-flip#0#if (!isAbsolute(path) || path.split(sep).includes(\"..\")) return { ok: false, method: \"trash\", error: \"path_rejected\" };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\tif (!isAbsolute(path) || path.split(sep).includes(\"..\")) return { ok: false, method: \"trash\", error: \"path_rejected\" };",
+      "after": "\tif (!isAbsolute(path) && path.split(sep).includes(\"..\")) return { ok: false, method: \"trash\", error: \"path_rejected\" };",
+      "killedBy": "trash-rejects-unsafe-paths-and-reports-command-failures: relative/file",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/api.ts#equality-flip#1#if (typeof body !== \"object\" || body === null || Array.isArray(body)) return \"selection_required\";",
+      "file": "src/housekeeping/api.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null || Array.isArray(body)) return \"selection_required\";",
+      "after": "\tif (typeof body !== \"object\" || body !== null || Array.isArray(body)) return \"selection_required\";",
+      "killedBy": "selection-needs-strings-and-known-collectors: Cannot destructure property 'ids' from null or undefined value",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/housekeeping/api.ts#equality-flip#0#if (asked !== null && asked !== \"doctor\") return bad(\"bad_trigger\");",
+      "file": "src/housekeeping/api.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\t\tif (asked !== null && asked !== \"doctor\") return bad(\"bad_trigger\");",
+      "after": "\t\tif (asked === null && asked !== \"doctor\") return bad(\"bad_trigger\");",
+      "killedBy": "http-routes-validate-input-and-call-the-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/housekeeping/audit.ts#equality-flip#0#if (raw.trim() === \"\") continue;",
+      "file": "src/housekeeping/audit.ts",
+      "line": 51,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (raw.trim() === \"\") continue;",
+      "after": "\t\t\t\tif (raw.trim() !== \"\") continue;",
+      "killedBy": "audit-appends-json-lines-and-tails-within-bounds: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/housekeeping/trash.ts#statement-deletion#0#if (tools.exists(OSASCRIPT_BIN)) return [OSASCRIPT_BIN, ...FINDER_DELETE.flatMap((line) => [\"-e\", line]), path];",
+      "file": "src/housekeeping/trash.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (tools.exists(OSASCRIPT_BIN)) return [OSASCRIPT_BIN, ...FINDER_DELETE.flatMap((line) => [\"-e\", line]), path];",
+      "after": "",
+      "killedBy": "trash-picks-the-command-in-order-and-passes-the-path-as-one-argument: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/housekeeping/trash.ts#number-shift#0#if (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\t\tif (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "after": "\t\tif (run.code !== 1) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "killedBy": "trash-picks-the-command-in-order-and-passes-the-path-as-one-argument: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/housekeeping/trash.ts#boolean-flip#0#return { ok: false, method: \"trash\", error: error instanceof Error ? error.message : String(error) };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 56,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: false, method: \"trash\", error: error instanceof Error ? error.message : String(error) };",
+      "after": "\t\treturn { ok: true, method: \"trash\", error: error instanceof Error ? error.message : String(error) };",
+      "killedBy": "trash-rejects-unsafe-paths-and-reports-command-failures: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/housekeeping/api.ts#statement-deletion#0#return next;",
+      "file": "src/housekeeping/api.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\treturn next;",
+      "after": "",
+      "killedBy": "serialize-runs-one-at-a-time-and-joins-a-queued-scan-of-the-same-trigger: a started scan is not joined",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/housekeeping/api.ts#number-shift#0#return { kind: report.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0), counts, candidates };",
+      "file": "src/housekeeping/api.ts",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\treturn { kind: report.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0), counts, candidates };",
+      "after": "\treturn { kind: report.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 1), 0), counts, candidates };",
+      "killedBy": "old-gc-shapes-keep-the-six-kinds-and-report-kept-as-failed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/housekeeping/api.ts#statement-deletion#0#return { kind, roles: { reconcile: roleView(reports.filter((r) => r.role === \"reconcile\")), gc: roleView(reports.filter((r) => r.role === \"gc\")) } };",
+      "file": "src/housekeeping/api.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind, roles: { reconcile: roleView(reports.filter((r) => r.role === \"reconcile\")), gc: roleView(reports.filter((r) => r.role === \"gc\")) } };",
+      "after": "",
+      "killedBy": "view-splits-roles-and-lists-open-verdicts-kept-and-totals: undefined is not an object (evaluating 'v.kind')",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/housekeeping/trash.ts#equality-flip#0#if (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "file": "src/housekeeping/trash.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\tif (run.code !== 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "after": "\t\tif (run.code === 0) return { ok: false, method: \"trash\", error: `trash_exit_${run.code}${run.stderr === \"\" ? \"\" : `: ${run.stderr}`}` };",
+      "killedBy": "trash-picks-the-command-in-order-and-passes-the-path-as-one-argument: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/housekeeping/api.ts#negation-removal#0#if (!names.every((name) => collectors.includes(name))) return \"unknown_collector\";",
+      "file": "src/housekeeping/api.ts",
+      "line": 92,
+      "operator": "negation-removal",
+      "before": "\tif (!names.every((name) => collectors.includes(name))) return \"unknown_collector\";",
+      "after": "\tif (names.every((name) => collectors.includes(name))) return \"unknown_collector\";",
+      "killedBy": "selection-needs-strings-and-known-collectors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    }
+  ],
+  "survivors": []
+}

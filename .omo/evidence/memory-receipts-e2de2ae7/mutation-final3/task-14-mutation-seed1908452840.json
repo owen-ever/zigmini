@@ -1,0 +1,74 @@
+{
+  "target": "android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:ChatState.apply",
+  "seed": 1908452840,
+  "candidates": 32,
+  "selected": 12,
+  "excluded": [
+    "excluded apply@ICONST_0#0:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#0:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#1:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#1:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#2:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#2:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#3:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#3:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#4:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#4:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#5:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5",
+    "excluded apply@ICONST_0#5:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5"
+  ],
+  "watchers": 4,
+  "newBehaviorTests": 5,
+  "results": [
+    {
+      "id": "apply@IFNONNULL#0:negate",
+      "killedBy": "AssertionError: expected:<([], ready)> but was:<([], disconnected)>"
+    },
+    {
+      "id": "apply@IFEQ#1:negate",
+      "killedBy": "AssertionError: expected:<[u1]> but was:<[]>"
+    },
+    {
+      "id": "apply@SIPUSH#1:4087to4088",
+      "killedBy": "NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv"
+    },
+    {
+      "id": "apply@SIPUSH#0:4087to4086",
+      "killedBy": "NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv"
+    },
+    {
+      "id": "apply@IFNONNULL#1:negate",
+      "killedBy": "AssertionError: expected:<([], busy)> but was:<([], disconnected)>"
+    },
+    {
+      "id": "apply@IFNULL#0:negate",
+      "killedBy": "NullPointerException: Cannot invoke \"java.lang.Long.longValue()\" because the return value of \"dev.zigmini.core.Envelope.getSeq()\" is null"
+    },
+    {
+      "id": "apply@ARETURN#2:returnNull",
+      "killedBy": "NullPointerException: null"
+    },
+    {
+      "id": "apply@ARETURN#1:returnNull",
+      "killedBy": "NullPointerException: null"
+    },
+    {
+      "id": "apply@IFNE#0:negate",
+      "killedBy": "AssertionError: expected:<[]> but was:<[u1]>"
+    },
+    {
+      "id": "apply@ARETURN#5:returnNull",
+      "killedBy": "NullPointerException: null"
+    },
+    {
+      "id": "apply@ARETURN#0:returnNull",
+      "killedBy": "NullPointerException: null"
+    },
+    {
+      "id": "apply@INVOKESTATIC#9:tomin",
+      "killedBy": "AssertionError: expected:<[u3, u5]> but was:<[n-l1, u3]>"
+    }
+  ],
+  "survivors": [],
+  "log": "seed=1908452840 mutants=32 excluded=12 chosen=12\nexcluded apply@ICONST_0#0:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#0:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#1:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#1:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#2:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#2:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#3:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#3:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#4:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#4:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#5:0to1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\nexcluded apply@ICONST_0#5:0to-1: running and seq placeholders are ignored by copy$default: masks 2039 and 1663 both set bits 2 and 5\napply@IFNONNULL#0:negate killed: AssertionError: expected:<([], ready)> but was:<([], disconnected)>\napply@IFEQ#1:negate killed: AssertionError: expected:<[u1]> but was:<[]>\napply@SIPUSH#1:4087to4088 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv\napply@SIPUSH#0:4087to4086 killed: NullPointerException: Parameter specified as non-null is null: method dev.zigmini.core.ChatState.copy, parameter conv\napply@IFNONNULL#1:negate killed: AssertionError: expected:<([], busy)> but was:<([], disconnected)>\napply@IFNULL#0:negate killed: NullPointerException: Cannot invoke \"java.lang.Long.longValue()\" because the return value of \"dev.zigmini.core.Envelope.getSeq()\" is null\napply@ARETURN#2:returnNull killed: NullPointerException: null\napply@ARETURN#1:returnNull killed: NullPointerException: null\napply@IFNE#0:negate killed: AssertionError: expected:<[]> but was:<[u1]>\napply@ARETURN#5:returnNull killed: NullPointerException: null\napply@ARETURN#0:returnNull killed: NullPointerException: null\napply@INVOKESTATIC#9:tomin killed: AssertionError: expected:<[u3, u5]> but was:<[n-l1, u3]>\n"
+}
