@@ -23,12 +23,22 @@ function guard(module: Cli): void {
 		["--other", "configured", "--scenario", "Q03"], ["--provider", "configured", "--other", "Q03"],
 		["--scenario", "Q03", "--other", "configured"], ["--other", "Q03", "--provider", "configured"],
 	]) assert.equal(module.configuredQ03Arguments(args), false);
+	assert.equal(module.configuredQ03Mode(["--scenario", "Q03", "--provider", "configured"]), "blocked");
+	assert.equal(module.configuredQ03Mode(["--scenario", "Q03", "--provider", "configured", "--transport", "sdk-isolated"]), "sdk-isolated");
+	for (const args of [
+		["--scenario", "Q03", "--provider", "configured", "--transport", "live"],
+		["--scenario", "Q03", "--provider", "configured", "--other", "sdk-isolated"],
+		["--scenario", "Q01", "--provider", "configured", "--transport", "sdk-isolated"],
+		["--scenario", "Q03", "--provider", "configured", "--transport", "sdk-isolated", "--extra"],
+	]) assert.equal(module.configuredQ03Mode(args), undefined);
 }
 
 test("Q03 configured CLI restriction detects seeded source mutations", async () => {
 	const source = await Bun.file(new URL("../fixtures/attachments/runtime/live-q03-cli.ts", import.meta.url)).text();
 	guard(await load(source));
-	const candidates = enumerateMutants([{ file, anchor: "export function configuredQ03Arguments" }])
+	const candidates = enumerateMutants([
+		{ file, anchor: "function base" }, { file, anchor: "export function configuredQ03Mode" },
+	])
 		.filter((mutant) => ["equality-flip", "logical-flip"].includes(mutant.operator));
 	const sample = sampleMutants(candidates, seed, 6);
 	expect(sample).toHaveLength(6);

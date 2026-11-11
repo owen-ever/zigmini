@@ -1,0 +1,25 @@
+{
+ "Q03": {
+  "status": "passed",
+  "proof": {
+   "reads": 3,
+   "requests": 3,
+   "coverage": {
+    "documents": 3,
+    "pages": 6
+   },
+   "provider": "anthropic-subscription",
+   "model": "claude-opus-5-5",
+   "observedModels": [
+    "claude-opus-5-5",
+    "claude-opus-5-5",
+    "claude-opus-5-5"
+   ],
+   "digests": {
+    "fourPage": "0c0da6d001488155afe33e21b6dd2fb9561f429a2a048a06df5e3a70e196a358",
+    "mixed": "1335e9f623222261419d55872f0d8b2ad0b322e145afcd5d3a2105c804a91e73",
+    "rotated": "0890a2953ca6f9c69e16a786ab060e933cbcbea402a5a83edaed8fbc5c5f98aa"
+   }
+  }
+ }
+}
