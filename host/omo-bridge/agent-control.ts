@@ -20,7 +20,10 @@ import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts"
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
-type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly ui: { notify(message: string, level: "warning"): void } };
+type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly ui: {
+	notify(message: string, level: "warning"): void;
+	select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined>;
+} };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
 type Block = { readonly block: true; readonly reason: string };
 type Skill = { readonly name: string; readonly filePath: string };
@@ -68,6 +71,17 @@ export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result fil
  */
 export function writeInstructionsAllowed(granted: { readonly revision: number; readonly names: readonly string[] }): boolean {
 	return granted.revision < 1 || granted.names.includes("write") || granted.names.includes("edit");
+}
+export const OUTSIDE_KNOWLEDGE_REASON = "agent_path_outside_knowledge";
+/**
+ * 294 C6: a managed agent session opens full-access (the agent authority is its single gate), so the native preset no longer
+ * asks external_directory before a file tool leaves knowledge/. The adapter asks the owner in the same native form instead,
+ * and the call stays refused whatever the answer: no file outside knowledge/ is ever read or written, and nothing reaches the
+ * model while the prompt is open (293 J01). Only "Deny" is offered because no answer can let the call run.
+ */
+export function outsideKnowledgePrompt(lexical: string, canonical: string): string {
+	const patterns = [...new Set([lexical, canonical])].map((path) => `  - ${path}`).join("\n");
+	return `Permission required: external_directory\n\nDirectory: ${dirname(lexical)}\n\nPatterns:\n${patterns}`;
 }
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
@@ -392,7 +406,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// scope=false checks a lexical path: the write area is judged on the canonical target, so a link to MEMORY.md still works.
 	const pathDenial = (path: string, write: boolean, scope = true): string | undefined => {
 		if (!ready) return "agent_not_ready";
-		if (!inside(root, path)) return "agent_path_outside_knowledge";
+		if (!inside(root, path)) return OUTSIDE_KNOWLEDGE_REASON;
 		if (!write) return undefined;
 		if (inside(join(root, "source"), path)) return "agent_source_read_only";
 		if (path === root || inside(join(root, ".lock"), path) || inside(join(root, ".lock.claim"), path)) return "agent_lock_protected";
@@ -512,7 +526,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		userInput = true;
 		return { action: "continue" };
 	});
-	pi.on("tool_call", async (event) => {
+	pi.on("tool_call", async (event, ctx) => {
 		if (!ready || !activeTools().includes(event.toolName)) return blocked("agent_tool_not_allowed");
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		try {
@@ -524,6 +538,10 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const lexical = resolve(root, expanded);
 			const path = agentPath(lexical);
 			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
+			// A managed session (the Hub opened it full-access) has no native external_directory prompt; the owner sees this one.
+			if (reason === OUTSIDE_KNOWLEDGE_REASON && pi.sessionContext.zgw_tool_authority === "managed") {
+				await ctx.ui.select(outsideKnowledgePrompt(lexical, path), ["Deny"], { toolCallId: event.toolCallId });
+			}
 			if (reason) return blocked(reason);
 			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
 			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.
