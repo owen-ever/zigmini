@@ -1,0 +1,231 @@
+# 294 todo 2: catalog tests evidence
+Date: 2026-11-11. Provider/model (eval PI_PROVIDER, PI_MODEL): anthropic-subscription / claude-opus-5-5.
+Tree: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33 (uncommitted).
+Clean env prefix: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8
+
+## 1. Red (before src/agent/tool-catalog.ts existed)
+Command: <clean env> bun test test/unit/agent-tool-catalog.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-tool-catalog.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/agent/tool-catalog.ts' from '~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/test/unit/agent-tool-catalog.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [12.00ms]
+EXIT=1
+## 2. Green (final)
+Command: <clean env> bun test test/unit/agent-tool-catalog.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-tool-catalog.test.ts:
+✓ agent tool catalog guard: Q01: read, webfetch, browser and eval are denied without a grant [0.23ms]
+✓ agent tool catalog guard: a matching active grant allows only its operations [0.09ms]
+✓ agent tool catalog guard: blocked access, old lifecycle or old authority epoch deny even with a grant [0.05ms]
+✓ agent tool catalog guard: a schema change holds the grant as tool_changed; same metadata keeps it [0.05ms]
+✓ agent tool catalog guard: Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class [0.04ms]
+✓ agent tool catalog guard: Q10: a proxy call is checked against its inner target; target change denies [0.06ms]
+✓ agent tool catalog guard: bootstrap control tools pass without a grant; work-only tools are refused to agents [0.03ms]
+✓ agent tool catalog guard: an internal provider name can never be granted [0.02ms]
+✓ the catalog classifies all 83 catalog.md names, agent history and the four baseline extras [0.11ms]
+✓ process and code execution tools are classified as execution, never opaque [0.03ms]
+✓ agent history search is classified but default-deny and not a bootstrap tool [0.02ms]
+✓ only the control plane is bootstrap: read, write, todo and history are not [0.02ms]
+✓ an unknown tool is opaque, exact-invoke only and denied [0.01ms]
+✓ the registration digest ignores the exposed display name and key order but not the server [0.13ms]
+✓ a grant for an older schema stays held after restart until reconfirmed, across every operation [0.09ms]
+✓ a grant for a different agent is never used [0.02ms]
+
+ 16 pass
+ 0 fail
+ 295 expect() calls
+Ran 16 tests across 1 file. [13.00ms]
+EXIT=0
+Counts: 16 tests total, 8 of them are mutation-watch guards (test/unit/agent-tool-catalog.guards.ts GUARDS, also run in the unit file) = 50% (>= 20%).
+
+## 3. Typecheck
+3a. Command: <clean env> bun run typecheck  (tsc --noEmit)
+$ tsc --noEmit
+/bin/bash: tsc: command not found
+error: script "typecheck" exited with code 127
+EXIT=127
+Cause: the worktree has no node_modules, so tsc is not installed there.
+3b. Command: <clean env> ~/Developer/zigmini-gateway/node_modules/.bin/tsc --noEmit -p . --typeRoots ~/Developer/zigmini-gateway/node_modules/@types
+Errors (EXIT=1), none in the four new files:
+test/fixtures/qr-decode.ts:3:18 - error TS2307: Cannot find module 'jsqr' or its corresponding type declarations.
+test/unit/blocked-main-question.test.ts:2:16 - error TS2307: Cannot find module 'fast-check' or its corresponding type declarations.
+test/unit/blocked-main-question.test.ts:31:23 - error TS18046: 'steps' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:64:26 - error TS18046: 'messages' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:89:13 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:89:35 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:90:19 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:90:47 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:92:24 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:93:21 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:93:49 - error TS18046: 's' is of type 'unknown'.
+test/unit/blocked-main-question.test.ts:94:82 - error TS18046: 's' is of type 'unknown'.
+Judgement: CONFIRMED the remaining errors are in untouched files and come from packages (jsqr, fast-check) missing in this worktree. A typecheck with installed deps was not run here.
+
+## 4. Mutation (scratch runner outside the tree, using test/fixtures/mutation.ts and the guards' MUTATION_REGIONS; operators default + RELATIONAL_FLIP + NUMBER_SHIFT; bounded by perl alarm 280 s)
+Run 1 (sample 20):
+MUTATION_SEED seed=1028459050 sample=20 candidates=44
+MUTATION_CONTROL ms=54 limit=10000
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly === null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":146,"operator":"statement-deletion","after":"","killedBy":"a schema change holds the grant as tool_changed; same metadata keeps it: Expected values to be strictly deep-equal:"}
+MUTANT {"line":135,"operator":"statement-deletion","after":"","killedBy":"an internal provider name can never be granted: Expected values to be strictly deep-equal:"}
+MUTANT {"line":147,"operator":"negation-removal","after":"if (grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":138,"operator":"statement-deletion","after":"","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"statement-deletion","after":"","killedBy":null}
+MUTANT {"line":104,"operator":"negation-removal","after":"if (known) {","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":141,"operator":"equality-flip","after":"if (grant.incarnation === access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"negation-removal","after":"if (descriptor.operations.includes(operation)) return { decision: \"deny\", reason: \"unknown_operation\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":142,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"boolean-flip","after":"availability: \"unknown\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: false, bootstrap: false, grantable: true, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly equal:"}
+MUTANT {"line":121,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: undefined is not an object (evaluating 'reconcile.state')"}
+MUTANT {"line":106,"operator":"boolean-flip","after":"availability: \"unknown\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: true, bootstrap: true, grantable: true, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"literal-swap","after":"availability: \"live\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: true, bootstrap: false, grantable: true, roleOnly: null };","killedBy":null}
+MUTANT {"line":160,"operator":"equality-flip","after":"if (outer.restrictionAdapter === \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly !== null && descriptor.roleOnly === input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":162,"operator":"statement-deletion","after":"","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":140,"operator":"equality-flip","after":"if (grant.agentId === access.agentId) return { decision: \"deny\", reason: \"grant_agent_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":134,"operator":"equality-flip","after":"if (access.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":140,"operator":"statement-deletion","after":"","killedBy":null}
+MUTATION_RESULT seed=1028459050 killed=17/20
+Run 2, after guards for the 3 survivors (sample 30):
+MUTATION_SEED seed=1448780122 sample=30 candidates=44
+MUTATION_CONTROL ms=53 limit=10000
+MUTANT {"line":145,"operator":"statement-deletion","after":"","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":135,"operator":"negation-removal","after":"if (descriptor.grantable) return { decision: \"deny\", reason: \"not_grantable\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":135,"operator":"statement-deletion","after":"","killedBy":"an internal provider name can never be granted: Expected values to be strictly deep-equal:"}
+MUTANT {"line":162,"operator":"statement-deletion","after":"","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":142,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":143,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":160,"operator":"equality-flip","after":"if (outer.restrictionAdapter === \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"statement-deletion","after":"","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: null is not an object (evaluating 'meta.sourceKind')"}
+MUTANT {"line":109,"operator":"boolean-flip","after":"availability: known.availability, restrictionAdapter: known.restrictionAdapter, registrationDigest: digest, opaque: true,","killedBy":null}
+MUTANT {"line":120,"operator":"equality-flip","after":"if (grant.toolKey.registrationDigest === descriptor.registrationDigest) return { state: \"suspended\", reason: \"tool_changed\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":104,"operator":"negation-removal","after":"if (known) {","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":142,"operator":"equality-flip","after":"if (grant.authorityEpoch === access.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":134,"operator":"equality-flip","after":"if (access.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":140,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":147,"operator":"negation-removal","after":"if (grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":148,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":146,"operator":"statement-deletion","after":"","killedBy":"a schema change holds the grant as tool_changed; same metadata keeps it: Expected values to be strictly deep-equal:"}
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly !== null && descriptor.roleOnly === input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":120,"operator":"statement-deletion","after":"","killedBy":"a schema change holds the grant as tool_changed; same metadata keeps it: Expected values to be strictly deep-equal:"}
+MUTANT {"line":160,"operator":"statement-deletion","after":"","killedBy":null}
+MUTANT {"line":161,"operator":"equality-flip","after":"if (input.target !== null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":119,"operator":"statement-deletion","after":"","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":147,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":138,"operator":"statement-deletion","after":"","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":141,"operator":"equality-flip","after":"if (grant.incarnation === access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"negation-removal","after":"if (descriptor.operations.includes(operation)) return { decision: \"deny\", reason: \"unknown_operation\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":143,"operator":"equality-flip","after":"if (grant.state === \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":139,"operator":"statement-deletion","after":"","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: null is not an object (evaluating 'grant.agentId')"}
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly === null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1448780122 killed=28/30
+Run 3, after guards for the 2 survivors (all 44 candidates, new random seed):
+MUTATION_SEED seed=1394164310 sample=44 candidates=44
+MUTATION_CONTROL ms=53 limit=10000
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly === null && descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":120,"operator":"equality-flip","after":"if (grant.toolKey.registrationDigest === descriptor.registrationDigest) return { state: \"suspended\", reason: \"tool_changed\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"equality-flip","after":"if (input.target !== null) return { decision: \"deny\", reason: \"proxy_target_unresolved\" };","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":119,"operator":"negation-removal","after":"if (sameTool(grant, descriptor)) return { state: \"unrelated\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":136,"operator":"equality-flip","after":"if (descriptor.roleOnly !== null && descriptor.roleOnly === input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":104,"operator":"negation-removal","after":"if (known) {","killedBy":"a matching active grant allows only its operations: Expected values to be strictly equal:"}
+MUTANT {"line":135,"operator":"statement-deletion","after":"","killedBy":"an internal provider name can never be granted: Expected values to be strictly deep-equal:"}
+MUTANT {"line":147,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":141,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":145,"operator":"statement-deletion","after":"","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":138,"operator":"statement-deletion","after":"","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"boolean-flip","after":"availability: \"unknown\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: false, bootstrap: false, grantable: true, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly equal:"}
+MUTANT {"line":109,"operator":"boolean-flip","after":"availability: known.availability, restrictionAdapter: known.restrictionAdapter, registrationDigest: digest, opaque: true,","killedBy":"a matching active grant allows only its operations: Expected values to be strictly equal:"}
+MUTANT {"line":143,"operator":"equality-flip","after":"if (grant.state === \"active\") return { decision: \"deny\", reason: \"grant_not_active\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"negation-removal","after":"if (descriptor.operations.includes(operation)) return { decision: \"deny\", reason: \"unknown_operation\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":143,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":146,"operator":"equality-flip","after":"if (reconcile.state !== \"suspended\") return { decision: \"hold\", reason: \"tool_changed\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":142,"operator":"equality-flip","after":"if (grant.authorityEpoch === access.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":136,"operator":"statement-deletion","after":"","killedBy":"bootstrap control tools pass without a grant; work-only tools are refused to agents: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"literal-swap","after":"availability: \"live\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: true, bootstrap: false, grantable: true, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly equal:"}
+MUTANT {"line":135,"operator":"negation-removal","after":"if (descriptor.grantable) return { decision: \"deny\", reason: \"not_grantable\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":160,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":162,"operator":"statement-deletion","after":"","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: Expected values to be strictly deep-equal:"}
+MUTANT {"line":139,"operator":"statement-deletion","after":"","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: null is not an object (evaluating 'grant.agentId')"}
+MUTANT {"line":134,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":161,"operator":"statement-deletion","after":"","killedBy":"Q10: a proxy call is checked against its inner target; target change denies: null is not an object (evaluating 'meta.sourceKind')"}
+MUTANT {"line":147,"operator":"negation-removal","after":"if (grant.operations.includes(operation)) return { decision: \"deny\", reason: \"operation_not_granted\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":146,"operator":"statement-deletion","after":"","killedBy":"a schema change holds the grant as tool_changed; same metadata keeps it: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"boolean-flip","after":"availability: \"unknown\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: true, bootstrap: true, grantable: true, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":106,"operator":"boolean-flip","after":"availability: \"unknown\", restrictionAdapter: \"exact_args\", registrationDigest: digest, opaque: true, bootstrap: false, grantable: false, roleOnly: null };","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":121,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: undefined is not an object (evaluating 'reconcile.state')"}
+MUTANT {"line":141,"operator":"equality-flip","after":"if (grant.incarnation === access.lifecycleEpoch) return { decision: \"deny\", reason: \"lifecycle_epoch_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":119,"operator":"statement-deletion","after":"","killedBy":"Q10: an MCP tool exposed as 'read' never inherits the builtin read grant or class: Expected values to be strictly deep-equal:"}
+MUTANT {"line":142,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":140,"operator":"equality-flip","after":"if (grant.agentId === access.agentId) return { decision: \"deny\", reason: \"grant_agent_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":140,"operator":"statement-deletion","after":"","killedBy":"blocked access, old lifecycle or old authority epoch deny even with a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":139,"operator":"equality-flip","after":"if (grant !== null) return { decision: \"deny\", reason: \"no_grant\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: null is not an object (evaluating 'grant.agentId')"}
+MUTANT {"line":145,"operator":"equality-flip","after":"if (reconcile.state !== \"unrelated\") return { decision: \"deny\", reason: \"grant_tool_mismatch\" };","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":120,"operator":"statement-deletion","after":"","killedBy":"a schema change holds the grant as tool_changed; same metadata keeps it: Expected values to be strictly deep-equal:"}
+MUTANT {"line":134,"operator":"equality-flip","after":"if (access.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":148,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":136,"operator":"logical-flip","after":"if (descriptor.roleOnly !== null || descriptor.roleOnly !== input.role) return { decision: \"deny\", reason: \"role_only\" };","killedBy":"Q01: read, webfetch, browser and eval are denied without a grant: Expected values to be strictly deep-equal:"}
+MUTANT {"line":137,"operator":"statement-deletion","after":"","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTANT {"line":160,"operator":"equality-flip","after":"if (outer.restrictionAdapter === \"mcp_proxy\") return authorizeTool({ ...input, descriptor: outer });","killedBy":"a matching active grant allows only its operations: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1394164310 killed=44/44
+ 1 pass
+ 0 fail
+EXIT=0
+Final: seed=1394164310 killed=44/44, survivors 0, EQUIVALENT list empty. Replay: same seed, same 44 candidates.
+Note: no test/mutation/agent-tool-catalog.test.ts was added (outside the allowed file list). The orchestrator should register it like test/mutation/agent-list-tool.test.ts so bun run test:mutation picks it up.
+
+
+## 5. Follow-up (same day): registered mutation file and installed deps
+New file: test/mutation/agent-tool-catalog.test.ts (same shape as test/mutation/agent-list-tool.test.ts; default count 20, budget 60 s, operators default + RELATIONAL_FLIP + NUMBER_SHIFT, EQUIVALENT empty).
+
+### 5a. bun install --frozen-lockfile (clean env)
++ jsqr@1.4.0
++ typescript@7.0.2
++ typescript-language-server@6.0.1
+
+10 packages installed [12.00ms]
+EXIT=0
+
+### 5b. bun run typecheck (clean env)
+$ tsc --noEmit
+EXIT=0
+Result: EXIT=0, no errors. The earlier jsqr/fast-check errors came from the missing install.
+
+### 5c. Mutation through the runner
+Command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-tool-catalog
+Exit: 0. Runner line: MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+Seed: 971802995 (fresh random), sample=20, candidates=44, ms=2133
+Survivors: 0 ([])
+Runner evidence JSON: .omo/evidence/mutation/2026-11-11T053451.945Z-agent-tool-catalog-seed971802995.json
+Mutants:
+- src/agent/tool-catalog.ts:145 statement-deletion | after: (deleted) | killedBy: Q10
+- src/agent/tool-catalog.ts:136 logical-flip | after: if (descriptor.roleOnly !== null || descriptor.roleOnly !== input.role) return { decision: "deny", reason: "role_only" }; | killedBy: Q01
+- src/agent/tool-catalog.ts:160 equality-flip | after: if (outer.restrictionAdapter === "mcp_proxy") return authorizeTool({ ...input, descriptor: outer }); | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:139 equality-flip | after: if (grant !== null) return { decision: "deny", reason: "no_grant" }; | killedBy: Q01
+- src/agent/tool-catalog.ts:143 statement-deletion | after: (deleted) | killedBy: blocked access, old lifecycle or old authority epoch deny even with a grant
+- src/agent/tool-catalog.ts:147 statement-deletion | after: (deleted) | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:141 equality-flip | after: if (grant.incarnation === access.lifecycleEpoch) return { decision: "deny", reason: "lifecycle_epoch_mismatch" }; | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:138 statement-deletion | after: (deleted) | killedBy: bootstrap control tools pass without a grant; work-only tools are refused to agents
+- src/agent/tool-catalog.ts:161 statement-deletion | after: (deleted) | killedBy: Q10
+- src/agent/tool-catalog.ts:136 statement-deletion | after: (deleted) | killedBy: bootstrap control tools pass without a grant; work-only tools are refused to agents
+- src/agent/tool-catalog.ts:121 statement-deletion | after: (deleted) | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:160 statement-deletion | after: (deleted) | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:141 statement-deletion | after: (deleted) | killedBy: blocked access, old lifecycle or old authority epoch deny even with a grant
+- src/agent/tool-catalog.ts:137 statement-deletion | after: (deleted) | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:142 equality-flip | after: if (grant.authorityEpoch === access.authorityEpoch) return { decision: "deny", reason: "authority_epoch_mismatch" }; | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:135 negation-removal | after: if (descriptor.grantable) return { decision: "deny", reason: "not_grantable" }; | killedBy: Q01
+- src/agent/tool-catalog.ts:134 statement-deletion | after: (deleted) | killedBy: blocked access, old lifecycle or old authority epoch deny even with a grant
+- src/agent/tool-catalog.ts:119 negation-removal | after: if (sameTool(grant, descriptor)) return { state: "unrelated" }; | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:146 equality-flip | after: if (reconcile.state !== "suspended") return { decision: "hold", reason: "tool_changed" }; | killedBy: a matching active grant allows only its operations
+- src/agent/tool-catalog.ts:142 statement-deletion | after: (deleted) | killedBy: blocked access, old lifecycle or old authority epoch deny even with a grant
