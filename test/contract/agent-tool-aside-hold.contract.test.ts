@@ -298,7 +298,10 @@ for await (const line of console) {
 	return clicks;
 }
 
-test("C8: a click on a granted owned tab opens one agent_tool_action card; the owner's allow issues a ledger ticket the start consumes; the click runs once and the work continues once", async () => {
+// "ledger": the allow is answered in the store and delivered by hand. "answer-route" (294 item 15 live defect): the owner allows
+// through POST /api/decisions/:id/answer and the production listener delivers with the src/main.ts deliverer options, including
+// the gateway target registry, which never holds the agent's own work tab.
+for (const wiring of ["ledger", "answer-route"] as const) test(`C8 (${wiring}): a click on a granted owned tab opens one agent_tool_action card; the owner's allow issues a ledger ticket the start consumes; the click runs once and the work continues once`, async () => {
 	const temp = mkdtempSync(join(tmpdir(), "agent-tool-aside-act-"));
 	const store = new Store(join(temp, "store"));
 	const bindings = new AgentToolBindings();
@@ -371,17 +374,38 @@ test("C8: a click on a granted owned tab opens one agent_tool_action card; the o
 		expect((decision.payload as { scope: Record<string, unknown> }).scope).toMatchObject({ targetLabel: "https://example.com", element: "button \"Post\"" });
 		const record = store.toolPermissions.requestByDecision(rows[0]!.decision_id)!;
 		// When: the owner allows the action; the production deliverer runs the recorded operation.
-		const answered = store.answerAgentToolDecision(rows[0]!.decision_id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
-			response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
-		const invocationId = answered.result!.invocationId!;
-		const ticketOf = () => db.query<{ state: string; invocation_id: string | null }, [string]>(
-			"SELECT t.state, t.invocation_id FROM agent_tool_action_tickets t JOIN agent_tool_invocations i ON i.action_ticket_id = t.id WHERE i.id = ?").get(invocationId);
-		expect(ticketOf()).toEqual({ state: "unused", invocation_id: null });
+		const registry = new AsideTargetRegistry();
 		const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: () => command, generation: 11,
+			...(wiring === "answer-route" ? { target: (id: string) => sessionAsideTarget(store.asideTargets.boundCall(id), registry) } : {}),
 			action: (id) => store.toolPermissions.actionCarry(id), review: (id, reason) => { store.reviewAgentToolOutcome(id, reason); } });
 		const resumeTurn = h.events.length;
 		const resumed = since(resumeTurn, "action continuation settled", (e) => e.type === "agent_settled");
-		const outcome = await deliverer.deliver(invocationId);
+		resumed.catch(() => undefined);
+		let invocationId: string;
+		let outcome: Awaited<ReturnType<typeof deliverer.deliver>>;
+		const ticketOf = () => db.query<{ state: string; invocation_id: string | null }, [string]>(
+			"SELECT t.state, t.invocation_id FROM agent_tool_action_tickets t JOIN agent_tool_invocations i ON i.action_ticket_id = t.id WHERE i.id = ?").get(invocationId);
+		if (wiring === "ledger") {
+			const answered = store.answerAgentToolDecision(rows[0]!.decision_id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
+			invocationId = answered.result!.invocationId!;
+			expect(ticketOf()).toEqual({ state: "unused", invocation_id: null });
+			outcome = await deliverer.deliver(invocationId);
+		} else {
+			const service = new DecisionService(store, { liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {}, dispatchMain: async () => {},
+				reconcile: async () => {} }, () => {}, { onError: (error) => { throw error; } });
+			const deliveries: Promise<Awaited<ReturnType<typeof deliverer.deliver>>>[] = [];
+			service.useToolPrincipal(() => OWNER);
+			service.useToolGranted((id) => { deliveries.push(deliverer.deliver(id)); });
+			const allowed = await service.handleHttp(new Request(`http://127.0.0.1:8700/api/decisions/${rows[0]!.decision_id}/answer`, { method: "POST",
+				body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
+					response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }) }));
+			expect(allowed.status).toBe(200);
+			expect(deliveries).toHaveLength(1);
+			invocationId = store.toolPermissions.invocationByRequest(record.id)!.id;
+			outcome = await deliveries[0]!;
+			service.stop();
+		}
 		await resumed;
 		// Then: the start consumed the ticket, the click ran exactly once on the work tab, and the original work answered once.
 		expect(outcome).toEqual({ state: "resumed", continuationId: expect.any(String) });
@@ -408,7 +432,7 @@ test("C8: a click on a granted owned tab opens one agent_tool_action card; the o
 		const out = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR;
 		if (out) {
 			mkdirSync(out, { recursive: true });
-			writeFileSync(join(out, "aside-action-contract.json"), `${JSON.stringify({ test: "test/contract/agent-tool-aside-hold.contract.test.ts (C8 action)",
+			writeFileSync(join(out, wiring === "ledger" ? "aside-action-contract.json" : "aside-action-answer-route-contract.json"), `${JSON.stringify({ test: `test/contract/agent-tool-aside-hold.contract.test.ts (C8 action, ${wiring})`,
 				engine: `${SOURCE.replace(homedir(), "~")} (APFS clone, agent-tool-authority patch applied)`, model: "local scripted HTTP fixture (no paid or subscription model)",
 				aside: "fake CLI script in the fixture home (no real browser)", evidence }, null, 2)}\n`);
 		}

@@ -109,6 +109,8 @@ export function buildRequest(
 		| [mode: "request_permission" | "recheck", response: undefined, newId?: () => string]
 ): DecisionAnswerRequest | null;
 export function interpretAnswerResponse(status: number, body: unknown): AnswerResult;
+/** 294 C3: the answer of a tool card (grant, action, migration) carries the owner client headers. */
+export function ownerAnswerRequired(decision: unknown): boolean;
 export function noteConflict(inbox: Inbox, decision: DecisionInfo, latest: DecisionInfo | null | undefined): void;
 export function reference(inbox: Inbox, decision: DecisionInfo): DraftReference | null;
 export function isReviewRequired(inbox: Inbox, id: string): boolean;

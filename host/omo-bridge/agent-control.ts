@@ -342,7 +342,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
 		const { toolKey } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
 		try {
-			const card = await gateway("action", toolCallId, { operation: input.operation, toolKey, args: input, target: { origin: prepared.target.origin }, element: prepared.element }) as
+			const card = await gateway("action", toolCallId, { operation: input.operation, toolKey, args: input, target: { origin: prepared.target.origin, kind: prepared.target.kind }, element: prepared.element }) as
 				{ requestId?: unknown; decisionId?: unknown };
 			return { ok: false, state: "action_confirmation_pending", targetHandle: prepared.target.handle, requestId: card.requestId, operationId };
 		} catch (error) {

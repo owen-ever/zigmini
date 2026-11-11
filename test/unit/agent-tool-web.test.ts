@@ -275,6 +275,26 @@ test("C3: every decision read carries the feature header and a tool grant answer
 	expect(harness.client.value).toEqual({ pageNonce: "nonce-1", generation: "gen-1" });
 });
 
+test("C3/C8 live: an agent_tool_action card's allow, and a migration card's answer, carry the owner headers like a grant answer", async () => {
+	for (const purpose of ["agent_tool_action", "agent_tool_migration"]) {
+		const decision = toolDecision({ purpose });
+		const answered = toolDecision({ purpose }, { revision: 2, status: "delivered", allowedActions: [], answer: { toolGrant: { choice: "allow", proposalDigest: DIGEST } } });
+		const harness = transportHarness([
+			(url, init) => (url === "/api/agent-tool-client" && init.method === "POST" ? { status: 200, body: { client: "web", pageNonce: "nonce-a", generation: "gen-a" } } : null),
+			(url) => (url === "/api/decisions/d-tool/answer" ? { status: 200, body: answered } : null),
+		], [decision]);
+		await harness.fns.submitDecision("d-tool", "answer", { toolGrant: { choice: "allow", proposalDigest: DIGEST } });
+		expect(harness.calls.map((call) => call.url)).toEqual(["/api/agent-tool-client", "/api/decisions/d-tool/answer"]);
+		expect(harness.calls[1]!.init.headers).toEqual({ "content-type": "application/json", "x-zigmini-agent-tool-client": "1", "x-zigmini-page-nonce": "nonce-a", "x-zigmini-features": "agent-tool-permissions-v1" });
+	}
+	// The answer path and its settle step decide with the same helper the guard checks (web/decisions.js ownerAnswerRequired).
+	const fn = (name: string) => { const start = app.search(new RegExp(`^(?:async )?function ${name}\\(`, "m")); return app.slice(start, app.indexOf("\n}", start)); };
+	for (const name of ["submitDecision", "settleSubmit"]) {
+		expect(fn(name)).toContain("const tool = ownerAnswerRequired(decision);");
+		expect(fn(name)).not.toContain('purpose === "agent_tool_grant"');
+	}
+});
+
 test("C3: a refused client issue explains itself and sends no answer; an expired nonce is explained and the POST is not replayed", async () => {
 	const decision = toolDecision();
 	const refused = transportHarness([

@@ -616,6 +616,8 @@ export function waitReason(decision) {
 export const TOOL_GRANT_PURPOSE = "agent_tool_grant";
 /** C8: the one-shot confirmation of one click/fill; same structured answer, no lasting grant. */
 const TOOL_ACTION_PURPOSE = "agent_tool_action";
+/** Every 294 tool card the gateway answers only for the verified owner (src/agent/tool-permissions.ts TOOL_PURPOSES). */
+const OWNER_ANSWER_PURPOSES = new Set([TOOL_GRANT_PURPOSE, TOOL_ACTION_PURPOSE, "agent_tool_migration"]);
 export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
 export const AGENT_TOOL_CLIENT_PATH = "/api/agent-tool-client";
 export const AGENT_TOOL_CLIENT_HEADER = "x-zigmini-agent-tool-client";
@@ -666,6 +668,11 @@ export function toolGrantPayload(decision) {
 
 export function isToolGrant(decision) {
 	return toolGrantPayload(decision) !== null;
+}
+
+/** The answer of this card carries the owner client headers (cookie, page nonce, x-zigmini-agent-tool-client). */
+export function ownerAnswerRequired(decision) {
+	return record(decision?.payload) && OWNER_ANSWER_PURPOSES.has(decision.payload.purpose);
 }
 
 function toolIdentifier(toolKey) {
