@@ -1,0 +1,192 @@
+{
+  "target": "294 D4 aside tab picker routes (src/agent/aside-target-routes.ts)",
+  "seed": 2135852454,
+  "count": 16,
+  "candidates": 108,
+  "excluded": {
+    "src/agent/aside-target-routes.ts#return-change#0#if (Number(req.headers.get(\"content-length\") ?? 0) > BODY_LIMIT) return null;": "body()'s only caller refuses every non-record result the same way: a string has no candidateId, so the POST is the same 400 invalid_request as for null",
+    "src/agent/aside-target-routes.ts#return-change#0#if (Buffer.byteLength(text) > BODY_LIMIT) return null;": "same as above: the string result has no candidateId and gives the same 400 invalid_request as null",
+    "src/agent/aside-target-routes.ts#return-change#0#return null;": "the JSON parse failure path: a string result gives the same 400 invalid_request as null (no candidateId)",
+    "src/agent/aside-target-routes.ts#statement-deletion#0#return null;": "deleting the catch's return makes body() return undefined, which `!input` refuses with the same 400 invalid_request as null"
+  },
+  "ms": 2083,
+  "results": [
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#1#if (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 251,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "after": "\t\t\tif (typeof tab.targetId !== \"string\" || tab.targetId === \"\" && typeof tab.url !== \"string\") continue;",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return record(value) ? value : null;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\t\treturn record(value) ? value : null;",
+      "after": "",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (\"refused\" in target) return refuse(target.refused, target.refused === \"protected_target\" ? 403 : 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 286,
+      "operator": "statement-deletion",
+      "before": "\tif (\"refused\" in target) return refuse(target.refused, target.refused === \"protected_target\" ? 403 : 400);",
+      "after": "",
+      "killedBy": "a registry refusal or a rebind conflict leaves no usable binding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#1#if (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\tif (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "after": "\tif (decision.status !== \"pending\" || decision.submissionId !== null && request.state !== \"pending\") {",
+      "killedBy": "a closed, submitted or no-longer-pending card is a 409 with the current decision and lists nothing: undefined is not an object (evaluating 'listed.body.decision.id')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (OWNED_OPERATIONS.has(request.operation)) return false;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\tif (OWNED_OPERATIONS.has(request.operation)) return false;",
+      "after": "",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#if (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\tif (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "after": "\tif (decision.status !== \"pending\" && decision.submissionId !== null || request.state !== \"pending\") {",
+      "killedBy": "a closed, submitted or no-longer-pending card is a 409 with the current decision and lists nothing: undefined is not an object (evaluating 'listed.body.decision.id')",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#if (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 209,
+      "operator": "logical-flip",
+      "before": "\tif (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "after": "\tif (!request && !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\tif (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "after": "",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#negation-removal#1#if (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 209,
+      "operator": "negation-removal",
+      "before": "\tif (!request || !selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "after": "\tif (!request || selectionNeeded(request)) return refuse(\"not_aside_target_card\", 400);",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: {\"error\":\"not_aside_target_card\"}",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (req.method !== (list ? \"GET\" : \"POST\")) return refuse(\"method_not_allowed\", 405);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 234,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== (list ? \"GET\" : \"POST\")) return refuse(\"method_not_allowed\", 405);",
+      "after": "",
+      "killedBy": "a malformed POST body, wrong method, bad id encoding or oversized body is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (principal instanceof Response) return principal;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\tif (principal instanceof Response) return principal;",
+      "after": "",
+      "killedBy": "the owner principal check runs first on both routes; a refusal is returned as is: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (result.error === \"lifecycle_changed\") return refuse(\"lifecycle_changed\", 410);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 291,
+      "operator": "statement-deletion",
+      "before": "\t\tif (result.error === \"lifecycle_changed\") return refuse(\"lifecycle_changed\", 410);",
+      "after": "",
+      "killedBy": "a registry refusal or a rebind conflict leaves no usable binding: lifecycle_changed",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#return (text || new URL(tab.url).hostname).slice(0, TITLE_LIMIT);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 182,
+      "operator": "logical-flip",
+      "before": "\treturn (text || new URL(tab.url).hostname).slice(0, TITLE_LIMIT);",
+      "after": "\treturn (text && new URL(tab.url).hostname).slice(0, TITLE_LIMIT);",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#negation-removal#0#if (!result.ok) {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 289,
+      "operator": "negation-removal",
+      "before": "\tif (!result.ok) {",
+      "after": "\tif (result.ok) {",
+      "killedBy": "POST binds the tab to the decision's agent and incarnation and returns the re-proposed card, which allow then confirms: {\"error\":\"decision_conflict\",\"decision\":{\"id\":\"15170bb7-b68c-4947-8102-d07bdff5b6d6\",\"revision\":2,\"ownerConv\":\"agent-conv\",\"scope\":\"conv:agent-conv\",\"workId\":null,\"sourceSessionPath\":null,\"sourceRequestId\":\"agent-tool:efd41f9d-8a67-4de4-bf0f-0419522a07d8\",\"sourceCommandSeq\":null,\"legacyActionId\":null,\"method\":\"confirm\",\"permission\":false,\"required\":true,\"payload\":{\"purpose\":\"agent_tool_grant\",\"agentId\":\"agent-a\",\"toolKey\":{\"sourceKind\":\"gateway\",\"ownerId\":\"zgw\",\"originalName\":\"zgw_aside\",\"registrationDigest\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\"operation\":\"read\",\"scope\":{\"kind\":\"browser_target\",\"targetHandle\":\"ash_5dccc9d3-6af5-4551-9d62-f7d1a7f69450\",\"targetLabel\":\"Threads post\",\"origin\":\"https://www.threads.com\"},\"proposalDigest\":\"4e9c6e4f2c6a7a89dba3e1237140ec0b267daa7d7540d642a88a4d2f57b0188d\",\"originKind\":\"user\"},\"bindingState\":\"closed\",\"deadlineAt\":null,\"status\":\"pending\",\"submissionId\":null,\"submissionRevision\":null,\"submissionMode\":null,\"answer\":null,\"commandId\":null,\"answerRoute\":null,\"supersededBy\":null,\"reason\":\"agent_tool_permission\",\"createdAt\":\"2026-11-11T11:16:33.937Z\",\"updatedAt\":\"2026-11-11T11:16:33.937Z\",\"work\":null,\"allowedActions\":[\"answer\"]}}",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#if (request.toolName !== ASIDE_TOOL && scope.kind !== \"browser_target\") return false;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 169,
+      "operator": "equality-flip",
+      "before": "\tif (request.toolName !== ASIDE_TOOL && scope.kind !== \"browser_target\") return false;",
+      "after": "\tif (request.toolName === ASIDE_TOOL && scope.kind !== \"browser_target\") return false;",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#1#(input.expectedRevision !== undefined && (typeof input.expectedRevision !== \"number\" || !Number.isSafeInteger(input.expectedRevision))) ||",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 262,
+      "operator": "logical-flip",
+      "before": "\t\t(input.expectedRevision !== undefined && (typeof input.expectedRevision !== \"number\" || !Number.isSafeInteger(input.expectedRevision))) ||",
+      "after": "\t\t(input.expectedRevision !== undefined && (typeof input.expectedRevision !== \"number\" && !Number.isSafeInteger(input.expectedRevision))) ||",
+      "killedBy": "a malformed POST body, wrong method, bad id encoding or oversized body is refused: {\"candidateId\":\"atc_x\",\"expectedRevision\":1.5}",
+      "verdict": "killed",
+      "ms": 131
+    }
+  ],
+  "survivors": []
+}

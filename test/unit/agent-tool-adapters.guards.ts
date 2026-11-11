@@ -92,6 +92,18 @@ const reason = (outcome: Adapters.AdapterOutcome) => (outcome.decision === "allo
 const denied = (r: string) => (error: unknown) => (error as { reason?: string }).reason === r;
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class", run: async (m) => {
+		const s = setup(m);
+		const row = s.grant(meta("read"), ["read"], []);
+		const scoped = m.adapters.ledgerGrants([{ ...row, resources: [`path:${join(s.root, "notes")}`] }]);
+		strictEqual(await s.read(s.ctx(scoped), "notes/a.md"), "note-a");
+		await rejects(s.read(s.ctx(scoped), "other/b.md"), denied("scope_not_granted"));
+		const legacy = m.adapters.ledgerGrants([{ ...row, resources: null }]);
+		deepStrictEqual(legacy.map((g) => g.resources), [[]]);
+		await rejects(s.read(s.ctx(legacy), "notes/a.md"), denied("scope_not_granted"));
+		strictEqual(reason(s.adapters.authorize(s.ctx(legacy), { tool: meta("webfetch"), operation: "read", args: { url: "https://example.com/" } })) === "allow", false);
+		strictEqual(s.io.reads, 1);
+	} },
 	{ name: "file read runs only inside the granted folder and leaves outside reads at zero I/O", run: async (m) => {
 		const s = setup(m);
 		const ctx = s.ctx([s.grant(meta("read"), ["read"], [`path:${join(s.root, "notes")}`])]);

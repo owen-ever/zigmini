@@ -1,6 +1,8 @@
 import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
-import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
+import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
+import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
+import type { LegacyScopeItem } from "./agent/definition.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -3454,6 +3456,33 @@ export class Store {
 	}
 
 	/**
+	 * 294 item 11: the migration card of a legacy agent (purpose agent_tool_migration) in one transaction. The open card is
+	 * returned again (one card per agent and lifecycle); a managed agent gets none. Creating it grants nothing.
+	 */
+	createAgentToolMigration(agentId: string, convId: string, items: readonly LegacyScopeItem[]): AgentToolMigrationCard | null {
+		return this.db.transaction(() => {
+			const current = this.toolPermissions.currentMigration(agentId);
+			if (current && current.state !== "applied") return current;
+			if (this.toolPermissions.mode(agentId) === "managed") return null;
+			const proposal = this.toolPermissions.migrationProposal(agentId, items);
+			const decision = this.createDecision({
+				ownerConv: convId, scope: `conv:${convId}`, sourceSessionPath: null,
+				sourceRequestId: `agent-tool-migration:${agentId}:${crypto.randomUUID()}`, method: "confirm", permission: false, required: true,
+				payload: proposal.payload, bindingState: "closed",
+			});
+			return this.toolPermissions.insertMigration(agentId, convId, items, proposal, decision.id);
+		}).immediate();
+	}
+
+	/** 294 grant scope edit: a narrowing applies at once; a widening opens its agent_tool_grant inbox card. One transaction. */
+	editAgentToolGrant(agentId: string, grantId: string, input: GrantEditInput, principal: OwnerPrincipal): GrantEditResult {
+		return this.db.transaction(() => this.toolPermissions.editGrant(agentId, grantId, input, principal, (ownerConv, sourceRequestId, payload) => this.createDecision({
+			ownerConv, scope: `conv:${ownerConv}`, sourceSessionPath: null, sourceRequestId, method: "confirm", permission: false, required: true,
+			payload, bindingState: "closed",
+		}).id)).immediate();
+	}
+
+	/**
 	 * The owner answer to a tool purpose decision: answer, grant, policy revision and execution intent commit together.
 	 * The same submission with the same body returns the stored result; another body is submission_conflict.
 	 */
@@ -3470,7 +3499,7 @@ export class Store {
 			if (decision.revision !== request.expectedRevision || decision.status !== "pending" || decision.submissionId !== null) {
 				throw new DecisionStoreError("decision_conflict", decision);
 			}
-			const result = this.toolPermissions.answer(id, decision.revision + 1, request, principal);
+			const result = this.toolPermissions.answerToolDecision(id, decision.revision + 1, request, principal);
 			this.db.query(`UPDATE decisions SET status = 'closed', reason = ?, revision = revision + 1, submission_id = ?, submission_revision = ?,
 				submission_mode = 'answer', answer = ?, updated_at = ? WHERE id = ?`)
 				.run(`tool_grant_${result.outcome}`, request.submissionId, request.expectedRevision, JSON.stringify(request.response), new Date().toISOString(), id);

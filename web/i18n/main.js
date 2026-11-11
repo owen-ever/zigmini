@@ -573,6 +573,20 @@ const STRINGS = [
 	// Event panel
 	["dev.title", "Events", "이벤트"],
 	["dev.clear", "Clear", "지우기"],
+	// Agent tool permissions (294 item 9): the tab picker of the inbox card and the confirmation session notes.
+	["toolGrant.targets", "Choose the target tab", "대상 탭 선택"],
+	["toolGrant.pickTab", "Choose the tab to read", "읽을 탭을 골라 주세요"],
+	["toolGrant.loadTabs", "Load open tabs", "열린 탭 불러오기"],
+	["toolGrant.reloadTabs", "Reload", "다시 불러오기"],
+	["toolGrant.tabsEmpty", "No open tab can be chosen. Open the tab to read first.", "열린 탭 중 지정할 수 있는 탭이 없습니다. 읽을 탭을 먼저 열어 주세요."],
+	["toolGrant.suggested", "Suggested", "추천"],
+	["toolGrant.tabsUnsupported", "This gateway version cannot list open tabs yet.", "이 게이트웨이 버전은 아직 열린 탭 목록을 가져올 수 없습니다."],
+	["toolGrant.tabsFailed", "Could not load the open tabs. Try again.", "열린 탭을 불러오지 못했습니다. 다시 시도해 주세요."],
+	["toolGrant.tabChosen", "The tab was set. Now allow this scope.", "탭을 지정했습니다. 이제 이 범위를 허용해 주세요."],
+	["toolGrant.tabConflict", "The request changed while choosing. Check the latest content and choose again.", "선택하는 사이 요청이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 골라 주세요."],
+	["toolGrant.pickTabFirst", "Choose the tab first.", "먼저 탭을 골라 주세요."],
+	["toolGrant.clientUnavailable", "Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address.", "이 화면에서는 도구 권한을 확인할 수 없습니다. 게이트웨이 주소로 직접 연 웹 화면에서 확인해 주세요."],
+	["toolGrant.clientOffline", "Could not reach the gateway for the confirmation session. The answer was not sent.", "확인 세션을 받기 위한 게이트웨이 연결에 실패했습니다. 답은 보내지 않았습니다."],
 ];
 
 const en = {};

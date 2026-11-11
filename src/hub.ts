@@ -24,6 +24,8 @@ import { notificationHistory } from "./notification-history.ts";
 import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
 import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
+import { legacyToolScopes } from "./agent/definition.ts";
+import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
@@ -32,6 +34,7 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
+import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 
 class AgentSessionError extends Error {
@@ -2302,6 +2305,7 @@ export class Hub {
 		try {
 			({ sessionId } = await this.ensureSession(conv));
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			this.toolMigrationBeforeTurn(convId);
 			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
@@ -2771,6 +2775,7 @@ export class Hub {
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
+				this.toolMigrationIdle(conv);
 				if (this.decisions) {
 					const settledPath = this.store.getConversation(conv)?.threadId;
 					void this.reconcileDecisionMain(conv)
@@ -3597,8 +3602,52 @@ export class Hub {
 		return (type, params) => this.requireOmo().command(type, { ...params, sessionId });
 	}
 
+	/**
+	 * 294 item 11: the migration card of a legacy agent, built from its current definition (C9). The same open card is
+	 * returned again; a managed agent (new, clone, or already switched) gets null. Creating the card grants nothing and
+	 * never blocks or restarts a running turn.
+	 */
+	ensureToolMigration(agentId: string, files: AgentFileStore = this.options.agents ?? new AgentFileStore()): AgentToolMigrationCard | null {
+		const ledger = this.store.toolPermissions;
+		const current = ledger.currentMigration(agentId);
+		if (current && current.state !== "applied") return current;
+		if (ledger.mode(agentId) === "managed") return null;
+		const conv = this.store.listConversations(true).find((row) => row.agentId === agentId);
+		if (!conv) return null;
+		const merged = mergeAgentDefinition(files.read(agentId), files.readDefaults());
+		const card = this.store.createAgentToolMigration(agentId, conv.id, legacyToolScopes(merged, join(files.root, agentId, "knowledge")));
+		this.decisions?.refresh();
+		return card;
+	}
+
+	/**
+	 * 294 item 11: an idle conversation about to start a turn is also an idle boundary, so a card answered while the agent
+	 * was idle applies to the next turn. A prompt steered into a running turn switches nothing; that turn ends legacy.
+	 */
+	toolMigrationBeforeTurn(convId: string): void {
+		if (!this.rt(convId).running) this.toolMigrationIdle(convId);
+	}
+
+	/** 294 item 11: the idle boundary after a turn. An answered migration card switches its agent to managed here only. */
+	toolMigrationIdle(convId: string): void {
+		const agentId = this.store.getConversation(convId)?.agentId;
+		if (!agentId) return;
+		try {
+			if (this.store.toolPermissions.applyMigrationAtIdle(agentId)) this.decisions?.refresh();
+		} catch (error) {
+			console.error(`agent tool migration switch failed (${convId}): ${errorMessage(error)}`);
+		}
+	}
+
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
 	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
+		if (conv.agentId) {
+			try {
+				this.ensureToolMigration(conv.agentId);
+			} catch (error) {
+				console.error(`agent tool migration card failed (${conv.id}): ${errorMessage(error)}`);
+			}
+		}
 		const agentTools = this.options.agentTools;
 		if (!agentTools || !conv.agentId || !rt.durableId) return;
 		const issued = agentTools.bindings.bind({
@@ -3611,6 +3660,15 @@ export class Hub {
 			agentTools.bindings.retire(conv.id);
 			console.error(`agent tool bind failed (${conv.id}): ${errorMessage(error)}`);
 			return;
+		}
+		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused.
+		try {
+			const omo = this.requireOmo();
+			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+				{ agentId: conv.agentId, durableSessionId: rt.durableId });
+			if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
+		} catch (error) {
+			console.error(`agent tool policy push failed (${conv.id}): ${errorMessage(error)}`);
 		}
 		agentTools.ready?.(conv.id);
 	}
@@ -3861,14 +3919,18 @@ export class AgentToolInternalApi {
 		const ledger = this.d.store.toolPermissions;
 		switch (route) {
 			case "/internal/agent-tools/request": {
-				if (!agentToolInt(input.originInputSeq) || !agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
+				if (!agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
 					throw new AgentToolPermissionError("tool_request_invalid");
 				}
+				// C3: the original input comes from the trusted conversation, never from the body: its latest accepted user message.
+				const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
+				if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
 				const collaborationRequestId = call.activationId !== null && agentToolText(input.collaborationRequestId) ? input.collaborationRequestId : null;
 				const request = this.d.store.createAgentToolRequest({
-					agentId, convId: call.convId, originInputSeq: input.originInputSeq,
+					agentId, convId: call.convId, originInputSeq,
 					originKind: collaborationRequestId ? "agent_collaboration" : "user", collaborationRequestId, activationId: collaborationRequestId ? call.activationId : null,
-					durableSessionId: call.durableSessionId, logicalCallId: call.logicalCallId, sourceToolCallId: call.toolCallId,
+					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.
+					durableSessionId: call.durableSessionId, logicalCallId: agentToolOperationId(call.toolCallId), sourceToolCallId: call.toolCallId,
 					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: input.operation, args: input.args ?? null, scope: input.scope ?? null,
 				});
 				this.d.changed();
@@ -3888,8 +3950,11 @@ export class AgentToolInternalApi {
 					(state !== "succeeded" && state !== "failed" && state !== "outcome_unknown")) throw new AgentToolPermissionError("tool_request_invalid");
 				return ledger.result(this.owned(agentId, input.invocationId), input.executorGeneration, { state, resultRef: input.resultRef });
 			}
-			case "/internal/agent-tools/policy":
-				return this.policyOf(agentId).policy;
+			case "/internal/agent-tools/policy": {
+				// The engine matches by name; `operations` lets an adapter (zgw_aside) refuse an operation the grant does not name.
+				const { view, grants } = ledger.policyGrants(agentId);
+				return { ...(this.policyOf(agentId).policy as object), operations: grantedOperations(view, grants) };
+			}
 			case "/internal/agent-tools/policy-ack": {
 				if (!agentToolInt(input.revision)) throw new AgentToolPermissionError("tool_request_invalid");
 				return ledger.ackPolicy(call.durableSessionId, agentId, input.revision);

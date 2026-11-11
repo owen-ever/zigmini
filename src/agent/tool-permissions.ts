@@ -11,6 +11,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
+import type { LegacyScopeItem } from "./definition.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
 
@@ -30,7 +31,18 @@ export interface AgentToolGrantAnswer {
 	readonly expectedRevision: number;
 	readonly submissionId: string;
 	readonly mode: "answer";
-	readonly response: { readonly toolGrant: { readonly choice: "allow" | "deny"; readonly proposalDigest: string } } | { readonly cancelled: true };
+	readonly response: { readonly toolGrant: { readonly choice: "allow" | "deny"; readonly proposalDigest: string } } | { readonly cancelled: true }
+		| { readonly toolMigration: { readonly proposalDigest: string; readonly items: Readonly<Record<string, unknown>> } };
+}
+
+/** The migration card of one agent and lifecycle (purpose agent_tool_migration, plan C9). */
+export interface AgentToolMigrationCard {
+	readonly decisionId: string;
+	readonly agentId: string;
+	readonly incarnation: number;
+	readonly proposalDigest: string;
+	readonly items: readonly LegacyScopeItem[];
+	readonly state: "pending" | "confirmed" | "declined" | "applied";
 }
 
 /** Same shape as 292 CollaborationPermissionOutcome (292 contract N6). */
@@ -105,6 +117,8 @@ export interface AgentToolGrantRow {
 	readonly originDecisionId: string;
 	readonly state: "active" | "revoked" | "suspended";
 	readonly revision: number;
+	/** The exact resources the owner approved (scope.resources of the request). null: a legacy grant with no stored resources. */
+	readonly resources: readonly string[] | null;
 }
 
 export type ToolPermissionErrorCode =
@@ -121,9 +135,9 @@ const STATUS: Record<ToolPermissionErrorCode, number> = {
 
 export class AgentToolPermissionError extends Error {
 	readonly status: number;
-	constructor(readonly code: ToolPermissionErrorCode) {
+	constructor(readonly code: ToolPermissionErrorCode, status: number = STATUS[code]) {
 		super(code);
-		this.status = STATUS[code];
+		this.status = status;
 	}
 }
 
@@ -142,6 +156,86 @@ export function canonicalJson(value: unknown): string {
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/**
+ * The resources a request asks the owner to approve: `scope.resources`, sorted and de-duplicated. The proposal digest
+ * already binds the scope, so the stored list is exactly what the owner saw. null when the scope names no resources;
+ * a malformed list is invalid (never silently dropped, which would store a grant without its limits).
+ */
+export function approvedResources(scope: unknown): string[] | null {
+	if (!record(scope) || scope.resources === undefined) return null;
+	const list = scope.resources;
+	if (!Array.isArray(list) || list.length === 0 ||
+		!list.every((entry) => typeof entry === "string" && entry.length > 0 && !entry.includes("\0"))) throw new AgentToolPermissionError("tool_request_invalid");
+	return [...new Set(list as string[])].sort();
+}
+
+const resourcesJson = (scope: unknown): string | null => {
+	const resources = approvedResources(scope);
+	return resources === null ? null : JSON.stringify(resources);
+};
+
+/** Scope keys that name the target itself (opaque handles). An edit changes limits, never the target. */
+const OPAQUE_SCOPE_KEYS = ["kind", "selection", "targetHandle", "targetId", "targetLabel", "targetTitle", "account", "host"] as const;
+
+/** POST .../tool-permissions/:grantId/edit body: the complete post-edit operations and scope. */
+export interface GrantEditInput {
+	readonly operationId: string;
+	readonly expectedRevision: number;
+	readonly operations: readonly string[];
+	readonly scope: Readonly<Record<string, unknown>>;
+}
+
+export type GrantEditResult =
+	| { readonly status: 200; readonly body: { grant: AgentToolGrantRow; policyRevision: number; cancelled: string[]; running: string[] } }
+	| { readonly status: 202; readonly body: { decisionId: string; proposalDigest: string; oldGrant: AgentToolGrantRow } };
+
+/** Data of the agent.tool_permissions.updated event (C10). */
+export interface PolicyUpdatedData {
+	readonly agentId: string;
+	readonly policyRevision: number;
+	readonly authorityEpoch: number;
+	readonly accessState: "open" | "blocked";
+}
+
+export function parseGrantEdit(value: unknown): GrantEditInput {
+	const keys = ["operationId", "expectedRevision", "operations", "scope"];
+	if (!record(value) || Object.keys(value).length !== keys.length || !keys.every((key) => Object.hasOwn(value, key))) throw new AgentToolPermissionError("tool_request_invalid");
+	const { operationId, expectedRevision, operations, scope } = value;
+	if (typeof operationId !== "string" || !UUID.test(operationId) || typeof expectedRevision !== "number" || !Number.isSafeInteger(expectedRevision) ||
+		expectedRevision < 1 || !Array.isArray(operations) || operations.length === 0 || !record(scope) ||
+		!operations.every((operation) => typeof operation === "string" && operation.length > 0 && !operation.includes("\0"))) {
+		throw new AgentToolPermissionError("tool_request_invalid");
+	}
+	return { operationId, expectedRevision, operations: [...new Set(operations as string[])].sort(), scope };
+}
+
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === "string");
+
+/**
+ * The server's own narrow/widen decision (C8). Widening: an added operation or list value, a dropped scope key or a
+ * changed single value. Narrowing: a removed operation or list value, or a new restriction key. A mixed edit widens.
+ */
+export function classifyGrantEdit(before: { readonly operations: readonly string[]; readonly scope: unknown },
+	after: { readonly operations: readonly string[]; readonly scope: unknown }): "widen" | "narrow" | "same" {
+	if (after.operations.some((operation) => !before.operations.includes(operation))) return "widen";
+	const was = record(before.scope) ? before.scope : {};
+	const now = record(after.scope) ? after.scope : {};
+	let narrowed = before.operations.some((operation) => !after.operations.includes(operation));
+	for (const [key, old] of Object.entries(was)) {
+		if (!Object.hasOwn(now, key)) return "widen";
+		const value = now[key];
+		if (isStringList(old) && isStringList(value)) {
+			if (value.some((entry) => !old.includes(entry))) return "widen";
+			if (old.some((entry) => !value.includes(entry))) narrowed = true;
+		} else if (canonicalJson(old) !== canonicalJson(value)) return "widen";
+	}
+	if (Object.keys(now).some((key) => !Object.hasOwn(was, key))) narrowed = true;
+	return narrowed ? "narrow" : "same";
+}
+
+const policyUpdatedData = (view: AgentAccessView): PolicyUpdatedData =>
+	({ agentId: view.agentId, policyRevision: view.policyRevision, authorityEpoch: view.authorityEpoch, accessState: view.accessState });
 
 /**
  * 292 owns agent_lifecycle.epoch. Until 292 is on dev the table does not exist; then every agent is in its first
@@ -181,6 +275,11 @@ export function parseToolGrantAnswer(value: unknown): AgentToolGrantAnswer | nul
 	const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: "answer" as const };
 	const response = value.response;
 	if (response.cancelled === true && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };
+	const migration = response.toolMigration;
+	if (Object.keys(response).length === 1 && record(migration) && Object.keys(migration).length === 2 && record(migration.items) &&
+		typeof migration.proposalDigest === "string" && /^[0-9a-f]{64}$/.test(migration.proposalDigest)) {
+		return { ...common, response: { toolMigration: { proposalDigest: migration.proposalDigest, items: { ...migration.items } } } };
+	}
 	const grant = response.toolGrant;
 	if (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||
 		(grant.choice !== "allow" && grant.choice !== "deny") || typeof grant.proposalDigest !== "string" ||
@@ -198,9 +297,13 @@ type InvocationRow = {
 	id: string; request_id: string | null; agent_id: string; incarnation: number; grant_id: string | null; grant_revision: number | null;
 	authority_epoch: number; policy_revision: number; executor_generation: number; state: InvocationState; revision: number; result_ref: string | null;
 };
+type EditRow = {
+	decision_id: string; grant_id: string; agent_id: string; base_revision: number; operations_json: string; scope_json: string;
+	proposal_digest: string; state: "pending" | "allowed" | "denied" | "cancelled" | "superseded";
+};
 type GrantRow = {
 	id: string; agent_id: string; incarnation: number; authority_epoch: number; tool_key_json: string; operations_json: string;
-	scope_json: string; origin_decision_id: string; state: AgentToolGrantRow["state"]; revision: number;
+	scope_json: string; origin_decision_id: string; state: AgentToolGrantRow["state"]; revision: number; resources_json: string | null;
 };
 
 const requestRecord = (row: RequestRow): AgentToolRequestRecord => ({
@@ -216,6 +319,7 @@ const grantRecord = (row: GrantRow): AgentToolGrantRow => ({
 	id: row.id, agentId: row.agent_id, incarnation: row.incarnation, authorityEpoch: row.authority_epoch,
 	toolKey: JSON.parse(row.tool_key_json), operations: JSON.parse(row.operations_json), scope: JSON.parse(row.scope_json),
 	originDecisionId: row.origin_decision_id, state: row.state, revision: row.revision,
+	resources: row.resources_json === null ? null : JSON.parse(row.resources_json),
 });
 
 export interface AnswerResult {
@@ -229,6 +333,11 @@ export interface AnswerResult {
  * opens its own; none opens a second connection or file.
  */
 export class AgentToolPermissionStore {
+	/**
+	 * Executor generations that reserved through this ledger instance, i.e. inside this gateway process. The Store is the
+	 * database's only writer, so a reservation of any other generation was left by a gateway process that has ended (C5).
+	 */
+	private readonly liveGenerations = new Set<number>();
 	constructor(private readonly db: Database) {}
 
 	migrate(): void {
@@ -298,6 +407,30 @@ export class AgentToolPermissionStore {
 					request_json TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL
 				);
 			`);
+			// Step 2 (294 resources): the approved resources of each grant. Existing rows stay NULL (legacy, no resources), so
+			// an upgrade never widens them: a scoped tool class denies a grant without resources.
+			const grantColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_grants)").all();
+			if (!grantColumns.some((column) => column.name === "resources_json")) this.db.exec("ALTER TABLE agent_tool_grants ADD COLUMN resources_json TEXT");
+			// Step 3 (294 item 11): one migration card per agent and lifecycle; a cancelled card leaves room for a new one.
+			this.db.exec(`
+				CREATE TABLE IF NOT EXISTS agent_tool_migrations (
+					id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, incarnation INTEGER NOT NULL, conv_id TEXT NOT NULL,
+					decision_id TEXT NOT NULL UNIQUE, items_json TEXT NOT NULL, proposal_digest TEXT NOT NULL,
+					state TEXT NOT NULL CHECK(state IN ('pending','confirmed','declined','applied','cancelled')), choices_json TEXT,
+					revision INTEGER NOT NULL CHECK(revision > 0), created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+				);
+				CREATE INDEX IF NOT EXISTS agent_tool_migrations_agent ON agent_tool_migrations(agent_id, incarnation, state);
+			`);
+			// Step 4 (294 grant edit): a widening waits on its inbox card; the stored scope is what an allow applies.
+			this.db.exec(`
+				CREATE TABLE IF NOT EXISTS agent_tool_grant_edits (
+					decision_id TEXT PRIMARY KEY, grant_id TEXT NOT NULL, agent_id TEXT NOT NULL, base_revision INTEGER NOT NULL,
+					operations_json TEXT NOT NULL, scope_json TEXT NOT NULL, proposal_digest TEXT NOT NULL,
+					state TEXT NOT NULL CHECK(state IN ('pending','allowed','denied','cancelled','superseded')),
+					created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+				);
+				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_grant ON agent_tool_grant_edits(grant_id, state);
+			`);
 		}).immediate();
 	}
 
@@ -357,6 +490,7 @@ export class AgentToolPermissionStore {
 			(input.originKind === "agent_collaboration") !== Boolean(input.collaborationRequestId && input.activationId)) {
 			throw new AgentToolPermissionError("tool_request_invalid");
 		}
+		approvedResources(input.scope);
 		const view = this.epochs(input.agentId);
 		if (view.access_state === "blocked") throw new AgentToolPermissionError("agent_access_blocked");
 		const incarnation = lifecycleEpoch(this.db, input.agentId);
@@ -389,14 +523,23 @@ export class AgentToolPermissionStore {
 		return requestRecord(this.requestRow("id = ?", proposal.requestId)!);
 	}
 
+	/** The owner answer to any tool purpose card, in the caller's transaction: a widening edit card, else answer(). */
+	answerToolDecision(decisionId: string, decisionRevision: number, answer: AgentToolGrantAnswer, principal: OwnerPrincipal): AnswerResult {
+		const edit = this.db.query<EditRow, [string]>("SELECT * FROM agent_tool_grant_edits WHERE decision_id = ?").get(decisionId);
+		if (edit) return this.answerEdit(edit, answer);
+		return this.answer(decisionId, decisionRevision, answer, principal);
+	}
+
 	/**
 	 * Records the owner answer in the caller's transaction: request state, grant, policy revision, execution intent
 	 * (ready invocation) and the stored owner outcome. Throws before any write when the answer does not match.
 	 */
 	answer(decisionId: string, decisionRevision: number, answer: AgentToolGrantAnswer, principal: OwnerPrincipal): AnswerResult {
+		if (this.purpose(decisionId) === "agent_tool_migration") return this.answerMigration(decisionId, answer);
 		const row = this.requestRow("decision_id = ?", decisionId);
 		if (!row) throw new AgentToolPermissionError("tool_request_not_found");
 		if (row.state !== "pending") throw new AgentToolPermissionError("tool_request_conflict");
+		if ("toolMigration" in answer.response) throw new AgentToolPermissionError("tool_request_invalid");
 		let outcome: AnswerResult["outcome"] = "cancelled";
 		if ("toolGrant" in answer.response) {
 			if (answer.response.toolGrant.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError("proposal_digest_mismatch");
@@ -425,9 +568,10 @@ export class AgentToolPermissionStore {
 				grantId = crypto.randomUUID();
 				grantRevision = 1;
 				this.db.query(`INSERT INTO agent_tool_grants (id, agent_id, incarnation, authority_epoch, tool_key_json, operations_json,
-					scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?)`).run(grantId, row.agent_id, row.incarnation, view.authority_epoch,
-					row.tool_key_json, JSON.stringify([row.operation]), row.scope_json, decisionId, answer.submissionId, now, now);
+					scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at, resources_json)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`).run(grantId, row.agent_id, row.incarnation, view.authority_epoch,
+					row.tool_key_json, JSON.stringify([row.operation]), row.scope_json, decisionId, answer.submissionId, now, now,
+					resourcesJson(JSON.parse(row.scope_json)));
 			}
 			invocationId = crypto.randomUUID();
 			this.db.query(`INSERT INTO agent_tool_invocations (id, request_id, agent_id, incarnation, logical_operation_key, tool_key_json,
@@ -448,6 +592,103 @@ export class AgentToolPermissionStore {
 			.run(decisionId, row.id, outcome, JSON.stringify(stored),
 				JSON.stringify({ client: principal.client, credentialRevision: principal.credentialRevision, sessionRef: principal.sessionRef }), now);
 		return { outcome, grantId, invocationId };
+	}
+
+	mode(agentId: string): "legacy" | "managed" {
+		return this.db.query<{ mode: "legacy" | "managed" }, [string]>("SELECT mode FROM agent_permission_epochs WHERE agent_id = ?").get(agentId)?.mode ?? "legacy";
+	}
+
+	/** A new agent, clone or new-id restore: managed with zero grants from the start (C9). Never called for an existing id. */
+	startManaged(agentId: string): void {
+		this.db.transaction(() => {
+			this.epochs(agentId);
+			this.db.query("UPDATE agent_permission_epochs SET mode = 'managed' WHERE agent_id = ?").run(agentId);
+		}).immediate();
+	}
+
+	/** The open (not cancelled) migration card of the agent's current lifecycle, or null. */
+	currentMigration(agentId: string): AgentToolMigrationCard | null {
+		const row = this.db.query<{ decision_id: string; agent_id: string; incarnation: number; proposal_digest: string; items_json: string; state: AgentToolMigrationCard["state"] }, [string, number]>(
+			`SELECT decision_id, agent_id, incarnation, proposal_digest, items_json, state FROM agent_tool_migrations
+			WHERE agent_id = ? AND incarnation = ? AND state != 'cancelled' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+		).get(agentId, lifecycleEpoch(this.db, agentId));
+		if (!row) return null;
+		return { decisionId: row.decision_id, agentId: row.agent_id, incarnation: row.incarnation, proposalDigest: row.proposal_digest,
+			items: JSON.parse(row.items_json), state: row.state };
+	}
+
+	/** The card payload and its digest, which binds agent, lifecycle and every listed scope. */
+	migrationProposal(agentId: string, items: readonly LegacyScopeItem[]): { incarnation: number; proposalDigest: string; payload: Record<string, unknown> } {
+		const incarnation = lifecycleEpoch(this.db, agentId);
+		const proposalDigest = sha256(canonicalJson({ purpose: "agent_tool_migration", agentId, incarnation, items }));
+		return { incarnation, proposalDigest, payload: { purpose: "agent_tool_migration", agentId, items, proposalDigest } };
+	}
+
+	insertMigration(agentId: string, convId: string, items: readonly LegacyScopeItem[], proposal: ReturnType<AgentToolPermissionStore["migrationProposal"]>, decisionId: string): AgentToolMigrationCard {
+		this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, 'agent_tool_migration')").run(decisionId);
+		this.db.query("UPDATE decisions SET reason = 'agent_tool_migration' WHERE id = ?").run(decisionId);
+		const now = new Date().toISOString();
+		this.db.query(`INSERT INTO agent_tool_migrations (id, agent_id, incarnation, conv_id, decision_id, items_json, proposal_digest, state, revision, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?)`).run(crypto.randomUUID(), agentId, proposal.incarnation, convId, decisionId,
+			JSON.stringify(items), proposal.proposalDigest, now, now);
+		return this.currentMigration(agentId)!;
+	}
+
+	/**
+	 * The owner answer to a migration card, in the caller's transaction. Every listed scope needs its own allow or deny;
+	 * only allowed scopes become grants (with their exact resources). The mode stays legacy: the running turn finishes with
+	 * its legacy scope, and applyMigrationAtIdle switches at the next idle boundary. A cancel keeps legacy and grants nothing.
+	 */
+	private answerMigration(decisionId: string, answer: AgentToolGrantAnswer): AnswerResult {
+		const row = this.db.query<{ id: string; agent_id: string; incarnation: number; items_json: string; proposal_digest: string; state: string }, [string]>(
+			"SELECT id, agent_id, incarnation, items_json, proposal_digest, state FROM agent_tool_migrations WHERE decision_id = ?").get(decisionId);
+		if (!row) throw new AgentToolPermissionError("tool_request_not_found");
+		if (row.state !== "pending") throw new AgentToolPermissionError("tool_request_conflict");
+		const response = answer.response;
+		if ("toolGrant" in response) throw new AgentToolPermissionError("tool_request_invalid");
+		const now = new Date().toISOString();
+		if (!("toolMigration" in response)) {
+			this.db.query("UPDATE agent_tool_migrations SET state = 'cancelled', revision = revision + 1, updated_at = ? WHERE id = ?").run(now, row.id);
+			return { outcome: "cancelled", grantId: null, invocationId: null };
+		}
+		if (response.toolMigration.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError("proposal_digest_mismatch");
+		const items = JSON.parse(row.items_json) as LegacyScopeItem[];
+		const choices = response.toolMigration.items;
+		if (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === "allow" || choices[item.id] === "deny")) {
+			throw new AgentToolPermissionError("tool_request_invalid");
+		}
+		const allowed = items.filter((item) => choices[item.id] === "allow");
+		if (allowed.length > 0 && lifecycleEpoch(this.db, row.agent_id) !== row.incarnation) throw new AgentToolPermissionError("lifecycle_epoch_mismatch");
+		const view = this.epochs(row.agent_id);
+		for (const item of allowed) {
+			for (const grant of item.grants) {
+				this.db.query(`INSERT INTO agent_tool_grants (id, agent_id, incarnation, authority_epoch, tool_key_json, operations_json,
+					scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at, resources_json)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`).run(crypto.randomUUID(), row.agent_id, row.incarnation, view.authority_epoch,
+					canonicalJson(grant.toolKey), JSON.stringify(grant.operations), canonicalJson({ migration: item.id, resources: grant.resources }),
+					decisionId, answer.submissionId, now, now, JSON.stringify(grant.resources));
+			}
+		}
+		if (allowed.length > 0) {
+			this.db.query("UPDATE agent_permission_epochs SET policy_revision = policy_revision + 1 WHERE agent_id = ?").run(row.agent_id);
+			this.db.query("UPDATE agent_tool_session_policy SET desired_revision = ? WHERE agent_id = ?").run(this.epochs(row.agent_id).policy_revision, row.agent_id);
+		}
+		this.db.query("UPDATE agent_tool_migrations SET state = ?, choices_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+			.run(allowed.length > 0 ? "confirmed" : "declined", canonicalJson(choices), now, row.id);
+		return { outcome: allowed.length > 0 ? "allowed" : "denied", grantId: null, invocationId: null };
+	}
+
+	/** At an idle boundary: an answered (confirmed or declined) card switches the agent to managed. True when it switched. */
+	applyMigrationAtIdle(agentId: string): boolean {
+		return this.db.transaction(() => {
+			const row = this.db.query<{ id: string }, [string]>(
+				"SELECT id FROM agent_tool_migrations WHERE agent_id = ? AND state IN ('confirmed','declined') ORDER BY created_at DESC, rowid DESC LIMIT 1").get(agentId);
+			if (!row) return false;
+			// answerMigration created the epochs row when it recorded the answer.
+			this.db.query("UPDATE agent_permission_epochs SET mode = 'managed' WHERE agent_id = ?").run(agentId);
+			this.db.query("UPDATE agent_tool_migrations SET state = 'applied', revision = revision + 1, updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
+			return true;
+		}).immediate();
 	}
 
 	grant(id: string): AgentToolGrantRow | null {
@@ -512,11 +753,15 @@ export class AgentToolPermissionStore {
 			durableSessionId: row.durable_session_id, collaboration: row.collaboration_request_id !== null } : null;
 	}
 
-	/** Ready (never reserved) owner-only executions of a conversation, oldest first; delivered again when its session opens. */
+	/**
+	 * Owner-only executions of a conversation that nobody started, oldest first: ready rows and reservations of a generation
+	 * that is not live in this process. Delivered again when its session opens; reserve takes the dead reservation over.
+	 */
 	readyInvocations(convId: string): string[] {
-		return this.db.query<{ id: string }, [string]>(
-			`SELECT i.id FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
-			WHERE r.conv_id = ? AND i.state = 'ready' AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId).map((row) => row.id);
+		return this.db.query<{ id: string; state: InvocationState; executor_generation: number }, [string]>(
+			`SELECT i.id, i.state, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)
+			.filter((row) => row.state === "ready" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
 	}
 
 	/** Same operation id and body returns the stored result; another body is 409. */
@@ -560,6 +805,7 @@ export class AgentToolPermissionStore {
 				.run(now, now, grantId);
 			const policyRevision = this.bumpPolicy(agentId);
 			const stopped = this.stopExecutions("grant_id = ?", grantId);
+			this.supersedeEdits("grant_id = ?", grantId);
 			return { grant: this.grant(grantId)!, policyRevision, ...stopped };
 		})).immediate();
 	}
@@ -589,21 +835,160 @@ export class AgentToolPermissionStore {
 				this.db.query(`UPDATE decisions SET status = 'closed', reason = 'agent_access_revoked', revision = revision + 1, updated_at = ?
 					WHERE id = ? AND status IN ('pending','needs_review')`).run(now, request.decision_id);
 			}
-			return { view: access(this.db, agentId), revokedGrants, ...stopped, closedDecisions: pending.map((request) => request.decision_id) };
+			const closedEdits = this.supersedeEdits("agent_id = ?", agentId);
+			return { view: access(this.db, agentId), revokedGrants, ...stopped, closedDecisions: [...pending.map((request) => request.decision_id), ...closedEdits] };
 		})).immediate();
 	}
 
-	/** One executor takes the ready execution. Not yet permission to run: start re-checks everything. */
+	/**
+	 * C3/C8 grant scope edit, in the caller's (Store) transaction. The server classifies the complete post-edit values:
+	 * a narrowing applies at once (C5); a widening opens an agent_tool_grant inbox card through `createDecision` and the
+	 * old grant stays valid and unchanged until the card is answered. Same operation id and payload replays the response.
+	 */
+	editGrant(agentId: string, grantId: string, input: GrantEditInput, principal: OwnerPrincipal,
+		createDecision: (ownerConv: string, sourceRequestId: string, payload: Record<string, unknown>) => string): GrantEditResult {
+		void principal;
+		const operations = [...new Set(input.operations)].sort();
+		const request = { grantId, expectedRevision: input.expectedRevision, operations, scope: input.scope };
+		return this.operation(input.operationId, agentId, "edit", request, (): GrantEditResult => {
+			const grant = this.grant(grantId);
+			if (!grant || grant.agentId !== agentId) throw new AgentToolPermissionError("grant_not_found");
+			const view = this.epochs(agentId);
+			if (view.access_state === "blocked") throw new AgentToolPermissionError("agent_access_blocked", 409);
+			if (grant.state !== "active" || grant.revision !== input.expectedRevision) throw new AgentToolPermissionError("grant_conflict");
+			if (grant.authorityEpoch !== view.authority_epoch || grant.incarnation !== lifecycleEpoch(this.db, agentId)) throw new AgentToolPermissionError("policy_conflict");
+			const was = record(grant.scope) ? grant.scope : {};
+			if (OPAQUE_SCOPE_KEYS.some((key) => Object.hasOwn(was, key) !== Object.hasOwn(input.scope, key) || canonicalJson(was[key]) !== canonicalJson(input.scope[key]))) {
+				throw new AgentToolPermissionError("tool_request_invalid");
+			}
+			approvedResources(input.scope);
+			const kind = classifyGrantEdit(grant, { operations, scope: input.scope });
+			if (kind === "same") return { status: 200, body: { grant, policyRevision: view.policy_revision, cancelled: [], running: [] } };
+			this.supersedeEdits("grant_id = ?", grantId);
+			if (kind === "narrow") return { status: 200, body: this.applyGrantScope(grant, operations, input.scope) };
+			const proposalDigest = sha256(canonicalJson({
+				purpose: "agent_tool_grant_edit", agentId, incarnation: grant.incarnation, authorityEpoch: view.authority_epoch, grantId,
+				baseRevision: grant.revision, toolKey: grant.toolKey, operations, scope: input.scope,
+			}));
+			const ownerConv = this.db.query<{ owner_conv: string }, [string]>("SELECT owner_conv FROM decisions WHERE id = ?").get(grant.originDecisionId)?.owner_conv ?? "main";
+			const decisionId = createDecision(ownerConv, `agent-tool-edit:${grantId}:${input.operationId}`, {
+				purpose: "agent_tool_grant", agentId, toolKey: grant.toolKey, operation: operations[0], operations, scope: input.scope, proposalDigest,
+				originKind: "user", edit: { grantId, baseRevision: grant.revision, operations: grant.operations, scope: grant.scope },
+			});
+			this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, 'agent_tool_grant')").run(decisionId);
+			this.db.query("UPDATE decisions SET reason = 'agent_tool_permission' WHERE id = ?").run(decisionId);
+			const now = new Date().toISOString();
+			this.db.query(`INSERT INTO agent_tool_grant_edits (decision_id, grant_id, agent_id, base_revision, operations_json, scope_json, proposal_digest, state, created_at, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`).run(decisionId, grantId, agentId, grant.revision, JSON.stringify(operations), canonicalJson(input.scope), proposalDigest, now, now);
+			return { status: 202, body: { decisionId, proposalDigest, oldGrant: grant } };
+		});
+	}
+
+	/**
+	 * Replaces the grant's operations, scope and resources (revision +1, policy revision bump). Unstarted executions still
+	 * inside the new scope move to the new revision; the others are cancelled. Started ones outside it keep running (C5).
+	 */
+	private applyGrantScope(grant: AgentToolGrantRow, operations: readonly string[], scope: unknown):
+		{ grant: AgentToolGrantRow; policyRevision: number; cancelled: string[]; running: string[] } {
+		const now = new Date().toISOString();
+		this.db.query("UPDATE agent_tool_grants SET operations_json = ?, scope_json = ?, resources_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+			.run(JSON.stringify(operations), canonicalJson(scope), resourcesJson(scope), now, grant.id);
+		const policyRevision = this.bumpPolicy(grant.agentId);
+		const updated = this.grant(grant.id)!;
+		const rows = this.db.query<{ id: string; state: InvocationState; operation: string | null; target_identity_json: string }, [string]>(
+			`SELECT i.id, i.state, r.operation, i.target_identity_json FROM agent_tool_invocations i LEFT JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE i.grant_id = ? AND i.state IN ('ready','reserved','started') ORDER BY i.id`).all(grant.id);
+		const cancelled: string[] = [];
+		const running: string[] = [];
+		for (const row of rows) {
+			const inside = row.operation !== null &&
+				classifyGrantEdit({ operations, scope }, { operations: [row.operation], scope: JSON.parse(row.target_identity_json) }) !== "widen";
+			if (row.state === "started") {
+				if (!inside) running.push(row.id);
+			} else if (inside) {
+				this.db.query("UPDATE agent_tool_invocations SET grant_revision = ?, policy_revision = ?, revision = revision + 1 WHERE id = ?").run(updated.revision, policyRevision, row.id);
+			} else {
+				this.db.query("UPDATE agent_tool_invocations SET state = 'cancelled', revision = revision + 1, settled_at = ? WHERE id = ?").run(now, row.id);
+				cancelled.push(row.id);
+			}
+		}
+		return { grant: updated, policyRevision, cancelled, running };
+	}
+
+	/** The owner answer to a widening card: deny or cancel changes nothing; allow applies the stored scope if the grant is unchanged. */
+	private answerEdit(edit: EditRow, answer: AgentToolGrantAnswer): AnswerResult {
+		if (edit.state !== "pending") throw new AgentToolPermissionError("tool_request_conflict");
+		const response = answer.response;
+		if ("toolMigration" in response) throw new AgentToolPermissionError("tool_request_invalid");
+		let outcome: AnswerResult["outcome"] = "cancelled";
+		if ("toolGrant" in response) {
+			if (response.toolGrant.proposalDigest !== edit.proposal_digest) throw new AgentToolPermissionError("proposal_digest_mismatch");
+			outcome = response.toolGrant.choice === "allow" ? "allowed" : "denied";
+		}
+		const setState = () => this.db.query("UPDATE agent_tool_grant_edits SET state = ?, updated_at = ? WHERE decision_id = ?")
+			.run(outcome, new Date().toISOString(), edit.decision_id);
+		if (outcome !== "allowed") {
+			setState();
+			return { outcome, grantId: null, invocationId: null };
+		}
+		// editGrant stored this row for an existing grant, and grant rows are never deleted (revoke only changes state).
+		const grant = this.grant(edit.grant_id)!;
+		const view = this.epochs(edit.agent_id);
+		if (grant.state !== "active" || grant.revision !== edit.base_revision || view.access_state === "blocked" ||
+			grant.authorityEpoch !== view.authority_epoch || grant.incarnation !== lifecycleEpoch(this.db, edit.agent_id)) {
+			throw new AgentToolPermissionError("grant_conflict");
+		}
+		this.applyGrantScope(grant, JSON.parse(edit.operations_json), JSON.parse(edit.scope_json));
+		setState();
+		return { outcome: "allowed", grantId: grant.id, invocationId: null };
+	}
+
+	/** Closes the pending widening cards the condition matches (the grant changed or was revoked); returns their decision ids. */
+	private supersedeEdits(where: string, value: string): string[] {
+		const ids = this.db.query<{ decision_id: string }, [string]>(
+			`SELECT decision_id FROM agent_tool_grant_edits WHERE ${where} AND state = 'pending' ORDER BY decision_id`).all(value).map((row) => row.decision_id);
+		const now = new Date().toISOString();
+		for (const id of ids) {
+			this.db.query("UPDATE agent_tool_grant_edits SET state = 'superseded', updated_at = ? WHERE decision_id = ?").run(now, id);
+			this.db.query(`UPDATE decisions SET status = 'closed', reason = 'agent_tool_edit_superseded', revision = revision + 1, updated_at = ?
+				WHERE id = ? AND status IN ('pending','needs_review')`).run(now, id);
+		}
+		return ids;
+	}
+
+	/** The event data for the agent's current policy. */
+	policyEvent(agentId: string): PolicyUpdatedData {
+		return policyUpdatedData(access(this.db, agentId));
+	}
+
+	/** After a widening card was answered (allow, deny or cancel): the agent's policy event data; otherwise null. */
+	answeredEditPolicy(decisionId: string): PolicyUpdatedData | null {
+		const row = this.db.query<{ agent_id: string }, [string]>(
+			"SELECT agent_id FROM agent_tool_grant_edits WHERE decision_id = ? AND state IN ('allowed','denied','cancelled')").get(decisionId);
+		return row ? this.policyEvent(row.agent_id) : null;
+	}
+
+	/**
+	 * One executor takes the execution. Not yet permission to run: start re-checks everything. A cancelled row is returned
+	 * unchanged (a revoke that committed first wins; start reports it). C5 recovery: a reservation of a generation that is not
+	 * live in this process never started (start is its own durable transition), so this generation takes it over; the start
+	 * CAS still fences on the generation, so the old executor can never start it and the call runs at most once.
+	 */
 	reserve(invocationId: string, executorGeneration: number): AgentToolInvocation {
 		return this.db.transaction(() => {
 			const current = this.invocation(invocationId);
 			if (!current) throw new AgentToolPermissionError("invocation_not_found");
-			if (current.state === "reserved" && current.executorGeneration === executorGeneration) return current;
-			if (current.state !== "ready" || !Number.isSafeInteger(executorGeneration) || executorGeneration < 1) {
-				throw new AgentToolPermissionError("invocation_conflict");
+			if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError("invocation_conflict");
+			if (current.state === "cancelled") return current;
+			if (current.state === "reserved" && current.executorGeneration === executorGeneration) {
+				this.liveGenerations.add(executorGeneration);
+				return current;
 			}
-			this.db.query("UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = 'ready'")
-				.run(executorGeneration, invocationId);
+			const takeover = current.state === "reserved" && !this.liveGenerations.has(current.executorGeneration);
+			if (current.state !== "ready" && !takeover) throw new AgentToolPermissionError("invocation_conflict");
+			this.db.query("UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = ? AND executor_generation = ?")
+				.run(executorGeneration, invocationId, current.state, current.executorGeneration);
+			this.liveGenerations.add(executorGeneration);
 			return this.invocation(invocationId)!;
 		}).immediate();
 	}
@@ -616,12 +1001,13 @@ export class AgentToolPermissionStore {
 		return this.db.transaction(() => {
 			const current = this.invocation(invocationId);
 			if (!current) throw new AgentToolPermissionError("invocation_not_found");
+			// A revoke that committed first wins over every other check, including the stale session ACK it caused (C5).
+			if (current.state === "cancelled") return { state: "cancelled" as const, reason: "cancelled" };
 			// With an ACK requirement the session must have applied the current revision, checked in the start transaction.
 			if (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {
 				throw new AgentToolPermissionError("policy_conflict");
 			}
 			if (current.state === "started" && current.executorGeneration === executorGeneration) return { state: "started" as const };
-			if (current.state === "cancelled") return { state: "cancelled" as const, reason: "cancelled" };
 			if (current.state !== "reserved" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError("invocation_conflict");
 			const view = access(this.db, current.agentId);
 			const grant = current.grantId ? this.grant(current.grantId) : null;
@@ -739,7 +1125,13 @@ export class AgentToolClients {
 	private webRefusal(req: Request, ctx: AgentToolRequestContext): Response | null {
 		if (!ctx.trusted || ctx.device) return refuse("forbidden", 403);
 		if (!this.hosts.has(req.headers.get("host") ?? "")) return refuse("forbidden_host", 403);
-		if (!this.deps.webOrigins.includes(req.headers.get("origin") ?? "")) return refuse("forbidden_origin", 403);
+		// D8: browsers send no Origin on a same-origin GET. Such a GET still needs the Host above, the custom header below,
+		// and the Strict cookie and page nonce (principal). A sent Origin must match, a sent Sec-Fetch-Site must be
+		// same-origin, and every other method keeps requiring the matching Origin.
+		const site = req.headers.get("sec-fetch-site");
+		if (site !== null && site !== "same-origin") return refuse("forbidden_origin", 403);
+		const origin = req.headers.get("origin");
+		if (origin === null ? req.method !== "GET" : !this.deps.webOrigins.includes(origin)) return refuse("forbidden_origin", 403);
 		if (req.headers.get(AGENT_TOOL_CLIENT_HEADER) !== "1") return refuse("custom_header_required", 403);
 		return null;
 	}
@@ -808,28 +1200,55 @@ export interface AgentToolHttpDeps {
 	readonly clients: AgentToolClients;
 	/** Publishes inbox changes (closed cards after revoke-all). */
 	readonly changed: () => void;
+	/** The agent's migration card (created once, then the same card), or null for a managed agent (Hub.ensureToolMigration). */
+	readonly migration?: (agentId: string) => AgentToolMigrationCard | null;
+	/** The grant scope edit in one Store transaction (Store.editAgentToolGrant). Without it the edit route is 404. */
+	readonly editGrant?: (agentId: string, grantId: string, input: GrantEditInput, principal: OwnerPrincipal) => GrantEditResult;
+	/** Publishes agent.tool_permissions.updated (C10). */
+	readonly policyChanged?: (data: PolicyUpdatedData) => void;
 }
 
 export function agentToolRoute(pathname: string): boolean {
 	return pathname === "/api/agent-tool-client" || /^\/api\/agents\/[^/]+\/tool-permissions(?:\/|$)/.test(pathname);
 }
 
+const BODY_LIMIT = 16 * 1024;
+
 async function body(req: Request): Promise<Record<string, unknown>> {
-	if (Number(req.headers.get("content-length") ?? 0) > 16 * 1024) throw new AgentToolPermissionError("tool_request_invalid");
-	const value: unknown = await req.json().catch(() => null);
+	if (Number(req.headers.get("content-length") ?? 0) > BODY_LIMIT) throw new AgentToolPermissionError("tool_request_invalid");
+	const text = await req.text();
+	if (Buffer.byteLength(text) > BODY_LIMIT) throw new AgentToolPermissionError("tool_request_invalid");
+	let value: unknown = null;
+	try {
+		value = JSON.parse(text);
+	} catch {
+		throw new AgentToolPermissionError("tool_request_invalid");
+	}
 	if (!record(value)) throw new AgentToolPermissionError("tool_request_invalid");
 	return value;
 }
 
-/** Owner routes of C3 implemented by item 4: client nonce, list, revoke and revoke-all. */
+/** Owner routes of C3: client nonce, list, edit, revoke, revoke-all and migrate. */
 export async function agentToolHttp(req: Request, ctx: AgentToolRequestContext, deps: AgentToolHttpDeps): Promise<Response> {
 	const url = new URL(req.url);
 	if (url.pathname === "/api/agent-tool-client") return deps.clients.issue(req, ctx);
-	const route = /^\/api\/agents\/([^/]+)\/tool-permissions(?:\/(revoke-all)|\/([^/]+)\/(revoke))?$/.exec(url.pathname);
-	if (!route) return refuse("not_found", 404);
+	const migrate = /^\/api\/agents\/([^/]+)\/tool-permissions\/migrate$/.exec(url.pathname);
+	const route = migrate ? null : /^\/api\/agents\/([^/]+)\/tool-permissions(?:\/(revoke-all)|\/([^/]+)\/(revoke|edit))?$/.exec(url.pathname);
+	if ((!route && !(migrate && deps.migration)) || (route?.[4] === "edit" && !deps.editGrant)) return refuse("not_found", 404);
 	const principal = deps.clients.principal(req, ctx);
 	if (principal instanceof Response) return principal;
 	try {
+		if (migrate && deps.migration) {
+			// C3 migrate: shows the existing scopes on an inbox card. It never grants anything by itself.
+			if (req.method !== "POST") return refuse("method_not_allowed", 405);
+			const input = await body(req);
+			if (typeof input.operationId !== "string" || !UUID.test(input.operationId)) throw new AgentToolPermissionError("tool_request_invalid");
+			const card = deps.migration(decodeURIComponent(migrate[1]!));
+			if (!card) return refuse("agent_managed", 409);
+			deps.changed();
+			return Response.json(card, { headers: { "Cache-Control": "no-store" } });
+		}
+		if (!route) return refuse("not_found", 404);
 		const agentId = decodeURIComponent(route[1]!);
 		if (!route[2] && !route[4]) {
 			if (req.method !== "GET") return refuse("method_not_allowed", 405);
@@ -842,11 +1261,19 @@ export async function agentToolHttp(req: Request, ctx: AgentToolRequestContext, 
 			if (typeof input.expectedPolicyRevision !== "number") throw new AgentToolPermissionError("tool_request_invalid");
 			const result = deps.ledger.revokeAll(agentId, { operationId: input.operationId, expectedPolicyRevision: input.expectedPolicyRevision }, principal);
 			deps.changed();
+			deps.policyChanged?.(deps.ledger.policyEvent(agentId));
 			return Response.json(result);
+		}
+		if (route[4] === "edit" && deps.editGrant) {
+			const edited = deps.editGrant(agentId, decodeURIComponent(route[3]!), parseGrantEdit(input), principal);
+			deps.changed();
+			if (edited.status === 200) deps.policyChanged?.(deps.ledger.policyEvent(agentId));
+			return Response.json(edited.body, { status: edited.status, headers: { "Cache-Control": "no-store" } });
 		}
 		if (typeof input.expectedRevision !== "number") throw new AgentToolPermissionError("tool_request_invalid");
 		const result = deps.ledger.revokeGrant(agentId, decodeURIComponent(route[3]!), { operationId: input.operationId, expectedRevision: input.expectedRevision }, principal);
 		deps.changed();
+		deps.policyChanged?.(deps.ledger.policyEvent(agentId));
 		return Response.json(result);
 	} catch (error) {
 		if (error instanceof AgentToolPermissionError) return refuse(error.code, error.status);

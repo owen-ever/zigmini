@@ -14,7 +14,7 @@ import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
 import { parseVersion } from "../src/update/check.ts";
-import { DOCUMENT_ASSET_DIR, findDocumentPackViolations, findPackViolations, probeDocumentDir } from "./package-shape.ts";
+import { DOCUMENT_ASSET_DIR, findDocumentPackViolations, findEnginePackViolations, findPackViolations, probeDocumentDir, readEnginePackageFiles } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { gradleVersion } from "./release-pack.ts";
 
@@ -562,7 +562,8 @@ async function packOne(state: RunState, stage: string, version: string): Promise
 	expectCode(list, 0, "tar -tzf");
 	const files = list.stdout.split("\n").filter((line) => line.startsWith("package/") && !line.endsWith("/")).map((line) => line.slice("package/".length));
 	const bytes = readFileSync(file);
-	const violations = [...findPackViolations({ files, size: bytes.length }), ...findDocumentPackViolations({ files, size: bytes.length })];
+	const violations = [...findPackViolations({ files, size: bytes.length }), ...findDocumentPackViolations({ files, size: bytes.length }),
+		...findEnginePackViolations({ files, size: bytes.length }, readEnginePackageFiles(stage))];
 	if (violations.length > 0) fail(`패키지 모양 검사 실패(${version}): ${violations.join("; ")}`);
 	const apk = execSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]);
 	if (apk.code !== 0 || sha256(Bun.spawnSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]).stdout) !== state.apk?.sha256) {

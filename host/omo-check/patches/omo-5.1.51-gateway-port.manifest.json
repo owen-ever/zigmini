@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 6,
   "upstream": {
     "omo": "5.1.51",
     "senpi": "2026.10.27-1"
   },
-  "candidate": "<zigmini home>/omo/5.1.51-zgw.4",
+  "candidate": "<zigmini home>/omo/5.1.51-zgw.6",
   "pristine": "<zigmini home>/omo/5.1.51",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",

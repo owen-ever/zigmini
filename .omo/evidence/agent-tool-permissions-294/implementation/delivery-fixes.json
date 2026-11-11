@@ -1,0 +1,133 @@
+{
+  "task": "294 agent-tool-permissions delivery fixes (plan C4, C5, C6)",
+  "tree": "~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33",
+  "base": "3170daa52f0b0da3fd30b5e2d1adbaa3ab09d862",
+  "committed": false,
+  "defects": [
+    {
+      "id": 1,
+      "title": "dead-generation reservation stuck as reserved",
+      "cause": "reserve accepted only ready rows and readyInvocations listed only ready rows, so a reservation left by a crashed gateway generation could never be delivered",
+      "fix": "AgentToolPermissionStore keeps the executor generations that reserved through it (this gateway process). reserve takes over a reserved row whose generation is not live (never started: start is a separate durable transition) with a CAS on state+generation; readyInvocations offers such rows. The start CAS still fences on the generation, so the old executor cannot start it; started-without-result stays outcome_unknown and is never re-run.",
+      "files": [
+        "src/agent/tool-permissions.ts"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "revoke racing a delivery surfaced as policy_conflict / invocation_conflict",
+      "cause": "start checked the session ACK before the cancelled row; reserve threw on a cancelled row; a revoke between the engine ACK and ackPolicy threw policy_conflict",
+      "fix": "start returns cancelled first; reserve returns a cancelled row unchanged; deliverGrantedOperation re-reads the row when ackPolicy fails and returns cancelled if the row was cancelled (other errors propagate)",
+      "files": [
+        "src/agent/tool-permissions.ts",
+        "host/omo-bridge/agent-tool-permissions.ts"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "revoke and revoke-all did not publish agent.tool_permissions.updated",
+      "fix": "agentToolHttp calls policyChanged(policyEvent(agentId)) after a successful revoke and revoke-all (main.ts already wires policyChanged to publishToolPolicy; comment updated)",
+      "files": [
+        "src/agent/tool-permissions.ts",
+        "src/main.ts"
+      ]
+    }
+  ],
+  "tests": {
+    "changed": [
+      "test/contract/agent-tool-races.contract.test.ts (crash@before_start now expects takeover and one run; readiness after restart asserted per point; Q06 adds revoke@policy_acked and expects {state:cancelled} for all cases)",
+      "test/unit/agent-tool-resume.test.ts (revoke after reserve now expects cancelled instead of the old policy_conflict ordering)"
+    ],
+    "added": [
+      "test/unit/agent-tool-delivery-recovery.guards.ts (9 guards)",
+      "test/unit/agent-tool-delivery-recovery.test.ts",
+      "test/mutation/agent-tool-delivery-recovery.test.ts",
+      "test/unit/agent-tool-resume.guards.ts +1 guard (ready list vs live generation)",
+      "test/unit/agent-tool-permissions.guards.ts +1 guard (migration dispatch and crossed migration body; closes 2 pre-existing ledger-suite survivors at answer())"
+    ],
+    "newCases": 11,
+    "newMutationGuards": 11,
+    "guardRatio": 1,
+    "red": {
+      "unit": {
+        "file": ".omo/evidence/agent-tool-permissions-294/implementation/delivery-fixes-red-unit.log",
+        "pass": 2,
+        "fail": 6
+      },
+      "contractRaces": {
+        "file": ".omo/evidence/agent-tool-permissions-294/implementation/delivery-fixes-red-races.log",
+        "pass": 14,
+        "fail": 3,
+        "failing": [
+          "crash at before_start",
+          "Q06 revoke before start",
+          "coverage map (knock-on: before_start evidence missing)"
+        ]
+      }
+    },
+    "green": {
+      "unit": {
+        "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-delivery-recovery.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-edit.test.ts test/unit/decisions.test.ts",
+        "pass": 161,
+        "fail": 0,
+        "file": ".omo/evidence/agent-tool-permissions-294/implementation/delivery-fixes-green-unit.log"
+      },
+      "contract": {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- <clean env> bun test test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+        "pass": 23,
+        "fail": 0,
+        "file": ".omo/evidence/agent-tool-permissions-294/implementation/delivery-fixes-green-contract.log",
+        "note": "src/host unchanged after this run; only guard files changed afterwards"
+      },
+      "typecheck": {
+        "command": "bun run typecheck",
+        "exit": 0
+      },
+      "mutation": {
+        "freshSeeds": [
+          {
+            "seed": 626597610,
+            "killed": 20,
+            "total": 20
+          },
+          {
+            "seed": 1559927116,
+            "killed": 16,
+            "total": 16
+          },
+          {
+            "seed": 647296452,
+            "killed": 20,
+            "total": 20
+          }
+        ],
+        "files": [
+          ".omo/evidence/mutation/2026-11-11T094440.865Z-agent-tool-delivery-recovery-seed626597610.json",
+          ".omo/evidence/mutation/2026-11-11T094444.741Z-agent-tool-permissions-ledger-seed1559927116.json",
+          ".omo/evidence/mutation/2026-11-11T094447.330Z-agent-tool-resume-seed647296452.json"
+        ],
+        "survivors": 0,
+        "full": [
+          {
+            "suite": "agent-tool-permissions-ledger",
+            "seed": 1908874267,
+            "killed": 152,
+            "total": 152,
+            "file": ".omo/evidence/mutation/2026-11-11T094518.342Z-agent-tool-permissions-ledger-seed1908874267.json"
+          },
+          {
+            "suite": "agent-tool-delivery-recovery",
+            "seed": 1662684428,
+            "killed": 45,
+            "total": 45,
+            "file": ".omo/evidence/mutation/2026-11-11T094333.930Z-agent-tool-delivery-recovery-seed1662684428.json"
+          }
+        ]
+      }
+    }
+  },
+  "assumptions": [
+    "Termination evidence for a reservation = its generation never reserved through the current Store instance. The gateway Store is the database's single writer (one process), so such a generation belongs to an ended process; exactly-once does not depend on this assumption because start fences on the generation.",
+    "A row cancelled before delivery begins still returns not_deliverable:cancelled (existing resume contract Q06); only revokes racing an in-progress delivery now return {state:cancelled}."
+  ]
+}

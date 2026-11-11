@@ -9,13 +9,13 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, normalize } from "node:path";
 import type { AuthorizationOutcome } from "../../src/agent/tool-permission-types.ts";
+import { SANDBOX_CELL_MODULE } from "../../src/engine/sandbox-cell.ts";
 
 export const SANDBOX_PROFILE = join(import.meta.dir, "agent-execution.sb");
 export const EVAL_MEMORY_MB = 64;
 export const EVAL_TIMEOUT_SECONDS = 300;
 const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
 const BASH = "/bin/bash";
-const CELL_MODULE = "node_modules/@code-yeongyu/senpi-codemode/src/kernels/sandbox/sandbox-cell.ts";
 
 export interface AuthorityCall { readonly toolName: string; readonly args: unknown; readonly operation: string }
 export type Authorize = (call: AuthorityCall) => AuthorizationOutcome | Promise<AuthorizationOutcome>;
@@ -132,7 +132,7 @@ export async function runAgentEval(input: {
 	code: string; engineRoot: string; toolNames: () => readonly string[]; executeTool: ExecuteTool; authorize: Authorize;
 	requested?: Partial<ResolvedSandbox>; signal?: AbortSignal;
 }): Promise<EvalResult> {
-	const cellModule = join(input.engineRoot, CELL_MODULE);
+	const cellModule = join(input.engineRoot, SANDBOX_CELL_MODULE);
 	if (!existsSync(cellModule)) throw new Error("agent_eval_engine_missing");
 	const { sandboxCellExecutor } = await import(cellModule);
 	const executor = sandboxCellExecutor(input.code, {

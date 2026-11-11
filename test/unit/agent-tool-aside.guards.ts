@@ -5,8 +5,11 @@ import type * as Targets from "../../src/agent/aside-targets.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards for 294 todo 7 (Aside capabilities). Both modules are parameters so the mutation run can use mutated
-// copies of src/ and host/omo-bridge/. The fake CLI decodes the JSON literal of each script and checks that the rest
-// is one of the adapter's fixed templates before it simulates the browser.
+// copies of src/ and host/omo-bridge/. The fake CLI is one persistent `aside repl` process per spawn, driven by stdin
+// lines (294 item 15 D5): it checks the fixed session wrapper, decodes the JSON literal of each script, checks that the
+// rest is one of the adapter's fixed templates, and models what the real CLI measured: a tab belongs to the process
+// that opened it, closeTab() from another process is a silent no-op, and the page API has locator() but no
+// evaluateHandle()/asElement() (D6).
 export interface Modules { readonly targets: typeof Targets; readonly aside: typeof Adapter }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -20,14 +23,57 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync invoke(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate async act(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync cleanup(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate sessionFor(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate sessionEnded(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate async execWith(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync shutdown(reason" },
 ];
 
-export interface FakeTab { url: string; title: string; text: string; items: { ref: string; tag: string; role: string; name: string }[]; frames: number }
+export interface FakeTab { url: string; title: string; text: string; items: { ref: string; tag: string; role: string; name: string }[]; frames: number; owner?: number }
+
+const LINE = /^await \(new \(async function\(\)\{\}\.constructor\)\(Buffer\.from\("([A-Za-z0-9+/=]+)", "base64"\)\.toString\("utf8"\)\)\)\(\)$/;
+
+/** One fake `aside repl` process: stdin lines in, stdout text out, an exit code once it ends. */
+export class FakeProcess implements Adapter.AsideProcess {
+	readonly stdout: ReadableStream<Uint8Array>;
+	readonly exited: Promise<number>;
+	alive = true;
+	exitCode: number | null = null;
+	private controller: ReadableStreamDefaultController<Uint8Array> | null = null;
+	private resolveExit: (code: number) => void = () => {};
+
+	constructor(readonly id: number, readonly argv: readonly string[], private readonly onLine: (proc: FakeProcess, line: string) => string | null) {
+		this.stdout = new ReadableStream<Uint8Array>({ start: (controller) => { this.controller = controller; } });
+		this.exited = new Promise<number>((resolve) => { this.resolveExit = resolve; });
+	}
+
+	write(text: string): void {
+		if (!this.alive) throw new Error("EPIPE");
+		for (const line of text.split("\n").filter(Boolean)) {
+			const out = this.onLine(this, line);
+			if (out !== null) this.controller?.enqueue(new TextEncoder().encode(out));
+		}
+	}
+
+	end(): void { this.exit(0); }
+	kill(): void { this.exit(137); }
+	/** The process ends on its own (a CLI crash). */
+	crash(): void { this.exit(1); }
+
+	private exit(code: number): void {
+		if (!this.alive) return;
+		this.alive = false;
+		this.exitCode = code;
+		this.controller?.close();
+		this.resolveExit(code);
+	}
+}
 
 export class FakeAside {
 	readonly tabs = new Map<string, FakeTab>();
 	readonly touched: string[] = [];
-	readonly calls: { bin: string; argv: readonly string[]; body: string; values: Record<string, unknown> }[] = [];
+	readonly calls: { bin: string; argv: readonly string[]; body: string; values: Record<string, unknown>; session: number }[] = [];
+	readonly processes: FakeProcess[] = [];
 	readonly actions: string[] = [];
 	focusChanges = 0;
 	viewportChanges = 0;
@@ -36,23 +82,46 @@ export class FakeAside {
 	/** Runs once after the read and before the second identity check inside one script. */
 	midway: (() => void) | null = null;
 	stdoutOverride: string | null = null;
+	/** The process reads the script and never answers. */
+	hang = false;
 
 	constructor(private readonly m: Modules) {}
 
-	readonly run = async (bin: string, argv: readonly string[]): Promise<Adapter.AsideRun> => {
+	readonly spawn = (bin: string, argv: readonly string[]): FakeProcess => {
 		strictEqual(argv[0], "repl");
 		strictEqual(argv[1], "--account");
-		strictEqual(argv.length, 4);
-		const script = argv[3] as string;
+		strictEqual(argv.length, 3);
+		const proc = new FakeProcess(this.processes.length + 1, argv, (p, line) => this.line(bin, p, line));
+		this.processes.push(proc);
+		return proc;
+	};
+
+	get live(): FakeProcess | undefined {
+		return this.processes.filter((proc) => proc.alive).at(-1);
+	}
+
+	private line(bin: string, proc: FakeProcess, line: string): string | null {
+		const wire = LINE.exec(line);
+		if (!wire) throw new Error("stdin line is not the fixed session wrapper");
+		const code = Buffer.from(wire[1] as string, "base64").toString("utf8");
+		const seq = Number(/ \+ (\d+)\); \}$/.exec(code)?.[1]);
+		const script = code.slice("try {\n".length, code.lastIndexOf("\n} catch (error)"));
+		strictEqual(this.m.aside.sessionLine(script, seq), `${line}\n`);
 		const head = script.slice(0, script.indexOf("\n"));
 		ok(head.startsWith("const A = ") && head.endsWith(";"));
 		const values = JSON.parse(head.slice("const A = ".length, -1)) as Record<string, unknown>;
 		const body = (["open_owned", "read", "screenshot", "navigate_owned", "act", "close_owned"] as const).find((name) => this.m.aside.asideScript(name, values) === script);
 		if (!body) throw new Error("script is not a fixed template");
-		this.calls.push({ bin, argv, body, values });
-		if (this.stdoutOverride !== null) return { code: 0, stdout: this.stdoutOverride };
-		return { code: 0, stdout: `noise\n${this.m.aside.RESULT_PREFIX}${JSON.stringify(this.exec(body, values))}\n` };
-	};
+		this.calls.push({ bin, argv: proc.argv, body, values, session: proc.id });
+		if (this.hang) return null;
+		const end = `${this.m.aside.END_PREFIX}${seq}\n`;
+		// The real page API has no evaluateHandle()/asElement(); act calls elementAt(), which must use locator().nth().
+		if (body === "act" && (/\.evaluateHandle\(|\.asElement\(/.test(script) || !script.includes("p.locator(SEL).nth("))) {
+			return `ZGW_ASIDE_ERROR p.evaluateHandle is not a function. Aside's Playwright API has no evaluateHandle().\n${end}`;
+		}
+		if (this.stdoutOverride !== null) return `${this.stdoutOverride}\n${end}`;
+		return `noise\n> ${this.m.aside.RESULT_PREFIX}${JSON.stringify(this.exec(body, values, proc.id))}\n${end}`;
+	}
 
 	private observe(id: string) {
 		const tab = this.tabs.get(id);
@@ -65,11 +134,11 @@ export class FakeAside {
 		return { title: tab.title, text: tab.text.slice(0, limit), textLength: tab.text.length, items: tab.items, frames: tab.frames };
 	}
 
-	private exec(body: string, a: Record<string, unknown>): unknown {
+	private exec(body: string, a: Record<string, unknown>, session: number): unknown {
 		const id = a.targetId as string;
 		if (body === "open_owned") {
 			const targetId = `T${this.next++}`;
-			this.tabs.set(targetId, { url: this.openRedirect ?? (a.url as string), title: "owned", text: "owned page", items: [], frames: 0 });
+			this.tabs.set(targetId, { url: this.openRedirect ?? (a.url as string), title: "owned", text: "owned page", items: [], frames: 0, owner: session });
 			return { opened: { targetId, url: this.tabs.get(targetId)?.url } };
 		}
 		const pre = this.observe(id);
@@ -97,6 +166,8 @@ export class FakeAside {
 			fire();
 			return { pre, acted: true, post: this.observe(id) };
 		}
+		const owner = (this.tabs.get(id) as FakeTab).owner;
+		if (owner !== undefined && owner !== session) return { pre, closed: false };
 		this.tabs.delete(id);
 		return { pre, closed: true };
 	}
@@ -106,7 +177,7 @@ export const GATEWAY = "http://127.0.0.1:8700";
 const threadsTab = (nonce: string): FakeTab => ({ url: "https://www.threads.com/@test/post/1", title: "Threads", text: `post body ${nonce}`, frames: 0,
 	items: [{ ref: "e0", tag: "button", role: "", name: "Reply" }, { ref: "e1", tag: "textarea", role: "", name: "Write a reply" }] });
 
-export function setup(m: Modules, opts: { grants?: Targets.AsidePermission[]; account?: () => string | null; exists?: boolean } = {}) {
+export function setup(m: Modules, opts: { grants?: Targets.AsidePermission[]; account?: () => string | null; exists?: boolean; timeoutMs?: number } = {}) {
 	const fake = new FakeAside(m);
 	fake.tabs.set("T1", threadsTab("NONCE-A"));
 	fake.tabs.set("T2", { ...threadsTab("NONCE-B"), url: "https://www.threads.com/@other/post/2" });
@@ -114,7 +185,7 @@ export function setup(m: Modules, opts: { grants?: Targets.AsidePermission[]; ac
 	const tickets = new m.targets.ActionTickets();
 	const grants = new Set(opts.grants ?? ["browser.aside.read"]);
 	const adapter = new m.aside.AsideAdapter({ registry, tickets, host: "local", gatewayOrigins: [GATEWAY], confirmedAccount: async () => (opts.account ?? (() => "acct-1"))(),
-		authorize: (permission) => grants.has(permission), run: fake.run, bin: "~/.local/bin/aside", exists: () => opts.exists ?? true });
+		authorize: (permission) => grants.has(permission), spawn: fake.spawn, bin: "~/.local/bin/aside", exists: () => opts.exists ?? true, ...(opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}) });
 	const ctx = { agentId: "a1", incarnation: 3 };
 	const designate = (targetId = "T1") => {
 		const tab = fake.tabs.get(targetId) as FakeTab;
@@ -241,6 +312,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, { ...fill, text: "changed" }), { ok: false, refused: "action_ticket_required", targetHandle: target.handle });
 		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, fill), { ok: true, targetHandle: target.handle, acted: "fill" });
 		deepStrictEqual(s.fake.actions, ["T1:1:fill=hi"]);
+		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, fill), { ok: false, refused: "action_ticket_required", targetHandle: target.handle });
 		const rev2 = String((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).snapshotRevision);
 		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, { ...fill, snapshotRevision: rev2 }),
 			{ ok: false, refused: "action_ticket_required", targetHandle: target.handle });
@@ -344,6 +416,75 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		s.fake.stdoutOverride = "secret stack trace";
 		const res = await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle });
 		deepStrictEqual(res, { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle });
+		for (const value of ["null", "[]", "5"]) {
+			s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${value}`;
+			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: t2.handle }), { ok: false, refused: "aside_output_invalid", targetHandle: t2.handle }, value);
+		}
+		strictEqual(t2.state, "active");
+	} },
+	{ name: "D5: one persistent session serves every operation; the owned tab lives until the agent closes it", run: async (m) => {
+		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
+		const borrowed = s.designate();
+		const a = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+		strictEqual(a.ok, true);
+		strictEqual((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }) as Res).text, "owned page");
+		strictEqual((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: borrowed.handle }) as Res).ok, true);
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: String(a.targetHandle) }), { ok: true, targetHandle: a.targetHandle, closed: true });
+		strictEqual(s.fake.processes.length, 1);
+		deepStrictEqual(s.fake.processes[0]?.argv, ["repl", "--account", "acct-1"]);
+		deepStrictEqual(s.fake.calls.map((call) => call.body), ["open_owned", "read", "read", "close_owned"]);
+		strictEqual(s.fake.tabs.size, 2);
+	} },
+	{ name: "D5: a session that exits marks its owned tabs target_changed; the next operation starts a new session", run: async (m) => {
+		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
+		const borrowed = s.designate();
+		const a = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+		s.fake.live?.crash();
+		await s.fake.processes[0]?.exited;
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "target_changed", targetHandle: a.targetHandle });
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "target_suspended", targetHandle: a.targetHandle });
+		strictEqual(s.fake.processes.length, 1);
+		strictEqual((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: borrowed.handle }) as Res).ok, true);
+		const b = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/b" }) as Res;
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: String(b.targetHandle) }), { ok: true, targetHandle: b.targetHandle, closed: true });
+		strictEqual(s.fake.processes.length, 2);
+		deepStrictEqual(s.fake.calls.map((call) => call.session), [1, 2, 2, 2]);
+	} },
+	{ name: "D5: an operation past its time limit fails, ends the session, and the adapter recovers", run: async (m) => {
+		const s = setup(m, { timeoutMs: 20 });
+		const target = s.designate();
+		s.fake.hang = true;
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }), { ok: false, refused: "aside_failed", targetHandle: target.handle });
+		strictEqual(s.fake.processes[0]?.exitCode, 137);
+		s.fake.hang = false;
+		strictEqual((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).ok, true);
+		strictEqual(s.fake.processes.length, 2);
+		strictEqual(target.state, "active");
+	} },
+	{ name: "D5: shutdown closes the owned tabs through the live session, ends it, and starts no new one", run: async (m) => {
+		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
+		const borrowed = s.designate();
+		const a = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+		const b = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/b" }) as Res;
+		strictEqual(a.ok && b.ok, true);
+		await s.adapter.shutdown();
+		deepStrictEqual([...s.fake.tabs.keys()].sort(), ["T1", "T2"]);
+		deepStrictEqual(s.registry.receipts.map((r) => [r.reason, r.outcome]), [["adapter_shutdown", "closed"], ["adapter_shutdown", "closed"]]);
+		strictEqual(s.fake.processes[0]?.exitCode, 0);
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: borrowed.handle }), { ok: false, refused: "aside_failed", targetHandle: borrowed.handle });
+		strictEqual(s.fake.processes.length, 1);
+	} },
+	{ name: "D5: a new confirmed account gets its own session; the old one ends and later sessions own their tabs", run: async (m) => {
+		let account = "acct-1";
+		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"], account: () => account });
+		const a = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/a" }) as Res;
+		account = "acct-2";
+		const b = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://example.com/b" }) as Res;
+		await s.fake.processes[0]?.exited;
+		deepStrictEqual(s.fake.processes.map((proc) => [proc.argv[2], proc.alive]), [["acct-1", false], ["acct-2", true]]);
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: String(b.targetHandle) }), { ok: true, targetHandle: b.targetHandle, closed: true });
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: String(a.targetHandle) }), { ok: false, refused: "account_changed", targetHandle: a.targetHandle });
+		strictEqual(s.fake.processes.length, 2);
 	} },
 ];
 

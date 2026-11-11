@@ -372,6 +372,8 @@ export class AgentApi {
 		const visible = this.store.listConversations(false);
 		const hidden = this.store.listConversations(true).find((row) => row.agentId === oldId && !visible.some((shown) => shown.id === row.id));
 		const id = this.files.restoreAs(entry);
+		// A new id is a new agent (C9): managed with zero grants; the archived agent's grants stay with its old id.
+		this.store.toolPermissions.startManaged(id);
 		if (hidden) {
 			this.store.setConversationAgent(hidden.id, id);
 			this.store.setConversationHidden(hidden.id, false);
@@ -399,6 +401,8 @@ export class AgentApi {
 				if (body.draftId !== undefined && typeof body.draftId !== "string") throw new AgentApiError(400, "invalid_draft_id");
 				const fromDraft = body.draftId === undefined ? null : draftId(body.draftId);
 				const id = this.files.create(body.source);
+				// New agents start managed with zero grants; tools.web in the file or in defaults.md grants nothing (C9).
+				this.store.toolPermissions.startManaged(id);
 				const definition = this.files.read(id);
 				this.hub.createConversation(String(definition.fields.name), id);
 				if (fromDraft !== null) this.archiveDraft(fromDraft);
@@ -480,6 +484,8 @@ export class AgentApi {
 			if (action === "files" && req.method === "GET") return Response.json(this.tree(id));
 			if (action === "clone" && req.method === "POST") {
 				const cloned = this.files.clone(id);
+				// A clone never copies the source agent's grants or legacy scope (C9, Q09).
+				this.store.toolPermissions.startManaged(cloned);
 				this.hub.createConversation(String(this.files.read(cloned).fields.name), cloned);
 				return this.changed(cloned);
 			}

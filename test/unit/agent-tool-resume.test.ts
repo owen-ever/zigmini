@@ -3,12 +3,14 @@ import { createSecretKey, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as resume from "../../host/omo-bridge/agent-tool-permissions.ts";
+import * as bridge from "../../host/omo-bridge/agent-tool-permissions.ts";
+import * as delivery from "../../src/agent/tool-delivery.ts";
 import { managedCallBodyDigest, managedCallSignature, type ManagedCallIdentity } from "../../src/agent/managed-call.ts";
 import { AgentToolBindings, AgentToolInternalApi } from "../../src/hub.ts";
 import { Store } from "../../src/store.ts";
 import { GUARDS, KEY } from "./agent-tool-resume.guards.ts";
 
+const resume = { ...bridge, ...delivery };
 const modules = { ...resume, src: { store: await import("../../src/store.ts"), decisions: await import("../../src/decisions.ts"), tools: await import("../../src/agent/tool-permissions.ts") } };
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
 
@@ -21,6 +23,8 @@ function world(role: "agent" | "main" = "agent") {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-resume-"));
 	const store = new Store(dir);
 	store.createConversation("agent-conv", "agent");
+	// The request route takes the original input from the conversation's latest accepted user message (C3).
+	const userSeq = store.appendEvent("agent-conv", "message.user", { text: "run it" }).seq;
 	let live = true;
 	const bindings = new AgentToolBindings();
 	const issued = bindings.bind({ role, agentId: role === "agent" ? "agent-b" : null, convId: "agent-conv", convEpoch: 1, lifecycleEpoch: 1,
@@ -51,8 +55,51 @@ function world(role: "agent" | "main" = "agent") {
 			mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
 		return { requested, invocationId: answered.result!.invocationId!, grantId: answered.result!.grantId! };
 	};
-	return { store, send, grant, requestBody, retire: () => { live = false; } };
+	return { store, send, grant, requestBody, userSeq, retire: () => { live = false; } };
 }
+
+test("D2: the request route stores the engine operation of the held call and the trusted original input, never the body's", async () => {
+	const w = world();
+	const requested = await w.send("request", { ...w.requestBody, originInputSeq: 999 }, { toolCallId: "call_held" });
+	expect(requested.status).toBe(200);
+	const record = w.store.toolPermissions.requestByDecision(String(requested.body.decisionId))!;
+	const db = (w.store as unknown as { db: import("bun:sqlite").Database }).db;
+	expect(db.query<{ origin_input_seq: number }, [string]>("SELECT origin_input_seq FROM agent_tool_requests WHERE decision_id = ?")
+		.get(String(requested.body.decisionId))?.origin_input_seq).toBe(w.userSeq);
+	const answered = w.store.answerAgentToolDecision(String(requested.body.decisionId), { expectedRevision: w.store.getDecision(String(requested.body.decisionId))!.revision,
+		submissionId: crypto.randomUUID(), mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: record.proposalDigest } } }, OWNER);
+	// The deliverer executes exactly the operation the engine holds (agent-session.js agent-op:<toolCallId>).
+	expect(w.store.toolPermissions.deliveryTarget(answered.result!.invocationId!)?.operationId).toBe("agent-op:call_held");
+});
+
+test("D2: a conversation without an accepted user message has no original input and the request is refused", async () => {
+	const w = world();
+	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-noinput-"));
+	const store = new Store(dir);
+	cleanups.push(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
+	store.createConversation("agent-conv", "agent");
+	const bindings = new AgentToolBindings();
+	const issued = bindings.bind({ role: "agent", agentId: "agent-b", convId: "agent-conv", convEpoch: 1, lifecycleEpoch: 1, sessionPath: "/s.jsonl", durableSessionId: "d" }, () => true);
+	const api = new AgentToolInternalApi({ store, resolver: bindings.resolver, omoToken: TOKEN, changed: () => {}, policy: resume.enginePolicy });
+	const bytes = new TextEncoder().encode(JSON.stringify(w.requestBody));
+	const identity: ManagedCallIdentity = { ...issued.identity, inputId: "i", toolCallId: "tc", logicalCallId: resume.agentToolCall("tc"), activationId: null };
+	const content = { nonce: randomBytes(32).toString("hex"), bodySha256: managedCallBodyDigest(bytes) };
+	const mac = managedCallSignature({ identity, secret: createSecretKey(Buffer.from(issued.secret, "hex")) },
+		{ method: "POST", route: resume.AGENT_TOOL_ROUTES.request, operation: "agent_tool.request", body: bytes }, content);
+	const response = await api.handle(new Request(`http://127.0.0.1:8700${resume.AGENT_TOOL_ROUTES.request}`, { method: "POST", body: bytes, headers: {
+		authorization: `Bearer ${TOKEN}`, "x-zigmini-managed-call": Buffer.from(JSON.stringify({ version: 1, identity, ...content, mac })).toString("base64") } }), true);
+	expect(response.status).toBe(400);
+	expect(await response.json()).toEqual({ error: "tool_request_invalid" });
+});
+
+test("D1: the policy read names each granted tool's operations so zgw_aside can refuse an operation the grant does not name", async () => {
+	const w = world();
+	await w.grant();
+	const policy = await w.send("policy", null);
+	expect(policy.status).toBe(200);
+	expect(policy.body.operations).toEqual({ edit: ["edit"] });
+	expect(policy.body.missing).toBe("hold");
+});
 
 test("request binds the agent from the signed identity, never from the body", async () => {
 	const w = world();
@@ -68,7 +115,7 @@ test("policy -> ACK -> reserve -> start -> result stores the result and one cont
 	const w = world();
 	const { invocationId } = await w.grant();
 	const policy = await w.send("policy", null);
-	expect(policy.body).toEqual({ revision: 1, grants: [{ toolName: "edit" }], missing: "hold" });
+	expect(policy.body).toEqual({ revision: 1, grants: [{ toolName: "edit", resources: [] }], missing: "hold", operations: { edit: ["edit"] } });
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 1 })).body).toEqual({ revision: 1 });
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).body.state).toBe("reserved");
@@ -80,14 +127,14 @@ test("policy -> ACK -> reserve -> start -> result stores the result and one cont
 	expect(again.body.continuationId).toBe(result.body.continuationId);
 });
 
-test("start needs the ACK of the current revision; a revoke makes the old ACK stale and the next start runs nothing", async () => {
+test("start needs the ACK of the current revision; after a revoke the cancelled row wins over the stale ACK and nothing runs", async () => {
 	const w = world();
 	const { invocationId, grantId } = await w.grant();
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).status).toBe(200);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 1 })).status).toBe(200);
 	w.store.toolPermissions.revokeGrant("agent-b", grantId, { operationId: crypto.randomUUID(), expectedRevision: 1 }, OWNER);
-	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
+	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });
 	expect((await w.send("policyAck", { revision: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 2 })).status).toBe(200);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });

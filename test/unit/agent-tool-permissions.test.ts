@@ -8,6 +8,10 @@ import * as store from "../../src/store.ts";
 import * as tools from "../../src/agent/tool-permissions.ts";
 import type { DeviceRecord } from "../../src/store.ts";
 import { GUARDS, OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
+import * as adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
+import { enginePolicy } from "../../src/agent/tool-delivery.ts";
+import * as catalog from "../../src/agent/tool-catalog.ts";
+import { disposeSetups, meta, setup } from "./agent-tool-adapters.guards.ts";
 
 const modules = { store, decisions, tools };
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
@@ -234,4 +238,27 @@ describe("migration and the 292 lifecycle accessor", () => {
 			.toThrow("lifecycle_epoch_mismatch");
 		expect(t.count("agent_tool_grants")).toBe(0);
 	}));
+});
+
+test("resources: the adapters consume the real ledger grants; the engine policy carries their resources", async () => {
+	try {
+		await withWorld(modules, async (t) => {
+			const s = setup({ adapters, catalog });
+			const toolKey = { sourceKind: "builtin", ownerId: "engine", originalName: "read", registrationDigest: catalog.registrationDigest(meta("read")) } as const;
+			const scoped = t.request({ toolKey, scope: { resources: [`path:${join(s.root, "notes")}`] } });
+			t.store.answerAgentToolDecision(scoped.decisionId, t.allow(scoped.decisionId, scoped.proposalDigest) as never, OWNER);
+			const { view, grants } = t.store.toolPermissions.policyGrants("agent-a");
+			const ctx = s.ctx(adapters.ledgerGrants(grants), { view });
+			expect(await s.read(ctx, "notes/a.md")).toBe("note-a");
+			await expect(s.read(ctx, "other/b.md")).rejects.toMatchObject({ reason: "scope_not_granted" });
+			expect(enginePolicy(view, grants).grants).toEqual([{ toolName: "read", resources: [`path:${join(s.root, "notes")}`] }]);
+			// A legacy grant (no stored resources) of the same tool adds nothing: the scoped class still denies outside reads.
+			t.db().query("UPDATE agent_tool_grants SET resources_json = NULL").run();
+			const legacy = t.store.toolPermissions.policyGrants("agent-a");
+			await expect(s.read(s.ctx(adapters.ledgerGrants(legacy.grants), { view: legacy.view }), "notes/a.md")).rejects.toMatchObject({ reason: "scope_not_granted" });
+			expect(enginePolicy(legacy.view, legacy.grants).grants).toEqual([{ toolName: "read", resources: [] }]);
+		});
+	} finally {
+		disposeSetups();
+	}
 });

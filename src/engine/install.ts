@@ -196,8 +196,45 @@ async function bounded<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 	} finally { clearTimeout(timer); }
 }
 
+export const ENGINE_CAPABILITY_MISSING = "engine_capability_missing";
+
+type EngineCommand = (type: string, params: Record<string, unknown>) => Promise<unknown>;
+
+/** One live proof per engine capability the gateway pin requires (compat.json `capabilities`). */
+const CAPABILITY_PROBES: Readonly<Record<string, (command: EngineCommand, sessionId: string, candidate: string) => Promise<boolean>>> = {
+	// 294: the host pushes a revisioned policy and the engine acknowledges exactly it. Governed eval needs QuickJS.
+	async agent_tool_authority(command, sessionId, candidate) {
+		if (!existsSync(join(candidate, "node_modules/quickjs-wasi/package.json"))) return false;
+		const ack = await command("zgw.agent_tool_policy", { sessionId, policy: { revision: 1, grants: [], missing: "deny" } }) as
+			{ readonly revision?: unknown; readonly grants?: unknown; readonly missing?: unknown } | null | undefined;
+		return ack?.revision === 1 && ack.grants === 0 && ack.missing === "deny";
+	},
+};
+
+/** Refuses the candidate unless every required capability passes its probe; a failed command is a missing capability. */
+export async function proveCapabilities(command: EngineCommand, sessionId: string, candidate: string, capabilities: readonly string[]): Promise<void> {
+	for (const capability of capabilities) {
+		const probe = Object.hasOwn(CAPABILITY_PROBES, capability) ? CAPABILITY_PROBES[capability] : undefined;
+		if (probe === undefined) throw new Error(`engine_capability_unknown:${capability}`);
+		let proven: boolean;
+		try {
+			proven = await probe(command, sessionId, candidate);
+		} catch (error) {
+			throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`, { cause: error });
+		}
+		if (!proven) throw new Error(`${ENGINE_CAPABILITY_MISSING}:${capability}`);
+	}
+}
+
+/** The capability list of the compatibility pin; anything but an array of names is an invalid pin. */
+export function pinCapabilities(pin: { readonly capabilities?: unknown }): readonly string[] {
+	if (pin.capabilities === undefined) return [];
+	if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === "string")) throw new Error("engine_pin_invalid:capabilities");
+	return pin.capabilities;
+}
+
 /** A private socket host, relayed to OmoClient, exercises the real protocol without any model calls. */
-export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number } = {}): Promise<void> {
+export async function smokeEngine(home: string, candidate: string, options: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[] } = {}): Promise<void> {
 	const scratch = mkdtempSync(join(home, "omo/.smoke-"));
 	const socket = join(scratch, "rpc.sock");
 	const timeout = options.timeoutMs ?? 30_000;
@@ -282,6 +319,8 @@ export async function smokeEngine(home: string, candidate: string, options: { re
 		const opened = await bounded(client.command<{ sessionId: string }>("open_session", { cwd: scratch }), timeout);
 		const tools = await bounded(client.command<string[]>("extension_request", { sessionId: opened.sessionId, name: "zigmini.install.probe" }), timeout);
 		if (!tools.includes("zigmini_install_probe")) throw new Error("engine_smoke_extension_missing");
+		const live = client;
+		await bounded(proveCapabilities((type, params) => live.command(type, params), opened.sessionId, candidate, options.capabilities ?? []), timeout);
 		await bounded(client.command("close_session", { sessionId: opened.sessionId }), timeout);
 	} finally {
 		client?.stop();
@@ -321,10 +360,12 @@ export async function installEngine(options: {
 	readonly acceptLicense?: boolean;
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
-	readonly smoke?: { readonly port?: number; readonly timeoutMs?: number };
+	readonly smoke?: { readonly port?: number; readonly timeoutMs?: number; readonly capabilities?: readonly string[] };
 }): Promise<string> {
-	const pin: { readonly omo: string; readonly threadSchema?: number } = JSON.parse(readFileSync(new URL("./compat.json", import.meta.url), "utf8"));
+	const pin: { readonly omo: string; readonly threadSchema?: number; readonly capabilities?: unknown } = JSON.parse(readFileSync(new URL("./compat.json", import.meta.url), "utf8"));
 	const version = options.version ?? pin.omo;
+	// The pinned build must prove the pin's capabilities before `current` moves; running engines are never stopped here.
+	const capabilities = options.smoke?.capabilities ?? (version === pin.omo ? pinCapabilities(pin) : []);
 	if (options.agentDir !== undefined && version === pin.omo) {
 		const found = storeIncompatibility(readStoreSchema(options.agentDir), pin.threadSchema ?? null);
 		if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);
@@ -335,7 +376,7 @@ export async function installEngine(options: {
 	const candidate = join(omoDir, target);
 	if (options.agentDir !== undefined) assertStoreCompatible(options.agentDir, candidate);
 	await acceptEngineLicense(options.home, candidate, options);
-	await smokeEngine(options.home, candidate, options.smoke);
+	await smokeEngine(options.home, candidate, { ...options.smoke, capabilities });
 	candidateExecutable(candidate);
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");

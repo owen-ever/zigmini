@@ -1,0 +1,236 @@
+{
+  "target": "294 D1/D2 session side (host/omo-bridge/agent-aside-tool.ts)",
+  "seed": 894530700,
+  "count": 20,
+  "candidates": 48,
+  "excluded": {},
+  "ms": 1537,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\treturn code === 0 ? parseAsideAccount(stdout) : null;",
+      "after": "\treturn code !== 0 ? parseAsideAccount(stdout) : null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 38
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#1#return marked.length === 1 ? marked[0]! : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\treturn marked.length === 1 ? marked[0]! : null;",
+      "after": "\treturn marked.length === 1 ? marked[1]! : null;",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (!exists(bin)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (!exists(bin)) return null;",
+      "after": "",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: ENOENT: no such file or directory, posix_spawn '/nonexistent/aside'",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#return Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\treturn Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "after": "\treturn Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation !== \"string\") : [];",
+      "killedBy": "D1: only well-formed zgw_aside operations of the policy read count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#1#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "number-shift",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 && (content[1] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#1#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId === \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#2#if (permission === \"browser.aside.read\") return operations.includes(\"read\") || operations.includes(\"view\");",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 31,
+      "operator": "held-literal-flip",
+      "before": "\tif (permission === \"browser.aside.read\") return operations.includes(\"read\") || operations.includes(\"view\");",
+      "after": "\tif (permission === \"browser.aside.read\") return operations.includes(\"read\") || operations.includes(\"fill\");",
+      "killedBy": "D1: read needs read or view; control needs one control operation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#negation-removal#0#if (!exists(bin)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 52,
+      "operator": "negation-removal",
+      "before": "\tif (!exists(bin)) return null;",
+      "after": "\tif (exists(bin)) return null;",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: ENOENT: no such file or directory, posix_spawn '/nonexistent/aside'",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn code === 0 ? parseAsideAccount(stdout) : null;",
+      "after": "\treturn code === 1 ? parseAsideAccount(stdout) : null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (typeof text !== \"string\") return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof text !== \"string\") return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\treturn Array.isArray(listed) ? listed.filter((operation): operation is string => typeof operation === \"string\") : [];",
+      "after": "",
+      "killedBy": "D1: only well-formed zgw_aside operations of the policy read count: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#1#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 1 || (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state === \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#logical-flip#0#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "logical-flip",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) || content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn code === 0 ? parseAsideAccount(stdout) : null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 38
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#number-shift#0#const text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 65,
+      "operator": "number-shift",
+      "before": "\tconst text = Array.isArray(content) && content.length === 1 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "after": "\tconst text = Array.isArray(content) && content.length === 2 && (content[0] as { type?: unknown })?.type === \"text\" ? (content[0] as { text?: unknown }).text : undefined;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#return-change#0#if (!exists(bin)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 52,
+      "operator": "return-change",
+      "before": "\tif (!exists(bin)) return null;",
+      "after": "\tif (!exists(bin)) return \"context_changed\";",
+      "killedBy": "D1: the account is confirmed only from exactly one marked, signed-in line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#return-change#0#try { parsed = JSON.parse(text); } catch { return null; }",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 68,
+      "operator": "return-change",
+      "before": "\ttry { parsed = JSON.parse(text); } catch { return null; }",
+      "after": "\ttry { parsed = JSON.parse(text); } catch { return \"context_changed\"; }",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#0#if (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 70,
+      "operator": "held-literal-flip",
+      "before": "\tif (value?.state !== \"permission_pending\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "after": "\tif (value?.state !== \"denied\" || typeof value.requestId !== \"string\" || value.operationId !== agentToolOperationId(event.toolCallId)) return null;",
+      "killedBy": "D2: only this call's own permission_pending result is a held call: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-aside-tool.ts#held-literal-flip#1#if (permission === \"browser.aside.read\") return operations.includes(\"read\") || operations.includes(\"view\");",
+      "file": "host/omo-bridge/agent-aside-tool.ts",
+      "line": 31,
+      "operator": "held-literal-flip",
+      "before": "\tif (permission === \"browser.aside.read\") return operations.includes(\"read\") || operations.includes(\"view\");",
+      "after": "\tif (permission === \"browser.aside.read\") return operations.includes(\"click\") || operations.includes(\"view\");",
+      "killedBy": "D1: read needs read or view; control needs one control operation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-aside-tool.ts#equality-flip#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+    "host/omo-bridge/agent-aside-tool.ts#number-shift#0#return code === 0 ? parseAsideAccount(stdout) : null;",
+    "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#if (typeof text !== \"string\") return null;",
+    "host/omo-bridge/agent-aside-tool.ts#statement-deletion#0#return code === 0 ? parseAsideAccount(stdout) : null;"
+  ]
+}

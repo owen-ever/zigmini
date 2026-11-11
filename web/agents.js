@@ -1466,3 +1466,196 @@ export function fileTrashLabel(count) {
 export function lastDailyLine(lastDaily) {
 	return typeof lastDaily === "string" && lastDaily ? t("agents.lastDaily", { date: lastDaily }) : t("agents.lastDaily.none");
 }
+
+// The 도구 권한 section of an agent's editor (plan 294 item 9, C8/C10): the grants the gateway lists
+// (GET /api/agents/:id/tool-permissions), their state, the revoke / revoke-all / edit requests and the scope draft an
+// edit works on. The tool, operation and target words come from web/decisions.js through the `describe` parameter;
+// this module imports no other web module, so the agent-web mutation tree stays self-contained.
+const TOOL_STATES = ["allowed", "applying", "revoked", "suspended", "blocked"];
+const TOOL_PERMISSION_ERROR_KEYS = {
+	grant_conflict: "grant", policy_conflict: "policy", cursor_stale: "policy", cursor_invalid: "policy", grant_not_found: "gone", not_found: "unsupported",
+	page_nonce_invalid: "expired", agent_tool_client_required: "expired", forbidden: "forbidden", forbidden_origin: "forbidden", forbidden_host: "forbidden",
+	custom_header_required: "forbidden", agent_access_blocked: "blocked", operation_conflict: "operation", tool_request_invalid: "invalid", method_not_allowed: "invalid",
+};
+const STALE_POLICY_CODES = new Set(["policy_conflict", "cursor_stale", "cursor_invalid"]);
+const EXPIRED_CLIENT_CODES = new Set(["page_nonce_invalid", "agent_tool_client_required"]);
+const UNEDITABLE_SCOPE_KEYS = new Set(["kind", "selection", "targetHandle", "targetId", "targetLabel", "targetTitle", "account", "host"]);
+const IDENTITY_DESCRIBE = {
+	toolName: (toolKey) => (isObject(toolKey) && typeof toolKey.originalName === "string" ? toolKey.originalName : ""),
+	operationLabel: (_toolKey, operation) => (typeof operation === "string" ? operation : ""),
+	scopeText: () => "",
+};
+
+export function toolPermissionsPath(agentId) {
+	return `/api/agents/${encodeURIComponent(agentId)}/tool-permissions`;
+}
+
+export function toolPermissionsRequest(agentId, cursor = null) {
+	const path = toolPermissionsPath(agentId);
+	return { method: "GET", path: cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path };
+}
+
+/** The design states (C8): a revoked grant stays revoked; blocked access hides every other state; applying means the sessions have not acknowledged the policy yet. */
+export function grantState(grant, policy) {
+	const state = isObject(grant) ? grant.state : null;
+	if (state === "revoked") return "revoked";
+	if (isObject(policy) && policy.accessState === "blocked") return "blocked";
+	if (state === "suspended") return "suspended";
+	if (isObject(policy) && typeof policy.appliedRevision === "number" && typeof policy.policyRevision === "number" && policy.appliedRevision < policy.policyRevision) return "applying";
+	return "allowed";
+}
+
+export function grantStateLabel(state) {
+	return t(`agents.tool.state.${TOOL_STATES.includes(state) ? state : "blocked"}`);
+}
+
+export function accessSummary(policy) {
+	if (!isObject(policy) || typeof policy.policyRevision !== "number") return "";
+	return t(policy.accessState === "blocked" ? "agents.tool.access.blocked" : "agents.tool.access.open", { revision: policy.policyRevision });
+}
+
+const stringList = (value) => (Array.isArray(value) && value.every((entry) => typeof entry === "string") ? value : null);
+
+export function toolGrantRows(page, describe = IDENTITY_DESCRIBE) {
+	if (!isObject(page) || !Array.isArray(page.items)) return [];
+	const policy = isObject(page.policy) ? page.policy : null;
+	const rows = [];
+	for (const grant of page.items) {
+		if (!isObject(grant) || typeof grant.id !== "string") continue;
+		const operations = stringList(grant.operations) ?? [];
+		const state = grantState(grant, policy);
+		rows.push({
+			id: grant.id,
+			tool: describe.toolName(grant.toolKey) || IDENTITY_DESCRIBE.toolName(grant.toolKey),
+			operation: operations.map((operation) => describe.operationLabel(grant.toolKey, operation) || operation).join(", "),
+			target: describe.scopeText(grant.scope),
+			state,
+			stateLabel: grantStateLabel(state),
+			revision: typeof grant.revision === "number" ? grant.revision : 0,
+			operations,
+			origin: typeof grant.originDecisionId === "string" ? grant.originDecisionId : "",
+		});
+	}
+	return rows;
+}
+
+export function revokeRequest(agentId, grant, operationId) {
+	return { method: "POST", path: `${toolPermissionsPath(agentId)}/${encodeURIComponent(grant.id)}/revoke`, body: { operationId, expectedRevision: grant.revision } };
+}
+
+export function revokeAllRequest(agentId, policy, operationId) {
+	return { method: "POST", path: `${toolPermissionsPath(agentId)}/revoke-all`, body: { operationId, expectedPolicyRevision: policy.policyRevision } };
+}
+
+function cloneScope(scope) {
+	const copy = {};
+	if (!isObject(scope)) return copy;
+	for (const [key, value] of Object.entries(scope)) copy[key] = Array.isArray(value) ? [...value] : value;
+	return copy;
+}
+
+/** POST .../tool-permissions/:grantId/edit (C3): the whole draft against the grant revision the editor started from. */
+export function editRequest(agentId, grant, draft, operationId) {
+	return {
+		method: "POST", path: `${toolPermissionsPath(agentId)}/${encodeURIComponent(grant.id)}/edit`,
+		body: { operationId, expectedRevision: grant.revision, operations: [...draft.operations], scope: cloneScope(draft.scope) },
+	};
+}
+
+/** A copy of the grant's operations and scope to edit, with the text of every editable list value; opaque handles stay as they are. */
+export function scopeDraft(grant) {
+	const scope = cloneScope(isObject(grant) ? grant.scope : null);
+	const text = {};
+	for (const [key, value] of Object.entries(scope)) {
+		if (UNEDITABLE_SCOPE_KEYS.has(key) || !stringList(value)) continue;
+		text[key] = value.join(", ");
+	}
+	return { operations: [...(stringList(isObject(grant) ? grant.operations : null) ?? [])], scope, text };
+}
+
+export function parseScopeText(text) {
+	if (typeof text !== "string") return [];
+	return [...new Set(text.split(/[\n,]/).map((entry) => entry.trim()).filter(Boolean))];
+}
+
+/**
+ * Narrowing (fewer operations, fewer list values, a new restriction key) applies at once; anything added, a dropped
+ * restriction key or a changed single value is a widening the inbox has to confirm (C8).
+ */
+export function classifyEdit(grant, draft) {
+	const before = scopeDraft(grant);
+	const operations = stringList(draft?.operations) ?? [];
+	const scope = isObject(draft?.scope) ? draft.scope : {};
+	const added = { operations: operations.filter((operation) => !before.operations.includes(operation)), scope: {} };
+	const removed = { operations: before.operations.filter((operation) => !operations.includes(operation)), scope: {} };
+	let widened = added.operations.length > 0;
+	for (const key of new Set([...Object.keys(before.scope), ...Object.keys(scope)])) {
+		if (!(key in scope)) {
+			widened = true;
+			continue;
+		}
+		if (!(key in before.scope)) continue;
+		const was = stringList(before.scope[key]);
+		const now = stringList(scope[key]);
+		if (was && now) {
+			const plus = now.filter((entry) => !was.includes(entry));
+			const minus = was.filter((entry) => !now.includes(entry));
+			if (plus.length > 0) {
+				added.scope[key] = plus;
+				widened = true;
+			}
+			if (minus.length > 0) removed.scope[key] = minus;
+			continue;
+		}
+		if (JSON.stringify(before.scope[key]) !== JSON.stringify(scope[key])) widened = true;
+	}
+	const narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));
+	return { kind: widened ? "widen" : narrowed ? "narrow" : "same", added, removed };
+}
+
+export function editLine(kind) {
+	return t(`agents.tool.edit.${kind === "widen" || kind === "narrow" ? kind : "same"}`);
+}
+
+/** The list after a revoke answer: the grant is revoked at the answered (or next) revision and the policy revision moves on. */
+export function applyRevoke(page, grantId, result) {
+	const answer = isObject(result) ? result : {};
+	const items = page.items.map((grant) => {
+		if (grant.id !== grantId) return grant;
+		const revoked = isObject(answer.grant) && answer.grant.id === grantId ? answer.grant : { revision: grant.revision + 1 };
+		return { ...grant, ...revoked, state: "revoked" };
+	});
+	const policyRevision = typeof answer.policyRevision === "number" ? answer.policyRevision : page.policy.policyRevision;
+	return { ...page, items, policy: { ...page.policy, policyRevision } };
+}
+
+export function revokeLine(result) {
+	const running = isObject(result) && Array.isArray(result.running) ? result.running : [];
+	return t(running.length > 0 ? "agents.tool.revokedRunning" : "agents.tool.revoked");
+}
+
+export function interpretPermissionResponse(status, body) {
+	const error = isObject(body) && typeof body.error === "string" ? body.error : null;
+	if (status === 200) return { kind: "ok", body };
+	if (status === 202) return { kind: "confirm", decisionId: isObject(body) && typeof body.decisionId === "string" ? body.decisionId : null, body };
+	if (status === 409) return { kind: STALE_POLICY_CODES.has(error) ? "stale" : "conflict", error };
+	if (status === 404) return { kind: error === null || error === "not_found" ? "unsupported" : "gone", error };
+	if (status === 403 && EXPIRED_CLIENT_CODES.has(error)) return { kind: "expired", error };
+	if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: "refused", error };
+	return { kind: "unavailable", error, status };
+}
+
+/** C10 agent.tool_permissions.updated: the open editor reloads when its agent's policy moved past the loaded page. */
+export function policyEventStale(page, event) {
+	if (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== "number") return false;
+	const policy = page.policy;
+	return event.policyRevision !== policy.policyRevision ||
+		(typeof event.authorityEpoch === "number" && event.authorityEpoch !== policy.authorityEpoch) ||
+		(typeof event.accessState === "string" && event.accessState !== policy.accessState);
+}
+
+export function toolPermissionErrorLine(error, status = 0) {
+	if (error === null && status === 0) return t("agents.tool.error.network");
+	const key = typeof error === "string" ? TOOL_PERMISSION_ERROR_KEYS[error] : undefined;
+	return t(`agents.tool.error.${key ?? "generic"}`);
+}

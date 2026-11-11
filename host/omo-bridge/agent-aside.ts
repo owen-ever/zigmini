@@ -9,10 +9,17 @@ import {
 // 294 C7: host adapter for the zgw_aside tool. It runs the official `aside repl` with argv (no shell) and the
 // absolute ~/.local/bin/aside path, because the launchd PATH does not contain that folder. Each script is a fixed
 // template plus one JSON literal of values; the model never supplies code, selectors, account or host options.
+// The CLI closes the tabs a REPL process opened when that process exits, and closeTab() from another process is a
+// silent no-op, so the adapter keeps one persistent stdin-driven `aside repl --account <id>` session (294 item 15 D5).
 
 export const RESULT_PREFIX = "ZGW_ASIDE_RESULT ";
+/** Printed by the fixed session wrapper after every script, with the script's sequence number. */
+export const END_PREFIX = "ZGW_ASIDE_END ";
 const TEXT_LIMIT = 20_000;
 const IMAGE_LIMIT = 4_000_000;
+/** Per operation; below the CLI's own 120 s REPL call limit. */
+export const OP_TIMEOUT_MS = 90_000;
+const SHUTDOWN_MS = 10_000;
 
 export interface AsideRun {
 	readonly code: number;
@@ -24,11 +31,139 @@ export function asideBin(home: string = homedir()): string {
 	return join(home, ".local/bin/aside");
 }
 
+/** One-shot runner (one process per script). It cannot own tabs; the adapter uses it only when injected as `run`. */
 export const spawnAside: AsideRunner = async (bin, argv) => {
 	const child = Bun.spawn([bin, ...argv], { stdout: "pipe", stderr: "ignore", stdin: "ignore" });
 	const stdout = await new Response(child.stdout).text();
 	return { code: await child.exited, stdout };
 };
+
+/** The parts of a long-lived `aside repl` process the session uses. */
+export interface AsideProcess {
+	readonly stdout: ReadableStream<Uint8Array>;
+	readonly exited: Promise<number>;
+	write(text: string): void;
+	end(): void;
+	kill(): void;
+}
+export type AsideSpawner = (bin: string, argv: readonly string[]) => AsideProcess;
+
+export const spawnAsideProcess: AsideSpawner = (bin, argv) => {
+	const child = Bun.spawn([bin, ...argv], { stdin: "pipe", stdout: "pipe", stderr: "ignore" });
+	return {
+		stdout: child.stdout, exited: child.exited,
+		write: (text) => { child.stdin.write(text); void child.stdin.flush(); },
+		end: () => { void child.stdin.end(); },
+		kill: () => { child.kill(); },
+	};
+};
+
+/**
+ * The REPL evaluates one input line at a time and keeps top-level bindings, so each script travels as one fixed line
+ * that runs its base64 text as a fresh async function body and always prints the end marker with its sequence number.
+ */
+export function sessionLine(script: string, seq: number): string {
+	const code = `try {\n${script}\n} catch (error) { console.log("ZGW_ASIDE_ERROR " + String(error?.message ?? error).slice(0, 300)); } finally { console.log(${JSON.stringify(END_PREFIX)} + ${seq}); }`;
+	return `await (new (async function(){}.constructor)(Buffer.from(${JSON.stringify(Buffer.from(code, "utf8").toString("base64"))}, "base64").toString("utf8")))()\n`;
+}
+
+const ANSI = /\u001b\[[0-9;]*m/g;
+
+/** One persistent CLI process. Scripts run one at a time; each waits at most `ms` after it is written. */
+class AsideSession {
+	/** Owned tabs this process opened, by handle: only this process can close them. */
+	readonly owned = new Map<string, AsideTarget>();
+	readonly exited: Promise<void>;
+	closed = false;
+	private buffer = "";
+	private seq = 0;
+	private queue: Promise<unknown> = Promise.resolve();
+	private wake: (() => void) | null = null;
+
+	constructor(readonly account: string, private readonly proc: AsideProcess) {
+		this.exited = proc.exited.then(() => this.markClosed(), () => this.markClosed());
+		void this.pump();
+	}
+
+	private markClosed(): void {
+		this.closed = true;
+		this.wake?.();
+	}
+
+	private async pump(): Promise<void> {
+		const reader = this.proc.stdout.getReader();
+		const decoder = new TextDecoder();
+		try {
+			for (;;) {
+				const { value, done } = await reader.read();
+				if (done) break;
+				this.buffer += decoder.decode(value, { stream: true });
+				this.wake?.();
+			}
+		} catch {
+			// A broken stdout pipe ends the session the same way as a closed one: the waiting script fails below.
+		}
+		// Without stdout the process is unusable; stop it so its exit marks the owned tabs lost.
+		this.proc.kill();
+		this.markClosed();
+	}
+
+	run(script: string, ms: number): Promise<AsideRun> {
+		const next = this.queue.then(() => this.send(script, ms));
+		this.queue = next;
+		return next;
+	}
+
+	private async send(script: string, ms: number): Promise<AsideRun> {
+		if (this.closed) return { code: -1, stdout: "" };
+		const marker = `${END_PREFIX}${++this.seq}`;
+		try {
+			this.proc.write(sessionLine(script, this.seq));
+		} catch {
+			this.proc.kill();
+			return { code: -1, stdout: "" };
+		}
+		let timedOut = false;
+		const timer = setTimeout(() => { timedOut = true; this.wake?.(); }, ms);
+		try {
+			const out: string[] = [];
+			for (;;) {
+				const newline = this.buffer.indexOf("\n");
+				if (newline >= 0) {
+					const line = this.buffer.slice(0, newline).replace(ANSI, "").trimEnd();
+					this.buffer = this.buffer.slice(newline + 1);
+					if (line.endsWith(marker)) return { code: 0, stdout: out.join("\n") };
+					const at = line.indexOf(RESULT_PREFIX);
+					out.push(at > 0 ? line.slice(at) : line);
+					continue;
+				}
+				if (timedOut || this.closed) {
+					// A script that outlives its limit leaves the REPL in an unknown state: end the process.
+					this.proc.kill();
+					return { code: -1, stdout: "" };
+				}
+				await new Promise<void>((resolve) => { this.wake = resolve; });
+				this.wake = null;
+			}
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	async shutdown(ms: number): Promise<void> {
+		if (!this.closed) {
+			try {
+				this.proc.end();
+			} catch {
+				this.proc.kill();
+			}
+		}
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = await Promise.race([this.exited.then(() => false), new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), ms); })]);
+		clearTimeout(timer);
+		if (late) this.proc.kill();
+	}
+}
 
 const PRELUDE = `
 const SEL = 'a[href],button,input:not([type=hidden]):not([type=password]),textarea,select,[role=button],[role=link],[contenteditable=true]';
@@ -47,8 +182,12 @@ async function mainDocument(p, limit) {
   }, { sel: SEL, limit });
 }
 async function elementAt(p, i) {
-  const h = await p.evaluateHandle(({ sel, i }) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length > 0)[i] || null, { sel: SEL, i });
-  return h.asElement();
+  const at = await p.evaluate(({ sel, i }) => {
+    const all = [...document.querySelectorAll(sel)];
+    const shown = all.filter((e) => e.getClientRects().length > 0)[i];
+    return shown ? all.indexOf(shown) : -1;
+  }, { sel: SEL, i });
+  return at < 0 ? null : p.locator(SEL).nth(at);
 }
 function done(out) { console.log(${JSON.stringify(RESULT_PREFIX)} + JSON.stringify(out)); }
 `;
@@ -122,7 +261,10 @@ export interface AsideDeps {
 	/** The account the host confirmed with the CLI right now; null when it cannot tell. */
 	readonly confirmedAccount: () => Promise<string | null>;
 	readonly authorize: (permission: AsidePermission, target: AsideTarget | null) => boolean;
+	/** One process per script (tests and fixtures). Without it the adapter keeps one persistent session. */
 	readonly run?: AsideRunner;
+	readonly spawn?: AsideSpawner;
+	readonly timeoutMs?: number;
 	readonly bin?: string;
 	readonly exists?: (path: string) => boolean;
 }
@@ -138,26 +280,65 @@ const refuse = (refused: AsideRefusal, targetHandle?: string): AsideResult => (t
 
 export class AsideAdapter {
 	private readonly snapshots = new Map<string, { revision: string; items: readonly Item[] }>();
+	private session: AsideSession | null = null;
+	/** Owned handles whose session ended: their tab can no longer be closed by this adapter. */
+	private readonly lost = new Set<string>();
+	private stopped = false;
 
 	constructor(private readonly deps: AsideDeps) {}
 
-	private async exec(target: { account: string }, body: keyof typeof BODY, values: Record<string, unknown>): Promise<Record<string, unknown> | AsideRefusal> {
-		const bin = this.deps.bin ?? asideBin();
-		if (!(this.deps.exists ?? existsSync)(bin)) return "aside_cli_unavailable";
-		let result: AsideRun;
-		try {
-			result = await (this.deps.run ?? spawnAside)(bin, ["repl", "--account", target.account, asideScript(body, values)]);
-		} catch {
-			return "aside_failed";
+	private sessionFor(bin: string, account: string): AsideSession {
+		if (this.stopped) throw new Error("aside_adapter_stopped");
+		const current = this.session;
+		if (current && !current.closed && current.account === account) return current;
+		if (current) {
+			this.sessionEnded(current);
+			void current.shutdown(SHUTDOWN_MS);
 		}
-		if (result.code !== 0) return "aside_failed";
+		const session = new AsideSession(account, (this.deps.spawn ?? spawnAsideProcess)(bin, ["repl", "--account", account]));
+		this.session = session;
+		void session.exited.then(() => this.sessionEnded(session));
+		return session;
+	}
+
+	/** Idempotent: the tabs the ended session owned are marked lost; their next operation answers target_changed. */
+	private sessionEnded(session: AsideSession): void {
+		if (this.session === session) this.session = null;
+		for (const handle of session.owned.keys()) this.lost.add(handle);
+		session.owned.clear();
+	}
+
+	private async exec(target: AsideTarget | { readonly account: string }, body: keyof typeof BODY, values: Record<string, unknown>): Promise<Record<string, unknown> | AsideRefusal> {
+		return (await this.execWith(target, body, values)).out;
+	}
+
+	private async execWith(target: AsideTarget | { readonly account: string }, body: keyof typeof BODY, values: Record<string, unknown>): Promise<{ out: Record<string, unknown> | AsideRefusal; session: AsideSession | null }> {
+		// verify() of a missing observation always suspends and answers target_changed.
+		if ("handle" in target && this.lost.delete(target.handle)) return { out: this.verify(target, undefined) as AsideRefusal, session: null };
+		const bin = this.deps.bin ?? asideBin();
+		if (!(this.deps.exists ?? existsSync)(bin)) return { out: "aside_cli_unavailable", session: null };
+		const script = asideScript(body, values);
+		let result: AsideRun;
+		let session: AsideSession | null = null;
+		try {
+			if (this.deps.run) {
+				result = await this.deps.run(bin, ["repl", "--account", target.account, script]);
+			} else {
+				session = this.sessionFor(bin, target.account);
+				result = await session.run(script, this.deps.timeoutMs ?? OP_TIMEOUT_MS);
+				if (session.closed) this.sessionEnded(session);
+			}
+		} catch {
+			return { out: "aside_failed", session };
+		}
+		if (result.code !== 0) return { out: "aside_failed", session };
 		const line = result.stdout.split("\n").reverse().find((entry) => entry.startsWith(RESULT_PREFIX));
-		if (!line) return "aside_output_invalid";
+		if (!line) return { out: "aside_output_invalid", session };
 		try {
 			const parsed: unknown = JSON.parse(line.slice(RESULT_PREFIX.length));
-			return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : "aside_output_invalid";
+			return { out: parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : "aside_output_invalid", session };
 		} catch {
-			return "aside_output_invalid";
+			return { out: "aside_output_invalid", session };
 		}
 	}
 
@@ -207,11 +388,13 @@ export class AsideAdapter {
 		if (!this.deps.authorize("browser.aside.control", null)) return refuse("permission_denied");
 		const account = await this.deps.confirmedAccount();
 		if (!account) return refuse("target_identity_unclear");
-		const out = await this.exec({ account }, "open_owned", { url });
+		const { out, session } = await this.execWith({ account }, "open_owned", { url });
 		if (typeof out === "string") return refuse(out);
 		const opened = out.opened as Seen | null | undefined;
 		if (!opened || typeof opened.targetId !== "string") return refuse("target_identity_unclear");
 		const target = this.deps.registry.registerOwned({ host: this.deps.host, account, targetId: opened.targetId, url, agentId: ctx.agentId, incarnation: ctx.incarnation });
+		if (session?.closed) this.lost.add(target.handle);
+		else session?.owned.set(target.handle, target);
 		if (originOf(opened.url) !== target.origin) {
 			await this.close(target, "redirected_on_open");
 			return refuse("origin_changed", target.handle);
@@ -267,14 +450,15 @@ export class AsideAdapter {
 	private async act(ctx: AsideContext, target: AsideTarget, request: Extract<AsideRequest, { operation: "click" | "fill" }>): Promise<AsideResult> {
 		const kind = classifyRef(request.ref);
 		if (kind === "frame") return refuse("excluded_frame", target.handle);
-		const snapshot = this.snapshots.get(target.handle);
-		if (kind !== "main" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse("stale_ref", target.handle);
-		const index = snapshot.items.findIndex((item) => item.ref === request.ref);
-		if (index < 0) return refuse("stale_ref", target.handle);
+		// The one-shot ticket is checked first, so a replayed ticket is refused as such even after its snapshot is gone.
 		const text = request.operation === "fill" ? request.text : null;
 		if (!this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {
 			return refuse("action_ticket_required", target.handle);
 		}
+		const snapshot = this.snapshots.get(target.handle);
+		if (kind !== "main" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse("stale_ref", target.handle);
+		const index = snapshot.items.findIndex((item) => item.ref === request.ref);
+		if (index < 0) return refuse("stale_ref", target.handle);
 		this.snapshots.delete(target.handle);
 		target.snapshotRevision = null;
 		const out = await this.exec(target, "act", { targetId: target.targetId, origin: target.origin, expected: snapshot.items, index, text });
@@ -291,6 +475,7 @@ export class AsideAdapter {
 		const out = await this.exec(target, "close_owned", { targetId: target.targetId });
 		const closed = typeof out !== "string" && out.closed === true;
 		this.deps.registry.recordClose(target, reason, closed ? "closed" : "close_failed");
+		if (closed) this.session?.owned.delete(target.handle);
 		this.snapshots.delete(target.handle);
 		return closed ? { ok: true, targetHandle: target.handle, closed: true } : refuse(typeof out === "string" ? out : "aside_failed", target.handle);
 	}
@@ -299,5 +484,15 @@ export class AsideAdapter {
 	async cleanup(agentId: string, reason: string): Promise<void> {
 		for (const target of this.deps.registry.ownedActive(agentId)) await this.close(target, reason);
 		for (const target of this.deps.registry.borrowed(agentId)) this.deps.registry.recordClose(target, reason, "kept_borrowed");
+	}
+
+	/** Adapter end (gateway stop): closes every owned tab the live session opened, then ends the CLI process. */
+	async shutdown(reason = "adapter_shutdown"): Promise<void> {
+		const session = this.session;
+		if (session) {
+			for (const target of [...session.owned.values()]) await this.close(target, reason);
+			await session.shutdown(SHUTDOWN_MS);
+		}
+		this.stopped = true;
 	}
 }

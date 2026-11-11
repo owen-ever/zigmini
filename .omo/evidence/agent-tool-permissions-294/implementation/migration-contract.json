@@ -1,0 +1,35 @@
+{
+  "test": "test/contract/agent-tool-migration.contract.test.ts",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, agent-tool-authority patch applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "scenarios": [
+    {
+      "scenario": "Q18 confirm during turn",
+      "items": [
+        "knowledge_read",
+        "knowledge_write",
+        "history_search",
+        "web"
+      ],
+      "modeDuringTurn": "legacy",
+      "modeAtEnd": "legacy",
+      "switched": true,
+      "policyGrants": [
+        "web_search",
+        "read"
+      ],
+      "engineAck": 1
+    },
+    {
+      "scenario": "decline then held call",
+      "heldState": "permission_pending",
+      "grants": 0,
+      "counterUntouched": true
+    },
+    {
+      "scenario": "migrate route",
+      "sameCard": true,
+      "managedRefused": 409
+    }
+  ]
+}
