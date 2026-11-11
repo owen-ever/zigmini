@@ -8,6 +8,7 @@
 	--muted: #949ba4;
 	--accent: #5865f2;
 	--ok: #23a55a;
+	--ok-soft: rgba(35, 165, 90, 0.18);
 	--warn: #f0b232;
 	--warn-soft: rgba(240, 178, 50, 0.16);
 	--danger: #da373c;
@@ -991,7 +992,7 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .pe-tool-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .pe-tool-reallow { flex: 1 1 100%; }
 .pe-tool-actions { gap: 8px; }
-.chip-allowed { background: rgba(35, 165, 90, 0.18); color: var(--ok); }
+.chip-allowed { background: var(--ok-soft); color: var(--ok); }
 .chip-applying { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
 .chip-revoked, .chip-blocked { background: var(--bg-input); color: var(--muted); }
 .chip-suspended { background: var(--warn-soft); color: var(--warn); }
