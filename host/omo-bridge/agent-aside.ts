@@ -278,6 +278,11 @@ interface Seen { readonly targetId: string | null; readonly url: string }
 
 const refuse = (refused: AsideRefusal, targetHandle?: string): AsideResult => (targetHandle ? { ok: false, refused, targetHandle } : { ok: false, refused });
 
+/** A click/fill checked for its one-shot confirmation (C8): the target and the exact element, or why it cannot run. */
+export type AsidePreparedAction =
+	| { readonly ok: true; readonly target: { readonly handle: string; readonly origin: string }; readonly element: { readonly tag: string; readonly role: string; readonly name: string } }
+	| { readonly ok: false; readonly refused: AsideRefusal; readonly targetHandle?: string };
+
 export class AsideAdapter {
 	private readonly snapshots = new Map<string, { revision: string; items: readonly Item[] }>();
 	private session: AsideSession | null = null;
@@ -381,6 +386,25 @@ export class AsideAdapter {
 			case "close_owned": return this.close(target, "agent_request");
 			case "click": case "fill": return this.act(ctx, target, request);
 		}
+	}
+
+	/**
+	 * C8: checks a click/fill without running it and describes what it would act on, for the owner's one-shot confirmation.
+	 * The same identity, permission and snapshot checks as the action itself; the snapshot is kept for the confirmed run.
+	 */
+	prepareAction(ctx: AsideContext, input: unknown): AsidePreparedAction {
+		const request = parseAsideRequest(input);
+		if ("refused" in request) return { ok: false, refused: request.refused };
+		if (request.operation !== "click" && request.operation !== "fill") return { ok: false, refused: "invalid_input" };
+		const target = this.deps.registry.resolve(request.targetHandle, ctx.agentId, ctx.incarnation);
+		if ("refused" in target) return { ok: false, refused: target.refused, targetHandle: request.targetHandle };
+		if (!this.deps.authorize(permissionFor(request.operation), target)) return { ok: false, refused: "permission_denied", targetHandle: target.handle };
+		const kind = classifyRef(request.ref);
+		if (kind === "frame") return { ok: false, refused: "excluded_frame", targetHandle: target.handle };
+		const snapshot = this.snapshots.get(target.handle);
+		const item = kind === "main" && snapshot?.revision === request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;
+		if (!item) return { ok: false, refused: "stale_ref", targetHandle: target.handle };
+		return { ok: true, target: { handle: target.handle, origin: target.origin }, element: { tag: item.tag, role: item.role, name: item.name } };
 	}
 
 	private async openOwned(ctx: AsideContext, url: string): Promise<AsideResult> {

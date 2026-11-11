@@ -614,6 +614,8 @@ export function waitReason(decision) {
 // agent_tool_grant. The answer is the server's choice plus the proposal digest; the owner calls carry the page nonce the
 // gateway issued to this screen (POST /api/agent-tool-client) and the CSRF custom header.
 export const TOOL_GRANT_PURPOSE = "agent_tool_grant";
+/** C8: the one-shot confirmation of one click/fill; same structured answer, no lasting grant. */
+const TOOL_ACTION_PURPOSE = "agent_tool_action";
 export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
 export const AGENT_TOOL_CLIENT_PATH = "/api/agent-tool-client";
 export const AGENT_TOOL_CLIENT_HEADER = "x-zigmini-agent-tool-client";
@@ -658,7 +660,7 @@ export function clientExpired(error) {
 
 export function toolGrantPayload(decision) {
 	const payload = record(decision?.payload) ? decision.payload : null;
-	if (!payload || payload.purpose !== TOOL_GRANT_PURPOSE || typeof payload.proposalDigest !== "string" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return null;
+	if (!payload || (payload.purpose !== TOOL_GRANT_PURPOSE && payload.purpose !== TOOL_ACTION_PURPOSE) || typeof payload.proposalDigest !== "string" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return null;
 	return payload;
 }
 
@@ -729,6 +731,7 @@ export function targetSelectionNeeded(payload) {
 
 export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const payload = toolGrantPayload(decision) ?? {};
+	const action = payload.purpose === TOOL_ACTION_PURPOSE;
 	const targetNeeded = targetSelectionNeeded(payload);
 	const operation = typeof payload.operation === "string" ? payload.operation : "";
 	const tool = toolName(payload.toolKey);
@@ -742,13 +745,13 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 		{ key: "tool", label: t("decisions.tool.label.tool"), value: op ? `${tool} - ${op}` : tool },
 		{ key: "target", label: t("decisions.tool.label.target"), value: targetNeeded ? t("decisions.tool.target.select") : scopeText(payload.scope) },
 		{ key: "operation", label: t("decisions.tool.label.operation"), value: operationDescription(payload.toolKey, operation) },
-		{ key: "duration", label: t("decisions.tool.label.duration"), value: t("decisions.tool.duration") },
+		{ key: "duration", label: t("decisions.tool.label.duration"), value: t(action ? "decisions.tool.action.duration" : "decisions.tool.duration") },
 	];
 	return {
-		title: t("decisions.tool.title"),
+		title: t(action ? "decisions.tool.action.title" : "decisions.tool.title"),
 		rows,
-		note: t("decisions.tool.note"),
-		restriction: t(READ_OPERATIONS.has(operation) ? "decisions.tool.restriction.read" : "decisions.tool.restriction.other"),
+		note: t(action ? "decisions.tool.action.note" : "decisions.tool.note"),
+		restriction: t(action ? "decisions.tool.action.restriction" : READ_OPERATIONS.has(operation) ? "decisions.tool.restriction.read" : "decisions.tool.restriction.other"),
 		choices: [{ choice: "allow", label: t("decisions.tool.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.tool.deny"), cls: "danger" }],
 		targetNeeded,
 	};

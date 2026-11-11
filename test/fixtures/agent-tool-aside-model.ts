@@ -25,13 +25,28 @@ Bun.serve({
 		const systemSeen = body.messages.some((message) => (message.role === "system" || message.role === "developer") && text(message).includes("ROLE_FIXTURE"));
 		let kind: string;
 		let response: Response;
-		if (last?.role === "tool") {
+		// ASIDE_ACT: open a work tab, read it, then click its first element (294 C8 action confirmation).
+		const act = body.messages.some((message) => message.role === "user" && text(message).includes("ASIDE_ACT"));
+		const handle = /"targetHandle":"(ash_[^"]+)"/.exec(text(last))?.[1];
+		const revision = /"snapshotRevision":"([0-9a-f]+)"/.exec(text(last))?.[1];
+		const call = (id: string, args: object) => respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id, type: "function",
+			function: { name: "zgw_aside", arguments: JSON.stringify(args) } }] }, null) + chunk({}, "tool_calls"));
+		if (act && last?.role === "tool" && handle && revision && !text(last).includes("action_confirmation_pending")) {
+			kind = "call";
+			response = call("call_act_3", { operation: "click", targetHandle: handle, snapshotRevision: revision, ref: "e0" });
+		} else if (act && last?.role === "tool" && handle && text(last).includes("\"origin\"")) {
+			kind = "call";
+			response = call("call_act_2", { operation: "read", targetHandle: handle });
+		} else if (last?.role === "tool") {
 			kind = "waiting";
 			response = say(`WAITING:${text(last)}`);
 		} else if (text(last).includes("[agent_tool_permission]")) {
 			const payload = JSON.parse(text(last).slice(text(last).indexOf("{"))) as { result?: unknown };
 			kind = "final";
 			response = say(`FINAL:${String(payload.result)}`);
+		} else if (text(last).includes("ASIDE_ACT")) {
+			kind = "call";
+			response = call("call_act_1", { operation: "open_owned", url: "https://example.com/" });
 		} else if (text(last).includes("ASIDE_PROBE")) {
 			kind = "call";
 			const args = JSON.stringify({ operation: "open_owned", url: "https://example.com/" });

@@ -111,7 +111,7 @@ async function withLedger(m: Modules, run: (t: ReturnType<typeof ledger>) => voi
 }
 /** Fake production ledger for the deliverer: records ACKs and the start ACK argument. */
 function deliveryLedger(target: { collaboration: boolean } | null, ready: string[] = []) {
-	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0 };
+	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0, continued: [] as string[] };
 	const w = fakeWorld();
 	const led: Resume.DeliveryLedger = {
 		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration },
@@ -122,6 +122,8 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 		reserve: (id, gen) => w.ledger.reserve(id, gen),
 		start: (id, gen, ack) => { seen.startAck.push(ack); return w.ledger.start(id, gen) as { state: "started" }; },
 		result: (id, gen, outcome) => w.ledger.result(id, gen, outcome) as { continuationId: string },
+		continued: (id) => { seen.continued.push(id); return true; },
+		staleStarted: () => [],
 	};
 	return { led, seen, w };
 }
@@ -158,7 +160,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const calls: string[] = [];
 		deepStrictEqual(await m.createAgentToolDeliverer({ ledger: gone.led, engine: () => engineFor(calls), generation: 3, target: () => ({ unavailable: "target_closed" }) }).deliver("inv-1"),
 			{ state: "not_deliverable", reason: "target_target_closed" });
-		deepStrictEqual([calls.length, gone.w.state(), gone.seen.startAck.length], [0, "ready", 0]);
+		deepStrictEqual([calls.length, gone.w.state(), gone.seen.startAck.length, gone.seen.continued], [0, "ready", 0, []]);
 		const plain = deliveryLedger({ collaboration: false });
 		strictEqual((await m.createAgentToolDeliverer({ ledger: plain.led, engine: () => engineFor(calls), generation: 3, target: () => null }).deliver("inv-1")).state, "resumed");
 		strictEqual(calls.includes("extension_request"), true);
@@ -286,11 +288,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session", run: async (m) => {
 		const idle = deliveryLedger({ collaboration: false });
 		deepStrictEqual(await m.createAgentToolDeliverer({ ledger: idle.led, engine: () => null, generation: 3 }).deliver("inv-1"), { state: "engine_unavailable" });
-		deepStrictEqual([idle.seen.ack.length, idle.w.state()], [0, "ready"]);
+		deepStrictEqual([idle.seen.ack.length, idle.w.state(), idle.seen.continued], [0, "ready", []]);
 		const live = deliveryLedger({ collaboration: false });
 		const calls: string[] = [];
 		const out = await m.createAgentToolDeliverer({ ledger: live.led, engine: () => engineFor(calls), generation: 3 }).deliver("inv-1");
 		strictEqual(out.state, "resumed");
+		// C4: only an accepted (or duplicate) continuation is persisted as continued, exactly once per delivery.
+		deepStrictEqual(live.seen.continued, [out.state === "resumed" ? out.continuationId : ""]);
 		deepStrictEqual(live.seen.ack, [["durable-b", "agent-b", 3]]);
 		deepStrictEqual(live.seen.startAck, [{ durableSessionId: "durable-b" }]);
 		deepStrictEqual(calls.filter((type) => type === "zgw.agent_tool_execute"), ["zgw.agent_tool_execute"]);

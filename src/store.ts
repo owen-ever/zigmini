@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
-import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
+import { AgentToolPermissionError, AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { SqliteAsideDecisions } from "./agent/aside-target-routes.ts";
 import type { LegacyScopeItem } from "./agent/definition.ts";
@@ -1922,6 +1922,55 @@ export class Store {
 				payload: proposal.payload, bindingState: "closed",
 			});
 			return this.toolPermissions.insertRequest(input, proposal, decision.id);
+		}).immediate();
+	}
+
+	/**
+	 * 294 C8: the one-shot confirmation card (purpose agent_tool_action) of a click/fill on a granted target, with the request
+	 * row, in one transaction. The same logical call returns the same card. Without an active grant naming the operation
+	 * nothing is recorded (grant_conflict): an action card never stands in for the tool grant itself.
+	 */
+	createAgentToolAction(input: AgentToolRequestInput): AgentToolRequestRecord {
+		return this.db.transaction(() => {
+			const existing = this.toolPermissions.existingRequest(input);
+			if (existing) return existing;
+			if (!this.toolPermissions.actionGrant(input.agentId, input.toolKey, input.operation)) throw new AgentToolPermissionError("grant_conflict");
+			const proposal = this.toolPermissions.proposal(input, "agent_tool_action");
+			const decision = this.createDecision({
+				ownerConv: input.convId, scope: `conv:${input.convId}`, sourceSessionPath: null,
+				sourceRequestId: `agent-tool-action:${proposal.requestId}`, method: "confirm", permission: false, required: true,
+				payload: proposal.payload, bindingState: "closed",
+			});
+			return this.toolPermissions.insertRequest(input, proposal, decision.id, "agent_tool_action");
+		}).immediate();
+	}
+
+	/**
+	 * 294 C5: an execution whose outcome cannot be proven (started without a stored result, a lost execute answer, an engine
+	 * that reported unknown) is marked outcome_unknown and shown once on the existing needs_review surface with the original
+	 * operation and its state. Nothing is re-run; the owner decides what to do next. The same execution keeps one card.
+	 */
+	reviewAgentToolOutcome(invocationId: string, reason: string): Decision | null {
+		return this.db.transaction(() => {
+			const target = this.toolPermissions.deliveryTarget(invocationId);
+			if (!target) return null;
+			this.toolPermissions.markOutcomeUnknown(invocationId);
+			const source = { scope: `conv:${target.convId}`, sourceSessionPath: null, sourceRequestId: `agent-tool-outcome:${invocationId}` };
+			const existing = this.getDecisionBySource(source);
+			if (existing) return existing;
+			const request = this.db.query<{ tool_key_json: string; operation: string }, [string]>(
+				"SELECT r.tool_key_json, r.operation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?").get(invocationId)!;
+			const toolKey = JSON.parse(request.tool_key_json) as { originalName?: unknown };
+			const tool = typeof toolKey.originalName === "string" ? toolKey.originalName : "tool";
+			return this.createDecision({
+				ownerConv: target.convId, ...source, method: "confirm", permission: false, required: true, bindingState: "unknown",
+				payload: {
+					kind: "agent_tool_outcome_unknown", title: `Tool result unknown: ${tool} ${request.operation}`,
+					message: "The tool may have run, but its result was not recorded. It will not run again by itself. Check the target before asking again.",
+					agentId: target.agentId, invocationId, operationId: target.operationId, toolKey, operation: request.operation,
+					state: "outcome_unknown", reason,
+				},
+			});
 		}).immediate();
 	}
 

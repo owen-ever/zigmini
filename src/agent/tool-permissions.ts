@@ -482,8 +482,11 @@ export class AgentToolPermissionStore {
 		return requestRecord(row);
 	}
 
-	/** Validates the request and computes the server proposal. The digest binds agent, lifecycle, tool, operation, scope and args. */
-	proposal(input: AgentToolRequestInput): { requestId: string; incarnation: number; argsDigest: string; proposalDigest: string; payload: Record<string, unknown> } {
+	/**
+	 * Validates the request and computes the server proposal. The digest binds agent, lifecycle, tool, operation, scope and args;
+	 * an external action card (C8) also binds its purpose, so a grant answer can never confirm an action or the reverse.
+	 */
+	proposal(input: AgentToolRequestInput, purpose: "agent_tool_grant" | "agent_tool_action" = "agent_tool_grant"): { requestId: string; incarnation: number; argsDigest: string; proposalDigest: string; payload: Record<string, unknown> } {
 		if (!input.agentId || !input.convId || !Number.isSafeInteger(input.originInputSeq) || input.originInputSeq < 1 ||
 			!input.durableSessionId || !input.logicalCallId || !input.sourceToolCallId || !input.operation ||
 			!record(input.toolKey) || !input.toolKey.originalName || !input.toolKey.registrationDigest ||
@@ -497,21 +500,22 @@ export class AgentToolPermissionStore {
 		const argsDigest = sha256(canonicalJson(input.args));
 		const proposalDigest = sha256(canonicalJson({
 			agentId: input.agentId, incarnation, authorityEpoch: view.authority_epoch, toolKey: input.toolKey,
-			operation: input.operation, scope: input.scope ?? null, argsDigest,
+			operation: input.operation, scope: input.scope ?? null, argsDigest, ...(purpose === "agent_tool_action" ? { purpose } : {}),
 		}));
 		return {
 			requestId: crypto.randomUUID(), incarnation, argsDigest, proposalDigest,
 			payload: {
-				purpose: "agent_tool_grant", agentId: input.agentId, toolKey: input.toolKey, operation: input.operation,
+				purpose, agentId: input.agentId, toolKey: input.toolKey, operation: input.operation,
 				scope: input.scope ?? null, proposalDigest, originKind: input.originKind,
 				...(input.originAgentId ? { originAgentId: input.originAgentId } : {}),
 			},
 		};
 	}
 
-	insertRequest(input: AgentToolRequestInput, proposal: ReturnType<AgentToolPermissionStore["proposal"]>, decisionId: string): AgentToolRequestRecord {
-		this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, 'agent_tool_grant')").run(decisionId);
-		this.db.query("UPDATE decisions SET reason = 'agent_tool_permission' WHERE id = ?").run(decisionId);
+	insertRequest(input: AgentToolRequestInput, proposal: ReturnType<AgentToolPermissionStore["proposal"]>, decisionId: string,
+		purpose: "agent_tool_grant" | "agent_tool_action" = "agent_tool_grant"): AgentToolRequestRecord {
+		this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, ?)").run(decisionId, purpose);
+		this.db.query("UPDATE decisions SET reason = ? WHERE id = ?").run(purpose === "agent_tool_action" ? "agent_tool_action" : "agent_tool_permission", decisionId);
 		this.db.query(`INSERT INTO agent_tool_requests (id, agent_id, incarnation, conv_id, origin_input_seq, origin_kind, origin_agent_id,
 			collaboration_request_id, activation_id, durable_session_id, logical_call_id, source_tool_call_id, tool_key_json, operation,
 			args_json, args_digest, scope_json, proposal_digest, decision_id, state, revision)
@@ -551,7 +555,9 @@ export class AgentToolPermissionStore {
 		let grantId: string | null = null;
 		let invocationId: string | null = null;
 		const now = new Date().toISOString();
-		if (outcome === "allowed") {
+		if (outcome === "allowed" && this.purpose(decisionId) === "agent_tool_action") {
+			({ grantId, invocationId } = this.issueActionTicket(row, decisionId, view));
+		} else if (outcome === "allowed") {
 			// An explicit allow after a revoke-all re-opens access at the current epoch; older grants stay revoked.
 			if (view.access_state === "blocked") this.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(row.agent_id);
 			const policyRevision = this.bumpPolicy(row.agent_id);
@@ -592,6 +598,48 @@ export class AgentToolPermissionStore {
 			.run(decisionId, row.id, outcome, JSON.stringify(stored),
 				JSON.stringify({ client: principal.client, credentialRevision: principal.credentialRevision, sessionRef: principal.sessionRef }), now);
 		return { outcome, grantId, invocationId };
+	}
+
+	/**
+	 * The active grant of this exact tool registration that names the catalog operation, at the agent's current lifecycle
+	 * and authority epoch; null when there is none. An external action needs it on top of its one-shot ticket (C8).
+	 */
+	actionGrant(agentId: string, toolKey: unknown, operation: string): AgentToolGrantRow | null {
+		const view = this.epochs(agentId);
+		if (view.access_state === "blocked") return null;
+		return this.db.query<GrantRow, [string, number, number, string]>(
+			`SELECT * FROM agent_tool_grants WHERE agent_id = ? AND incarnation = ? AND authority_epoch = ? AND tool_key_json = ? AND state = 'active'
+			ORDER BY created_at, id`,
+		).all(agentId, lifecycleEpoch(this.db, agentId), view.authority_epoch, canonicalJson(toolKey)).map(grantRecord)
+			.find((grant) => grant.operations.includes(operation)) ?? null;
+	}
+
+	/**
+	 * C8 owner allow of an agent_tool_action card, in the answer transaction: one unused ticket bound to the exact args and
+	 * target digest and one ready execution that names it. No grant or policy revision changes; start consumes the ticket.
+	 */
+	private issueActionTicket(row: RequestRow, decisionId: string, view: { authority_epoch: number; policy_revision: number; access_state: "open" | "blocked" }):
+		{ grantId: string; invocationId: string } {
+		if (view.access_state === "blocked") throw new AgentToolPermissionError("agent_access_blocked");
+		const grant = this.actionGrant(row.agent_id, JSON.parse(row.tool_key_json), row.operation);
+		if (!grant) throw new AgentToolPermissionError("grant_conflict");
+		const ticketId = `act_${crypto.randomUUID()}`;
+		this.db.query(`INSERT INTO agent_tool_action_tickets (id, origin_decision_id, agent_id, incarnation, authority_epoch, args_digest, target_digest, state, revision)
+			VALUES (?, ?, ?, ?, ?, ?, ?, 'unused', 1)`).run(ticketId, decisionId, row.agent_id, row.incarnation, view.authority_epoch, row.args_digest, sha256(row.scope_json));
+		const invocationId = crypto.randomUUID();
+		this.db.query(`INSERT INTO agent_tool_invocations (id, request_id, agent_id, incarnation, logical_operation_key, tool_key_json,
+			args_json, args_digest, target_identity_json, authority_source, authority_ref, grant_id, grant_revision, policy_revision,
+			authority_epoch, action_ticket_id, state, revision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'action_ticket', ?, ?, ?, ?, ?, ?, 'ready', 1)`).run(
+			invocationId, row.id, row.agent_id, row.incarnation, `request:${row.id}`, row.tool_key_json, row.args_json, row.args_digest,
+			row.scope_json, ticketId, grant.id, grant.revision, view.policy_revision, view.authority_epoch, ticketId);
+		return { grantId: grant.id, invocationId };
+	}
+
+	/** What the delivery carries to the session for an action execution: the stored args and the ticket id; null for other executions. */
+	actionCarry(invocationId: string): { args: unknown; ticket: string } | null {
+		const row = this.db.query<{ args_json: string; action_ticket_id: string | null }, [string]>(
+			"SELECT args_json, action_ticket_id FROM agent_tool_invocations WHERE id = ?").get(invocationId);
+		return row?.action_ticket_id ? { args: JSON.parse(row.args_json), ticket: row.action_ticket_id } : null;
 	}
 
 	mode(agentId: string): "legacy" | "managed" {
@@ -754,14 +802,37 @@ export class AgentToolPermissionStore {
 	}
 
 	/**
-	 * Owner-only executions of a conversation that nobody started, oldest first: ready rows and reservations of a generation
-	 * that is not live in this process. Delivered again when its session opens; reserve takes the dead reservation over.
+	 * Owner-only executions of a conversation still owed a delivery, oldest first: ready rows, reservations of a generation
+	 * that is not live in this process (reserve takes them over), and stored results whose continuation is still queued
+	 * (C5: only the stored result is delivered again; nothing re-runs). Delivered when the conversation's session opens.
 	 */
 	readyInvocations(convId: string): string[] {
 		return this.db.query<{ id: string; state: InvocationState; executor_generation: number }, [string]>(
 			`SELECT i.id, i.state, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
-			WHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)
-			.filter((row) => row.state === "ready" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
+			LEFT JOIN agent_tool_continuations c ON c.invocation_id = i.id
+			WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL
+			AND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)
+			.filter((row) => row.state !== "reserved" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
+	}
+
+	/** Owner-only executions of a conversation a generation that is not live in this process started without a result (C5: unknown). */
+	staleStarted(convId: string): string[] {
+		return this.db.query<{ id: string; executor_generation: number }, [string]>(
+			`SELECT i.id, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state = 'started' ORDER BY i.rowid`).all(convId)
+			.filter((row) => !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
+	}
+
+	/** C4 queued -> continued: the engine accepted the continuation (or already had it). Persisted, so a restart never re-delivers it. */
+	continued(continuationId: string): boolean {
+		return this.db.query("UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'")
+			.run(continuationId).changes === 1;
+	}
+
+	/** C5: a started execution whose result cannot be proven becomes outcome_unknown; it is never run or offered again. */
+	markOutcomeUnknown(invocationId: string): boolean {
+		return this.db.query("UPDATE agent_tool_invocations SET state = 'outcome_unknown', revision = revision + 1, settled_at = ? WHERE id = ? AND state = 'started'")
+			.run(new Date().toISOString(), invocationId).changes === 1;
 	}
 
 	/** Same operation id and body returns the stored result; another body is 409. */
@@ -1016,13 +1087,25 @@ export class AgentToolPermissionStore {
 					: view.lifecycleEpoch !== current.incarnation ? "lifecycle_epoch_mismatch"
 						: !grant || grant.state !== "active" || grant.revision !== current.grantRevision ? "grant_not_active" : null;
 			const now = new Date().toISOString();
-			if (reason) {
+			if (reason || !this.consumeActionTicket(invocationId, current)) {
 				this.db.query("UPDATE agent_tool_invocations SET state = 'cancelled', revision = revision + 1, settled_at = ? WHERE id = ?").run(now, invocationId);
-				return { state: "cancelled" as const, reason };
+				return { state: "cancelled" as const, reason: reason ?? "action_ticket_required" };
 			}
 			this.db.query("UPDATE agent_tool_invocations SET state = 'started', revision = revision + 1, started_at = ? WHERE id = ?").run(now, invocationId);
 			return { state: "started" as const };
 		}).immediate();
+	}
+
+	/**
+	 * C8, inside the start transaction: an execution without a ticket passes; an action execution passes only by consuming its
+	 * own unused ticket of the same agent, lifecycle and authority epoch. A used, revoked or foreign ticket refuses the start.
+	 */
+	private consumeActionTicket(invocationId: string, current: AgentToolInvocation): boolean {
+		const ticketId = this.db.query<{ action_ticket_id: string | null }, [string]>("SELECT action_ticket_id FROM agent_tool_invocations WHERE id = ?").get(invocationId)?.action_ticket_id;
+		if (!ticketId) return true;
+		return this.db.query(`UPDATE agent_tool_action_tickets SET state = 'consumed', invocation_id = ?, revision = revision + 1
+			WHERE id = ? AND state = 'unused' AND invocation_id IS NULL AND agent_id = ? AND incarnation = ? AND authority_epoch = ?`)
+			.run(invocationId, ticketId, current.agentId, current.incarnation, current.authorityEpoch).changes === 1;
 	}
 
 	/** Records the owned result once and the resume intent (queued continuation) in the same transaction. */
