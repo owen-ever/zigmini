@@ -16,7 +16,8 @@ import type { AgentCollaboration } from "../../src/agent/collaboration.ts";
 type Modules = { readonly AgentCollaboration: typeof AgentCollaboration; readonly Hub: typeof Hub;
 	readonly Store: typeof Store; readonly AgentFileStore: typeof AgentFileStore };
 /** Wire-level unit fixture. Native SDK acceptance is separately exercised by api-native.ts. */
-export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started") {
+export async function apiWorld(modules: Modules, role: "main" | "agent" = "main", admission: "started" | "queued" | "handled" = "started",
+	options: { readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response } = {}) {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "api-world-"))), store = new modules.Store(join(root, "data"));
 	const files = new modules.AgentFileStore({ ZIGMINI_HOME: root });
 	const definition = (targets: readonly string[] = []) =>
@@ -39,6 +40,8 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 	const calls: CollaborationInvocation[] = [], responses: Response[] = [];
 	let ingress: AgentCollaboration;
 	let intercept: ((request: Request) => Request) | undefined;
+	// A test may answer chosen native commands itself (for example a rotation's readiness and close); undefined falls through.
+	let native: ((type: string, params: Record<string, unknown>) => unknown) | undefined;
 	const control = registerAgentCollaboration({
 		sessionKind: "interactive", sessionContext: { zgw_role: role, zgw_conv: conv, ...(actor ? { zgw_agent: actor } : {}) },
 		rpc: { handle: (name, handler) => { handlers.set(name, handler); } },
@@ -59,7 +62,8 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 	const rpc: OmoRpc = {
 		currentStatus: "ready", protocolInfo: {}, start() {}, stop() {}, send() {}, async resumeUi() { return {}; },
 		async command<T>(type: string, params: Record<string, unknown> = {}): Promise<T> {
-			let result: unknown;
+			let result: unknown = native?.(type, params);
+			if (result !== undefined) return JSON.parse(JSON.stringify(result));
 			switch (type) {
 				case "open_session":
 					if (params.sessionPath !== path) {
@@ -99,7 +103,7 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 			return JSON.parse(JSON.stringify(result));
 		},
 	};
-	ingress = new modules.AgentCollaboration({ hub, store, files }, "unit-token");
+	ingress = new modules.AgentCollaboration({ hub, store, files, ...(options.owner ? { owner: options.owner } : {}) }, "unit-token");
 	hub.attachOmo(rpc); await hub.onOmoStatus("ready");
 	await hub.sendText(conv, "fixture input", { channel: "web", adapter: "unit" }, "owner");
 	const execute = async (operation: string, args: Record<string, unknown>, id: string = randomUUID()) => {
@@ -115,6 +119,8 @@ export async function apiWorld(modules: Modules, role: "main" | "agent" = "main"
 	return {
 		root, store, files, hub, ingress, control, conv, actor, target, targetConv, calls, responses, events, execute, definition,
 		intercept(fn: (request: Request) => Request) { intercept = fn; },
+		native(fn: (type: string, params: Record<string, unknown>) => unknown) { native = fn; },
+		sessionPath: path, sessionId, durable,
 		barrier(fn: () => Promise<void>) { rpcBarrier = fn; },
 		async installFiles(policy?: FilePolicy) {
 			const sdk = await loadEngineSdk<NativeFileSdk>();

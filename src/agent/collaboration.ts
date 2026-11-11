@@ -133,6 +133,8 @@ export class AgentCollaboration {
 			}
 			if (download && (req.method === "GET" || req.method === "POST")) {
 				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
+				// A trashed artifact keeps its tombstone row; its bytes are gone for good, which is 410, not an unknown ID.
+				if (artifact?.state === "trashed") return Response.json({ error: "artifact_revoked" }, { status: 410 });
 				if (!artifact || artifact.state !== "committed") return Response.json({ error: "artifact_not_found" }, { status: 404 });
 				using core = new AgentContentFiles(files.root);
 				const bytes = core.read([".collaboration", "artifacts", artifact.sealedName]);
