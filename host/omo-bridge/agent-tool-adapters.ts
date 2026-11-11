@@ -26,6 +26,17 @@ export interface ScopedGrant extends ToolGrant {
 	readonly resources: readonly string[];
 }
 
+/**
+ * The adapter grants from the real ledger rows (AgentToolPermissionStore.policyGrants). A legacy row without stored
+ * resources (null) gets none: it still covers resource-free classes as before, but every scoped class denies it.
+ */
+export function ledgerGrants(rows: readonly (ToolGrant & { readonly resources?: readonly string[] | null })[]): ScopedGrant[] {
+	return rows.map((row) => ({
+		id: row.id, agentId: row.agentId, incarnation: row.incarnation, authorityEpoch: row.authorityEpoch, toolKey: row.toolKey,
+		operations: row.operations, state: row.state, revision: row.revision, resources: row.resources ?? [],
+	}));
+}
+
 /** A 293 selected attachment copy (I04/X1/X9). Its own authority, not a persistent tool grant. */
 export interface SelectedAttachment {
 	readonly attachmentId: string;

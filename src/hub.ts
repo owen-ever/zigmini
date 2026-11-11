@@ -24,6 +24,8 @@ import { notificationHistory } from "./notification-history.ts";
 import { messageTimestamp, nativeTurnStarted, nativeTurnStats } from "./turn-stats.ts";
 import { join } from "node:path";
 import { mergeAgentDefinition, AgentDefinitionError, type MergedAgentDefinition } from "./agent/definition.ts";
+import { legacyToolScopes } from "./agent/definition.ts";
+import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
@@ -2086,6 +2088,7 @@ export class Hub {
 		try {
 			({ sessionId } = await this.ensureSession(conv));
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			this.toolMigrationBeforeTurn(convId);
 			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
@@ -2466,6 +2469,7 @@ export class Hub {
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
+				this.toolMigrationIdle(conv);
 				if (this.decisions) {
 					void this.reconcileDecisionMain(conv)
 						.then(() => this.decisions?.settled(owner.scope))
@@ -3248,8 +3252,52 @@ export class Hub {
 		return (type, params) => this.requireOmo().command(type, { ...params, sessionId });
 	}
 
+	/**
+	 * 294 item 11: the migration card of a legacy agent, built from its current definition (C9). The same open card is
+	 * returned again; a managed agent (new, clone, or already switched) gets null. Creating the card grants nothing and
+	 * never blocks or restarts a running turn.
+	 */
+	ensureToolMigration(agentId: string, files: AgentFileStore = this.options.agents ?? new AgentFileStore()): AgentToolMigrationCard | null {
+		const ledger = this.store.toolPermissions;
+		const current = ledger.currentMigration(agentId);
+		if (current && current.state !== "applied") return current;
+		if (ledger.mode(agentId) === "managed") return null;
+		const conv = this.store.listConversations(true).find((row) => row.agentId === agentId);
+		if (!conv) return null;
+		const merged = mergeAgentDefinition(files.read(agentId), files.readDefaults());
+		const card = this.store.createAgentToolMigration(agentId, conv.id, legacyToolScopes(merged, join(files.root, agentId, "knowledge")));
+		this.decisions?.refresh();
+		return card;
+	}
+
+	/**
+	 * 294 item 11: an idle conversation about to start a turn is also an idle boundary, so a card answered while the agent
+	 * was idle applies to the next turn. A prompt steered into a running turn switches nothing; that turn ends legacy.
+	 */
+	toolMigrationBeforeTurn(convId: string): void {
+		if (!this.rt(convId).running) this.toolMigrationIdle(convId);
+	}
+
+	/** 294 item 11: the idle boundary after a turn. An answered migration card switches its agent to managed here only. */
+	toolMigrationIdle(convId: string): void {
+		const agentId = this.store.getConversation(convId)?.agentId;
+		if (!agentId) return;
+		try {
+			if (this.store.toolPermissions.applyMigrationAtIdle(agentId)) this.decisions?.refresh();
+		} catch (error) {
+			console.error(`agent tool migration switch failed (${convId}): ${errorMessage(error)}`);
+		}
+	}
+
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
 	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
+		if (conv.agentId) {
+			try {
+				this.ensureToolMigration(conv.agentId);
+			} catch (error) {
+				console.error(`agent tool migration card failed (${conv.id}): ${errorMessage(error)}`);
+			}
+		}
 		const agentTools = this.options.agentTools;
 		if (!agentTools || !conv.agentId || !rt.durableId) return;
 		const issued = agentTools.bindings.bind({

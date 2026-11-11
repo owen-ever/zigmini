@@ -16,6 +16,8 @@ export interface Modules {
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-permissions.ts", anchor: "export function access(tx: Database, agentId: string): AgentAccessView {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "export function parseToolGrantAnswer(value: unknown): AgentToolGrantAnswer | null {" },
+	{ file: "src/agent/tool-permissions.ts", anchor: "export function approvedResources(scope: unknown): string[] | null {" },
+	{ file: "src/agent/tool-permissions.ts", anchor: "const resourcesJson = (scope: unknown): string | null => {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "answer(decisionId: string, decisionRevision: number, answer: AgentToolGrantAnswer, principal: OwnerPrincipal): AnswerResult {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }):" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "private stopExecutions(where: string, ...values: string[]):" },
@@ -167,6 +169,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		];
 		for (const body of bad) strictEqual(m.tools.parseToolGrantAnswer(body), null, JSON.stringify(body));
 	} },
+	{ name: "the migration answer parser accepts only the exact structured body", run: (m) => {
+		const digest = "b".repeat(64);
+		const valid = { expectedRevision: 3, submissionId: crypto.randomUUID(), mode: "answer", response: { toolMigration: { proposalDigest: digest, items: { web: "deny" } } } };
+		deepStrictEqual(m.tools.parseToolGrantAnswer(valid), valid);
+		for (const toolMigration of [{ proposalDigest: digest, items: { web: "deny" }, more: 1 }, { proposalDigest: digest, items: ["web"] },
+			{ proposalDigest: digest }, { proposalDigest: "b".repeat(63), items: {} }, { proposalDigest: 7, items: {} }]) {
+			strictEqual(m.tools.parseToolGrantAnswer({ ...valid, response: { toolMigration } }), null, JSON.stringify(toolMigration));
+		}
+		strictEqual(m.tools.parseToolGrantAnswer({ ...valid, response: { ...valid.response, cancelled: true } }), null);
+	} },
 	{ name: "Q09: after the lifecycle moved an allow is refused but a deny is still recorded without a grant", run: (m) => withWorld(m, (t) => {
 		const a = t.request();
 		const d = t.request();
@@ -311,6 +323,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(response.status, 200);
 			ok(published.some((data) => data.decision.id === req.decisionId && data.decision.status === "closed"));
 		} finally { service.stop(); }
+	}) },
+	{ name: "resources: allow stores the exact approved resources (sorted, unique) and policyGrants returns them", run: (m) => withWorld(m, (t) => {
+		const req = t.request({ scope: { resources: ["path:/w/b", "path:/w/a", "path:/w/b"] } });
+		const out = t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!;
+		deepStrictEqual(t.store.toolPermissions.grant(out.grantId!)!.resources, ["path:/w/a", "path:/w/b"]);
+		deepStrictEqual(t.store.toolPermissions.policyGrants("agent-a").grants.map((g) => g.resources), [["path:/w/a", "path:/w/b"]]);
+		const other = t.request({ scope: { resources: ["origin:https://example.com"] } });
+		const second = t.store.answerAgentToolDecision(other.decisionId, t.allow(other.decisionId, other.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!;
+		ok(second.grantId !== out.grantId, "another resource set is another grant, never a widened one");
+		deepStrictEqual(t.store.toolPermissions.grant(out.grantId!)!.resources, ["path:/w/a", "path:/w/b"]);
+	}) },
+	{ name: "resources: a scope without resources stores a legacy null; a malformed list is refused before any write", run: (m) => withWorld(m, (t) => {
+		const req = t.request();
+		const out = t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!;
+		strictEqual(t.store.toolPermissions.grant(out.grantId!)!.resources, null);
+		const before = [t.count("agent_tool_requests"), t.count("decisions")];
+		for (const resources of ["path:/w", [], [1], [""], ["path:/w\0x"], ["path:/w", null]]) {
+			strictEqual(code(m, () => t.request({ scope: { resources } })), "tool_request_invalid", JSON.stringify(resources));
+		}
+		deepStrictEqual([t.count("agent_tool_requests"), t.count("decisions")], before);
+		deepStrictEqual(m.tools.approvedResources(null), null);
+		deepStrictEqual(m.tools.approvedResources({ resources: ["b", "a"] }), ["a", "b"]);
+	}) },
+	{ name: "resources: an upgraded ledger keeps existing grants without resources (no widening) and new grants store theirs", run: (m) => withWorld(m, (t) => {
+		const old = t.request({ scope: { resources: ["path:/w"] } });
+		const first = t.store.answerAgentToolDecision(old.decisionId, t.allow(old.decisionId, old.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!;
+		t.db().exec("ALTER TABLE agent_tool_grants DROP COLUMN resources_json");
+		t.store.toolPermissions.migrate();
+		t.store.toolPermissions.migrate();
+		strictEqual(t.store.toolPermissions.grant(first.grantId!)!.resources, null);
+		const fresh = t.request({ scope: { resources: ["path:/v"] } });
+		const next = t.store.answerAgentToolDecision(fresh.decisionId, t.allow(fresh.decisionId, fresh.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!;
+		deepStrictEqual(t.store.toolPermissions.grant(next.grantId!)!.resources, ["path:/v"]);
 	}) },
 	{ name: "294 item 5: start with an ACK requirement needs the persisted ACK of the current revision for that session", run: (m) => withWorld(m, (t) => {
 		const req = t.request();

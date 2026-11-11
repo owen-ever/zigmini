@@ -36,11 +36,14 @@ export interface GrantView {
 	readonly operations: readonly string[];
 	readonly state: "active" | "revoked" | "suspended";
 	readonly revision: number;
+	/** Approved resources from the ledger; null for a legacy grant without stored resources. */
+	readonly resources?: readonly string[] | null;
 }
 
 export interface EnginePolicy {
 	readonly revision: number;
-	readonly grants: readonly { readonly toolName: string; readonly owner?: string; readonly operation?: string }[];
+	/** `resources` is informational for the engine (it matches by name); the adapters enforce it at the tool boundary. */
+	readonly grants: readonly { readonly toolName: string; readonly owner?: string; readonly operation?: string; readonly resources: readonly string[] }[];
 	readonly missing: "hold" | "deny";
 }
 
@@ -50,11 +53,12 @@ const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>
 /** The policy for one agent. Blocked access pushes no grant and refuses instead of holding (C10). */
 export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]): EnginePolicy {
 	if (view.accessState === "blocked") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: "deny" };
-	const out: { toolName: string; owner?: string; operation?: string }[] = [];
+	const out: { toolName: string; owner?: string; operation?: string; resources: readonly string[] }[] = [];
 	for (const grant of grants) {
 		if (!usable(view, grant, view.agentId)) continue;
-		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation });
-		else out.push({ toolName: grant.toolKey.originalName });
+		const resources = grant.resources ?? [];
+		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });
+		else out.push({ toolName: grant.toolKey.originalName, resources });
 	}
 	return { revision: Math.max(view.policyRevision, 1), grants: out, missing: "hold" };
 }

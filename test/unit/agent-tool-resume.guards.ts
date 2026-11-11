@@ -132,7 +132,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "policy pushes only the agent's active grants of the current epoch and incarnation", run: (m) => {
 		const p = m.enginePolicy(view(), [grant(), grant({ id: "old-epoch", authorityEpoch: 1 }), grant({ id: "revoked", state: "revoked" }),
 			grant({ id: "other-agent", agentId: "agent-a", toolKey: { ...KEY, originalName: "write" } }), grant({ id: "old-life", incarnation: 0, toolKey: { ...KEY, originalName: "bash" } })]);
-		deepStrictEqual(p, { revision: 3, grants: [{ toolName: "edit" }], missing: "hold" });
+		deepStrictEqual(p, { revision: 3, grants: [{ toolName: "edit", resources: [] }], missing: "hold" });
 	} },
 	{ name: "blocked access pushes no grant and refuses instead of holding", run: (m) => {
 		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked" }), [grant()]), { revision: 3, grants: [], missing: "deny" });
@@ -143,7 +143,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "an MCP grant names its owner and each granted inner operation", run: (m) => {
 		const mcp = grant({ toolKey: { ...KEY, sourceKind: "mcp", ownerId: "mcp:fixture", originalName: "mcp_fixture_echo" }, operations: ["echo", "list"] });
 		deepStrictEqual(m.enginePolicy(view(), [mcp]).grants, [
-			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "echo" }, { toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "list" }]);
+			{ toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "echo", resources: [] }, { toolName: "mcp_fixture_echo", owner: "mcp:fixture", operation: "list", resources: [] }]);
 	} },
 	{ name: "recipient check: blocked and stale epoch deny before any grant is read", run: (m) => {
 		const call = { recipientAgentId: "agent-b", toolKey: KEY, operation: "edit", authorityEpoch: 2 };

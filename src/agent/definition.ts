@@ -1,6 +1,8 @@
 import { YAML } from "bun";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { AGENT_FIELDS, type AgentField } from "./fields.ts";
+import type { ToolKey } from "./tool-permission-types.ts";
 
 export const AGENT_MAX_BYTES = 32768;
 export const AGENT_SCHEMA = 1;
@@ -153,6 +155,49 @@ function set(fields: Record<string, unknown>, keys: readonly string[], value: un
 	}
 	const last = keys.at(-1);
 	if (last !== undefined) Object.defineProperty(target, last, { value, enumerable: true, writable: true, configurable: true });
+}
+
+export interface LegacyScopeGrant {
+	readonly toolKey: ToolKey;
+	readonly operations: readonly string[];
+	readonly resources: readonly string[];
+}
+
+/** One existing (pre-294) scope the owner confirms or declines on its own. `source` says where it came from. */
+export interface LegacyScopeItem {
+	readonly id: "knowledge_read" | "knowledge_write" | "history_search" | "web";
+	readonly source: "implicit" | "defaults" | "agent";
+	readonly grants: readonly LegacyScopeGrant[];
+}
+
+/**
+ * Legacy grants name the tool, not a registration: the gateway has no engine tool schema to digest. A digest that never
+ * matches a real registration makes the catalog hold such a grant as tool_changed, so its first use asks the owner again
+ * for the exact registration instead of silently binding one.
+ */
+export const LEGACY_REGISTRATION = "legacy:unbound";
+
+const legacyKey = (sourceKind: ToolKey["sourceKind"], ownerId: string, originalName: string): ToolKey =>
+	({ sourceKind, ownerId, originalName, registrationDigest: LEGACY_REGISTRATION });
+
+/**
+ * The scopes an existing agent has today (plan C9), as a list for the migration card. The implicit knowledge read (whole
+ * knowledge/, source/ stays read-only), write (outputs/, notes/, MEMORY.md) and own history search are always listed.
+ * Web is listed only for an explicit boolean `tools.web: true` from defaults.md or agent.md, with that source. Unknown
+ * YAML keys, other values and the package default never add a scope, and skills never widen tools.
+ */
+export function legacyToolScopes(merged: { readonly fields: DefinitionFields; readonly origins: Readonly<Record<string, string>> }, knowledgeRoot: string): LegacyScopeItem[] {
+	const writable = [join(knowledgeRoot, "MEMORY.md"), join(knowledgeRoot, "notes"), join(knowledgeRoot, "outputs")].map((path) => `path:${path}`);
+	const items: LegacyScopeItem[] = [
+		{ id: "knowledge_read", source: "implicit", grants: [{ toolKey: legacyKey("builtin", "engine", "read"), operations: ["read", "list"], resources: [`path:${knowledgeRoot}`] }] },
+		{ id: "knowledge_write", source: "implicit", grants: ["write", "edit"].map((name) => ({ toolKey: legacyKey("builtin", "engine", name), operations: ["write"], resources: writable })) },
+		{ id: "history_search", source: "implicit", grants: [{ toolKey: legacyKey("gateway", "gateway", "zgw_agent_history_search"), operations: ["search"], resources: [] }] },
+	];
+	const origin = merged.origins["tools.web"];
+	if (at(merged.fields, "tools.web") === true && (origin === "defaults" || origin === "agent")) {
+		items.push({ id: "web", source: origin, grants: [{ toolKey: legacyKey("builtin", "engine", "web_search"), operations: ["search"], resources: ["provider:engine/web_search"] }] });
+	}
+	return items;
 }
 
 export function mergeAgentDefinition(agent: AgentDefinition, defaults?: AgentDefinition): MergedAgentDefinition {

@@ -448,7 +448,8 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		device = gate.device;
 	}
-	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh() });
+	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh(),
+		migration: (agentId) => hub.ensureToolMigration(agentId) });
 }
 hub.attachDecisions(decisions);
 // 294 C3 internal routes (/internal/agent-tools/*): bearer + shared managed-call proof + the agent session binding.

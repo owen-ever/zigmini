@@ -1,6 +1,8 @@
 import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
 import { AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
+import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
+import type { LegacyScopeItem } from "./agent/definition.ts";
 import { say, type Text } from "./server-text.ts";
 import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -1915,6 +1917,25 @@ export class Store {
 				payload: proposal.payload, bindingState: "closed",
 			});
 			return this.toolPermissions.insertRequest(input, proposal, decision.id);
+		}).immediate();
+	}
+
+	/**
+	 * 294 item 11: the migration card of a legacy agent (purpose agent_tool_migration) in one transaction. The open card is
+	 * returned again (one card per agent and lifecycle); a managed agent gets none. Creating it grants nothing.
+	 */
+	createAgentToolMigration(agentId: string, convId: string, items: readonly LegacyScopeItem[]): AgentToolMigrationCard | null {
+		return this.db.transaction(() => {
+			const current = this.toolPermissions.currentMigration(agentId);
+			if (current && current.state !== "applied") return current;
+			if (this.toolPermissions.mode(agentId) === "managed") return null;
+			const proposal = this.toolPermissions.migrationProposal(agentId, items);
+			const decision = this.createDecision({
+				ownerConv: convId, scope: `conv:${convId}`, sourceSessionPath: null,
+				sourceRequestId: `agent-tool-migration:${agentId}:${crypto.randomUUID()}`, method: "confirm", permission: false, required: true,
+				payload: proposal.payload, bindingState: "closed",
+			});
+			return this.toolPermissions.insertMigration(agentId, convId, items, proposal, decision.id);
 		}).immediate();
 	}
 
