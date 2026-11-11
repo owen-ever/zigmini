@@ -7,7 +7,7 @@ import { createServer, type Server as NetServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { candidateExecutable } from "../../../../src/engine/install.ts";
-import { engineRoot } from "../engine/candidate.ts";
+import { buildCandidate, engineRoot } from "../engine/candidate.ts";
 import { cleanup as cleanupSelector, fixture as selectorFixture, root as repository, type World as SelectorWorld } from "../host-selector/harness.ts";
 import { connectInboxSocket, startInboxServer, type InboxServer, type InboxSocket } from "../../inbox-server.ts";
 import type { HarnessOptions } from "../../../contract/harness.ts";
@@ -166,6 +166,7 @@ export class RuntimeWorld {
 			env.HOST_SELECTOR_TEST_BARRIER = path;
 			env.HOST_SELECTOR_TEST_STAGE = options.barrierStage;
 		}
+		if (!options.q03 && !options.omoBin) await buildCandidate();
 		const server = await startInboxServer({
 			cleanupRoot: trash,
 			omoBin: options.q03 ? undefined : (options.omoBin ?? (route === "ocr" ? candidateExecutable(engineRoot) : routeWrapper(files.temp, route))),

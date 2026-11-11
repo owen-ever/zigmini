@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { gunzipSync, zstdDecompressSync } from "node:zlib";
 import { connectEngineSocket } from "../../../../src/engine/rpc-socket.ts";
-import { engineRoot } from "./candidate.ts";
+import { engineRoot } from "./candidate-ready.ts";
 import { attachment, cost, document, inputId, object, representation, responseEvents } from "./runtime.ts";
 
 const here = new URL(".", import.meta.url).pathname;
