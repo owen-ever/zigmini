@@ -295,6 +295,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청 판정에서 실패함
+
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 실패했습니다.
+- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)으로 dev 4c66b3e2는 1회 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 단독 2회와 `test:all` 1회 모두 실패(5.4초, 6.4초)했습니다.
+- **원인(확인됨, 작업 d918eedc):** 시험이 가짜 모델 요청을 글자만으로 골랐습니다. OMO의 배경 메모리 추출도 대화 글을 담아 가짜 모델을 부르므로, 그 요청을 main 요청으로 잘못 고를 수 있었습니다. 또 이전 OMO 호스트가 잡고 있던 모델 호출이 닫히기 전에 판정했습니다. 처음 적은 추정("상태 요청 전에 판정")은 일부만 맞았습니다.
+- **수정:** 시험이 main 세션의 호출(`zgw_work_start`를 제공하는 요청)만 보고, 이전 OMO 호스트가 잡은 모델 호출이 닫힐 때까지 기다립니다. 시간 의존이 없어졌습니다.
+- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
+
 ### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
 
 - **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
@@ -1703,6 +1713,24 @@
 - **영향 범위:** 웹 작성창의 안내 표시만 해당합니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/f-fix-web/done-claim-r3-d7.json`.
+
+### 305. 작업 세션의 모델을 쓸 수 없을 때 다른 모델(Claude↔GPT)로 정리까지 하고 닫기
+
+- **요청 내용:** 작업 세션의 원래 모델(GPT 또는 Claude)을 한도 등으로 쓸 수 없어도, 다른 모델(Claude↔GPT)로 정리(소유 자원 정리 확인, 최종 보고)까지 하고 작업을 닫아야 합니다. 운영자 원문: "그거 개선 예정으로 내용 추가해야겠다. 지피티 쓰던 작업을 클로드로 종료처리 못하는게 내 의도랑은 다른 방향이다. 지피티를 사용해서 하던 작업이라도 클로드로 닫을수 있어야되고, 클로드를 사용하던거라도 지피티로 정리할 수 있게하고 싶음."
+- **현재 동작(확인됨):** ChatGPT 구독으로 연 작업 5b22e7fc에 main이 취소 명령을 세 번 보냈습니다.
+  - cooperative 취소(23번 2026-11-09, 24번 2026-11-11)는 세션이 처리해야 합니다. 23번은 세션이 깨어나자마자 "You have hit your ChatGPT usage limit" 오류로 거절되었고, 24번은 전달 대기로 남았습니다. 그동안 카드는 unknown/`runtime_not_running`("확인 중")으로 남았습니다.
+  - interrupt 취소(25번)는 세션 처리 없이 카드를 닫았습니다. 게이트웨이는 2026-11-11 14:19 KST에 "Turn interruption requested; child cleanup is unconfirmed"(cleanupConfirmed=false)를 기록했고, 14:20 KST에 cancelled/`cancel_stopped`로 닫았습니다. 세션 기록의 마지막 줄은 그 전의 상태 기록이므로, 자식·자원 정리 확인과 최종 보고는 없습니다.
+  - 즉 지금은 "원래 모델로 정리하고 닫기" 또는 "정리 없이 닫기" 둘 중 하나뿐입니다.
+- **원인(확인됨):**
+  - 작업 세션의 모델은 세션을 처음 만들 때만 정해집니다(`src/work.ts:517-522`, 저장된 `omo.model`을 첫 생성에만 적용하고 이어 열기에는 적용하지 않음).
+  - 취소 방식은 cooperative(기본)와 interrupt 둘입니다(`src/work.ts:352-353`).
+  - cooperative 경로: 취소를 일반 명령처럼 `prompt`로 원래 세션에 보냅니다(`src/work.ts:466-468`). 세션이 받아들여야(`delivery === "accepted"`) 취소로 판정합니다(`src/work-watch.ts:247-250`). 세션이 멈춰 있으면 unknown/`runtime_not_running`으로 둡니다(`src/work.ts:705-710`).
+  - interrupt 경로: 모델을 부르지 않고 `abort`만 보내며, 열린 질문을 취소하고 cleanupConfirmed=false를 기록합니다(`src/work.ts:466-474`). 전달 결과는 `turn_aborted_cleanup_unconfirmed`입니다(`src/work.ts:479`). 이후 세션이 멈춘 상태가 일정 시간 유지되면 `cancel_stopped`로 닫습니다(`src/work-watch.ts:247-250`).
+- **원인(추정):** 정리 규칙 D1은 받아들여지지 않은 취소를 세션이 idle이거나 다시 시도할 수 없게 거절했거나 닫혔을 때만 닫습니다(`src/housekeeping/reconcile/work.ts:105-106`). 한도 오류가 다시 시도할 수 있는 거절로 분류되면 cooperative 취소만으로는 카드가 닫히지 않는 것으로 추정합니다.
+- **영향 범위:** 모든 작업 세션(GPT·Claude 공통). 원래 모델의 한도가 풀릴 때까지, 작업을 닫으려면 자원 정리 확인과 최종 보고를 포기해야 합니다.
+- **검토할 방향(추정):** 종료·정리 전용 명령을 원래 세션 대신 다른 모델의 정리 세션이 원장과 세션 기록을 읽어 처리하는 방법, 또는 원래 세션 파일을 다른 모델로 이어 여는 방법. 설계는 정하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 게이트웨이 작업 원장의 작업 5b22e7fc 명령 23·24·25, 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d7af126…e8fe7eb.jsonl` 끝부분, 위 코드 위치(dev 653df59f 기준).
 
 ## 운영 메모 (제품 버그 아님)
 
