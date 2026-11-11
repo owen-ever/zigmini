@@ -31,6 +31,8 @@ export interface DecisionPorts {
 	sendLive(decision: Decision): boolean;
 	dispatchWork(workId: string): Promise<void>;
 	dispatchMain(input: StoredEvent): Promise<void>;
+	/** Wakes the shared collaboration dispatcher of a conversation whose request continuation now holds an owner answer. */
+	dispatchCollaboration?(conv: string): Promise<void>;
 	/** Reads existing owning-session evidence. Must not replay an uncertain command. */
 	reconcile(decision: Decision): Promise<void>;
 }
@@ -250,6 +252,9 @@ export class DecisionService {
 			this.dispatch(id, () => this.ports.dispatchMain(inputEvent), checked);
 		} else if (operation?.data.commandId && decision.workId) {
 			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!), checked);
+		} else if (operation?.data.commandId?.startsWith("collaboration:") && operation.data.commandId !== "collaboration:ended") {
+			const wake = this.ports.dispatchCollaboration;
+			if (wake) this.dispatch(id, () => wake(decision.ownerConv), checked);
 		}
 		this.refresh();
 		return this.info(this.required(id));

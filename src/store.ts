@@ -1368,7 +1368,9 @@ export class Store {
 			}
 			if (this.db.query("SELECT id FROM agent_activations WHERE target_conv=? AND id<>? AND state IN ('attempted','acknowledged','consumed','unknown') AND quiesced=0").get(binding.convId, activation.id)) throw new CollaborationStoreError("conversation_busy");
 			const next = this.writeAgentActivation({ ...activation, binding, state: "attempted", revision: activation.revision + 1 }, activation.revision);
-			if (activation.direction === "request") this.writeAgentRequest({ ...request, state: "running", revision: request.revision + 1 }, request.revision);
+			if (activation.direction === "request" || (activation.direction === "owner_answer" && request.state === "waiting_owner")) {
+				this.writeAgentRequest({ ...request, state: "running", revision: request.revision + 1 }, request.revision);
+			}
 			return next;
 		}).immediate();
 	}
@@ -1415,9 +1417,28 @@ export class Store {
 	private agentRequestBlocked(requestId: string, exceptDecisionId = ""): boolean {
 		return this.db.query(`WITH RECURSIVE ancestry AS (SELECT id,parent_id FROM agent_requests WHERE id=? UNION ALL SELECT p.id,p.parent_id FROM agent_requests p JOIN ancestry c ON p.id=c.parent_id)
 			SELECT d.id FROM agent_question_links l JOIN decisions d ON d.id=l.decision_id JOIN ancestry a ON a.id=l.request_id
-			WHERE d.id<>? AND (d.status IN ('pending','submitted','needs_review') OR EXISTS (
+			WHERE d.id<>? AND (d.status IN ('pending','needs_review') OR (d.status='submitted' AND COALESCE(d.command_id,'') NOT LIKE 'collaboration:%') OR EXISTS (
 				SELECT 1 FROM security_holds h WHERE h.id=d.id AND json_extract(h.data,'$.source')='collaboration_artifact'
 				AND json_extract(h.data,'$.state') IN ('pending','allowed') AND json_extract(h.data,'$.continuation.state')<>'released')) LIMIT 1`).get(requestId, exceptDecisionId) !== null;
+	}
+
+	/**
+	 * Links a question observed during a collaboration execution to that request once. An owner turn (no activation) is
+	 * the owner's own context and is never linked; a replayed observation of the same decision is a no-op.
+	 */
+	linkCurrentAgentDecision(conv: string, decisionId: string): boolean {
+		const activationId = this.agentBinding(conv)?.activationId;
+		if (!activationId) return false;
+		if (this.db.query("SELECT 1 FROM agent_question_links WHERE decision_id=?").get(decisionId)) return false;
+		this.linkAgentDecision(decisionId, activationId);
+		return true;
+	}
+
+	/** The native consumption of the owner's answer in its request continuation is the decision's delivery receipt. */
+	private deliverCollaborationAnswer(activationId: string): void {
+		const decision = this.db.query<{ id: string }, [string]>("SELECT id FROM decisions WHERE command_id=? AND status='submitted'").get(`collaboration:${activationId}`);
+		const current = decision ? this.getDecision(decision.id) : null;
+		if (current) this.transitionDecision(current.id, current.revision, { status: "delivered", reason: "collaboration_answer_consumed" });
 	}
 
 	linkAgentDecision(decisionId: string, activationId: string): void {
@@ -2503,6 +2524,7 @@ export class Store {
 					}
 					this.recordAgentActivationEvidence({ activationId: activation.id, expectedRevision: activation.revision,
 						state: "consumed", consumedEntry: native.entry.entryId }, activation.binding);
+					if (activation.direction === "owner_answer") this.deliverCollaborationAnswer(activation.id);
 					break;
 				}
 				case "collaboration_artifact_read": {
@@ -3374,6 +3396,9 @@ export class Store {
 			let mainInputSeq: number | null = null;
 			const work = decision.workId === null ? null : this.getWork(decision.workId);
 			const knownWork = work !== null && decision.sourceSessionPath === work.sessionPath && decision.sourceCommandSeq !== null;
+			const linkedId = decision.permission ? null : this.db.query<{ request_id: string | null }, [string]>(
+				"SELECT request_id FROM agent_question_links WHERE decision_id=? AND transfer_id IS NULL AND read_operation_id IS NULL").get(decision.id)?.request_id ?? null;
+			const linked = linkedId ? this.getAgentRequest(linkedId) : null;
 			const targetScope = knownWork ? decision.scope : `conv:${decision.ownerConv}`;
 			if (control || decision.answerRoute === "follow_up_command") {
 				const operation = request.mode === "resume" ? "answer" : request.mode;
@@ -3393,6 +3418,15 @@ export class Store {
 						kind: "instruct", requestKey: `decision:${request.submissionId}`,
 						sourceSessionPath: work.sessionPath, payload,
 					}).id;
+				} else if (!control && linked) {
+					// The owner's answer resumes the request that asked, through its own continuation, never a plain owner turn.
+					// A request that already ended keeps the answer in history only and wakes no model.
+					const message = this.appendEvent(decision.ownerConv, "message.collaboration.answer", {
+						text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`, src: { channel: "web", adapter: "decision-inbox" }, trust: "owner",
+						decision_id: decision.id, decision_operation: operation, requestId: linked.id,
+					});
+					const open = !agentRequestTerminal(linked.state) && linked.state !== "cancel_requested";
+					commandId = open ? `collaboration:${this.newAgentActivation(linked, "owner_answer", message.seq).id}` : "collaboration:ended";
 				} else {
 					const input = this.acceptMainUser(decision.ownerConv, {
 						text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`,
@@ -3409,6 +3443,7 @@ export class Store {
 					decision = this.getDecision(id)!;
 				}
 			}
+			if (commandId === "collaboration:ended") decision = this.transitionDecision(id, decision.revision, { status: "closed", reason: "collaboration_request_ended" });
 			const data: DecisionOperation = { decisionId: id, request, targetScope, commandId, mainInputSeq };
 			const operation = this.appendEvent(decision.ownerConv, "decision.operation", data) as DecisionOperationEvent;
 			return { decision, operation, fresh: true };

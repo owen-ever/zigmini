@@ -423,6 +423,7 @@ const decisions = new DecisionService(store, {
 	sendLive: (decision) => hub.sendDecisionLive(decision),
 	dispatchWork: (workId) => work.dispatch(workId),
 	dispatchMain: (input) => hub.dispatchDecisionMain(input),
+	dispatchCollaboration: (conv) => hub.dispatchCollaboration(conv),
 	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
 		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
 }, (data) => publish({

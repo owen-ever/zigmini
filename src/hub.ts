@@ -723,9 +723,12 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv || this.omoStatus !== "ready") return;
 		const generation = this.generation;
+		const started = conv.threadId;
 		const { sessionId } = await this.ensureSession(conv);
 		const ledger = await this.currentLedger(convId, sessionId, generation, 30_000);
-		if (!ledger) return;
+		// Evidence read for the settled session never judges the decisions of a session the conversation rotated to meanwhile.
+		if (!ledger || (started && ledger.sessionPath !== started) ||
+			ledger.sessionPath !== this.store.getConversation(convId)?.threadId) return;
 		const path = ledger.sessionPath;
 		const owner = { conv: convId, scope: this.conversationScope(convId), sessionPath: path };
 		const userMessages = this.store.ledgerUserTexts(path);
@@ -2721,8 +2724,9 @@ export class Hub {
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, say(HUB_TEXT.turnEnded));
 				if (this.decisions) {
+					const settledPath = this.store.getConversation(conv)?.threadId;
 					void this.reconcileDecisionMain(conv)
-						.then(() => this.decisions?.settled(owner.scope))
+						.then(() => { if (this.store.getConversation(conv)?.threadId === settledPath) this.decisions?.settled(owner.scope); })
 						.catch((error) => console.error("main decision reconciliation:", error));
 				}
 				this.settling.set(conv, (this.settling.get(conv) ?? 0) + 1);
@@ -2818,6 +2822,7 @@ export class Hub {
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
+		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
 	}
 
@@ -2832,6 +2837,19 @@ export class Hub {
 			else this.omo?.send({ ...base, cancelled: true });
 		}
 		this.emit(owner.conv, "action.resolved", resolution);
+	}
+
+	/**
+	 * A question asked inside a collaboration execution holds that request (and its descendants) in waiting_owner until
+	 * the owner's real answer; independent requests keep running. A refused link is reported, never treated as an answer.
+	 */
+	private linkCollaborationQuestion(conv: string, decisionId: string): void {
+		try {
+			if (this.store.linkCurrentAgentDecision(conv, decisionId)) this.emit(conv, "agent.collaboration.waiting_owner", { decisionId });
+		} catch (error) {
+			if (!(error instanceof CollaborationStoreError)) throw error;
+			this.emit(conv, "agent.collaboration.blocked", { code: error.code, decisionId });
+		}
 	}
 
 	/** Shows an ask_user_question card once; a replay of a card already in the conversation history only re-arms it. */
@@ -2863,6 +2881,7 @@ export class Hub {
 				...(frame.waitForAnswer === false ? { waitForAnswer: false } : {}) },
 			deadlineAt: frame.deadlineAtMs ?? null,
 		});
+		if (decision) this.linkCollaborationQuestion(owner.conv, decision.id);
 		const open = this.openQuestionCards(owner.conv, owner.scope);
 		if (open.has(frame.id)) this.legacyQuestionHistoryAliases.set(actionId, frame.id);
 		if (!open.has(actionId) && !open.has(frame.id)) {
