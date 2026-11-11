@@ -101,6 +101,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(row.required, row.name === "name" || row.name === "description");
 			strictEqual(row.forbidden, row.name === "tools.bash" || row.name === "tools.eval");
 			strictEqual(row.merge, ["model", "tools", "rules", "memory"].includes(row.name) ? "keys" : "replace");
+			// Bug 307: only the schema version is hidden from the editor.
+			strictEqual(row.hidden === true, row.name === "schema");
 		}
 	} },
 ];

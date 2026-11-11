@@ -38,6 +38,18 @@ function view(current: string, running: string[] = [], busy: string[] = [], pend
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	// Bug 299: settle reports the last save's answer: true or undefined is saved, false or a rejection is not.
+	{ name: "settle-reports-whether-the-last-sync-or-async-save-was-saved", run: async ({ agents: m }) => {
+		const answers: unknown[] = [true, undefined, false, Promise.resolve(true), Promise.resolve(undefined), Promise.resolve(false), Promise.reject(new Error("x"))];
+		const got: boolean[] = [];
+		for (const [index, answer] of answers.entries()) {
+			if (answer instanceof Promise) answer.catch(() => {});
+			const saver = m.createDraftSaver<{ draftId: string }>(() => answer as boolean, { setTimer: () => 0, clearTimer: () => {} });
+			saver.touch({ draftId: `draft-${index}` });
+			got.push(await saver.settle(`draft-${index}`));
+		}
+		deepStrictEqual(got, [true, true, false, true, true, false, false]);
+	} },
 	{ name: "delete-button-needs-the-exact-current-name", run: ({ agents: m }) => {
 		strictEqual(m.deleteEnabled("면접관", "면접관"), true);
 		strictEqual(m.deleteEnabled("면접관 ", "면접관"), false);
