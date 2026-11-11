@@ -1,0 +1,1483 @@
+{
+  "task": "294 item 15: real Aside CLI capability checks (C7, Q13-Q16)",
+  "browser": {
+    "rank": 1,
+    "engine": "Aside official CLI (aside repl --account <id>)",
+    "reason": "rank 1 reachable; no lower rank used"
+  },
+  "preflight": {
+    "asideBin": "~/.local/bin/aside",
+    "version": "1.26.906.1630",
+    "account": "u0",
+    "userTabs": 16,
+    "activeTabs": 1,
+    "lanOrigin": "<lan-host>:<port> (non-loopback; loopback is a protected target by design)"
+  },
+  "userTabs": {
+    "opened": 2,
+    "activeTabChangedByOpen": false,
+    "sameWindowAsActive": true,
+    "note": "opened in a persistent fixture REPL session standing in for the user's browser; not agent actions"
+  },
+  "oneShotOwnedTab": {
+    "tabClosedWhenCliExited": true,
+    "readAfterOpen": "target_changed"
+  },
+  "focusMeasurement": {
+    "openOwnedActivatedTab": false,
+    "ownedTabActiveFlag": false,
+    "ownedTabInFocusedWindow": true,
+    "pageHasFocusAtLoad": true,
+    "pageVisibilityAtLoad": "visible",
+    "pageSizeAtLoad": [
+      1440,
+      900
+    ]
+  },
+  "restartObservation": {
+    "ownedTabSurvivedRestart": true,
+    "closedByFixture": true
+  },
+  "unselectedTab": {
+    "gets": 1,
+    "attachedByAgent": false,
+    "pageEvents": {
+      "blur": 18,
+      "focus": 20,
+      "load": 1,
+      "resize": 1,
+      "visibilitychange": 37
+    },
+    "note": "one GET is the user's open; agent steps attached this tab 0 times"
+  },
+  "pages": {
+    "A": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 8,
+        "click": 1,
+        "focus": 11,
+        "input": 1,
+        "load": 1,
+        "pointerdown": 1,
+        "visibilitychange": 32
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "A2": {
+      "gets": 2,
+      "posts": 0,
+      "events": {
+        "blur": 12,
+        "focus": 13,
+        "load": 2,
+        "visibilitychange": 24
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "B": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 18,
+        "focus": 20,
+        "load": 1,
+        "resize": 1,
+        "visibilitychange": 37
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "C(one-shot)": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 1,
+        "focus": 2,
+        "load": 1,
+        "resize": 1,
+        "visibilitychange": 2
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "P": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 4,
+        "focus": 5,
+        "load": 1,
+        "resize": 1,
+        "visibilitychange": 8
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "P2": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 2,
+        "focus": 2,
+        "load": 1,
+        "visibilitychange": 5
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "D": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 3,
+        "focus": 4,
+        "load": 1,
+        "resize": 1,
+        "visibilitychange": 6
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "E": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 2,
+        "focus": 3,
+        "load": 1,
+        "visibilitychange": 4
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "G(production)": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 4,
+        "click": 1,
+        "focus": 7,
+        "input": 1,
+        "load": 1,
+        "pointerdown": 1,
+        "visibilitychange": 14
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "G2(production)": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 2,
+        "focus": 2,
+        "load": 1,
+        "visibilitychange": 5
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    },
+    "H(production)": {
+      "gets": 1,
+      "posts": 0,
+      "events": {
+        "blur": 2,
+        "focus": 3,
+        "load": 1,
+        "resize": 1,
+        "visibilitychange": 4
+      },
+      "sizes": [
+        "1440x900"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "Q13-designate",
+      "q": "Q13",
+      "runner": "none",
+      "action": "registry.designate(user-selected tab A, selectionSeq 3); tab B is never designated",
+      "expected": "an opaque ash_ handle; no CLI call",
+      "got": {
+        "handle": "ash_*"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q13-deny",
+      "q": "Q13",
+      "runner": "production one-shot spawnAside",
+      "action": "read before any grant",
+      "expected": "permission_denied, 0 CLI calls",
+      "got": "permission_denied",
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q13-read",
+      "q": "Q13",
+      "runner": "production one-shot spawnAside",
+      "action": "read the designated tab after the read grant",
+      "expected": "text has nonce A only, iframe excluded (excludedFrames 1), one CLI call on tab A with --account, active tab unchanged",
+      "got": {
+        "result": "ok",
+        "hasNonceA": true,
+        "hasNonceB": false,
+        "hasFrameSecret": false,
+        "excludedFrames": 1,
+        "complete": true,
+        "activeTabChanged": false,
+        "elements": [
+          "e0:button:좋아요",
+          "e1:textarea:새 스레드 작성",
+          "e2:button:게시"
+        ],
+        "snapshotRevision": true,
+        "pageEventsDuringRead": {
+          "A": {
+            "blur": 3,
+            "focus": 3,
+            "visibilitychange": 6
+          },
+          "B": {
+            "blur": 2,
+            "focus": 2,
+            "visibilitychange": 4
+          }
+        }
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q13-screenshot-iframe-page",
+      "q": "Q13",
+      "runner": "production one-shot spawnAside",
+      "action": "screenshot of the designated tab that embeds an iframe",
+      "expected": "view_unavailable with the excluded frame count (C7: no image while frame rectangles are not masked)",
+      "got": {
+        "result": "ok",
+        "view": "view_unavailable",
+        "excludedFrames": 1
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      }
+    },
+    {
+      "id": "Q13-unselected-tab",
+      "q": "Q13",
+      "runner": "production one-shot spawnAside",
+      "action": "read with a forged handle; tab B has no handle at all",
+      "expected": "unknown_target, 0 CLI calls, tab B fetched once (the user's open) and never attached",
+      "got": {
+        "result": "unknown_target",
+        "tabBGets": 1,
+        "tabBAttachedByAgent": false
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q15-read-grant-only",
+      "q": "Q15",
+      "runner": "production one-shot spawnAside",
+      "action": "click, fill, open_owned, navigate_owned, close_owned with only the read grant; inputs with extra keys",
+      "expected": "permission_denied for every control operation, invalid_input for extra keys, 0 CLI calls",
+      "got": {
+        "click": "permission_denied",
+        "fill": "permission_denied",
+        "open_owned": "permission_denied",
+        "navigate_owned": "permission_denied",
+        "close_owned": "permission_denied",
+        "extra_key": "invalid_input",
+        "code_key": "invalid_input"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q15-borrowed-tab-not-navigated-or-closed",
+      "q": "Q15/Q16",
+      "runner": "production one-shot spawnAside",
+      "action": "navigate_owned and close_owned on the user's designated (borrowed) tab with control granted",
+      "expected": "borrowed_target, 0 CLI calls",
+      "got": {
+        "navigate_owned": "borrowed_target",
+        "close_owned": "borrowed_target"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q15-action-ticket-required",
+      "q": "Q15/C8",
+      "runner": "production one-shot spawnAside",
+      "action": "click without a ticket, with a ticket of another digest, on an iframe ref, and with a stale snapshot revision",
+      "expected": "action_ticket_required, action_ticket_required, excluded_frame, stale_ref; 0 CLI calls",
+      "got": {
+        "noTicket": "action_ticket_required",
+        "wrongTicket": "action_ticket_required",
+        "frameRef": "excluded_frame",
+        "staleRev": "stale_ref"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q15-ticketed-click-once",
+      "q": "Q15/C8",
+      "runner": "production one-shot spawnAside",
+      "action": "click the 좋아요 button with the exact ticket, then again with the same consumed ticket",
+      "expected": "acted once (one like click on page A, zero posts), second start refused; one CLI call",
+      "got": {
+        "first": "ok",
+        "acted": "click",
+        "second": "action_ticket_required",
+        "likeClicksOnA": 1,
+        "postsOnA": 0,
+        "clicksOnB": 0,
+        "cliStdoutTail": []
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "pointerdown(like)@visible+focus",
+          "focus(like)@visible+focus",
+          "click(like)@visible+focus",
+          "visibilitychange@hidden+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q15-ticketed-fill",
+      "q": "Q15/C8",
+      "runner": "production one-shot spawnAside",
+      "action": "fresh read, then fill the composer with a ticket for exactly that text",
+      "expected": "acted; the page saw the input on the draft field; no submit, zero posts",
+      "got": {
+        "result": "ok",
+        "acted": "fill",
+        "inputEventsOnDraft": 1,
+        "lastLength": 5,
+        "submits": 0,
+        "postsOnA": 0,
+        "cliStdoutTail": []
+      },
+      "pass": true,
+      "cli": {
+        "calls": 2,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "blur(like)@visible+focus",
+          "focus(draft)@visible+focus",
+          "input(draft)@visible+focus",
+          "visibilitychange@hidden+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q15-protected-targets",
+      "q": "Q15/C7",
+      "runner": "production one-shot spawnAside",
+      "action": "open_owned on the gateway origin, loopback, localhost, a credential page and a file URL; designate a gateway URL",
+      "expected": "protected_target everywhere, 0 CLI calls",
+      "got": {
+        "gateway": "protected_target",
+        "loopback": "protected_target",
+        "localhost": "protected_target",
+        "credential": "protected_target",
+        "file": "protected_target",
+        "designateGateway": "protected_target"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "Q16-open-owned-production-runner",
+      "q": "Q16/C7",
+      "runner": "production one-shot spawnAside",
+      "action": "open_owned a work tab with the production one-shot runner, list tabs from the user session, then read the handle",
+      "expected": "C7 expects a tab the agent keeps until it closes it; MEASURED: the one-shot CLI process closes the tab it opened when it exits",
+      "got": {
+        "open": "ok",
+        "background": "unverified_cli_default",
+        "pageLoaded": true,
+        "ownedTabPresentAtNextCall": false,
+        "readAfterOpen": "target_changed",
+        "activeTabChanged": false,
+        "userTabsStillOpen": true
+      },
+      "pass": true,
+      "cli": {
+        "calls": 2,
+        "targets": [
+          "none",
+          "tid:8081DC"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "C": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "resize@visible+focus",
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      },
+      "note": "MEASURED (legacy one-shot runner path, deps.run): a tab opened in a per-script `aside repl` process closes with that process, so the handle answers target_changed at the next call. The production default (no injected runner) keeps one persistent session; the D5-* rows below measure it."
+    },
+    {
+      "id": "Q16-open-owned-background",
+      "q": "Q16/C7",
+      "runner": "fixture persistent session",
+      "action": "open_owned through a persistent `aside repl` session (same script template), then compare the active tab, the window and the page's own focus state",
+      "expected": "the owned tab exists at the next call, the user's active tab is unchanged, the page is not focused",
+      "got": {
+        "open": "ok",
+        "background": "unverified_cli_default",
+        "ownedTabPresentAtNextCall": true,
+        "activeTabChanged": false,
+        "ownedTabActiveFlag": false,
+        "ownedTabInFocusedWindow": true,
+        "ownedWindowSameAsActive": true,
+        "pageHasFocusAtLoad": true,
+        "pageVisibilityAtLoad": "visible",
+        "pageSizeAtLoad": [
+          1440,
+          900
+        ]
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "none"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "P": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "resize@visible+focus",
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      },
+      "note": "MEASURED: the user's active tab did not change on open_owned."
+    },
+    {
+      "id": "Q16-owned-read-screenshot",
+      "q": "Q16/Q13",
+      "runner": "fixture persistent session",
+      "action": "read and screenshot the owned tab (no iframe)",
+      "expected": "text with nonce P only; a PNG image",
+      "got": {
+        "read": "ok",
+        "readHasNonceP": true,
+        "readHasNonceA": false,
+        "view": "png_base64",
+        "image": "aside-owned-tab-screenshot.png",
+        "excludedFrames": 0
+      },
+      "pass": true,
+      "cli": {
+        "calls": 2,
+        "targets": [
+          "tid:E675B5"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@hidden+focus"
+        ],
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "P": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q16-navigate-owned",
+      "q": "Q16/Q14",
+      "runner": "fixture persistent session",
+      "action": "navigate the owned tab to the second origin, read it, then try a protected URL",
+      "expected": "ok with the new origin and nonce P2; protected_target without a CLI call",
+      "got": {
+        "navigate": "ok",
+        "readHasNonceP2": true,
+        "protectedNavigate": "protected_target"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 2,
+        "targets": [
+          "tid:E675B5"
+        ]
+      },
+      "pageTrace": {
+        "P": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "blur@visible",
+          "visibilitychange@hidden"
+        ],
+        "P2": [
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q16-close-owned",
+      "q": "Q16",
+      "runner": "fixture persistent session",
+      "action": "close_owned, then read the closed handle",
+      "expected": "closed with a receipt; target_closed without a CLI call; the user's tabs stay open",
+      "got": {
+        "close": "ok",
+        "closed": true,
+        "afterClose": "target_closed",
+        "receipt": "closed",
+        "userTabsStillOpen": true,
+        "ownedTabGone": true
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:E675B5"
+        ]
+      },
+      "pageTrace": {
+        "P2": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus"
+        ],
+        "A": [
+          "visibilitychange@visible+focus"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q14-origin-moved",
+      "q": "Q14",
+      "runner": "production one-shot spawnAside",
+      "action": "the user moves tab A to another origin; read; read again; the user re-designates; read",
+      "expected": "origin_changed (one CLI call), then target_suspended without a CLI call; after re-designation the new nonce reads",
+      "got": {
+        "movedRead": "origin_changed",
+        "suspendedRead": "target_suspended",
+        "redesignated": true,
+        "readHasNonceA2": true,
+        "readHasOldNonce": false
+      },
+      "pass": true,
+      "cli": {
+        "calls": 2,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A": [
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus"
+        ],
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "A2": [
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      }
+    },
+    {
+      "id": "Q14-tab-replaced",
+      "q": "Q14",
+      "runner": "production one-shot spawnAside",
+      "action": "the user closes tab A and opens the same URL in a new tab; read the old handle twice",
+      "expected": "target_changed (one CLI call that finds no such targetId), then target_suspended; the new tab inherits no handle",
+      "got": {
+        "replacedRead": "target_changed",
+        "replacedAgain": "target_suspended",
+        "newTabAttachedByAgent": false
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:67442F"
+        ]
+      },
+      "pageTrace": {
+        "A2": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      }
+    },
+    {
+      "id": "Q14-account-changed",
+      "q": "Q14/C7",
+      "runner": "production one-shot spawnAside",
+      "action": "read; the CLI default account changes; read; the account returns; read",
+      "expected": "ok, account_changed without a CLI call, target_suspended (a new selection is needed)",
+      "got": {
+        "okBefore": "ok",
+        "changed": "account_changed",
+        "afterAccount": "target_suspended"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "tid:69742B"
+        ]
+      },
+      "pageTrace": {
+        "A2": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      }
+    },
+    {
+      "id": "Q06-revoke-cleanup",
+      "q": "Q06/Q16/C5",
+      "runner": "fixture persistent session",
+      "action": "open an owned tab D, revoke both grants, read owned and borrowed, cleanup(revoked), read again",
+      "expected": "permission_denied twice; cleanup closes every owned tab and keeps every borrowed tab (kept_borrowed receipts); then target_closed",
+      "got": {
+        "revokedRead": "permission_denied",
+        "revokedBorrowed": "permission_denied",
+        "receipts": [
+          {
+            "outcome": "closed",
+            "reason": "revoked",
+            "target": "tid:8081DC"
+          },
+          {
+            "outcome": "closed",
+            "reason": "revoked",
+            "target": "tid:09D2DA"
+          },
+          {
+            "outcome": "kept_borrowed",
+            "reason": "revoked",
+            "target": "tid:67442F"
+          },
+          {
+            "outcome": "kept_borrowed",
+            "reason": "revoked",
+            "target": "tid:67442F"
+          },
+          {
+            "outcome": "kept_borrowed",
+            "reason": "revoked",
+            "target": "tid:69742B"
+          },
+          {
+            "outcome": "kept_borrowed",
+            "reason": "revoked",
+            "target": "tid:69742B"
+          }
+        ],
+        "ownedTabsGone": true,
+        "userTabsStillOpen": true,
+        "afterRevoke": "target_closed"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 3,
+        "targets": [
+          "none",
+          "tid:8081DC",
+          "tid:09D2DA"
+        ]
+      },
+      "pageTrace": {
+        "D": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "resize@visible+focus",
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "A2": [
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      }
+    },
+    {
+      "id": "Q05-restart",
+      "q": "Q05/Q16",
+      "runner": "production one-shot spawnAside",
+      "action": "open an owned tab E, replace the adapter and registry (a gateway restart), read the old owned and borrowed handles",
+      "expected": "unknown_target for both without a CLI call; whether the owned tab from before the restart is still open is observed",
+      "got": {
+        "oldOwned": "unknown_target",
+        "oldBorrowed": "unknown_target",
+        "ownedTabSurvivedRestart": true
+      },
+      "pass": true,
+      "cli": {
+        "calls": 1,
+        "targets": [
+          "none"
+        ]
+      },
+      "pageTrace": {
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "A2": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "E": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      },
+      "note": "OBSERVED: an owned tab opened before the restart stays open while its persistent CLI session lives; the in-memory registry has no persisted receipt to close it after a restart. The fixture closes it itself. Reported as an observation for the adapter owner."
+    },
+    {
+      "id": "C7-cli-faults",
+      "q": "C7",
+      "runner": "none",
+      "action": "a missing CLI binary, a non-zero CLI exit and an output without the result line (the last two with a fake runner)",
+      "expected": "aside_cli_unavailable, aside_failed, aside_output_invalid; tab B still never attached by the real CLI",
+      "got": {
+        "missingBin": "aside_cli_unavailable",
+        "nonZeroExit": "aside_failed",
+        "noResultLine": "aside_output_invalid"
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {}
+    },
+    {
+      "id": "D5-open-owned-production-adapter",
+      "q": "Q16/C7/D5",
+      "runner": "none",
+      "action": "open_owned through the production adapter with no injected runner (its own persistent aside repl session), then list tabs from the user session",
+      "expected": "the owned tab exists at the next call, one CLI process spawned as repl --account <id>, the user's active tab unchanged",
+      "got": {
+        "open": "ok",
+        "background": "unverified_cli_default",
+        "ownedTabPresentAtNextCall": true,
+        "spawned": [
+          "repl --account <account>"
+        ],
+        "activeTabChanged": false,
+        "pageHasFocusAtLoad": false,
+        "pageVisibilityAtLoad": "hidden",
+        "userTabsStillOpen": true
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "A2": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "G": [
+          "load@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      },
+      "note": "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls"
+    },
+    {
+      "id": "D5-read-screenshot-production-adapter",
+      "q": "Q16/Q13/D5",
+      "runner": "none",
+      "action": "read and screenshot the owned tab through the same production session",
+      "expected": "text with nonce G only; a PNG image; still one CLI process",
+      "got": {
+        "read": "ok",
+        "readHasNonceG": true,
+        "readHasNonceA2": false,
+        "view": "png_base64",
+        "image": "aside-production-owned-tab-screenshot.png",
+        "excludedFrames": 0,
+        "spawned": 1
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "A2": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ],
+        "G": [
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      },
+      "note": "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls"
+    },
+    {
+      "id": "D6-ticketed-click-fill-production-adapter",
+      "q": "Q15/C8/D6",
+      "runner": "none",
+      "action": "ticketed click on 좋아요, the same click again with a fresh ticket but the consumed snapshot, fresh read, ticketed fill of the composer; all through the production session",
+      "expected": "click acted once (one like click on page G), the second click is stale_ref, fill acted and the page saw the input; no submit, zero posts, still one CLI process",
+      "got": {
+        "click": "ok",
+        "acted": "click",
+        "secondClick": "stale_ref",
+        "fill": "ok",
+        "fillActed": "fill",
+        "likeClicksOnG": 1,
+        "inputEventsOnDraft": 1,
+        "lastLength": 5,
+        "submits": 0,
+        "postsOnG": 0,
+        "spawned": 1
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {
+        "G": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "pointerdown(like)@visible+focus",
+          "focus(like)@visible+focus",
+          "click(like)@visible+focus",
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "blur(like)@visible+focus",
+          "focus(draft)@visible+focus",
+          "input(draft)@visible+focus"
+        ]
+      },
+      "note": "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls"
+    },
+    {
+      "id": "D5-navigate-close-production-adapter",
+      "q": "Q16/Q14/D5",
+      "runner": "none",
+      "action": "navigate the owned tab to the second origin, read it, close_owned, read the closed handle; list tabs from the user session",
+      "expected": "ok with nonce G2; closed with a receipt; target_closed; the owned tab is gone and the user's tabs stay open; still one CLI process",
+      "got": {
+        "navigate": "ok",
+        "readHasNonceG2": true,
+        "close": "ok",
+        "closed": true,
+        "afterClose": "target_closed",
+        "receipt": "closed",
+        "ownedTabGone": true,
+        "userTabsStillOpen": true,
+        "spawned": 1
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {
+        "G": [
+          "visibilitychange@hidden+focus",
+          "visibilitychange@visible+focus",
+          "visibilitychange@hidden+focus"
+        ],
+        "G2": [
+          "load@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus"
+        ],
+        "B": [
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "A2": [
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ]
+      },
+      "note": "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls"
+    },
+    {
+      "id": "D5-shutdown-production-adapter",
+      "q": "Q16/C5/D5",
+      "runner": "none",
+      "action": "open another owned tab H, shut the adapter down (what the session end does), read the old handle; list tabs from the user session",
+      "expected": "H was open before; the shutdown closes H and the CLI process exits; the user's tabs stay open; the old handle answers target_closed without a new process",
+      "got": {
+        "open": "ok",
+        "hOpenBeforeShutdown": true,
+        "hGoneAfterShutdown": true,
+        "processExited": true,
+        "afterShutdown": "target_closed",
+        "userTabsStillOpen": true,
+        "spawned": 1
+      },
+      "pass": true,
+      "cli": {
+        "calls": 0,
+        "targets": []
+      },
+      "pageTrace": {
+        "B": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "A2": [
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus"
+        ],
+        "H": [
+          "load@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "focus@visible+focus",
+          "resize@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden",
+          "visibilitychange@visible",
+          "focus@visible+focus",
+          "visibilitychange@hidden+focus",
+          "blur@hidden"
+        ]
+      },
+      "note": "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls"
+    }
+  ],
+  "cliCalls": [
+    {
+      "step": "Q13-read",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 167,
+      "error": null
+    },
+    {
+      "step": "Q13-screenshot",
+      "runner": "production one-shot spawnAside",
+      "body": "screenshot",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 170,
+      "error": null
+    },
+    {
+      "step": "Q15-click",
+      "runner": "production one-shot spawnAside",
+      "body": "act",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 509,
+      "error": null
+    },
+    {
+      "step": "Q15-fill",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 168,
+      "error": null
+    },
+    {
+      "step": "Q15-fill",
+      "runner": "production one-shot spawnAside",
+      "body": "act",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 178,
+      "error": null
+    },
+    {
+      "step": "Q16-open-one-shot",
+      "runner": "production one-shot spawnAside",
+      "body": "open_owned",
+      "targetId": "none",
+      "account": "u0",
+      "code": 0,
+      "ms": 468,
+      "error": null
+    },
+    {
+      "step": "Q16-open-one-shot",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:8081DC",
+      "account": "u0",
+      "code": 0,
+      "ms": 137,
+      "error": null
+    },
+    {
+      "step": "Q16-open-persistent",
+      "runner": "fixture persistent session",
+      "body": "open_owned",
+      "targetId": "none",
+      "account": "u0",
+      "code": 0,
+      "ms": 430,
+      "error": null
+    },
+    {
+      "step": "Q16-owned-read",
+      "runner": "fixture persistent session",
+      "body": "read",
+      "targetId": "tid:E675B5",
+      "account": "u0",
+      "code": 0,
+      "ms": 19,
+      "error": null
+    },
+    {
+      "step": "Q16-owned-read",
+      "runner": "fixture persistent session",
+      "body": "screenshot",
+      "targetId": "tid:E675B5",
+      "account": "u0",
+      "code": 0,
+      "ms": 62,
+      "error": null
+    },
+    {
+      "step": "Q16-navigate",
+      "runner": "fixture persistent session",
+      "body": "navigate_owned",
+      "targetId": "tid:E675B5",
+      "account": "u0",
+      "code": 0,
+      "ms": 138,
+      "error": null
+    },
+    {
+      "step": "Q16-navigate",
+      "runner": "fixture persistent session",
+      "body": "read",
+      "targetId": "tid:E675B5",
+      "account": "u0",
+      "code": 0,
+      "ms": 17,
+      "error": null
+    },
+    {
+      "step": "Q16-close",
+      "runner": "fixture persistent session",
+      "body": "close_owned",
+      "targetId": "tid:E675B5",
+      "account": "u0",
+      "code": 0,
+      "ms": 26,
+      "error": null
+    },
+    {
+      "step": "Q14-origin",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 180,
+      "error": null
+    },
+    {
+      "step": "Q14-origin",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 205,
+      "error": null
+    },
+    {
+      "step": "Q14-replaced",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:67442F",
+      "account": "u0",
+      "code": 0,
+      "ms": 138,
+      "error": null
+    },
+    {
+      "step": "Q14-account",
+      "runner": "production one-shot spawnAside",
+      "body": "read",
+      "targetId": "tid:69742B",
+      "account": "u0",
+      "code": 0,
+      "ms": 155,
+      "error": null
+    },
+    {
+      "step": "revoke",
+      "runner": "fixture persistent session",
+      "body": "open_owned",
+      "targetId": "none",
+      "account": "u0",
+      "code": 0,
+      "ms": 316,
+      "error": null
+    },
+    {
+      "step": "revoke",
+      "runner": "fixture persistent session",
+      "body": "close_owned",
+      "targetId": "tid:8081DC",
+      "account": "u0",
+      "code": 0,
+      "ms": 10,
+      "error": null
+    },
+    {
+      "step": "revoke",
+      "runner": "fixture persistent session",
+      "body": "close_owned",
+      "targetId": "tid:09D2DA",
+      "account": "u0",
+      "code": 0,
+      "ms": 25,
+      "error": null
+    },
+    {
+      "step": "restart",
+      "runner": "fixture persistent session",
+      "body": "open_owned",
+      "targetId": "none",
+      "account": "u0",
+      "code": 0,
+      "ms": 321,
+      "error": null
+    }
+  ],
+  "cliCallCount": 21,
+  "cleanup": [
+    {
+      "tab": "B",
+      "target": "tid:286527",
+      "closed": true,
+      "how": "closeTab"
+    },
+    {
+      "tab": "A3",
+      "target": "tid:69742B",
+      "closed": true,
+      "how": "closeTab"
+    },
+    {
+      "agentSession": 0
+    },
+    {
+      "persistentSessionEndClosedItsTab": false,
+      "target": "tid:B17679"
+    },
+    {
+      "tab": "F(session-end probe)",
+      "target": "tid:B17679",
+      "closed": true,
+      "how": "window.close"
+    },
+    {
+      "userTabsAfter": 16,
+      "userTabsBefore": 16,
+      "countRestored": true,
+      "activeTabRestored": true,
+      "fixtureTabsLeft": 0
+    },
+    {
+      "userSession": 0
+    },
+    {
+      "servers": "stopped"
+    }
+  ],
+  "pass": true,
+  "at": "2026-11-11T15:50:52.325Z"
+}

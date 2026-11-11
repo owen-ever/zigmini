@@ -1,0 +1,22 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport desktop-dark","pass":true}
+CHECK {"name":"color scheme emulated desktop-dark","pass":true}
+CHECK {"name":"the pending grant card is listed under the dark preference","pass":true,"detail":{"toolCards":1}}
+CHECK {"name":"single app theme: body palette under dark preference","pass":true,"detail":{"palette":["rgb(49, 51, 56)","rgb(219, 222, 225)"]}}
+SHOT ui-inbox-grant-card-desktop-dark 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-card-desktop-dark 0
+CHECK {"name":"editor lists the allowed Aside grant with a role=switch desktop dark (D8: the GET list is refused with forbidden_origin on the real web screen)","pass":true,"detail":{"rows":[{"tool":"Aside","chip":"허가됨","sub":"탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)","switch":{"role":"switch","checked":"true","label":"Aside 권한"},"actions":["범위 편집","권한 회수"]}],"editorStatus":"","browserListCall":{"status":403,"body":"{\"error\":\"page_nonce_invalid\"}"}}}
+CHECK {"name":"editor section heading present desktop dark","pass":true,"detail":{"title":"도구 권한","status":""}}
+CHECK {"name":"editor does not overflow the viewport desktop dark","pass":true}
+SHOT ui-editor-tool-permissions-desktop-dark 2880x1800 -> 1440x900
+MASKED ui-editor-tool-permissions-desktop-dark 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored desktop-dark","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 261C2B490CF94B2655186C01B37F4C7E
+[2m[ok | 8145ms][0m
+

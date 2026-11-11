@@ -3921,17 +3921,19 @@ export type AgentToolActionScope = { operation: "click" | "fill"; args: Record<s
 
 /**
  * C8: the card scope of a click/fill the session prepared on a granted target. The owner sees the element and the exact
- * value; the target handle stays opaque. Anything malformed is refused, never shown partly.
+ * value; the target handle stays opaque. Anything malformed is refused, never shown partly. The scope kind follows the session's
+ * own target: a work tab the session opened is `owned_target` (delivery never looks it up in the gateway registry, which holds
+ * only borrowed tabs); a tab the owner designated is `browser_target` and still needs its gateway-bound handle.
  */
 export function agentToolActionScope(input: Record<string, unknown>): AgentToolActionScope {
 	const { operation, args, target, element } = input;
 	if ((operation !== "click" && operation !== "fill") || !agentToolRecord(args) || args.operation !== operation || !agentToolText(args.targetHandle) ||
-		!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || !agentToolRecord(element) ||
+		!agentToolRecord(target) || !agentToolText(target.origin) || target.origin.length > 2048 || (target.kind !== "owned" && target.kind !== "borrowed") || !agentToolRecord(element) ||
 		!agentToolLabel(element.tag) || !agentToolLabel(element.role) || !agentToolLabel(element.name) || (operation === "fill") !== agentToolText(args.text)) {
 		throw new AgentToolPermissionError("tool_request_invalid");
 	}
 	const label = `${element.tag}${element.role ? ` [${element.role}]` : ""}${element.name ? ` "${element.name}"` : ""}`;
-	return { operation, args, scope: { targetHandle: args.targetHandle, targetLabel: target.origin, element: label, ...(operation === "fill" ? { value: args.text as string } : {}) } };
+	return { operation, args, scope: { kind: target.kind === "owned" ? "owned_target" : "browser_target", targetHandle: args.targetHandle, targetLabel: target.origin, element: label, ...(operation === "fill" ? { value: args.text as string } : {}) } };
 }
 
 /**

@@ -369,41 +369,57 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "B2/C8: the internal action route builds the card scope from the session's prepared call and refuses anything malformed", run: (m) => {
 		const scope = m.src.hub.agentToolActionScope;
 		const element = { tag: "button", role: "", name: "Post" };
-		deepStrictEqual(scope({ operation: "click", args: CLICK, target: { origin: "https://example.com" }, element }),
-			{ operation: "click", args: CLICK, scope: { targetHandle: "ash_1", targetLabel: "https://example.com", element: "button \"Post\"" } });
-		deepStrictEqual(scope({ operation: "fill", args: FILL, target: { origin: "https://example.com" }, element: { tag: "textarea", role: "textbox", name: "" } }).scope,
-			{ targetHandle: "ash_1", targetLabel: "https://example.com", element: "textarea [textbox]", value: "hello there" });
+		deepStrictEqual(scope({ operation: "click", args: CLICK, target: { origin: "https://example.com", kind: "borrowed" }, element }),
+			{ operation: "click", args: CLICK, scope: { kind: "browser_target", targetHandle: "ash_1", targetLabel: "https://example.com", element: "button \"Post\"" } });
+		deepStrictEqual(scope({ operation: "fill", args: FILL, target: { origin: "https://example.com", kind: "owned" }, element: { tag: "textarea", role: "textbox", name: "" } }).scope,
+			{ kind: "owned_target", targetHandle: "ash_1", targetLabel: "https://example.com", element: "textarea [textbox]", value: "hello there" });
 		const bad = [
-			{ operation: "read", args: { ...CLICK, operation: "read" }, target: { origin: "o" }, element },
-			{ operation: "click", args: FILL, target: { origin: "o" }, element },
-			{ operation: "click", args: { ...CLICK, targetHandle: "" }, target: { origin: "o" }, element },
-			{ operation: "click", args: CLICK, target: { origin: "" }, element },
-			{ operation: "click", args: CLICK, target: { origin: "o".repeat(2049) }, element },
+			{ operation: "click", args: CLICK, target: { origin: "o" }, element },
+			{ operation: "click", args: CLICK, target: { origin: "o", kind: "owned_target" }, element },
+			{ operation: "read", args: { ...CLICK, operation: "read" }, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: FILL, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: { ...CLICK, targetHandle: "" }, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: CLICK, target: { origin: "", kind: "owned" }, element },
+			{ operation: "click", args: CLICK, target: { origin: "o".repeat(2049), kind: "owned" }, element },
 			{ operation: "click", args: CLICK, target: null, element },
-			{ operation: "click", args: CLICK, target: { origin: "o" }, element: { ...element, name: "n".repeat(201) } },
-			{ operation: "click", args: CLICK, target: { origin: "o" }, element: { ...element, role: 1 } },
-			{ operation: "click", args: CLICK, target: { origin: "o" }, element: [] },
-			{ operation: "click", args: { ...CLICK, text: "x" }, target: { origin: "o" }, element },
-			{ operation: "fill", args: { ...FILL, text: "" }, target: { origin: "o" }, element },
-			{ operation: "click", args: [], target: { origin: "o" }, element },
-			{ operation: "click", args: null, target: { origin: "o" }, element },
-			{ operation: "click", args: CLICK, target: { origin: "o" }, element: null },
+			{ operation: "click", args: CLICK, target: { origin: "o", kind: "owned" }, element: { ...element, name: "n".repeat(201) } },
+			{ operation: "click", args: CLICK, target: { origin: "o", kind: "owned" }, element: { ...element, role: 1 } },
+			{ operation: "click", args: CLICK, target: { origin: "o", kind: "owned" }, element: [] },
+			{ operation: "click", args: { ...CLICK, text: "x" }, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "fill", args: { ...FILL, text: "" }, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: [], target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: null, target: { origin: "o", kind: "owned" }, element },
+			{ operation: "click", args: CLICK, target: { origin: "o", kind: "owned" }, element: null },
 		];
 		for (const input of bad) {
 			let code = "accepted";
 			try { scope(input as Record<string, unknown>); } catch (error) { code = (error as { code?: string }).code ?? "other"; }
 			strictEqual(code, "tool_request_invalid", JSON.stringify(input).slice(0, 120));
 		}
-		strictEqual(scope({ operation: "click", args: CLICK, target: { origin: "o".repeat(2048) }, element: { ...element, name: "n".repeat(200) } }).scope.targetLabel!.length, 2048);
+		strictEqual(scope({ operation: "click", args: CLICK, target: { origin: "o".repeat(2048), kind: "owned" }, element: { ...element, name: "n".repeat(200) } }).scope.targetLabel!.length, 2048);
+	} },
+	{ name: "C7/C8 live: an action on the agent's own work tab is never looked up in the gateway registry; an action on a borrowed tab still needs the gateway-bound handle", run: (m) => {
+		const registry = new m.src.targets.AsideTargetRegistry();
+		const element = { tag: "button", role: "", name: "Post" };
+		const call = (kind: string) => ({ agentId: "agent-a", incarnation: 1, toolName: "zgw_aside", operation: "click", args: CLICK,
+			scope: m.src.hub.agentToolActionScope({ operation: "click", args: CLICK, target: { origin: "https://example.com", kind }, element }).scope });
+		strictEqual(m.src.asideRoutes.sessionAsideTarget(call("owned"), registry), null);
+		deepStrictEqual(m.src.asideRoutes.sessionAsideTarget(call("borrowed"), registry), { unavailable: "unknown_target" });
+		const bound = registry.designate({ host: "local", account: "u0", targetId: "T1", url: "https://example.com/a", agentId: "agent-a", incarnation: 1, selectionSeq: 1, gatewayOrigins: [] });
+		if ("refused" in bound) throw new Error("designate_failed");
+		const args = { ...CLICK, targetHandle: bound.handle };
+		const carried = m.src.asideRoutes.sessionAsideTarget({ ...call("borrowed"), args, scope: m.src.hub.agentToolActionScope({ operation: "click", args,
+			target: { origin: "https://example.com", kind: "borrowed" }, element }).scope }, registry);
+		strictEqual(carried !== null && "target" in carried ? carried.target.handle : null, bound.handle);
 	} },
 	{ name: "B2/C8: the session prepares a click/fill without running it and names the exact element; a stale, framed, unauthorized or non-action call is refused", run: async (m) => {
 		const { adapter, handle, revision, runs } = await adapterWithSnapshot(m);
 		const ctx = { agentId: "agent-a", incarnation: 1 };
 		const before = runs.length;
 		deepStrictEqual(adapter.prepareAction(ctx, { operation: "click", targetHandle: handle, snapshotRevision: revision, ref: "e0" }),
-			{ ok: true, target: { handle, origin: "https://example.com" }, element: { tag: "button", role: "", name: "Post" } });
+			{ ok: true, target: { handle, origin: "https://example.com", kind: "borrowed" }, element: { tag: "button", role: "", name: "Post" } });
 		deepStrictEqual(adapter.prepareAction(ctx, { operation: "fill", targetHandle: handle, snapshotRevision: revision, ref: "e1", text: "x" }),
-			{ ok: true, target: { handle, origin: "https://example.com" }, element: { tag: "textarea", role: "textbox", name: "Reply" } });
+			{ ok: true, target: { handle, origin: "https://example.com", kind: "borrowed" }, element: { tag: "textarea", role: "textbox", name: "Reply" } });
 		strictEqual(runs.length, before);
 		const refused = (input: Record<string, unknown>, c = ctx) => adapter.prepareAction(c, input);
 		const no = (refusal: string, targetHandle?: string) => (targetHandle ? { ok: false, refused: refusal, targetHandle } : { ok: false, refused: refusal });
@@ -439,7 +455,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				"x-zigmini-managed-call": Buffer.from(JSON.stringify({ version: 1, identity, ...content, mac })).toString("base64") } }), true);
 			return { status: response.status, body: await response.json() as Record<string, unknown> };
 		};
-		const body = { operation: "click", toolKey: ASIDE, args: CLICK, target: { origin: "https://example.com" }, element: { tag: "button", role: "", name: "Post" } };
+		const body = { operation: "click", toolKey: ASIDE, args: CLICK, target: { origin: "https://example.com", kind: "owned" }, element: { tag: "button", role: "", name: "Post" } };
 		for (const bad of [{ ...body, toolKey: null }, { ...body, toolKey: "zgw_aside" }, { ...body, toolKey: undefined }]) {
 			deepStrictEqual(await send(bad, "call_bad"), { status: 400, body: { error: "tool_request_invalid" } });
 		}

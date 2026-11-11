@@ -1,0 +1,20 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:57040/api/health)
+CHECK {"name":"viewport live-action-card-ko","pass":true}
+CHECK {"name":"color scheme emulated live-action-card-ko","pass":true}
+CHECK {"name":"the live click action card is listed on the real inbox screen","pass":true,"detail":{"toolCards":1}}
+CHECK {"name":"click action card rows: the live agent, 직접 요청, Aside - 클릭, the work tab as target, 선택한 요소 클릭, 이 동작 한 번만","pass":true,"detail":{"labels":["에이전트","요청 경로","도구","대상","동작","유지 기간"],"values":["탭 읽기 에이전트","직접 요청","Aside - 클릭","http://<lan-host>:<port> (button \"좋아요\")","선택한 요소 클릭","이 동작 한 번만"]}}
+CHECK {"name":"click action card title, note and restriction","pass":true,"detail":{"title":"동작 한 번 확인","note":"허용하면 이 요소에 이 동작을 정확히 한 번 실행합니다. 요소나 값이 바뀌면 다시 묻습니다.","restriction":"다른 클릭, 입력, 게시는 하지 않습니다."}}
+CHECK {"name":"click action card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)","pass":true,"detail":[["allow","이 범위 허용",false],["deny","허용하지 않음",false]]}
+SHOT ui-inbox-live-action-card-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-live-action-card-desktop-ko 1
+CHECK {"name":"the real allow button answers the live click action card (it leaves the open list or shows 권한을 허용했습니다)","pass":true,"detail":{"notes":"","cardStillListed":false}}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored live-action-card-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:57040/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:57040 (http://127.0.0.1:57040/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED CA0654C4310EEA6EB341D22532042306
+[2m[ok | 7511ms][0m
+

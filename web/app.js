@@ -14,7 +14,7 @@ import {
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
-	interpretDesignate, isToolGrant, operationLabel, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
+	interpretDesignate, isToolGrant, operationLabel, ownerAnswerRequired, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -4480,9 +4480,8 @@ async function submitDecision(id, mode, response) {
 	if (!beginSubmit(inbox.state, id, "http")) return;
 	noteFor(id, null);
 	syncDecisionSurfaces(decision);
-	// A tool grant answer (294 C3) carries this screen's confirmation session; without one nothing is sent. The purpose is
-	// read inline: the shared submission hooks keep their existing free variables for ordinary decisions.
-	const tool = decision.payload?.purpose === "agent_tool_grant";
+	// A tool card answer (294 C3: grant, action, migration) carries this screen's confirmation session; without one nothing is sent.
+	const tool = ownerAnswerRequired(decision);
 	const client = tool ? await ensureAgentToolClient() : null;
 	let result;
 	if (tool && !client) result = { kind: "client", error: null };
@@ -4511,7 +4510,7 @@ async function submitDecision(id, mode, response) {
 
 function settleSubmit(decision, result) {
 	const id = decision.id;
-	const tool = decision.payload?.purpose === "agent_tool_grant";
+	const tool = ownerAnswerRequired(decision);
 	switch (result.kind) {
 		case "accepted":
 			inbox.forms.delete(id);

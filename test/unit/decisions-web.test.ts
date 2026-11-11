@@ -10,7 +10,7 @@ import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, ownerAnswerRequired, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey, canDismiss, dismissMode,
 } from "../../web/decisions.js";
 
@@ -265,6 +265,7 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		syncCard: () => {},
 		submitKey,
 		systemLine: () => {},
+		ownerAnswerRequired,
 	};
 	const factory = new Function(...Object.keys(context), `${await submissionHooks()}; return {answer, submitDecision, settleSubmit};`);
 	const functions = factory(...Object.values(context));
@@ -406,6 +407,7 @@ async function sharedControlsHarness({ inbox = createInbox(), online = true, res
 		syncDecisionSurfaces: (decision: DecisionInfo) => {
 			synced.push(decision.id);
 		},
+		ownerAnswerRequired,
 	};
 	const names = ["submitDecisionForm", "reviewLatest", "formFor", "submitDecision", "settleSubmit"];
 	const factory = new Function(...Object.keys(context), `${await appHooks(SHARED_HOOKS)}; return {${names.join(",")}};`);

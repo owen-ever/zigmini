@@ -280,7 +280,7 @@ const refuse = (refused: AsideRefusal, targetHandle?: string): AsideResult => (t
 
 /** A click/fill checked for its one-shot confirmation (C8): the target and the exact element, or why it cannot run. */
 export type AsidePreparedAction =
-	| { readonly ok: true; readonly target: { readonly handle: string; readonly origin: string }; readonly element: { readonly tag: string; readonly role: string; readonly name: string } }
+	| { readonly ok: true; readonly target: { readonly handle: string; readonly origin: string; readonly kind: AsideTarget["kind"] }; readonly element: { readonly tag: string; readonly role: string; readonly name: string } }
 	| { readonly ok: false; readonly refused: AsideRefusal; readonly targetHandle?: string };
 
 export class AsideAdapter {
@@ -404,7 +404,7 @@ export class AsideAdapter {
 		const snapshot = this.snapshots.get(target.handle);
 		const item = kind === "main" && snapshot?.revision === request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;
 		if (!item) return { ok: false, refused: "stale_ref", targetHandle: target.handle };
-		return { ok: true, target: { handle: target.handle, origin: target.origin }, element: { tag: item.tag, role: item.role, name: item.name } };
+		return { ok: true, target: { handle: target.handle, origin: target.origin, kind: target.kind }, element: { tag: item.tag, role: item.role, name: item.name } };
 	}
 
 	private async openOwned(ctx: AsideContext, url: string): Promise<AsideResult> {
