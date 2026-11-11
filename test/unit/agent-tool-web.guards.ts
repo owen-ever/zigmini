@@ -19,6 +19,7 @@ export interface ToolGrantModule {
 	interpretClientIssue(status: number, body: unknown): { kind: "ready"; client: { pageNonce: string; generation: string } } | { kind: "refused" | "unavailable"; status: number };
 	clientExpired(error: unknown): boolean;
 	isToolGrant(decision: unknown): boolean;
+	ownerAnswerRequired(decision: unknown): boolean;
 	toolGrantPayload(decision: unknown): Record<string, unknown> | null;
 	toolName(toolKey: unknown): string;
 	operationLabel(toolKey: unknown, operation: unknown): string;
@@ -202,6 +203,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.isToolGrant({ ...toolDecision(), payload: "agent_tool_grant" }), false);
 		strictEqual(m.toolGrantPayload(plainDecision()), null);
 		strictEqual(m.toolGrantPayload(toolDecision())?.proposalDigest, DIGEST);
+	} },
+	{ name: "every-294-tool-card-answer-needs-the-owner-client-and-an-ordinary-card-does-not", run: ({ decisions: m }) => {
+		deepStrictEqual(["agent_tool_grant", "agent_tool_action", "agent_tool_migration"].map((purpose) => m.ownerAnswerRequired(toolDecision({ purpose }))), [true, true, true]);
+		strictEqual(m.ownerAnswerRequired(plainDecision()), false);
+		strictEqual(m.ownerAnswerRequired(toolDecision({ purpose: "agent_tool_grant_edit" })), false);
+		strictEqual(m.ownerAnswerRequired({ ...toolDecision(), payload: null }), false);
+		strictEqual(m.ownerAnswerRequired({ ...toolDecision(), payload: "agent_tool_action" }), false);
+		strictEqual(m.ownerAnswerRequired(null), false);
 	} },
 	{ name: "the-feature-and-owner-headers-carry-the-exact-names-the-gateway-checks", run: ({ decisions: m }) => {
 		strictEqual(m.AGENT_TOOL_FEATURE, "agent-tool-permissions-v1");
@@ -700,6 +709,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/decisions.js", anchor: "export function isToolGrant" },
+	{ file: "web/decisions.js", anchor: "export function ownerAnswerRequired" },
 	{ file: "web/decisions.js", anchor: "export function toolGrantPayload" },
 	{ file: "web/decisions.js", anchor: "export function featureHeaders" },
 	{ file: "web/decisions.js", anchor: "export function ownerHeaders" },
