@@ -48,6 +48,25 @@ function answer(w: World, decisionId: string) {
 		mode: "resume", response: { answers: { detail: { selected: ["A"] } } } });
 }
 
+/** Another agent's conversation with its own owner binding. */
+function peer(w: World, conv: string): void {
+	w.store.createConversation(conv, conv, `${conv}-agent`);
+	w.store.setThread(conv, `session:${conv}`);
+	w.store.recordAgentBinding({ convId: conv, agentId: `${conv}-agent`, lifecycleEpoch: w.store.ensureAgentLifecycle(`${conv}-agent`), inputId: `owner:${conv}`,
+		activationId: null, ownerInputRevision: 0, sessionPath: `session:${conv}`, durableSessionId: `durable:${conv}`, gatewayGeneration: "generation:1", definitionSha: "definition" });
+}
+
+/** The conversation's native session consumes the request's queued input; its execution becomes the current binding. */
+function execute(w: World, requestId: string, conv: string) {
+	const activation = w.store.agentActivations(requestId).find(a => a.direction === "request"), request = w.store.getAgentRequest(requestId), saved = w.store.agentBinding(conv);
+	if (!activation || !request || !saved) throw new TypeError("fixture_request_missing");
+	const binding = { ...saved, inputId: activation.inputId, activationId: activation.id };
+	const input = w.store.admitAgentInput({ activationId: activation.id, activationRevision: activation.revision, requestRevision: request.revision,
+		previousBinding: saved, wireMessage: "literal", nativeIdentity: true }, binding, w.gate);
+	w.store.consumeMainInput(input, w.entry(binding));
+	return binding;
+}
+
 function using(m: QuestionModules, body: (w: World) => void): void {
 	const w = world(m);
 	try { body(w); } finally { w.service.stop(); w.close(); }
@@ -126,6 +145,42 @@ export const QUESTION_GUARDS: readonly { readonly name: string; readonly run: (m
 			expect(w.store.getDecision(decision.id)?.status).toBe("delivered");
 			expect(() => answer(w, decision.id)).toThrow();
 			expect(w.store.agentActivations(asked.request.id).filter(a => a.direction === "owner_answer")).toHaveLength(1);
+		}),
+	},
+	{
+		name: "T7 the owner's answer wakes the asking conversation and every other conversation holding queued input in the request tree",
+		run: (m) => using(m, (w) => {
+			// Given: target runs main's request; its first child to p completed, and p's reply to target is still queued.
+			peer(w, "p");
+			peer(w, "q");
+			const root = running(w, "tree");
+			const first = w.store.acceptAgentRequest({ toolCallId: "tree:p", targetAgentId: "p-agent", kind: "question", text: "First", files: [] }, root.binding, w.gate).requestId;
+			const p = execute(w, first, "p");
+			w.store.prepareAgentResult({ requestId: first, expectedRevision: w.store.getAgentRequest(first)!.revision, files: [] }, p);
+			const ran = w.store.getAgentActivation(p.activationId!)!;
+			w.store.settleAgentActivation({ activationId: ran.id, expectedRevision: ran.revision, settlementId: "settle:p", ownedInFlight: 0, reconciled: true }, p);
+			w.store.commitAgentResult({ requestId: first, expectedRevision: w.store.getAgentRequest(first)!.revision, toolCallId: "result:p",
+				outcome: "completed", text: "P DONE", artifacts: [] }, p, w.gate);
+			expect(w.store.agentActivations(first).filter(a => a.direction === "reply").map(a => [a.targetConv, a.state])).toEqual([["target", "queued"]]);
+			// And: target's second child runs in q, and q asks its owner a question inside that execution.
+			const second = w.store.acceptAgentRequest({ toolCallId: "tree:q", targetAgentId: "q-agent", kind: "question", text: "Second", files: [] }, root.binding, w.gate).requestId;
+			const q = execute(w, second, "q");
+			const decision = w.service.observe({ conv: "q", scope: "conv:q", sessionPath: "session:q" }, {
+				actionId: "conv:q::tree", sourceRequestId: "tree", method: "question", permission: false,
+				payload: { title: "Detail", detail: "", options: [], questions }, deadlineAt: null,
+			});
+			if (!decision) throw new TypeError("fixture_decision_missing");
+			expect(w.store.linkCurrentAgentDecision("q", decision.id)).toBe(true);
+			expect(w.service.releaseMainWait(decision.id)).toBe(true);
+			const asked = w.store.getAgentActivation(q.activationId!)!;
+			w.store.settleAgentActivation({ activationId: asked.id, expectedRevision: asked.revision, settlementId: "settle:q", ownedInFlight: 0, reconciled: true }, q);
+			w.store.appendEvent("q", "turn.completed", {});
+			// When: the owner answers q's question.
+			expect(answer(w, decision.id).status).toBe("submitted");
+			// Then: the tree's queued inputs are in target (the earlier child's reply) and in q (the answer's continuation)...
+			expect(w.store.agentDecisionDependents(decision.id)).toEqual(["target", "q"]);
+			// ...and the answer wakes each of them once, the asking conversation first.
+			expect(w.woken).toEqual(["q", "target"]);
 		}),
 	},
 	{

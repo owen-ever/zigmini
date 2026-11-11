@@ -293,7 +293,9 @@ test("Q-13 a definition reload between the applied-SHA handshake and bind dispat
 		const first = requests()[0]!;
 		expect(bindErrors[0]).toContain("version_conflict");
 		expect(rig.store.getAgentRequest(first.id)?.state).toBe("version_conflict");
-		expect(rig.store.agentActivations(first.id).map(x => [x.direction, x.state, x.binding])).toEqual([["request", "rejected", null]]);
+		expect(rig.store.agentActivations(first.id).filter(x => x.direction === "request").map(x => [x.state, x.binding])).toEqual([["rejected", null]]);
+		// A, the requester, is told of the version_conflict once.
+		expect(rig.store.agentActivations(first.id).filter(x => x.direction === "reply").map(x => x.targetConv)).toEqual([convA.id]);
 		const sessionB = await rig.sessionId(convB.id);
 		expect(rig.prompts.filter(p => p.sessionId === sessionB && p.collaboration)).toHaveLength(0);
 		expect(of(await rig.observations(), "B", "request")).toHaveLength(0);
@@ -367,7 +369,10 @@ test("Q-13 a cold restore that reapplies a different definition never continues 
 			const activation = continuation();
 			return activation !== undefined && (activation.state === "rejected" || activation.quiesced);
 		});
+		// A, the requester, is told of the version_conflict once and settles that turn.
+		await rig.waitUntil("A consumed the version_conflict reply", () => rig.store.agentActivations(request!.id).some(x => x.direction === "reply" && x.quiesced));
 		await rig.settle();
+		expect(rig.store.agentActivations(request!.id).filter(x => x.direction === "reply").map(x => [x.targetConv, x.state])).toEqual([[convA.id, "consumed"]]);
 		// Then: the reopened session applied revision 2, the revision-1 execution was not continued, and the request is version_conflict.
 		const reopened = await rig.sessionId(convB.id);
 		const warnings: unknown = await rig.native("extension_request", { sessionId: reopened, name: "zgw.agent_warnings" });
@@ -375,7 +380,7 @@ test("Q-13 a cold restore that reapplies a different definition never continues 
 		expect(rig.appliedSha(b)).not.toBe(original);
 		expect(continuation()?.state).toBe("rejected");
 		expect(rig.store.getAgentRequest(request!.id)?.state).toBe("version_conflict");
-		expect(rig.prompts.slice(promptsBefore).filter(p => p.collaboration)).toHaveLength(0);
+		expect(rig.prompts.slice(promptsBefore).filter(p => p.collaboration && p.sessionId === reopened)).toHaveLength(0);
 		expect(of(await rig.observations(), "B", "answer")).toHaveLength(0);
 		expect(rig.errors).toEqual([]);
 		evidence("Q-13-cold-restore", { request: request!.id, originalSha: original, reappliedSha: rig.appliedSha(b), closedSession: sessionB,

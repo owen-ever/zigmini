@@ -59,7 +59,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: 'if (binding.agentId === target.agentId)', lines: 1 },
-	{ file: "src/store.ts", anchor: 'if (parent && this.db.query("SELECT id FROM agent_requests', lines: 1 },
+	{ file: "src/store.ts", anchor: 'if (parent && this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(parent.id)) throw', lines: 1 },
 	{ file: "src/store.ts", anchor: 'if (activation.state === "consumed") return activation;', lines: 1 },
 	{ file: "src/store.ts", anchor: 'if (!stage || stage.revision !== expectedRevision || stage.state !== "ready")', lines: 1 },
 	{ file: "src/store.ts", anchor: 'if (grant.revision !== input.expectedRevision)', lines: 1 },

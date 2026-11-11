@@ -87,7 +87,7 @@ export const OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(w.store.getAgentActivation(unknown.id)?.requestId, p.child.id);
 		} finally { w.close(); }
 	} },
-	...(["steer", "cancel", "epoch", "session"] as const).map(change => ({
+	...(["steer", "generation", "cancel", "epoch", "session"] as const).map(change => ({
 		name: `ownership reply decision rejects ${change} without reopening any request`,
 		run: ({ storage }: Modules) => {
 			// Given a consumed reply invalidated through a real Store transition.
@@ -96,6 +96,8 @@ export const OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
 				const p = consumeReply(w, parentReply(w));
 				switch (change) {
 					case "steer": w.store.recordAgentBinding({ ...p.binding, inputId: "owner:new", activationId: null, ownerInputRevision: 2 }); break;
+					// The same execution rebound by a newer gateway generation: the request keeps running, only the binding is stale.
+					case "generation": w.store.recordAgentBinding({ ...p.binding, gatewayGeneration: "generation:replacement" }); break;
 					case "cancel": w.store.cancelAgentRequest({ requestId: p.parent.id, expectedRevision: p.parent.revision, reason: "cancel" }, w.main); break;
 					case "epoch": w.store.advanceAgentLifecycle("A", 1); break;
 					case "session": w.store.setThread("A", "session:replacement"); break;

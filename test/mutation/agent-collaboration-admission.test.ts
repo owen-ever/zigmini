@@ -33,8 +33,8 @@ const targets = [
 		values: ["this.retiredClientInputs.has(identity.inputId)", "this.retiredClientInputs.size"], guard: "R1 exact unsent release" },
 	{ file: "src/agent/collaboration-session.ts", anchor: "const unclaimed = activation ?", pattern: /activation\.state === "queued" && activation\.binding === null && activation\.inputId === inputId/g,
 		values: ["true", "activation.inputId === inputId"], guard: "R1 gateway release follows durable claim evidence when committed=true" },
-	{ file: "src/agent/collaboration-session.ts", anchor: "if (reservationId && unclaimed)", pattern: /reservationId && unclaimed/g,
-		values: ["false", "reservationId && !unclaimed"], guard: "R1 gateway release follows durable claim evidence when committed=false" },
+	{ file: "src/agent/collaboration-session.ts", anchor: "if (reservationId && reserved && unclaimed)", pattern: /reservationId && reserved && unclaimed/g,
+		values: ["false", "reservationId && reserved && !unclaimed"], guard: "R1 gateway release follows durable claim evidence when committed=false" },
 	{ file: "host/omo-bridge/agent-collaboration.ts", anchor: "this.bound?.reservationId && this.reservations.get", pattern: /this\.reservations\.get\(this\.bound\.reservationId\)\?\.state !== "armed"/g,
 		values: ["false", "this.reservations.size < 0"], guard: "R1 reservation grants no tool capability" },
 ] as const;

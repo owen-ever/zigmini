@@ -269,7 +269,9 @@ test("Q-10 SIGKILL right after the collaboration input RPC write marks the deliv
 	expect(outcome.model.filter(o => o.phase === "request" && o.ordinal === 0)).toHaveLength(1);
 	expect(outcome.results).toBe(0);
 	expect(request?.state).not.toBe("completed");
-	expect(outcome.activations.filter(a => a.direction === "reply")).toEqual([]);
+	// The request ended without a result, so A gets one reply with that final state; the input itself is never resent.
+	expect(request?.state).toBe("interrupted");
+	expect(outcome.activations.filter(a => a.direction === "reply").map(a => a.requestId)).toEqual([request!.id]);
 	expect(outcome.openTurns).toEqual({ A: false, B: false });
 	expect(outcome.waitFailures).toEqual([]);
 }, 600_000);

@@ -91,6 +91,23 @@ const replyTexts = (w: World, conv: string) => w.store.eventsAfter(conv, 0).flat
 	const data = event.data as { direction?: string; outgoing?: boolean; requestId?: string; text?: string };
 	return event.type === "message.collaboration" && data.direction === "reply" && data.outgoing !== true ? [{ requestId: data.requestId, text: data.text }] : [];
 });
+/**
+ * A request that became final without a result reaches its requester exactly once: one queued reply carrying the final
+ * state and reason, no result id, no output files and no reply text.
+ */
+function finalReply(w: World, requestId: string, conv: string, state: string, reason: string) {
+	const rows = replies(w, requestId);
+	expect(rows).toHaveLength(1);
+	const reply = rows[0]!;
+	expect(reply).toMatchObject({ targetConv: conv, state: "queued" });
+	const intent = w.store.getEvent(reply.inputSeq)?.data as { messageSeq?: number } | undefined;
+	if (typeof intent?.messageSeq !== "number") throw new TypeError("fixture_intent_missing");
+	const message = w.store.getEvent(intent.messageSeq)!;
+	expect(message.type).toBe("agent.collaboration.final_reply");
+	expect(message.data).toEqual({ requestId, rootId: w.store.getAgentRequest(requestId)?.rootId, direction: "reply", trust: "delegated", state, reason, resultId: null, manifest: [] });
+	expect(replyTexts(w, conv).filter(x => x.requestId === requestId)).toEqual([]);
+	return reply;
+}
 const terminalWrites = (w: World, requestId: string) => w.store.eventsAfter("main", 0).filter(event => {
 	const data = event.data as { requestId?: string; state?: string };
 	return event.type === "agent.collaboration.status" && data.requestId === requestId && TERMINAL.includes(data.state ?? "");
@@ -206,7 +223,8 @@ function q11Active(cancelFirst: boolean) {
 			expect(() => w.store.commitAgentResult({ requestId: r, expectedRevision: w.store.getAgentRequest(r)!.revision, toolCallId: "result:race",
 				outcome: "completed", text: "racing result", artifacts: [] }, a, w.gate)).toThrow("result_conflict");
 			expect(w.store.getAgentRequest(r)).toMatchObject({ state: "cancelled", resultId: null });
-			expect(replies(w, r)).toHaveLength(0);
+			// The cancel's one result-less final reply, never the racing result.
+			finalReply(w, r, "main", "cancelled", "owner");
 			expect(terminalWrites(w, r)).toEqual(["cancelled"]);
 		} else {
 			settle(w, a);
@@ -247,7 +265,9 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 			settle(w, a);
 			expect(w.store.finalizeAgentActivation(a.activationId!, () => w.gate)).toEqual({ result: null, missing: false });
 			expect(w.store.getAgentRequest(r)).toMatchObject({ state: "interrupted", revision: seen.revision, resultId: null });
-			expect(replies(w, r)).toHaveLength(0);
+			// The steer's one result-less final reply to main; the refused late cancel added none.
+			finalReply(w, r, "main", "interrupted", "owner_input");
+			expect(w.store.agentBinding("A")).toEqual(steer);
 		}),
 	},
 	{
@@ -364,6 +384,9 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 					requests: w.db.query<{ n: number }, []>("SELECT count(*) n FROM agent_requests").get()?.n,
 					inputs: ["A", "B", "C", "D", "main"].map(conv => w.store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.input").length),
 				});
+				// The missing result reaches main once as a result-less final reply; the unresolved and cancelling requests owe none yet.
+				const missingReply = finalReply(w, missing, "main", "interrupted", "result_missing");
+				for (const id of [unknown, cancelling]) expect(replies(w, id)).toHaveLength(0);
 				const before = snapshot(), listed = await api.list("main");
 				// Then: the owner list and every web card say what happened, never completed or cancelled.
 				const check = (listing: unknown) => {
@@ -385,7 +408,9 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 				expect(w.store.markUncertainAgentDeliveries()).toBe(0);
 				for (const binding of [a, b, d]) expect(w.store.finalizeAgentActivation(binding.activationId!, () => w.gate)).toEqual({ result: null, missing: false });
 				expect(w.store.cancelRequestedExecutions()).toEqual([{ conv: "D", activationId: d.activationId! }]);
-				for (const conv of ["A", "B", "C", "D", "main"]) expect(w.store.nextAgentInput(conv)).toBeNull();
+				for (const conv of ["A", "B", "C", "D"]) expect(w.store.nextAgentInput(conv)).toBeNull();
+				// main's only pending input is that same final reply, not a retry or a second reply.
+				expect(w.store.nextAgentInput("main")?.activation.id).toBe(missingReply.id);
 				// Then: no state, revision, activation or input changed, so nothing was retried or replayed.
 				expect(snapshot()).toEqual(before);
 				expect(await api.list("main")).toEqual(listed);

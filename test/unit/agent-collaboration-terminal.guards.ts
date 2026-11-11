@@ -59,9 +59,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(w.store.getAgentRequest(childId)?.cancelReason, "result_missing");
 			// When the parent asks another agent in the same turn.
 			const next = w.store.acceptAgentRequest({ ...request("child:2", "C"), text: "Other" }, binding, w.gate);
-			// Then the new child is admitted and the interrupted child is not re-run.
+			// Then the new child is admitted and the interrupted child is not re-run; it only answered its parent once.
 			strictEqual(w.store.getAgentRequest(next.requestId)?.state, "queued");
-			strictEqual(w.store.agentActivations(childId).length, 1);
+			strictEqual(w.store.agentActivations(childId).filter(a => a.direction === "request").length, 1);
+			strictEqual(w.store.agentActivations(childId).filter(a => a.direction === "reply").length, 1);
 			strictEqual(w.store.nextAgentInput("B"), null);
 		} finally { w.close(); }
 	} },

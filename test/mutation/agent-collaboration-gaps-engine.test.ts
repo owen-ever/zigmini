@@ -14,7 +14,8 @@ const targets = [
 	{ file: "host/omo-bridge/agent-collaboration-files.ts", anchor: 'if (!output && (kind !== "read" ||',
 		pattern: /kind !== "read" \|\| /g, values: ['kind === "edit" || ', "false || "], guard: "Q-16 collaboration writes" },
 	{ file: "src/decisions.ts", anchor: "const convs = new Set([decision.ownerConv, ...this.store.agentDecisionDependents(id)]);",
-		pattern: /, \.\.\.this\.store\.agentDecisionDependents\(id\)/g, values: ["", ", ...this.store.agentDecisionDependents(id).slice(1)"],
+		pattern: /, \.\.\.this\.store\.agentDecisionDependents\(id\)/g, values: ["", ", ...this.store.agentDecisionDependents(id).slice(0, 1)"],
+		// .slice(1) only drops Q-07's first dependent, the asking conversation itself; test/mutation/agent-collaboration-questions.test.ts watches it.
 		guard: "Q-07 a child request under an open owner question" },
 	{ file: "src/store.ts", anchor: "WHERE d.id<>? AND (d.status IN ('pending','needs_review')",
 		pattern: /d\.status IN \('pending','needs_review'\)/g, values: ["d.status IN ('needs_review')", "d.status IN ('expired','needs_review')"],

@@ -15,6 +15,11 @@ const targets = [
 		pattern: /activation\.direction === "owner_answer"/g, values: ["false", 'activation.direction === "request"'], guard: "resumes the asking request once" },
 	{ anchor: "} else if (!control && linked) {", pattern: /!control && linked/g,
 		values: ["false", "!control && !linked"], guard: "resumes the asking request once" },
+	// Dropping a dependent the owner conversation does not already cover: only a tree whose first queued input is elsewhere sees it.
+	{ file: "src/decisions.ts", anchor: "const convs = new Set([decision.ownerConv, ...this.store.agentDecisionDependents(id)]);",
+		pattern: /\.\.\.this\.store\.agentDecisionDependents\(id\)/g,
+		values: ["...this.store.agentDecisionDependents(id).slice(1)", "...this.store.agentDecisionDependents(id).filter(conv => conv === decision.ownerConv)"],
+		guard: "wakes the asking conversation and every other conversation" },
 ] as const;
 
 test("source mutation guards reject owner-question regressions", async () => {
@@ -22,7 +27,7 @@ test("source mutation guards reject owner-question regressions", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 32);
 	console.log(`MUTATION_SEED seed=${seed}`);
 	const selected = targets.map((target, index) => {
-		const candidates = enumerateMutants([{ file: "src/store.ts", anchor: target.anchor, lines: 1 }],
+		const candidates = enumerateMutants([{ file: "file" in target ? target.file : "src/store.ts", anchor: target.anchor, lines: 1 }],
 			target.values.map((value, variant) => ({ name: `questions-${index}-${variant}`, pattern: target.pattern, replace: () => value })))
 			.filter(mutant => mutant.operator.startsWith("questions-"));
 		expect(candidates).toHaveLength(2);

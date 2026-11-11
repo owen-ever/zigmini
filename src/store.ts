@@ -906,7 +906,7 @@ export class Store {
 			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
 				.some(row => this.agentExecutionRequest(JSON.parse(row.data) as AgentActivation)?.id === id);
 			if (running || this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(id)) return;
-			this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision);
+			this.replyWithoutResult(this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision), current.cancelReason ?? "cancelled");
 			current = current.parentId ? this.getAgentRequest(current.parentId) : null;
 		}
 	}
@@ -969,7 +969,7 @@ export class Store {
 					const activation = this.getAgentActivation(current.activationId);
 					const request = activation && this.agentExecutionRequest(activation);
 					if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
-						this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision);
+						this.replyWithoutResult(this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1 }, request.revision), "owner_input");
 					}
 				}
 				for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM security_holds WHERE json_extract(data,'$.source')='collaboration_artifact' AND json_extract(data,'$.readScope.granteeConv')=?").all(binding.convId)) {
@@ -1048,7 +1048,8 @@ export class Store {
 			const activation: AgentActivation = JSON.parse(row.data);
 			const request = this.getAgentRequest(activation.requestId);
 			const execution = this.agentExecutionRequest(activation);
-			if (!request || request.state === "cancel_requested" || request.state === "cancelled" ||
+			// A reply reports its child's final state, cancelled included; only its execution (the parent) can stop it.
+			if (!request || (activation.direction !== "reply" && (request.state === "cancel_requested" || request.state === "cancelled")) ||
 				this.agentRequestBlocked(request.id) || (activation.direction === "request" && request.state !== "queued") ||
 				(execution && (agentRequestTerminal(execution.state) || execution.state === "cancel_requested" || this.agentRequestBlocked(execution.id)))) continue;
 			return { activation, request };
@@ -1064,7 +1065,7 @@ export class Store {
 			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
 			const request = this.agentExecutionRequest(activation);
 			if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
-				this.writeAgentRequest({ ...request, state: code === "version_conflict" ? "version_conflict" : "interrupted", revision: request.revision + 1 }, request.revision);
+				this.replyWithoutResult(this.writeAgentRequest({ ...request, state: code === "version_conflict" ? "version_conflict" : "interrupted", revision: request.revision + 1 }, request.revision), code);
 			}
 			this.appendEvent(activation.targetConv, "agent.collaboration.rejected", { activationId, code });
 		}).immediate();
@@ -1135,6 +1136,23 @@ export class Store {
 		if (this.db.query("UPDATE agent_requests SET data=? WHERE id=? AND revision=?").run(JSON.stringify(request), request.id, expectedRevision).changes !== 1) throw new CollaborationStoreError("request_revision_conflict");
 		this.appendEvent(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision });
 		return request;
+	}
+
+	/**
+	 * A request that became final without a result still reaches its requester once, on the same reply path as a result:
+	 * its final state and reason, never text or files. A parent that is itself final or being cancelled gets nothing.
+	 */
+	private replyWithoutResult(request: AgentRequest, reason: string): void {
+		const parent = request.parentId === null ? null : this.getAgentRequest(request.parentId);
+		if (parent && (agentRequestTerminal(parent.state) || parent.state === "cancel_requested")) return;
+		const message = this.appendEvent(request.requesterConv, "agent.collaboration.final_reply", { requestId: request.id, rootId: request.rootId,
+			direction: "reply", trust: "delegated", state: request.state, reason, resultId: null, manifest: [] });
+		this.newAgentActivation(request, "reply", message.seq);
+	}
+
+	/** Conversations owed a queued reply; dispatch itself keeps the owner's turns first. */
+	queuedAgentReplyConvs(): string[] {
+		return this.db.query<{ conv: string }, []>("SELECT DISTINCT target_conv conv FROM agent_activations WHERE state='queued' AND direction='reply'").all().map(row => row.conv);
 	}
 
 	private writeAgentActivation(activation: AgentActivation, expectedRevision: number): AgentActivation {
@@ -1434,7 +1452,7 @@ export class Store {
 				const epoch = activation.direction === "reply" ? request.requesterAuthorityEpoch : request.recipientAuthorityEpoch;
 				if (gate.access(this.db, binding.agentId).authorityEpoch !== epoch) throw new CollaborationStoreError("authority_epoch_mismatch");
 			}
-			if (request.state === "cancel_requested" || request.state === "cancelled" || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("request_blocked");
+			if ((activation.direction !== "reply" && (request.state === "cancel_requested" || request.state === "cancelled")) || this.agentRequestBlocked(request.id)) throw new CollaborationStoreError("request_blocked");
 			if (activation.direction === "request" && request.state !== "queued") throw new CollaborationStoreError("request_blocked");
 			const execution = this.agentExecutionRequest(activation);
 			if (execution && (agentRequestTerminal(execution.state) || execution.state === "cancel_requested" ||
@@ -1613,7 +1631,7 @@ export class Store {
 			}
 			if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||
 				this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(request.id)) return none;
-			this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing" }, request.revision);
+			this.replyWithoutResult(this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing" }, request.revision), "result_missing");
 			this.appendEvent(request.targetConv, "agent.collaboration.result_missing", { requestId: request.id, activationId: activation.id });
 			return { result: null, missing: true };
 		}).immediate();
@@ -1685,6 +1703,7 @@ export class Store {
 			const descendants = rows.map(row => (JSON.parse(row.data) as AgentRequest).id)
 				.filter(id => id !== request.id);
 			let receipt: AgentReceipt = { requestId: request.id, state: request.state, revision: request.revision };
+			const cancelled: AgentRequest[] = [];
 			for (const row of rows.reverse()) {
 				const child: AgentRequest = JSON.parse(row.data);
 				if (agentRequestTerminal(child.state)) continue;
@@ -1705,8 +1724,11 @@ export class Store {
 				const unsettledChild = this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(child.id);
 				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
 				this.closeQueuedAgentInputs(child.id);
+				if (next.state === "cancelled") cancelled.push(next);
 				if (child.id === request.id) receipt = { requestId: child.id, state: next.state, revision: next.revision };
 			}
+			// After the whole tree changed, so a child inside it never replies to a parent cancelled with it.
+			for (const next of cancelled) this.replyWithoutResult(next, input.reason);
 			return { ...receipt, children: descendants.map(id => {
 				const child = this.getAgentRequest(id);
 				if (!child) throw new CollaborationStoreError("request_not_found", 404);
@@ -1766,10 +1788,13 @@ export class Store {
 				switch (activation.direction) {
 					case "request": case "owner_answer": break;
 					case "reply": {
-						const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_results WHERE request_id=?").get(activation.requestId);
-						if (!row) throw new CollaborationStoreError("result_not_found", 404);
-						const result: AgentResult = JSON.parse(row.data);
-						for (const artifact of result.manifest) inputs.add(artifact.id);
+						// A reply to a child that ended without a result carries no files.
+						if (this.getAgentRequest(activation.requestId)?.resultId != null) {
+							const row = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_results WHERE request_id=?").get(activation.requestId);
+							if (!row) throw new CollaborationStoreError("result_not_found", 404);
+							const result: AgentResult = JSON.parse(row.data);
+							for (const artifact of result.manifest) inputs.add(artifact.id);
+						}
 						// The child's inputs remain relevant even if its committed result has no files.
 						pending.add(activation.requestId);
 						break;

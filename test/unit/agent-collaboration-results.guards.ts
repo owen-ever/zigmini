@@ -75,7 +75,9 @@ export const RESULT_GUARDS: readonly { readonly name: string; readonly run: (m: 
 			expect(request?.state).toBe("interrupted");
 			expect(request?.cancelReason).toBe("result_missing");
 			expect(request?.resultId).toBeNull();
-			expect(w.store.agentActivations(item.request.id)).toHaveLength(1);
+			// Not rerun: still one request activation; the requester gets one reply naming the final state instead.
+			expect(w.store.agentActivations(item.request.id).filter(a => a.direction === "request")).toHaveLength(1);
+			expect(replies(w, item.request.id).map(a => a.targetConv)).toEqual(["main"]);
 			expect(w.store.nextAgentInput("target")).toBeNull();
 		}),
 	},

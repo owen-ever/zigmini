@@ -254,12 +254,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const none = { expected: sha, header: null, computed: null };
 		deepStrictEqual(m.downloadOutcome("summary.md", 0, null, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 게이트웨이에 연결하지 못했습니다" });
 		deepStrictEqual(m.downloadOutcome("summary.md", 503, { error: "owner_auth_unavailable" }, none), { ok: false, line: "내려받기는 소유자 확인 도우미가 필요한데, 이 게이트웨이에 아직 연결되지 않았습니다." });
-		deepStrictEqual(m.downloadOutcome("summary.md", 503, { error: "capability_unavailable" }, none).line, "summary.md을(를) 내려받지 못했습니다: capability_unavailable");
-		deepStrictEqual(m.downloadOutcome("summary.md", 401, { error: "owner_required" }, none).line, "summary.md을(를) 내려받지 못했습니다: 이 브라우저가 소유자로 인정되지 않았습니다");
-		deepStrictEqual(m.downloadOutcome("summary.md", 404, { error: "artifact_not_found" }, none).line, "summary.md을(를) 내려받지 못했습니다: 파일을 받을 수 없습니다");
-		deepStrictEqual(m.downloadOutcome("summary.md", 409, { error: "file_changed" }, none).line, "summary.md을(를) 내려받지 못했습니다: 저장된 파일이 검증값과 맞지 않습니다");
-		deepStrictEqual(m.downloadOutcome("summary.md", 500, {}, none).line, "summary.md을(를) 내려받지 못했습니다: HTTP 500");
-		deepStrictEqual(m.downloadOutcome("summary.md", 404, { error: "owner_auth_unavailable" }, none).line, "summary.md을(를) 내려받지 못했습니다: 파일을 받을 수 없습니다");
+		// Every refusal is a failure (ok false) and names its reason.
+		deepStrictEqual(m.downloadOutcome("summary.md", 503, { error: "capability_unavailable" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: capability_unavailable" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 401, { error: "owner_required" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 이 브라우저가 소유자로 인정되지 않았습니다" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 403, { error: "owner_required" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 이 브라우저가 소유자로 인정되지 않았습니다" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 404, { error: "artifact_not_found" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 파일을 받을 수 없습니다" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 409, { error: "file_changed" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 저장된 파일이 검증값과 맞지 않습니다" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 500, {}, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: HTTP 500" });
+		deepStrictEqual(m.downloadOutcome("summary.md", 404, { error: "owner_auth_unavailable" }, none), { ok: false, line: "summary.md을(를) 내려받지 못했습니다: 파일을 받을 수 없습니다" });
 		deepStrictEqual(m.listingOutcome(200, { requests: [] }), { ok: true, line: "상태를 다시 읽었습니다." });
 		deepStrictEqual(m.listingOutcome(0, null), { ok: false, line: "상태를 읽지 못했습니다: 게이트웨이에 연결하지 못했습니다" });
 		deepStrictEqual(m.listingOutcome(404, { error: "conversation_not_found" }), { ok: false, line: "상태를 읽지 못했습니다: conversation_not_found" });

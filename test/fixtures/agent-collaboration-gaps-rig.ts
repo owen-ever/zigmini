@@ -11,7 +11,7 @@ import { startHarness, type Harness } from "../contract/harness.ts";
 import type { OmoEvent } from "../../src/omo/client.ts";
 
 export const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
-export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[] };
+export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[]; readonly reply?: unknown };
 type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> } | { readonly park: string } | { readonly text: string };
 type Command = { readonly type: string; readonly params: Record<string, unknown> };
 type Hooks = {

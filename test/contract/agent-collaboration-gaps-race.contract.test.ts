@@ -98,6 +98,18 @@ const observations = async (model: (path: string) => Promise<unknown>): Promise<
 	const value = await model("/__observations");
 	return record(value) && Array.isArray(value.requests) ? value.requests as Observation[] : [];
 };
+/**
+ * The requester consumed exactly one result-less final reply for the request: the stored payload carries the final state
+ * and reason, no result id and no files, no reply text was written, and the requester's model saw it once.
+ */
+async function expectFinalReplyConsumed(store: Store, model: (path: string) => Promise<unknown>, conv: string, requestId: string, state: string, reason: string) {
+	expect(store.agentActivations(requestId).filter(x => x.direction === "reply").map(x => [x.targetConv, x.state, x.quiesced])).toEqual([[conv, "consumed", true]]);
+	const finals = store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.final_reply" && record(e.data) && e.data.requestId === requestId);
+	expect(finals.map(e => e.data)).toEqual([{ requestId, rootId: store.getAgentRequest(requestId)?.rootId, direction: "reply", trust: "delegated",
+		state, reason, resultId: null, manifest: [] }]);
+	expect(store.eventsAfter(conv, 0).filter(e => e.type === "message.collaboration" && record(e.data) && e.data.direction === "reply" && e.data.requestId === requestId)).toEqual([]);
+	expect((await observations(model)).filter(o => o.direction === "reply").map(o => [o.actor, o.requestId, o.ordinal])).toEqual([[0, requestId, 0]]);
+}
 const consumedReply = (store: Store, conv: string, requestId: string) => store.eventsAfter(conv, 0).some(e => e.type === "main.input.consumed" &&
 	record(e.data) && record(e.data.source) && record(e.data.source.input_ref) && e.data.source.input_ref.direction === "reply" && e.data.source.input_ref.request_id === requestId);
 
@@ -136,7 +148,7 @@ test("Q-08 real engine: B's reply before A settles and an independent B->A root 
 	});
 }, 300000);
 
-test("Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and wakes nobody", async () => {
+test("Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and sends A only the result-less final reply", async () => {
 	await rig("q11", async ({ h, hub, store, ingress, convA, convB, commands, model, until }) => {
 		// Given: B submitted its explicit result and its run continues (held), so the result is not committed yet.
 		await hub.sendText(convA, "GAP_Q11_START", { channel: "web", adapter: "gaps-race" }, "owner");
@@ -152,14 +164,17 @@ test("Q-11 real engine: an owner cancel racing B's recorded result wins once, ab
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ requestId: request.id, state: "cancel_requested", revision: request.revision + 1, children: [] });
 		await cancelled;
-		// Then: one terminal winner (cancelled), B's run was aborted once, the late result stays an audited intent only.
+		await until("A consumed the cancel's final reply", () => consumedReply(store, convA, request.id) && store.mainTurn(convA) === null &&
+			store.agentActivations(request.id).some(x => x.direction === "reply" && x.quiesced), 120000);
+		// Then: one terminal winner (cancelled), B's run was aborted once, the late result stays an audited intent only,
+		// and A hears of the cancel once without the racing result.
 		expect(store.getAgentRequest(request.id)).toMatchObject({ state: "cancelled", resultId: null });
-		expect(store.agentActivations(request.id).filter(x => x.direction === "reply")).toHaveLength(0);
+		await expectFinalReplyConsumed(store, model, convA, request.id, "cancelled", "owner_cancelled");
+		expect((await observations(model)).filter(o => o.actor === 1 && o.direction === "request").map(o => o.ordinal)).toEqual([0, 1]);
 		expect(store.agentActivations(request.id)[0]).toMatchObject({ state: "consumed", quiesced: true });
 		expect(store.eventsAfter(convA, 0).filter(e => e.type === "agent.collaboration.status" && record(e.data) && e.data.requestId === request.id)
 			.map(e => (e.data as { state: string }).state).filter(s => ["completed", "failed", "cancelled", "interrupted"].includes(s))).toEqual(["cancelled"]);
 		expect(commands.filter(c => c.name === "abort")).toHaveLength(1);
-		expect((await observations(model)).filter(o => o.actor === 0 && o.direction === "reply")).toEqual([]);
 		expect(store.nextAgentInput(convA)).toBeNull();
 		expect(store.nextAgentInput(convB)).toBeNull();
 		console.log("Q11_CANCEL_RACE_TRACE", JSON.stringify({ request: request.id, statuses: store.eventsAfter(convA, 0)
@@ -189,11 +204,16 @@ test("Q-11 real engine: a late cancel after an owner steer is refused and the st
 		}, 120000);
 		await fetch(`${h.fakeModelUrl}/__release?name=b-running`);
 		await steered;
+		await until("A consumed the steer's final reply", () => consumedReply(store, convA, request.id) && store.mainTurn(convA) === null &&
+			store.agentActivations(request.id).some(x => x.direction === "reply" && x.quiesced), 120000);
 		// Then: the user run reached the model and finished; nothing was aborted; the request stays interrupted.
 		expect((await observations(model)).filter(o => o.inputRef === "GAP_STEER_NOW")).toHaveLength(1);
 		expect(commands.filter(c => c.name === "abort")).toHaveLength(0);
 		expect(store.getAgentRequest(request.id)).toMatchObject({ state: "interrupted", revision: seen.revision, resultId: null });
-		expect(store.agentActivations(request.id).filter(x => x.direction === "reply")).toHaveLength(0);
+		// And: A hears of the interruption once, and B's request never re-ran.
+		await expectFinalReplyConsumed(store, model, convA, request.id, "interrupted", "owner_input");
+		expect((await observations(model)).filter(o => o.actor === 1 && o.direction === "request").map(o => o.ordinal)).toEqual([0]);
+		for (const conv of [convA, convB]) expect(store.nextAgentInput(conv)).toBeNull();
 		console.log("Q11_STEER_TRACE", JSON.stringify({ request: request.id, aborts: commands.filter(c => c.name === "abort").length, observations: await observations(model) }));
 	});
 }, 300000);

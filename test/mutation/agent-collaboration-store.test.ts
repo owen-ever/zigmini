@@ -49,7 +49,7 @@ test("Store guards kill bounded fresh-seed source mutations including count and 
 		{ id: "unknown-uses-child", anchor: "const request = execution;", start: 0,
 			remove: "const request = execution;", replace: "const request = this.getAgentRequest(activation.requestId);", guard: "ownership unknown reply" },
 		{ id: "decision-current-unchecked", anchor: "!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding)", start: 0,
-			remove: "!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding)", replace: "false", guard: "ownership reply decision rejects steer" },
+			remove: "!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding)", replace: "false", guard: "ownership reply decision rejects generation" },
 		{ id: "decision-cancel-unchecked", anchor: '(request && (request.targetConv !== activation.targetConv', start: 0,
 			remove: 'request.state === "cancel_requested"', replace: "false", guard: "ownership reply decision rejects cancel" },
 		{ id: "decision-epoch-unchecked", anchor: "(activation.binding.agentId !== null", start: 0,

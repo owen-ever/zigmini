@@ -130,6 +130,7 @@ export class AgentCollaboration {
 				if (!record(body) || !Number.isSafeInteger(body.expectedRevision)) return invalid();
 				const receipt = store.cancelAgentRequestAsOwner({ requestId: decodeURIComponent(cancel[1]!), expectedRevision: Number(body.expectedRevision), reason: "owner_cancelled" });
 				if (receipt.state === "cancel_requested") void this.host.hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
+				this.host.hub.wakeCollaborationReplies();
 				return Response.json(receipt);
 			}
 			if (download && (req.method === "GET" || req.method === "POST")) {
@@ -233,6 +234,7 @@ export class AgentCollaboration {
 				case "cancel": {
 					const receipt = store.cancelAgentRequest(payload, call.binding);
 					if (receipt.state === "cancel_requested") void hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
+					hub.wakeCollaborationReplies();
 					return Response.json(receipt);
 				}
 				case "result": {
