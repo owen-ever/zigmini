@@ -19,6 +19,8 @@ export interface SrcModules {
 	readonly targets: typeof import("../../src/agent/aside-targets.ts");
 	readonly aside: typeof import("../../host/omo-bridge/agent-aside.ts");
 	readonly managed: typeof import("../../src/agent/managed-call.ts");
+	readonly asideTool: typeof import("../../host/omo-bridge/agent-aside-tool.ts");
+	readonly asideRoutes: typeof import("../../src/agent/aside-target-routes.ts");
 }
 export type Modules = typeof Delivery & { readonly src: SrcModules };
 
@@ -47,6 +49,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "case \"/internal/agent-tools/action\": {", lines: 13 },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprepareAction(ctx: AsideContext, input: unknown)" },
 	{ file: "src/hub.ts", anchor: "export function agentSessionPreset(" },
+	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function asideCallDecision(" },
+	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function heldAsideScope(" },
+	{ file: "src/agent/aside-target-routes.ts", anchor: "if (record(call.scope) && call.scope.kind === \"owned_target\") return null;", lines: 1 },
 	{ file: "src/hub.ts", anchor: "permissionPreset: agentSessionPreset(this.options.permissionPreset,", lines: 1 },
 ];
 
@@ -54,7 +59,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const delivery = await import(join(src, "agent/tool-delivery.ts"));
 	return { ...delivery, src: { store: await import(join(src, "store.ts")), tools: await import(join(src, "agent/tool-permissions.ts")),
 		hub: await import(join(src, "hub.ts")), targets: await import(join(src, "agent/aside-targets.ts")),
-		aside: await import(join(root, "host/omo-bridge/agent-aside.ts")), managed: await import(join(src, "agent/managed-call.ts")) } };
+		aside: await import(join(root, "host/omo-bridge/agent-aside.ts")), managed: await import(join(src, "agent/managed-call.ts")),
+		asideTool: await import(join(root, "host/omo-bridge/agent-aside-tool.ts")), asideRoutes: await import(join(src, "agent/aside-target-routes.ts")) } };
 }
 
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:abc" } as const;
@@ -469,5 +475,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(["read-only", "ask", "full-access"].map((preset) => m.src.hub.agentSessionPreset(preset, "managed")), ["full-access", "full-access", "full-access"]);
 		deepStrictEqual(["read-only", "ask"].map((preset) => m.src.hub.agentSessionPreset(preset, "legacy")), ["read-only", "ask"]);
 		deepStrictEqual(["read-only", "ask"].map((preset) => m.src.hub.agentSessionPreset(preset, null)), ["read-only", "ask"]);
+	} },
+	{ name: "C1/C7: a zgw_aside operation the grant names runs, one it does not name is held for a new card, a blocked policy or unknown operation is refused", run: (m) => {
+		const decide = m.src.asideTool.asideCallDecision;
+		const policy = (operations: string[], missing = "hold") => ({ revision: 2, grants: [{ toolName: "zgw_aside", resources: [] }], missing, operations: { zgw_aside: operations } });
+		deepStrictEqual(["open_owned", "read", "screenshot", "navigate_owned", "click", "fill", "close_owned"].map((op) => decide(policy(["open_owned", "view"]), op)),
+			["run", "hold", "run", "hold", "hold", "hold", "hold"]);
+		deepStrictEqual([decide(policy(["read"]), "read"), decide(policy(["read"]), "evaluate"), decide(policy(["read"]), 7), decide(policy(["read"]), "toString")], ["run", "refuse", "refuse", "refuse"]);
+		deepStrictEqual([decide(policy([], "deny"), "read"), decide(policy(["read"], "deny"), "read"), decide(policy([], "other"), "read")], ["refuse", "run", "refuse"]);
+		deepStrictEqual([decide(null, "read"), decide({ operations: { zgw_aside: "read" }, missing: "hold" }, "read"), decide({ missing: "hold" }, "read")], ["refuse", "hold", "hold"]);
+	} },
+	{ name: "C7: a held call on a tab this session knows names it on the card: an owned work tab as the session's own target, a designated tab by its gateway handle", run: (m) => {
+		const scope = m.src.asideTool.heldAsideScope;
+		deepStrictEqual(scope({ handle: "ash_o", kind: "owned", origin: "https://example.com" }), { kind: "owned_target", targetHandle: "ash_o", targetLabel: "https://example.com" });
+		deepStrictEqual(scope({ handle: "ash_b", kind: "borrowed", origin: "https://www.threads.net" }), { kind: "browser_target", targetHandle: "ash_b", targetLabel: "https://www.threads.net" });
+		strictEqual(scope(null), null);
+	} },
+	{ name: "C7/D4: the gateway never carries a session-owned target to the session; an owner-designated tab is still carried", run: (m) => {
+		const registry = new m.src.targets.AsideTargetRegistry();
+		const target = registry.designate({ host: "local", account: "u0", targetId: "T1", url: "https://example.com/a", agentId: "agent-a", incarnation: 1, selectionSeq: 1, gatewayOrigins: [] });
+		if ("refused" in target) throw new Error("designate_failed");
+		const call = (scope: unknown) => ({ agentId: "agent-a", incarnation: 1, toolName: "zgw_aside", operation: "read", args: { operation: "read", targetHandle: target.handle }, scope });
+		strictEqual(m.src.asideRoutes.sessionAsideTarget(call({ kind: "owned_target", targetHandle: target.handle }), registry), null);
+		const carried = m.src.asideRoutes.sessionAsideTarget(call({ kind: "browser_target", targetHandle: target.handle }), registry);
+		strictEqual(carried !== null && "target" in carried ? carried.target.handle : null, target.handle);
+		strictEqual(m.src.asideRoutes.sessionAsideTarget(call(null), registry), null);
 	} },
 ];

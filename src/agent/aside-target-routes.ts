@@ -147,6 +147,8 @@ export type SessionAsideTarget = Pick<AsideTarget, "handle" | "kind" | "host" | 
 export function sessionAsideTarget(call: BoundAsideCall | null, registry: AsideTargetRegistry):
 	{ readonly args: unknown; readonly target: SessionAsideTarget } | { readonly unavailable: string } | null {
 	if (!call || call.toolName !== ASIDE_TOOL || OWNED_OPERATIONS.has(call.operation)) return null;
+	// A work tab the session opened itself stays in the session; only a tab the owner designated is carried.
+	if (record(call.scope) && call.scope.kind === "owned_target") return null;
 	const handle = record(call.scope) ? call.scope.targetHandle : undefined;
 	if (typeof handle !== "string" || handle === "") return null;
 	const target = registry.resolve(handle, call.agentId, call.incarnation);

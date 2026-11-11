@@ -42,8 +42,19 @@ Bun.serve({
 			response = say(`WAITING:${text(last)}`);
 		} else if (text(last).includes("[agent_tool_permission]")) {
 			const payload = JSON.parse(text(last).slice(text(last).indexOf("{"))) as { result?: unknown };
-			kind = "final";
-			response = say(`FINAL:${String(payload.result)}`);
+			const opened = String(payload.result);
+			const openedHandle = /"targetHandle":"(ash_[^"]+)"/.exec(opened)?.[1];
+			// ASIDE_GROW: the work tab the owner allowed is open; reading it needs an operation the grant does not name yet (C7).
+			if (body.messages.some((message) => message.role === "user" && text(message).includes("ASIDE_GROW")) && openedHandle && opened.includes("\"origin\"") && !opened.includes("snapshotRevision")) {
+				kind = "call";
+				response = call("call_grow_2", { operation: "read", targetHandle: openedHandle });
+			} else {
+				kind = "final";
+				response = say(`FINAL:${opened}`);
+			}
+		} else if (text(last).includes("ASIDE_GROW")) {
+			kind = "call";
+			response = call("call_grow_1", { operation: "open_owned", url: "https://example.com/" });
 		} else if (text(last).includes("ASIDE_ACT")) {
 			kind = "call";
 			response = call("call_act_1", { operation: "open_owned", url: "https://example.com/" });
