@@ -600,6 +600,18 @@ export class Hub {
 		return this.requireOmo().command("extension_request", { sessionId, name: "zgw.agent_snapshot", data: { ...call, paths: [...call.paths] } });
 	}
 
+	/**
+	 * Cooperative interrupt for executions whose request is cancel_requested, sent only while that exact activation is still
+	 * the conversation's current binding and run. An owner turn or a later activation is never aborted.
+	 */
+	async interruptCancelledCollaboration(): Promise<void> {
+		for (const { conv, activationId } of this.store.cancelRequestedExecutions()) {
+			const rt = this.rt(conv), sessionId = rt.sessionId;
+			if (!sessionId || !rt.running || this.omoStatus !== "ready" || this.store.agentBinding(conv)?.activationId !== activationId) continue;
+			await this.requireOmo().command("abort", { sessionId });
+		}
+	}
+
 	/** A settled execution commits its explicit result once (waking the requester) or records result_missing. */
 	private finalizeCollaboration(activationId: string): void {
 		const lifecycle = this.collaboration;
@@ -1126,6 +1138,8 @@ export class Hub {
 				}
 			}
 		}
+		// A fresh connection (gateway start or reconnect) owns no earlier native run: deliveries left mid-boundary are uncertain.
+		if (status === "ready") this.store.markUncertainAgentDeliveries();
 		this.publishAllActivities();
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
 		return status === "ready" && !this.maintenanceId
@@ -2350,8 +2364,15 @@ export class Hub {
 			if (incarnation && input) this.options.documents?.bindings.setInput(convId, incarnation, inputId, input.seq);
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			if (!authored) {
-				if (!nativeCommand && rt.clientInputIdentity) await this.collaboration?.bind(convId, inputId);
-				else this.collaboration?.retire(convId);
+				if (!nativeCommand && rt.clientInputIdentity) {
+					// The owner's own message never depends on collaboration capability: a refused bind only leaves the tools unbound.
+					try { await this.collaboration?.bind(convId, inputId); }
+					catch (error) {
+						if (!(error instanceof CollaborationStoreError) && !(error instanceof OmoCommandError)) throw error;
+						this.collaboration?.retire(convId);
+						this.emit(convId, "agent.collaboration.blocked", { code: error instanceof CollaborationStoreError ? error.code : "collaboration_native_unavailable" });
+					}
+				} else this.collaboration?.retire(convId);
 			}
 			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {

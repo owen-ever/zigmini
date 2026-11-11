@@ -131,6 +131,7 @@ const housekeepingCollectors = housekeepingRegistry({
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
 	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
+	collaboration: { list: () => agentCollaboration.cleanupRows(), cleanup: async id => agentCollaboration.trashArtifact(id) },
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
@@ -699,6 +700,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
+	if (url.pathname.startsWith("/api/agent-collaboration/")) return agentCollaboration.handleOwner(req, trusted);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
 		return agentCollaboration.handle(req, trusted);

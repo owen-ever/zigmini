@@ -870,6 +870,68 @@ export class Store {
 		return row.epoch;
 	}
 
+	/** A cancelled request's undispatched inputs are definitely unsent: they close as rejected and never dispatch. */
+	private closeQueuedAgentInputs(requestId: string): void {
+		for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_activations WHERE request_id=? AND state='queued'").all(requestId)) {
+			const activation: AgentActivation = JSON.parse(row.data);
+			if (activation.direction === "reply") continue;
+			this.writeAgentActivation({ ...activation, state: "rejected", quiesced: true, revision: activation.revision + 1 }, activation.revision);
+		}
+	}
+
+	/**
+	 * cancel_requested becomes cancelled only when its own executions are quiescent and every child is terminal; the
+	 * check then repeats for the parent that waited on it. Anything still uncertain stays cancel_requested.
+	 */
+	private settleCancelledAgentRequest(requestId: string): void {
+		let current = this.getAgentRequest(requestId);
+		while (current && current.state === "cancel_requested") {
+			const id = current.id;
+			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
+				.some(row => this.agentExecutionRequest(JSON.parse(row.data) as AgentActivation)?.id === id);
+			if (running || this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled','interrupted')").get(id)) return;
+			this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision);
+			current = current.parentId ? this.getAgentRequest(current.parentId) : null;
+		}
+	}
+
+	/** Executions to interrupt cooperatively for requests left in cancel_requested: conversation and activation of each. */
+	cancelRequestedExecutions(): readonly { readonly conv: string; readonly activationId: string }[] {
+		return this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged','consumed') AND quiesced=0").all()
+			.map(row => JSON.parse(row.data) as AgentActivation)
+			.filter(activation => this.agentExecutionRequest(activation)?.state === "cancel_requested")
+			.map(activation => ({ conv: activation.targetConv, activationId: activation.id }));
+	}
+
+	/** Delete waits while the conversation owes or holds collaboration work: open requests, undelivered inputs or uncertain runs. */
+	agentCollaborationBusy(convId: string): boolean {
+		return this.db.query(`SELECT 1 FROM agent_requests WHERE (requester_conv=?1 OR target_conv=?1)
+			AND state NOT IN ('completed','failed','cancelled','interrupted','version_conflict')
+			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state IN ('queued','attempted','acknowledged','consumed','unknown') LIMIT 1`).get(convId) !== null;
+	}
+
+	/**
+	 * After the native connection was lost, an input that crossed the RPC boundary without consumption evidence is
+	 * uncertain. It is never replayed: the activation becomes unknown and its request unresolved_delivery, which only an
+	 * evidence recheck may resolve.
+	 */
+	markUncertainAgentDeliveries(): number {
+		return this.db.transaction(() => {
+			let marked = 0;
+			for (const row of this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0").all()) {
+				const activation: AgentActivation = JSON.parse(row.data);
+				this.writeAgentActivation({ ...activation, state: "unknown", revision: activation.revision + 1 }, activation.revision);
+				const request = this.agentExecutionRequest(activation) ?? this.getAgentRequest(activation.requestId);
+				if (request && !agentRequestTerminal(request.state) && request.state !== "cancel_requested") {
+					this.writeAgentRequest({ ...request, state: "unresolved_delivery", revision: request.revision + 1 }, request.revision);
+				}
+				this.appendEvent(activation.targetConv, "agent.collaboration.delivery_unknown", { activationId: activation.id, requestId: request?.id ?? null });
+				marked += 1;
+			}
+			return marked;
+		}).immediate();
+	}
+
 	advanceAgentLifecycle(agentId: string, expectedEpoch: number): number {
 		if (this.db.query("UPDATE agent_lifecycle SET epoch=epoch+1 WHERE agent_id=? AND epoch=?").run(agentId, expectedEpoch).changes !== 1) {
 			throw new CollaborationStoreError("lifecycle_conflict");
@@ -1446,7 +1508,9 @@ export class Store {
 			const activation = this.getAgentActivation(activationId);
 			const decision = this.getDecision(decisionId);
 			const request = activation ? this.agentExecutionRequest(activation) : null;
-			if (!activation || !activation.binding || !decision || decision.ownerConv !== activation.targetConv || activation.state !== "consumed" ||
+			// The executing input may still await its consumption evidence (recorded at settle); the exact current binding proves it runs.
+			if (!activation || !activation.binding || !decision || decision.ownerConv !== activation.targetConv ||
+				!["attempted", "acknowledged", "consumed"].includes(activation.state) || activation.quiesced ||
 				!isDeepStrictEqual(this.agentBinding(activation.targetConv), activation.binding) ||
 				this.getConversation(activation.targetConv)?.threadId !== activation.binding.sessionPath ||
 				(activation.binding.agentId !== null && this.ensureAgentLifecycle(activation.binding.agentId) !== activation.binding.lifecycleEpoch) ||
@@ -1508,12 +1572,17 @@ export class Store {
 			if (!activation?.binding || !activation.quiesced || activation.state !== "consumed") return none;
 			const request = this.agentExecutionRequest(activation);
 			if (!request || request.targetConv !== activation.targetConv) return none;
+			if (request.state === "cancel_requested") {
+				// The cancel won before any result commit: a late result stays an audited intent and wakes nobody.
+				this.settleCancelledAgentRequest(request.id);
+				return none;
+			}
 			const intent = this.agentResultIntent(activation.id);
 			if (intent) {
 				if (request.state !== "result_preparing" || request.resultId !== null) return none;
 				return { result: this.commitAgentResult({ ...intent, expectedRevision: request.revision }, activation.binding, gateFor(request)), missing: false };
 			}
-			if (request.state !== "running" || this.agentRequestBlocked(request.id) ||
+			if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||
 				this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(request.id)) return none;
 			this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing" }, request.revision);
 			this.appendEvent(request.targetConv, "agent.collaboration.result_missing", { requestId: request.id, activationId: activation.id });
@@ -1566,6 +1635,21 @@ export class Store {
 			const request = this.getAgentRequest(input.requestId);
 			if (!request) throw new CollaborationStoreError("request_not_found", 404);
 			if (request.requesterConv !== binding.convId) throw new CollaborationStoreError("cancel_forbidden", 403);
+			return this.cancelAgentRequestTree(request, input);
+		}).immediate();
+	}
+
+	/** The owner (authenticated at the caller boundary) may cancel any request tree; the same CAS rules apply. */
+	cancelAgentRequestAsOwner(input: { readonly requestId: string; readonly expectedRevision: number; readonly reason: string }): AgentReceipt {
+		return this.db.transaction(() => {
+			const request = this.getAgentRequest(input.requestId);
+			if (!request) throw new CollaborationStoreError("request_not_found", 404);
+			return this.cancelAgentRequestTree(request, input);
+		}).immediate();
+	}
+
+	private cancelAgentRequestTree(request: AgentRequest, input: { readonly expectedRevision: number; readonly reason: string }): AgentReceipt {
+		return this.db.transaction(() => {
 			if (request.revision !== input.expectedRevision || agentRequestTerminal(request.state)) throw new CollaborationStoreError("request_revision_conflict");
 			const rows = this.db.query<{ data: string }, [string]>(`WITH RECURSIVE tree AS (SELECT * FROM agent_requests WHERE id=? UNION ALL SELECT c.* FROM agent_requests c JOIN tree p ON c.parent_id=p.id) SELECT data FROM tree`).all(request.id);
 			let receipt: AgentReceipt = { requestId: request.id, state: request.state, revision: request.revision };
@@ -1588,6 +1672,7 @@ export class Store {
 					this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE origin_request_id=? AND state IN ('staging','unknown')").get(child.id) !== null;
 				const unsettledChild = this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(child.id);
 				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
+				this.closeQueuedAgentInputs(child.id);
 				if (child.id === request.id) receipt = { requestId: child.id, state: next.state, revision: next.revision };
 			}
 			return receipt;
@@ -2036,13 +2121,26 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Housekeeping candidates: sealed collaboration files of finished requests that no live grant keeps. Listing changes
+	 * nothing; trashAgentArtifact repeats every reference check at the operator's selection.
+	 */
+	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string }[] {
+		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a JOIN agent_requests r ON r.id=a.request_id
+			WHERE a.state<>'trashed' AND r.state IN ('completed','failed','cancelled','interrupted','version_conflict')
+			AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0) ORDER BY a.id`).all()
+			.map(row => JSON.parse(row.data) as AgentArtifact)
+			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state }));
+	}
+
 	trashAgentArtifact(artifactId: string): AgentArtifact {
 		return this.db.transaction(() => {
 			const artifact = this.agentArtifact(artifactId);
 			if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
 			if (artifact.state === "trashed") return artifact;
 			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
-			if (request && (!agentRequestTerminal(request.state) || this.agentActivations(request.id).some(a => a.state === "unknown" ||
+			const ended = request !== null && (agentRequestTerminal(request.state) || request.state === "interrupted" || request.state === "version_conflict");
+			if (request && (!ended || this.agentActivations(request.id).some(a => a.state === "unknown" ||
 				(a.state !== "queued" && a.state !== "rejected" && !a.quiesced)))) throw new CollaborationStoreError("artifact_busy");
 			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifactId)) {
 				const grant: ArtifactGrant = JSON.parse(row.data);

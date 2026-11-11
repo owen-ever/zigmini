@@ -452,6 +452,8 @@ export class AgentApi {
 					if (error instanceof AgentFileError && error.code === "exists") return Response.json({ error: "exists", id }, { status: 409 });
 					throw error;
 				}
+				// A restored agent is a new lifecycle: earlier requests, grants and cancellations never revive.
+				this.store.advanceAgentLifecycle(id, this.store.ensureAgentLifecycle(id));
 				this.store.setConversationHidden(conv.id, false);
 				return this.changed(id);
 			}
@@ -486,6 +488,8 @@ export class AgentApi {
 				this.conversation(id);
 				if (!object(body) || body.name !== this.files.read(id).fields.name) throw new AgentApiError(400, "name_mismatch");
 				if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
+				// Open collaboration obligations keep the agent and its files; cancel or let them finish, then retry.
+				if (this.store.agentCollaborationBusy(this.conversation(id).id)) throw new AgentApiError(409, "agent_collaboration_busy");
 				this.deleting.add(id);
 				try {
 					const conv = this.conversation(id);

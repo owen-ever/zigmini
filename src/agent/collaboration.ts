@@ -4,6 +4,7 @@ import type { Hub } from "../hub.ts";
 import { maintenanceAuth } from "../maintenance.ts";
 import { OmoCommandError } from "../omo/client.ts";
 import type { Store } from "../store.ts";
+import { join } from "node:path";
 import { AgentArtifacts } from "./artifacts.ts";
 import { AgentContentError, AgentContentFiles } from "./file-core.ts";
 import type { AgentFileStore } from "./files.ts";
@@ -90,7 +91,9 @@ export class AgentCollaboration {
 	private readonly admission: CollaborationAdmission;
 	constructor(private readonly host: { readonly hub: Hub; readonly store: Store; readonly files: AgentFileStore;
 		readonly authority?: CollaborationAuthority;
-		readonly artifactReadAdmission?: (hold: import("../security-allow.ts").ArtifactSecurityHold) => CollaborationGate }, private readonly token: string) {
+		readonly artifactReadAdmission?: (hold: import("../security-allow.ts").ArtifactSecurityHold) => CollaborationGate;
+		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
+		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | null }, private readonly token: string) {
 		this.sessions = new CollaborationSessions(host.hub, host.store);
 		this.admission = new CollaborationAdmission(host.store, host.files, host.authority);
 		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
@@ -100,6 +103,57 @@ export class AgentCollaboration {
 				if (!host.artifactReadAdmission) throw new CollaborationStoreError("document_representations_unavailable", 503);
 				return host.artifactReadAdmission(hold);
 			} });
+	}
+	/**
+	 * Owner routes under /api/agent-collaboration. Listing reads the same history the trusted web already shows; cancel
+	 * and file download are owner actions and need the injected owner principal.
+	 */
+	async handleOwner(req: Request, trusted: boolean): Promise<Response> {
+		if (!trusted) return Response.json({ error: "forbidden" }, { status: 403 });
+		const url = new URL(req.url), { store, files } = this.host;
+		try {
+			if (url.pathname === "/api/agent-collaboration/requests" && req.method === "GET") {
+				const conv = url.searchParams.get("conv");
+				if (!conv || !store.getConversation(conv)) return Response.json({ error: "conversation_not_found" }, { status: 404 });
+				const page = store.listAgentRequests(conv, url.searchParams.get("cursor") ?? undefined);
+				return Response.json({ requests: page.requests.map(request => this.participant(request.id, conv)), nextCursor: page.nextCursor });
+			}
+			const cancel = url.pathname.match(/^\/api\/agent-collaboration\/requests\/([^/]+)\/cancel$/);
+			const download = url.pathname.match(/^\/api\/agent-collaboration\/artifacts\/([^/]+)$/);
+			if (!cancel && !download) return Response.json({ error: "not_found" }, { status: 404 });
+			if (!this.host.owner) return Response.json({ error: "owner_auth_unavailable" }, { status: 503 });
+			if (!this.host.owner(req, trusted)) return Response.json({ error: "owner_required" }, { status: 401 });
+			if (cancel && req.method === "POST") {
+				const body: unknown = await req.json();
+				if (!record(body) || !Number.isSafeInteger(body.expectedRevision)) return invalid();
+				const receipt = store.cancelAgentRequestAsOwner({ requestId: decodeURIComponent(cancel[1]!), expectedRevision: Number(body.expectedRevision), reason: "owner_cancelled" });
+				if (receipt.state === "cancel_requested") void this.host.hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
+				return Response.json(receipt);
+			}
+			if (download && req.method === "GET") {
+				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
+				if (!artifact || artifact.state !== "committed") return Response.json({ error: "artifact_not_found" }, { status: 404 });
+				using core = new AgentContentFiles(files.root);
+				const bytes = core.read([".collaboration", "artifacts", artifact.sealedName]);
+				if (createHash("sha256").update(bytes).digest("hex") !== artifact.sha256) return Response.json({ error: "file_changed" }, { status: 409 });
+				return new Response(new Uint8Array(bytes), { headers: { "content-type": artifact.mediaType || "application/octet-stream",
+					"content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(artifact.originalName)}`, "x-zgw-artifact-sha256": artifact.sha256 } });
+			}
+			return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		} catch (error) {
+			if (error instanceof CollaborationStoreError || error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof SyntaxError) return invalid();
+			throw error;
+		}
+	}
+	/** Housekeeping candidates and the operator-selected move to the Trash (the Store re-checks every reference). */
+	cleanupRows() {
+		return this.host.store.agentArtifactCleanupRows().map(row => ({ artifactId: row.artifactId, state: row.state, bytes: row.bytes,
+			target: join(this.host.files.root, ".collaboration", "artifacts", row.sealedName) }));
+	}
+	trashArtifact(artifactId: string): void {
+		using core = new AgentContentFiles(this.host.files.root);
+		new AgentArtifacts(core, this.host.store, this.admission.gate()).trash(artifactId);
 	}
 	async handle(req: Request, trusted: boolean): Promise<Response> {
 		const denied = maintenanceAuth(req, trusted, this.token);
@@ -167,7 +221,11 @@ export class AgentCollaboration {
 					const page = store.listAgentRequests(call.binding.convId);
 					return Response.json({ requests: page.requests.map(r => this.participant(r.id, call.binding.convId)), nextCursor: page.nextCursor });
 				}
-				case "cancel": return Response.json(store.cancelAgentRequest(payload, call.binding));
+				case "cancel": {
+					const receipt = store.cancelAgentRequest(payload, call.binding);
+					if (receipt.state === "cancel_requested") void hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
+					return Response.json(receipt);
+				}
 				case "result": {
 					const request = store.getAgentRequest(payload.requestId);
 					if (!request) throw new CollaborationStoreError("request_not_found", 404);
