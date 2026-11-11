@@ -1013,6 +1013,10 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .inbox-tool dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .inbox-tool-note, .inbox-tool-restriction { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .inbox-tool-choices .btn { flex: 1 1 140px; }
+/* Held file read review (artifact hold): the unscanned-page warning is a warning word, the outcome reads as text. */
+.inbox-review-unscanned { color: var(--warn); }
+.inbox-review-outcome { color: var(--text); }
+.inbox-item.kind-artifact-review .inbox-review-line:empty { display: none; }
 .inbox-tool-targets { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; background: #1e1f22; }
 .inbox-tool-targets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
 .inbox-tool-targets-label { font-size: 13px; font-weight: 600; }
@@ -1052,6 +1056,7 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.inbox-tool { grid-template-columns: 1fr; gap: 0; }
 	.inbox-tool dt { margin-top: 4px; }
 	.inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }
+	.inbox-review-hide { min-height: 44px; }
 	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }

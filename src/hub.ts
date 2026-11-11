@@ -17,7 +17,7 @@ import { MessageReferenceError, referencedInput, resolveMessageReferences } from
 import type { AttachmentService } from "./attachments/service.ts";
 import { AttachmentStoreError, type AttachmentMetadata } from "./attachments/types.ts";
 import { readProfile } from "./profile.ts";
-import type { MessageGuard, SecurityChecker } from "./security-check.ts";
+import { countFindings, type MessageGuard, type SecurityChecker, type SecurityFinding } from "./security-check.ts";
 import { SecurityRuntimeError, type SecurityReceipt } from "./security-allow.ts";
 import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
@@ -560,14 +560,29 @@ export class Hub {
 		if (this.options.guard?.check([text])) throw new CollaborationStoreError("collaboration_security_review_required");
 	}
 
+	/** The finding kinds and counts of the texts a collaboration read would release; empty when the check passes or no guard is set. */
+	collaborationFindings(texts: readonly string[]): SecurityFinding[] {
+		return countFindings(this.options.guard?.check(texts) ?? []);
+	}
+
+	/** A security hold's decision changed outside the DecisionService (created, reviewed, settled, resumed): publish its decision.updated. */
+	refreshDecisions(): void {
+		this.decisions?.refresh();
+	}
+
 	/** Owner allow and the reader's settle both call this; whichever comes second queues the one reviewed read. */
 	resumeArtifactReview(holdId: string): void {
-		const hold = this.store.artifactSecurityHold(holdId), lifecycle = this.collaboration;
-		if (!lifecycle || !hold || hold.state !== "allowed" || hold.answerSubmissionId === null || !hold.continuation.settledReceipt ||
-			hold.continuation.resumeSubmissionId !== null) return;
-		this.store.resumeArtifactRead({ holdId, expectedRevision: hold.revision, resumeSubmissionId: hold.answerSubmissionId, readOperationId: hold.readOperationId,
-			scopeDigest: hold.scopeDigest, ownerPrincipalRef: hold.ownerPrincipalRef }, this.store.artifactReaderBinding(hold.readOperationId), lifecycle.artifactRead(hold));
-		void this.dispatchCollaboration(hold.readScope.granteeConv);
+		try {
+			const hold = this.store.artifactSecurityHold(holdId), lifecycle = this.collaboration;
+			if (!lifecycle || !hold || hold.state !== "allowed" || hold.answerSubmissionId === null || !hold.continuation.settledReceipt ||
+				hold.continuation.resumeSubmissionId !== null) return;
+			this.store.resumeArtifactRead({ holdId, expectedRevision: hold.revision, resumeSubmissionId: hold.answerSubmissionId, readOperationId: hold.readOperationId,
+				scopeDigest: hold.scopeDigest, ownerPrincipalRef: hold.ownerPrincipalRef }, this.store.artifactReaderBinding(hold.readOperationId), lifecycle.artifactRead(hold));
+			void this.dispatchCollaboration(hold.readScope.granteeConv);
+		} finally {
+			// The settle before this call and the resume itself both moved the hold's decision revision.
+			this.decisions?.refresh();
+		}
 	}
 
 	/** Internal 294 consumer. This is not an owner answer endpoint or an ordinary permission router. */

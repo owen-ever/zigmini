@@ -1,7 +1,8 @@
 import type {
-	DecisionAnswerRequest, DecisionCountersInfo, DecisionInfo, DecisionResponse,
+	ArtifactReviewInfo, DecisionAnswerRequest, DecisionCountersInfo, DecisionInfo, DecisionResponse,
 	DecisionsPageData, DecisionUpdatedData,
 } from "../src/protocol.ts";
+import type { ArtifactReviewSummary } from "../src/security-allow.ts";
 
 type AnswerMode = DecisionAnswerRequest["mode"];
 type Answer = DecisionResponse | { readonly cancelled: true };
@@ -86,7 +87,7 @@ export function finishDetailLoad(
 ): DetailResult;
 export function failDetailLoad(inbox: Inbox, id: string, generation: number): boolean;
 export function presentation(decision: DecisionInfo): {
-	readonly kind: "terminal" | "submitted" | "live" | "resume" | "permission" | "recheck" | "security";
+	readonly kind: "terminal" | "submitted" | "live" | "resume" | "permission" | "recheck" | "security" | "artifact-review";
 	readonly mode: AnswerMode | null;
 	readonly form: boolean;
 	readonly recheck: boolean;
@@ -127,3 +128,37 @@ export const WORK_STATUS_LABELS: Readonly<Record<
 	"submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown", string
 >>;
 export const ROUTE_LABELS: Readonly<Record<NonNullable<DecisionInfo["answerRoute"]>, string>>;
+
+/** Artifact review holds (agent-collaboration-292 owner gap): the owner card of a held files.read and its owner calls. */
+export const ARTIFACT_REVIEW_PURPOSE: "collaboration_artifact_review";
+export const ARTIFACT_HOLDS_PATH: "/api/agent-collaboration/holds";
+type ReviewChoice = "allow" | "deny";
+export function artifactReview(decision: Partial<DecisionInfo> | null | undefined): ArtifactReviewInfo | null;
+export function isArtifactReview(decision: Partial<DecisionInfo> | null | undefined): boolean;
+export function reviewFindingsText(summary: ArtifactReviewSummary | null | undefined): string;
+export function reviewUnscannedText(summary: ArtifactReviewSummary | null | undefined): string | null;
+export function reviewOutcomeText(review: { readonly state: string; readonly resumeState?: string | null }): string | null;
+export function artifactReviewView(decision: DecisionInfo, options?: { readonly agentName?: (id: string) => string; readonly mainName?: string }): {
+	readonly holdId: string;
+	readonly revision: number;
+	readonly state: ArtifactReviewInfo["state"];
+	readonly resumeState: ArtifactReviewInfo["resumeState"];
+	readonly title: string;
+	readonly chip: string | null;
+	readonly rows: ReadonlyArray<{ readonly key: "agent" | "file" | "part" | "findings"; readonly label: string; readonly value: string }>;
+	readonly warning: string | null;
+	readonly question: string | null;
+	readonly outcome: string | null;
+	readonly pending: boolean;
+	readonly choices: ReadonlyArray<{ readonly choice: ReviewChoice; readonly label: string; readonly cls: "ok" | "danger" }>;
+} | null;
+export function artifactReviewRequest(decision: DecisionInfo, choice: ReviewChoice, newId?: () => string): {
+	readonly method: "POST"; readonly path: string; readonly headers: Readonly<Record<string, string>>; readonly body: string;
+} | null;
+export function artifactReviewOutcome(status: number, body: unknown): {
+	readonly ok: boolean;
+	readonly kind: "allowed" | "denied" | "cancelled" | "network" | "unavailable" | "owner" | "gone" | "conflict" | "failed";
+	readonly revision: number | null;
+	readonly resumeState: string | null;
+	readonly line: string | null;
+};

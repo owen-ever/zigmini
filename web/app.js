@@ -15,6 +15,7 @@ import {
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
 	interpretDesignate, isToolGrant, operationLabel, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
+	artifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -3693,6 +3694,9 @@ const inbox = {
 	/** Items whose delete confirmation is open, and those whose delete request is in flight. */
 	dismissing: new Set(),
 	dismissBusy: new Set(),
+	/** Held file reads this screen allowed or denied (the latest copy, kept listed with the outcome until deleted), and the ids with a review call in flight. */
+	reviewed: new Map(),
+	reviewBusy: new Set(),
 	el: $("inbox"),
 	list: $("inbox-list"),
 	toggle: $("toggle-inbox"),
@@ -3923,7 +3927,9 @@ function renderInboxOnline() {
 
 /** Keyed nodes: only the changed item is rebuilt, so typing in another item survives updates. */
 function renderInboxList() {
-	const ordered = sortedDecisions(inbox.state);
+	// A held file read this screen reviewed stays listed with its outcome after the gateway resolved it, until 삭제 hides it.
+	const kept = new Map([...inbox.reviewed].filter(([id]) => !inbox.state.items.has(id)));
+	const ordered = kept.size === 0 ? sortedDecisions(inbox.state) : sortedDecisions({ items: new Map([...kept, ...inbox.state.items]) });
 	const keep = new Set(ordered.map((d) => d.id));
 	for (const [id, node] of inbox.nodes) {
 		if (keep.has(id)) continue;
@@ -4295,8 +4301,113 @@ async function designateToolTarget(decision, candidate) {
 	renderInboxList();
 }
 
+/**
+ * The owner card of a held collaboration file read (purpose collaboration_artifact_review): who reads, which file, which
+ * part, what the security check found (kinds and counts only) or could not check, and the two direct answers through
+ * the owner hold route. The outcome line stays on the card after the gateway resolves the hold.
+ */
+function renderArtifactReviewItem(decision) {
+	const view = artifactReviewView(decision, { agentName: agentDisplayName, mainName: agentName });
+	const busy = inbox.reviewBusy.has(decision.id);
+	const li = make("li", "inbox-item kind-artifact-review inbox-item-tool");
+	li.dataset.id = decision.id;
+	li.dataset.revision = String(decision.revision);
+	li.dataset.holdId = view.holdId;
+	li.dataset.reviewState = view.state;
+	li.setAttribute("aria-busy", String(busy));
+	const head = make("div", "inbox-item-head");
+	head.append(
+		make("span", "inbox-work", decision.ownerConv === "main" ? t("inbox.mainConversation") : conversationTitle(decision.ownerConv)),
+		make("span", `inbox-chip chip-${decision.status}`, view.chip ?? STATUS_LABELS[decision.status] ?? decision.status),
+	);
+	const question = make("div", "inbox-question", view.title);
+	question.id = `inbox-q-${decision.id}`;
+	li.setAttribute("aria-labelledby", question.id);
+	li.append(head, question);
+	const dl = make("dl", "inbox-tool");
+	for (const row of view.rows) {
+		const dd = make("dd", null, row.value);
+		dd.dataset.row = row.key;
+		dl.append(make("dt", null, row.label), dd);
+	}
+	li.append(dl);
+	if (view.warning) {
+		const warning = make("p", "inbox-tool-note inbox-review-unscanned", view.warning);
+		warning.setAttribute("role", "note");
+		li.append(warning);
+	}
+	if (view.question) li.append(make("p", "inbox-tool-restriction", view.question));
+	if (view.outcome) li.append(make("div", "inbox-note inbox-review-outcome", view.outcome));
+	const meta = make("dl", "inbox-meta");
+	meta.append(make("dt", null, t("inbox.meta.created")), make("dd", null, dateTimeLabel(decision.createdAt)));
+	li.append(meta);
+	// The receipt's line stands in until the gateway's own copy carries the outcome; a refusal stays until the next click.
+	const note = inbox.notes.get(decision.id);
+	const shown = note && (note.error || !view.outcome) ? note : null;
+	const noteEl = make("div", `inbox-note inbox-review-line${shown?.error ? " error" : ""}`, shown?.text ?? "");
+	noteEl.setAttribute("role", "status");
+	li.append(noteEl);
+	if (view.pending) {
+		const choices = make("div", "approval-options inbox-tool-choices");
+		for (const choice of view.choices) {
+			const button = make("button", `btn ${choice.cls}`, choice.label);
+			button.type = "button";
+			button.dataset.choice = choice.choice;
+			button.disabled = busy || !inbox.online;
+			button.onclick = () => void reviewArtifactHold(decision, choice.choice);
+			choices.append(button);
+		}
+		li.append(choices);
+	} else if (!isUnresolved(decision) && inbox.reviewed.has(decision.id)) {
+		const actions = make("div", "inbox-actions");
+		const hide = make("button", "text-btn inbox-review-hide", t("common.delete"));
+		hide.type = "button";
+		hide.onclick = () => {
+			inbox.reviewed.delete(decision.id);
+			inbox.notes.delete(decision.id);
+			renderInboxList();
+		};
+		actions.append(hide);
+		li.append(actions);
+	}
+	const previous = inbox.nodes.get(decision.id);
+	if (previous?.isConnected) previous.replaceWith(li);
+	inbox.nodes.set(decision.id, li);
+	return li;
+}
+
+function conversationTitle(convId) {
+	return state.conversations.find((row) => row.id === convId)?.title ?? convId;
+}
+
+/**
+ * One click = one owner call (POST /api/agent-collaboration/holds/:holdId) with the HttpOnly client cookie and the page
+ * nonce (collaborationFetch renews a stale nonce once), the revision on screen and a fresh submissionId. The answer is
+ * shown as it is: the receipt's outcome, or the refusal; a conflict reloads the latest decision so the next click uses it.
+ */
+async function reviewArtifactHold(decision, choice) {
+	const request = artifactReviewRequest(decision, choice);
+	if (!request || inbox.reviewBusy.has(decision.id) || !inbox.online) return;
+	inbox.reviewBusy.add(decision.id);
+	inbox.reviewed.set(decision.id, decision);
+	noteFor(decision.id, null);
+	renderInboxItem(decision);
+	const { status, body } = await collaborationFetch(request);
+	inbox.reviewBusy.delete(decision.id);
+	const outcome = artifactReviewOutcome(status, body);
+	devLog("in", { type: "artifact-review.answer", data: { id: decision.id, choice, status, result: outcome.kind, error: body?.error ?? null } });
+	if (!outcome.ok) inbox.reviewed.delete(decision.id);
+	noteFor(decision.id, outcome.line, !outcome.ok);
+	if (outcome.kind === "conflict" || outcome.kind === "gone" || outcome.kind === "network") void loadDecisionDetail(decision.id, null, { refresh: true });
+	const current = decisionById(inbox.state, decision.id) ?? inbox.reviewed.get(decision.id) ?? decision;
+	if (outcome.ok) inbox.reviewed.set(decision.id, current);
+	renderInboxItem(current);
+	renderInboxList();
+}
+
 function renderInboxItem(decision) {
 	if (decision.security) return renderSecurityInboxItem(decision);
+	if (isArtifactReview(decision)) return renderArtifactReviewItem(decision);
 	const p = presentation(decision);
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
 	const tool = isToolGrant(decision);
@@ -4572,6 +4683,7 @@ function onDecisionUpdated(data) {
 		securityInbox.merge(decision.security);
 		if (decision.security.status === "pending") void securityInbox.detail(decision.id);
 	}
+	if (inbox.reviewed.has(decision.id) && decision.revision >= (inbox.reviewed.get(decision.id)?.revision ?? 0)) inbox.reviewed.set(decision.id, decision);
 	renderInboxBadge();
 	if (!result.changed) return;
 	if (endSocketSubmit(inbox.state, decision)) setCardBusy(originalActionId(decision), false);

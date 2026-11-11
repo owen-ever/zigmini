@@ -5,11 +5,31 @@ import type { ArtifactSecurityHold } from "../security-allow.ts";
 import { CollaborationStoreError, collaborationDigest, type AgentArtifact } from "./collaboration-types.ts";
 
 export type ArtifactReadArguments = ArtifactSecurityHold["readArguments"];
-/** One release to a peer: the response, the texts the message security check scans, and the reviewed representation. */
+/**
+ * One release to a peer: the response, the texts the message security check scans, the reviewed representation, and
+ * the pages whose text layer the reader could not provide (nothing of them was scanned; the caller holds them).
+ */
 export interface PresentedRead {
 	readonly body: Record<string, unknown>;
 	readonly texts: readonly string[];
 	readonly representation: Pick<ArtifactSecurityHold["representation"], "sha256" | "view" | "range" | "coverageDigest">;
+	readonly unscannedPages: readonly number[];
+}
+
+type PageRepresentation = NativeDocumentResult["coverage"]["pages"][number]["representation"];
+/** The page classes whose content the text check could read; a page the reader classifies as rendered-only, or does not classify, was not scanned. */
+const SCANNED_PAGE: ReadonlySet<PageRepresentation> = new Set<PageRepresentation>(["native-text", "ocr-text", "verified-blank"]);
+/**
+ * The pages of a rendered range that no text check covered. The reader's text operation labels an image-only page
+ * native-text with an empty layer, so the per-page class comes from document.inspect, which reports rendered-image for
+ * a page without a text layer; such a page is held fail-closed, never released unchecked.
+ */
+export function unscannedPages(rendered: NativeDocumentResult["coverage"], inspected: NativeDocumentResult["coverage"]): number[] {
+	const classes = new Map<number, PageRepresentation>(inspected.pages.map(page => [page.page, page.representation]));
+	return rendered.pages.map(page => page.page).filter(page => {
+		const seen = classes.get(page);
+		return seen === undefined || !SCANNED_PAGE.has(seen);
+	});
 }
 
 const sha = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
@@ -53,7 +73,7 @@ export async function presentArtifactRead(input: { readonly artifact: AgentArtif
 	const ids = { artifactId: artifact.id, requestId: args.requestId };
 	if (args.view === undefined) {
 		return { body: { ...ids, sha256: artifact.sha256, bytes: bytes.length, preview: bytes.subarray(0, 32768).toString("utf8"), truncated: bytes.length > 32768 },
-			texts: [bytes.toString("utf8")],
+			texts: [bytes.toString("utf8")], unscannedPages: [],
 			representation: { sha256: artifact.sha256, view: "raw", range: { start: 0, end: bytes.length }, coverageDigest: collaborationDigest({ bytes: bytes.length }) } };
 	}
 	const selected = format(artifact);
@@ -61,7 +81,7 @@ export async function presentArtifactRead(input: { readonly artifact: AgentArtif
 	const reader = input.reader;
 	if (!reader) throw new CollaborationStoreError("native_reader_unavailable", 503);
 	const context = { signal: new AbortController().signal, isCurrent: () => true };
-	const read = (operation: "document.text" | "document.pages", options: Record<string, unknown>): Promise<NativeDocumentResult> =>
+	const read = (operation: "document.text" | "document.pages" | "document.inspect", options: Record<string, unknown>): Promise<NativeDocumentResult> =>
 		readNativeDocument(reader, { original: bytes, operation, options: { format: selected, ...options } }, context).catch(readerError);
 	if (args.view === "text") {
 		const cursor = decode(args.cursor, artifact, "text");
@@ -71,7 +91,7 @@ export async function presentArtifactRead(input: { readonly artifact: AgentArtif
 		const range = result.textRange ?? { start: 0, end: texts.join("").length };
 		return { body: { ...ids, sha256: artifact.sha256, view: "text", coverage: result.coverage, content: result.content,
 			...(result.nextCursor ? { nextCursor: encode({ v: "text", originalSha256: artifact.sha256, representationSha256: result.nextCursor.representationSha256, offset: result.nextCursor.offset }) } : {}) },
-		texts, representation: { sha256: sha(JSON.stringify(result.content)), view: "text", range: { start: range.start, end: range.end }, coverageDigest: collaborationDigest(result.coverage) } };
+		texts, unscannedPages: [], representation: { sha256: sha(JSON.stringify(result.content)), view: "text", range: { start: range.start, end: range.end }, coverageDigest: collaborationDigest(result.coverage) } };
 	}
 	const cursor = decode(args.cursor, artifact, "pages");
 	const firstPage = cursor ? Number(cursor.page) : 1, pageLimit = args.limit ?? 2;
@@ -87,8 +107,11 @@ export async function presentArtifactRead(input: { readonly artifact: AgentArtif
 		if (!part.nextCursor) break;
 		layer = part.nextCursor;
 	}
+	// A page without a text layer (document.inspect: rendered-image) was not scanned at all: the caller holds it, never releases it unchecked.
+	const inspected = await read("document.inspect", {});
 	return { body: { ...ids, sha256: artifact.sha256, view: "pages", coverage: result.coverage, content: result.content,
 		...(next <= result.coverage.totalPages ? { nextCursor: encode({ v: "pages", originalSha256: artifact.sha256, page: next }) } : {}) },
-	texts, representation: { sha256: sha(JSON.stringify([artifact.sha256, firstPage, pageLimit, result.coverage, texts])), view: "pages",
+	texts, unscannedPages: unscannedPages(result.coverage, inspected.coverage),
+	representation: { sha256: sha(JSON.stringify([artifact.sha256, firstPage, pageLimit, result.coverage, texts])), view: "pages",
 		range: { start: firstPage, end: firstPage + count - 1 }, coverageDigest: collaborationDigest(result.coverage) } };
 }

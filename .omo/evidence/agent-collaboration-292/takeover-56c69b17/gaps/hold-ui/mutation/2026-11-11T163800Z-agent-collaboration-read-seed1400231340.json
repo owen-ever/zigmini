@@ -1,0 +1,138 @@
+{
+  "target": "agent-collaboration-292 owner gap hold UI: read guards (src/agent/collaboration.ts, src/agent/collaboration-read.ts), raster pages hold",
+  "source": "READ_MUTATION_JSON line of mutation/run.log (bun run test:mutation agent-collaboration-read agent-collaboration-hold-web)",
+  "seed": 1400231340,
+  "created": 14,
+  "killed": 14,
+  "survivors": 0,
+  "watchers": 14,
+  "newCases": 15,
+  "results": [
+    {
+      "id": "src/agent/collaboration.ts#read-0-0#0#if (summary === null) return { release: true, value };",
+      "file": "src/agent/collaboration.ts",
+      "line": 329,
+      "operator": "read-0-0",
+      "after": "if (true) return { release: true, value };",
+      "guard": "flagged text read is held",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration.ts#read-1-1#0#if (findings.length === 0 && presented.unscannedPages.length === 0) return null;",
+      "file": "src/agent/collaboration.ts",
+      "line": 358,
+      "operator": "read-1-1",
+      "after": "if (true) return null;",
+      "guard": "a raster-only page has no text layer",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration-read.ts#read-2-1#0#return seen === undefined || !SCANNED_PAGE.has(seen);",
+      "file": "src/agent/collaboration-read.ts",
+      "line": 31,
+      "operator": "read-2-1",
+      "after": "return seen === undefined;",
+      "guard": "a page range mixing a text page and a raster page",
+      "killed": true
+    },
+    {
+      "id": "src/decisions.ts#read-3-0#0#if (hold) return { ...decision, work: null, allowedActions: hold.state === \"pending\" ? [\"answer\"] : [], artifactReview: this.artifactReview(hold) };",
+      "file": "src/decisions.ts",
+      "line": 218,
+      "operator": "read-3-0",
+      "after": "if (hold) return { ...decision, work: null, allowedActions: true ? [\"answer\"] : [], artifactReview: this.artifactReview(hold) };",
+      "guard": "a flagged hold records the finding kinds and counts",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration.ts#read-4-1#0#hub.refreshDecisions();",
+      "file": "src/agent/collaboration.ts",
+      "line": 371,
+      "operator": "read-4-1",
+      "after": "hub.collaborationFindings([]);",
+      "guard": "a hold's creation, settle and owner review each publish",
+      "killed": true
+    },
+    {
+      "id": "src/store.ts#read-5-0#0#const hold: ArtifactSecurityHold = { id, decisionId: id, revision: 1, source: \"collaboration_artifact\", purpose: \"collaboration_artifact_review\", state: \"pending\", resourceRef, ...(input.summary ? { summary: input.summary } : {}),",
+      "file": "src/store.ts",
+      "line": 1972,
+      "operator": "read-5-0",
+      "after": "const hold: ArtifactSecurityHold = { id, decisionId: id, revision: 1, source: \"collaboration_artifact\", purpose: \"collaboration_artifact_review\", state: \"pending\", resourceRef, ...({}),",
+      "guard": "a flagged hold records the finding kinds and counts",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration-read.ts#read-6-0#0#texts: [bytes.toString(\"utf8\")], unscannedPages: [],",
+      "file": "src/agent/collaboration-read.ts",
+      "line": 76,
+      "operator": "read-6-0",
+      "after": "texts: [], unscannedPages: [],",
+      "guard": "flagged raw download is held",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration-read.ts#read-7-0#0#texts.push(...part.content.flatMap(item => item.type === \"text\" ? [item.text] : []));",
+      "file": "src/agent/collaboration-read.ts",
+      "line": 106,
+      "operator": "read-7-0",
+      "after": "texts.slice(...part.content.flatMap(item => item.type === \"text\" ? [item.text] : []));",
+      "guard": "pages view renders through the native reader",
+      "killed": true
+    },
+    {
+      "id": "src/agent/artifacts.ts#read-8-0#0#if (decision.release) this.store.claimAgentArtifactReadRelease(reader.readId, binding, this.gate);",
+      "file": "src/agent/artifacts.ts",
+      "line": 147,
+      "operator": "read-8-0",
+      "after": "if (true) this.store.claimAgentArtifactReadRelease(reader.readId, binding, this.gate);",
+      "guard": "flagged text read is held",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration.ts#read-9-0#0#if (!activation || !artifact.resultId) throw new CollaborationStoreError(\"collaboration_security_review_required\");",
+      "file": "src/agent/collaboration.ts",
+      "line": 368,
+      "operator": "read-9-0",
+      "after": "if (false) throw new CollaborationStoreError(\"collaboration_security_review_required\");",
+      "guard": "a flagged read in the owner's own turn",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration-read.ts#read-10-1#0#if (!reader) throw new CollaborationStoreError(\"native_reader_unavailable\", 503);",
+      "file": "src/agent/collaboration-read.ts",
+      "line": 82,
+      "operator": "read-10-1",
+      "after": "if (reader === undefined) throw new CollaborationStoreError(\"native_reader_unavailable\", 503);",
+      "guard": "an absent native reader",
+      "killed": true
+    },
+    {
+      "id": "src/hub.ts#read-11-1#0#this.resumeArtifactReview(hold.id);",
+      "file": "src/hub.ts",
+      "line": 1604,
+      "operator": "read-11-1",
+      "after": "hold.id;",
+      "guard": "an allowed hold resumes the stored read once",
+      "killed": true
+    },
+    {
+      "id": "src/agent/collaboration.ts#read-12-1#0#if (receipt.reviewState === \"allowed\") hub.resumeArtifactReview(hold.id);",
+      "file": "src/agent/collaboration.ts",
+      "line": 385,
+      "operator": "read-12-1",
+      "after": "if (receipt.reviewState !== \"allowed\") hub.resumeArtifactReview(hold.id);",
+      "guard": "an owner allow after the exact settle",
+      "killed": true
+    },
+    {
+      "id": "src/agent/artifacts.ts#read-13-1#0#releaseReceiptId: claimed.continuation.releaseReceiptId, state: \"released\" }, claimed.continuation.targetBinding);",
+      "file": "src/agent/artifacts.ts",
+      "line": 166,
+      "operator": "read-13-1",
+      "after": "releaseReceiptId: claimed.continuation.releaseReceiptId, state: (\"released\" === \"unknown\" ? \"released\" : \"unknown\") }, claimed.continuation.targetBinding);",
+      "guard": "an allowed hold resumes the stored read once",
+      "killed": true
+    }
+  ]
+}

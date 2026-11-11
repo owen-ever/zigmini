@@ -14,7 +14,7 @@ import { CollaborationSessions, collaborationRecord as record, collaborationText
 import { CollaborationAdmission, type CollaborationAuthority } from "./collaboration-admission.ts";
 import { testCrashPoint } from "../test-crash.ts";
 import type { NativeDocumentBuild } from "../attachments/document-reader.ts";
-import type { ArtifactSecurityHold } from "../security-allow.ts";
+import type { ArtifactReviewSummary, ArtifactSecurityHold } from "../security-allow.ts";
 import { presentArtifactRead, type ArtifactReadArguments, type PresentedRead } from "./collaboration-read.ts";
 
 const invalid = (): never => { throw new CollaborationStoreError("invalid_payload", 400); };
@@ -325,8 +325,9 @@ export class AgentCollaboration {
 					const shown: Shown = continuation === undefined
 						? await artifacts.readReviewed<Shown>({ ...args, readOperationId: call.operationId }, call.binding, async (artifact, bytes, readId) => {
 							const value = await present(artifact, bytes);
-							if (!this.flagged(value.presented.texts)) return { release: true, value };
-							return { release: false, value: { held: this.holdRead(artifact, readId, value.presented, args, call.binding, gate) } };
+							const summary = this.review(value.presented);
+							if (summary === null) return { release: true, value };
+							return { release: false, value: { held: this.holdRead(artifact, readId, value.presented, args, call.binding, gate, summary) } };
 						})
 						: await artifacts.releaseHeld<Shown>(this.continuationHold(continuation, args), call.binding, async (artifact, bytes) => {
 							const value = await present(artifact, bytes);
@@ -348,28 +349,28 @@ export class AgentCollaboration {
 			throw error;
 		}
 	}
-	/** The gateway's message security check (MessageGuard through the Hub), applied to every text a read would release. */
-	private flagged(texts: readonly string[]): boolean {
-		try {
-			for (const item of texts) this.host.hub.checkCollaborationText(item);
-			return false;
-		} catch (error) {
-			if (error instanceof CollaborationStoreError && error.code === "collaboration_security_review_required") return true;
-			throw error;
-		}
+	/**
+	 * The gateway's message security check (MessageGuard through the Hub) over every text a read would release, plus the
+	 * pages no text layer covered: null when the read may go out as is, else what the owner's review card shows.
+	 */
+	private review(presented: PresentedRead): ArtifactReviewSummary | null {
+		const findings = this.host.hub.collaborationFindings(presented.texts).map(({ kind, count }) => ({ kind, count }));
+		if (findings.length === 0 && presented.unscannedPages.length === 0) return null;
+		return { findings, unscannedPages: [...presented.unscannedPages] };
 	}
 	/**
 	 * Flagged content stays unreleased. A peer activation reading a sealed result gets the owner review hold and its inbox
 	 * decision; any other flagged read (owner turn, request input) has no reviewable continuation and is refused.
 	 */
-	private holdRead(artifact: AgentArtifact, readId: string, presented: PresentedRead, args: ArtifactReadArguments, binding: import("./collaboration-types.ts").CollaborationBinding, gate: CollaborationGate) {
-		const { store } = this.host;
+	private holdRead(artifact: AgentArtifact, readId: string, presented: PresentedRead, args: ArtifactReadArguments, binding: import("./collaboration-types.ts").CollaborationBinding, gate: CollaborationGate, summary: ArtifactReviewSummary) {
+		const { store, hub } = this.host;
 		const activation = binding.activationId === null ? null : store.getAgentActivation(binding.activationId);
 		if (!activation || !artifact.resultId) throw new CollaborationStoreError("collaboration_security_review_required");
 		const hold = store.createArtifactSecurityHold({ readOperationId: readId, originInputSeq: activation.inputSeq, ownerPrincipalRef: OWNER_PRINCIPAL,
-			representation: { ...presented.representation, revision: 1, scanRevision: `message-guard:${store.securityAllowedValues().revision}` }, readArguments: args }, binding, gate);
+			representation: { ...presented.representation, revision: 1, scanRevision: `message-guard:${store.securityAllowedValues().revision}` }, readArguments: args, summary }, binding, gate);
+		hub.refreshDecisions();
 		return { state: "held", holdId: hold.id, decisionId: hold.decisionId, revision: hold.revision, requestId: args.requestId, artifactId: args.artifactId,
-			view: args.view ?? "raw", contentReleased: false };
+			view: args.view ?? "raw", contentReleased: false, unscannedPages: hold.summary?.unscannedPages ?? [] };
 	}
 	private continuationHold(continuationId: string, args: ArtifactReadArguments): ArtifactSecurityHold {
 		const hold = this.host.store.artifactHoldByContinuation(continuationId);
@@ -382,6 +383,7 @@ export class AgentCollaboration {
 		if (!hold) throw new CollaborationStoreError("hold_not_found", 404);
 		const receipt = store.reviewArtifactHold({ ...input, scopeDigest: hold.scopeDigest }, store.artifactReaderBinding(hold.readOperationId), this.admission.gate());
 		if (receipt.reviewState === "allowed") hub.resumeArtifactReview(hold.id);
+		else hub.refreshDecisions();
 		return { ...receipt, resumeState: store.artifactSecurityHold(hold.id)?.continuation.state ?? null };
 	}
 	private participant(id: string, conv: string) {
