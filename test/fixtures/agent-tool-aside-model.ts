@@ -1,0 +1,46 @@
+import { appendFileSync } from "node:fs";
+
+export {};
+// Scripted local provider for test/contract/agent-tool-aside-hold.contract.test.ts (no paid or subscription model).
+// A user turn asks for zgw_aside once; a held result is answered WAITING; the managed continuation is answered FINAL:<result>.
+type Message = { readonly role: string; readonly content?: unknown };
+type Body = { readonly messages: readonly Message[]; readonly tools?: readonly { readonly function?: { readonly name?: string } }[] };
+const text = (message: Message | undefined): string => {
+	if (typeof message?.content === "string") return message.content;
+	return Array.isArray(message?.content) ? message.content.filter((part) => part?.type === "text").map((part) => String(part.text)).join("\n") : "";
+};
+const chunk = (delta: object, finish: string | null) =>
+	`data: ${JSON.stringify({ id: "aside-hold", object: "chat.completion.chunk", created: 0, model: "fake-1", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+const respond = (body: string) => new Response(`${body}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
+const say = (content: string) => respond(chunk({ role: "assistant", content }, null) + chunk({}, "stop"));
+
+Bun.serve({
+	hostname: "127.0.0.1", port: Number(process.env.FAKE_MODEL_PORT), idleTimeout: 0,
+	async fetch(request) {
+		if (new URL(request.url).pathname.endsWith("/models")) return Response.json({ object: "list", data: [{ id: "fake-1" }] });
+		const body = await request.json() as Body;
+		const last = body.messages.at(-1);
+		const tools = (body.tools ?? []).map((tool) => tool.function?.name ?? "");
+		let kind: string;
+		let response: Response;
+		if (last?.role === "tool") {
+			kind = "waiting";
+			response = say(`WAITING:${text(last)}`);
+		} else if (text(last).includes("[agent_tool_permission]")) {
+			const payload = JSON.parse(text(last).slice(text(last).indexOf("{"))) as { result?: unknown };
+			kind = "final";
+			response = say(`FINAL:${String(payload.result)}`);
+		} else if (text(last).includes("ASIDE_PROBE")) {
+			kind = "call";
+			const args = JSON.stringify({ operation: "open_owned", url: "https://example.com/" });
+			response = respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_aside_1", type: "function", function: { name: "zgw_aside", arguments: args } }] }, null) +
+				chunk({}, "tool_calls"));
+		} else {
+			kind = "other";
+			response = say("OK");
+		}
+		if (process.env.FAKE_MODEL_LOG) appendFileSync(process.env.FAKE_MODEL_LOG, `${JSON.stringify({ kind, tools, last: text(last).slice(0, 2000) })}\n`);
+		return response;
+	},
+});
+console.log("aside hold fake model listening");

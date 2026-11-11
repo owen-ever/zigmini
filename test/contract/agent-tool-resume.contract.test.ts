@@ -2,7 +2,7 @@
  * 294 item 5: a granted agent tool operation runs once and the original work continues once.
  *
  * Real pinned engine clone with the agent-tool-authority patch, a real gateway Store (temp folder) and the host delivery
- * path (host/omo-bridge/agent-tool-permissions.ts). Model answers come from a local scripted HTTP server; no paid or
+ * path (src/agent/tool-delivery.ts). Model answers come from a local scripted HTTP server; no paid or
  * subscription model is called. Every wait is an exact RPC event with a bounded timeout.
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -13,7 +13,7 @@ import { basename, join } from "node:path";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
-import { createAgentToolDeliverer, deliverGrantedOperation, type AgentToolEnginePort, type AgentToolLedgerPort } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { createAgentToolDeliverer, deliverGrantedOperation, type AgentToolEnginePort, type AgentToolLedgerPort } from "../../src/agent/tool-delivery.ts";
 import { DecisionService } from "../../src/decisions.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;

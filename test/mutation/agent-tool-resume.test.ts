@@ -45,7 +45,7 @@ test("agent tool resume guard tests kill a seeded sample of code mutants of gran
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-tool-resume-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "294 item 5 granted operation delivery (host/omo-bridge/agent-tool-permissions.ts)", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "294 item 5 granted operation delivery (src/agent/tool-delivery.ts)", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\u0000", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

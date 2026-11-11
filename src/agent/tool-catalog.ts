@@ -76,6 +76,8 @@ export const CATALOG: readonly CatalogEntry[] = [
 	gateway("zgw_work_report", "work_role", "control", ["report"], "role_only", "gateway_work", { roleOnly: "work" }),
 	gateway("zgw_agent_history_search", "agent_history", "read", ["search"], "own_history", "gateway_agent"),
 	gateway("zgw_attachment_read", "attachment", "read", ["read"], "attachment_selection", "gateway_agent"),
+	// 294 C7: the narrow Aside browser tool of a registered agent (host/omo-bridge/agent-control.ts registers it).
+	gateway("zgw_aside", "browser", "control", ["read", "view", "open_owned", "navigate", "click", "fill", "close"], "browser_target", "gateway_agent"),
 	gateway("zgw_tool_catalog", "bootstrap", "control", ["list_metadata"], "metadata_only", "planned", { bootstrap: true }),
 	gateway("zgw_tool_request", "bootstrap", "control", ["request"], "metadata_only", "planned", { bootstrap: true }),
 	gateway("zgw_tool_status", "bootstrap", "control", ["status_self"], "metadata_only", "planned", { bootstrap: true }),
@@ -119,6 +121,25 @@ export function reconcileGrant(grant: ToolGrant, descriptor: ToolDescriptor): Gr
 	if (!sameTool(grant, descriptor)) return { state: "unrelated" };
 	if (grant.toolKey.registrationDigest !== descriptor.registrationDigest) return { state: "suspended", reason: "tool_changed" };
 	return { state: "active" };
+}
+
+/** zgw_aside input operation -> catalog operation (C7). A grant names catalog operations. */
+export const ASIDE_OPERATIONS: Readonly<Record<string, string>> = {
+	read: "read", screenshot: "view", open_owned: "open_owned", navigate_owned: "navigate", click: "click", fill: "fill", close_owned: "close",
+};
+
+/**
+ * The request identity of a call the engine held: the catalog source and owner by exposed name (an unlisted tool stays
+ * opaque under its own source) and the catalog operation the call needs. MCP names are never resolved by exposed name.
+ */
+export function heldToolRequest(tool: { readonly name: string; readonly parameters: unknown; readonly sourceKind?: ToolSourceKind }, args: unknown):
+	{ readonly toolKey: ToolDescriptor["key"]; readonly operation: string } {
+	const known = CATALOG.find((row) => row.exposedName === tool.name && row.sourceKind !== "mcp");
+	const descriptor = describeTool({ name: tool.name, sourceKind: known?.sourceKind ?? tool.sourceKind ?? "extension", ownerId: known?.ownerId ?? "unknown",
+		originalName: tool.name, parameters: tool.parameters });
+	const asked = tool.name === "zgw_aside" && args !== null && typeof args === "object" ? (args as { operation?: unknown }).operation : undefined;
+	const operation = typeof asked === "string" && Object.hasOwn(ASIDE_OPERATIONS, asked) ? ASIDE_OPERATIONS[asked]! : descriptor.operations[0]!;
+	return { toolKey: descriptor.key, operation };
 }
 
 export interface AuthorizeInput {

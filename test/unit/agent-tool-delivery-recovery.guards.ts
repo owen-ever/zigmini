@@ -2,7 +2,7 @@ import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type * as Host from "../../host/omo-bridge/agent-tool-permissions.ts";
+import type * as Host from "../../src/agent/tool-delivery.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards for the 294 delivery fixes (plan C5): a reservation of a dead executor generation that never started is
@@ -21,11 +21,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/tool-permissions.ts", anchor: "// A revoke that committed first wins over every other check", lines: 2 },
 	{ file: "src/agent/tool-permissions.ts", anchor: "const result = deps.ledger.revokeAll(agentId,", lines: 3 },
 	{ file: "src/agent/tool-permissions.ts", anchor: "const result = deps.ledger.revokeGrant(agentId,", lines: 3 },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "// A revoke between the engine ACK and its record", lines: 3 },
+	{ file: "src/agent/tool-delivery.ts", anchor: "// A revoke between the engine ACK and its record", lines: 3 },
 ];
 
 export async function load(src: string, root: string): Promise<Modules> {
-	const host = await import(join(root, "host/omo-bridge/agent-tool-permissions.ts"));
+	const host = await import(join(src, "agent/tool-delivery.ts"));
 	return { ...host, src: { store: await import(join(src, "store.ts")), tools: await import(join(src, "agent/tool-permissions.ts")) } };
 }
 

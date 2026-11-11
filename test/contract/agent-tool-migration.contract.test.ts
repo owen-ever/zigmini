@@ -15,7 +15,7 @@ import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
 import { legacyToolScopes } from "../../src/agent/definition.ts";
 import { agentToolHttp, type AgentToolClients } from "../../src/agent/tool-permissions.ts";
-import { enginePolicy } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { enginePolicy } from "../../src/agent/tool-delivery.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");

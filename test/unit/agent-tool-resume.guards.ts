@@ -2,11 +2,11 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type * as Resume from "../../host/omo-bridge/agent-tool-permissions.ts";
+import type * as Resume from "../../src/agent/tool-delivery.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards for 294 item 5 (granted operation delivery and the 292 recipient check). The module is a parameter so
-// the mutation run can use a mutated copy of host/omo-bridge.
+// the mutation run can use a mutated copy of src/.
 export interface SrcModules {
 	readonly store: typeof import("../../src/store.ts");
 	readonly decisions: typeof import("../../src/decisions.ts");
@@ -14,20 +14,25 @@ export interface SrcModules {
 }
 type Modules = typeof Resume & { readonly src: SrcModules };
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function createAgentToolDeliverer(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function createAgentToolDeliverer(" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "ackPolicy(durableSessionId: string, agentId: string, revision: number)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "policyGrants(agentId: string)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "deliveryTarget(invocationId: string)" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "readyInvocations(convId: string): string[] {" },
 	{ file: "src/agent/tool-permissions.ts", anchor: "if (ack && this.appliedRevision(", lines: 3 },
 	{ file: "src/decisions.ts", anchor: "const invocationId = answered.fresh ? answered.result?.invocationId", lines: 5 },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function enginePolicy(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export function authorizeRecipientTool(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "export async function deliverGrantedOperation(" },
-	{ file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "async function continueOnce(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function enginePolicy(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function authorizeRecipientTool(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export async function deliverGrantedOperation(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "async function continueOnce(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export const agentToolOperationId", lines: 1 },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function withSessionBaseline(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function grantedOperations(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export async function pushSessionPolicy(" },
+	{ file: "src/agent/tool-delivery.ts", anchor: "export function resumeAnswer(" },
 ];
 export async function load(src: string, root: string): Promise<Modules> {
-	const host = await import(join(root, "host/omo-bridge/agent-tool-permissions.ts"));
+	const host = await import(join(src, "agent/tool-delivery.ts"));
 	return { ...host, src: { store: await import(join(src, "store.ts")), decisions: await import(join(src, "decisions.ts")), tools: await import(join(src, "agent/tool-permissions.ts")) } };
 }
 
@@ -302,6 +307,58 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual((await post(denied.decisionId, t.body(denied.decisionId, denied.proposalDigest, "deny"))).status, 200);
 		strictEqual(seen.length, 1);
 	}) },
+	{ name: "D2: the engine operation id of a held call is agent-op:<toolCallId>", run: (m) => {
+		strictEqual(m.agentToolOperationId("call_1"), "agent-op:call_1");
+	} },
+	{ name: "D2: the session baseline adds ask and attachment read to a holding policy, never to a blocked one", run: async (m) => {
+		const sent: unknown[] = [];
+		const engine = m.engineCommands(async (type, params) => { if (type === "zgw.agent_tool_policy") sent.push(params.policy); return { revision: 3 }; });
+		await engine.policy(m.enginePolicy(view(), [grant()]));
+		await engine.policy(m.enginePolicy(view({ accessState: "blocked" }), [grant()]));
+		deepStrictEqual(sent, [
+			{ revision: 3, missing: "hold", grants: [{ toolName: "edit", resources: [] }, { toolName: "ask_user_question", resources: [] }, { toolName: "zgw_attachment_read", resources: [] }] },
+			{ revision: 3, missing: "deny", grants: [] },
+		]);
+	} },
+	{ name: "D1: granted operations list each usable grant's operations by tool name and nothing when blocked", run: (m) => {
+		const aside = { ...KEY, sourceKind: "gateway", ownerId: "gateway", originalName: "zgw_aside" };
+		const grants = [grant({ toolKey: aside, operations: ["read"] }), grant({ id: "g2", toolKey: aside, operations: ["view", "read"] }),
+			grant({ id: "old", toolKey: aside, operations: ["click"], authorityEpoch: 1 }), grant({ id: "rev", toolKey: aside, operations: ["fill"], state: "revoked" }),
+			grant({ id: "other", agentId: "agent-a", operations: ["write"] })];
+		deepStrictEqual(m.grantedOperations(view(), grants), { zgw_aside: ["read", "view"] });
+		deepStrictEqual(m.grantedOperations(view({ accessState: "blocked" }), grants), {});
+	} },
+	{ name: "D2: a managed session open applies, ACKs and exposes the current policy; a legacy agent or a wrong ACK records nothing", run: async (m) => {
+		const acks: unknown[] = [], exposed: unknown[] = [];
+		let mode: "legacy" | "managed" = "managed";
+		let ackRevision = 3;
+		const ledger = { mode: () => mode, policyGrants: () => ({ view: view(), grants: [grant()] }),
+			ackPolicy: (session: string, agent: string, revision: number) => { acks.push([session, agent, revision]); } };
+		const engine = { policy: async () => ({ revision: ackRevision }), execute: async () => ({ executed: false, state: "x" }),
+			resume: async () => ({ accepted: false, duplicate: false }), expose: async (revision: number, names: readonly string[]) => { exposed.push([revision, names]); } };
+		const input = { agentId: "agent-b", durableSessionId: "durable-b" };
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "applied", revision: 3 });
+		deepStrictEqual(acks, [["durable-b", "agent-b", 3]]);
+		deepStrictEqual(exposed, [[3, ["edit"]]]);
+		ackRevision = 2;
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "policy_unacknowledged", revision: 3 });
+		mode = "legacy";
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "legacy" });
+		strictEqual(acks.length, 1);
+		strictEqual(exposed.length, 1);
+	} },
+	{ name: "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat", run: async (m) => {
+		const answers: unknown[] = [{ disposition: "started", clientInputId: "c-1" }, { disposition: "queued", clientInputId: "c-1", admission: {} },
+			{ operationId: "op", continuationId: "c-1", accepted: false, duplicate: true }, { accepted: true, duplicate: false }, {}, null, { accepted: false, duplicate: false }];
+		const engine = m.engineCommands(async () => answers.shift());
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: false, duplicate: true });
+		deepStrictEqual(await engine.resume("op", "c-1"), { accepted: true, duplicate: false });
+		throws(() => m.resumeAnswer({}), /agent_tool_resume_answer_invalid/);
+		throws(() => m.resumeAnswer(null), /agent_tool_resume_answer_invalid/);
+		deepStrictEqual(m.resumeAnswer({ accepted: false, duplicate: false }), { accepted: false, duplicate: false });
+	} },
 	{ name: "cancelled and missing invocations are not delivered", run: async (m) => {
 		const w = fakeWorld("cancelled");
 		deepStrictEqual(await m.deliverGrantedOperation(w, input()), { state: "not_deliverable", reason: "cancelled" });

@@ -26,7 +26,7 @@ import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
 import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
-import { createAgentToolDeliverer, enginePolicy } from "../host/omo-bridge/agent-tool-permissions.ts";
+import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
 import { deviceRevision } from "./attachments/service.ts";
 import {
 	accessUrl,

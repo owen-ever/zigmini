@@ -9,7 +9,7 @@ import * as tools from "../../src/agent/tool-permissions.ts";
 import type { DeviceRecord } from "../../src/store.ts";
 import { GUARDS, OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 import * as adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
-import { enginePolicy } from "../../host/omo-bridge/agent-tool-permissions.ts";
+import { enginePolicy } from "../../src/agent/tool-delivery.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
 import { disposeSetups, meta, setup } from "./agent-tool-adapters.guards.ts";
 
