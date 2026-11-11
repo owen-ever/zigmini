@@ -1,0 +1,237 @@
+{
+  "target": "agent tool adapters (host/omo-bridge/agent-tool-adapters.ts)",
+  "seed": 1872539790,
+  "count": 20,
+  "candidates": 143,
+  "excluded": {},
+  "ms": 2571,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#async run<T>(ctx: AdapterContext, call: ToolCall, execute: (args: Record<string, unknown>, guard: AdapterGuard) => Promise<T>, depth = 0): Promise<T> {",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 347,
+      "operator": "number-shift",
+      "before": "\tasync run<T>(ctx: AdapterContext, call: ToolCall, execute: (args: Record<string, unknown>, guard: AdapterGuard) => Promise<T>, depth = 0): Promise<T> {",
+      "after": "\tasync run<T>(ctx: AdapterContext, call: ToolCall, execute: (args: Record<string, unknown>, guard: AdapterGuard) => Promise<T>, depth = 1): Promise<T> {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 133
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!this.covered(grant, resolved.resources)) {",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 315,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.covered(grant, resolved.resources)) {",
+      "after": "\t\t\tif (this.covered(grant, resolved.resources)) {",
+      "killedBy": "file read runs only inside the granted folder and leaves outside reads at zero I/O: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 265,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 90
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { resources: [`exec:${ctx.root}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 266,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { resources: [`exec:${ctx.root}`] };",
+      "after": "",
+      "killedBy": "indirect execution: code needs its own read grant and stays inside the intersection: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#const ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 333,
+      "operator": "logical-flip",
+      "before": "\t\tconst ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);",
+      "after": "\t\tconst ok = ctx.attachments.some((s) => s.attachmentId === id || s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);",
+      "killedBy": "blocked access refuses everything; a selected attachment reads without a persistent grant (X1/X9): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 240,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "after": "",
+      "killedBy": "memory writes stay in the agent's own memory folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return last;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 321,
+      "operator": "statement-deletion",
+      "before": "\t\treturn last;",
+      "after": "",
+      "killedBy": "file read runs only inside the granted folder and leaves outside reads at zero I/O: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { deny: \"not_grantable\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 282,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { deny: \"not_grantable\" };",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (scope !== null && !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 357,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (scope !== null && !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "after": "\t\t\t\tif (scope !== null || !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 87
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return ok ? { decision: \"allow\", grantId: null, resources: [`attachment:${id}`], descriptor } : { decision: \"deny\", reason: \"no_grant\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 334,
+      "operator": "statement-deletion",
+      "before": "\t\treturn ok ? { decision: \"allow\", grantId: null, resources: [`attachment:${id}`], descriptor } : { decision: \"deny\", reason: \"no_grant\" };",
+      "after": "",
+      "killedBy": "blocked access refuses everything; a selected attachment reads without a persistent grant (X1/X9): undefined is not an object (evaluating 'outcome.decision')",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 240,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "after": "\t\t\t\tif (within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "killedBy": "memory writes stay in the agent's own memory folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (view.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 290,
+      "operator": "statement-deletion",
+      "before": "\t\tif (view.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "",
+      "killedBy": "blocked access refuses everything; a selected attachment reads without a persistent grant (X1/X9): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { resources };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 224,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn { resources };",
+      "after": "",
+      "killedBy": "generate_image needs the one-shot ticket for its exact arguments on top of the grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (value === null || originOf(value) === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 191,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === null || originOf(value) === null) return { deny: \"invalid_target\" };",
+      "after": "\t\tif (value === null && originOf(value) === null) return { deny: \"invalid_target\" };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#1#if (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 240,
+      "operator": "number-shift",
+      "before": "\t\t\t\tif (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "after": "\t\t\t\tif (!within((target.resources[0] as string).slice(6), memory)) return { deny: \"not_owned\" };",
+      "killedBy": "memory writes stay in the agent's own memory folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return have === want;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 111,
+      "operator": "statement-deletion",
+      "before": "\treturn have === want;",
+      "after": "",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#return have === want;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\treturn have === want;",
+      "after": "\treturn have !== want;",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return this.paths(ctx, raws.length > 0 ? raws : [ctx.root]);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 204,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn this.paths(ctx, raws.length > 0 ? raws : [ctx.root]);",
+      "after": "",
+      "killedBy": "file read runs only inside the granted folder and leaves outside reads at zero I/O: agent_tool_denied:invalid_target",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (outcome.decision === \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 349,
+      "operator": "equality-flip",
+      "before": "\t\tif (outcome.decision === \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "after": "\t\tif (outcome.decision !== \"hold\") throw new AdapterDenied(\"grant_not_active\");",
+      "killedBy": "file read runs only inside the granted folder and leaves outside reads at zero I/O: agent_tool_denied:grant_not_active",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"apply_patch\") return this.paths(ctx, patchPaths(String(a.input ?? a.patch ?? \"\")));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 202,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (name === \"apply_patch\") return this.paths(ctx, patchPaths(String(a.input ?? a.patch ?? \"\")));",
+      "after": "",
+      "killedBy": "apply_patch needs every target path inside the write grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    }
+  ],
+  "survivors": [
+    "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#async run<T>(ctx: AdapterContext, call: ToolCall, execute: (args: Record<string, unknown>, guard: AdapterGuard) => Promise<T>, depth = 0): Promise<T> {",
+    "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"monitor\" && a.path !== undefined) return this.path(ctx, a.path);",
+    "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { deny: \"not_grantable\" };",
+    "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (scope !== null && !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+    "host/omo-bridge/agent-tool-adapters.ts#logical-flip#0#if (value === null || originOf(value) === null) return { deny: \"invalid_target\" };"
+  ]
+}
