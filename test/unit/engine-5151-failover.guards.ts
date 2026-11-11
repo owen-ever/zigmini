@@ -20,6 +20,8 @@ const SESSION = `${CORE}agent-session.js`;
 const WINDOW = `${SUB}context-window.js`;
 const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 const TERRA_PATCH = "omo-5.1.51-chatgpt-terra.patch";
+// Bug 294: the agent tool authority patch follows terra; the full replay binds its targets like every other patch.
+export const AUTHORITY_PATCH = `${PREFIX}agent-tool-authority.patch`;
 const TERRA_TARGETS = [
 	"@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json",
 	"@code-yeongyu/senpi/dist/bundle/chunks/chunk-ZAS4NBVK.js",
@@ -629,8 +631,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 		integrity: () => {
 			deepStrictEqual(fixture.upstream, { omo: "5.1.51", senpi: "2026.10.27-1" });
 			deepStrictEqual(manifest.upstream, fixture.upstream);
-			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH]);
-			strictEqual(manifest.files.length, 72);
+			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1)]);
+			strictEqual(manifest.files.length, 75);
 			deepStrictEqual(manifest.files.filter((file) => !originals.has(file.path.replace(/^node_modules\//, "")))
 				.map((file) => file.path.replace(/^node_modules\//, "")), SEPARATE_TARGETS);
 			for (const [path, expected] of Object.entries(fixture.dependencyHashes)) {

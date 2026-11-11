@@ -145,7 +145,13 @@ export async function deliverGrantedOperation(
 	const policy = enginePolicy(view, grants);
 	const ack = await engine.policy(policy);
 	if (ack.revision !== policy.revision) return { state: "policy_unacknowledged", revision: policy.revision };
-	await ledger.policyAck(policy.revision);
+	try {
+		await ledger.policyAck(policy.revision);
+	} catch (error) {
+		// A revoke between the engine ACK and its record raised the revision and cancelled the row: the cancelled row wins (C5).
+		if ((await ledger.invocation(input.invocationId))?.state === "cancelled") return { state: "cancelled", reason: "cancelled" };
+		throw error;
+	}
 	await engine.expose?.(policy.revision, grantedToolNames(policy));
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);

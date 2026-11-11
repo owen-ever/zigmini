@@ -333,6 +333,11 @@ export interface AnswerResult {
  * opens its own; none opens a second connection or file.
  */
 export class AgentToolPermissionStore {
+	/**
+	 * Executor generations that reserved through this ledger instance, i.e. inside this gateway process. The Store is the
+	 * database's only writer, so a reservation of any other generation was left by a gateway process that has ended (C5).
+	 */
+	private readonly liveGenerations = new Set<number>();
 	constructor(private readonly db: Database) {}
 
 	migrate(): void {
@@ -748,11 +753,15 @@ export class AgentToolPermissionStore {
 			durableSessionId: row.durable_session_id, collaboration: row.collaboration_request_id !== null } : null;
 	}
 
-	/** Ready (never reserved) owner-only executions of a conversation, oldest first; delivered again when its session opens. */
+	/**
+	 * Owner-only executions of a conversation that nobody started, oldest first: ready rows and reservations of a generation
+	 * that is not live in this process. Delivered again when its session opens; reserve takes the dead reservation over.
+	 */
 	readyInvocations(convId: string): string[] {
-		return this.db.query<{ id: string }, [string]>(
-			`SELECT i.id FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
-			WHERE r.conv_id = ? AND i.state = 'ready' AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId).map((row) => row.id);
+		return this.db.query<{ id: string; state: InvocationState; executor_generation: number }, [string]>(
+			`SELECT i.id, i.state, i.executor_generation FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id
+			WHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)
+			.filter((row) => row.state === "ready" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
 	}
 
 	/** Same operation id and body returns the stored result; another body is 409. */
@@ -959,17 +968,27 @@ export class AgentToolPermissionStore {
 		return row ? this.policyEvent(row.agent_id) : null;
 	}
 
-	/** One executor takes the ready execution. Not yet permission to run: start re-checks everything. */
+	/**
+	 * One executor takes the execution. Not yet permission to run: start re-checks everything. A cancelled row is returned
+	 * unchanged (a revoke that committed first wins; start reports it). C5 recovery: a reservation of a generation that is not
+	 * live in this process never started (start is its own durable transition), so this generation takes it over; the start
+	 * CAS still fences on the generation, so the old executor can never start it and the call runs at most once.
+	 */
 	reserve(invocationId: string, executorGeneration: number): AgentToolInvocation {
 		return this.db.transaction(() => {
 			const current = this.invocation(invocationId);
 			if (!current) throw new AgentToolPermissionError("invocation_not_found");
-			if (current.state === "reserved" && current.executorGeneration === executorGeneration) return current;
-			if (current.state !== "ready" || !Number.isSafeInteger(executorGeneration) || executorGeneration < 1) {
-				throw new AgentToolPermissionError("invocation_conflict");
+			if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError("invocation_conflict");
+			if (current.state === "cancelled") return current;
+			if (current.state === "reserved" && current.executorGeneration === executorGeneration) {
+				this.liveGenerations.add(executorGeneration);
+				return current;
 			}
-			this.db.query("UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = 'ready'")
-				.run(executorGeneration, invocationId);
+			const takeover = current.state === "reserved" && !this.liveGenerations.has(current.executorGeneration);
+			if (current.state !== "ready" && !takeover) throw new AgentToolPermissionError("invocation_conflict");
+			this.db.query("UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = ? AND executor_generation = ?")
+				.run(executorGeneration, invocationId, current.state, current.executorGeneration);
+			this.liveGenerations.add(executorGeneration);
 			return this.invocation(invocationId)!;
 		}).immediate();
 	}
@@ -982,12 +1001,13 @@ export class AgentToolPermissionStore {
 		return this.db.transaction(() => {
 			const current = this.invocation(invocationId);
 			if (!current) throw new AgentToolPermissionError("invocation_not_found");
+			// A revoke that committed first wins over every other check, including the stale session ACK it caused (C5).
+			if (current.state === "cancelled") return { state: "cancelled" as const, reason: "cancelled" };
 			// With an ACK requirement the session must have applied the current revision, checked in the start transaction.
 			if (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {
 				throw new AgentToolPermissionError("policy_conflict");
 			}
 			if (current.state === "started" && current.executorGeneration === executorGeneration) return { state: "started" as const };
-			if (current.state === "cancelled") return { state: "cancelled" as const, reason: "cancelled" };
 			if (current.state !== "reserved" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError("invocation_conflict");
 			const view = access(this.db, current.agentId);
 			const grant = current.grantId ? this.grant(current.grantId) : null;
@@ -1235,6 +1255,7 @@ export async function agentToolHttp(req: Request, ctx: AgentToolRequestContext, 
 			if (typeof input.expectedPolicyRevision !== "number") throw new AgentToolPermissionError("tool_request_invalid");
 			const result = deps.ledger.revokeAll(agentId, { operationId: input.operationId, expectedPolicyRevision: input.expectedPolicyRevision }, principal);
 			deps.changed();
+			deps.policyChanged?.(deps.ledger.policyEvent(agentId));
 			return Response.json(result);
 		}
 		if (route[4] === "edit" && deps.editGrant) {
@@ -1246,6 +1267,7 @@ export async function agentToolHttp(req: Request, ctx: AgentToolRequestContext, 
 		if (typeof input.expectedRevision !== "number") throw new AgentToolPermissionError("tool_request_invalid");
 		const result = deps.ledger.revokeGrant(agentId, decodeURIComponent(route[3]!), { operationId: input.operationId, expectedRevision: input.expectedRevision }, principal);
 		deps.changed();
+		deps.policyChanged?.(deps.ledger.policyEvent(agentId));
 		return Response.json(result);
 	} catch (error) {
 		if (error instanceof AgentToolPermissionError) return refuse(error.code, error.status);

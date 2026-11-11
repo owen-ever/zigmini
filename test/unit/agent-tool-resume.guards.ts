@@ -280,6 +280,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(ready, ids.slice(1));
 		ok(!ready.includes(collab));
 	}) },
+	{ name: "ledger: the ready list offers a reservation of a generation not live in this process and hides a live one", run: (m) => withLedger(m, (t) => {
+		const reserved = t.allow();
+		const ready = t.allow();
+		t.store.toolPermissions.reserve(reserved, 2);
+		deepStrictEqual(t.store.toolPermissions.readyInvocations("agent-conv"), [ready]);
+		const nextProcess = new m.src.tools.AgentToolPermissionStore((t.store as unknown as { db: import("bun:sqlite").Database }).db);
+		deepStrictEqual(nextProcess.readyInvocations("agent-conv"), [reserved, ready]);
+	}) },
 	{ name: "decision trigger: only a fresh allow reaches the listener, once", run: (m) => withLedger(m, async (t) => {
 		const seen: string[] = [];
 		t.service.useToolPrincipal(() => OWNER);
