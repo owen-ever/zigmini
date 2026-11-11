@@ -13,7 +13,7 @@ export async function loadNativeSdk(): Promise<Control.AgentSdk & {
 }> { return import(Bun.resolveSync("@code-yeongyu/senpi", realpathSync(engine.binPath(runtimeHome())))); }
 // Unit CI has no OMO installation. This in-memory SDK fake implements exact, disjoint replacements;
 // the separate native contract checks BOM/CRLF/fuzzy semantics against the actual pinned editor.
-const fakeSdk: Control.AgentSdk = {
+export const fakeSdk: Control.AgentSdk = {
 	// These metadata-only unit fixtures never execute native file definitions. Real execution is covered by the SDK contract.
 	createReadToolDefinition: () => ({ name: "read", label: "read", description: "native fixture", parameters: {},
 		async execute() { throw new Error("native_file_contract_required"); } }),

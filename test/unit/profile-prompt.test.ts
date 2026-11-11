@@ -4,7 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import agentControl from "../../host/omo-bridge/agent-control.ts";
 import taskControl from "../../host/omo-bridge/task-control.ts";
-import { definition, FakeExtension, promptEvent, promptOf } from "../fixtures/agent-control.ts";
+import { definition, FakeExtension, fakeSdk, promptEvent, promptOf } from "../fixtures/agent-control.ts";
 import * as profilePrompt from "../../src/profile-prompt.ts";
 import { GUARDS } from "./profile-prompt.guards.ts";
 
@@ -53,8 +53,11 @@ async function freshInstall(role: Role, run: (fixture: {
 			case "agent": {
 				const knowledge = join(home, "agents/fixture/knowledge");
 				mkdirSync(knowledge, { recursive: true });
-				const api = new FakeExtension({ cwd: knowledge, sessionManager: { getSessionId: () => "profile-session" } });
-				agentControl(api);
+				// The native session manager always has these methods; the collaboration control captures it at session_start (292),
+				// and the agent session installs its file boundary from the SDK, which this unit home has no OMO install for.
+				const manager = { getSessionId: () => "profile-session", getSessionFile: () => join(home, "profile-session.jsonl"), getEntries: () => [] };
+				const api = new FakeExtension({ cwd: knowledge, sessionManager: manager });
+				agentControl(api, async () => fakeSdk);
 				await api.emit("session_start");
 				shutdown = async () => { await api.emit("session_shutdown"); };
 				start = async () => promptOf(await api.emit("before_agent_start", promptEvent()));

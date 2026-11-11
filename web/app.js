@@ -5877,8 +5877,8 @@ function renderTargetsControl(row, apply, id) {
 		item.append(input, peSpan("pe-target-name", option.name));
 		if (option.missing) {
 			const tag = peSpan("pe-skill-missing", t("agents.targets.missing"));
-			tag.setAttribute("data-tip-keep", "");
-			tag.setAttribute("data-tip", t("agents.targets.missing.tip"));
+			// Not a kept-tip spot (web/tooltip.js, bug 161): the explanation becomes the tag's aria-description.
+			tag.title = t("agents.targets.missing.tip");
 			item.append(tag);
 		} else item.append(peSpan("pe-skill-desc", option.id));
 		list.append(item);
@@ -6222,8 +6222,8 @@ function renderFileArea(area, path, rows, id) {
 		const originTag = fileOriginLabel(file);
 		if (originTag) {
 			const tag = peSpan(`pe-file-origin ${originTag.origin}`, originTag.text);
-			tag.setAttribute("data-tip-keep", "");
-			tag.setAttribute("data-tip", originTag.tip);
+			// Not a kept-tip spot (web/tooltip.js, bug 161): the explanation becomes the tag's aria-description.
+			tag.title = originTag.tip;
 			li.append(tag);
 		}
 		const modified = modifiedLabel(file.modifiedAt, uiLocale());

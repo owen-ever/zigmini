@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import type * as ProfilePrompt from "../../src/profile-prompt.ts";
 import type agentControl from "../../host/omo-bridge/agent-control.ts";
 import type taskControl from "../../host/omo-bridge/task-control.ts";
-import { definition, FakeExtension, promptEvent, promptOf } from "../fixtures/agent-control.ts";
+import { definition, FakeExtension, fakeSdk, promptEvent, promptOf } from "../fixtures/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export type Modules = typeof ProfilePrompt & {
@@ -209,8 +209,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		gateway.definition = { ...snapshot, fields: { ...snapshot.fields, name: "FIRST_OWN" } };
 		const knowledge = join(gateway.home, "agents/fixture/knowledge");
 		mkdirSync(knowledge, { recursive: true });
-		const api = new FakeExtension({ cwd: knowledge, sessionManager: { getSessionId: () => "guard-session" } });
-		m.agentControl(api);
+		// A native session manager (292 collaboration capture) and the unit SDK fake: this home has no OMO install.
+		const manager = { getSessionId: () => "guard-session", getSessionFile: () => join(gateway.home, "guard-session.jsonl"), getEntries: () => [] };
+		const api = new FakeExtension({ cwd: knowledge, sessionManager: manager });
+		m.agentControl(api, async () => fakeSdk);
 		try {
 			await api.emit("session_start");
 			ok(promptOf(await api.emit("before_agent_start", promptEvent())).includes("FIRST_OWN"));
