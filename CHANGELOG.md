@@ -3,6 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+- Docs: recorded improvement 305 in docs/patch-notes-next.md (when a work session's model is unavailable, for example after a usage limit, another model, Claude or GPT, should still confirm cleanup and write the final report before the work closes; today a cooperative cancel waits for the original model and an interrupt cancel closes without cleanup confirmation). Record only; no behavior or compatibility change.
 - Attachments (293, in progress on a feature branch, not deployed): added the host file snapshot store, the native document reader and file selector, and the OMO engine patches for document content. The gateway routes and the agent read tool (`zgw_attachment_read`) are now connected on the feature branch. Operators see no change until it ships, and existing image attachments and slash commands behave the same.
 - Attachments (293, clients): the web and Android clients gain the picker for Mac files. It isn't usable until the gateway routes ship, and existing image attachments and slash commands behave as before.
 - Attachments (293, server and Android, not deployed): the gateway now tells a client that declared the feature when Mac files are available, echoes the submission id, and returns the original receipt for an exact retry, including a retry of a held message that was later approved. Android lists the Mac file picker again correctly after a disconnect. No migration is needed.

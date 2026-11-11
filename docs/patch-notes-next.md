@@ -1587,6 +1587,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/f-fix-web/done-claim-r3-d7.json`.
 
+### 305. 작업 세션의 모델을 쓸 수 없을 때 다른 모델(Claude↔GPT)로 정리까지 하고 닫기
+
+- **요청 내용:** 작업 세션의 원래 모델(GPT 또는 Claude)을 한도 등으로 쓸 수 없어도, 다른 모델(Claude↔GPT)로 정리(소유 자원 정리 확인, 최종 보고)까지 하고 작업을 닫아야 합니다. 운영자 원문: "그거 개선 예정으로 내용 추가해야겠다. 지피티 쓰던 작업을 클로드로 종료처리 못하는게 내 의도랑은 다른 방향이다. 지피티를 사용해서 하던 작업이라도 클로드로 닫을수 있어야되고, 클로드를 사용하던거라도 지피티로 정리할 수 있게하고 싶음."
+- **현재 동작(확인됨):** ChatGPT 구독으로 연 작업 5b22e7fc에 main이 취소 명령을 세 번 보냈습니다.
+  - cooperative 취소(23번 2026-11-09, 24번 2026-11-11)는 세션이 처리해야 합니다. 23번은 세션이 깨어나자마자 "You have hit your ChatGPT usage limit" 오류로 거절되었고, 24번은 전달 대기로 남았습니다. 그동안 카드는 unknown/`runtime_not_running`("확인 중")으로 남았습니다.
+  - interrupt 취소(25번)는 세션 처리 없이 카드를 닫았습니다. 게이트웨이는 2026-11-11 14:19 KST에 "Turn interruption requested; child cleanup is unconfirmed"(cleanupConfirmed=false)를 기록했고, 14:20 KST에 cancelled/`cancel_stopped`로 닫았습니다. 세션 기록의 마지막 줄은 그 전의 상태 기록이므로, 자식·자원 정리 확인과 최종 보고는 없습니다.
+  - 즉 지금은 "원래 모델로 정리하고 닫기" 또는 "정리 없이 닫기" 둘 중 하나뿐입니다.
+- **원인(확인됨):**
+  - 작업 세션의 모델은 세션을 처음 만들 때만 정해집니다(`src/work.ts:517-522`, 저장된 `omo.model`을 첫 생성에만 적용하고 이어 열기에는 적용하지 않음).
+  - 취소 방식은 cooperative(기본)와 interrupt 둘입니다(`src/work.ts:352-353`).
+  - cooperative 경로: 취소를 일반 명령처럼 `prompt`로 원래 세션에 보냅니다(`src/work.ts:466-468`). 세션이 받아들여야(`delivery === "accepted"`) 취소로 판정합니다(`src/work-watch.ts:247-250`). 세션이 멈춰 있으면 unknown/`runtime_not_running`으로 둡니다(`src/work.ts:705-710`).
+  - interrupt 경로: 모델을 부르지 않고 `abort`만 보내며, 열린 질문을 취소하고 cleanupConfirmed=false를 기록합니다(`src/work.ts:466-474`). 전달 결과는 `turn_aborted_cleanup_unconfirmed`입니다(`src/work.ts:479`). 이후 세션이 멈춘 상태가 일정 시간 유지되면 `cancel_stopped`로 닫습니다(`src/work-watch.ts:247-250`).
+- **원인(추정):** 정리 규칙 D1은 받아들여지지 않은 취소를 세션이 idle이거나 다시 시도할 수 없게 거절했거나 닫혔을 때만 닫습니다(`src/housekeeping/reconcile/work.ts:105-106`). 한도 오류가 다시 시도할 수 있는 거절로 분류되면 cooperative 취소만으로는 카드가 닫히지 않는 것으로 추정합니다.
+- **영향 범위:** 모든 작업 세션(GPT·Claude 공통). 원래 모델의 한도가 풀릴 때까지, 작업을 닫으려면 자원 정리 확인과 최종 보고를 포기해야 합니다.
+- **검토할 방향(추정):** 종료·정리 전용 명령을 원래 세션 대신 다른 모델의 정리 세션이 원장과 세션 기록을 읽어 처리하는 방법, 또는 원래 세션 파일을 다른 모델로 이어 여는 방법. 설계는 정하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 게이트웨이 작업 원장의 작업 5b22e7fc 명령 23·24·25, 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d7af126…e8fe7eb.jsonl` 끝부분, 위 코드 위치(dev 653df59f 기준).
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
