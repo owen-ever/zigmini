@@ -202,4 +202,8 @@ test("B1 live: under a read-only gateway the Hub opens a managed agent's session
 	const legacyConv = hub.createConversation("Legacy", legacy);
 	await hub.commands(legacyConv.id);
 	expect([presetOf(managedConv.id), presetOf(legacyConv.id)]).toEqual(["full-access", "read-only"]);
+	// The managed session's adapter is told that the agent authority governs it (it then asks external_directory itself).
+	const authorityOf = (convId: string) => (rpc.calls.find((call) => call.type === "open_session" &&
+		(call.context as { zgw_conv?: string } | undefined)?.zgw_conv === convId)?.context as { zgw_tool_authority?: unknown } | undefined)?.zgw_tool_authority;
+	expect([authorityOf(managedConv.id), authorityOf(legacyConv.id)]).toEqual(["managed", undefined]);
 });

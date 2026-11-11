@@ -3070,6 +3070,7 @@ export class Hub {
 			}
 		}
 		const resumed = existsSync(sessionPath);
+		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -3080,12 +3081,13 @@ export class Hub {
 			...(model ?? {}),
 			...(typeof agent?.fields.thinking === "string" ? { thinkingLevel: agent.fields.thinking } : {}),
 			cwd,
-			permissionPreset: agentSessionPreset(this.options.permissionPreset, conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null),
+			permissionPreset: agentSessionPreset(this.options.permissionPreset, agentMode),
 			retain_on_disconnect: true,
 			kind: "interactive",
 			promptSurface: "app",
 			context: conv.agentId
-				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId }
+				// C6: the session's adapter learns that the agent authority (not a native preset) governs it.
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened, agent, resumed };

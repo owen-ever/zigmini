@@ -5,7 +5,7 @@ import * as control from "../../host/omo-bridge/agent-control.ts";
 import { PACKAGE_RULES_FILE, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules } from "../../src/agent-request-rules.ts";
 import { FakeExtension, definition, isBlocked, memoryText, promptEvent, promptOf, userTurn, withAgent } from "../fixtures/agent-control.ts";
-import { GUARDS } from "./agent-control.guards.ts";
+import { GUARDS, MANAGED_CONTEXT } from "./agent-control.guards.ts";
 
 for (const guard of GUARDS) test(`agent guard: ${guard.name}`, () => guard.run(control));
 
@@ -23,6 +23,17 @@ test("warning RPC reports the definition captured by session_start, not a later 
 	await expect(f.api.emit("session_start")).rejects.toThrow("agent_definition_http_404");
 	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: null });
 }));
+
+test("a managed session's traversal read outside knowledge is asked with the resolved path and refused when the prompt is cancelled", async () => withAgent(control, async f => {
+	// Given: a managed session (the Hub opened it full-access) whose owner prompt is cancelled.
+	f.api.selectAnswer = async () => undefined;
+	// When: the model reads with .. segments that leave knowledge.
+	const result = await f.call(f.api, "read", { path: "../../../attachments/a1/original" });
+	// Then: the prompt names the resolved path, and the read stays refused.
+	expect(result).toEqual({ block: true, reason: control.OUTSIDE_KNOWLEDGE_REASON });
+	expect(f.api.selects).toHaveLength(1);
+	expect(f.api.selects[0]!.title).toContain(join(f.home, "attachments/a1/original"));
+}, { context: MANAGED_CONTEXT }));
 
 const filesBlock = (prompt: string) => /<agent-files>\n[\s\S]*?\n<\/agent-files>/.exec(prompt)?.[0];
 
