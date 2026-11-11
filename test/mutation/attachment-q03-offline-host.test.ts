@@ -89,3 +89,42 @@ test("Q03 detects mutations that remove the unverified live-host block", async (
 	}));
 	expect(killed).toBe(true);
 });
+
+test("Q03 detects mutations that let a live run mix in a synthetic transport", async () => {
+	const source = await Bun.file(new URL("../fixtures/attachments/runtime/live-q03.ts", import.meta.url)).text();
+	const mixGuard = async (module: Q03): Promise<void> => {
+		await assert.rejects(
+			module.runConfiguredQ03({
+				candidateRoot: "/missing", authPath: "/missing", liveTransport: true,
+				offlineTransport: async () => new Response(null, { status: 500 }),
+			}),
+			(error: unknown) => error instanceof Error && Reflect.get(error, "code") === "invalid_request",
+		);
+	};
+	await mixGuard(await load(source));
+	const condition = /options\.liveTransport === true && options\.offlineTransport/g;
+	const operators: readonly MutationOperator[] = [
+		{ name: "skip-mix-guard", pattern: condition, replace: () => "false" },
+		{ name: "invert-live-flag", pattern: condition, replace: () => "options.liveTransport !== true && options.offlineTransport" },
+		{ name: "invert-offline-flag", pattern: condition, replace: () => "options.liveTransport === true && !options.offlineTransport" },
+	];
+	const candidates = enumerateMutants([{ file, anchor: "export async function runConfiguredQ03", lines: 3 }], operators)
+		.filter((mutant) => operators.some((operator) => operator.name === mutant.operator));
+	const sample = sampleMutants(candidates, seed, 2);
+	expect(sample).toHaveLength(2);
+	const results = [];
+	for (const mutant of sample) {
+		const lines = source.split("\n");
+		expect(lines[mutant.line - 1]).toBe(mutant.before);
+		lines[mutant.line - 1] = mutant.after;
+		let killed = false;
+		try { await mixGuard(await load(lines.join("\n"))); }
+		catch (error) {
+			if (!(error instanceof AssertionError)) throw error;
+			killed = true;
+		}
+		results.push({ id: mutant.id, killed });
+	}
+	console.log("Q03_LIVE_MIX_MUTATION", JSON.stringify({ seed, candidates: candidates.length, sampled: sample.length, results, excluded: [] }));
+	expect(results.filter((result) => !result.killed)).toEqual([]);
+});

@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, statfsSync, writeFileSync } from
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { engineRoot } from "../test/fixtures/attachments/engine/candidate.ts";
-import { configuredQ03Arguments } from "../test/fixtures/attachments/runtime/live-q03-cli.ts";
+import { configuredQ03Mode } from "../test/fixtures/attachments/runtime/live-q03-cli.ts";
 import { Q03BoundaryError } from "../test/fixtures/attachments/runtime/live-q03-policy.ts";
 import { ledger, safe } from "../test/fixtures/attachments/runtime/world.ts";
 import { configure, releaseCorpus, SCENARIOS, type Outcome } from "../test/fixtures/attachments/runtime/scenarios.ts";
@@ -32,7 +32,8 @@ if (provider === "configured") {
 		}
 	}
 	const args = process.argv.slice(2);
-	if (!configuredQ03Arguments(args)) {
+	const mode = configuredQ03Mode(args);
+	if (!mode) {
 		recordQ03({ status: "blocked", reason: "invalid_arguments" });
 		console.error("Q03_INVALID_ARGUMENTS");
 		process.exit(2);
@@ -51,7 +52,7 @@ if (provider === "configured") {
 	}
 	try {
 		const { runConfiguredQ03 } = await import("../test/fixtures/attachments/runtime/live-q03.ts");
-		const result = await runConfiguredQ03({ candidateRoot, authPath });
+		const result = await runConfiguredQ03({ candidateRoot, authPath, liveTransport: mode === "sdk-isolated" });
 		recordQ03(result);
 		console.log("ATTACHMENT_SCENARIO", "Q03", result.status);
 		process.exit(result.status === "passed" ? 0 : 3);

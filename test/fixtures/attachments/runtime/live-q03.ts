@@ -28,6 +28,11 @@ export interface ConfiguredQ03Options {
 	readonly offlineTransport?: (url: string, init: RequestInit) => Promise<Response>;
 	/** Host-only isolation is exercised by offline tests until SDK child isolation is integrated. */
 	readonly hostNetworkSandbox?: boolean;
+	/**
+	 * Operator-approved live mode (2026-11-11): the SDK child sandbox, relay budget, model check, tool guard and
+	 * in-memory credential lane stay on; the OMO host itself is not network-sandboxed.
+	 */
+	readonly liveTransport?: boolean;
 }
 
 function contained(root: string, path: string): void {
@@ -36,11 +41,13 @@ function contained(root: string, path: string): void {
 }
 
 function requireSyntheticTransport(options: ConfiguredQ03Options): void {
+	if (options.liveTransport === true) return;
 	if (!options.offlineTransport) throw new Q03BoundaryError("host_network_unverified");
 }
 
 export async function runConfiguredQ03(options: ConfiguredQ03Options) {
 	if (options.hostNetworkSandbox && !options.offlineTransport) throw new Q03BoundaryError("invalid_request");
+	if (options.liveTransport === true && options.offlineTransport) throw new Q03BoundaryError("invalid_request");
 	requireSyntheticTransport(options);
 	const shared: unknown = JSON.parse(readFileSync(options.authPath, "utf8"));
 	if (shared === null || typeof shared !== "object" || Array.isArray(shared)) throw new Q03BoundaryError("invalid_request");
