@@ -679,6 +679,8 @@ export class Hub {
 
 	/** A reply queued by a result or by a final state without one wakes its requester; dispatch keeps owner turns first. */
 	wakeCollaborationReplies(): void {
+		// A disconnected Hub dispatches nothing; its Store may already be closed under a late continuation.
+		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.queuedAgentReplyConvs()) void this.dispatchCollaboration(conv);
 	}
 
@@ -690,9 +692,11 @@ export class Hub {
 		const available = () => this.omoStatus === "ready" && !this.maintenanceId && !rt.rotating &&
 			!this.closeUncertain(convId) && !rt.running && rt.admitting === 0 && !rt.waking && !rt.wake &&
 			!this.settling.get(convId) && !this.store.mainTurn(convId) && this.store.pendingMainUsers(convId).length === 0;
+		// Liveness first: a prompt finishing after its engine disconnected (and its Store closed) must not read the Store.
+		if (!lifecycle || !available()) return Promise.resolve();
 		const first = this.store.nextAgentInput(convId);
 		const firstRead = this.store.nextArtifactReadInput(convId);
-		if (!lifecycle || !available() || (!first && !firstRead)) return Promise.resolve();
+		if (!first && !firstRead) return Promise.resolve();
 		const generation = this.generation, run = rt.run;
 		const flight = (async () => {
 			const conv = this.store.getConversation(convId);
