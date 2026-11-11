@@ -1,0 +1,19 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53178/api/health)
+CHECK {"name":"viewport live-read-card-ko","pass":true}
+CHECK {"name":"color scheme emulated live-read-card-ko","pass":true}
+CHECK {"name":"the live read card is listed on the real inbox screen","pass":true,"detail":{"toolCards":1}}
+CHECK {"name":"read card rows: the live agent, 직접 요청, Aside - 탭 읽기, the work tab as target, 페이지 본문과 이미지 읽기, 권한을 회수할 때까지","pass":true,"detail":{"labels":["에이전트","요청 경로","도구","대상","동작","유지 기간"],"values":["탭 읽기 에이전트","직접 요청","Aside - 탭 읽기","http://<lan-host>:<port>","페이지 본문과 이미지 읽기","권한을 회수할 때까지"]}}
+CHECK {"name":"read card title, note and restriction","pass":true,"detail":{"title":"도구 사용 허가","note":"허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다.","restriction":"게시, 입력, 다른 탭의 조작은 허용하지 않습니다."}}
+CHECK {"name":"read card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)","pass":true,"detail":[["allow","이 범위 허용",false],["deny","허용하지 않음",false]]}
+SHOT ui-inbox-live-read-card-desktop-ko 2880x1800 -> 1440x900
+CHECK {"name":"the real allow button answers the live read card (it leaves the open list or shows 권한을 허용했습니다)","pass":true,"detail":{"notes":"","cardStillListed":false}}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored live-read-card-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53178/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53178 (http://127.0.0.1:53178/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 80F15530ED96BA0DE3E02D01C614A646
+[2m[ok | 7470ms][0m
+

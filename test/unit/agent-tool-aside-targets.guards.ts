@@ -222,6 +222,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		same([p.registry.borrowed("agent-a").length, p.changes()], [0, 0]);
 	}) },
+	// Mutation guard: the route's own recheck must refuse a protected page before the origin comparison and the registry, so a
+	// tab that moved to a protected page on another origin is a 403 protected_target (not 410 target_changed), and a
+	// non-string url from the recheck listing is refused.
+	{ name: "mutation guard: a listed tab that navigates to a protected page or reports a non-string url is a 403 protected_target and binds nothing", run: (m) => asideWorld(m, async (t) => {
+		const p = picker(m, t);
+		const moves: [string, unknown][] = [...PROTECTED.map((tab) => [tab.targetId, tab.url] as [string, unknown]), ["non-string url", 7], ["missing url", undefined]];
+		for (const [label, url] of moves) {
+			p.tabs.tabs = [{ targetId: "T1", url: POST_URL, title: "Threads post" }];
+			const req = p.aside();
+			const [first] = await p.candidates(req.decisionId);
+			p.tabs.tabs = [{ targetId: "T1", url: url as string, title: "moved" }];
+			same(err(await p.designate(req.decisionId, { candidateId: first!.id, expectedRevision: p.revision(req.decisionId) })), [403, "protected_target"], label);
+			same(t.store.toolPermissions.requestByDecision(req.decisionId)!.proposalDigest, req.proposalDigest, label);
+		}
+		same([p.registry.borrowed("agent-a").length, p.changes()], [0, 0]);
+	}) },
+	// Mutation guard: a candidate whose origin became protected after listing (here: a gateway origin added) is refused from the
+	// listing itself, before the tab port is asked again, even when the tab has meanwhile moved to an unprotected origin.
+	{ name: "mutation guard: a candidate that became protected after listing is a 403 protected_target before any re-listing", run: (m) => asideWorld(m, async (t) => {
+		const p = picker(m, t);
+		const req = p.aside();
+		const [first] = await p.candidates(req.decisionId);
+		p.deps.gatewayOrigins.push(first!.origin);
+		p.tabs.tabs = [{ targetId: "T1", url: "https://ok.example/", title: "elsewhere" }];
+		const calls = p.tabs.calls;
+		same(err(await p.designate(req.decisionId, { candidateId: first!.id, expectedRevision: p.revision(req.decisionId) })), [403, "protected_target"]);
+		same([p.tabs.calls, p.registry.borrowed("agent-a").length, p.changes()], [calls, 0, 0]);
+	}) },
 	{ name: "GET reports an unclear account and an unavailable CLI without listing", run: (m) => asideWorld(m, async (t) => {
 		const p = picker(m, t);
 		const req = p.aside();
