@@ -268,6 +268,7 @@ export function clearField(state: EditorState, name: string): EditorState;
 export function setBody(state: EditorState, body: string): EditorState;
 export function setUnknownRaw(state: EditorState, unknownRaw: string): EditorState;
 export function composeSource(state: EditorState): string;
+export function editorUpdateAction(editor: { readonly kind?: unknown; readonly id?: unknown; readonly definitionSha?: unknown; readonly dirty?: unknown } | null | undefined, data: unknown): "reload" | "changed" | null;
 export function validateEditor(state: EditorState): EditorError[];
 export function saveRequest(state: EditorState): ApiRequest;
 /** An injectable scheduler, so tests count timer calls exactly. */

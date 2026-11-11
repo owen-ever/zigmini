@@ -52,7 +52,7 @@ import { setupNotificationSettings } from "./notifications.js";
 import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcView, HOUSEKEEPING_AUDIT_PATH, HOUSEKEEPING_CLEAN_PATH, HOUSEKEEPING_PATH, selectAllState, selectAllTarget } from "./gc.js";
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
-	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
+	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
@@ -5422,6 +5422,8 @@ const agentEls = {
 // (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
 // the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
 // todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
+// While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere.
+let editorSaving = false;
 const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
 // The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
 // request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
@@ -5765,6 +5767,28 @@ function receiveAgentUpdate(data) {
 	}
 	if (agentView.open && agentView.view === "list") renderAgentList();
 	refreshTargetRows();
+	// The open editor's own save answers through saveAgentEditor; only a change made elsewhere is followed here.
+	switch (agentView.open && !editorSaving ? editorUpdateAction(agentView.editor, data) : null) {
+		case "reload": void reloadOpenEditor(data.id); break;
+		case "changed": showAgentStatus(t("agents.changedElsewhere"), "error"); break;
+	}
+}
+
+/** An untouched editor of an agent whose saved definition changed elsewhere shows the gateway's current definition. */
+async function reloadOpenEditor(id) {
+	const load = agentView.load;
+	try {
+		const detail = await agentApi({ method: "GET", path: `${AGENTS_PATH}/${encodeURIComponent(id)}` });
+		const editor = agentView.editor;
+		if (load !== agentView.load || editorSaving || editor?.kind !== "agent" || editor.id !== id || editor.dirty === true) return;
+		agentView.editor = editorState(detail, "agent");
+		capabilityPreview.discard();
+		resetPreview(detail.fields);
+		renderAgentEditor();
+		showAgentStatus(t("agents.changedElsewhere.reloaded"), "ok");
+	} catch (error) {
+		if (load === agentView.load) showAgentStatus(t("agents.changedElsewhere"), "error");
+	}
 }
 
 /**
@@ -7518,7 +7542,8 @@ async function saveAgentEditor() {
 		// A new agent: what waits for this draft is saved and its wire awaited first, so no draft request can follow the create
 		// request that archives the draft; the gateway refuses a late one from another tab (draft_closed).
 		if (editor.kind === "new") await draftAutosave.settle(editor.draftId);
-		const body = await agentApi(saveRequest(editor));
+		editorSaving = true;
+		const body = await agentApi(saveRequest(editor)).finally(() => { editorSaving = false; });
 		if (editor.kind === "defaults") {
 			agentView.editor = editorState(body, "defaults");
 			showAgentStatus(t("agents.defaultsSaved"), "ok");

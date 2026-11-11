@@ -1108,6 +1108,17 @@ export function unchangedSource(state) {
 	return typeof state.serverSource === "string" && composeSource(state) === state.serverSource;
 }
 
+/**
+ * An `agent.updated` for the agent the open editor shows, whose saved definition changed elsewhere (another tab revoked a
+ * collaboration target, say): "reload" for an untouched editor, so it never shows or saves back what was revoked; "changed" for
+ * an editor with unsaved edits, which keeps them and must say that saving writes its copy over the change; else null.
+ */
+export function editorUpdateAction(editor, data) {
+	if (!isObject(editor) || editor.kind !== "agent" || !isObject(data) || data.id !== editor.id || data.hidden === true) return null;
+	if (typeof data.definitionSha !== "string" || data.definitionSha === editor.definitionSha) return null;
+	return editor.dirty === true ? "changed" : "reload";
+}
+
 /** What a save did: the merged sha the gateway answered against the sha before, and whether an open session now lags. */
 export function saveOutcome(state, body) {
 	const sha = typeof body?.definitionSha === "string" ? body.definitionSha : null;
