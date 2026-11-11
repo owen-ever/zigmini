@@ -1,0 +1,49 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport editor-actions-ko","pass":true}
+CHECK {"name":"color scheme emulated editor-actions-ko","pass":true}
+CHECK {"name":"editor lists the allowed Aside grant with a role=switch after restart (D8: the GET list is refused with forbidden_origin on the real web screen)","pass":true,"detail":{"rows":[{"tool":"Aside","chip":"허가됨","sub":"탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)","switch":{"role":"switch","checked":"true","label":"Aside 권한"},"actions":["범위 편집","권한 회수"]}],"editorStatus":"","browserListCall":{"status":403,"body":"{\"error\":\"page_nonce_invalid\"}"}}}
+CHECK {"name":"editor section heading present after restart","pass":true,"detail":{"title":"도구 권한","status":""}}
+CHECK {"name":"editor does not overflow the viewport after restart","pass":true}
+CHECK {"name":"the allowed grant survived the gateway restart (editor row; blocked by D8 while the list GET is refused)","pass":true,"detail":{"grantId":"<id>","meta":"원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 1","status":""}}
+SHOT ui-editor-tool-permissions-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-tool-permissions-desktop-ko 0
+CHECK {"name":"Tab reaches the permission switch with a visible focus ring","pass":true,"detail":{"presses":61,"ring":{"tag":"BUTTON","id":"pe-tool-switch-ed85a3fa-1b31-4824-93b5-37814db2074b","text":"","focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","outlineColor":"rgb(163, 172, 255)","boxShadow":"none"}}}
+SHOT ui-editor-switch-focus-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-switch-focus-desktop-ko 0
+CHECK {"name":"scope editor opens as a labelled group with the read operation switch and the origins field","pass":true,"detail":{"role":"group","label":"범위 편집","expanded":"true","ops":[["read","true"]],"fields":[["origins","https://www.threads.net, https://threads.net"]]}}
+SHOT ui-editor-scope-edit-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-scope-edit-desktop-ko 0
+CHECK {"name":"removing a value shows the narrow line","pass":true,"detail":{"narrowLine":"범위를 줄입니다. 저장하면 바로 적용됩니다. 빼는 범위: origins https://threads.net"}}
+CHECK {"name":"narrowing saved: status line and grant revision","pass":true,"detail":{"narrowStatus":"범위를 줄였습니다. 바로 적용됩니다.","meta":"원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 2","chip":"허가됨"}}
+CHECK {"name":"adding a value shows the widen line (추가 범위를 확인합니다)","pass":true,"detail":{"widenLine":"추가 범위를 확인합니다. 확인 전까지는 기존 범위만 유효합니다. 추가 범위: origins https://www.instagram.com","widenClass":"pe-note pe-tool-diff widen"}}
+SHOT ui-editor-scope-widen-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-scope-widen-desktop-ko 0
+CHECK {"name":"widening asks for confirmation instead of applying","pass":true,"detail":{"widenStatus":"추가 범위 확인 요청을 확인함에 보냈습니다. 확인 전까지는 기존 범위만 유효합니다.","chip":"허가됨","meta":"원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 2"}}
+CHECK {"name":"a new inbox card exists for the added scope (one more tool card than before the edit, naming the added origin)","pass":true,"detail":{"before":1,"cards":[{"id":"c534ee63-f864-40bd-b6f3-2933825dd02d","status":"확인 필요","target":"Threads 시험 탭 (https://www.threads.net, https://www.instagram.com)"},{"id":"2210af69-f6ac-4905-a419-9acb1b4345bd","status":"확인 필요","target":"선택한 탭"}]}}
+SHOT ui-inbox-widen-card-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-widen-card-desktop-ko 0
+CHECK {"name":"Space on the switch revokes at once: 회수됨 chip, switch off and disabled, re-allow note, status line","pass":true,"detail":{"chip":"회수됨","checked":"false","disabled":true,"reallow":"","status":"권한을 회수했습니다. 이 에이전트는 이 도구를 더 쓰지 못합니다.","removed":true}}
+SHOT ui-editor-revoked-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-revoked-desktop-ko 0
+CHECK {"name":"revoke-all button state after the only grant is revoked","pass":true,"detail":{"allDisabled":true}}
+CHECK {"name":"inbox after revoke keeps the cards readable","pass":true,"detail":[{"status":"확인 필요","note":""}]}
+SHOT ui-inbox-after-revoke-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-after-revoke-desktop-ko 0
+CHECK {"name":"live agent editor lists the real grant the held call created","pass":true,"detail":{"liveRows":[{"tool":"Aside","chip":"허가됨","sub":"작업 탭 열기 · 더 좁힌 범위 없음"},{"tool":"Aside","chip":"허가됨","sub":"탭 읽기 · http://<lan-host>:58220"},{"tool":"Aside","chip":"허가됨","sub":"클릭 · http://<lan-host>:58220"},{"tool":"Aside","chip":"허가됨","sub":"입력 · http://<lan-host>:58220"},{"tool":"Aside","chip":"허가됨","sub":"탭 읽기 · Threads 시험 ZGWN-LIVE-343de3 (http://<lan-host>:58220)"}],"status":""}}
+SHOT ui-editor-live-agent-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-live-agent-desktop-ko 4
+SHOT ui-editor-revoke-all-confirm-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-revoke-all-confirm-desktop-ko 4
+CHECK {"name":"revoke-all: inline confirmation, then access is blocked - the button is disabled, the status line reports the block and the summary shows blocked access (grant rows are replaced by the blocked summary)","pass":true,"detail":{"confirmText":"이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 확인함에서 새로 허용해야 합니다.","status":"모든 도구 권한을 회수했습니다. 새 요청은 확인함에서 다시 허용할 때까지 막힙니다.","chips":[],"allDisabled":true,"summary":"전체 도구 접근 차단됨 · 정책 개정 6"}}
+SHOT ui-editor-revoked-all-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-editor-revoked-all-desktop-ko 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored editor-actions-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 7768CCBACEE567B05DE32D0B91A6C285
+[2m[ok | 14938ms][0m
+

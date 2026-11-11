@@ -1,0 +1,472 @@
+{
+  "task": "294 item 15 FINAL real QA: agent-tool permissions (B1 delivery/resume, B2 one-shot action tickets, operation outside the grant held as a new card)",
+  "finalHead": "06b0eda2 (fix: deliver actions on agent-owned tabs and send owner headers for every tool card answer)",
+  "verdict": "PASS - web-qa 127/127 on 06b0eda2 (final run), aside-qa 27/27",
+  "runs": {
+    "asideQa": {
+      "tree": "36c76c1a working tree (00:4x-00:50:52 KST)",
+      "result": "27/27",
+      "note": "not rerun on 06b0eda2: that commit touched the adapter only in prepareAction's return value (host/omo-bridge/agent-aside.ts, 4 lines), which no aside-qa row exercises; the registry/tickets/invoke paths it covers are unchanged"
+    },
+    "webQaRun1": {
+      "tree": "36c76c1a + uncommitted f6499369 edits in src/host, web at 36c76c1a (00:51-00:56 KST)",
+      "result": "117/122",
+      "finding": "Defect A (owned-tab action not deliverable) and Defect B (screen allow of the action card refused) observed",
+      "archive": "run1/"
+    },
+    "webQaRun2": {
+      "tree": "f6499369 + uncommitted web fix (01:16-01:19 KST)",
+      "result": "120/124",
+      "finding": "Defect A only; the screen's action-card allow accepted with the web fix",
+      "archive": "run2/ (incl. done-claim.superseded.json)"
+    },
+    "webQaRun3": {
+      "tree": "06b0eda2 (01:4x KST)",
+      "result": "126/127",
+      "finding": "full chain end to end; the single failing check was the fixture counting two memory fact-extraction prompts (cwd …/omo-memory/…/facts/runs/…, tools record_fact/record_agreement) as continuations; gateway log already showed exactly six resumed deliveries",
+      "archive": "run3/"
+    },
+    "webQaFinal": {
+      "tree": "06b0eda2 (01:50-01:54 KST)",
+      "result": "127/127",
+      "finding": "all rows pass; continuation classifier fixed (marker at prompt start only)"
+    }
+  },
+  "browserRank": {
+    "rank": 1,
+    "engine": "Aside official CLI (aside repl --account <id>): persistent repl in the bridge for the agent's work tab, one-shot repl per screen step",
+    "lowerRanksUsed": "none",
+    "reason": "rank 1 reachable throughout; only fixture-opened tabs touched, all closed"
+  },
+  "environment": {
+    "engine": {
+      "stock": {
+        "omo": "5.1.51",
+        "senpi": "2026.10.27-1"
+      },
+      "built": "5.1.51-zgw.6",
+      "manifestRevision": 6,
+      "patches": 9,
+      "files": 74,
+      "manifestSha256": "d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c",
+      "omoBin": "/private/tmp/zgw294-engine-gZlZbC/home/omo/5.1.51-zgw.6/node_modules/omo-ai/bin/omo.js",
+      "buildMs": 8835,
+      "home": "<engine-temp>/home (temp, trashed at the end)"
+    },
+    "gateway": "isolated ZGW_HOME/ZIGMINI_HOME under a temp root, random ZGW_PORT (not 8700), scripted local model (no paid or subscription model)",
+    "runner": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun <fixture> <evidence-dir>; background session + log-gate monitor",
+    "diskFreeGiB": {
+      "start": 81,
+      "end": 60
+    },
+    "productionGateway": "not called; ~/.zigmini/data never opened; ~/.zigmini file diff before/after shows only other agents' heavy-slot pid files"
+  },
+  "productCode": "not edited by me; fixtures only (untracked): test/fixtures/agent-tool-permissions-web-qa.ts extended (scripted model: held/action-pending results, re-read before click/fill, click then fill with unique call ids, continuation = prompt starting with [agent_tool_permission]; live chain with two real inbox-screen allows; inline failure-cause capture; capture-time masking of the LAN origin and of the user's own tabs); test/fixtures/agent-tool-aside-qa.ts unchanged",
+  "requiredRows": [
+    {
+      "id": "R1 full live chain: ungranted zgw_aside call -> one inbox card -> allow -> runs once -> agent answer contains the real-browser nonce (asserted on history.get message.final text)",
+      "result": "PASS",
+      "evidence": [
+        "held as one card with 0 grants (pendingLiveCards 1)",
+        "real answer route 200; exactly one active open_owned grant",
+        "B1: one page load, one work tab, continued to the read",
+        "final answer text carries the nonce (nonceInAnswer true; answerPreview in ui-checks.json)"
+      ]
+    },
+    {
+      "id": "R2 a second, different operation after a grant -> one new card",
+      "result": "PASS",
+      "evidence": [
+        "read after the open_owned grant: exactly one NEW grant card, scope kind owned_target, open_owned grant unchanged; rendered on the real inbox screen with the dictionary copy; its real allow button answered it",
+        "click after the read grant: one new grant card; fill after the click grant: one new grant card"
+      ]
+    },
+    {
+      "id": "R3 ticketed click/fill once through the real action card",
+      "result": "PASS",
+      "evidence": [
+        "after the click grant the stored click is not run; exactly one agent_tool_action card (kind owned_target, element 'button \"좋아요\"', no value); rendered with '동작 한 번 확인 / 이 동작 한 번만' and allowed on the REAL inbox screen (webAllowed.clickAction true)",
+        "gateway delivered it once ('resumed'); the real page saw exactly one 좋아요 click",
+        "fill: one grant card, then one action card naming 'textarea \"새 스레드 작성\"' with value ZGW-FILL-TEST; allowed through the real route; the page saw one composer input, no submit; like clicks still 1",
+        "one-shot: no live card pending after the chain, 6 resumed deliveries, 6 continuations, 4 grants (open_owned, read, click, fill); final answer 'ASIDE_RESULT: acted fill done'"
+      ]
+    },
+    {
+      "id": "R4 every row that passed before",
+      "result": "PASS",
+      "evidence": [
+        "aside-qa 27/27 (Q13-Q16, Q14, Q06, Q05, C7 faults, D5/D6 production adapter)",
+        "web-qa final: engine, gateway, agents, seed, inbox-desktop-ko (card copy/tokens, focus ring, Enter answers, deny, picker, D4 designate+allow), server grant, phone-ko, desktop-dark, light palette, language en/ko, restart persistence, editor-actions-ko (switch focus, narrow, widen card, revoke, revoke-all), revoke-all owner list, design-system tokens: all PASS"
+      ]
+    }
+  ],
+  "defects": [
+    {
+      "id": "A",
+      "title": "B2 action execution not deliverable on the agent's own work tab",
+      "status": "CONFIRMED at 36c76c1a/f6499369 (agent tool delivery: not_deliverable target_unknown_target); FIXED in 06b0eda2 and VERIFIED end to end (click and fill delivered once each)",
+      "fileLine": [
+        "src/hub.ts agentToolActionScope (scope now carries kind owned_target/browser_target)",
+        "host/omo-bridge/agent-control.ts requestAction (target.kind sent)",
+        "host/omo-bridge/agent-aside.ts prepareAction (returns target.kind)",
+        "src/agent/aside-target-routes.ts:149-155 (owned_target skipped)"
+      ]
+    },
+    {
+      "id": "B",
+      "title": "web screen posted an agent_tool_action allow without the owner confirmation headers",
+      "status": "CONFIRMED at 36c76c1a (web/app.js:4232,4261 agent_tool_grant only; run 1 card stayed pending); FIXED in 06b0eda2 (ownerAnswerRequired for grant/action/migration) and VERIFIED (runs 2-4: the real allow button answered the action card)"
+    }
+  ],
+  "observations": [
+    {
+      "kind": "design",
+      "status": "CONFIRMED",
+      "text": "Inbox cards of an agent conversation show the raw conversation id (e.g. cmwccxe9s8) as the source line where main-conversation cards show '메인 대화'."
+    },
+    {
+      "kind": "fixture",
+      "status": "CONFIRMED",
+      "text": "Memory fact-extraction runs (separate sessions with record_fact/record_agreement) receive the quoted conversation; a scripted model must key continuations on the prompt start, not on substring presence."
+    }
+  ],
+  "redaction": {
+    "textEvidence": "all .json/.log/.txt/.jsonl/.md under item15-final (incl. run1/ run2/ run3/): 0 hits for home paths, user name, LAN address (home as ~, LAN as <lan-host>, $TMPDIR)",
+    "captures": {
+      "finalRun": "masked at capture time by the fixture (DOM text replaced for the screenshot, restored after): user tabs -> <user tab>/<user tab url>, fixture tabs and card rows -> http://<lan-host>:<port>; verified visually on ui-inbox-grant-outcomes, ui-inbox-picker-designated, ui-inbox-live-read-card, ui-inbox-live-action-card, ui-editor-live-agent, ui-editor-revoke-all-confirm",
+      "droppedEarlier": [
+        "run-2 capture ui-inbox-grant-outcomes-desktop-ko.png (listed the user's open tabs and the LAN host) - moved to the scratch folder, now in ~/.Trash; replaced by the masked final capture of the same name",
+        "raw logs aside-qa.raw.log / web-qa.raw.log (unredacted) - moved to the scratch folders, now in ~/.Trash; redacted .log copies kept"
+      ],
+      "maskedAfterCaptureEarlier": "run-2 captures ui-editor-live-agent-desktop-ko.png, ui-editor-revoke-all-confirm-desktop-ko.png, ui-inbox-picker-designated-desktop-ko.png (overwritten by the final run's masked captures)",
+      "stillExposedElsewhere": "item15-rerun/ui-inbox-grant-outcomes-desktop-ko.png (previous evidence folder, left untouched as instructed) shows the user's open tabs and the LAN host - remove or mask before any commit"
+    }
+  },
+  "cleanup": {
+    "asideQa": [
+      {
+        "tab": "B",
+        "target": "tid:286527",
+        "closed": true,
+        "how": "closeTab"
+      },
+      {
+        "tab": "A3",
+        "target": "tid:69742B",
+        "closed": true,
+        "how": "closeTab"
+      },
+      {
+        "agentSession": 0
+      },
+      {
+        "persistentSessionEndClosedItsTab": false,
+        "target": "tid:B17679"
+      },
+      {
+        "tab": "F(session-end probe)",
+        "target": "tid:B17679",
+        "closed": true,
+        "how": "window.close"
+      },
+      {
+        "userTabsAfter": 16,
+        "userTabsBefore": 16,
+        "countRestored": true,
+        "activeTabRestored": true,
+        "fixtureTabsLeft": 0
+      },
+      {
+        "userSession": 0
+      },
+      {
+        "servers": "stopped"
+      }
+    ],
+    "webQaFinal": {
+      "steps": [
+        {
+          "gateway": "stopped (gateway, bridge, engine, scripted model)"
+        },
+        {
+          "asideTabs": {
+            "baseline": 16,
+            "afterStop": 17,
+            "fixtureTabsOpenAfterStop": 1,
+            "closedByFixture": [
+              {
+                "target": "tid:D55A8B",
+                "closed": true,
+                "how": "window.close"
+              }
+            ],
+            "after": 16,
+            "fixtureTabsLeft": 0,
+            "countRestored": true,
+            "activeTabRestored": true
+          }
+        }
+      ],
+      "trash": [
+        {
+          "source": "$TMPDIR/zgw-contract-nInXgX",
+          "destination": "~/.Trash/zgw-contract-nInXgX-b3edae4f-bdfa-4d95-93a5-68b119856b87",
+          "action": "move_to_trash"
+        },
+        {
+          "source": "$TMPDIR/zgw-inbox-server-Tf0m93",
+          "destination": "~/.Trash/zgw-inbox-server-Tf0m93-6ce27d16-a0ac-4986-ac5e-78f502038001",
+          "action": "move_to_trash"
+        },
+        {
+          "source": "/tmp/zgw294-engine-gZlZbC",
+          "destination": "~/.Trash/zgw294-engine-gZlZbC-4e2ff2fa-26e3-4326-9779-9482afb09bc2",
+          "action": "move_to_trash"
+        }
+      ]
+    },
+    "earlierRuns": {
+      "run1": "temp roots trashed by the fixture ($TMPDIR/zgw-contract-brSAzW, $TMPDIR/zgw-inbox-server-Q9VB7F, /tmp/zgw294-engine-9f8MZ4)",
+      "run2": "trashed ($TMPDIR/zgw-contract-21cMiF, $TMPDIR/zgw-inbox-server-mZ2pAc, /tmp/zgw294-engine-du3Te4)",
+      "run3": "trashed ($TMPDIR/zgw-contract-Fmvp6N, $TMPDIR/zgw-inbox-server-J89vEE, /tmp/zgw294-engine-bPuUbE)"
+    },
+    "processes": "no gateway/bridge/engine/model of these runs left (pgrep clean)",
+    "heavySlots": "none held by this work",
+    "scratch": [
+      "/tmp/zgw294-item15-final-scratch -> ~/.Trash/zgw294-item15-final-scratch-b9ce7a6d-d15b-4766-8c0a-34e6eb33241a",
+      "/tmp/zgw294-item15-final-scratch2 -> ~/.Trash (receipt in the final report)"
+    ],
+    "productionHome": "~/.zigmini untouched except other agents' heavy-slot pid files; ~/.zigmini/data never opened"
+  },
+  "results": {
+    "asideQa": {
+      "pass": true,
+      "steps": 27,
+      "failed": []
+    },
+    "webQaFinal": {
+      "pass": true,
+      "checks": 127,
+      "failed": [],
+      "shots": 23
+    },
+    "earlier": {
+      "run1": {
+        "checks": 122,
+        "failed": [
+          "live-action-card-ko: Aside step live-action-card-ko completed, tabs closed, viewport restored",
+          "live: the click action card was answered on the real inbox screen (not through the API)",
+          "live: the live held/allow flow ran without an unexpected fixture error",
+          "live: after the chain the live agent holds one active grant per allowed grant card (open_owned, read, click, fill) and exactly one managed continuation ran per delivery (six)",
+          "live: D5: the work tab the production adapter opened is still open after the chain, was loaded once, and saw exactly the allowed actions (one click, the fill input, no submit)"
+        ],
+        "at": "2026-11-11T15:56:44.361Z"
+      },
+      "run2": {
+        "checks": 124,
+        "failed": [
+          "live: B2/C8: after the action allow the gateway delivers the click once with its consumed ticket and the real page sees exactly one 좋아요 click",
+          "live: C8: the fill grant card, the fill action card (exact value shown) and the ticketed fill could not be exercised: the chain stopped at the click delivery",
+          "live: after the chain the live agent holds one active grant per allowed grant card (open_owned, read, click, fill) and exactly one managed continuation ran per delivery (six)",
+          "live: D5: the work tab the production adapter opened is still open after the chain, was loaded once, and saw exactly the allowed actions (one click, the fill input, no submit)"
+        ],
+        "at": "2026-11-11T16:19:42.995Z"
+      },
+      "run3": {
+        "checks": 127,
+        "failed": [
+          "live: after the chain the live agent holds one active grant per allowed grant card (open_owned, read, click, fill) and exactly one managed continuation ran per delivery (six)"
+        ],
+        "at": "2026-11-11T16:48:48.814Z"
+      }
+    }
+  },
+  "liveRowsFinal": [
+    {
+      "step": "live",
+      "name": "the live agent prompt over the trusted web websocket is accepted and starts a turn (no error frame)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the live agent's ungranted zgw_aside open_owned call is held as one real inbox card (D1/D2), not refused, with no grant yet",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the owner allow of the open_owned card is accepted by the real answer route (POST /api/decisions/:id/answer)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the owner allow created exactly one active zgw_aside open_owned grant for the live agent (D2)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "B1: after the owner allow the stored open_owned call ran exactly once in the real browser (one page load, one work tab) and the work continued to the read",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "C7: the read of the opened work tab (a second, different operation after the grant) is held as exactly one NEW grant card with the owned-target scope; the open_owned grant is unchanged",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "viewport live-read-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "color scheme emulated live-read-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "the live read card is listed on the real inbox screen",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card rows: the live agent, 직접 요청, Aside - 탭 읽기, the work tab as target, 페이지 본문과 이미지 읽기, 권한을 회수할 때까지",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card title, note and restriction",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "the real allow button answers the live read card (it leaves the open list or shows 권한을 허용했습니다)",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "viewport restored live-read-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "Aside step live-read-card-ko completed, tabs closed, viewport restored",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the read card was answered on the real inbox screen (not through the API)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "after the read allow the live agent holds exactly the open_owned and read grants (one per card) and the page was still loaded once (the read ran without a reload)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "C7: the click (outside the open_owned and read grants) is held as one new grant card after the fresh read ran under the read grant; nothing clicked yet",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: after the click grant the stored click is not run; it opens exactly one agent_tool_action card naming the work tab and the element, with no click on the page",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "viewport live-action-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "color scheme emulated live-action-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "the live click action card is listed on the real inbox screen",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card rows: the live agent, 직접 요청, Aside - 클릭, the work tab as target, 선택한 요소 클릭, 이 동작 한 번만",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card title, note and restriction",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "the real allow button answers the live click action card (it leaves the open list or shows 권한을 허용했습니다)",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "viewport restored live-action-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "Aside step live-action-card-ko completed, tabs closed, viewport restored",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the click action card was answered on the real inbox screen (not through the API)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: after the action allow the gateway delivers the click once with its consumed ticket and the real page sees exactly one 좋아요 click",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "C8: after the click the fresh read ran under the read grant and the fill is held as one new grant card",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: the fill opens one action card that names the textarea and shows the exact value; nothing typed yet",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "C8: the ticketed fill ran once after the real-route allow (page input on the composer), no submit or post happened, the like click count is still one, and the agent's final answer reports the fill",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "one-shot: no live card stays pending after the chain (every grant and action card answered once) and no second click followed",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "after the chain the live agent holds one active grant per allowed grant card (open_owned, read, click, fill) and exactly one managed continuation ran per delivery (six)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "the live agent's final answer (read from the conversation history) carries the nonce read from the real browser through zgw_aside (D1/D2 end to end)",
+      "pass": true
+    },
+    {
+      "step": "live",
+      "name": "D5: the work tab the production adapter opened is still open after the chain, was loaded once, and saw exactly the allowed actions (one click, the fill input, no submit)",
+      "pass": true
+    }
+  ],
+  "at": "2026-11-11T16:56:45.519Z"
+}

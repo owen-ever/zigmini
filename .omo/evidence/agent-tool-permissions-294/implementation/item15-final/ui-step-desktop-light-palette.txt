@@ -1,0 +1,14 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport desktop-light-palette","pass":true}
+CHECK {"name":"color scheme emulated desktop-light-palette","pass":true}
+CHECK {"name":"body palette under light preference","pass":true,"detail":{"palette":["rgb(49, 51, 56)","rgb(219, 222, 225)"]}}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored desktop-light-palette","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 3E264CF3CE2319A734ED236F4D198D4F
+[2m[ok | 6689ms][0m
+
