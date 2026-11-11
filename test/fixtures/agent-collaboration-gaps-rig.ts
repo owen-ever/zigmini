@@ -1,0 +1,161 @@
+import { expect } from "bun:test";
+import { join } from "node:path";
+import { DialogGate } from "../../src/approvals.ts";
+import { Hub } from "../../src/hub.ts";
+import { Store } from "../../src/store.ts";
+import { DecisionService } from "../../src/decisions.ts";
+import { AgentFileStore } from "../../src/agent/files.ts";
+import { mergeAgentDefinition } from "../../src/agent/definition.ts";
+import { AgentCollaboration } from "../../src/agent/collaboration.ts";
+import { startHarness, type Harness } from "../contract/harness.ts";
+import type { OmoEvent } from "../../src/omo/client.ts";
+
+export const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[] };
+type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> } | { readonly park: string } | { readonly text: string };
+type Command = { readonly type: string; readonly params: Record<string, unknown> };
+type Hooks = {
+	/** Delays handing this engine frame (and every later one, in order) to the Hub until the returned promise settles. */
+	readonly holdFrame?: (event: OmoEvent) => Promise<void> | undefined;
+	readonly afterIngress?: (status: number) => void;
+};
+
+/** Real engine, bridge, Hub, DecisionService and HTTP ingress over one isolated Store; only inference is scripted. */
+export async function gapsRig(label: string, intercept?: (command: Command, forward: () => Promise<unknown>) => Promise<unknown>, hooks: Hooks = {}) {
+	let hub: Hub | undefined, service: DecisionService | undefined, ingress: AgentCollaboration | undefined;
+	const errors: unknown[] = [], work = new Set<Promise<void>>(), waiters = new Set<() => void>();
+	const prompts: { readonly sessionId: unknown; readonly collaboration: boolean }[] = [];
+	const poke = () => { for (const waiter of [...waiters]) waiter(); };
+	let files: AgentFileStore | undefined, token = "", frames: Promise<unknown> | undefined;
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(request) {
+		const path = new URL(request.url).pathname, id = path.match(/^\/internal\/agent\/([a-f0-9]{8})$/)?.[1];
+		try {
+			if (path.startsWith("/internal/agent-collaboration") && ingress) {
+				const response = await ingress.handle(request, true);
+				hooks.afterIngress?.(response.status);
+				return response;
+			}
+			if (path.startsWith("/api/decisions/") && service) return await service.handleHttp(request);
+			return id && files && request.headers.get("authorization") === `Bearer ${token}` ?
+				Response.json(mergeAgentDefinition(files.read(id), files.readDefaults())) : new Response(null, { status: 404 });
+		} finally { queueMicrotask(poke); }
+	} });
+	const h: Harness = await startHarness({
+		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin,
+		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
+		onEvent(event) {
+			poke();
+			if (!hub) return;
+			const held = hooks.holdFrame?.(event);
+			if (held || frames !== undefined) {
+				const job = (frames ?? Promise.resolve()).then(() => held).then(() => hub ? hub.onEvent(event) : undefined);
+				frames = job.catch(() => undefined);
+				work.add(job);
+				void job.catch(error => { errors.push(error); }).finally(() => { work.delete(job); poke(); });
+				return;
+			}
+			const job = hub.onEvent(event);
+			work.add(job);
+			void job.catch(error => { errors.push(error); }).finally(() => { work.delete(job); poke(); });
+		},
+		async cleanupRoot(root) {
+			const child = Bun.spawn(["/usr/bin/trash", root], { stdout: "ignore", stderr: "pipe" });
+			const [exit, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+			expect(exit, stderr).toBe(0);
+		},
+	}).catch(error => { server.stop(true); throw error; });
+	const command = h.omo.command.bind(h.omo);
+	h.omo.command = async <T>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+		if (type === "prompt") prompts.push({ sessionId: params.sessionId,
+			collaboration: typeof params.message === "string" && params.message.startsWith("ZGW_COLLABORATION_INPUT ") });
+		const forward = () => command<unknown>(type, params);
+		return (intercept ? await intercept({ type, params }, forward) : await forward()) as T;
+	};
+	const store = new Store(join(h.home, `${label}-db`));
+	files = new AgentFileStore({ ZIGMINI_HOME: h.home }); token = h.token;
+	const agentFiles = files;
+	const build = () => {
+		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
+			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
+		}, () => queueMicrotask(poke));
+		const decisions = new DecisionService(store, {
+			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
+			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
+			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
+		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
+		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles }, token);
+		local.attachDecisions(decisions);
+		hub = local; service = decisions;
+	};
+	build();
+	const settle = async () => { while (work.size) await Promise.allSettled([...work]); };
+	const rig = {
+		h, store, files: agentFiles, server, errors, prompts,
+		hub: () => { if (!hub) throw new Error("hub_detached"); return hub; },
+		service: () => { if (!service) throw new Error("decisions_detached"); return service; },
+		define(actor: string, targets: readonly string[], revision = 1): string {
+			return agentFiles.create(definition(actor, targets, revision));
+		},
+		redefine(id: string, actor: string, targets: readonly string[], revision: number): void { agentFiles.save(id, definition(actor, targets, revision)); },
+		appliedSha: (id: string) => mergeAgentDefinition(agentFiles.read(id), agentFiles.readDefaults()).sha,
+		async connect() { const local = rig.hub(); local.attachOmo(h.omo); await local.onOmoStatus("ready"); },
+		async disconnect() {
+			service?.stop();
+			await hub?.onOmoStatus("disconnected");
+			await settle();
+			hub = undefined; service = undefined; ingress = undefined;
+		},
+		rebuild: build,
+		async script(steps: Record<string, readonly Step[]>) {
+			expect((await fetch(`${h.fakeModelUrl}/__script`, { method: "POST", body: JSON.stringify(steps) })).ok).toBe(true);
+		},
+		async observations(): Promise<Observation[]> {
+			const value: unknown = await (await fetch(`${h.fakeModelUrl}/__observations`)).json();
+			return record(value) && Array.isArray(value.observations) ? value.observations as Observation[] : [];
+		},
+		async parked(name: string) { expect((await fetch(`${h.fakeModelUrl}/__parked/${name}`, { signal: AbortSignal.timeout(60000) })).ok).toBe(true); },
+		async unpark(name: string) { expect((await fetch(`${h.fakeModelUrl}/__unpark/${name}`, { method: "POST" })).ok).toBe(true); },
+		owner: (conv: string, text: string) => rig.hub().sendText(conv, text, { channel: "web", adapter: `${label}-native` }, "owner"),
+		async sessionId(conv: string): Promise<string> {
+			const listed: { sessions: { sessionId: string; sessionPath: string }[] } = await command("list_sessions", { include_workers: true });
+			const found = listed.sessions.find(session => session.sessionPath === store.getConversation(conv)?.threadId);
+			if (!found) throw new Error(`session_missing:${conv}`);
+			return found.sessionId;
+		},
+		native: command,
+		/** Resolves when `pred` holds; re-checked on every engine frame, Hub broadcast, HTTP call and settled Hub task. */
+		waitUntil(name: string, pred: () => boolean, timeoutMs = 120000): Promise<void> {
+			if (pred()) return Promise.resolve();
+			return new Promise((resolve, reject) => {
+				const done = (error?: unknown) => { clearTimeout(timer); waiters.delete(check); if (error === undefined) resolve(); else reject(error); };
+				const check = () => { try { if (pred()) done(); } catch (error) { done(error); } };
+				const timer = setTimeout(() => done(new Error(`timeout waiting for ${name}: ${rig.dump()}`)), timeoutMs);
+				waiters.add(check);
+			});
+		},
+		dump(): string {
+			const convs = store.listConversations(false).map(conv => conv.id);
+			return JSON.stringify({
+				requests: convs.flatMap(conv => store.listAgentRequests(conv).requests.filter(r => r.requesterConv === conv)
+					.map(r => ({ id: r.id.slice(0, 8), from: r.requesterAgent, to: r.targetAgent, state: r.state,
+						activations: store.agentActivations(r.id).map(a => `${a.direction}:${a.state}:${a.quiesced}`) }))),
+				blocked: convs.flatMap(conv => store.eventsAfter(conv, 0).filter(e => e.type === "agent.collaboration.blocked" || e.type === "agent.collaboration.rejected").map(e => e.data)),
+				errors: errors.map(String),
+			}).replaceAll(h.home, "<fixture>");
+		},
+		settle,
+		async stop() {
+			const seen = await rig.observations().catch(() => []);
+			console.log(`GAPS_OBSERVATIONS ${label} ${JSON.stringify(seen.map(row => ({ ...row, toolResults: row.toolResults.map(text => text.slice(0, 160)) }))).replaceAll(h.home, "<fixture>")}`);
+			await fetch(`${h.fakeModelUrl}/__release-all`, { method: "POST", signal: AbortSignal.timeout(10000) }).catch(() => undefined);
+			await rig.disconnect();
+			// Stop the engine first: a late native frame must never reach a closed Store and skip the owned cleanup.
+			try { await h.stop(); } finally { server.stop(true); store.close(); }
+		},
+	};
+	return rig;
+}
+
+export function definition(actor: string, targets: readonly string[], revision: number): string {
+	return `---\nname: Gap ${actor}\ndescription: Engine gap fixture\nrules: {gateway: false, install: false}\ncollaboration:\n  targets: ${JSON.stringify(targets)}\n---\nACTOR_MARK=${actor}\nRevision ${revision}`;
+}

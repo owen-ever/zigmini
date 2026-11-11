@@ -1,0 +1,103 @@
+export {};
+
+// Scripted inference server for the engine gap contracts. The actor comes from the definition body marker
+// (ACTOR_MARK=<label>; main has none), the phase from the latest owner token or collaboration envelope.
+type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> } | { readonly park: string } | { readonly text: string };
+const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+const parts = (content: unknown): string[] => typeof content === "string" ? [content] : Array.isArray(content) ?
+	content.flatMap(part => record(part) && part.type === "text" && typeof part.text === "string" ? [part.text] : []) : [];
+const OWNER = /^Q\d+[A-Z0-9_]*$/;
+let script: Record<string, readonly Step[]> = {};
+const ordinals = new Map<string, number>();
+const observations: { actor: string; phase: string; ordinal: number; requestId: string | null; toolResults: string[]; roles: string }[] = [];
+type Gate = ReturnType<typeof Promise.withResolvers<void>>;
+const parked = new Map<string, { entered: Gate; release: Gate }>();
+const park = (label: string) => {
+	let slot = parked.get(label);
+	if (!slot) { slot = { entered: Promise.withResolvers(), release: Promise.withResolvers() }; parked.set(label, slot); }
+	return slot;
+};
+
+function substitute(value: unknown, context: Readonly<Record<string, string | undefined>>): unknown {
+	if (typeof value === "string" && value.startsWith("$")) {
+		const resolved = context[value.slice(1)];
+		if (resolved === undefined) throw new TypeError(`gaps_placeholder_missing:${value}`);
+		return resolved;
+	}
+	if (Array.isArray(value)) return value.map(item => substitute(item, context));
+	if (record(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, substitute(item, context)]));
+	return value;
+}
+
+Bun.serve({
+	hostname: "127.0.0.1", port: Number(process.env.FAKE_MODEL_PORT), idleTimeout: 0,
+	async fetch(request) {
+		const path = new URL(request.url).pathname;
+		if (path === "/__script") {
+			const input: unknown = await request.json();
+			if (!record(input)) return new Response(null, { status: 400 });
+			script = { ...script, ...(input as Record<string, readonly Step[]>) };
+			return Response.json({ configured: Object.keys(script).length });
+		}
+		if (path === "/__observations") return Response.json({ observations });
+		if (path.startsWith("/__parked/")) { await park(path.slice(10)).entered.promise; return Response.json({ parked: true }); }
+		if (path.startsWith("/__unpark/")) { park(path.slice(10)).release.resolve(); return Response.json({ released: true }); }
+		if (path === "/__release-all") { for (const slot of parked.values()) slot.release.resolve(); return Response.json({ released: true }); }
+		if (path.endsWith("/models")) return Response.json({ data: [{ id: "fake-1" }] });
+		const body: unknown = await request.json();
+		if (!record(body) || !Array.isArray(body.messages)) throw new TypeError("gaps_model_input_missing");
+		const system = body.messages.filter(m => record(m) && (m.role === "system" || m.role === "developer")).flatMap(m => record(m) ? parts(m.content) : []).join("\n");
+		const actor = /ACTOR_MARK=([A-Z])\b/.exec(system)?.[1] ?? "main";
+		const text = [...body.messages].reverse().flatMap(message => record(message) && message.role === "user" ? parts(message.content).reverse() : [])
+			.find(item => OWNER.test(item) || item.startsWith("ZGW_COLLABORATION_INPUT "));
+		if (text === undefined) throw new TypeError("gaps_user_missing");
+		const toolResults: string[] = [];
+		for (const message of [...body.messages].reverse()) {
+			if (!record(message) || message.role !== "tool") break;
+			toolResults.unshift(parts(message.content).join(""));
+		}
+		const context: Record<string, string | undefined> = {};
+		let phase: string, key: string;
+		if (OWNER.test(text)) { phase = text; key = `${actor}:${text}`; }
+		else {
+			const envelope: unknown = JSON.parse(text.slice("ZGW_COLLABORATION_INPUT ".length));
+			if (!record(envelope) || typeof envelope.activationId !== "string" || typeof envelope.requestId !== "string") throw new TypeError("gaps_envelope_invalid");
+			const payload = record(envelope.payload) ? envelope.payload : {};
+			phase = payload.direction === "reply" ? "reply" : typeof payload.text === "string" && payload.text.startsWith("ZGW_DECISION_COMMAND ") ? "answer" : "request";
+			key = envelope.activationId;
+			context.requestId = envelope.requestId;
+			const files = Array.isArray(payload.files) ? payload.files : [];
+			if (typeof files[0] === "string") context.file0 = files[0];
+			const manifest = Array.isArray(payload.manifest) ? payload.manifest : [];
+			if (record(manifest[0]) && typeof manifest[0].id === "string") context.manifest0 = manifest[0].id;
+		}
+		const staged = toolResults.flatMap(item => {
+			try { const parsed: unknown = JSON.parse(item); return record(parsed) && typeof parsed.artifactId === "string" ? [parsed.artifactId] : []; }
+			catch (error) { if (error instanceof SyntaxError) return []; throw error; }
+		}).at(-1);
+		if (staged) context.staged = staged;
+		const ordinal = ordinals.get(key) ?? 0;
+		ordinals.set(key, ordinal + 1);
+		observations.push({ actor, phase, ordinal, requestId: context.requestId ?? null, toolResults,
+			roles: body.messages.map(m => record(m) ? String(m.role) : "?").join(",") });
+		const step = script[`${actor}:${phase}`]?.[ordinal];
+		let delta: object, reason = "stop";
+		const id = `gaps-${actor}-${key.slice(0, 12)}-${ordinal}`;
+		if (step && "park" in step) {
+			const slot = park(step.park);
+			slot.entered.resolve();
+			await slot.release.promise;
+			delta = { role: "assistant", content: `PARKED ${step.park}` };
+		} else if (step && "text" in step) delta = { role: "assistant", content: step.text };
+		else if (step) {
+			reason = "tool_calls";
+			delta = { role: "assistant", tool_calls: [{ index: 0, id, type: "function",
+				function: { name: step.name, arguments: JSON.stringify(substitute(step.arguments, context)) } }] };
+		} else delta = { role: "assistant", content: "IDLE" };
+		const chunk = (value: object, finish: string | null) => `data: ${JSON.stringify({
+			id, object: "chat.completion.chunk", created: 0, model: "fake-1", choices: [{ index: 0, delta: value, finish_reason: finish }],
+		})}\n\n`;
+		return new Response(chunk(delta, null) + chunk({}, reason) + "data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+	},
+});
+console.log("gaps fake model listening");

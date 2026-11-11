@@ -200,6 +200,10 @@ export class AgentCollaboration {
 				!isDeepStrictEqual(envelope.context, { requestId: call.requestId, rootId: call.rootId, binding: call.binding }))) return invalid();
 			call.assertCurrent();
 			const { store, files, hub } = this.host;
+			if (call.binding.activationId !== null) {
+				await hub.recordCollaborationConsumption(call.binding.convId, call.binding.inputId);
+				call.assertCurrent();
+			}
 			const policy = this.admission.gate();
 			const gate: CollaborationGate = { ...policy, assertAccess: (tx, source, target) => {
 				call.assertCurrent();

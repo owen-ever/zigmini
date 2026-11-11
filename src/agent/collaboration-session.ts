@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Hub } from "../hub.ts";
 import type { Store } from "../store.ts";
 import type { ArtifactSecurityHold } from "../security-allow.ts";
+import { OmoCommandError } from "../omo/client.ts";
 import { CollaborationStoreError, collaborationDigest, type CollaborationBinding, type AgentRequest, type CollaborationGate, type CollaborationPermissionOutcome, type AgentActivation } from "./collaboration-types.ts";
 import { parseManagedCallIdentity, sameManagedCallIdentity, verifyManagedCall,
 	type ManagedCallIdentity, type ManagedCallRequest } from "./managed-call.ts";
@@ -76,10 +77,17 @@ export class CollaborationSessions {
 		const session: Session = { lease, identity, binding, requestId: dispatch?.requestId ?? null, rootId: dispatch?.rootId ?? null,
 			secret: createSecretKey(bytes), nonces: new Set() };
 		const reservationId = dispatch ? randomUUID() : undefined;
+		let reserved = false;
 		try {
 			const bound = await lease.rpc("extension_request", { name: "zgw.agent_collaboration_bind",
 				data: { identity, binding, secret: bytes.toString("hex"), requestId: session.requestId, rootId: session.rootId, inputEvidence: "client_entry",
-					...(reservationId ? { reservationId } : {}), ...(dispatch?.read ? { read: { operation: "read", ...dispatch.read.arguments } } : {}) } });
+					...(reservationId ? { reservationId } : {}), ...(dispatch?.read ? { read: { operation: "read", ...dispatch.read.arguments } } : {}) } })
+				.catch((error: unknown) => {
+					// The runtime applied another definition after the handshake read: a definite refusal, never unknown delivery.
+					if (error instanceof OmoCommandError && error.code === "version_conflict") throw new CollaborationStoreError("version_conflict", 409);
+					throw error;
+				});
+			reserved = reservationId !== undefined;
 			if (!lease.current() || !collaborationRecord(bound) || !this.matchesBase(bound, identity)) reject("native_binding_unavailable");
 			if (dispatch) dispatch.claim(binding);
 			else this.store.recordAgentBinding(binding);
@@ -96,7 +104,7 @@ export class CollaborationSessions {
 			const unclaimed = activation ? activation.state === "queued" && activation.binding === null && activation.inputId === inputId :
 				read?.continuation.id === binding.readContinuationId && read?.continuation.state === "queued" &&
 					read.continuation.targetBinding === null && read.continuation.dispatchReceiptId === null;
-			if (reservationId && unclaimed) {
+			if (reservationId && reserved && unclaimed) {
 				const released = await lease.rpc("extension_request", { name: "zgw.agent_collaboration_reservation",
 					data: { action: "release", reservationId, identity } });
 				if (!collaborationRecord(released) || released.inputId !== inputId || released.state !== "released") reject("native_binding_unavailable");

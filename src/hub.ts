@@ -588,6 +588,23 @@ export class Hub {
 				this.requireOmo().command(type, { ...params, sessionId }) };
 	}
 
+	/**
+	 * A peer's tool call can reach HTTP before this Hub handles the input's user message_end frame. The caller has already
+	 * authenticated the native consumption; record it from the same ledger evidence so the Store never refuses the call.
+	 */
+	async recordCollaborationConsumption(convId: string, inputId: string): Promise<void> {
+		const sessionId = this.rt(convId).sessionId, generation = this.generation;
+		const input = this.store.mainTurn(convId)?.inputs.find(row => (row.data as MainInput).input_id === inputId);
+		if (!sessionId || !input || this.store.mainInputConsumed(input)) return;
+		const data: MainInput = JSON.parse(JSON.stringify(input.data));
+		if (data.origin !== "agent_collaboration" && data.origin !== "agent_tool_permission") return;
+		const ledger = await this.currentLedger(convId, sessionId, generation);
+		const entry = ledger && this.ledgerInputEntry(ledger, data);
+		if (!ledger || !entry || generation !== this.generation) return;
+		const consumed = this.store.consumeMainInput(input, { entry, durableId: ledger.durableId });
+		if (consumed) this.publishStored(consumed);
+	}
+
 	/** Publish only the committed queued records; T6 owns subsequent dispatch and consumption. */
 	collaborationQueued(requestId: string, cursors: ReadonlyMap<string, number>): void {
 		for (const [conv, cursor] of cursors) for (const event of this.store.eventsAfter(conv, cursor)) {
@@ -2411,7 +2428,7 @@ export class Hub {
 			if (collaboration) {
 				const activation = this.store.getAgentActivation(collaboration.activation.id);
 				if (error instanceof CollaborationStoreError && ["target_forbidden", "lifecycle_conflict", "agent_access_blocked",
-					"authority_epoch_mismatch", "collaboration_security_review_required"].includes(error.code)) {
+					"authority_epoch_mismatch", "collaboration_security_review_required", "version_conflict"].includes(error.code)) {
 					this.store.rejectQueuedAgentInput(collaboration.activation.id, error.code);
 				}
 				if (activation?.binding && activation.state !== "queued") this.store.recordAgentActivationEvidence({
