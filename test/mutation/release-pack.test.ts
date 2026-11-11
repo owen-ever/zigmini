@@ -9,7 +9,10 @@ import { MUTATION_REGIONS, PACK_FILE, ROOT } from "../unit/release-pack.guards.t
 // scripts/release-pack.ts imports src/ and scripts/ modules, so each mutant gets a copy of both, and its guards run in a child
 // process with a hard 30 s timeout (a timeout counts as killed).
 
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"scripts/release-pack.ts#equality-flip#0#privateList: source.kind === \"legacy-list\" ? source.path : null,":
+		"Bug 299: deps.scan always passes baselineSource, so runScan loads the private set from it (scripts/secret-scan.ts:252); privateList only fills report.privateStrings.list, and scan() returns only counts.total and counts.failing, so no caller can observe it",
+};
 const MUTANT_TIMEOUT_MS = 30_000;
 const CHILD = join(import.meta.dir, "release-pack.child.ts");
 

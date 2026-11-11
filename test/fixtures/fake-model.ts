@@ -8,6 +8,8 @@ type ChatMessage = { role: string; content?: unknown; tool_call_id?: string; cus
 type Gate = {
 	entered: ReturnType<typeof Promise.withResolvers<void>>;
 	released: ReturnType<typeof Promise.withResolvers<void>>;
+	/** Bug 311: resolves when the client of a held request closed its connection (its process is gone). */
+	closed: ReturnType<typeof Promise.withResolvers<void>>;
 	count: number;
 };
 const gates = new Map<string, Gate>();
@@ -98,13 +100,13 @@ Bun.serve({
 	idleTimeout: 0,
 	async fetch(req) {
 		const url = new URL(req.url);
-		const control = /^\/__control\/(hold|entered|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+		const control = /^\/__control\/(hold|entered|closed|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
 		if (control) {
 			const operation = control[1];
 			const id = control[2] as string;
 			if (operation === "hold" && req.method === "POST") {
 				if (gates.has(id)) return Response.json({ error: "gate_exists" }, { status: 409 });
-				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), count: 0 });
+				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), closed: Promise.withResolvers<void>(), count: 0 });
 				return Response.json({ held: id });
 			}
 			const gate = gates.get(id);
@@ -112,6 +114,10 @@ Bun.serve({
 			if (operation === "entered" && req.method === "GET") {
 				await gate.entered.promise;
 				return Response.json({ entered: id, count: gate.count });
+			}
+			if (operation === "closed" && req.method === "GET") {
+				await gate.closed.promise;
+				return Response.json({ closed: id, count: gate.count });
 			}
 			if (operation === "release" && req.method === "POST") {
 				gate.released.resolve();
@@ -367,6 +373,7 @@ Bun.serve({
 				const gate = gates.get(gateId);
 				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
 				gate.count++;
+				req.signal.addEventListener("abort", () => gate.closed.resolve(), { once: true });
 				gate.entered.resolve();
 				await gate.released.promise;
 			}

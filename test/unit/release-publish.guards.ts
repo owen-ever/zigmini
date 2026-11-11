@@ -69,6 +69,20 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 }
 
 export const GUARDS: readonly Guard<typeof Publish>[] = [
+	// Bug 299: the registry read returns the parsed body for 200 only, and the status for every answer.
+	{ name: "the default registry read parses a 200 body and keeps other statuses without a body", run: async (mod: typeof Publish) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-publish-registry-"));
+		const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req) => new URL(req.url).pathname.endsWith("/9.9.9")
+			? Response.json({ version: "9.9.9" }) : Response.json({ error: "not_found" }, { status: 404 }) });
+		try {
+			const deps = mod.defaultDeps(home, { HOME: home, ZIGMINI_HOME: home, ZGW_HOME: home, ZIGMINI_REGISTRY_URL: `http://127.0.0.1:${server.port}` });
+			deepStrictEqual(await deps.fetchVersion("zigmini", "9.9.9"), { status: 200, body: { version: "9.9.9" } });
+			deepStrictEqual(await deps.fetchVersion("zigmini", "9.9.8"), { status: 404, body: null });
+		} finally {
+			server.stop(true);
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 	...(["baseline", "legacy", "both", "missing"] as const).map((source) => ({
 		name: `publish preflight uses ${source} source without real npm calls`,
 		run: async (mod: typeof Publish) => {
