@@ -206,6 +206,20 @@ Agents live in `~/.zigmini/agents/`. The gateway owns this folder; edit agents o
 
 Cleanup (정리) in 설정 lists trash folders older than 30 days as `agent-trash` candidates. Nothing is removed until you select and clean them. Deleted agents' conversations stay hidden in the DB.
 
+### Agent tool permissions
+
+Registered agents use tools only with a permission you gave in the inbox (improvement 294). Main, work sessions and ordinary CLI sessions keep their existing permission behavior. The user-facing flow is in the [user manual](manual.md#tool-permissions).
+
+- **Where permissions live.** Grants are rows in the gateway's own database, tied to the agent ID, its current lifetime, the tool identity, the operation and the target. They aren't in `agent.md` or `defaults.md`, so editing those files can't create one. The engine's own "Allow always" file isn't read or written for registered agents.
+- **How long they last.** A grant stays until you narrow or revoke it, the agent is deleted, or the tool's registration changes (it then waits as **Target needs confirmation**). A restart, a reconnect or a rename keeps it. Restoring a deleted agent or duplicating one starts with no grants.
+- **Editing and revoking.** Use **Tool permissions** in the agent editor: the switch or **Revoke access** revokes one grant, **Edit scope** narrows at once or asks again in the inbox to widen, and **Revoke all tool access** revokes everything and blocks new requests until you allow one again. Revocation reaches open sessions without a new session. A running operation gets a stop request; the screen doesn't claim it stopped until the engine confirms.
+- **External actions.** Posting, sending, buying, deleting or changing settings needs a one-time confirmation of the exact content and destination, separate from the tool grant.
+- **Existing agents.** Agents created before this release keep their old scope and get one inbox card each to confirm it. Confirming records grants; declining switches the agent to no access. The switch happens at the next idle point, never in the middle of a turn, and nothing changes without an answer.
+- **Aside.** Agents reach Aside only through the gateway's `zgw_aside` tool, which runs the official CLI (`~/.local/bin/aside repl`) with fixed arguments. Reading a tab you already opened needs you to pick that tab on the request card. Agents can't run raw `aside repl` code, `aside exec` or a shell to reach the browser. A missing CLI returns `aside_cli_unavailable`; the gateway doesn't install Aside.
+- **Code and commands.** Code runs in the engine's QuickJS isolate, and shell commands run under a deny-by-default macOS sandbox profile with no network, no browser profiles, no gateway token and only the agent's work folder as home. Files are copied in and out through the same permission checks.
+- **Where answers are accepted.** Tool requests, edits and revocations are accepted only from the web screen opened directly at the gateway address and from a registered Android device. Other clients get `tool_grant_response_required` or 403, and an older app shows "Review this access request on the web".
+- **Engine requirement.** This needs patch manifest revision 6 (`5.1.51-zgw.6`). `src/engine/compat.json` requires the `agent_tool_authority` capability, and `zigmini setup` and `zigmini update` prove it on the candidate engine before switching `~/.zigmini/omo/current`. An engine without it fails with `engine_capability_missing` before activation, and the update keeps the previous engine.
+
 ### Update procedure
 
 | Target | Files | How to apply | Effect on sessions |
@@ -329,6 +343,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
 - The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
 - The engine version is tied to the package (engine 5.1.51 in 1.0.0-beta.1; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
+- Engine capabilities: `compat.json` can list required capabilities (now `agent_tool_authority` for agent tool permissions). Setup and update check each one on the candidate before activation and refuse the candidate when a check fails.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 

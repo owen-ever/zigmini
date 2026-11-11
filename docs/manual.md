@@ -397,6 +397,23 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 - **Default agent.** Zig can list agents (name, purpose, link) but can't talk to them. Trashed agents aren't listed.
 - **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
+#### Tool permissions
+
+A new agent, or a duplicate, starts with no tool access. When it needs a tool, it asks for it, and the request appears in the inbox as a **Tool access request** card. The card shows **Agent**, **Request source** (**Direct request** or a request from a collaborating agent), **Tool**, **Target**, **Operation** and **Duration** (**Until revoked**).
+
+```zigmini-diagram
+{"version":1,"title":"Tool access from request to result","nodes":[{"id":"need","label":"Agent asks for a tool"},{"id":"check","label":"Gateway checks existing permissions"},{"id":"inbox","label":"Tool access request in the inbox"},{"id":"grant","label":"Allow this scope: permission is kept"},{"id":"deny","label":"Do not allow: nothing runs"},{"id":"run","label":"Recheck, then run once"},{"id":"result","label":"Agent gets the result and continues"},{"id":"edit","label":"Edit scope or Revoke access"}],"edges":[{"from":"need","to":"check"},{"from":"check","to":"inbox"},{"from":"check","to":"run"},{"from":"inbox","to":"grant"},{"from":"inbox","to":"deny"},{"from":"grant","to":"run"},{"from":"run","to":"result"},{"from":"grant","to":"edit"}]}
+```
+
+- **Persistent permission.** **Allow this scope** keeps the permission for that agent, tool, operation and target until you revoke it. The agent won't ask again for the same target and operation. It doesn't spread to another tool, another agent or another tab. After you allow it, the gateway runs the waiting operation once and the agent continues its original task with the result. **Do not allow** runs nothing ("Access was not granted. Nothing was run."), and the agent won't repeat the same request unless you ask for something new.
+- **Editing and revoking.** The agent editor has a **Tool permissions** section. Each row shows the tool, operations, target, state (**Allowed**, **Applying**, **Revoked**, **Target needs confirmation** or **No access**) and the original confirmation. Turning a row's switch off revokes it at once; open sessions stop using it too, and no new session is needed. **Edit scope** narrows a scope at once. Widening one sends a new request to the inbox ("Approve the added scope"), and only the current scope applies until you allow it. **Revoke access** removes one permission. If an operation is running, the gateway asks it to stop and shows "Access revoked. Stopping the running operation." until the stop is confirmed; it can't undo what already happened. **Revoke all tool access** revokes every permission of the agent and blocks new requests. To use tools again, allow a new request in the inbox; old permissions don't come back.
+- **External actions need their own confirmation.** A tool permission lets the agent use a tool. It doesn't approve a specific post, message, purchase, deletion or settings change. Each such action asks separately in the inbox for its exact content and destination, and that confirmation is used once. If the content or recipient changes, it asks again. Reading and writing in the agent's own knowledge folder don't ask twice.
+- **Existing agents.** Agents made before this version keep their current tools for now. Each one gets a single inbox card that lists its existing scope (the web research setting and the knowledge folder access it had). If you confirm, those become permissions. If you decline, the agent switches to no access. Either way the switch happens when the agent is idle, so a running turn finishes with its old scope. Without an answer nothing changes. The **Web research (web_search, webfetch)** switch no longer grants anything by itself.
+- **Aside tabs.** An agent can read a tab you already have open in Aside only after you pick it. On the request card, press **Load open tabs** and choose the tab under **Choose the target tab**. The tab list is shown to you only; the agent receives just the tab you chose. Reading never clicks, types, moves or closes the tab. Clicking or typing needs a separate permission for the same tab, and posting or sending still needs its own confirmation. If the tab closes or moves to another site, the permission waits as **Target needs confirmation**. For its own work, an agent opens background tabs and closes them when it's done.
+- **Code and commands.** Code execution and shell commands run confined. They can't reach the network, browser profiles, the gateway or its settings, and they see only their own work folder. Permission to run code doesn't replace file, web or browser permissions, and every file or web call inside it is checked again.
+- **Where you can answer.** Answer tool requests on the web screen opened directly at the gateway address. The Android app can answer them too (see 4.3). An older app shows "Review this access request on the web".
+- **Requirements.** This needs the gateway release that contains it and the engine it installs (patch manifest revision 6, engine `5.1.51-zgw.6`). An update to an engine without this support is refused before that engine is activated, and the gateway keeps the previous engine.
+
 ### 2.12 Agent rules
 
 The gateway adds the common rules of the package and this installation's `~/.zigmini/rules.md` to every main and work session.
@@ -471,6 +488,8 @@ Open it from the inbox icon in the header. The top shows counts for "확인 필�
 - 원문 보기 jumps to the question card in chat.
 - When a work waits on a required question and main sends it a new instruction, the work handles the new instruction at once. The question stays in the inbox, and the step that depends on it waits for your answer.
 - While disconnected, the list is the last one received. Answers can be sent after reconnecting.
+
+Tool access requests from agents (see Tool permissions in 2.11) appear here as **Tool access request** cards with **Allow this scope** and **Do not allow**. **Manage access** opens that permission, and **Revoke access** removes it. The app has no full agent editor; use the web for editing scopes. An app that doesn't support these cards shows "Review this access request on the web".
 
 ### 4.4 Work status screen
 
