@@ -295,6 +295,15 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청을 기다리지 않고 판정해 간헐적으로 실패함
+
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 간헐적으로 실패합니다.
+- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)을 두 트리에서 동시에 돌렸습니다. dev 4c66b3e2는 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 실패(5.4초)했습니다. 이 시험은 문서 파일을 읽지 않습니다. 같은 브랜치의 `test:all` 계약 단계 단독 실행에서도 같은 위치로 실패했습니다.
+- **원인(추정):** `:286`은 가짜 모델이 받은 요청에 감시자 `status_request` 명령이 있는지를 한 번만 봅니다. 감시자의 상태 요청이 가짜 모델에 닿기 전에 판정하면 실패합니다. 실패한 실행이 통과한 실행보다 짧게 끝난 것과 맞습니다. 버그 264(이전 브리지 종료 30초 대기)와는 실패 위치와 원인이 다릅니다.
+- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다(추정).
+- **담당 / 예정 버전 / 상태:** d918eedc / 미정 / 미착수.
+- **근거:** 작업 8352a70a의 재현 실행(2026-11-11, 로컬 로그 `/tmp/zgw305-urc-dev.txt`, `/tmp/zgw305-urc-branch.txt`, `/tmp/zgw305-testall2.txt` 5925-5972행), `test/contract/update-restart-continuity.contract.test.ts:286-287`.
+
 ### 310. 계약 시험 일부가 ZGW_OMO_BIN 없이 실행되면 바로 실패함
 
 - **증상(확인됨):** `ZGW_OMO_BIN` 없이 `bun scripts/test-split.ts contract`를 돌리면 request-rules·turn-stats·diagram 계약이 "requires an explicit ... ZGW_OMO_BIN" 오류로 실패합니다.
