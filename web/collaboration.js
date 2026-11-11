@@ -114,6 +114,15 @@ export function applyCollaborationEvent(cards, event) {
 }
 
 /**
+ * The gateway's C-4 fallback `notice {kind:"collaboration",requestId,direction}` repeats a collaboration message for apps
+ * that do not know it. The web draws that message as its card, so it never draws the same request/direction notice too.
+ */
+export function isCollaborationFallback(event) {
+	const data = record(event?.data) ? event.data : {};
+	return event?.type === "notice" && data.kind === "collaboration" && isText(data.requestId) && (data.direction === "request" || data.direction === "reply");
+}
+
+/**
  * The owner listing (GET /api/agent-collaboration/requests?conv=) is the gateway's current truth for kind, state and
  * revision of every request this conversation asked or received; the stored events alone leave the receiving side
  * without state changes. Returns the next map and the ids of the drawn cards whose view changed.

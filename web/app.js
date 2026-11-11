@@ -59,7 +59,7 @@ import {
 	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
 	scopeDraft, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
-import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
+import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
 import { getLanguage, isUiLanguage, onLanguageChange, registerStrings, setLanguage, t, UI_LANGUAGES } from "./i18n.js";
@@ -1453,6 +1453,8 @@ function renderEvent(e, fromHistory = false) {
 			systemLine(e.data?.kind === "agent-definition" ? t("agent.definitionError") : t("chat.error", { message: e.data.message }), true);
 			break;
 		case "notice":
+			// The C-4 collaboration fallback repeats a message this page already draws as its card.
+			if (isCollaborationFallback(e)) break;
 			systemLine(t("chat.notice", { message: e.data.message }), e.data.level === "error");
 			break;
 	}
