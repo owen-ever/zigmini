@@ -42,7 +42,7 @@
 - 복구: 재시작·재연결 뒤 소비 증거 없이 엔진에 넘어간 입력은 `unknown`, 그 요청은 `unresolved_delivery`입니다. 자동으로 다시 보내지 않습니다.
 - 취소: 대기 요청 취소는 보내기 전에 닫습니다. 실행 중인 요청은 `cancel_requested` 뒤 그 실행만 협조적으로 중단하고, settle 뒤 `cancelled`가 됩니다. 늦은 결과는 감사 기록에만 남습니다.
 - 생애: 협업 일이 남은 에이전트 삭제는 409 `agent_collaboration_busy`입니다. 복원은 생애 번호를 올려 옛 요청을 되살리지 않습니다. 끝난 협업 파일은 정리(housekeeping)에서 운영자가 고를 때만 휴지통으로 옮깁니다.
-- owner 동작: 웹의 요청 취소와 결과 파일 내려받기는 owner 인증(개선 294의 공용 caller helper)이 연결되어야 동작합니다. 연결 전에는 503 `owner_auth_unavailable`로 거절합니다.
+- owner 동작: 웹의 요청 취소와 결과 파일 내려받기는 개선 294의 공용 caller helper(`AgentToolClients.principal`: 웹 쿠키와 페이지 nonce, 또는 승인된 기기)로 owner를 확인합니다. 웹 내려받기는 Origin 확인을 위해 POST를 씁니다. helper가 없는 구성에서는 503 `owner_auth_unavailable`로 거절합니다.
 
 ## 1. 현재 구조 조사
 

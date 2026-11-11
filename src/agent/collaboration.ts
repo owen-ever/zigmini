@@ -93,7 +93,7 @@ export class AgentCollaboration {
 		readonly authority?: CollaborationAuthority;
 		readonly artifactReadAdmission?: (hold: import("../security-allow.ts").ArtifactSecurityHold) => CollaborationGate;
 		/** Owner authentication at the caller boundary (294 C3 helper). Absent: owner actions answer 503, never succeed. */
-		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | null }, private readonly token: string) {
+		readonly owner?: (req: Request, trusted: boolean) => { readonly ownerRef: string } | Response }, private readonly token: string) {
 		this.sessions = new CollaborationSessions(host.hub, host.store);
 		this.admission = new CollaborationAdmission(host.store, host.files, host.authority);
 		host.hub.attachCollaboration({ bind: (conv, input, dispatch) => this.sessions.bind(conv, input, dispatch),
@@ -122,7 +122,8 @@ export class AgentCollaboration {
 			const download = url.pathname.match(/^\/api\/agent-collaboration\/artifacts\/([^/]+)$/);
 			if (!cancel && !download) return Response.json({ error: "not_found" }, { status: 404 });
 			if (!this.host.owner) return Response.json({ error: "owner_auth_unavailable" }, { status: 503 });
-			if (!this.host.owner(req, trusted)) return Response.json({ error: "owner_required" }, { status: 401 });
+			const owner = this.host.owner(req, trusted);
+			if (owner instanceof Response) return owner;
 			if (cancel && req.method === "POST") {
 				const body: unknown = await req.json();
 				if (!record(body) || !Number.isSafeInteger(body.expectedRevision)) return invalid();
@@ -130,7 +131,7 @@ export class AgentCollaboration {
 				if (receipt.state === "cancel_requested") void this.host.hub.interruptCancelledCollaboration().catch(error => console.error("collaboration cancel interrupt:", error));
 				return Response.json(receipt);
 			}
-			if (download && req.method === "GET") {
+			if (download && (req.method === "GET" || req.method === "POST")) {
 				const artifact = store.agentArtifact(decodeURIComponent(download[1]!));
 				if (!artifact || artifact.state !== "committed") return Response.json({ error: "artifact_not_found" }, { status: 404 });
 				using core = new AgentContentFiles(files.root);

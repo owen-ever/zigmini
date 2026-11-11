@@ -1224,14 +1224,32 @@ function setCollaborationLine(requestId, text, error) {
 	if (el && card) fillCollaborationCard(el, card);
 }
 
-async function collaborationFetch(request) {
+// Owner actions (cancel, download) carry the 294 caller helper proof: the HttpOnly client cookie plus a page nonce
+// issued by POST /api/agent-tool-client. A stale nonce is renewed once.
+let collaborationNonce = null;
+async function collaborationOwnerHeaders(fresh) {
+	if (fresh || !collaborationNonce) {
+		collaborationNonce = null;
+		try {
+			const issued = await fetch("/api/agent-tool-client", { method: "POST", headers: { "x-zigmini-agent-tool-client": "1" } });
+			const body = await issued.json().catch(() => null);
+			if (issued.ok && typeof body?.pageNonce === "string") collaborationNonce = body.pageNonce;
+		} catch {}
+	}
+	return collaborationNonce ? { "x-zigmini-agent-tool-client": "1", "x-zigmini-page-nonce": collaborationNonce } : { "x-zigmini-agent-tool-client": "1" };
+}
+
+async function collaborationFetch(request, retried = false) {
+	const owner = request.method === "POST";
 	let res;
 	try {
-		res = await fetch(request.path, { method: request.method, headers: request.headers, body: request.body });
+		const headers = owner ? { ...(request.headers ?? {}), ...(await collaborationOwnerHeaders(retried)) } : request.headers;
+		res = await fetch(request.path, { method: request.method, headers, body: request.body });
 	} catch {
 		return { status: 0, body: null, res: null };
 	}
 	const body = await res.clone().json().catch(() => null);
+	if (owner && !retried && res.status === 403 && (body?.error === "page_nonce_invalid" || body?.error === "agent_tool_client_required")) return collaborationFetch(request, true);
 	return { status: res.status, body, res };
 }
 
@@ -1289,7 +1307,7 @@ async function downloadCollaborationFile(requestId, item, button) {
 	const name = item.dataset.name || artifactId;
 	button.disabled = true;
 	const conv = collab.conv;
-	const { status, body, res } = await collaborationFetch({ method: "GET", path: artifactPath(artifactId) });
+	const { status, body, res } = await collaborationFetch({ method: "POST", path: artifactPath(artifactId) });
 	let digests = { expected: item.dataset.sha256 ?? null, header: null, computed: null };
 	let blob = null;
 	if (status === 200 && res) {

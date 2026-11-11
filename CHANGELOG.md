@@ -3,6 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+- Add (agent collaboration, joint with 294): web cancel and result download now verify the owner through the 294 caller helper (client cookie and page nonce, or an approved device); the web download uses POST so the origin check applies. Merged the 294 branch up to a2171247 for joint acceptance. Not deployed; no migration.
 - Add (agent collaboration, T11 web): both conversations show collaboration cards with sender, recipient, kind, state, result and files; the agent editor has a one-way "Agents it may ask" list; knowledge files show "Collaboration copy" or a user upload. Cancel and download show an honest refusal until the owner sign-in helper is connected. English and Korean labels. Not deployed; no migration.
 - Docs (bug 312): the patch notes now record that a `visual-engineering` sub-task switched to a paid API model when it resumed. Record only; no behavior change.
 - Docs (agent collaboration, T13): the user manual (English and Korean, section 2.13) explains who may ask whom, the cards and states, owner questions, result files and collaboration copies, cancel and recheck, the owner sign-in requirement, deletion limits, and cost limits. The agent session design document now describes the real collaboration contract instead of the earlier future example tool.

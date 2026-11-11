@@ -301,7 +301,12 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
-const agentCollaboration = new AgentCollaboration({ hub, store, files: agentFiles }, omoToken);
+// Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
+// after agentToolClients below is initialised.
+const agentCollaboration = new AgentCollaboration({
+	hub, store, files: agentFiles,
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+}, omoToken);
 const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
 function requesterId(slot: RuntimeSlot): string {

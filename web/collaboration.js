@@ -218,7 +218,7 @@ export function cancelOutcome(status, body) {
 	}
 	if (status === 0) return { ok: false, state: null, revision: null, line: t("collab.cancel.network") };
 	if (status === 503 && code === "owner_auth_unavailable") return { ok: false, state: null, revision: null, line: t("collab.cancel.unavailable") };
-	if (status === 401) return { ok: false, state: null, revision: null, line: t("collab.cancel.ownerRequired") };
+	if (status === 401 || status === 403) return { ok: false, state: null, revision: null, line: t("collab.cancel.ownerRequired") };
 	if (status === 404) return { ok: false, state: null, revision: null, line: t("collab.cancel.notFound") };
 	if (status === 409) return { ok: false, state: null, revision: null, line: t("collab.cancel.conflict") };
 	return { ok: false, state: null, revision: null, line: t("collab.cancel.failed", { reason: code ?? `HTTP ${status}` }) };
@@ -238,7 +238,7 @@ export function downloadOutcome(name, status, body, digests) {
 	}
 	if (status === 0) return { ok: false, line: t("collab.download.failed", { name, reason: t("collab.reason.network") }) };
 	if (status === 503 && code === "owner_auth_unavailable") return { ok: false, line: t("collab.download.unavailable") };
-	if (status === 401) return { ok: false, line: t("collab.download.failed", { name, reason: t("collab.reason.ownerRequired") }) };
+	if (status === 401 || status === 403) return { ok: false, line: t("collab.download.failed", { name, reason: t("collab.reason.ownerRequired") }) };
 	if (status === 404) return { ok: false, line: t("collab.download.failed", { name, reason: t("collab.reason.notFound") }) };
 	if (status === 409) return { ok: false, line: t("collab.download.failed", { name, reason: t("collab.reason.changed") }) };
 	return { ok: false, line: t("collab.download.failed", { name, reason: code ?? `HTTP ${status}` }) };
