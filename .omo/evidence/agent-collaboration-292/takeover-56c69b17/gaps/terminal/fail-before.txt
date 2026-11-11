@@ -1,0 +1,13 @@
+Base b52701f3 src (git archive HEAD) with the new terminal tests:
+BEFORE_DIR_CREATED
+error: unfinished_child
+(fail) TERM-1 a parent starts a new child after its child ended interrupted [21.79ms]
+error: unfinished_child
+(fail) TERM-2 a parent commits its result after its child ended version_conflict [12.56ms]
+error: invalid_retry
+(fail) TERM-3 main retries a version_conflict or interrupted original only with explicit retryOf [11.15ms]
+(fail) TERM-4 an agent cannot retry a version_conflict or interrupted original [14.66ms]
+(pass) TERM-5 a child with unresolved delivery is not final and still blocks a new child [12.20ms]
+(fail) TERM-6 an old agent_requests_child index is rebuilt with every final state on open [12.97ms]
+ 1 pass
+ 5 fail

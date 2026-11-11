@@ -1,0 +1,17 @@
+TYPECHECK_OK
+(pass) T9 a restored lifecycle never revives an earlier request [9.14ms]
+
+ 282 pass
+ 0 fail
+ 589 expect() calls
+Ran 282 tests across 17 files. [3.53s]
+UNIT_DONE
+(pass) Q-16 collaboration writes to MEMORY/notes are refused while outputs succeed; the owner's later write succeeds; a revoked allowlist refuses new peer admission [6787.39ms]
+
+ 17 pass
+ 0 fail
+ 313 expect() calls
+Ran 17 tests across 8 files. [104.88s]
+CONTRACT_DONE
+$ bun host/heavy-slot.ts run test -- bash -c "bun run typecheck && echo TYPECHECK_OK; bun test test/unit/agent-collaboration-*.test.ts 2>&1 | tail -6; echo UNIT_DONE; bun test test/contract/agent-collaboration-*.contract.test.ts 2>&1 | tail -6; echo CONTRACT_DONE"
+$ tsc --noEmit

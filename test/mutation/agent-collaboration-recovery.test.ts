@@ -10,8 +10,8 @@ const targets = [
 		values: ["state IN ('acknowledged') AND quiesced=0", "state IN ('attempted','acknowledged','consumed') AND quiesced=0"], guard: "T9 " },
 	{ anchor: 'this.writeAgentRequest({ ...request, state: "unresolved_delivery", revision: request.revision + 1 }, request.revision);', pattern: /state: "unresolved_delivery"/g,
 		values: ['state: "interrupted"', 'state: "waiting_peer"'], guard: "never replayed" },
-	{ anchor: "AND state NOT IN ('completed','failed','cancelled','interrupted','version_conflict')", pattern: /state NOT IN \('completed','failed','cancelled','interrupted','version_conflict'\)/g,
-		values: ["state NOT IN ('completed','failed','interrupted','version_conflict')", "state IN ('completed','failed','cancelled','interrupted','version_conflict')"], guard: "delete is refused" },
+	{ anchor: "\t\t\tAND state NOT IN ${AGENT_REQUEST_FINAL_SQL}", pattern: /state NOT IN \$\{AGENT_REQUEST_FINAL_SQL\}/g,
+		values: ["state NOT IN ('completed','failed','interrupted','version_conflict')", "state IN ${AGENT_REQUEST_FINAL_SQL}"], guard: "delete is refused" },
 ] as const;
 
 test("source mutation guards reject delivery-recovery regressions", async () => {

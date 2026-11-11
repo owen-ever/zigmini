@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo, DecisionAnswerRequest, NotificationMode, ReplyNotification } from "./protocol.ts";
 import type { NativeTurnStats } from "./turn-stats.ts";
 import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt, type ArtifactSecurityHold, type ArtifactReviewReceipt, type ArtifactReleaseReceipt, type ArtifactReadBinding } from "./security-allow.ts";
-import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, collaborationNever, collaborationStageDecision, type CollaborationBinding, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
+import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, collaborationNever, collaborationStageDecision, type CollaborationBinding, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 
 export interface SecurityBaselineTerm {
@@ -774,7 +774,7 @@ export class Store {
 					);
 					CREATE INDEX IF NOT EXISTS agent_requests_target ON agent_requests(target_conv,state,created_at);
 					CREATE INDEX IF NOT EXISTS agent_requests_tree ON agent_requests(root_id,parent_id);
-					CREATE UNIQUE INDEX IF NOT EXISTS agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ('completed','failed','cancelled');
+					CREATE UNIQUE INDEX IF NOT EXISTS agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ${AGENT_REQUEST_FINAL_SQL};
 					CREATE TABLE IF NOT EXISTS agent_activations (
 						id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)),
 						request_id TEXT GENERATED ALWAYS AS (json_extract(data,'$.requestId')) STORED NOT NULL REFERENCES agent_requests(id),
@@ -860,6 +860,11 @@ export class Store {
 					);
 					CREATE UNIQUE INDEX IF NOT EXISTS agent_collaboration_operation ON events(json_extract(data,'$.key')) WHERE type='agent.collaboration.operation';
 				`);
+				// An index built with an older final-state list is rebuilt; the current list only frees more rows, so it cannot fail.
+				const child = this.db.query<{ sql: string }, []>("SELECT sql FROM sqlite_master WHERE type='index' AND name='agent_requests_child'").get();
+				if (child && !child.sql.includes(`state NOT IN ${AGENT_REQUEST_FINAL_SQL}`)) {
+					this.db.exec(`DROP INDEX agent_requests_child; CREATE UNIQUE INDEX agent_requests_child ON agent_requests(parent_id) WHERE parent_id IS NOT NULL AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`);
+				}
 			}).immediate();
 			this.attachments.migrate();
 		} catch (error) {
@@ -899,7 +904,7 @@ export class Store {
 			const id = current.id;
 			const running = this.db.query<{ data: string }, []>("SELECT data FROM agent_activations WHERE state NOT IN ('queued','rejected') AND quiesced=0").all()
 				.some(row => this.agentExecutionRequest(JSON.parse(row.data) as AgentActivation)?.id === id);
-			if (running || this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled','interrupted')").get(id)) return;
+			if (running || this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(id)) return;
 			this.writeAgentRequest({ ...current, state: "cancelled", revision: current.revision + 1 }, current.revision);
 			current = current.parentId ? this.getAgentRequest(current.parentId) : null;
 		}
@@ -916,7 +921,7 @@ export class Store {
 	/** Delete waits while the conversation owes or holds collaboration work: open requests, undelivered inputs or uncertain runs. */
 	agentCollaborationBusy(convId: string): boolean {
 		return this.db.query(`SELECT 1 FROM agent_requests WHERE (requester_conv=?1 OR target_conv=?1)
-			AND state NOT IN ('completed','failed','cancelled','interrupted','version_conflict')
+			AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}
 			UNION ALL SELECT 1 FROM agent_activations WHERE target_conv=?1 AND quiesced=0 AND state IN ('queued','attempted','acknowledged','consumed','unknown') LIMIT 1`).get(convId) !== null;
 	}
 
@@ -1183,14 +1188,14 @@ export class Store {
 			const duplicateRow = this.db.query<{ data: string }, [string]>("SELECT data FROM agent_requests WHERE fingerprint=? ORDER BY created_at DESC LIMIT 1").get(fingerprint);
 			if (duplicateRow) {
 				const duplicate: AgentRequest = JSON.parse(duplicateRow.data);
-				if (duplicate.state !== "failed" && duplicate.state !== "cancelled") return this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: duplicate.id, state: duplicate.state, revision: duplicate.revision } });
+				if (!agentRequestRetryable(duplicate.state)) return this.saveAgentOperation(binding.convId, { key, payload: operationPayload, receipt: { requestId: duplicate.id, state: duplicate.state, revision: duplicate.revision } });
 				if (binding.agentId !== null || input.retryOf !== duplicate.id) throw new CollaborationStoreError("semantic_retry_required");
 			}
 			if (input.retryOf) {
 				const original = this.getAgentRequest(input.retryOf);
-				if (binding.agentId !== null || !original || !["failed", "cancelled"].includes(original.state) || original.requesterConv !== binding.convId) throw new CollaborationStoreError("invalid_retry");
+				if (binding.agentId !== null || !original || !agentRequestRetryable(original.state) || original.requesterConv !== binding.convId) throw new CollaborationStoreError("invalid_retry");
 			}
-			if (parent && this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(parent.id)) throw new CollaborationStoreError("unfinished_child");
+			if (parent && this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(parent.id)) throw new CollaborationStoreError("unfinished_child");
 			const request: AgentRequest = { id, rootId, parentId: parent?.id ?? null, requesterConv: binding.convId, requesterAgent: binding.agentId, targetConv: target.convId, targetAgent: target.agentId,
 				requesterLifecycleEpoch: binding.lifecycleEpoch, targetLifecycleEpoch: target.lifecycleEpoch,
 				...(authorityEpoch === undefined ? {} : { recipientAuthorityEpoch: authorityEpoch }),
@@ -1604,7 +1609,7 @@ export class Store {
 				return { result: this.commitAgentResult({ ...intent, expectedRevision: request.revision }, activation.binding, gateFor(request)), missing: false };
 			}
 			if ((request.state !== "running" && request.state !== "result_preparing") || this.agentRequestBlocked(request.id) ||
-				this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(request.id)) return none;
+				this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(request.id)) return none;
 			this.writeAgentRequest({ ...request, state: "interrupted", revision: request.revision + 1, cancelReason: "result_missing" }, request.revision);
 			this.appendEvent(request.targetConv, "agent.collaboration.result_missing", { requestId: request.id, activationId: activation.id });
 			return { result: null, missing: true };
@@ -1625,7 +1630,7 @@ export class Store {
 			if (binding.lifecycleEpoch !== request.targetLifecycleEpoch) throw new CollaborationStoreError("lifecycle_conflict");
 			if (request.revision !== input.expectedRevision || request.resultId !== null || !["running", "result_preparing"].includes(request.state) ||
 				activation.state !== "consumed" || !activation.quiesced || this.agentRequestBlocked(request.id) ||
-				this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(request.id)) throw new CollaborationStoreError("result_conflict");
+				this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(request.id)) throw new CollaborationStoreError("result_conflict");
 			if (Buffer.byteLength(input.text) > 65536 || input.artifacts.length > 10) throw new CollaborationStoreError("result_too_large", 413);
 			const resultId = crypto.randomUUID();
 			const manifest = input.artifacts.map(id => {
@@ -1691,7 +1696,7 @@ export class Store {
 						AND json_extract(h.data,'$.source')='collaboration_artifact' AND json_extract(h.data,'$.continuation.dispatchReceiptId') IS NOT NULL
 						AND NOT EXISTS (SELECT 1 FROM events e WHERE e.type='agent.collaboration.read.settled' AND json_extract(e.data,'$.holdId')=h.id)`).get(child.id) !== null ||
 					this.db.query("SELECT transfer_id FROM agent_artifact_stages WHERE origin_request_id=? AND state IN ('staging','unknown')").get(child.id) !== null;
-				const unsettledChild = this.db.query("SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ('completed','failed','cancelled')").get(child.id);
+				const unsettledChild = this.db.query(`SELECT id FROM agent_requests WHERE parent_id=? AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}`).get(child.id);
 				const next = this.writeAgentRequest({ ...child, state: active || unsettledChild ? "cancel_requested" : "cancelled", revision: child.revision + 1, cancelReason: input.reason }, child.revision);
 				this.closeQueuedAgentInputs(child.id);
 				if (child.id === request.id) receipt = { requestId: child.id, state: next.state, revision: next.revision };
@@ -2148,7 +2153,7 @@ export class Store {
 	 */
 	agentArtifactCleanupRows(): readonly { readonly artifactId: string; readonly sealedName: string; readonly bytes: number; readonly state: string }[] {
 		return this.db.query<{ data: string }, []>(`SELECT a.data FROM agent_artifacts a JOIN agent_requests r ON r.id=a.request_id
-			WHERE a.state<>'trashed' AND r.state IN ('completed','failed','cancelled','interrupted','version_conflict')
+			WHERE a.state<>'trashed' AND r.state IN ${AGENT_REQUEST_FINAL_SQL}
 			AND NOT EXISTS (SELECT 1 FROM agent_artifact_grants g WHERE g.artifact_id=a.id AND g.revoked=0) ORDER BY a.id`).all()
 			.map(row => JSON.parse(row.data) as AgentArtifact)
 			.map(artifact => ({ artifactId: artifact.id, sealedName: artifact.sealedName, bytes: artifact.bytes, state: artifact.state }));
@@ -2160,7 +2165,7 @@ export class Store {
 			if (!artifact) throw new CollaborationStoreError("artifact_not_found", 404);
 			if (artifact.state === "trashed") return artifact;
 			const request = artifact.requestId === null ? null : this.getAgentRequest(artifact.requestId);
-			const ended = request !== null && (agentRequestTerminal(request.state) || request.state === "interrupted" || request.state === "version_conflict");
+			const ended = request !== null && agentRequestTerminal(request.state);
 			if (request && (!ended || this.agentActivations(request.id).some(a => a.state === "unknown" ||
 				(a.state !== "queued" && a.state !== "rejected" && !a.quiesced)))) throw new CollaborationStoreError("artifact_busy");
 			for (const row of this.db.query<{ data: string }, [string]>("SELECT data FROM agent_artifact_grants WHERE artifact_id=?").all(artifactId)) {
