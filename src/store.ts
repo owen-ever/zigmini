@@ -1697,6 +1697,27 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * The owner pressed stop on the conversation's current run, which executes this activation's request: the same owner
+	 * cancel as the cancel route, from the request's current revision. Null when that run executes no open request.
+	 */
+	cancelStoppedAgentExecution(convId: string, activationId: string, reason: string): AgentCancelReceipt | null {
+		return this.db.transaction(() => {
+			const activation = this.getAgentActivation(activationId);
+			if (!activation || activation.targetConv !== convId || this.agentBinding(convId)?.activationId !== activationId || activation.quiesced ||
+				!["attempted", "acknowledged", "consumed"].includes(activation.state)) return null;
+			const request = this.agentExecutionRequest(activation);
+			if (!request || agentRequestTerminal(request.state) || request.state === "cancel_requested") return null;
+			return this.cancelAgentRequestTree(request, { expectedRevision: request.revision, reason });
+		}).immediate();
+	}
+
+	/** A reply delivered to a root requester executes no request: once its run ends, nothing else waits to settle it. */
+	agentReplyWithoutExecution(activationId: string): boolean {
+		const activation = this.getAgentActivation(activationId);
+		return activation?.direction === "reply" && this.agentExecutionRequest(activation) === null;
+	}
+
 	/** A final request (interrupted and version_conflict included) is never rewritten; the receipt reports each descendant's state. */
 	private cancelAgentRequestTree(request: AgentRequest, input: { readonly expectedRevision: number; readonly reason: string }): AgentCancelReceipt {
 		return this.db.transaction(() => {
