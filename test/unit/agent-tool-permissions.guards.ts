@@ -270,6 +270,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.getDecision(req.decisionId)!.status, "pending");
 		strictEqual(t.count("agent_tool_grants"), 0);
 	}) },
+	{ name: "an answer on a migration card goes to the migration path, not the grant request path", run: (m) => withWorld(m, (t) => {
+		const items = [{ id: "web", source: "agent", grants: [{ toolKey: TOOL_KEY, operations: ["read"], resources: [] }] }] as const;
+		const card = t.store.createAgentToolMigration("agent-a", "agent-conv", items)!;
+		const cancel = { expectedRevision: t.store.getDecision(card.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { cancelled: true } };
+		strictEqual(t.store.answerAgentToolDecision(card.decisionId, cancel as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result?.outcome, "cancelled");
+		strictEqual(t.store.toolPermissions.currentMigration("agent-a"), null);
+		const req = t.request();
+		const crossed = { expectedRevision: t.store.getDecision(req.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { toolMigration: { proposalDigest: req.proposalDigest, items: { web: "allow" } } } };
+		strictEqual(code(m, () => t.store.answerAgentToolDecision(req.decisionId, crossed as unknown as Parameters<Store["answerAgentToolDecision"]>[1], OWNER)), "tool_request_invalid");
+		deepStrictEqual([t.store.getDecision(req.decisionId)!.status, t.store.toolPermissions.requestByDecision(req.decisionId)!.state, t.count("agent_tool_grants")], ["pending", "pending", 0]);
+	}) },
 	{ name: "reserve, start and result repeated by the same executor generation return the same state, never a new transition", run: (m) => withWorld(m, (t) => {
 		const req = t.request();
 		const id = t.store.answerAgentToolDecision(req.decisionId, t.allow(req.decisionId, req.proposalDigest) as Parameters<Store["answerAgentToolDecision"]>[1], OWNER).result!.invocationId!;

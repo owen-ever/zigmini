@@ -1,0 +1,238 @@
+{
+  "target": "294 delivery fixes (src/agent/tool-permissions.ts reserve/readyInvocations/start cancelled-first/revoke route events, host/omo-bridge deliverGrantedOperation ACK race)",
+  "seed": 775010110,
+  "count": 20,
+  "candidates": 45,
+  "excluded": {},
+  "ms": 4941,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 981,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "\t\t\tif (Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: invocation_conflict",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 764,
+      "operator": "equality-flip",
+      "before": "\t\t\t.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state !== \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#live-set-flip#0#this.liveGenerations.add(executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 984,
+      "operator": "live-set-flip",
+      "before": "\t\t\t\tthis.liveGenerations.add(executorGeneration);",
+      "after": "\t\t\t\tthis.liveGenerations.has(executorGeneration);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 198
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1005,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "after": "\t\t\tif (current.state !== \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: policy_conflict",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#WHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 763,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tWHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)",
+      "after": "\t\t\tWHERE r.conv_id = ? AND i.state IN ('reserved','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 223
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1005,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "after": "\t\t\tif (current.state === \"ready\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "killedBy": "a revoke after the reserve wins over a stale session ACK: start returns cancelled, never policy_conflict: policy_conflict",
+      "verdict": "killed",
+      "ms": 156
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#1#if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1005,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "after": "\t\t\tif (current.state === \"cancelled\") return { state: \"ready\" as const, reason: \"cancelled\" };",
+      "killedBy": "a revoke after the reserve wins over a stale session ACK: start returns cancelled, never policy_conflict: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 983,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "after": "\t\t\tif (current.state === \"ready\" && current.executorGeneration === executorGeneration) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 203
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (current.state === \"cancelled\") return current;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 982,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return current;",
+      "after": "\t\t\tif (current.state !== \"cancelled\") return current;",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#this.liveGenerations.add(executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 984,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.liveGenerations.add(executorGeneration);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 205
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 764,
+      "operator": "negation-removal",
+      "before": "\t\t\t.filter((row) => row.state === \"ready\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state === \"ready\" || this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#live-set-flip#0#const takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 987,
+      "operator": "live-set-flip",
+      "before": "\t\t\tconst takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "after": "\t\t\tconst takeover = current.state === \"reserved\" && !this.liveGenerations.delete(current.executorGeneration);",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#if (current.state === \"cancelled\") return current;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 982,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return current;",
+      "after": "\t\t\tif (current.state === \"ready\") return current;",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#recovery-literal-flip#1#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 152,
+      "operator": "recovery-literal-flip",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"ready\", reason: \"cancelled\" };",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 236
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 983,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "after": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration !== executorGeneration) {",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 980,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 251
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#const takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 987,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "after": "\t\t\tconst takeover = current.state === \"reserved\" || !this.liveGenerations.has(current.executorGeneration);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 141
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 980,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "after": "\t\t\tif (current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: invocation_not_found",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 981,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "\t\t\tif (!Number.isSafeInteger(executorGeneration) && executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 234
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-permissions.ts#live-set-flip#0#this.liveGenerations.add(executorGeneration);",
+    "src/agent/tool-permissions.ts#recovery-literal-flip#0#WHERE r.conv_id = ? AND i.state IN ('ready','reserved') AND r.collaboration_request_id IS NULL ORDER BY i.rowid`).all(convId)",
+    "src/agent/tool-permissions.ts#recovery-literal-flip#0#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+    "src/agent/tool-permissions.ts#statement-deletion#0#this.liveGenerations.add(executorGeneration);",
+    "src/agent/tool-permissions.ts#statement-deletion#0#if (!current) throw new AgentToolPermissionError(\"invocation_not_found\");",
+    "src/agent/tool-permissions.ts#logical-flip#0#if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");"
+  ]
+}

@@ -80,14 +80,14 @@ test("policy -> ACK -> reserve -> start -> result stores the result and one cont
 	expect(again.body.continuationId).toBe(result.body.continuationId);
 });
 
-test("start needs the ACK of the current revision; a revoke makes the old ACK stale and the next start runs nothing", async () => {
+test("start needs the ACK of the current revision; after a revoke the cancelled row wins over the stale ACK and nothing runs", async () => {
 	const w = world();
 	const { invocationId, grantId } = await w.grant();
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).status).toBe(200);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 1 })).status).toBe(200);
 	w.store.toolPermissions.revokeGrant("agent-b", grantId, { operationId: crypto.randomUUID(), expectedRevision: 1 }, OWNER);
-	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
+	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });
 	expect((await w.send("policyAck", { revision: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 2 })).status).toBe(200);
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body).toEqual({ state: "cancelled", reason: "cancelled" });

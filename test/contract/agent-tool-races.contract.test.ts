@@ -156,15 +156,15 @@ test("Q04: a resent answer reuses its receipt, a changed one is 409; concurrent 
 
 /**
  * Crash at each barrier, then restart both sides and redeliver twice with a new generation. Expected per point:
- * before the reserve the call runs once after recovery; a reserve left by the dead generation is never taken over (0 runs);
- * between start and the stored result it is outcome_unknown and never re-sent; after the stored result only the
+ * before the reserve the call runs once after recovery; a reserve left by the dead generation never started, so the new
+ * generation takes it over and runs it exactly once (C5: start is a separate durable transition); between start and the stored result it is outcome_unknown and never re-sent; after the stored result only the
  * continuation is delivered, once.
  */
 type Expect = { first: Json; runs: number; engine: { started: number; results: number; resumes: number }; finals: number; ledger: InvocationState; executeCommands: number };
 const EXPECTED: Record<BarrierPoint, Expect> = {
 	policy_acked: { first: { state: "resumed" }, runs: 1, engine: { started: 1, results: 1, resumes: 1 }, finals: 1, ledger: "succeeded", executeCommands: 1 },
 	before_reserve: { first: { state: "resumed" }, runs: 1, engine: { started: 1, results: 1, resumes: 1 }, finals: 1, ledger: "succeeded", executeCommands: 1 },
-	before_start: { first: { rejected: "invocation_conflict" }, runs: 0, engine: { started: 0, results: 0, resumes: 0 }, finals: 0, ledger: "reserved", executeCommands: 0 },
+	before_start: { first: { state: "resumed" }, runs: 1, engine: { started: 1, results: 1, resumes: 1 }, finals: 1, ledger: "succeeded", executeCommands: 1 },
 	after_start: { first: { state: "outcome_unknown", reason: "started_without_result" }, runs: 0, engine: { started: 0, results: 0, resumes: 0 }, finals: 0, ledger: "started", executeCommands: 0 },
 	before_execute: { first: { state: "outcome_unknown", reason: "started_without_result" }, runs: 0, engine: { started: 0, results: 0, resumes: 0 }, finals: 0, ledger: "started", executeCommands: 1 },
 	after_execute: { first: { state: "outcome_unknown", reason: "started_without_result" }, runs: 1, engine: { started: 1, results: 1, resumes: 0 }, finals: 0, ledger: "started", executeCommands: 1 },
@@ -191,6 +191,9 @@ test.each([...BARRIER_POINTS])("Q05/Q07/Q08 crash at %s: execution, result and r
 	const atCrash = { ledger: state(invocationId), runs: runs(file), engine: counts(operationId) };
 	h.restartGateway();
 	await h.restartEngine();
+	// A row nobody started (ready, or reserved by the dead generation) is offered again when the session opens.
+	const readyAfterRestart = h.store.toolPermissions.readyInvocations(CONV).includes(invocationId);
+	expect(readyAfterRestart).toBe(point === "policy_acked" || point === "before_reserve" || point === "before_start");
 	const recovered = h.deliverer();
 	const first = await settle(recovered.deliver(invocationId));
 	const second = await settle(recovered.deliver(invocationId));
@@ -204,15 +207,16 @@ test.each([...BARRIER_POINTS])("Q05/Q07/Q08 crash at %s: execution, result and r
 	expect(state(invocationId)).toBe(expected.ledger);
 	expect((h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore).toBe(expected.executeCommands);
 	expect(pendingResults(operationId)).toBe(1);
-	if (point === "before_start") expect(h.store.toolPermissions.readyInvocations(CONV)).not.toContain(invocationId);
-	evidence.push({ id: `crash:${point}`, operationId, atCrash, redelivery: [first, second], toolRuns: runs(file), engineCounts: counts(operationId),
+	expect(h.store.toolPermissions.readyInvocations(CONV)).not.toContain(invocationId);
+	evidence.push({ id: `crash:${point}`, operationId, atCrash, readyAfterRestart, redelivery: [first, second], toolRuns: runs(file), engineCounts: counts(operationId),
 		executeCommands: (h.engineCalls["zgw.agent_tool_execute"] ?? 0) - executeBefore, finalsAdded: h.finals().length - finalsBefore,
 		ledger: state(invocationId), originalToolCallResults: pendingResults(operationId) });
 }, 180_000);
 
-test("Q06: a revoke or revoke-all that commits before the start CAS gives zero runs", async () => {
+test("Q06: a revoke or revoke-all that commits before the start CAS gives zero runs and the delivery reports cancelled", async () => {
 	const outcomes: Json[] = [];
 	for (const [label, point, agentId, act] of [
+		["revoke@policy_acked", "policy_acked", AGENT, (grantId: string) => revoke(AGENT, grantId)],
 		["revoke@before_reserve", "before_reserve", AGENT, (grantId: string) => revoke(AGENT, grantId)],
 		["revoke@before_start", "before_start", AGENT, (grantId: string) => revoke(AGENT, grantId)],
 		["revoke_all@before_start", "before_start", "agent-revoke-all", () => h.store.toolPermissions.revokeAll("agent-revoke-all",
@@ -231,8 +235,8 @@ test("Q06: a revoke or revoke-all that commits before the start CAS gives zero r
 		const outcome = await bounded(delivery, `q06:${label}`);
 		expect(revoked.cancelled).toEqual([invocationId]);
 		expect(revoked.running).toEqual([]);
-		// The production start checks the session ACK first, so a revoke after the reserve surfaces as policy_conflict.
-		expect(outcome).toEqual(point === "before_reserve" ? { rejected: "invocation_conflict" } : { rejected: "policy_conflict" });
+		// The cancelled row wins over the stale session ACK and the lost reserve: the delivery returns cancelled, never a 409.
+		expect(outcome).toEqual({ state: "cancelled", reason: "cancelled" });
 		expect(state(invocationId)).toBe("cancelled");
 		expect(runs(file)).toBe(0);
 		expect(counts(operationId)).toEqual({ started: 0, results: 0, resumes: 0 });
