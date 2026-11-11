@@ -1,0 +1,55 @@
+{
+  "target": "improvement 87 web/profile.js",
+  "seed": 2073570288,
+  "count": 12,
+  "candidates": 4,
+  "excluded": {},
+  "ms": 225,
+  "results": [
+    {
+      "id": "web/profile.js#equality-flip#0#if (img.getAttribute(\"src\") !== src) img.setAttribute(\"src\", src);",
+      "file": "web/profile.js",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\tif (img.getAttribute(\"src\") !== src) img.setAttribute(\"src\", src);",
+      "after": "\tif (img.getAttribute(\"src\") === src) img.setAttribute(\"src\", src);",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/profile.js#logical-flip#0#const src = iconUrl || DEFAULT_AGENT_AVATAR;",
+      "file": "web/profile.js",
+      "line": 95,
+      "operator": "logical-flip",
+      "before": "\tconst src = iconUrl || DEFAULT_AGENT_AVATAR;",
+      "after": "\tconst src = iconUrl && DEFAULT_AGENT_AVATAR;",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/profile.js#negation-removal#0#if (!img) {",
+      "file": "web/profile.js",
+      "line": 97,
+      "operator": "negation-removal",
+      "before": "\tif (!img) {",
+      "after": "\tif (img) {",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter: null is not an object (evaluating 'img.getAttribute')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/profile.js#equality-flip#0#if (avatar.textContent !== iconText) avatar.textContent = iconText;",
+      "file": "web/profile.js",
+      "line": 92,
+      "operator": "equality-flip",
+      "before": "\t\tif (avatar.textContent !== iconText) avatar.textContent = iconText;",
+      "after": "\t\tif (avatar.textContent === iconText) avatar.textContent = iconText;",
+      "killedBy": "an-agent-text-icon-replaces-the-picture-and-a-picture-replaces-the-text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    }
+  ],
+  "survivors": []
+}

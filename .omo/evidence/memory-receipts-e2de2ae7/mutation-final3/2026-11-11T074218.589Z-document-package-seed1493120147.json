@@ -1,0 +1,175 @@
+{
+  "target": "scripts/package-shape.ts",
+  "seed": 1493120147,
+  "count": 15,
+  "candidates": 78,
+  "excluded": {},
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (report === null || report.type !== \"self-test\" || typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 137,
+      "operator": "logical-flip",
+      "before": "\tif (report === null || report.type !== \"self-test\" || typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "after": "\tif (report === null || report.type !== \"self-test\" && typeof report.ocr !== \"object\" || report.ocr === null) return [...problems, \"self_test_output\"];",
+      "killedBy": "a self-test report of another type fails: expected self_test_output, got []",
+      "verdict": "killed",
+      "ms": 243
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (selectorRefusal.status === 0 || selectorRefusal.status === null || selectorRefusal.stdout !== \"\") problems.push(\"selector_accepted_document_operation\");",
+      "file": "scripts/package-shape.ts",
+      "line": 160,
+      "operator": "logical-flip",
+      "before": "\tif (selectorRefusal.status === 0 || selectorRefusal.status === null || selectorRefusal.stdout !== \"\") problems.push(\"selector_accepted_document_operation\");",
+      "after": "\tif (selectorRefusal.status === 0 || selectorRefusal.status === null && selectorRefusal.stdout !== \"\") problems.push(\"selector_accepted_document_operation\");",
+      "killedBy": "a selector killed by a signal fails: expected selector_accepted_document_operation, got []",
+      "verdict": "killed",
+      "ms": 735
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (report.ocr.recognized !== true) problems.push(\"ocr_not_recognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 140,
+      "operator": "equality-flip",
+      "before": "\tif (report.ocr.recognized !== true) problems.push(\"ocr_not_recognized\");",
+      "after": "\tif (report.ocr.recognized === true) problems.push(\"ocr_not_recognized\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (status === null) return [\"self_test_timeout\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 134,
+      "operator": "equality-flip",
+      "before": "\tif (status === null) return [\"self_test_timeout\"];",
+      "after": "\tif (status !== null) return [\"self_test_timeout\"];",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (report.pdfkit !== true) problems.push(\"pdfkit_not_ready\");",
+      "file": "scripts/package-shape.ts",
+      "line": 138,
+      "operator": "boolean-flip",
+      "before": "\tif (report.pdfkit !== true) problems.push(\"pdfkit_not_ready\");",
+      "after": "\tif (report.pdfkit !== false) problems.push(\"pdfkit_not_ready\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#const selectorRequest = JSON.stringify({ version: 1, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: false });",
+      "file": "scripts/package-shape.ts",
+      "line": 161,
+      "operator": "boolean-flip",
+      "before": "\tconst selectorRequest = JSON.stringify({ version: 1, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: false });",
+      "after": "\tconst selectorRequest = JSON.stringify({ version: 1, requestId, operation: \"selector.list\", root: \"home\", segments: [], query: \"\", showHidden: true });",
+      "killedBy": "a reader that accepts a selector request fails: expected reader_accepted_selector_operation, got []",
+      "verdict": "killed",
+      "ms": 604
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (extracted.status !== 0) return { problems: [\"tarball_extract_failed\"], report: null, size };",
+      "file": "scripts/package-shape.ts",
+      "line": 203,
+      "operator": "equality-flip",
+      "before": "\t\tif (extracted.status !== 0) return { problems: [\"tarball_extract_failed\"], report: null, size };",
+      "after": "\t\tif (extracted.status === 0) return { problems: [\"tarball_extract_failed\"], report: null, size };",
+      "killedBy": "the tarball probe passes a good package: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1175
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (launched.selfTest === null) return { problems: launched.problems, report: null };",
+      "file": "scripts/package-shape.ts",
+      "line": 184,
+      "operator": "equality-flip",
+      "before": "\t\tif (launched.selfTest === null) return { problems: launched.problems, report: null };",
+      "after": "\t\tif (launched.selfTest !== null) return { problems: launched.problems, report: null };",
+      "killedBy": "the probe reports the OCR languages and both hashes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 262
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#1#if (manifest === null || typeof manifest.executables !== \"object\" || manifest.executables === null) return [\"manifest_invalid\"];",
+      "file": "scripts/package-shape.ts",
+      "line": 105,
+      "operator": "logical-flip",
+      "before": "\tif (manifest === null || typeof manifest.executables !== \"object\" || manifest.executables === null) return [\"manifest_invalid\"];",
+      "after": "\tif (manifest === null || typeof manifest.executables !== \"object\" && manifest.executables === null) return [\"manifest_invalid\"];",
+      "killedBy": "a manifest with no executables fails: undefined is not an object (evaluating 'manifest.executables[DOCUMENT_READER]')",
+      "verdict": "killed",
+      "ms": 256
+    },
+    {
+      "id": "scripts/package-shape.ts#relational-flip#0#if (problems.length > 0) return { problems, selfTest: null };",
+      "file": "scripts/package-shape.ts",
+      "line": 164,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0) return { problems, selfTest: null };",
+      "after": "\tif (problems.length >= 0) return { problems, selfTest: null };",
+      "killedBy": "the probe reports the OCR languages and both hashes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 260
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#1#if (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "file": "scripts/package-shape.ts",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\tif (readerRefusal.status === 0 || readerRefusal.status === null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "after": "\tif (readerRefusal.status === 0 || readerRefusal.status !== null || readerRefusal.stdout !== \"\") problems.push(\"reader_accepted_selector_operation\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#1#if (manifest.sourceSha256 !== reader?.sourceSha256 || manifest.buildSha256 !== reader?.buildSha256) problems.push(\"manifest_reader_identity\");",
+      "file": "scripts/package-shape.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\tif (manifest.sourceSha256 !== reader?.sourceSha256 || manifest.buildSha256 !== reader?.buildSha256) problems.push(\"manifest_reader_identity\");",
+      "after": "\tif (manifest.sourceSha256 !== reader?.sourceSha256 || manifest.buildSha256 === reader?.buildSha256) problems.push(\"manifest_reader_identity\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return { problems: [], report: { ...launched.selfTest, manifestSha256: helperSha(readFileSync(join(dir, DOCUMENT_MANIFEST))), executables } };",
+      "file": "scripts/package-shape.ts",
+      "line": 190,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { problems: [], report: { ...launched.selfTest, manifestSha256: helperSha(readFileSync(join(dir, DOCUMENT_MANIFEST))), executables } };",
+      "after": "",
+      "killedBy": "good helpers pass the whole probe: undefined is not an object (evaluating 'shape.probeDocumentDir(dir).problems')",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (helperSha(bytes) !== manifest.executables[name]?.buildSha256) problems.push(`hash_mismatch:${name}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 123,
+      "operator": "equality-flip",
+      "before": "\t\tif (helperSha(bytes) !== manifest.executables[name]?.buildSha256) problems.push(`hash_mismatch:${name}`);",
+      "after": "\t\tif (helperSha(bytes) === manifest.executables[name]?.buildSha256) problems.push(`hash_mismatch:${name}`);",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (report.sandbox !== true) problems.push(\"sandbox_failed\");",
+      "file": "scripts/package-shape.ts",
+      "line": 139,
+      "operator": "boolean-flip",
+      "before": "\tif (report.sandbox !== true) problems.push(\"sandbox_failed\");",
+      "after": "\tif (report.sandbox !== false) problems.push(\"sandbox_failed\");",
+      "killedBy": "good helpers pass the whole probe: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 146
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,187 @@
+{
+  "target": "improvement 142 web/gc.js 전체 선택",
+  "seed": 858754008,
+  "count": 16,
+  "candidates": 42,
+  "excluded": {},
+  "ms": 755,
+  "results": [
+    {
+      "id": "web/gc.js#relational-flip#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 138,
+      "operator": "relational-flip",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked >= 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#if (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "file": "web/gc.js",
+      "line": 94,
+      "operator": "negation-removal",
+      "before": "\tif (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "after": "\tif (reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "",
+      "killedBy": "nothing to clean hides empty groups but keeps an information row, and a bad body fails: undefined is not an object (evaluating 'roles[role]')",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/gc.js#logical-flip#0#const selectable = role === \"gc\" && !kept;",
+      "file": "web/gc.js",
+      "line": 86,
+      "operator": "logical-flip",
+      "before": "\tconst selectable = role === \"gc\" && !kept;",
+      "after": "\tconst selectable = role === \"gc\" || !kept;",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#if (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "file": "web/gc.js",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\tif (!reconcile) parts.push(...(typeof c.ageMs === \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "after": "\tif (!reconcile) parts.push(...(typeof c.ageMs !== \"number\" ? [formatAge(c.ageMs)] : []), formatBytes(c.bytes));",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#return { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "file": "web/gc.js",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\treturn { selectable, irreversible: selectable && reversibility === \"irreversible\" };",
+      "after": "\treturn { selectable, irreversible: selectable && reversibility !== \"irreversible\" };",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/gc.js#statement-deletion#0#if (reason.startsWith(\"kept:\")) return t(\"gc.keptReason\", { why: reasonLabel(reason.slice(\"kept:\".length)) });",
+      "file": "web/gc.js",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\tif (reason.startsWith(\"kept:\")) return t(\"gc.keptReason\", { why: reasonLabel(reason.slice(\"kept:\".length)) });",
+      "after": "",
+      "killedBy": "기록 보기 shows no raw code for any failure code or a kept:<why> line, and passes unknown text through: 운영자 · Git worktree · a · 검사 실패: kept:uncommitted_changes",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/gc.js#relational-flip#0#return ticked < total;",
+      "file": "web/gc.js",
+      "line": 143,
+      "operator": "relational-flip",
+      "before": "\treturn ticked < total;",
+      "after": "\treturn ticked <= total;",
+      "killedBy": "a click ticks every row from none or some ticked, and clears them all when all were ticked: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#note: reconcile ? t(c.details?.kind === \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "file": "web/gc.js",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\tnote: reconcile ? t(c.details?.kind === \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "after": "\t\tnote: reconcile ? t(c.details?.kind !== \"close\" ? \"gc.reconcileClosed\" : \"gc.reconcileNote\") : null,",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "\tif (roles !== null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#const selectable = role === \"gc\" && !kept;",
+      "file": "web/gc.js",
+      "line": 86,
+      "operator": "negation-removal",
+      "before": "\tconst selectable = role === \"gc\" && !kept;",
+      "after": "\tconst selectable = role === \"gc\" && kept;",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/gc.js#equality-flip#1#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 124,
+      "operator": "equality-flip",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "\tif (roles === null || typeof roles === \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#const selectable = role === \"gc\" && !kept;",
+      "file": "web/gc.js",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\tconst selectable = role === \"gc\" && !kept;",
+      "after": "\tconst selectable = role !== \"gc\" && !kept;",
+      "killedBy": "only an open 회수 candidate can be ticked: 상태 정리 rows and kept items never: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/gc.js#number-shift#1#return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "file": "web/gc.js",
+      "line": 138,
+      "operator": "number-shift",
+      "before": "\treturn { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "after": "\treturn { hidden: total === 0, checked: total > 1 && ticked === total, indeterminate: ticked > 0 && ticked < total };",
+      "killedBy": "the 전체 선택 box is clear with none ticked, indeterminate with some and checked with all: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/gc.js#negation-removal#0#if (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "file": "web/gc.js",
+      "line": 124,
+      "operator": "negation-removal",
+      "before": "\tif (roles === null || typeof roles !== \"object\" || !ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "after": "\tif (roles === null || typeof roles !== \"object\" || ROLES.every((role) => Array.isArray(roles[role]?.candidates))) return { summary: t(\"gc.failed\"), groups: [], error: true };",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/gc.js#equality-flip#0#const summary = count === 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "file": "web/gc.js",
+      "line": 131,
+      "operator": "equality-flip",
+      "before": "\tconst summary = count === 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "after": "\tconst summary = count !== 0 ? t(\"gc.empty\") : t(\"gc.summary\", { count, bytes: formatBytes(roles.gc.bytes) });",
+      "killedBy": "the view lists 상태 정리 before 회수 with open-candidate counts, kept items as read-only rows after the candidates: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    }
+  ],
+  "survivors": []
+}

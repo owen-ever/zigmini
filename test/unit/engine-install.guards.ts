@@ -155,6 +155,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => m.applyPatch(two.replace("@@ -3 +3 @@", "@@ -1 +3 @@"), () => "a\nb\nc\n"), /patch_hunk_position/);
 		throws(() => m.applyPatch(fixturePatch.replace("@@ -1 +1 @@", "@@ -3 +3 @@"), () => "old\n"), /patch_hunk_position/);
 	} },
+	{ name: "replace-blocks-change-exactly-one-occurrence-and-chain-in-order", run(m) {
+		const block = (old: string, replacement: string) => `${m.REPLACE_BLOCK}\n-${old}\n+${replacement}\n`;
+		const one = `--- a/f\n+++ b/f\n${block("b(1)", "b(2)")}`;
+		strictEqual(m.applyPatch(one, () => "a();b(1);c()").get("f"), "a();b(2);c()");
+		strictEqual(m.applyPatch(`--- a/f\n+++ b/f\n${block("x", "")}`, () => "axb").get("f"), "ab");
+		const chained = `--- a/f\n+++ b/f\n${block("a", "A")}${block("A;b", "B")}--- a/g\n+++ b/g\n@@ -1 +1 @@\n-old\n+new\n`;
+		const result = m.applyPatch(chained, (path) => path === "f" ? "a;b;c" : "old\n");
+		strictEqual(result.get("f"), "B;c");
+		strictEqual(result.get("g"), "new\n");
+		throws(() => m.applyPatch(one, () => "a();c()"), /patch_replace_match/);
+		throws(() => m.applyPatch(one, () => "b(1);b(1)"), /patch_replace_match/);
+		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${block("aa", "b")}`, () => "aaa"), /patch_replace_match/);
+		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${block("", "x")}`, () => "abc"), /patch_replace_invalid/);
+		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${m.REPLACE_BLOCK}\n+b(2)\n-b(1)\n`, () => "b(1)"), /patch_replace_invalid/);
+		throws(() => m.applyPatch(`--- a/f\n+++ b/f\n${m.REPLACE_BLOCK}\n-b(1)\n b(2)\n`, () => "b(1)"), /patch_replace_invalid/);
+	} },
 	{ name: "license-decline-and-engine-only-never-record-new-consent", async run(m) {
 		const f = installFixture();
 		const receipt = join(f.omo, "LICENSE-ACCEPTED.json");

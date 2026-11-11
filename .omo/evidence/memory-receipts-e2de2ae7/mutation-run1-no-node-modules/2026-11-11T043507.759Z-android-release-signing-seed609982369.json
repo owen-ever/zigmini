@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 609982369,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 6038,
+  "results": [
+    {
+      "id": "statement-deletion#0#android/build.sh:volume=\"${keystore#volume:}\"",
+      "file": "android/build.sh",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\tvolume=\"${keystore#volume:}\"",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: volume not mounted read-only"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)",
+      "file": "android/build.sh",
+      "line": 147,
+      "operator": "statement-deletion",
+      "before": "\t\t-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)",
+      "after": "\t\t:",
+      "killedBy": "release without any signing variable exits 1 and never starts a container: exit 2"
+    },
+    {
+      "id": "statement-deletion#0#android/build.sh:container_keystore=/signing/release.keystore",
+      "file": "android/build.sh",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\tcontainer_keystore=/signing/release.keystore",
+      "after": "\t\t:",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: /tmp/zgw-mutant-run-ZbxEXw/zgw-release-sign-6bR4be/android/build.sh: line 147: container_keystore: unbound variable"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:\"ZIGMINI_ANDROID_KEY_ALIAS\",",
+      "file": "android/app/build.gradle.kts",
+      "line": 13,
+      "operator": "name-change",
+      "before": "    \"ZIGMINI_ANDROID_KEY_ALIAS\",",
+      "after": "    \"ZIGMINI_ANDROID_KEY_ALIAS_X\",",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"
+    },
+    {
+      "id": "and-or#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "and-or",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    val releaseTask = allTasks.any { it.project == project || Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task detection wrong"
+    },
+    {
+      "id": "empty-flip#0#android/app/build.gradle.kts:val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "file": "android/app/build.gradle.kts",
+      "line": 18,
+      "operator": "empty-flip",
+      "before": "val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys",
+      "after": "val signingMissing = signingEnv.filterValues { it.isNotEmpty() }.keys",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: empty values are not treated as missing"
+    },
+    {
+      "id": "trim-removal#0#android/app/build.gradle.kts:keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 46,
+      "operator": "trim-removal",
+      "before": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "after": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText()",
+      "killedBy": "build.gradle.kts signs the release build type with the release config built from the variables and password files: key password not read from its file"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 126,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with exactly one variable missing exits 1 naming it, for each of the four variables: ZIGMINI_ANDROID_KEY_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 129,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_KEY_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "path-change#0#android/build.sh:cp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "file": "android/build.sh",
+      "line": 151,
+      "operator": "path-change",
+      "before": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apk\" \"$HERE/dist/zigmini.apk\"",
+      "after": "\tcp \"$HERE/app/build/outputs/apk/release/app-release.apkx\" \"$HERE/dist/zigmini.apk\"",
+      "killedBy": "release mounts the keystore and both password files read-only and hands the container only container paths: exit 1: cp: /tmp/zgw-mutant-run-ZbxEXw/zgw-release-sign-IoAjCw/android/app/build/outputs/apk/release/app-release.apkx: No such file or directory"
+    }
+  ],
+  "survivors": []
+}

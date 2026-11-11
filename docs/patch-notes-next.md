@@ -303,6 +303,55 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 294 구현 10번 작업의 관찰 보고(작업 83f99d33). 실패 출력은 보존하지 못했습니다.
 
+### 310. 계약 시험 일부가 ZGW_OMO_BIN 없이 실행되면 바로 실패함
+
+- **증상(확인됨):** `ZGW_OMO_BIN` 없이 `bun scripts/test-split.ts contract`를 돌리면 request-rules·turn-stats·diagram 계약이 "requires an explicit ... ZGW_OMO_BIN" 오류로 실패합니다.
+- **원인:** 확인됨(코드): 이 계약들은 패치된 후보를 `ZGW_OMO_BIN`으로 지정해야 합니다. CI contract job은 지정하지만 로컬 `test:all` 기본 방식은 지정하지 않습니다.
+- **영향 범위:** 특별한 환경변수 없이 돌리는 dev 머지 전 로컬 `test:all` 계약 단계. 653df59f에서도 같습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 309. 고정 omo가 없는 브리지가 오류 없이 종료 코드 0으로 끝남
+
+- **증상(확인됨):** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 종료 코드 0을 받아 실패합니다.
+- **원인:** 추정: 이 맥 환경에서 브리지가 다른 경로의 omo를 찾습니다. 확인하지 않았습니다.
+- **영향 범위:** `test:all` 단위 단계. 653df59f에서도 단독 실행으로 같이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 308. 뮤테이션 실행기의 변이 사본에 필요한 파일이 빠짐
+
+- **증상(확인됨):** `test/mutation/release-publish.test.ts`(시드 1730195457)는 `../src/security/repo-scan.ts`를, `test/mutation/security-web.test.ts`(시드 77587083)는 `./i18n.js`를 변이 사본에서 찾지 못해 `mutation_control_killed`로 실패합니다.
+- **원인:** 추정: 변이 사본에 복사할 파일 목록이 최근 import를 따라가지 못합니다.
+- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 307. 에이전트 정의 필드의 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/agent-definition.test.ts`(시드 63108876)에서 `src/agent/fields.ts#boolean-flip#2`(schema 필드의 `hidden`) 변이를 감시 시험이 잡지 못합니다.
+- **원인:** 추정: 이 필드의 숨김 여부를 보는 감시가 없습니다. 동등 변이인지는 확인하지 않았습니다.
+- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 306. 시험용 브리지가 "slot b is not starting"으로 뜨지 않음
+
+- **증상(확인됨):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"와 계약 단계의 많은 시험(reopened-rotation, update-restart-continuity, work-routing 등)이 "omo bridge slot b is not starting or active in .../runtime-slots.json"으로 실패합니다.
+- **원인:** 추정: 시험 하네스가 만든 runtime-slots 상태와 브리지의 슬롯 시작 확인이 맞지 않습니다. 확인하지 않았습니다.
+- **영향 범위:** `test:all` 단위·계약 단계. 653df59f에서도 같은 시험이 단독으로 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
+
+### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
+
+- **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
+- **원인(코드로 확인됨):** `test/fixtures/attachments/engine/candidate.ts:12-14`가 시험용 엔진 후보를 Git에 올라가지 않는 `.omo/evidence/attachments-293/task-5/attempt-2`와 `attempt-4` 폴더에서 읽습니다. 새 트리에는 이 폴더가 없고, `test:all`이 후보를 먼저 만들지 않습니다.
+- **영향 범위:** 새 worktree나 다른 맥에서 `bun run test:all`을 돌리면 이 33건 때문에 실패할 수 있습니다(추정, test:all 전체로는 아직 실행하지 않음). 292 병합 트리(022db1ab)에서도 같은 33건이 그대로 실패하고, 그 밖의 차이는 없습니다.
+- **수정:** 후보 엔진을 순정 `omo-ai@5.1.51`(기존 `installStock`, npm 레지스트리)과 저장소의 패치(`host/omo-check/patches/attachments-293`, 기존 `buildPatched`와 고정 해시)로 만들고, 저장소 밖 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>` 또는 `ATTACHMENT_ENGINE_CACHE`)에 둡니다. `ATTACHMENT_ENGINE_ROOT`를 주면 그 엔진을 씁니다. 엔진을 만들 수 없으면 시험은 실패하고 건너뛰지 않습니다. 감시 시험 `test/unit/attachment-candidate.test.ts`, 뮤테이션 `test/mutation/attachment-candidate.test.ts`.
+- **담당 / 예정 버전 / 상태:** 작업 a96ee2a1 / 다음 beta / 수정 완료·배포 대기.
+- **근거:** 작업 56c69b17의 비교 실행(2026-11-11), `.omo/evidence/agent-collaboration-292/takeover-56c69b17/baseline-dev.xml`과 `merged.xml`. 수정 증거 `.omo/evidence/bug304-a96ee2a1/`.
+
 ### 303. 메시지 보안검사의 따옴표 끝 계산 변이가 살아남음
 
 - **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
@@ -322,6 +371,7 @@
 ### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
 
 - **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. `test/mutation/agent-web.test.ts`에서는 살아남은 변이 `web/agents.js#equality-flip#0#lane.saved = result !== false;`와 `web/agents.js#boolean-flip#0#lane.saved = result !== false;`도 같은 시드의 origin/dev에서 재현되어 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
+- **2026-11-11 추가(작업 a96ee2a1, 653df59f에서도 재현):** agent-rules(시드 1817880524, `src/agent-rules.ts` equality-flip 2건: `unknown_id` 필터, `install.status === "used"`), security-check(시드 1100911684, `src/security-allow.ts` relational-flip `start >= match.index`), ui-language(시드 617196471, `web/i18n.js` logical-flip `root.matches` 조건). 근거 `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 - **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
@@ -350,8 +400,9 @@
 - **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
 - **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
 - **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`.
+- **수정:** 엔진 `5.1.51-zgw.5`(manifest 개정 5, `omo-5.1.51-memory-receipts.patch`)의 함수 `L1`은 `system/agreements.md`를 셀 때 엔진의 영수증 판별 함수(`$F`)로 영수증 줄을 뺍니다. 프롬프트 조립(`zF`)도 같은 기준으로 영수증을 뺍니다. 경고 기준 30000과 80% 압박 드림 비율, 영수증 기록과 편집 거절은 바꾸지 않았습니다. `/doctor`의 미커밋 변경 문제는 이번 수정 범위가 아닙니다.
+- **담당 / 예정 버전 / 상태:** 작업 e2de2ae7 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`. 시험: `test/unit/engine-5151-memory-receipts.guards.ts`, `test/mutation/engine-5151-memory-receipts.test.ts`, 증거 `.omo/evidence/memory-receipts-e2de2ae7/`.
 
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 

@@ -1,0 +1,186 @@
+{
+  "target": "engine installer",
+  "seed": 1758132314,
+  "count": 16,
+  "candidates": 60,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/apply-patch.ts#negation-removal#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "negation-removal",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => part || part === \".\" || part === \"..\")) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_path_invalid:node_modules",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/apply-patch.ts#relational-flip#0#if (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 53,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "after": "\t\t\tif (oldAt <= cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_position:pkg/a.js",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return executable;",
+      "file": "src/engine/install.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn executable;",
+      "after": "",
+      "killedBy": "absolute-stock-links-become-self-contained-relative-candidate-links: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 104
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#1#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part && part === \".\" || part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "file": "src/engine/install.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "after": "",
+      "killedBy": "wrong-post-hash-and-context-and-unlisted-patch-leave-no-candidate: The input did not match the regular expression /engine_patch_unlisted/. Input:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");",
+      "file": "src/engine/install.ts",
+      "line": 186,
+      "operator": "statement-deletion",
+      "before": "\tif (options.engineOnly) throw new Error(\"엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요\");",
+      "after": "",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (options.agentDir !== undefined && version === pin.omo) {",
+      "file": "src/engine/install.ts",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined && version === pin.omo) {",
+      "after": "\tif (options.agentDir === undefined && version === pin.omo) {",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=11,supported=10$/. Input:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path === \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part !== \".\" || part === \"..\")) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_path_invalid:node_modules",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 26,
+      "operator": "negation-removal",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path !== \"..\" && !path.startsWith(\"../\") && isAbsolute(path);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "file": "src/engine/install.ts",
+      "line": 330,
+      "operator": "equality-flip",
+      "before": "\t\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "\t\tif (found === null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=11,supported=10$/. Input:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#return value;",
+      "file": "src/engine/apply-patch.ts",
+      "line": 6,
+      "operator": "statement-deletion",
+      "before": "\treturn value;",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: The \"paths[1]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "file": "src/engine/install.ts",
+      "line": 330,
+      "operator": "statement-deletion",
+      "before": "\t\tif (found !== null) throw new Error(`${ENGINE_SCHEMA_INCOMPATIBLE}:store=${found.store},supported=${found.supported}`);",
+      "after": "",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=11,supported=10$/. Input:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#1#if (options.agentDir !== undefined && version === pin.omo) {",
+      "file": "src/engine/install.ts",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined && version === pin.omo) {",
+      "after": "\tif (options.agentDir !== undefined && version !== pin.omo) {",
+      "killedBy": "known-incompatible-shipping-pin-refuses-before-installation-or-link-change: The input did not match the regular expression /engine_schema_incompatible:store=11,supported=10$/. Input:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return text;",
+      "file": "src/engine/install.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn text;",
+      "after": "",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: The input did not match the regular expression /engine_license_declined/. Input:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,215 @@
+{
+  "seed": 989646201,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#one-m-phrase-dropped#0#+        /\\busage credits required for 1m context\\b/.test(text)) {",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 10,
+      "operator": "one-m-phrase-dropped",
+      "before": "+        /\\busage credits required for 1m context\\b/.test(text)) {",
+      "after": "+        /\\busage credits required for 1m context\\b/.test(\"\")) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#summary-request-id-reused#0#+            sessionId: uuidv7(),",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 46,
+      "operator": "summary-request-id-reused",
+      "before": "+            sessionId: uuidv7(),",
+      "after": "+            sessionId: affinitySessionId,",
+      "killedBy": "5151 summary request keeps a fresh request id and the caller session affinity: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#summary-affinity-dropped#0#+            ...(affinitySessionId ? { affinitySessionId } : {}),",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 47,
+      "operator": "summary-affinity-dropped",
+      "before": "+            ...(affinitySessionId ? { affinitySessionId } : {}),",
+      "after": "+            ...({}),",
+      "killedBy": "5151 summary request keeps a fresh request id and the caller session affinity: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#failover-comparison-flip#0#+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 23,
+      "operator": "failover-comparison-flip",
+      "before": "+                if (selectError !== null && typeof selectError === \"object\" && selectError.original === undefined)",
+      "after": "+                if (selectError === null && typeof selectError === \"object\" && selectError.original === undefined)",
+      "killedBy": "5151 all accounts blocked keeps the failure that blocked the last account: false == true",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-provider-failover.patch#original-dropped#0#+                    selectError.original = classified;",
+      "file": "host/omo-check/patches/omo-5.1.51-provider-failover.patch",
+      "line": 24,
+      "operator": "original-dropped",
+      "before": "+                    selectError.original = classified;",
+      "after": "+                    selectError.original = undefined;",
+      "killedBy": "5151 all accounts blocked keeps the failure that blocked the last account: false == true",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#equality-flip#0#+        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "+        const subscription = sessionModel.provider === ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;",
+      "after": "+        const subscription = sessionModel.provider !== ANTHROPIC_SUBSCRIPTION_PROVIDER_ID;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#logical-flip#0#+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "+        const creditFreeWindow = (model) => subscription && LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;",
+      "after": "+        const creditFreeWindow = (model) => subscription || LEGACY_LONG_CONTEXT_MODEL_IDS.has(model.id) ? Math.min(model.contextWindow, CLAUDE_CODE_DEFAULT_CONTEXT_WINDOW) : model.contextWindow;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model: No usable compaction model within the active provider.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#sonnet-minor-ignored#0#+            return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 36,
+      "operator": "sonnet-minor-ignored",
+      "before": "+            return match ? Number(match[1]) * 1000 + Number(match[2] ?? 0) : 0;",
+      "after": "+            return match ? Number(match[1]) * 1000 : 0;",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M newest Sonnet: 437522",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#logical-flip#0#+        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "+        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider && family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "after": "+        const sonnets = subscription ? chat.filter((model) => model.provider === sessionModel.provider || family?.test(model.id)).sort((left, right) => version(right) - version(left)) : [];",
+      "killedBy": "5151 remaining Sonnets follow the main model newest first within their credit-free window: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#remaining-sonnets-dropped#0#+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available] : [...light, sessionModel];",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 40,
+      "operator": "remaining-sonnets-dropped",
+      "before": "+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...sonnets.slice(1), ...available] : [...light, sessionModel];",
+      "after": "+        const candidates = subscription ? [...sonnets.slice(0, 1), sessionModel, ...available] : [...light, sessionModel];",
+      "killedBy": "5151 remaining Sonnets follow the main model newest first within their credit-free window: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#window-dropped#0#+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 46,
+      "operator": "window-dropped",
+      "before": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate, creditFreeWindow(candidate))) {",
+      "after": "+            if (candidate.provider === sessionModel.provider && usable(candidate) && fits(candidate)) {",
+      "killedBy": "5151 a summary over the standard window goes to the credit-free 1M main model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#block-skip-dropped#0#+                if (subscription && summaryUnavailable(this.sessionManager, candidate)) {",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 47,
+      "operator": "block-skip-dropped",
+      "before": "+                if (subscription && summaryUnavailable(this.sessionManager, candidate)) {",
+      "after": "+                if (false) {",
+      "killedBy": "5151 a blocked newest Sonnet hands the summary to the main model: Compaction summary provider unavailable",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#first-block-overwritten#0#+                    blocked ??= candidate;",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 48,
+      "operator": "first-block-overwritten",
+      "before": "+                    blocked ??= candidate;",
+      "after": "+                    blocked = candidate;",
+      "killedBy": "5151 every blocked candidate fails with the first candidate's block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#blocked-cause-dropped#0#+            return admit(blocked);",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 55,
+      "operator": "blocked-cause-dropped",
+      "before": "+            return admit(blocked);",
+      "after": "+            return fail(\"quota\");",
+      "killedBy": "5151 every blocked candidate fails with the first candidate's block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#first-cause-dropped#0#+        catch (error) { throw first ?? error; }",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 76,
+      "operator": "first-cause-dropped",
+      "before": "+        catch (error) { throw first ?? error; }",
+      "after": "+        catch (error) { throw error; }",
+      "killedBy": "5151 runtime blocks on every candidate try each once and keep the first cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#tried-ignored#0#+        if (tried.has(key))",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 78,
+      "operator": "tried-ignored",
+      "before": "+        if (tried.has(key))",
+      "after": "+        if (false)",
+      "killedBy": "5151 a model offered again after its block is not requested twice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#tried-not-recorded#0#+        tried.add(key);",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 80,
+      "operator": "tried-not-recorded",
+      "before": "+        tried.add(key);",
+      "after": "+        void key;",
+      "killedBy": "5151 a model offered again after its block is not requested twice: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#failover-comparison-flip#1#+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind !== \"account_blocked\"))",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 83,
+      "operator": "failover-comparison-flip",
+      "before": "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind !== \"account_blocked\"))",
+      "after": "+            if (signal?.aborted || (error?.failure?.kind !== \"quota\" && error?.failure?.kind === \"account_blocked\"))",
+      "killedBy": "5151 a summary request blocked at runtime moves once to the next candidate: account_blocked",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch#first-overwritten#0#+            first ??= error;",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-long-context.patch",
+      "line": 85,
+      "operator": "first-overwritten",
+      "before": "+            first ??= error;",
+      "after": "+            first = error;",
+      "killedBy": "5151 runtime blocks on every candidate try each once and keep the first cause: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

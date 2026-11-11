@@ -1,0 +1,55 @@
+{
+  "target": "bug 119 chat socket topics (src/client-topics.ts)",
+  "seed": 752001365,
+  "count": 16,
+  "candidates": 4,
+  "excluded": {},
+  "ms": 362,
+  "results": [
+    {
+      "id": "src/client-topics.ts#statement-deletion#0#return type === \"thinking.delta\" ? THINKING_TOPIC : CHAT_TOPIC;",
+      "file": "src/client-topics.ts",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\treturn type === \"thinking.delta\" ? THINKING_TOPIC : CHAT_TOPIC;",
+      "after": "",
+      "killedBy": "only-thinking-delta-goes-to-the-thinking-topic: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/client-topics.ts#equality-flip#0#return client !== APP_CLIENT;",
+      "file": "src/client-topics.ts",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\treturn client !== APP_CLIENT;",
+      "after": "\treturn client === APP_CLIENT;",
+      "killedBy": "only-the-android-app-leaves-the-thinking-topic: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/client-topics.ts#equality-flip#0#return type === \"thinking.delta\" ? THINKING_TOPIC : CHAT_TOPIC;",
+      "file": "src/client-topics.ts",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "\treturn type === \"thinking.delta\" ? THINKING_TOPIC : CHAT_TOPIC;",
+      "after": "\treturn type !== \"thinking.delta\" ? THINKING_TOPIC : CHAT_TOPIC;",
+      "killedBy": "only-thinking-delta-goes-to-the-thinking-topic: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/client-topics.ts#statement-deletion#0#return client !== APP_CLIENT;",
+      "file": "src/client-topics.ts",
+      "line": 15,
+      "operator": "statement-deletion",
+      "before": "\treturn client !== APP_CLIENT;",
+      "after": "",
+      "killedBy": "only-the-android-app-leaves-the-thinking-topic: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,143 @@
+{
+  "target": "main question release code",
+  "seed": 1927508595,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 1595,
+  "results": [
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.refresh();",
+      "file": "src/decisions.ts",
+      "line": 386,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.refresh();",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "file": "src/store.ts",
+      "line": 2572,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "after": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState !== \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "killedBy": "chat lines leave a released question open, and its late answer reaches main as a follow-up command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 315,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: an unbound live card is not answered",
+      "verdict": "killed",
+      "ms": 99
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "file": "src/store.ts",
+      "line": 451,
+      "operator": "equality-flip",
+      "before": "\tconst title = typeof withIds.title === \"string\" && withIds.title !== \"\" ? withIds.title",
+      "after": "\tconst title = typeof withIds.title === \"string\" && withIds.title === \"\" ? withIds.title",
+      "killedBy": "a reported replacement question is stored in the shape of an ask_user_question card: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#1#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 315,
+      "operator": "negation-removal",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "\t\tif (!supplied && released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "file": "src/decisions.ts",
+      "line": 184,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "after": "\t\t\t\t(decision.bindingState === \"closed\" || RESUMABLE_CLOSED.has(decision.reason ?? \"\"))) {",
+      "killedBy": "only a resumable closed reason takes a resume answer; a closed native wait does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#this.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"main_released\" });",
+      "file": "src/decisions.ts",
+      "line": 385,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: \"main_released\" });",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/decisions.ts#statement-deletion#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "logical-flip",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" && decision.submissionId !== null) return false;",
+      "killedBy": "an optional main question, a work question, a dialog and an answered question are not released: a question under review is not released",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "file": "src/decisions.ts",
+      "line": 384,
+      "operator": "negation-removal",
+      "before": "\t\tif (!blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "after": "\t\tif (blockedMainQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;",
+      "killedBy": "a live main question without an idle deadline is released into an open inbox item: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#mode: released ? \"resume\" : \"answer\", response,",
+      "file": "src/decisions.ts",
+      "line": 327,
+      "operator": "literal-swap",
+      "before": "\t\t\tmode: released ? \"resume\" : \"answer\", response,",
+      "after": "\t\t\tmode: released ? \"resume\" : \"recheck\", response,",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/decisions.ts#boolean-flip#0#if (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "file": "src/decisions.ts",
+      "line": 315,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return false;",
+      "after": "\t\tif (!supplied && !released && (decision.bindingState !== \"live\" || !this.ports.liveBinding(decision))) return true;",
+      "killedBy": "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer: an unbound live card is not answered",
+      "verdict": "killed",
+      "ms": 106
+    }
+  ],
+  "survivors": []
+}

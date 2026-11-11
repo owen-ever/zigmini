@@ -99,7 +99,8 @@ function buildCandidate(): string {
 	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
 	if (manifest.patches.includes(PATCH)) {
 		const base = join(root, manifest.patchRoot);
-		for (const [path, text] of applyPatch(readFileSync(join(PATCHES, PATCH), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
+		// The source engine (5.1.51-zgw.4) ends at the Terra patch: apply every later manifest patch in order (memory receipts, then this one).
+		for (const patch of manifest.patches.slice(manifest.patches.indexOf("omo-5.1.51-chatgpt-terra.patch") + 1)) for (const [path, text] of applyPatch(readFileSync(join(PATCHES, patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
 			if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`patch_unlisted:${path}`);
 			writeFileSync(join(base, path), text);
 		}
