@@ -25,7 +25,8 @@ import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
-import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext } from "./agent/tool-permissions.ts";
+import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext } from "./agent/tool-permissions.ts";
+import { CollaborationStoreError } from "./agent/collaboration-types.ts";
 import { createAgentToolDeliverer, enginePolicy } from "../host/omo-bridge/agent-tool-permissions.ts";
 import { deviceRevision } from "./attachments/service.ts";
 import {
@@ -305,6 +306,16 @@ const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 // after agentToolClients below is initialised.
 const agentCollaboration = new AgentCollaboration({
 	hub, store, files: agentFiles,
+	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
+	authority: { mode: "authority", provider: {
+		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
+		assertAccess: (tx, source, target) => {
+			for (const agentId of [source.agentId, target.agentId]) {
+				if (agentId !== null && agentToolAccess(tx, agentId).accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+			}
+			return undefined;
+		},
+	} },
 	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
 }, omoToken);
 const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
