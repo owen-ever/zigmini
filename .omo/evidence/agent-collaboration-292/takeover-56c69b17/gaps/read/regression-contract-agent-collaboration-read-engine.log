@@ -1,0 +1,18 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/contract/agent-collaboration-read-engine.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-read-engine.contract.test.ts:
+omo history read {"conv":"main","kind":"full","entries":21}
+omo history read {"conv":"cmwc9z65p0","kind":"full","entries":14}
+omo history read {"conv":"cmwc9z65p0","kind":"since","entries":7}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":5}
+GAPS_OBSERVATIONS f3read [{"actor":"main","phase":"Q61_START","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user"},{"actor":"main","phase":"Q61_START","ordinal":1,"requestId":null,"toolResults":["{\"requestId\":\"0be0db37-56cc-4733-a7b0-08bba36d65b0\",\"state\":\"queued\",\"revision\":1}"],"roles":"developer,user,assistant,tool"},{"actor":"A","phase":"request","ordinal":0,"requestId":"0be0db37-56cc-4733-a7b0-08bba36d65b0","toolResults":[],"roles":"developer,user"},{"actor":"A","phase":"request","ordinal":1,"requestId":"0be0db37-56cc-4733-a7b0-08bba36d65b0","toolResults":["Successfully wrote to outputs/report.pdf"],"roles":"developer,user,assistant,tool"},{"actor":"A","phase":"request","ordinal":2,"requestId":"0be0db37-56cc-4733-a7b0-08bba36d65b0","toolResults":["{\"requestId\":\"0be0db37-56cc-4733-a7b0-08bba36d65b0\",\"state\":\"result_preparing\",\"revision\":3,\"files\":[{\"artifactId\":\"ca6cd828-14bb-4792-860d-d9242c46e294\",\"reque"],"roles":"developer,user,assistant,tool,assistant,tool"},{"actor":"main","phase":"reply","ordinal":0,"requestId":"0be0db37-56cc-4733-a7b0-08bba36d65b0","toolResults":[],"roles":"developer,user,assistant,tool,assistant,user"},{"actor":"main","phase":"reply","ordinal":1,"requestId":"0be0db37-56cc-4733-a7b0-08bba36d65b0","toolResults":["{\"state\":\"held\",\"holdId\":\"d17fe8c2-0fef-4a6f-b5a1-0988616a0397\",\"decisionId\":\"d17fe8c2-0fef-4a6f-b5a1-0988616a0397\",\"revision\":1,\"requestId\":\"0be0db37-56cc-4733"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool"},{"actor":"main","phase":"read","ordinal":0,"requestId":null,"toolResults":[],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool,assistant,user"},{"actor":"main","phase":"read","ordinal":1,"requestId":null,"toolResults":["{\"artifactId\":\"ca6cd828-14bb-4792-860d-d9242c46e294\",\"requestId\":\"0be0db37-56cc-4733-a7b0-08bba36d65b0\",\"sha256\":\"871925324780622563ea63c061dac5a910a919177a9798"],"roles":"developer,user,assistant,tool,assistant,user,assistant,tool,assistant,user,assistant,tool"}]
+(pass) F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once [8760.74ms]
+
+ 1 pass
+ 0 fail
+ 13 expect() calls
+Ran 1 test across 1 file. [8.79s]

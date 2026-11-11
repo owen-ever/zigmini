@@ -1,0 +1,25 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/contract/agent-collaboration-read-engine.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-read-engine.contract.test.ts:
+omo history read {"conv":"main","kind":"full","entries":21}
+omo history read {"conv":"cmwc9ubiw0","kind":"full","entries":14}
+omo history read {"conv":"cmwc9ubiw0","kind":"since","entries":7}
+omo history read {"conv":"main","kind":"since","entries":6}
+omo history read {"conv":"main","kind":"since","entries":5}
+43 | 		const request = () => rig.store.listAgentRequests("main").requests[0];
+44 | 		const reply = () => { const r = request(); return r ? rig.store.agentActivations(r.id).find(x => x.direction === "reply") : undefined; };
+45 | 		await rig.waitUntil("main's reply activation settled after its held read", () => reply()?.state === "consumed" && reply()?.quiesced === true);
+46 | 		const rows = await rig.observations();
+47 | 		const heldResult = rows.find(row => row.actor === "main" && row.phase === "reply" && row.ordinal === 1)?.toolResults[0];
+48 | 		const held: { state?: string; holdId?: string; contentReleased?: boolean } = JSON.parse(heldResult ?? "{}");
+                                                                                         ^
+SyntaxError: JSON Parse error: Unexpected identifier "collaboration_http_503"
+      at <anonymous> (~/Developer/zigmini-gateway-wt/gap-read-56c69b17/test/contract/agent-collaboration-read-engine.contract.test.ts:48:85)
+(fail) F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once [6172.60ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [6.19s]
+error: script "heavy" exited with code 1

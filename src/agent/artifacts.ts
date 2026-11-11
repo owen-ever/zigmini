@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 import type { Store } from "../store.ts";
 import { AgentContentError, AgentContentFiles, sourceName } from "./file-core.ts";
+import type { ArtifactSecurityHold } from "../security-allow.ts";
 import { CollaborationStoreError, collaborationNever, type AgentArtifact, type AgentArtifactStage, type CollaborationBinding, type CollaborationGate } from "./collaboration-types.ts";
 
 export interface ArtifactBytes {
@@ -132,6 +133,38 @@ export class AgentArtifacts {
 		} finally {
 			this.store.settleAgentArtifactReader(reader.readId, { helperStopped: true, leaseReleased: true });
 		}
+	}
+
+	/** `decide` sees the verified bytes before any release; a decision that does not release claims nothing. */
+	async readReviewed<T>(input: ArtifactRead, binding: CollaborationBinding,
+		decide: (artifact: AgentArtifact, bytes: Buffer, readId: string) => Promise<{ readonly release: boolean; readonly value: T }>): Promise<T> {
+		const artifact = this.artifact(input.artifactId);
+		const reader = this.store.beginAgentArtifactRead(input, binding, this.gate);
+		try {
+			const bytes = this.files.read([".collaboration", "artifacts", artifact.sealedName]);
+			this.checkBytes(artifact, bytes);
+			const decision = await decide(artifact, bytes, reader.readId);
+			if (decision.release) this.store.claimAgentArtifactReadRelease(reader.readId, binding, this.gate);
+			return decision.value;
+		} finally {
+			this.store.settleAgentArtifactReader(reader.readId, { helperStopped: true, leaseReleased: true });
+		}
+	}
+
+	/** The owner-allowed continuation releases exactly the reviewed representation, once. */
+	async releaseHeld<T>(hold: ArtifactSecurityHold, binding: CollaborationBinding,
+		present: (artifact: AgentArtifact, bytes: Buffer) => Promise<{ readonly sha256: string; readonly value: T }>): Promise<T> {
+		const artifact = this.artifact(hold.resourceRef.artifactId);
+		const bytes = this.files.read([".collaboration", "artifacts", artifact.sealedName]);
+		this.checkBytes(artifact, bytes);
+		const shown = await present(artifact, bytes);
+		if (artifact.sha256 !== hold.resourceRef.originalSha256 || shown.sha256 !== hold.representation.sha256) throw new CollaborationStoreError("artifact_review_stale");
+		this.store.claimArtifactRelease({ holdId: hold.id, expectedRevision: hold.revision, representation: hold.representation }, binding, this.gate);
+		const claimed = this.store.artifactSecurityHold(hold.id);
+		if (!claimed?.continuation.targetBinding) throw new CollaborationStoreError("artifact_delivery_conflict");
+		this.store.recordArtifactDelivery({ holdId: hold.id, dispatchReceiptId: claimed.continuation.dispatchReceiptId,
+			releaseReceiptId: claimed.continuation.releaseReceiptId, state: "released" }, claimed.continuation.targetBinding);
+		return shown.value;
 	}
 
 	/** Only committed ordinary copies enter knowledge. Scoped files remain outside lists and clone inputs. */
