@@ -394,7 +394,7 @@ The usual flow: create the agent, upload its material, talk with it, then downlo
 - **Duplicate.** **Duplicate** copies the definition, source files and MEMORY.md into a new agent named "<name> copy". The conversation isn't copied.
 - **Delete and restore.** To delete, type the agent's exact name. The conversation is hidden, and the definition and knowledge move to **Archive** for 30 days. After that, **Cleanup** in Settings offers them for the macOS Trash. You can't delete during a running turn or an open question. **Restore** in **Archive** brings the conversation back. If an agent with the same ID already exists (the same agent was deleted twice and one copy was restored), the row explains the conflict and offers **Restore under a new ID**, which keeps both. An existing agent is never overwritten.
 - **Tour.** On first use, a short tour walks through the input box, the sidebar, **New session**, the inbox, **Agents**, **+ Agent** and Settings. Most steps move on when you use the highlighted part: type one character in the input box (nothing is sent) or click the highlighted control. The **New session** step uses the **Next** button instead, because a real click would start a new engine session; a step whose control is missing or disabled also shows **Next**, and a step whose target isn't on the screen is skipped. **Skip** or Esc ends the whole tour. The tour starts once per browser. **Show the tour again** under **Guided tour** in Settings replays it.
-- **Default agent.** Zig can list agents (name, purpose, link) but can't talk to them. Trashed agents aren't listed.
+- **Default agent.** Zig can list agents (name, purpose, link) and can send them collaboration requests (see 2.13). Trashed agents aren't listed.
 - **Android.** The app stays on the default agent (main) conversation. Agent conversations are web only for now.
 
 ### 2.12 Agent rules
@@ -405,6 +405,26 @@ Replacing a common rule item: each item in the common rules file has a fixed id 
 
 - `zigmini rules`: lists the common items with number, id and first line.
 - `zigmini rules check`: shows each `rules.md` item as "replaces common N", "new rule" or "unknown id" (exit code 1 when an unknown id exists).
+
+### 2.13 Agent collaboration
+
+Zig can hand a request to an agent, and an agent can ask another agent a question. Each request has its own record, and the reply comes back to the conversation that asked.
+
+```zigmini-diagram
+{"version":1,"title":"A collaboration request","nodes":[{"id":"asker","label":"Asking conversation (Zig or an agent)"},{"id":"gateway","label":"Gateway request record"},{"id":"agent","label":"Receiving agent"},{"id":"inbox","label":"Inbox (your answer)"}],"edges":[{"from":"asker","to":"gateway"},{"from":"gateway","to":"agent"},{"from":"agent","to":"inbox"},{"from":"inbox","to":"agent"},{"from":"agent","to":"asker"}]}
+```
+
+- **Who may ask whom.** In the agent editor, **Collaboration** > **Agents it may ask** lists the agents this agent may send requests to. The permission goes one way, and the list is empty by default. Zig may ask any agent that isn't archived. An agent may only ask questions; it can't hand out tasks.
+- **Cards in the chat.** Both conversations show a card: **Collaboration request sent** in the asking one and **Collaboration request received** in the other. The card shows **From**, **To**, the kind (**Task** or **Question**), the text, the state and, when it ends, the **Result** with its **Files**.
+- **States.** **Queued**, **Running**, **Waiting for another agent**, **Waiting for your answer**, **Preparing the result**, **Completed**, **Failed**, **Interrupted**, **Cancel requested**, **Cancelled**, **Delivery unconfirmed** and **Definition changed**. A request counts as **Completed** only when the agent submitted an explicit result; an agent that stops without one leaves the request **Interrupted**, and nothing runs it again.
+- **Your turn comes first.** A request never interrupts a turn you started. It waits and runs after your turn ends.
+- **Questions to you.** When an agent asks you a question while working on a request, only that request (and requests it started) waits as **Waiting for your answer**. Other requests keep running. Answer in the inbox; the request continues once with your answer.
+- **Result files.** The agent saves files to `outputs/` and lists them in its result. The gateway seals a copy, so later edits in `outputs/` don't change the result. A file the agent received this way appears in its knowledge files as **Collaboration copy**; deleting it removes only that copy.
+- **Cancel and recheck.** **Cancel request** stops a request and the requests it started. A running request shows **Cancel requested** until the agent has stopped, then **Cancelled**. **Delivery unconfirmed** means the gateway can't tell whether the agent received the request (for example after a restart); it is never sent again on its own. **Recheck** reads the states again.
+- **Owner sign-in.** **Cancel request** and **Download** need the owner sign-in helper. Until this gateway has it, the card says so, and nothing is cancelled or downloaded.
+- **Deleting an agent.** An agent that still has open collaboration requests can't be deleted; cancel them or let them finish first.
+- **Cost and limits.** Each request runs the receiving agent's model, so it costs like a normal turn. Agents may ask the same thing twice; the gateway doesn't merge similar requests. Results are what the agent submitted, not a checked answer.
+- **Android.** The app doesn't show collaboration cards.
 
 ## 3. Keyboard shortcuts
 
