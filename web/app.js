@@ -13,6 +13,8 @@ import {
 	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
+	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
+	interpretDesignate, isToolGrant, operationLabel, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -53,6 +55,8 @@ import {
 	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
+	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
+	scopeDraft, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 import { canRestoreHeld, completeDetail, createAllowedValues, createSecurityBaseline, createSecurityInbox, repoAllowed, repoScopeBlock } from "./security-inbox.js";
@@ -917,19 +921,21 @@ function renderCardBody(card, decision) {
 	card.dataset.decisionRevision = String(decision.revision);
 	card.classList.toggle("resolved", p.terminal || !isUnresolved(decision));
 	card.setAttribute("aria-busy", String(busy));
-	const nodes = [make("div", "approval-title", payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
-	if (payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
+	const tool = isToolGrant(decision);
+	const nodes = [make("div", "approval-title", tool ? toolGrantView(decision).title : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
+	if (!tool && payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
-	if (decision.answer && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
-	if (p.form) nodes.push(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, card)));
+	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
+	if (tool) nodes.push(...renderToolGrantFields(decision, p, locked));
+	else if (p.form) nodes.push(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, card)));
 	else {
 		const saved = renderSavedChoices(decision);
 		if (saved) nodes.push(saved);
 	}
 	const lost = renderReference(decision);
 	if (lost) nodes.push(lost);
-	const kind = decision.permission ? t("approval.permission") : decision.method === "question" ? t("approval.question") : decision.method;
-	const binding = p.kind === "live" ? "" : ` · ${bindingLabel(decision)}`;
+	const kind = tool ? toolGrantView(decision).title : decision.permission ? t("approval.permission") : decision.method === "question" ? t("approval.question") : decision.method;
+	const binding = p.kind === "live" || tool ? "" : ` · ${bindingLabel(decision)}`;
 	nodes.push(make("div", "approval-meta", `${deadlineLabel(decision.deadlineAt)} · ${kind}${binding}`));
 	const status = cardStatus(decision, p, busy, review);
 	if (status) {
@@ -1498,6 +1504,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "agent.applied":
 			receiveAgentApplied(e.conv, e.data);
 			break;
+		case "agent.tool_permissions.updated":
+			receiveToolPermissionsEvent(e.data);
+			return;
 		case "action.request":
 			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
 			renderConversations();
@@ -3473,10 +3482,55 @@ function describeAnswer(a) {
 
 async function fetchDecisions(cursor) {
 	const query = `limit=${INBOX_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
-	const res = await fetch(`/api/decisions?${query}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+	const res = await fetch(`/api/decisions?${query}`, { cache: "no-store", headers: featureHeaders(), signal: AbortSignal.timeout(30_000) });
 	const body = await res.json().catch(() => null);
 	if (!res.ok) throw new Error(body?.error ?? String(res.status));
 	return body;
+}
+
+// The confirmation session of this screen for agent tool permissions (294 C3): one page nonce from POST
+// /api/agent-tool-client beside the HttpOnly cookie the gateway sets. A gateway restart or an expired nonce drops the
+// token so the next call takes a new one; the refused POST itself is never replayed.
+let agentToolClient = null;
+let agentToolClientPromise = null;
+let agentToolClientRefused = false;
+
+async function ensureAgentToolClient() {
+	if (agentToolClient) return agentToolClient;
+	agentToolClientPromise ??= (async () => {
+		try {
+			const res = await fetch(AGENT_TOOL_CLIENT_PATH, { method: "POST", headers: { [AGENT_TOOL_CLIENT_HEADER]: "1" }, cache: "no-store", signal: AbortSignal.timeout(30_000) });
+			const result = interpretClientIssue(res.status, await res.json().catch(() => null));
+			agentToolClient = result.kind === "ready" ? result.client : null;
+			agentToolClientRefused = result.kind === "refused";
+		} catch {
+			agentToolClient = null;
+			agentToolClientRefused = false;
+		} finally {
+			agentToolClientPromise = null;
+		}
+		return agentToolClient;
+	})();
+	return agentToolClientPromise;
+}
+
+/** An owner call (list, revoke, edit, tab picker) with this screen's session; `client: false` means no session could be had. */
+async function agentToolFetch(path, init = {}) {
+	const client = await ensureAgentToolClient();
+	if (!client) return { status: 0, body: null, client: false };
+	let res;
+	try {
+		res = await fetch(path, { ...init, cache: "no-store", headers: { ...(init.headers ?? {}), ...ownerHeaders(client) }, signal: AbortSignal.timeout(30_000) });
+	} catch {
+		return { status: 0, body: null, client: true };
+	}
+	const body = await res.json().catch(() => null);
+	if (res.status === 403 && clientExpired(body?.error)) agentToolClient = null;
+	return { status: res.status, body, client: true };
+}
+
+function agentToolClientLine(prefix) {
+	return t(`${prefix}.${agentToolClientRefused ? "clientUnavailable" : "clientOffline"}`);
 }
 
 /** `refresh`: load the current copy even though one is cached (a mounted card the reset page no longer lists). */
@@ -3491,7 +3545,7 @@ async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 	if ((!refresh && decisionById(inbox.state, id)) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
 	const retry = () => void loadDecisionDetail(id, card, { refresh });
 	try {
-		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", headers: featureHeaders(), signal: AbortSignal.timeout(30_000) });
 		const body = await res.json().catch(() => null);
 		if (!res.ok) {
 			if (!failDetailLoad(inbox.state, id, generation)) return;
@@ -3815,7 +3869,8 @@ function renderDecisionActions(decision, p, { locked, busy, review, surface }) {
 	};
 	if (review) actions.append(button(t("decision.reviewLatest"), "ok", () => reviewLatest(decision), !busy));
 	else {
-		if (p.mode) {
+		// A tool grant answers through its own two buttons (allow this scope / do not allow), never a generic send.
+		if (p.mode && !isToolGrant(decision)) {
 			// The retry label appears once an earlier attempt is uncertain, never while that attempt is still in flight.
 			const label = !busy && inbox.state.drafts.has(decision.id) ? t("decision.resend") : t(`decision.primary.${p.kind}`);
 			actions.append(button(label, "ok", () => void submitDecisionForm(decision, p.mode)));
@@ -3866,15 +3921,137 @@ function renderSourceContext(payload) {
 	return box;
 }
 
+function agentDisplayName(id) {
+	return agentState.list.find((agent) => agent.id === id)?.name ?? id;
+}
+
+/** decision id -> { status, candidates, note }: the open tabs the gateway listed for a card's target picker (C7, this screen only). */
+const toolTargets = new Map();
+
+/**
+ * The tool grant card (294 C8): the design rows (agent, request source, tool, target, operation, duration), the two
+ * notes, the tab picker while a borrowed tab is still unchosen, and the two direct answers. Allow stays off until the
+ * tab is chosen; deny never needs one.
+ */
+function renderToolGrantFields(decision, p, locked) {
+	const view = toolGrantView(decision, { agentName: agentDisplayName });
+	const dl = make("dl", "inbox-tool");
+	for (const row of view.rows) dl.append(make("dt", null, row.label), make("dd", null, row.value));
+	const nodes = [dl, make("p", "inbox-tool-note", view.note), make("p", "inbox-tool-restriction", view.restriction)];
+	const outcome = toolGrantOutcomeText(decision);
+	if (outcome) nodes.push(make("div", "inbox-note", outcome));
+	if (!p.form) return nodes;
+	if (view.targetNeeded) nodes.push(renderToolTargetPicker(decision, locked));
+	const choices = make("div", "approval-options inbox-tool-choices");
+	for (const choice of view.choices) {
+		const button = make("button", `btn ${choice.cls}`, choice.label);
+		button.type = "button";
+		button.dataset.choice = choice.choice;
+		button.disabled = locked || (choice.choice === "allow" && view.targetNeeded);
+		button.onclick = () => {
+			const composed = composeToolGrantResponse(decision, { choice: choice.choice });
+			if (!composed.ok) {
+				noteFor(decision.id, t(composed.reason === "target_required" ? "toolGrant.pickTabFirst" : "decision.incomplete"), true);
+				syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+				return;
+			}
+			void submitDecision(decision.id, "answer", composed.response);
+		};
+		choices.append(button);
+	}
+	nodes.push(choices);
+	return nodes;
+}
+
+function renderToolTargetPicker(decision, locked) {
+	const targets = toolTargets.get(decision.id) ?? { status: "idle", candidates: [], note: null };
+	const box = make("div", "inbox-tool-targets");
+	box.setAttribute("role", "group");
+	box.setAttribute("aria-label", t("toolGrant.targets"));
+	const head = make("div", "inbox-tool-targets-head");
+	const load = make("button", "text-btn", t(targets.status === "ready" ? "toolGrant.reloadTabs" : "toolGrant.loadTabs"));
+	load.type = "button";
+	load.disabled = locked || targets.status === "loading" || targets.status === "designating";
+	load.onclick = () => void loadToolTargets(decision);
+	head.append(make("span", "inbox-tool-targets-label", t("toolGrant.pickTab")), load);
+	const status = make("div", `inbox-note${targets.note?.error ? " error" : ""}`, targets.status === "loading" ? t("common.checking") : targets.note?.text ?? "");
+	status.setAttribute("role", "status");
+	box.append(head, status);
+	if (targets.status !== "ready" && targets.status !== "designating") return box;
+	if (targets.candidates.length === 0) box.append(make("p", "inbox-tool-targets-empty", t("toolGrant.tabsEmpty")));
+	const list = make("div", "approval-options inbox-tool-target-list");
+	for (const candidate of targets.candidates) {
+		const button = make("button", "btn neutral inbox-tool-target", candidate.title);
+		button.type = "button";
+		button.dataset.candidate = candidate.id;
+		button.disabled = locked || targets.status === "designating";
+		if (candidate.suggested) button.append(make("small", "inbox-tool-target-suggested", t("toolGrant.suggested")));
+		button.append(make("small", "inbox-tool-target-url", candidate.url));
+		button.onclick = () => void designateToolTarget(decision, candidate);
+		list.append(button);
+	}
+	box.append(list);
+	return box;
+}
+
+async function loadToolTargets(decision) {
+	const current = toolTargets.get(decision.id);
+	if (current?.status === "loading" || current?.status === "designating") return;
+	toolTargets.set(decision.id, { status: "loading", candidates: current?.candidates ?? [], note: null });
+	syncDecisionSurfaces(decision);
+	const { status, body, client } = await agentToolFetch(candidatesPath(decision), { method: "GET" });
+	let next;
+	if (!client) next = { status: "failed", candidates: [], note: { text: agentToolClientLine("toolGrant"), error: true } };
+	else if (status === 200) next = { status: "ready", candidates: targetCandidates(body), note: null };
+	else if (status === 404) next = { status: "unsupported", candidates: [], note: { text: t("toolGrant.tabsUnsupported"), error: true } };
+	else if (status === 0) next = { status: "failed", candidates: [], note: { text: t("toolGrant.tabsFailed"), error: true } };
+	else next = { status: "failed", candidates: [], note: { text: toolErrorText(body?.error, status), error: true } };
+	toolTargets.set(decision.id, next);
+	syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+}
+
+/** Binds the chosen tab; the gateway answers with the re-proposed card, whose digest the allow button then confirms (C7). */
+async function designateToolTarget(decision, candidate) {
+	const current = toolTargets.get(decision.id);
+	if (!current || current.status !== "ready") return;
+	toolTargets.set(decision.id, { ...current, status: "designating", note: null });
+	syncDecisionSurfaces(decision);
+	const request = designateRequest(decision, candidate.id);
+	const { status, body, client } = await agentToolFetch(request.path, { method: request.method, headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
+	const result = client ? interpretDesignate(status, body) : { kind: "client", error: null };
+	switch (result.kind) {
+		case "accepted":
+			toolTargets.delete(decision.id);
+			applyDecision(inbox.state, result.decision);
+			noteFor(decision.id, t("toolGrant.tabChosen"));
+			break;
+		case "conflict":
+			if (result.decision) applyDecision(inbox.state, result.decision);
+			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: t("toolGrant.tabConflict"), error: true } });
+			break;
+		case "unsupported":
+			toolTargets.set(decision.id, { status: "unsupported", candidates: [], note: { text: t("toolGrant.tabsUnsupported"), error: true } });
+			break;
+		case "client":
+			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: agentToolClientLine("toolGrant"), error: true } });
+			break;
+		default:
+			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: toolErrorText(result.error, status), error: true } });
+	}
+	syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+	renderInboxList();
+}
+
 function renderInboxItem(decision) {
 	if (decision.security) return renderSecurityInboxItem(decision);
 	const p = presentation(decision);
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
+	const tool = isToolGrant(decision);
 	const form = formFor(decision);
 	const busy = isSubmitting(inbox.state, decision);
 	const review = isReviewRequired(inbox.state, decision.id);
 	const locked = busy || !inbox.online || review;
-	const li = make("li", `inbox-item kind-${p.kind}`);
+	const li = make("li", `inbox-item kind-${p.kind}${tool ? " inbox-item-tool" : ""}`);
 	li.dataset.id = decision.id;
 	li.dataset.revision = String(decision.revision);
 	li.setAttribute("aria-busy", String(busy));
@@ -3883,15 +4060,16 @@ function renderInboxItem(decision) {
 		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : decision.ownerConv),
 		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
 	);
-	const question = make("div", "inbox-question", payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
+	const question = make("div", "inbox-question", tool ? toolGrantView(decision).title : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
-	if (payload.detail) li.append(make("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) li.append(make("div", "approval-detail", payload.detail));
 	const context = renderSourceContext(payload);
 	if (context) li.append(context);
-	if (decision.answer) li.append(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
-	if (p.form) li.append(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, li)));
+	if (decision.answer && !tool) li.append(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
+	if (tool) li.append(...renderToolGrantFields(decision, p, locked));
+	else if (p.form) li.append(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, li)));
 	else {
 		// No answer is taken now, but the question and its choices still read here, not only on the original card.
 		const saved = renderSavedChoices(decision);
@@ -3906,8 +4084,10 @@ function renderInboxItem(decision) {
 	};
 	row(t("inbox.meta.created"), dateTimeLabel(decision.createdAt));
 	row(t("inbox.meta.deadline"), decision.deadlineAt === null ? (decision.bindingState === "live" ? t("inbox.meta.none") : "") : `${dateTimeLabel(decision.deadlineAt)}${decision.bindingState === "expired" ? t("inbox.meta.expired") : ""}`);
-	row(t("inbox.meta.state"), `${bindingLabel(decision)}${decision.required ? t("inbox.meta.required") : ""}`);
-	row(t("inbox.meta.waitReason"), waitReason(decision));
+	if (!tool) {
+		row(t("inbox.meta.state"), `${bindingLabel(decision)}${decision.required ? t("inbox.meta.required") : ""}`);
+		row(t("inbox.meta.waitReason"), waitReason(decision));
+	}
 	li.append(meta);
 	const note = inbox.notes.get(decision.id);
 	const noteEl = make("div", `inbox-note${note?.error ? " error" : ""}`, note?.text ?? "");
@@ -4047,17 +4227,29 @@ async function submitDecision(id, mode, response) {
 	if (!beginSubmit(inbox.state, id, "http")) return;
 	noteFor(id, null);
 	syncDecisionSurfaces(decision);
+	// A tool grant answer (294 C3) carries this screen's confirmation session; without one nothing is sent. The purpose is
+	// read inline: the shared submission hooks keep their existing free variables for ordinary decisions.
+	const tool = decision.payload?.purpose === "agent_tool_grant";
+	const client = tool ? await ensureAgentToolClient() : null;
 	let result;
-	try {
-		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}/answer`, {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(30_000),
-		});
-		result = interpretAnswerResponse(res.status, await res.json().catch(() => null));
-	} catch (err) {
-		result = { kind: "offline", error: err instanceof Error ? err.message : String(err) };
+	if (tool && !client) result = { kind: "client", error: null };
+	else {
+		try {
+			const res = await fetch(`/api/decisions/${encodeURIComponent(id)}/answer`, {
+				method: "POST",
+				headers: { "content-type": "application/json", ...(client ? ownerHeaders(client) : {}) },
+				body: JSON.stringify(body),
+				signal: AbortSignal.timeout(30_000),
+			});
+			const answer = await res.json().catch(() => null);
+			result = interpretAnswerResponse(res.status, answer);
+			if (tool && res.status === 403 && clientExpired(answer?.error)) {
+				agentToolClient = null;
+				result = { kind: "expired", error: answer.error };
+			}
+		} catch (err) {
+			result = { kind: "offline", error: err instanceof Error ? err.message : String(err) };
+		}
 	}
 	endSubmit(inbox.state, id);
 	devLog("in", { type: "decision.answer", data: { id, mode: body.mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
@@ -4066,6 +4258,7 @@ async function submitDecision(id, mode, response) {
 
 function settleSubmit(decision, result) {
 	const id = decision.id;
+	const tool = decision.payload?.purpose === "agent_tool_grant";
 	switch (result.kind) {
 		case "accepted":
 			inbox.forms.delete(id);
@@ -4076,7 +4269,7 @@ function settleSubmit(decision, result) {
 		case "conflict":
 			inbox.forms.delete(id);
 			noteConflict(inbox.state, decision, result.decision);
-			noteFor(id, t("decision.conflict"), true);
+			noteFor(id, tool ? toolErrorText(result.error, 409) : t("decision.conflict"), true);
 			break;
 		case "blocked":
 			// Improvement 165: the answer is held; the card decides. The typed answer stays in the form for a fix.
@@ -4087,7 +4280,16 @@ function settleSubmit(decision, result) {
 		case "rejected":
 			inbox.state.drafts.delete(id);
 			if (result.decision) applyDecision(inbox.state, result.decision);
-			noteFor(id, t("decision.rejected", { error: result.error ?? "invalid" }), true);
+			noteFor(id, tool ? toolErrorText(result.error, 400) : t("decision.rejected", { error: result.error ?? "invalid" }), true);
+			break;
+		case "client":
+			// No confirmation session: the gateway refused this origin, or it could not be reached. Nothing was sent.
+			inbox.state.drafts.delete(id);
+			noteFor(id, agentToolClientLine("toolGrant"), true);
+			break;
+		case "expired":
+			inbox.state.drafts.delete(id);
+			noteFor(id, toolErrorText(result.error, 403), true);
 			break;
 		case "gone": {
 			forgetDecision(inbox.state, id);
@@ -4098,7 +4300,7 @@ function settleSubmit(decision, result) {
 			break;
 		}
 		case "unavailable":
-			noteFor(id, t("decision.unavailable", { status: result.status, error: result.error ? ` ${result.error}` : "" }), true);
+			noteFor(id, tool ? toolErrorText(result.error, result.status) : t("decision.unavailable", { status: result.status, error: result.error ? ` ${result.error}` : "" }), true);
 			break;
 		default:
 			noteFor(id, t("decision.offline.kept"), true);
@@ -6147,6 +6349,315 @@ function uploadWithProgress(path, file, onProgress) {
 	});
 }
 
+/**
+ * The 도구 권한 section of an agent's editor (294 C8/C10): one agent at a time, its loaded page
+ * (GET /api/agents/:id/tool-permissions), the grants busy with a request, the open scope drafts and the revoke-all
+ * confirmation. Drafts survive a reload; a conflict shows the current content beside the draft.
+ */
+const agentToolView = { agentId: null, status: "idle", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false, seq: 0 };
+
+function refreshToolPermissions() {
+	if (agentToolView.agentId) document.getElementById("pe-tools")?.replaceWith(renderToolPermissions(agentToolView.agentId));
+}
+
+function renderToolPermissions(agentId) {
+	const view = agentToolView;
+	if (view.agentId !== agentId) {
+		Object.assign(view, { agentId, status: "loading", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false });
+		void loadToolPermissions(agentId, { force: false });
+	}
+	const section = peSection(t("agents.tool.title"), t("agents.tool.note"));
+	section.id = "pe-tools";
+	section.classList.add("pe-tools");
+	section.setAttribute("aria-busy", String(view.status === "loading"));
+	const status = make("p", `pe-tool-status${view.note?.error ? " error" : ""}`,
+		view.status === "loading" ? t("agents.tool.loading") : view.status === "unsupported" ? t("agents.tool.unsupported") : view.note?.text ?? "");
+	status.setAttribute("role", "status");
+	section.append(status);
+	if (view.status === "failed") section.append(peButton(t("agents.tool.retry"), () => void loadToolPermissions(agentId, { force: true }), null, "text-btn pe-tool-retry"));
+	const page = view.page;
+	if (!page) return section;
+	section.append(make("p", "pe-note pe-tool-summary", accessSummary(page.policy)));
+	const pending = Array.isArray(page.pending) ? page.pending.length : 0;
+	if (pending > 0) {
+		const line = make("p", "pe-note pe-tool-pending", t("agents.tool.pending", { count: pending }));
+		line.append(peButton(t("agents.tool.openInbox"), () => openInbox(), null, "link-btn"));
+		section.append(line);
+	}
+	const rows = toolGrantRows(page, { toolName, operationLabel, scopeText });
+	if (rows.length === 0) section.append(make("p", "pe-empty", t("agents.tool.empty")));
+	else {
+		const list = make("ul", "pe-list pe-tool-list");
+		for (const row of rows) list.append(renderToolGrantRow(agentId, row, page));
+		section.append(list);
+	}
+	const all = make("div", "pe-tool-all");
+	const revokeAll = peButton(t("agents.tool.revokeAll"), () => {
+		view.confirmAll = true;
+		refreshToolPermissions();
+		document.getElementById("pe-tools")?.querySelector(".pe-tool-all-confirm .text-btn")?.focus();
+	}, "pe-tool-revoke-all", "text-btn danger");
+	revokeAll.disabled = page.policy?.accessState === "blocked" || view.busy.has("all") || rows.every((row) => row.state === "revoked");
+	all.append(revokeAll);
+	if (view.confirmAll && !revokeAll.disabled) {
+		const confirm = make("div", "inbox-dismiss mode-cancel pe-tool-all-confirm");
+		confirm.append(make("p", "inbox-dismiss-text", t("agents.tool.all.confirm")));
+		const actions = make("div", "pe-actions");
+		actions.append(
+			peButton(t("agents.tool.all.keep"), () => {
+				view.confirmAll = false;
+				refreshToolPermissions();
+			}, null, "text-btn"),
+			peButton(t("agents.tool.all.go"), () => void revokeAllGrants(agentId), null, "text-btn danger"),
+		);
+		confirm.append(actions);
+		all.append(confirm);
+	}
+	section.append(all);
+	return section;
+}
+
+/** One grant: tool, state chip, operations and target, the original confirmation, the role=switch (off = revoke at once) and the row actions. */
+function renderToolGrantRow(agentId, row, page) {
+	const view = agentToolView;
+	const grant = page.items.find((item) => item.id === row.id);
+	const busy = view.busy.has(row.id);
+	const off = row.state === "revoked" || row.state === "blocked";
+	const li = make("li", "pe-list-row pe-tool-row");
+	li.dataset.grant = row.id;
+	li.setAttribute("aria-busy", String(busy));
+	const main = make("div", "pe-list-main pe-tool-main");
+	const name = make("div", "pe-list-name pe-tool-name", row.tool);
+	name.append(make("span", `inbox-chip chip-${row.state}`, row.stateLabel));
+	main.append(name, make("div", "pe-list-sub pe-tool-sub", [row.operation, row.target].filter(Boolean).join(" · ")));
+	main.append(make("div", "pe-tool-meta", t("agents.tool.meta", { decision: row.origin, revision: row.revision })));
+	li.append(main);
+	const holder = make("div", "pe-tool-switch");
+	const toggle = make("button", "switch");
+	toggle.type = "button";
+	toggle.id = `pe-tool-switch-${row.id}`;
+	toggle.setAttribute("role", "switch");
+	toggle.setAttribute("aria-label", t("agents.tool.switch.label", { tool: row.tool }));
+	renderSwitch(toggle, !off, busy || off);
+	holder.append(toggle, make("span", null, t(off ? "common.offShort" : "common.onShort")));
+	li.append(holder);
+	if (off) {
+		// Back on is not a switch flip: the agent's next request is allowed in the inbox (C8).
+		const why = make("p", "pe-note pe-tool-reallow", t("agents.tool.reallow"));
+		why.id = `pe-tool-reallow-${row.id}`;
+		toggle.setAttribute("aria-describedby", why.id);
+		li.append(why);
+		return li;
+	}
+	toggle.onclick = () => void revokeGrant(agentId, grant);
+	const actions = make("div", "pe-list-actions pe-tool-actions");
+	const edit = peButton(t("agents.tool.edit"), () => {
+		if (view.editing.has(row.id)) view.editing.delete(row.id);
+		else view.editing.set(row.id, scopeDraft(grant));
+		refreshToolPermissions();
+	}, null, "text-btn");
+	edit.disabled = busy;
+	edit.setAttribute("aria-expanded", String(view.editing.has(row.id)));
+	const revoke = peButton(t("agents.tool.revoke"), () => void revokeGrant(agentId, grant), null, "text-btn");
+	revoke.disabled = busy;
+	actions.append(edit, revoke);
+	li.append(actions);
+	if (view.editing.has(row.id)) li.append(renderScopeEditor(agentId, grant, row));
+	return li;
+}
+
+/** The edit line: the kind of change (C8) and the exact operations and values it adds or removes. */
+function diffLine(grant, edit) {
+	const parts = [editLine(edit.kind)];
+	const operations = (list) => list.map((operation) => operationLabel(grant.toolKey, operation)).join(", ");
+	const values = (scope) => Object.entries(scope).map(([key, list]) => `${key} ${list.join(", ")}`).join("; ");
+	if (edit.added.operations.length) parts.push(t("agents.tool.edit.addedOps", { list: operations(edit.added.operations) }));
+	if (Object.keys(edit.added.scope).length) parts.push(t("agents.tool.edit.addedScope", { list: values(edit.added.scope) }));
+	if (edit.removed.operations.length) parts.push(t("agents.tool.edit.removedOps", { list: operations(edit.removed.operations) }));
+	if (Object.keys(edit.removed.scope).length) parts.push(t("agents.tool.edit.removedScope", { list: values(edit.removed.scope) }));
+	return parts.join(" ");
+}
+
+/**
+ * The inline scope editor of one grant: the granted operations as role=switch rows (off narrows) and every list value
+ * of the scope as text (fewer values narrow, more widen). The diff line and the save button update in place, so typing
+ * never redraws the field under the caret.
+ */
+function renderScopeEditor(agentId, grant, row) {
+	const view = agentToolView;
+	const draft = view.editing.get(row.id);
+	const box = make("div", "pe-tool-edit");
+	box.setAttribute("role", "group");
+	box.setAttribute("aria-label", t("agents.tool.edit"));
+	const diff = make("p", "pe-note pe-tool-diff");
+	const save = peButton(t("common.save"), () => void submitScopeEdit(agentId, grant), null, "text-btn primary");
+	const update = () => {
+		const edit = classifyEdit(grant, draft);
+		diff.textContent = diffLine(grant, edit);
+		diff.classList.toggle("widen", edit.kind === "widen");
+		save.disabled = edit.kind === "same" || view.busy.has(row.id);
+	};
+	const ops = make("div", "pe-tool-ops");
+	ops.append(make("div", "pe-tool-edit-label", t("agents.tool.edit.operations")));
+	for (const operation of row.operations) {
+		const line = make("div", "switch-row pe-tool-op");
+		const toggle = make("button", "switch");
+		toggle.type = "button";
+		toggle.id = `pe-tool-op-${row.id}-${operation}`;
+		toggle.setAttribute("role", "switch");
+		toggle.dataset.operation = operation;
+		const on = () => draft.operations.includes(operation);
+		renderSwitch(toggle, on());
+		toggle.onclick = () => {
+			draft.operations = on() ? draft.operations.filter((entry) => entry !== operation) : row.operations.filter((entry) => entry === operation || draft.operations.includes(entry));
+			renderSwitch(toggle, on());
+			update();
+		};
+		const label = make("label", "switch-label", operationLabel(grant.toolKey, operation));
+		label.htmlFor = toggle.id;
+		line.append(toggle, label);
+		ops.append(line);
+	}
+	box.append(ops);
+	for (const [key, text] of Object.entries(draft.text)) {
+		const field = make("label", "pe-tool-scope-field");
+		field.append(make("span", "pe-tool-edit-label", t("agents.tool.edit.scope", { key })));
+		const area = make("textarea", "pe-textarea pe-tool-scope");
+		area.rows = 2;
+		area.value = text;
+		area.setAttribute("aria-label", key);
+		area.addEventListener("input", () => {
+			draft.text[key] = area.value;
+			draft.scope[key] = parseScopeText(area.value);
+			update();
+		});
+		field.append(area);
+		box.append(field);
+	}
+	const actions = make("div", "pe-actions pe-tool-edit-actions");
+	actions.append(save, peButton(t("common.cancel"), () => {
+		view.editing.delete(row.id);
+		refreshToolPermissions();
+	}, null, "text-btn"));
+	box.append(diff, actions);
+	update();
+	return box;
+}
+
+async function loadToolPermissions(agentId, { force = false } = {}) {
+	const view = agentToolView;
+	if (view.agentId !== agentId) return;
+	const seq = ++view.seq;
+	view.status = "loading";
+	if (force) view.note = null;
+	refreshToolPermissions();
+	const request = toolPermissionsRequest(agentId);
+	let answer = await agentToolFetch(request.path, { method: "GET" });
+	// A read may take the renewed session once; a POST never repeats by itself.
+	if (answer.client && answer.status === 403 && clientExpired(answer.body?.error)) answer = await agentToolFetch(request.path, { method: "GET" });
+	if (view.agentId !== agentId || seq !== view.seq) return;
+	if (!answer.client) {
+		view.status = "failed";
+		view.note = { text: t(agentToolClientRefused ? "agents.tool.error.forbidden" : "agents.tool.error.network"), error: true };
+	} else {
+		const result = interpretPermissionResponse(answer.status, answer.body);
+		if (result.kind === "ok") {
+			view.status = "ready";
+			view.page = answer.body;
+		} else if (result.kind === "unsupported") {
+			view.status = "unsupported";
+			view.page = null;
+		} else {
+			view.status = "failed";
+			view.note = { text: toolPermissionErrorLine(result.error ?? null, answer.status), error: true };
+		}
+	}
+	refreshToolPermissions();
+}
+
+function toolPermissionFailure(answer) {
+	if (!answer.client) return t(agentToolClientRefused ? "agents.tool.error.forbidden" : "agents.tool.error.network");
+	const result = interpretPermissionResponse(answer.status, answer.body);
+	return toolPermissionErrorLine(result.error ?? null, answer.status);
+}
+
+const RELOAD_AFTER = new Set(["conflict", "stale", "gone"]);
+
+/** OFF on the switch or 권한 회수: revoked at once, no second confirmation (C8); the gateway's answer names any running work. */
+async function revokeGrant(agentId, grant) {
+	const view = agentToolView;
+	if (!grant || view.agentId !== agentId || view.busy.has(grant.id)) return;
+	view.busy.add(grant.id);
+	view.note = null;
+	refreshToolPermissions();
+	const request = revokeRequest(agentId, grant, crypto.randomUUID());
+	const answer = await agentToolFetch(request.path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
+	view.busy.delete(grant.id);
+	if (view.agentId !== agentId) return;
+	const result = answer.client ? interpretPermissionResponse(answer.status, answer.body) : { kind: "network" };
+	if (result.kind === "ok") {
+		view.page = applyRevoke(view.page, grant.id, answer.body);
+		view.editing.delete(grant.id);
+		view.note = { text: revokeLine(answer.body), error: false };
+		refreshToolPermissions();
+		return;
+	}
+	view.note = { text: toolPermissionFailure(answer), error: true };
+	if (RELOAD_AFTER.has(result.kind)) void loadToolPermissions(agentId);
+	else refreshToolPermissions();
+}
+
+/** C10 revoke-all after the inline confirmation: every grant revoked, new requests blocked until the inbox allows one. */
+async function revokeAllGrants(agentId) {
+	const view = agentToolView;
+	if (view.agentId !== agentId || !view.page || view.busy.has("all")) return;
+	view.busy.add("all");
+	view.confirmAll = false;
+	view.note = null;
+	refreshToolPermissions();
+	const request = revokeAllRequest(agentId, view.page.policy, crypto.randomUUID());
+	const answer = await agentToolFetch(request.path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
+	view.busy.delete("all");
+	if (view.agentId !== agentId) return;
+	const result = answer.client ? interpretPermissionResponse(answer.status, answer.body) : { kind: "network" };
+	view.note = result.kind === "ok" ? { text: t("agents.tool.revokedAll"), error: false } : { text: toolPermissionFailure(answer), error: true };
+	if (result.kind === "ok" || RELOAD_AFTER.has(result.kind)) void loadToolPermissions(agentId);
+	else refreshToolPermissions();
+}
+
+/** POST .../edit: 200 narrowed and applied, 202 widened and sent to the inbox, 409 keeps the draft beside the reloaded content (C8). */
+async function submitScopeEdit(agentId, grant) {
+	const view = agentToolView;
+	const draft = view.editing.get(grant.id);
+	if (!draft || view.agentId !== agentId || view.busy.has(grant.id) || classifyEdit(grant, draft).kind === "same") return;
+	view.busy.add(grant.id);
+	view.note = null;
+	refreshToolPermissions();
+	const request = editRequest(agentId, grant, draft, crypto.randomUUID());
+	const answer = await agentToolFetch(request.path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
+	view.busy.delete(grant.id);
+	if (view.agentId !== agentId) return;
+	const result = answer.client ? interpretPermissionResponse(answer.status, answer.body) : { kind: "network" };
+	if (result.kind === "ok" || result.kind === "confirm") {
+		const updated = result.kind === "ok" && answer.body && typeof answer.body === "object" ? answer.body.grant : null;
+		if (updated && typeof updated === "object" && view.page) {
+			const policyRevision = typeof answer.body.policyRevision === "number" ? answer.body.policyRevision : view.page.policy.policyRevision;
+			view.page = { ...view.page, items: view.page.items.map((item) => (item.id === grant.id ? updated : item)), policy: { ...view.page.policy, policyRevision } };
+		}
+		view.editing.delete(grant.id);
+		view.note = { text: t(result.kind === "ok" ? "agents.tool.edit.narrowed" : "agents.tool.edit.sent"), error: false };
+		refreshToolPermissions();
+		return;
+	}
+	view.note = { text: toolPermissionFailure(answer), error: true };
+	if (RELOAD_AFTER.has(result.kind)) void loadToolPermissions(agentId);
+	else refreshToolPermissions();
+}
+
+function receiveToolPermissionsEvent(data) {
+	if (agentToolView.agentId && policyEventStale(agentToolView.page, data)) void loadToolPermissions(agentToolView.agentId);
+}
+
 function renderAgentEditor() {
 	const editor = agentView.editor;
 	if (!editor) return;
@@ -6225,6 +6736,7 @@ function renderAgentEditor() {
 	rawSection.append(rawArea);
 	form.append(fields, bodySection, rawSection);
 	const existing = editor.kind === "agent" && editor.id;
+	if (existing) form.append(renderToolPermissions(editor.id));
 	if (existing) form.append(renderAgentFiles(editor.id));
 	if (editor.kind === "new") form.append(renderNewAgentFiles());
 	let deleteBox = null;

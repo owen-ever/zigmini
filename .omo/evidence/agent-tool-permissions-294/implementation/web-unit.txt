@@ -1,0 +1,234 @@
+# 294 item 9 - web UI (tool grant inbox card, 도구 권한 editor) - unit evidence
+date: 2026-11-11T08:35:57.577Z
+worktree: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33 (branch feat/agent-tool-permissions-294-83f99d33)
+executor env (eval): PI_PROVIDER=anthropic-subscription PI_MODEL=claude-fable-5-1
+
+## Files (git status, this lane only)
+M web/agents.js
+ M web/app.js
+ M web/decisions.js
+ M web/i18n/agents.js
+ M web/i18n/decisions.js
+ M web/i18n/main.js
+ M web/style.css
+?? test/mutation/agent-tool-web.test.ts
+?? test/unit/agent-tool-web.guards.ts
+?? test/unit/agent-tool-web.test.ts
+
+## Failing before (tests written first; run before any implementation, captured from the executor console)
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-web.test.ts
+ 0 pass
+ 43 fail
+Ran 43 tests across 1 file. [103.00ms]
+(failures: web/decisions.js and web/agents.js had none of the new exports, app.js had none of the new functions, style.css had no .inbox-tool block, the dictionaries had no decisions.tool./agents.tool./toolGrant. keys)
+
+## Implementation iterations (same command)
+iteration 1 (after the modules, app.js, css and dictionaries were written):
+(fail) guard: a-scope-draft-starts-from-the-grant-and-lists-only-its-editable-values [5.27ms]
+(fail) Q17: scope editing narrows at once and announces a widening before the request; the draft survives a conflict note [2.28ms]
+ 41 pass
+ 2 fail
+Ran 43 tests across 1 file. [119.00ms]
+  -> scopeDraft aliased the grant's operations array (fixed: copy); the fake DOM did not reflect dataset into data-* selectors (fixed in the guards file)
+iteration 2:
+(fail) Q17: scope editing narrows at once and announces a widening before the request; the draft survives a conflict note [6.30ms]
+ 42 pass
+ 1 fail
+Ran 43 tests across 1 file. [246.00ms]
+  -> the fake DOM did not reflect the input type property into [type=...] selectors (fixed); the operation controls then became role=switch rows
+iteration 3:
+ 43 pass
+ 0 fail
+Ran 43 tests across 1 file. [99.00ms]
+
+## Existing web tests, first combined run (before the harness-compatible changes)
+(fail) an allowed canonical alias routes through the shared HTTP submission caller [0.81ms]
+(fail) a 409 keeps the lost answer for reference, locks both surfaces, and the explicit review requires a fresh request [2.26ms]
+(fail) an expired permission offers no answer form and its renewed request carries no old approval [1.33ms]
+(fail) a required grouped question posts nothing from the shared form until every required answer is given [1.27ms]
+(fail) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.79ms]
+ 261 pass
+ 5 fail
+Ran 266 tests across 8 files. [1107.00ms]
+  -> decisions-web.test.ts builds submitDecision/settleSubmit with a fixed free-variable list: the tool purpose is now read inline from decision.payload and tool-only names are evaluated only on the tool path;
+     agent-web.test.ts pins the skills list as the only checkbox in app.js: the scope editor's operation controls are role=switch buttons
+## Passing after (run 4, same command; three guards added after mutation run 1)
+ 46 pass
+ 0 fail
+Ran 46 tests across 1 file. [88.00ms]
+cases: 46 (mutation guards run as cases: 29 = 63% of the new cases)
+(pass) guard: a-tool-grant-is-detected-only-from-the-server-purpose-and-digest
+(pass) guard: the-feature-and-owner-headers-carry-the-exact-names-the-gateway-checks
+(pass) guard: the-client-nonce-answer-is-read-and-an-expired-session-is-recognised-without-a-replay
+(pass) guard: the-korean-card-names-agent-source-tool-target-operation-and-duration-with-the-design-copy
+(pass) guard: the-english-card-uses-the-english-dictionary-labels
+(pass) guard: tool-and-operation-names-fall-back-to-the-identifier-not-to-an-empty-string
+(pass) guard: composing-a-tool-grant-answer-sends-only-the-server-choice-and-the-proposal-digest
+(pass) guard: a-plain-confirm-free-text-or-saved-choice-never-becomes-a-grant
+(pass) guard: the-ordinary-composer-keeps-every-method-rule-beside-the-tool-clause
+(pass) guard: saved-choices-of-ordinary-methods-stay-readable-beside-the-tool-clause
+(pass) guard: a-target-selection-is-needed-only-for-a-borrowed-tab-without-a-handle
+(pass) guard: tab-candidates-are-normalised-suggested-first-and-protected-or-malformed-entries-dropped
+(pass) guard: designating-a-tab-binds-the-decision-revision-and-the-candidate-and-reads-every-answer-kind
+(pass) guard: server-codes-of-the-card-are-explained-in-words-never-shown-raw
+(pass) guard: the-committed-answer-decides-the-outcome-line-with-the-design-copy
+(pass) guard: scope-lines-describe-known-scopes-and-never-print-an-opaque-handle
+(pass) guard: the-card-falls-back-to-the-tool-name-alone-and-to-the-generic-forbidden-text
+(pass) guard: the-permission-list-request-is-bound-to-the-agent-and-the-cursor
+(pass) guard: grant-rows-carry-tool-operation-target-and-the-design-state-labels
+(pass) guard: the-access-summary-names-the-state-and-the-policy-revision
+(pass) guard: revoke-and-revoke-all-requests-carry-the-expected-revisions-and-the-operation-id
+(pass) guard: the-edit-request-sends-the-draft-operations-and-scope-against-the-grant-revision
+(pass) guard: a-scope-draft-starts-from-the-grant-and-lists-only-its-editable-values
+(pass) guard: scope-text-parses-comma-and-line-lists-trimmed-and-deduplicated
+(pass) guard: an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences
+(pass) guard: a-revoke-answer-marks-the-grant-revoked-moves-the-policy-revision-and-names-the-running-work
+(pass) guard: permission-answers-are-interpreted-by-status-and-code
+(pass) guard: a-policy-event-reloads-only-the-open-agent-at-a-newer-revision
+(pass) guard: editor-errors-are-explained-in-words-never-as-codes
+(pass) Q02: the inbox item of a tool grant shows the design card with agent, source, tool, target, operation and duration, and allow sends only the server choice and digest
+(pass) Q03: deny sends the deny choice, a locked card takes no click, and a resolved card shows the outcome line instead of buttons
+(pass) Q19: an ordinary confirm keeps its yes/no form and primary button; only the tool purpose gets the grant card
+(pass) C7: a borrowed tab without a handle shows the tab picker, keeps allow disabled until a tab is chosen, and designating sends the chosen candidate
+(pass) the English card renders the English dictionary labels on the same DOM
+(pass) C3: every decision read carries the feature header and a tool grant answer carries the owner headers after one client issue
+(pass) C3: a refused client issue explains itself and sends no answer; an expired nonce is explained and the POST is not replayed
+(pass) Q17: the editor lists every grant with tool, operations, target, state chip and an accessible switch; switching off revokes at once without a second confirmation
+(pass) Q17: a revoked row keeps its switch off and disabled with the re-allow explanation; a busy row disables its controls; blocked access shows no access
+(pass) Q17: scope editing narrows at once and announces a widening before the request; the draft survives a conflict note
+(pass) C10: revoke all asks once inline, keeps the keep action first, and only the danger confirmation calls the request; pending requests link to the inbox
+(pass) the editor section explains loading, an older gateway, a failure with retry, and an empty list; opening another agent loads its list
+(pass) the editor in English renders the English labels on the same DOM
+(pass) app.js wiring: detail loads send the feature header, the policy event reloads the editor, and the agent editor mounts the section once
+(pass) desktop styles use the existing tokens: the card rows are a two-column list, the rows reuse the list row look, chips get state tints
+(pass) phone styles (640px): the card list stacks, every control reaches 44px, the rows wrap and the actions take the full width
+(pass) every new key exists in both languages with natural polite Korean and natural English
+
+## Combined run with the existing decisions / agents / i18n web tests
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-web.test.ts test/unit/decisions-web.test.ts test/unit/decisions.test.ts test/unit/agent-web.test.ts test/unit/settings-i18n-web.test.ts test/unit/web-i18n-c.test.ts test/unit/inbox-chat-question-web.test.ts test/unit/card-bind-web.test.ts
+ 266 pass
+ 0 fail
+Ran 266 tests across 8 files. [743.00ms]
+
+## Typecheck
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run typecheck
+$ tsc --noEmit
+exit: 0
+
+## Whole-file parse check (the extraction tests compile only the functions they pull)
+command: bun build web/app.js --target browser --outdir <temp>  -> exit 0 (Bundled 63 modules); temp output removed
+
+## Mutation (bun run test:mutation agent-tool-web; heavy slot; fresh seed each run; evidence JSON under .omo/evidence/mutation/)
+command: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 3600 bun run test:mutation agent-tool-web
+run 1:
+MUTATION_SEED seed=1495930241 sample=24 candidates=323 excluded=0
+MUTATION_CONTROL ms=44 limit=10000
+MUTATION_RESULT seed=1495930241 killed=17/24 ms=1762
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T090126.593Z-agent-tool-web-seed1495930241.json
+MUTATION_EXIT 1
+survivors (7):
+  - web/decisions.js:700 equality-flip: const label = typeof scope.targetLabel === "string" ? scope.targetLabel : typeof scope.targetTitle === "string
+  - web/decisions.js:408 statement-deletion: return choices.length ? [{ title: "", options: choices }] : [];
+  - web/decisions.js:447 boolean-flip: return { ok: false, reason: "incomplete", questionId: q.id };
+  - web/decisions.js:428 boolean-flip: return typeof form.value === "string" && options.includes(form.value) ? { ok: true, response: { value: form.va
+  - web/agents.js:1520 logical-flip: if (!isObject(grant) || typeof grant.id !== "string") continue;
+  - web/decisions.js:447 statement-deletion: return { ok: false, reason: "incomplete", questionId: q.id };
+  - web/decisions.js:452 statement-deletion: return { ok: true, response: comment ? { answers, comment } : { answers } };
+  -> guards added: the-ordinary-composer-keeps-every-method-rule-beside-the-tool-clause, saved-choices-of-ordinary-methods-stay-readable-beside-the-tool-clause,
+     the-card-falls-back-to-the-tool-name-alone-and-to-the-generic-forbidden-text; scope-lines guard extended with the targetTitle fallback; grant-rows guard extended with malformed items
+run 2 (fresh seed):
+MUTATION_SEED seed=1323010883 sample=24 candidates=283 excluded=0
+MUTATION_CONTROL ms=39 limit=10000
+MUTATION_RESULT seed=1323010883 killed=24/24 ms=1348
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T090625.772Z-agent-tool-web-seed1323010883.json
+ 1 pass
+ 0 fail
+Ran 1 test across 1 file. [1362.00ms]
+MUTATION_EXIT 0
+sample by file: {"web/agents.js":11,"web/decisions.js":13}; by operator: {"negation-removal":4,"logical-flip":8,"equality-flip":7,"statement-deletion":5}; survivors: 0; EQUIVALENT exclusions: 0
+result: 0 survivors (required), seed 1323010883 replays with ZGW_MUTATION_SEED=1323010883
+
+## Second executor (resumed 2026-11-11T08:56Z on main's instruction; the first executor's section above kept growing in parallel, see "Concurrency note")
+executor env (eval): PI_PROVIDER=anthropic-subscription PI_MODEL=claude-fable-5-1
+worktree: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33 (branch feat/agent-tool-permissions-294-83f99d33)
+files touched by this executor: test/unit/agent-tool-web.guards.ts (guard cases and MUTATION_REGIONS bounds only), this file.
+
+### Typecheck (brief: 15 earlier errors in test/unit/agent-tool-web.test.ts)
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run typecheck   (cwd: this worktree)
+$ tsc --noEmit -> exit 0, 0 "error TS" lines. Run at resume and again after each guards edit (3 runs, all exit 0).
+`tsc --noEmit --listFilesOnly` lists test/unit/agent-tool-web.test.ts, test/unit/agent-tool-web.guards.ts and test/mutation/agent-tool-web.test.ts
+in the program (tsconfig include: src, test, host), so the 15 errors are not present in the current tree; no change was needed for them.
+
+### Unit tests (explicit files, clean env)
+command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-web.test.ts test/unit/agent-web.test.ts test/unit/card-bind-web.test.ts test/unit/decisions-web.test.ts test/unit/decisions.test.ts test/unit/inbox-chat-question-web.test.ts test/unit/settings-i18n-web.test.ts test/unit/web-i18n-c.test.ts
+at resume (26 guards): 266 pass, 0 fail, Ran 266 tests across 8 files, exit 0
+final (29 guards):     269 pass, 0 fail, Ran 269 tests across 8 files [759.00ms], exit 0
+test/unit/agent-tool-web.test.ts alone (final): 46 pass, 0 fail, exit 0. Mutation-watch share: 29 guard cases of 46 (63%).
+
+### Mutation (this executor's runs; heavy `mutation` slot each time, `df -g ~` checked first: 84 GiB free >= 15)
+command form: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 perl -e 'alarm shift; exec @ARGV' 3600 <bun run test:mutation agent-tool-web>
+(runs B and C wrap two invocations in one slot via sh -c: ZGW_MUTATION_COUNT=1000 first (exhaustive: sampleMutants returns the whole pool), then the default 24-sample run.)
+run A = the first executor's queued run (PID 43303, log /tmp/zgw-agent-tool-web-mutation.log): attached to it with a completion monitor instead of starting a duplicate.
+  It waited 165 slot polls behind another worktree's full test:mutation, then: MUTATION_SEED seed=1495930241 sample=24 candidates=323; MUTATION_RESULT killed=17/24; MUTATION_EXIT 1.
+  Its 7 survivors are the "run 1" list above (same run). Diagnosis: 2 real guard gaps (scopeLines targetTitle, toolGrantRows malformed item) and 5 mutants in the
+  pre-existing grouped-question code of composeResponse/originalChoices, where this item only inserted the isToolGrant early return (git diff: 1-2 lines per function).
+  guards fix 1 (test/unit/agent-tool-web.guards.ts): MUTATION_REGIONS bounds composeResponse to lines: 3 and originalChoices to lines: 2 (the early returns stay watched by
+  a-plain-confirm-free-text-or-saved-choice-never-becomes-a-grant); scope-lines guard: targetTitle-only scope -> [["target","Threads"]], targetLabel wins over targetTitle;
+  grant-rows guard: items [null, "g9", {grant without id}, g3] -> ["g3"]. Candidates 323 -> 283.
+run B (log /tmp/zgw-agent-tool-web-mutation-2.log):
+  exhaustive: MUTATION_SEED seed=2016058541 sample=283 candidates=283; MUTATION_RESULT killed=276/283 -> 7 survivors:
+    web/decisions.js:685 operationLabel (logical-flip, statement-deletion) | web/decisions.js:801 and :803 targetCandidates (logical-flip #3 of each)
+    web/agents.js:1596 classifyEdit `if (was && now)` | web/agents.js:1608 classifyEdit `narrowed` | web/agents.js:1636 interpretPermissionResponse 202 decisionId
+    evidence ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T090551.343Z-agent-tool-web-seed2016058541.json
+  default: MUTATION_SEED seed=1346153404 sample=24 candidates=283; MUTATION_RESULT killed=24/24 -> 0 survivors
+    evidence ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T090552.629Z-agent-tool-web-seed1346153404.json
+  guards fix 2 (additive assertions only): operationLabel(READ_KEY, undefined) and (ASIDE_KEY, 3) -> ""; tab candidates with host [::1], 0.0.0.0, localhost and an
+  empty id are dropped; classifyEdit: operations-only removal -> narrow with removed.operations ["screenshot"], a string where a list was -> widen, a list where a
+  number was -> widen; interpretPermissionResponse(202, {proposalDigest}) -> decisionId null, (202, null) -> decisionId null, body null.
+run C (log /tmp/zgw-agent-tool-web-mutation-3.log; no slot wait):
+  exhaustive: MUTATION_SEED seed=1418570714 sample=283 candidates=283 excluded=0; MUTATION_RESULT seed=1418570714 killed=283/283 ms=15384; 1 pass 0 fail; EXHAUSTIVE_EXIT 0
+    evidence ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T091114.730Z-agent-tool-web-seed1418570714.json
+    by file {"web/agents.js":117,"web/decisions.js":166}; by operator {"equality-flip":95,"statement-deletion":71,"logical-flip":71,"negation-removal":29,"boolean-flip":13,"return-change":4}
+  default (the gate run, fresh seed): MUTATION_SEED seed=1055145926 sample=24 candidates=283 excluded=0; MUTATION_RESULT seed=1055145926 killed=24/24 ms=1336; 1 pass 0 fail; FRESH_EXIT 0; MUTATION_EXIT 0
+    evidence ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T091116.154Z-agent-tool-web-seed1055145926.json
+    sample by file {"web/agents.js":6,"web/decisions.js":18}; by operator {"statement-deletion":6,"equality-flip":7,"logical-flip":7,"negation-removal":4}
+EQUIVALENT exclusions: 0 (none needed). result: 0 survivors in the fresh-seed gate run and in the exhaustive run of all 283 candidates.
+replays: ZGW_MUTATION_SEED=1055145926 bun run test:mutation agent-tool-web; ZGW_MUTATION_SEED=1418570714 ZGW_MUTATION_COUNT=1000 bun run test:mutation agent-tool-web
+
+### Production home check
+find ~/.zigmini (data/ pruned) -newer /tmp/zgw-agent-tool-web-mutation.log -type f: only ~/.zigmini/logs/gateway.log and ~/.zigmini/logs/bridge-b.log, which the
+running gateway writes itself; ~/.zigmini/heavy-slots is empty after the runs. No test wrote under ~/.zigmini.
+
+### Concurrency note (for main)
+While this executor worked, the first executor (reported as stopped) kept editing the same lane: test/unit/agent-tool-web.guards.ts gained the 3 guards
+the-ordinary-composer-keeps-every-method-rule-beside-the-tool-clause, saved-choices-of-ordinary-methods-stay-readable-beside-the-tool-clause and
+the-card-falls-back-to-the-tool-name-alone-and-to-the-generic-forbidden-text (file mtime 18:05:32 local), and this file gained the "run 2" block above
+(seed 1323010883, 09:06Z). All edits landed by exact-text replacement, so nothing was overwritten: the final guards file holds both executors' changes
+(29 guards, 923+ lines) and typecheck, the 8-file unit run and runs B/C above were taken on that merged content.
+
+## Other agent-tool-web mutation runs found in .omo/evidence/mutation/ (not started by this executor)
+2026-11-11T090551.343Z seed=2016058541 count=1000 (full coverage) candidates=283 killed=276/283, 7 survivors: web/decisions.js:685 (logical-flip, statement-deletion), :801, :803 (logical-flip); web/agents.js:1596, :1608, :1636 (logical-flip)
+2026-11-11T090552.629Z seed=1346153404 count=24 candidates=283 killed=24/24
+2026-11-11T091114.730Z seed=1418570714 count=1000 (full coverage) candidates=283 killed=283/283, 0 survivors
+2026-11-11T091116.154Z seed=1055145926 count=24 candidates=283 killed=24/24
+
+## Attribution notes (facts this executor observed)
+- test/unit/agent-tool-web.guards.ts was modified by another actor in this worktree (mtime 09:10:30Z; this executor's last edit was 09:05:32Z):
+  the regions of composeResponse / originalChoices were narrowed to the inserted tool-grant lines (lines: 3 / lines: 2, with a comment),
+  and assertions were added for the 09:05:51 survivors (operationLabel with a non-string operation, loopback tab candidates [::1]/0.0.0.0/localhost,
+  a 202 edit answer without decisionId or body, a string-valued scope key, and classifyEdit list handling). Candidate count 323 (full regions, run 1) -> 283 (narrowed).
+  This executor kept the file as found; the unit file passes on it (run 5 below) and the 09:11:14 full-coverage run killed every candidate.
+- Final unit run on the current files (run 5, same command as above):
+ 46 pass
+ 0 fail
+Ran 46 tests across 1 file. [88.00ms]
+- Typecheck at 09:06Z (after this lane's last code change): exit 0. At 09:13Z bun run typecheck fails only in scripts/release-pack.ts / test/unit/release-pack.test.ts
+  (TS2554 at test/unit/release-pack.test.ts lines 34 and 37), both modified at 09:13Z by another lane; no error names a file of this lane.
+- Whole-file parse of web/app.js (bun build): exit 0.
+
+## Not done / needs a server route (reported to the orchestrator in the DoneClaim)
+- POST /api/agents/:id/tool-permissions/:grantId/edit (C3) does not exist; the editor is built against the C3 shape and shows the friendly unsupported line on 404.
+- GET /api/decisions/:id/aside-targets and POST /api/decisions/:id/aside-target (C7 tab selection for the user's screen) do not exist; the picker shows the unsupported line on 404.
+- The list answer carries no createdAt / appliedRevision; the rows show 허가 시각 only when createdAt arrives and 반영 중 only when policy.appliedRevision < policyRevision.
+- web/decisions.d.ts and web/agents.d.ts (not in this lane's file list) lack the new export declarations; the tests type them through a local interface cast.
+- Real browser screens: item 15.

@@ -959,3 +959,56 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.app.tour-drawer .sidebar { display: flex; position: fixed; top: 0; left: 0; z-index: 9400; width: min(320px, 85vw); max-height: 60dvh; border-right: 1px solid var(--border); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 	.app.tour-drawer .work-status, .app.tour-drawer .sidebar-foot { display: none; }
 }
+
+/* Plan 294 item 9: agent tool permissions. The inbox grant card (its rows in the inbox-meta look, the two design notes, the
+   tab picker as option buttons on the #1e1f22 inset) and the 도구 권한 editor section (pe-list rows with a state chip, the
+   settings switch, the inline scope editor in the inbox-dismiss box look). Colours are the existing tokens plus the #4e5058
+   outline, the #a3acff accent and the #f38b8d error text the inbox and the editor already use. */
+.inbox-tool { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 13px; }
+.inbox-tool dt { color: var(--muted); font-weight: 600; }
+.inbox-tool dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.inbox-tool-note, .inbox-tool-restriction { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.inbox-tool-choices .btn { flex: 1 1 140px; }
+.inbox-tool-targets { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; background: #1e1f22; }
+.inbox-tool-targets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+.inbox-tool-targets-label { font-size: 13px; font-weight: 600; }
+.inbox-tool-targets-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.inbox-tool-target-list { margin-top: 0; }
+.inbox-tool-target { max-width: 100%; white-space: normal; text-align: left; }
+.inbox-tool-target-suggested { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; color: #a3acff; }
+.inbox-tool-target-url { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 400; color: inherit; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pe-tool-status { margin: 0; font-size: 12px; color: var(--muted); }
+.pe-tool-status:empty { display: none; }
+.pe-tool-status.error { color: #f38b8d; }
+.pe-tool-summary { font-weight: 600; }
+.pe-tool-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pe-tool-pending .link-btn { padding: 0 4px; font-size: 12px; }
+.pe-tool-row { flex-wrap: wrap; align-items: flex-start; }
+.pe-tool-main { flex: 1 1 240px; }
+.pe-tool-name { gap: 8px; white-space: normal; }
+.pe-tool-sub { white-space: normal; overflow-wrap: anywhere; }
+.pe-tool-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pe-tool-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.pe-tool-reallow { flex: 1 1 100%; }
+.pe-tool-actions { gap: 8px; }
+.chip-allowed { background: rgba(35, 165, 90, 0.18); color: var(--ok); }
+.chip-applying { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
+.chip-revoked, .chip-blocked { background: var(--bg-input); color: var(--muted); }
+.chip-suspended { background: var(--warn-soft); color: var(--warn); }
+.pe-tool-edit { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; }
+.pe-tool-edit-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pe-tool-ops { display: flex; flex-direction: column; gap: 2px; }
+.pe-tool-op .switch-label { cursor: pointer; }
+.pe-tool-scope-field { display: flex; flex-direction: column; gap: 4px; }
+.pe-tool-diff { color: var(--text); }
+.pe-tool-diff.widen { color: var(--warn); }
+.pe-tool-all { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pe-tool-all-confirm { align-self: stretch; }
+@media (max-width: 640px) {
+	.inbox-tool { grid-template-columns: 1fr; gap: 0; }
+	.inbox-tool dt { margin-top: 4px; }
+	.inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }
+	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
+	.pe-tool-actions { width: 100%; justify-content: flex-start; }
+	.pe-tool-switch { min-height: 44px; }
+}

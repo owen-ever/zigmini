@@ -397,6 +397,7 @@ export function questionTitle(q) {
  * Empty for free-text methods, whose question is the title and detail.
  */
 export function originalChoices(decision) {
+	if (isToolGrant(decision)) return [];
 	const payload = record(decision.payload) ? decision.payload : {};
 	const options = (list) => (Array.isArray(list) ? list : []).map((o) => (record(o)
 		? { label: typeof o.label === "string" ? o.label : "", description: typeof o.description === "string" ? o.description : "" }
@@ -418,6 +419,8 @@ export function originalChoices(decision) {
 
 /** Builds the typed response for the decision's method; grouped questions need every required answer. */
 export function composeResponse(decision, form = {}) {
+	// A tool grant (294 C3) takes only the structured toolGrant answer; a confirm, value or free text never becomes one.
+	if (isToolGrant(decision)) return { ok: false, reason: "unsupported" };
 	const payload = record(decision.payload) ? decision.payload : {};
 	switch (decision.method) {
 		case "select": {
@@ -605,4 +608,221 @@ export function waitReason(decision) {
 	}
 	if (work) parts.push(t("decisions.wait.work_status", { status: WORK_STATUS_LABELS[work.status] ?? work.status, reason: work.statusReason ? ` (${work.statusReason})` : "" }));
 	return parts.join(" ");
+}
+
+// Agent tool grants (plan 294 item 9, C3/C7/C8): the inbox card of a decision whose payload the gateway built with purpose
+// agent_tool_grant. The answer is the server's choice plus the proposal digest; the owner calls carry the page nonce the
+// gateway issued to this screen (POST /api/agent-tool-client) and the CSRF custom header.
+export const TOOL_GRANT_PURPOSE = "agent_tool_grant";
+export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
+export const AGENT_TOOL_CLIENT_PATH = "/api/agent-tool-client";
+export const AGENT_TOOL_CLIENT_HEADER = "x-zigmini-agent-tool-client";
+export const AGENT_TOOL_NONCE_HEADER = "x-zigmini-page-nonce";
+export const AGENT_TOOL_FEATURE_HEADER = "x-zigmini-features";
+const PROPOSAL_DIGEST = /^[0-9a-f]{64}$/;
+const EXPIRED_CLIENT = new Set(["agent_tool_client_required", "page_nonce_invalid"]);
+const BROWSER_TOOL = "zgw_aside";
+const OWNED_TAB_OPERATIONS = new Set(["open_owned"]);
+const READ_OPERATIONS = new Set(["read", "screenshot", "list", "search", "fetch"]);
+const OPAQUE_SCOPE_KEYS = new Set(["kind", "selection", "targetHandle", "targetId", "targetLabel", "targetTitle", "account", "host"]);
+const TOOL_ERROR_KEYS = {
+	tool_grant_response_required: "response", tool_grant_principal_required: "principal", proposal_digest_mismatch: "digest", agent_access_blocked: "blocked",
+	grant_conflict: "grant", grant_not_found: "gone", policy_conflict: "policy", cursor_stale: "policy", cursor_invalid: "policy",
+	page_nonce_invalid: "expired", agent_tool_client_required: "expired", forbidden: "forbidden", forbidden_origin: "forbidden", forbidden_host: "forbidden",
+	custom_header_required: "forbidden", operation_conflict: "operation", tool_request_invalid: "invalid", lifecycle_epoch_mismatch: "epoch",
+	authority_epoch_mismatch: "epoch", tool_request_conflict: "duplicate", decision_not_found: "missing", not_found: "missing",
+};
+
+export function featureHeaders() {
+	return { [AGENT_TOOL_FEATURE_HEADER]: AGENT_TOOL_FEATURE };
+}
+
+/** The headers of an owner call (answer, list, revoke, edit): the CSRF header, this page's nonce and the feature mark. */
+export function ownerHeaders(client) {
+	if (!record(client) || typeof client.pageNonce !== "string" || client.pageNonce === "") return null;
+	return { [AGENT_TOOL_CLIENT_HEADER]: "1", [AGENT_TOOL_NONCE_HEADER]: client.pageNonce, [AGENT_TOOL_FEATURE_HEADER]: AGENT_TOOL_FEATURE };
+}
+
+export function interpretClientIssue(status, body) {
+	if (status === 200 && record(body) && body.client === "web" && typeof body.pageNonce === "string" && body.pageNonce !== "" && typeof body.generation === "string") {
+		return { kind: "ready", client: { pageNonce: body.pageNonce, generation: body.generation } };
+	}
+	if (status === 401 || status === 403) return { kind: "refused", status };
+	return { kind: "unavailable", status };
+}
+
+/** A 403 whose session or page nonce is gone: the screen takes a new token, and the refused POST is never replayed by itself. */
+export function clientExpired(error) {
+	return typeof error === "string" && EXPIRED_CLIENT.has(error);
+}
+
+export function toolGrantPayload(decision) {
+	const payload = record(decision?.payload) ? decision.payload : null;
+	if (!payload || payload.purpose !== TOOL_GRANT_PURPOSE || typeof payload.proposalDigest !== "string" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return null;
+	return payload;
+}
+
+export function isToolGrant(decision) {
+	return toolGrantPayload(decision) !== null;
+}
+
+function toolIdentifier(toolKey) {
+	return record(toolKey) && typeof toolKey.originalName === "string" ? toolKey.originalName : "";
+}
+
+function dictionaryText(key) {
+	const text = t(key);
+	return text === key ? null : text;
+}
+
+/** The display name of a tool: the dictionary's name for the tools it knows, else the registered identifier. */
+export function toolName(toolKey) {
+	const name = toolIdentifier(toolKey);
+	return name ? dictionaryText(`decisions.tool.name.${name}`) ?? name : "";
+}
+
+export function operationLabel(toolKey, operation) {
+	if (typeof operation !== "string" || operation === "") return "";
+	const name = toolIdentifier(toolKey);
+	return (name ? dictionaryText(`decisions.tool.op.${name}.${operation}`) : null) ?? dictionaryText(`decisions.tool.op.${operation}`) ?? operation;
+}
+
+function operationDescription(toolKey, operation) {
+	const name = toolIdentifier(toolKey);
+	return (name && operation ? dictionaryText(`decisions.tool.desc.${name}.${operation}`) : null) ?? operationLabel(toolKey, operation);
+}
+
+/** The readable lines of a scope: the user's target label first, then every string or string-list value; opaque handles never show. */
+export function scopeLines(scope) {
+	if (!record(scope)) return [];
+	if (scope.kind === "exact_args") return [{ key: "exact", label: t("decisions.tool.label.target"), value: t("decisions.tool.target.exact") }];
+	const lines = [];
+	const label = typeof scope.targetLabel === "string" ? scope.targetLabel : typeof scope.targetTitle === "string" ? scope.targetTitle : "";
+	if (label) lines.push({ key: "target", label: t("decisions.tool.label.target"), value: label });
+	for (const [key, value] of Object.entries(scope)) {
+		if (OPAQUE_SCOPE_KEYS.has(key)) continue;
+		if (typeof value === "string" && value) lines.push({ key, label: key, value });
+		else if (Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === "string")) lines.push({ key, label: key, value: value.join(", ") });
+	}
+	return lines;
+}
+
+/** One line for a scope: "label (other values)", the values alone, or the no-scope text. */
+export function scopeText(scope) {
+	const lines = scopeLines(scope);
+	if (lines.length === 0) return t("decisions.tool.target.none");
+	const target = lines.find((line) => line.key === "target");
+	const rest = lines.filter((line) => line !== target).map((line) => line.value);
+	if (!target) return rest.join(", ");
+	return rest.length ? `${target.value} (${rest.join(", ")})` : target.value;
+}
+
+/** C7: a borrowed browser tab must be chosen by the user before allow; an owned tab the agent opens itself needs none. */
+export function targetSelectionNeeded(payload) {
+	if (!record(payload)) return false;
+	const scope = record(payload.scope) ? payload.scope : null;
+	if (scope?.selection === "user") return true;
+	const browser = toolIdentifier(payload.toolKey) === BROWSER_TOOL || scope?.kind === "browser_target";
+	if (!browser || OWNED_TAB_OPERATIONS.has(payload.operation)) return false;
+	return typeof scope?.targetHandle !== "string" || scope.targetHandle === "";
+}
+
+export function toolGrantView(decision, { agentName = (id) => id } = {}) {
+	const payload = toolGrantPayload(decision) ?? {};
+	const targetNeeded = targetSelectionNeeded(payload);
+	const operation = typeof payload.operation === "string" ? payload.operation : "";
+	const tool = toolName(payload.toolKey);
+	const op = operationLabel(payload.toolKey, operation);
+	const source = payload.originKind === "agent_collaboration"
+		? t("decisions.tool.source.peer", { name: agentName(typeof payload.originAgentId === "string" ? payload.originAgentId : "") })
+		: t("decisions.tool.source.user");
+	const rows = [
+		{ key: "agent", label: t("decisions.tool.label.agent"), value: agentName(typeof payload.agentId === "string" ? payload.agentId : "") },
+		{ key: "source", label: t("decisions.tool.label.source"), value: source },
+		{ key: "tool", label: t("decisions.tool.label.tool"), value: op ? `${tool} - ${op}` : tool },
+		{ key: "target", label: t("decisions.tool.label.target"), value: targetNeeded ? t("decisions.tool.target.select") : scopeText(payload.scope) },
+		{ key: "operation", label: t("decisions.tool.label.operation"), value: operationDescription(payload.toolKey, operation) },
+		{ key: "duration", label: t("decisions.tool.label.duration"), value: t("decisions.tool.duration") },
+	];
+	return {
+		title: t("decisions.tool.title"),
+		rows,
+		note: t("decisions.tool.note"),
+		restriction: t(READ_OPERATIONS.has(operation) ? "decisions.tool.restriction.read" : "decisions.tool.restriction.other"),
+		choices: [{ choice: "allow", label: t("decisions.tool.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.tool.deny"), cls: "danger" }],
+		targetNeeded,
+	};
+}
+
+/** The structured answer (C3): exactly the choice and the digest. Allow needs the chosen tab first; deny never does. */
+export function composeToolGrantResponse(decision, form = {}) {
+	const payload = toolGrantPayload(decision);
+	if (!payload) return { ok: false, reason: "unsupported" };
+	const choice = form.choice;
+	if (choice !== "allow" && choice !== "deny") return { ok: false, reason: "incomplete" };
+	if (choice === "allow" && targetSelectionNeeded(payload)) return { ok: false, reason: "target_required" };
+	return { ok: true, response: { toolGrant: { choice, proposalDigest: payload.proposalDigest } } };
+}
+
+export function toolGrantOutcome(decision) {
+	if (!isToolGrant(decision) || !record(decision.answer)) return null;
+	if (decision.answer.cancelled === true) return "cancelled";
+	const grant = record(decision.answer.toolGrant) ? decision.answer.toolGrant : null;
+	if (grant?.choice === "allow") return "allowed";
+	if (grant?.choice === "deny") return "denied";
+	return null;
+}
+
+export function toolGrantOutcomeText(decision) {
+	const outcome = toolGrantOutcome(decision);
+	return outcome === null ? null : t(`decisions.tool.outcome.${outcome}`);
+}
+
+/** A gateway refusal in the user's words; the code itself never reaches the screen. */
+export function toolErrorText(error, status = 0) {
+	const key = typeof error === "string" ? TOOL_ERROR_KEYS[error] : undefined;
+	return t(`decisions.tool.error.${key ?? (status === 403 && error ? "forbidden" : "generic")}`);
+}
+
+function httpOrigin(url) {
+	try {
+		const parsed = new URL(url);
+		return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The open tabs the gateway listed for the user's screen (never for the model): suggested ones first, no local or non-web pages. */
+export function targetCandidates(body) {
+	if (!record(body) || !Array.isArray(body.candidates)) return [];
+	const list = [];
+	for (const entry of body.candidates) {
+		if (!record(entry) || typeof entry.id !== "string" || entry.id === "" || typeof entry.url !== "string") continue;
+		const parsed = httpOrigin(entry.url);
+		if (!parsed || parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]" || parsed.hostname === "0.0.0.0") continue;
+		const title = typeof entry.title === "string" && entry.title.trim() ? entry.title.trim() : parsed.hostname;
+		list.push({ id: entry.id, title, url: entry.url, origin: parsed.origin, suggested: entry.suggested === true });
+	}
+	return [...list.filter((entry) => entry.suggested), ...list.filter((entry) => !entry.suggested)];
+}
+
+export function candidatesPath(decision) {
+	return `/api/decisions/${encodeURIComponent(decision.id)}/aside-targets`;
+}
+
+/** Binds the chosen tab to the proposal; the gateway answers with the re-proposed decision whose digest allow then confirms. */
+export function designateRequest(decision, candidateId, newId = () => crypto.randomUUID()) {
+	return { method: "POST", path: `/api/decisions/${encodeURIComponent(decision.id)}/aside-target`, body: { operationId: newId(), expectedRevision: decision.revision, candidateId } };
+}
+
+export function interpretDesignate(status, body) {
+	const decision = record(body) && typeof body.id === "string" && typeof body.revision === "number" ? body : null;
+	const latest = record(body) && record(body.decision) ? body.decision : null;
+	const error = record(body) && typeof body.error === "string" ? body.error : null;
+	if (status === 200 && decision) return { kind: "accepted", decision };
+	if (status === 409) return { kind: "conflict", decision: latest };
+	if (status === 404) return { kind: "unsupported", error, status };
+	if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: "refused", error, status };
+	return { kind: "unavailable", error, status };
 }
