@@ -8,16 +8,21 @@ or installed engine.
 
 ## Reproduction
 
-`test/fixtures/attachments/engine/candidate.ts` uses the preserved pristine
-`attempt-2/omo/5.1.51` tree as its read-only input. It stages this manifest, the
+`test/fixtures/attachments/engine/candidate.ts` installs the stock
+`omo-ai@5.1.51` package with the existing `installStock` (npm registry, or
+`ZIGMINI_REGISTRY_URL`) as its input. It reads nothing from `.omo/evidence`
+(bug 304), so a fresh clone, CI and another Mac build the same tree. It stages this manifest, the
 unchanged baseline patches and the document patch, then calls the existing
 `buildPatched(version, omoDir, patchDir)` with both directories explicit. The
 builder checks fixed original and patched hashes. It never derives expected
 hashes from the candidate it is checking.
 
-The output is
-`.omo/evidence/attachments-293/task-5/attempt-4/<manifest-sha>/omo/5.1.51-zgw.4`.
-Previous candidates and failed receipts remain under their original roots.
+The output is `<cache>/<manifest-sha>/omo/5.1.51-zgw.4`, where `<cache>` is
+`ATTACHMENT_ENGINE_CACHE` or `zgw-attachment-engine` in the OS temp folder.
+Importing the fixture builds the candidate once; later runs verify the fixed
+patched hashes. `ATTACHMENT_ENGINE_ROOT` uses an already built candidate instead.
+Without network access and without that variable, the engine tests fail; they
+are never skipped.
 The source snippets in `document-content.js` and `document-content.types.txt`
 are included in the frozen unified patch, not imported from this directory at
 runtime. Changing a snippet requires updating that patch and its fixed manifest
