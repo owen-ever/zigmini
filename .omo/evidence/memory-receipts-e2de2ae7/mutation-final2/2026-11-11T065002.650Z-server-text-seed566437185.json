@@ -1,0 +1,77 @@
+{
+  "target": "server text helper (src/server-text.ts)",
+  "seed": 566437185,
+  "count": 8,
+  "candidates": 6,
+  "excluded": {},
+  "ms": 541,
+  "results": [
+    {
+      "id": "src/server-text.ts#statement-deletion#0#return value === text.en || value === text.ko;",
+      "file": "src/server-text.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn value === text.en || value === text.ko;",
+      "after": "",
+      "killedBy": "text-of-any-language-is-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/server-text.ts#statement-deletion#0#return text[lang].replace(/\\{(\\w+)\\}/g, (placeholder, name: string) => Object.hasOwn(values, name) ? String(values[name]) : placeholder);",
+      "file": "src/server-text.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn text[lang].replace(/\\{(\\w+)\\}/g, (placeholder, name: string) => Object.hasOwn(values, name) ? String(values[name]) : placeholder);",
+      "after": "",
+      "killedBy": "the-default-language-is-english-until-main-sets-a-source: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/server-text.ts#equality-flip#0#return value === text.en || value === text.ko;",
+      "file": "src/server-text.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn value === text.en || value === text.ko;",
+      "after": "\treturn value !== text.en || value === text.ko;",
+      "killedBy": "text-of-any-language-is-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/server-text.ts#statement-deletion#0#return textIn(source(), text, values);",
+      "file": "src/server-text.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn textIn(source(), text, values);",
+      "after": "",
+      "killedBy": "the-default-language-is-english-until-main-sets-a-source: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/server-text.ts#equality-flip#1#return value === text.en || value === text.ko;",
+      "file": "src/server-text.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\treturn value === text.en || value === text.ko;",
+      "after": "\treturn value === text.en || value !== text.ko;",
+      "killedBy": "text-of-any-language-is-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/server-text.ts#logical-flip#0#return value === text.en || value === text.ko;",
+      "file": "src/server-text.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\treturn value === text.en || value === text.ko;",
+      "after": "\treturn value === text.en && value === text.ko;",
+      "killedBy": "text-of-any-language-is-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

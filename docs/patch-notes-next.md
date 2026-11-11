@@ -295,29 +295,78 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청을 기다리지 않고 판정해 간헐적으로 실패함
+### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청 판정에서 실패함
 
-- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 간헐적으로 실패합니다.
-- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)을 두 트리에서 동시에 돌렸습니다. dev 4c66b3e2는 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 실패(5.4초)했습니다. 이 시험은 문서 파일을 읽지 않습니다. 같은 브랜치의 `test:all` 계약 단계 단독 실행에서도 같은 위치로 실패했습니다.
-- **원인(추정):** `:286`은 가짜 모델이 받은 요청에 감시자 `status_request` 명령이 있는지를 한 번만 봅니다. 감시자의 상태 요청이 가짜 모델에 닿기 전에 판정하면 실패합니다. 실패한 실행이 통과한 실행보다 짧게 끝난 것과 맞습니다. 버그 264(이전 브리지 종료 30초 대기)와는 실패 위치와 원인이 다릅니다.
-- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다(추정).
-- **담당 / 예정 버전 / 상태:** d918eedc / 미정 / 미착수.
-- **근거:** 작업 8352a70a의 재현 실행(2026-11-11, 로컬 로그 `/tmp/zgw305-urc-dev.txt`, `/tmp/zgw305-urc-branch.txt`, `/tmp/zgw305-testall2.txt` 5925-5972행), `test/contract/update-restart-continuity.contract.test.ts:286-287`.
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 실패했습니다.
+- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)으로 dev 4c66b3e2는 1회 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 단독 2회와 `test:all` 1회 모두 실패(5.4초, 6.4초)했습니다.
+- **원인(확인됨, 작업 d918eedc):** 시험이 가짜 모델 요청을 글자만으로 골랐습니다. OMO의 배경 메모리 추출도 대화 글을 담아 가짜 모델을 부르므로, 그 요청을 main 요청으로 잘못 고를 수 있었습니다. 또 이전 OMO 호스트가 잡고 있던 모델 호출이 닫히기 전에 판정했습니다. 처음 적은 추정("상태 요청 전에 판정")은 일부만 맞았습니다.
+- **수정:** 시험이 main 세션의 호출(`zgw_work_start`를 제공하는 요청)만 보고, 이전 OMO 호스트가 잡은 모델 호출이 닫힐 때까지 기다립니다. 시간 의존이 없어졌습니다.
+- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
+
+### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
+
+- **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
+- **원인(확인됨):** `matches()`가 없는 루트(Document)를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/ui-language.guards.ts`에 감시를 더했고, 같은 시드 825390479로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 825390479).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 317. 메시지 보안검사 허용 위치 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/security-check.test.ts`에서 `src/security-allow.ts`의 `at < 0` → `at < 1` 변이가 살아남습니다.
+- **원인(확인됨):** 동등 변이입니다(버그 303과 같음). `at`은 BEGIN 줄 뒤에서 찾은 위치라 -1이거나 0보다 큽니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 898739663으로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 898739663).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 316. release-pack 변이 1건이 살아남음
+
+- **증상(확인됨):** `test/mutation/release-pack.test.ts`에서 `scripts/release-pack.ts:262` 변이가 살아남습니다.
+- **원인(확인됨):** 동등 변이입니다. `deps.scan`은 항상 `baselineSource`를 넘겨 `runScan`이 그것으로 비공개 목록을 읽고(`scripts/secret-scan.ts:252`), `privateList`는 보고서의 `privateStrings.list`에만 쓰이며 `scan()`은 건수만 돌려줍니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 1794943379로 통과합니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 1794943379).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 315. host-selector 감시(surveillance) 시험 10건이 실패함
+
+- **증상(확인됨):** `test/mutation/host-selector.test.ts`의 surveillance 시험 10건이 실패합니다(범위 확인, 재시도 영수증, PDF magic, 원자적 게시, nofollow 등).
+- **원인(확인됨):** 결함이 아닙니다. 이 파일의 `(fail) surveillance ...` 줄은 변이 사본에서 감시가 변이를 잡은(죽인) 자식 실행의 출력입니다. 같은 시드 2419385314로 origin/dev 51eb628e와 작업 d918eedc 브랜치 모두 `MUTATION_RUN files=1 passed=1`, 종료 코드 0입니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 2419385314).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 결함 아님(닫음).
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 314. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
+
+- **증상(확인됨):** `test/mutation/agent-rules.test.ts`에서 `src/agent-rules.ts:122`, `:123`, `:134`의 변이 7건이 살아남습니다(9/16 죽음).
+- **원인(확인됨):** 설치 규칙이 공통 규칙 id를 대체하는 경우와 공통 규칙이 없는 경우를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/agent-rules.guards.ts`에 감시 2건을 더했고, 같은 시드 891411077로 생존 0건입니다.
+- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 891411077).
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
+
+### 312. test:mutation 전체 실행이 총 시간 상한(1800초)을 넘음
+
+- **증상(확인됨):** `bun run test:mutation`이 196개 파일 중 마지막 9개를 실행하지 못하고 `MUTATION_TOTAL_TIMEOUT limit=1800s`로 끝납니다. 최근 전체 실행은 1667~1730초가 걸렸고, 다른 실행 1건도 1800초에 걸렸습니다.
+- **원인(확인됨):** 뮤테이션 파일이 늘어 전체 실행 시간이 `scripts/mutation-run.ts`의 총 상한 기본값(1800초)에 닿았습니다. 실행되지 못한 파일은 따로 실행하면 모두 통과합니다.
+- **영향 범위:** dev 머지 전 로컬 `test:mutation`.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기. 총 상한 기본값을 3600초로 올렸습니다(2026-11-11 운영자 결정 "상한 올리고, 나눠서 실행"). 파일별 상한(300초)과 변이별 상한은 그대로입니다.
+- **근거:** 작업 d918eedc 게이트 실행 로그(2026-11-11), `.omo/evidence/` 이전 실행 요약.
 
 ### 310. 계약 시험 일부가 ZGW_OMO_BIN 없이 실행되면 바로 실패함
 
 - **증상(확인됨):** `ZGW_OMO_BIN` 없이 `bun scripts/test-split.ts contract`를 돌리면 request-rules·turn-stats·diagram 계약이 "requires an explicit ... ZGW_OMO_BIN" 오류로 실패합니다.
 - **원인:** 확인됨(코드): 이 계약들은 패치된 후보를 `ZGW_OMO_BIN`으로 지정해야 합니다. CI contract job은 지정하지만 로컬 `test:all` 기본 방식은 지정하지 않습니다.
 - **영향 범위:** 특별한 환경변수 없이 돌리는 dev 머지 전 로컬 `test:all` 계약 단계. 653df59f에서도 같습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 
 ### 309. 고정 omo가 없는 브리지가 오류 없이 종료 코드 0으로 끝남
 
 - **증상(확인됨):** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 종료 코드 0을 받아 실패합니다.
-- **원인:** 추정: 이 맥 환경에서 브리지가 다른 경로의 omo를 찾습니다. 확인하지 않았습니다.
+- **원인(확인됨):** 버그 306과 같습니다. 물려받은 `ZGW_RUNTIME_SLOT=b` 때문에 브리지가 slot 확인 단계에서 종료 코드 0으로 끝나고, 고정 omo 확인까지 가지 않습니다. 이 맥의 omo 설치와는 관계없습니다(작업 d918eedc, 2026-11-11).
 - **영향 범위:** `test:all` 단위 단계. 653df59f에서도 단독 실행으로 같이 실패합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 
 ### 308. 뮤테이션 실행기의 변이 사본에 필요한 파일이 빠짐
@@ -325,7 +374,7 @@
 - **증상(확인됨):** `test/mutation/release-publish.test.ts`(시드 1730195457)는 `../src/security/repo-scan.ts`를, `test/mutation/security-web.test.ts`(시드 77587083)는 `./i18n.js`를 변이 사본에서 찾지 못해 `mutation_control_killed`로 실패합니다.
 - **원인:** 추정: 변이 사본에 복사할 파일 목록이 최근 import를 따라가지 못합니다.
 - **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 
 ### 307. 에이전트 정의 필드의 변이가 살아남음
@@ -333,15 +382,15 @@
 - **증상(확인됨):** `test/mutation/agent-definition.test.ts`(시드 63108876)에서 `src/agent/fields.ts#boolean-flip#2`(schema 필드의 `hidden`) 변이를 감시 시험이 잡지 못합니다.
 - **원인:** 추정: 이 필드의 숨김 여부를 보는 감시가 없습니다. 동등 변이인지는 확인하지 않았습니다.
 - **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 
 ### 306. 시험용 브리지가 "slot b is not starting"으로 뜨지 않음
 
 - **증상(확인됨):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"와 계약 단계의 많은 시험(reopened-rotation, update-restart-continuity, work-routing 등)이 "omo bridge slot b is not starting or active in .../runtime-slots.json"으로 실패합니다.
-- **원인:** 추정: 시험 하네스가 만든 runtime-slots 상태와 브리지의 슬롯 시작 확인이 맞지 않습니다. 확인하지 않았습니다.
+- **원인(확인됨):** 작업 세션은 운영 게이트웨이의 launchd 서비스 환경을 물려받습니다(`ZGW_RUNTIME_SLOT=b`, `ZGW_RUNTIME_ENGINE`, `src/cli/launchd.ts` slotBridgeSpec). 시험 하네스의 `isolatedBridgeEnvironment`(`test/contract/harness.ts`)는 RPC 변수만 지워서, 시험 브리지가 slot b 모드로 뜨고 `host/omo-bridge/bridge.ts:29-40`에서 종료 코드 0으로 끝납니다. 두 변수를 빼면 같은 시험이 통과합니다(작업 d918eedc, 2026-11-11).
 - **영향 범위:** `test:all` 단위·계약 단계. 653df59f에서도 같은 시험이 단독으로 실패합니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 
 ### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
@@ -358,7 +407,7 @@
 - **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
 - **원인(추정):** 닫는 따옴표가 값의 첫 위치(0)에 오는 경우를 시험하지 않습니다. 코드 결함인지 동등 변이인지는 확인하지 않았습니다.
 - **영향 범위:** 메시지 보안검사의 허용 범위 계산 시험만 해당합니다. 293 작업은 이 파일을 바꾸지 않았습니다(`git diff origin/dev..HEAD -- src/security-allow.ts` 변경 없음).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 작업 48dc2f28의 뮤테이션 실행(2026-11-11), `ZGW_MUTATION_SEED=594708529 bun test test/mutation/security-check.test.ts` 재현.
 
 ### 301. 에이전트 대화의 권한 요청에 답해도 엔진에 전달되지 않음
@@ -375,7 +424,7 @@
 - **2026-11-11 추가(작업 a96ee2a1, 653df59f에서도 재현):** agent-rules(시드 1817880524, `src/agent-rules.ts` equality-flip 2건: `unknown_id` 필터, `install.status === "used"`), security-check(시드 1100911684, `src/security-allow.ts` relational-flip `start >= match.index`), ui-language(시드 617196471, `web/i18n.js` logical-flip `root.matches` 조건). 근거 `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
 - **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
 - **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/attachments-293/takeover/final/gates.json`의 `repair` 절, `.omo/evidence/attachments-293/takeover/verification/reverify-t12-repair.json`.
 
 ### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
@@ -401,8 +450,9 @@
 - **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
 - **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
 - **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`.
+- **수정:** 엔진 `5.1.51-zgw.5`(manifest 개정 5, `omo-5.1.51-memory-receipts.patch`)의 함수 `L1`은 `system/agreements.md`를 셀 때 엔진의 영수증 판별 함수(`$F`)로 영수증 줄을 뺍니다. 프롬프트 조립(`zF`)도 같은 기준으로 영수증을 뺍니다. 경고 기준 30000과 80% 압박 드림 비율, 영수증 기록과 편집 거절은 바꾸지 않았습니다. `/doctor`의 미커밋 변경 문제는 이번 수정 범위가 아닙니다.
+- **담당 / 예정 버전 / 상태:** 작업 e2de2ae7 / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`. 시험: `test/unit/engine-5151-memory-receipts.guards.ts`, `test/mutation/engine-5151-memory-receipts.test.ts`, 증거 `.omo/evidence/memory-receipts-e2de2ae7/`.
 
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 

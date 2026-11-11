@@ -72,9 +72,10 @@ export async function load(src: string, root: string): Promise<Modules> {
 			path, original: catalog(originals.get(path) ?? "", path), patched: catalog(patched.get(path) ?? "", path),
 		})),
 		integrity: () => {
-			strictEqual(manifest.revision, 4);
-			strictEqual(manifest.patches.at(-1), PATCH.split("/").at(-1));
-			strictEqual(manifest.files.length, 71);
+			// Revision 5 (bug 300) appends the memory-receipts patch after Terra.
+			strictEqual(manifest.revision, 5);
+			strictEqual(manifest.patches.at(-2), PATCH.split("/").at(-1));
+			strictEqual(manifest.files.length, 72);
 			for (const target of fixture.targets) {
 				strictEqual(manifest.files.find((file) => file.path === `node_modules/${target.path}`)?.originalSha256, target.originalSha256);
 			}

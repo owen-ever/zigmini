@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { enumerateMutants, type GuardSpec, type Mutant, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants } from "../fixtures/mutation.ts";
+import { dirname, join } from "node:path";
+import { enumerateMutants, type GuardSpec, importClosure, type Mutant, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runGuardsInChild, sampleMutants } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/test-split.guards.ts";
 
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/test-split.guards.ts") };
@@ -16,6 +16,11 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		mkdirSync(join(dir, "scripts"));
 		writeFileSync(join(dir, SCRIPT_FILE), lines.join("\n"));
+		// Bug 308: the script imports test/fixtures/production-env.ts (and more lazily); the copy needs them too.
+		for (const path of importClosure(ROOT, [SCRIPT_FILE])) {
+			mkdirSync(dirname(join(dir, path)), { recursive: true });
+			cpSync(join(ROOT, path), join(dir, path));
+		}
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });

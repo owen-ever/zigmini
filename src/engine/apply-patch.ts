@@ -6,6 +6,12 @@ export function patchPath(value: string): string {
 	return value;
 }
 
+/**
+ * A file section whose blocks start with this line replaces text instead of lines: `-<old>` then `+<new>`, where <old>
+ * occurs exactly once in the file. For one-line minified files, so a patch never repeats the whole line.
+ */
+export const REPLACE_BLOCK = "@@ replace @@";
+
 export function applyPatch(patch: string, read: (path: string) => string): Map<string, string> {
 	const lines = patch.split("\n");
 	if (lines.pop() !== "") throw new Error("patch_missing_final_newline");
@@ -18,6 +24,21 @@ export function applyPatch(patch: string, read: (path: string) => string): Map<s
 		const path = patchPath(header.slice(6).split("\t")[0]!);
 		const next = lines[i++] ?? "";
 		if (!next.startsWith("+++ b/") || next.slice(6).split("\t")[0] !== path) throw new Error("patch_new_header_invalid");
+		if (lines[i] === REPLACE_BLOCK) {
+			let text = result.get(path) ?? read(path);
+			while (lines[i] === REPLACE_BLOCK) {
+				i++;
+				const from = lines[i++] ?? "";
+				const to = lines[i++] ?? "";
+				if (!from.startsWith("-") || from.length < 2 || !to.startsWith("+")) throw new Error(`patch_replace_invalid:${path}`);
+				const old = from.slice(1);
+				const at = text.indexOf(old);
+				if (at < 0 || text.includes(old, at + 1)) throw new Error(`patch_replace_match:${path}`);
+				text = text.slice(0, at) + to.slice(1) + text.slice(at + old.length);
+			}
+			result.set(path, text);
+			continue;
+		}
 		const source = (result.get(path) ?? read(path)).match(/[^\n]*\n|[^\n]+$/g) ?? [];
 		const output: string[] = [];
 		let cursor = 0;

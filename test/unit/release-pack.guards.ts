@@ -158,6 +158,18 @@ const PACK = { filename: "zigmini-1.tgz", size: 10, files: [...REQUIRED, "assets
 const MANIFEST = { versionCode: 21, versionName: VERSION, sha256: "a".repeat(64) };
 
 export const GUARDS: readonly Guard<ReleasePack>[] = [
+	// Bug 299: the registry comes from ZIGMINI_REGISTRY_URL and is null when it is unset or empty.
+	{ name: "the default registry follows ZIGMINI_REGISTRY_URL", run: (mod: ReleasePack) => {
+		const home = mkdtempSync(join(tmpdir(), "zgw-pack-registry-"));
+		try {
+			const env = { HOME: home, ZIGMINI_HOME: home, ZGW_HOME: home };
+			strictEqual(mod.defaultDeps(home, { ...env, ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9/" }).registry, "http://127.0.0.1:9/");
+			strictEqual(mod.defaultDeps(home, { ...env, ZIGMINI_REGISTRY_URL: "" }).registry, null);
+			strictEqual(mod.defaultDeps(home, env).registry, null);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 	...(["baseline", "legacy", "both", "missing"] as const).map((source) => ({
 		name: `release preflight uses ${source} source without real npm calls`,
 		run: (mod: ReleasePack) => withRepo({}, (root) => {

@@ -1,0 +1,99 @@
+{
+  "target": "update texts (src/update/*.ts, improvement 253)",
+  "seed": 1663554106,
+  "count": 8,
+  "candidates": 30,
+  "excluded": {},
+  "ms": 815,
+  "results": [
+    {
+      "id": "src/update/check.ts#boolean-flip#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "file": "src/update/check.ts",
+      "line": 90,
+      "operator": "boolean-flip",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "after": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: true, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/check.ts#boolean-flip#0#return { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "file": "src/update/check.ts",
+      "line": 91,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "after": "\t\treturn { ok: true, error: error instanceof Error ? error.message : String(error) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "file": "src/update/check.ts",
+      "line": 90,
+      "operator": "logical-flip",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "after": "\t\tif (error instanceof Error || (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: say(TIMED_OUT, { seconds: timeoutMs / 1000 }) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/strategy.ts#return-change#0#return null;",
+      "file": "src/update/strategy.ts",
+      "line": 51,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "the-restart-strategy-failure-and-the-handoff-failures-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#return { ok: false, code: \"pending_questions\", message: say(PENDING_QUESTIONS, { count: titles.length }),",
+      "file": "src/update/request.ts",
+      "line": 60,
+      "operator": "boolean-flip",
+      "before": "\treturn { ok: false, code: \"pending_questions\", message: say(PENDING_QUESTIONS, { count: titles.length }),",
+      "after": "\treturn { ok: true, code: \"pending_questions\", message: say(PENDING_QUESTIONS, { count: titles.length }),",
+      "killedBy": "the-waiting-questions-refusal-counts-in-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/update/check.ts#boolean-flip#0#return { ok: true, latest };",
+      "file": "src/update/check.ts",
+      "line": 88,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: true, latest };",
+      "after": "\t\treturn { ok: false, latest };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };",
+      "file": "src/update/check.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };",
+      "after": "\t\tif (typeof latest === \"string\" || parseVersion(latest) === null) return { ok: false, error: say(NO_LATEST) };",
+      "killedBy": "the-registry-lookup-errors-are-english-or-korean: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (titles.length === 0) return null;",
+      "file": "src/update/request.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tif (titles.length === 0) return null;",
+      "after": "\tif (titles.length !== 0) return null;",
+      "killedBy": "the-waiting-questions-refusal-counts-in-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

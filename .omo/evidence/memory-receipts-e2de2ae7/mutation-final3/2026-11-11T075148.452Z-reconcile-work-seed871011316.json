@@ -1,0 +1,231 @@
+{
+  "target": "bug 282 reconcile classifier and WorkRouter triggers T2-T4",
+  "seed": 871011316,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 1894,
+  "results": [
+    {
+      "id": "src/housekeeping/reconcile/work.ts#negation-removal#0#if (closed && !latest.reported)",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 107,
+      "operator": "negation-removal",
+      "before": "\tif (closed && !latest.reported)",
+      "after": "\tif (closed && latest.reported)",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#logical-flip#0#if (latest.delivery === \"accepted\" && latest.kind !== \"cancel\" && idle && !latest.reported)",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 116,
+      "operator": "logical-flip",
+      "before": "\tif (latest.delivery === \"accepted\" && latest.kind !== \"cancel\" && idle && !latest.reported)",
+      "after": "\tif (latest.delivery === \"accepted\" || latest.kind !== \"cancel\" && idle && !latest.reported)",
+      "killedBy": "classifier-fresh-reads-and-close-event-timing: a close at the command's creation is not after it",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#statement-deletion#0#if (e.inFlight) return keep(\"dispatch_in_flight\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\tif (e.inFlight) return keep(\"dispatch_in_flight\");",
+      "after": "",
+      "killedBy": "classifier-each-guard-alone-keeps: D1 dispatch_in_flight",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/work.ts#equality-flip#1#event.reason !== \"generation_ended\" && event.synthetic !== true) {",
+      "file": "src/work.ts",
+      "line": 770,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tevent.reason !== \"generation_ended\" && event.synthetic !== true) {",
+      "after": "\t\t\t\tevent.reason !== \"generation_ended\" && event.synthetic === true) {",
+      "killedBy": "t4-session-closed-event-alone-closes-through-the-routers-own-schedule: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#return latest.kind === \"cancel\"",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\t\treturn latest.kind === \"cancel\"",
+      "after": "\t\treturn latest.kind !== \"cancel\"",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#relational-flip#0#const idle = state !== null && !state.isStreaming && at(state.stateReadAt) > at(latest.acceptedAt ?? latest.createdAt);",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 101,
+      "operator": "relational-flip",
+      "before": "\tconst idle = state !== null && !state.isStreaming && at(state.stateReadAt) > at(latest.acceptedAt ?? latest.createdAt);",
+      "after": "\tconst idle = state !== null && !state.isStreaming && at(state.stateReadAt) >= at(latest.acceptedAt ?? latest.createdAt);",
+      "killedBy": "classifier-a1-a4-a2-boundaries-keep: a read at acceptance is not after it",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#literal-swap#1#if (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery === \"unknown\") && absent(latest.inSession))",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 112,
+      "operator": "literal-swap",
+      "before": "\tif (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery === \"unknown\") && absent(latest.inSession))",
+      "after": "\tif (((latest.delivery === \"pending\" && latest.admissionFailed) || latest.delivery === \"live\") && absent(latest.inSession))",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#const readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 102,
+      "operator": "equality-flip",
+      "before": "\tconst readAfterCreated = state !== null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "after": "\tconst readAfterCreated = state === null && at(state.stateReadAt) >= at(latest.createdAt);",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#return-change#0#if (e.lifecycle === null || latest === null || NOT_LOSS.has(e.lifecycle.reason)) return null;",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 123,
+      "operator": "return-change",
+      "before": "\tif (e.lifecycle === null || latest === null || NOT_LOSS.has(e.lifecycle.reason)) return null;",
+      "after": "\tif (e.lifecycle === null || latest === null || NOT_LOSS.has(e.lifecycle.reason)) return \"context_changed\";",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#this.options.onChildTasks?.(workId, answer.tasks);",
+      "file": "src/work.ts",
+      "line": 560,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.options.onChildTasks?.(workId, answer.tasks);",
+      "after": "",
+      "killedBy": "f1-bind-asks-omo-for-child-tasks-by-durable-id-so-a-loss-close-closes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#if (e.session.kind === \"refused\" && e.session.retryable) return keep(\"retryable_refusal\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 71,
+      "operator": "equality-flip",
+      "before": "\tif (e.session.kind === \"refused\" && e.session.retryable) return keep(\"retryable_refusal\");",
+      "after": "\tif (e.session.kind !== \"refused\" && e.session.retryable) return keep(\"retryable_refusal\");",
+      "killedBy": "classifier-each-guard-alone-keeps: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (typeof durableSessionId !== \"string\") return;",
+      "file": "src/work.ts",
+      "line": 556,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof durableSessionId !== \"string\") return;",
+      "after": "\t\tif (typeof durableSessionId === \"string\") return;",
+      "killedBy": "f1-bind-asks-omo-for-child-tasks-by-durable-id-so-a-loss-close-closes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/work.ts#equality-flip#2#if (event.type === \"session_closed\" && typeof event.reason === \"string\" && event.reason !== \"handoff_parked\" &&",
+      "file": "src/work.ts",
+      "line": 769,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (event.type === \"session_closed\" && typeof event.reason === \"string\" && event.reason !== \"handoff_parked\" &&",
+      "after": "\t\t\tif (event.type === \"session_closed\" && typeof event.reason === \"string\" && event.reason === \"handoff_parked\" &&",
+      "killedBy": "t4-session-closed-event-alone-closes-through-the-routers-own-schedule: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#statement-deletion#0#if (state?.isStreaming === true) return keep(\"streaming\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 66,
+      "operator": "statement-deletion",
+      "before": "\tif (state?.isStreaming === true) return keep(\"streaming\");",
+      "after": "",
+      "killedBy": "classifier-each-guard-alone-keeps: D1 streaming",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#statement-deletion#0#if (e.children === null && row.name !== \"A1\" && row.name !== \"A4\") return keep(\"children_unknown\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 76,
+      "operator": "statement-deletion",
+      "before": "\tif (e.children === null && row.name !== \"A1\" && row.name !== \"A4\") return keep(\"children_unknown\");",
+      "after": "",
+      "killedBy": "classifier-unknown-children-keep-closes-but-allow-a1-and-a4: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#this.lifecycle.set(workId, { kind: \"closed\", reason: event.reason, at: new Date().toISOString() });",
+      "file": "src/work.ts",
+      "line": 771,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tthis.lifecycle.set(workId, { kind: \"closed\", reason: event.reason, at: new Date().toISOString() });",
+      "after": "\t\t\t\tthis.lifecycle.set(workId, { kind: \"pending\", reason: event.reason, at: new Date().toISOString() });",
+      "killedBy": "t4-session-closed-event-alone-closes-through-the-routers-own-schedule: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#logical-flip#1#return retryAfterMs !== null || (code !== null && RETRYABLE_CODES.has(code));",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\treturn retryAfterMs !== null || (code !== null && RETRYABLE_CODES.has(code));",
+      "after": "\treturn retryAfterMs !== null || (code !== null || RETRYABLE_CODES.has(code));",
+      "killedBy": "retryable-refusals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#statement-deletion#0#if (e.openDecisions > 0) return keep(\"open_decisions\");",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (e.openDecisions > 0) return keep(\"open_decisions\");",
+      "after": "",
+      "killedBy": "classifier-each-guard-alone-keeps: D1 open_decisions",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#1#if (latest.delivery === \"pending\" && latest.error === null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\tif (latest.delivery === \"pending\" && latest.error === null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "after": "\tif (latest.delivery === \"pending\" && latest.error !== null && e.blockedBy?.delivery === \"unknown\" && absent(e.blockedBy.inSession))",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/housekeeping/reconcile/work.ts#equality-flip#0#const state = e.session.kind === \"readable\" && (closedAt === null || at(e.session.stateReadAt) >= closedAt) ? e.session : null;",
+      "file": "src/housekeeping/reconcile/work.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\tconst state = e.session.kind === \"readable\" && (closedAt === null || at(e.session.stateReadAt) >= closedAt) ? e.session : null;",
+      "after": "\tconst state = e.session.kind !== \"readable\" && (closedAt === null || at(e.session.stateReadAt) >= closedAt) ? e.session : null;",
+      "killedBy": "classifier-rows-with-full-evidence: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

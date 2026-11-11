@@ -25,5 +25,6 @@ test("Q03 isolated gateway does not inherit credentials or installation-specific
 		ZGW_VOICE_SETTING_FILE: "/synthetic/private", ZGW_SECURITY_CHECK_FILE: "/synthetic/private",
 	};
 	expect(inboxGatewayInheritedEnvironment(inherited, true)).toEqual({ PATH: "/synthetic/bin", LANG: "en_US.UTF-8" });
-	expect(inboxGatewayInheritedEnvironment(inherited, false)).toEqual(inherited);
+	// Bugs 306/309: the ordinary isolated gateway also drops the installed gateway's file paths, but keeps other values.
+	expect(inboxGatewayInheritedEnvironment(inherited, false)).toEqual({ PATH: "/synthetic/bin", LANG: "en_US.UTF-8", OPENAI_API_KEY: "synthetic-secret" });
 });
