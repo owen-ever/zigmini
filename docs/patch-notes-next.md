@@ -295,7 +295,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 313. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
+### 314. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
 
 - **증상(확인됨):** `test/mutation/agent-rules.test.ts`에서 `src/agent-rules.ts:122`, `:123`, `:134`의 변이 7건이 살아남습니다(9/16 죽음).
 - **원인:** 추정: 이 줄들을 보는 감시 시험이 없습니다. 확인하지 않았습니다.
@@ -303,7 +303,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
 
-### 314. host-selector 감시(surveillance) 시험 10건이 실패함
+### 315. host-selector 감시(surveillance) 시험 10건이 실패함
 
 - **증상(확인됨):** `test/mutation/host-selector.test.ts`의 surveillance 시험 10건이 실패합니다(범위 확인, 재시도 영수증, PDF magic, 원자적 게시, nofollow 등).
 - **원인:** 추정: 조사하지 않았습니다.
@@ -311,7 +311,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
 
-### 315. release-pack 변이 1건이 살아남음
+### 316. release-pack 변이 1건이 살아남음
 
 - **증상(확인됨):** `test/mutation/release-pack.test.ts`에서 `scripts/release-pack.ts:262` 변이가 살아남습니다.
 - **원인:** 추정: 이 줄을 보는 감시 시험이 없습니다.
@@ -319,7 +319,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
 
-### 316. 메시지 보안검사 허용 위치 변이가 살아남음
+### 317. 메시지 보안검사 허용 위치 변이가 살아남음
 
 - **증상(확인됨):** `test/mutation/security-check.test.ts`에서 `src/security-allow.ts`의 `at < 0` → `at < 1` 변이가 살아남습니다.
 - **원인:** 추정: 위치 0 경계를 보는 감시 시험이 없습니다. 동등 변이인지는 확인하지 않았습니다.
@@ -327,7 +327,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
 
-### 317. UI 언어 감시 시험이 변이 1건을 잡지 못함
+### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
 
 - **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
 - **원인:** 추정: 이 줄을 보는 감시 시험이 없습니다.

@@ -3,7 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
-- Tests (agent collaboration): mutation watchers now target the guarded peer fence and the current result-commit condition, and the definition guards check distinct collaboration target ids and the exact hidden rows. Docs (bugs 313-317): the patch notes record five mutation failures that also occur on dev. No behavior change.
+- Tests (agent collaboration): mutation watchers now target the guarded peer fence and the current result-commit condition, and the definition guards check distinct collaboration target ids and the exact hidden rows. Docs (bugs 314-318): the patch notes record five mutation failures that also occur on dev. No behavior change.
 - Add (agent collaboration, joint with 294): web cancel and result download now verify the owner through the 294 caller helper (client cookie and page nonce, or an approved device); the web download uses POST so the origin check applies. Merged the 294 branch up to a2171247 for joint acceptance. Not deployed; no migration.
 - Add (agent collaboration, T11 web): both conversations show collaboration cards with sender, recipient, kind, state, result and files; the agent editor has a one-way "Agents it may ask" list; knowledge files show "Collaboration copy" or a user upload. Cancel and download show an honest refusal until the owner sign-in helper is connected. English and Korean labels. Not deployed; no migration.
 - Docs (bug 312): the patch notes now record that a `visual-engineering` sub-task switched to a paid API model when it resumed. Record only; no behavior change.
