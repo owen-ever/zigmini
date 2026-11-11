@@ -77,6 +77,14 @@ export interface ArtifactReleaseReceipt {
 	readonly boundScopeDigest: string | null;
 	readonly releaseState: "claimed" | "released" | "unknown";
 }
+/**
+ * What the owner is told about a held read: the finding kinds with their counts (never a flagged value) and the pages
+ * the native reader rendered without any text layer, which no check could cover (held fail-closed).
+ */
+export interface ArtifactReviewSummary {
+	readonly findings: readonly { readonly kind: string; readonly count: number }[];
+	readonly unscannedPages: readonly number[];
+}
 export interface ArtifactSecurityHold {
 	readonly id: string;
 	readonly decisionId: string;
@@ -84,6 +92,8 @@ export interface ArtifactSecurityHold {
 	readonly source: "collaboration_artifact";
 	readonly purpose: "collaboration_artifact_review";
 	readonly state: "pending" | "allowed" | "denied" | "cancelled" | "invalidated";
+	/** Absent on a hold written before summaries were recorded. */
+	readonly summary?: ArtifactReviewSummary;
 	readonly resourceRef: { readonly kind: "collaboration_artifact"; readonly requestId: string; readonly artifactId: string; readonly resultId: string; readonly originalSha256: string };
 	readonly representation: {
 		readonly sha256: string; readonly revision: number; readonly view: "raw" | "text" | "pages";
@@ -119,6 +129,9 @@ export class SecurityRuntimeError extends Error {
 export const securityDecision = (decision: { readonly payload: unknown }): boolean =>
 	typeof decision.payload === "object" && decision.payload !== null &&
 	"kind" in decision.payload && decision.payload.kind === "security-check";
+/** The security decision of a held collaboration artifact read; every other security decision is a message or answer hold. */
+export const artifactReviewDecision = (decision: { readonly payload: unknown }): boolean =>
+	securityDecision(decision) && (decision.payload as { readonly purpose?: unknown }).purpose === "collaboration_artifact_review";
 
 /** A delimiter is meaningful only if its matching quote can be proved. No decoding or normalization. */
 function quotedEnd(text: string, start: number, quote: string): number | null {

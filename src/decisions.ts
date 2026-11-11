@@ -1,12 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
-import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
+import { artifactReviewDecision, securityDecision, SecurityRuntimeError, type ArtifactSecurityHold } from "./security-allow.ts";
 import { collaborationStageDecision } from "./agent/collaboration-types.ts";
 import { AgentToolPermissionError, parseToolGrantAnswer, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
+import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, INSTRUCTION_RELEASED, releasedWorkQuestion, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
@@ -213,6 +213,9 @@ export class DecisionService {
 			return { ...decision, work: null, allowedActions: decision.status === "pending" && decision.submissionId === null ? ["answer"] : [] };
 		}
 		if (securityDecision(decision)) {
+			// A held artifact read is answered through the owner hold route; the generic answer stays refused (security_endpoint_required).
+			const hold = artifactReviewDecision(decision) ? this.store.artifactSecurityHold(decision.id) : null;
+			if (hold) return { ...decision, work: null, allowedActions: hold.state === "pending" ? ["answer"] : [], artifactReview: this.artifactReview(hold) };
 			const security = this.store.securityHold(decision.id)?.state;
 			return { ...decision, work: null, allowedActions: [], ...(security ? { security } : {}) };
 		}
@@ -239,6 +242,15 @@ export class DecisionService {
 			work: work ? { id: work.id, title: work.title, status: work.status, statusReason: work.statusReason } : null,
 			allowedActions,
 		};
+	}
+
+	/** The owner's view of a held artifact read: the hold state, the reading agent, the file, the part asked for and the finding summary. */
+	private artifactReview(hold: ArtifactSecurityHold): ArtifactReviewInfo {
+		const artifact = this.store.agentArtifact(hold.resourceRef.artifactId);
+		return { holdId: hold.id, revision: hold.revision, state: hold.state, resumeState: hold.continuation.state,
+			agentId: this.store.getConversation(hold.readScope.granteeConv)?.agentId ?? null,
+			requestId: hold.resourceRef.requestId, artifactId: hold.resourceRef.artifactId, fileName: artifact?.originalName || hold.resourceRef.artifactId,
+			view: hold.representation.view, range: { start: hold.representation.range.start, end: hold.representation.range.end }, summary: hold.summary ?? null };
 	}
 
 	list(options: { limit?: number; cursor?: string } = {}): DecisionsPageData {

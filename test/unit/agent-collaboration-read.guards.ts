@@ -4,9 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { apiWorld } from "../fixtures/agent-collaboration-api.ts";
-import { textPdf } from "../fixtures/collaboration-pdf.ts";
+import { mixedPdf, textPdf } from "../fixtures/collaboration-pdf.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import type { CollaborationBinding, CollaborationGate } from "../../src/agent/collaboration-types.ts";
+import type { DecisionInfo } from "../../src/protocol.ts";
 
 /**
  * files.read through the real managed wire (AgentCollaboration.handle) and owner route (handleOwner) over one Store and
@@ -20,8 +21,9 @@ export async function load(src: string) {
 	const files: typeof import("../../src/agent/files.ts") = await import(join(src, "agent/files.ts"));
 	const core: typeof import("../../src/agent/file-core.ts") = await import(join(src, "agent/file-core.ts"));
 	const security: typeof import("../../src/security-check.ts") = await import(join(src, "security-check.ts"));
+	const decisions: typeof import("../../src/decisions.ts") = await import(join(src, "decisions.ts"));
 	return { ...api, Hub: hub.Hub, Store: store.Store, AgentFileStore: files.AgentFileStore, AgentContentFiles: core.AgentContentFiles,
-		MessageGuard: security.MessageGuard, SecurityChecker: security.SecurityChecker };
+		MessageGuard: security.MessageGuard, SecurityChecker: security.SecurityChecker, DecisionService: decisions.DecisionService };
 }
 type Modules = Awaited<ReturnType<typeof load>>;
 
@@ -106,10 +108,22 @@ async function held(r: Result, extra: Record<string, unknown> = {}) {
 	const response = await r.read(extra);
 	const text = await response.text();
 	expect([response.status, text.includes(MARK)]).toEqual([202, false]);
-	const receipt: { state: string; holdId: string; revision: number; contentReleased: boolean } = JSON.parse(text);
+	const receipt: { state: string; holdId: string; revision: number; contentReleased: boolean; unscannedPages?: number[] } = JSON.parse(text);
 	expect([receipt.state, receipt.contentReleased]).toEqual(["held", false]);
 	return receipt;
 }
+
+/** The DecisionService of main.ts over this world's Store and Hub (what GET /api/decisions and decision.updated carry), attached to the Hub. */
+function decisions(m: Modules, w: Result["w"], publish: (data: { decision: DecisionInfo }) => void = () => {}) {
+	const service = new m.DecisionService(w.store, {
+		liveBinding: decision => w.hub.decisionLiveBinding(decision), sendLive: decision => w.hub.sendDecisionLive(decision),
+		dispatchWork: async () => {}, dispatchMain: input => w.hub.dispatchDecisionMain(input), dispatchCollaboration: conv => w.hub.dispatchCollaboration(conv),
+		reconcile: decision => w.hub.reconcileDecisionMain(decision.ownerConv),
+	}, publish, { onError: () => {} });
+	w.hub.attachDecisions(service);
+	return service;
+}
+const SUMMARY = { findings: [{ kind: "other", count: 1 }], unscannedPages: [] };
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "clean text view comes from the native document reader, honors cursor/limit and is released", async run(m) {
@@ -235,6 +249,80 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const response = await r.read({ view });
 				expect([response.status, await response.json()]).toEqual([view === "text" ? 503 : 400, { error: view === "text" ? "native_reader_unavailable" : "view_unavailable" }]);
 			}
+			expect(r.releases()).toHaveLength(0);
+		} finally { await r.w.close(); }
+	} },
+	{ name: "a flagged hold records the finding kinds and counts, never the value, and its decision offers the owner allow/deny through the hold route only", async run(m) {
+		const r = await resultWorld(m, { content: `REPORT ${MARK}\n`, reader: "packaged" });
+		const service = decisions(m, r.w);
+		try {
+			// Given: a held text read of main's reply activation.
+			const receipt = await held(r, { view: "text" });
+			const hold = r.w.store.artifactSecurityHold(receipt.holdId);
+			expect([hold?.summary, JSON.stringify(hold).includes(MARK)]).toEqual([SUMMARY, false]);
+			// When: the owner's inbox reads the decision.
+			const info = service.get(receipt.holdId);
+			// Then: it carries the hold view (agent, file, part, summary) with the answer action; the generic answer route stays refused.
+			expect(info.allowedActions).toEqual(["answer"]);
+			expect(info.artifactReview).toEqual({ holdId: receipt.holdId, revision: receipt.revision, state: "pending", resumeState: "unrequested", agentId: null,
+				requestId: r.requestId, artifactId: r.artifact.id, fileName: "report.txt", view: "text", range: hold!.representation.range, summary: SUMMARY });
+			expect(JSON.stringify(info).includes(MARK)).toBe(false);
+			expect(() => service.answer(receipt.holdId, { expectedRevision: info.revision, submissionId: randomUUID(), mode: "answer", response: { confirmed: true } })).toThrow("security_endpoint_required");
+			expect(r.w.store.artifactSecurityHold(receipt.holdId)?.state).toBe("pending");
+			// And: after the owner denies through the hold route the decision is closed with no action left and the denied state shown.
+			await r.settle();
+			const denied = await r.owner(receipt.holdId, { choice: "deny", expectedRevision: r.w.store.artifactSecurityHold(receipt.holdId)?.revision, submissionId: randomUUID() });
+			expect(denied.status).toBe(200);
+			const after = service.get(receipt.holdId);
+			expect([after.status, after.allowedActions, after.artifactReview?.state, after.artifactReview?.resumeState]).toEqual(["closed", [], "denied", "unrequested"]);
+			expect(r.releases()).toHaveLength(0);
+		} finally { service.stop(); await r.w.close(); }
+	} },
+	{ name: "a hold's creation, settle and owner review each publish decision.updated with the current revision for the inbox", async run(m) {
+		const r = await resultWorld(m, { content: `REPORT ${MARK}\n`, reader: "packaged" });
+		const published: DecisionInfo[] = [];
+		const service = decisions(m, r.w, data => published.push(data.decision));
+		const ofHold = (id: string) => published.filter(decision => decision.id === id);
+		try {
+			// Given / When: the read is held; the web learns of the new pending decision at once.
+			const receipt = await held(r, { view: "text" });
+			expect(ofHold(receipt.holdId).map(decision => [decision.status, decision.allowedActions, decision.artifactReview?.state])).toEqual([["pending", ["answer"], "pending"]]);
+			// When: the reply activation settles, the hold's revision moves and the inbox follows it.
+			await r.settle();
+			const settled = r.w.store.artifactSecurityHold(receipt.holdId);
+			expect([settled?.revision, ofHold(receipt.holdId).at(-1)?.revision]).toEqual([receipt.revision + 1, receipt.revision + 1]);
+			// When: the owner allows with the revision on screen.
+			const allowed = await r.owner(receipt.holdId, { choice: "allow", expectedRevision: settled?.revision, submissionId: randomUUID() });
+			expect(allowed.status).toBe(200);
+			// Then: the delivered decision with the queued resume is published; nothing is released by the review itself.
+			const last = ofHold(receipt.holdId).at(-1);
+			expect([last?.status, last?.allowedActions, last?.artifactReview?.state, last?.artifactReview?.resumeState]).toEqual(["delivered", [], "allowed", "queued"]);
+			expect(r.releases()).toHaveLength(0);
+		} finally { service.stop(); await r.w.close(); }
+	} },
+	{ name: "a raster-only page has no text layer to check and is held fail-closed naming the page; the text page before it is released", async run(m) {
+		// Given: a two-page PDF whose second page is one image without any text layer.
+		const r = await resultWorld(m, { content: mixedPdf(["PAGE ONE CLEAN", null]), name: "scan.pdf", mediaType: "application/pdf", reader: "packaged" });
+		try {
+			// When: main reads page one, then follows the cursor to page two.
+			const first = await r.read({ view: "pages", limit: 1 });
+			const page: { coverage: { pages: { page: number; representation: string }[] }; nextCursor?: string } = await first.json();
+			expect([first.status, page.coverage.pages]).toEqual([200, [{ page: 1, representation: "rendered-image" }]]);
+			if (!page.nextCursor) throw new TypeError("cursor_missing");
+			const receipt = await held(r, { view: "pages", limit: 1, cursor: page.nextCursor });
+			// Then: page two is parked with no finding and the page in the summary; no image byte left; page one alone was released.
+			const hold = r.w.store.artifactSecurityHold(receipt.holdId);
+			expect([receipt.unscannedPages, hold?.representation.view, hold?.representation.range, hold?.summary]).toEqual([[2], "pages", { start: 2, end: 2 }, { findings: [], unscannedPages: [2] }]);
+			expect(JSON.stringify(receipt).includes("image/")).toBe(false);
+			expect(r.releases()).toHaveLength(1);
+		} finally { await r.w.close(); }
+	} },
+	{ name: "a page range mixing a text page and a raster page is held as a whole, naming only the raster page", async run(m) {
+		const r = await resultWorld(m, { content: mixedPdf(["PAGE ONE CLEAN", null]), name: "scan.pdf", mediaType: "application/pdf", reader: "packaged" });
+		try {
+			const receipt = await held(r, { view: "pages", limit: 2 });
+			const hold = r.w.store.artifactSecurityHold(receipt.holdId);
+			expect([receipt.unscannedPages, hold?.representation.range, hold?.summary]).toEqual([[2], { start: 1, end: 2 }, { findings: [], unscannedPages: [2] }]);
 			expect(r.releases()).toHaveLength(0);
 		} finally { await r.w.close(); }
 	} },

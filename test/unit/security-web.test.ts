@@ -164,7 +164,7 @@ test("terminal original-question cleanup retains a held answer's newer draft", a
 	const notes = new Map([["original", { text: "retained", error: false }]]);
 	const context = {
 		inbox: {
-			state: { nextCursor: null }, heldAnswers: new Set(["original"]), forms, notes,
+			state: { nextCursor: null }, heldAnswers: new Set(["original"]), forms, notes, reviewed: new Map(),
 			nodes: new Map([["original", new Node()]]), dismissing: new Set(),
 			list: { querySelector: () => new Node(), append: () => {}, children: [], insertBefore: () => {} },
 			foot: { hidden: false },

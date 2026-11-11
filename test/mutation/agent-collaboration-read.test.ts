@@ -6,8 +6,18 @@ import { enumerateMutants, sampleMutants } from "../fixtures/mutation.ts";
 import { GUARDS } from "../unit/agent-collaboration-read.guards.ts";
 
 const targets = [
-	{ file: "src/agent/collaboration.ts", anchor: "if (!this.flagged(value.presented.texts)) return { release: true, value };", match: /!this\.flagged\(value\.presented\.texts\)/g,
-		values: ["true", "this.flagged(value.presented.texts)"], guard: "flagged text read is held" },
+	{ file: "src/agent/collaboration.ts", anchor: "if (summary === null) return { release: true, value };", match: /summary === null/g,
+		values: ["true", "summary !== null"], guard: "flagged text read is held" },
+	{ file: "src/agent/collaboration.ts", anchor: "if (findings.length === 0 && presented.unscannedPages.length === 0) return null;", match: /findings\.length === 0 && presented\.unscannedPages\.length === 0/g,
+		values: ["findings.length === 0", "true"], guard: "a raster-only page has no text layer" },
+	{ file: "src/agent/collaboration-read.ts", anchor: "return seen === undefined || !SCANNED_PAGE.has(seen);", match: /seen === undefined \|\| !SCANNED_PAGE\.has\(seen\)/g,
+		values: ["false", "seen === undefined"], guard: "a page range mixing a text page and a raster page" },
+	{ file: "src/decisions.ts", anchor: "if (hold) return { ...decision, work: null, allowedActions: hold.state === \"pending\" ? [\"answer\"] : [], artifactReview: this.artifactReview(hold) };", match: /hold\.state === "pending"/g,
+		values: ["true", "false"], guard: "a flagged hold records the finding kinds and counts" },
+	{ file: "src/agent/collaboration.ts", anchor: "\t\thub.refreshDecisions();", match: /hub\.refreshDecisions\(\);/g,
+		values: ["void hub;", "hub.collaborationFindings([]);"], guard: "a hold's creation, settle and owner review each publish" },
+	{ file: "src/store.ts", anchor: "...(input.summary ? { summary: input.summary } : {}),", match: /input\.summary \? \{ summary: input\.summary \} : \{\}/g,
+		values: ["{}", "input.summary ? {} : { summary: input.summary }"], guard: "a flagged hold records the finding kinds and counts" },
 	{ file: "src/agent/collaboration-read.ts", anchor: "texts: [bytes.toString(\"utf8\")],", match: /\[bytes\.toString\("utf8"\)\]/g,
 		values: ["[]", "[bytes.subarray(0, 0).toString(\"utf8\")]"], guard: "flagged raw download is held" },
 	{ file: "src/agent/collaboration-read.ts", anchor: "texts.push(...part.content.flatMap(", match: /texts\.push\(\.\.\./g,
