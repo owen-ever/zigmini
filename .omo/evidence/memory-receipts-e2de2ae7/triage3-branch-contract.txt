@@ -1,20 +1,30 @@
 $ bun host/heavy-slot.ts run test -- sh "~/Developer/zigmini-gateway-wt/fix-memory-receipts-e2de2ae7/.omo/evidence/memory-receipts-e2de2ae7/triage3-branch-contract.sh"
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-슬롯 대기: test (사용 중: 31767, 72824)
-error: script "heavy" was terminated by signal SIGTERM (Polite quit request)
+슬롯 대기: test (사용 중: 29144, 29509)
+=== contract agent-request-rules
+29 | 	if (!process.env.ZGW_OMO_BIN) throw new Error("request-rules contract requires an explicit patched ZGW_OMO_BIN candidate");
+error: request-rules contract requires an explicit patched ZGW_OMO_BIN candidate
+(fail) openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction [0.40ms]
+29 | 	if (!process.env.ZGW_OMO_BIN) throw new Error("request-rules contract requires an explicit patched ZGW_OMO_BIN candidate");
+error: request-rules contract requires an explicit patched ZGW_OMO_BIN candidate
+(fail) openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction [0.08ms]
+29 | 	if (!process.env.ZGW_OMO_BIN) throw new Error("request-rules contract requires an explicit patched ZGW_OMO_BIN candidate");
+error: request-rules contract requires an explicit patched ZGW_OMO_BIN candidate
+=== contract diagrams
+12 | 	const binary = process.env.ZGW_OMO_BIN;
+(fail) controlled diagrams through real native, bridge, gateway and authenticated clients > (unnamed) [1.85ms]
+12 | 	const binary = process.env.ZGW_OMO_BIN;
+(fail) reusable QA entrypoint announces loopback controls and cleans its native children on SIGTERM [45.09ms]
+ 4 pass
+ 2 fail
+=== contract turn-stats
+22 | 	if (!process.env.ZGW_OMO_BIN) throw new Error("turn-stats contract requires explicit combined candidate ZGW_OMO_BIN");
+error: turn-stats contract requires explicit combined candidate ZGW_OMO_BIN
+(fail) engine statistics cross real RPC and authenticated gateway transport, persist and replay on the exact answer [0.64ms]
+88 | 	if (!process.env.ZGW_OMO_BIN) throw new Error("turn-stats contract requires explicit combined candidate ZGW_OMO_BIN");
+error: turn-stats contract requires explicit combined candidate ZGW_OMO_BIN
+(fail) two active native sessions keep statistics separate and a later no-usage turn inherits none [0.30ms]
+ 0 pass
+ 2 fail
+=== contract work-question-release-native
+ 1 pass
+ 0 fail

@@ -21,6 +21,24 @@ The gate still fails. Nothing was merged into dev. Work paused on main's command
 
 Run 2 (tree be1b3d54 on dev 653df59f; `test-all-run2.txt`, `test-mutation-run2.txt`, `triage2-*`): every failure reproduced with the same seed on unchanged dev 653df59f, and the 9 files skipped by the 1800 s budget passed alone.
 
+## Run 3 same-seed solo reproduction (main command 3, disk 70 GiB free)
+
+Files: `triage3-branch-*.txt` (branch ae05bf73) and `triage3-dev-4c66b3e2-*.txt` (detached dev 4c66b3e2). Both trees gave the same results.
+
+| Test | Branch alone | Dev 4c66b3e2 alone | Bug |
+|---|---|---|---|
+| agent-request-rules contract (openai-completions main and work, plus the provenance test in the same file) | fail: "requires an explicit patched ZGW_OMO_BIN candidate" | same | 310 (CONFIRMED by message) |
+| diagrams contract: controlled diagrams | fail (reads `ZGW_OMO_BIN`) | same | 310 (CONFIRMED by message) |
+| diagrams contract: reusable QA entrypoint ... SIGTERM | fail (reads `ZGW_OMO_BIN`) | same | 310 (CONFIRMED). Correction: this test is in `diagrams.contract.test.ts`, not in work-question-release-native. |
+| turn-stats contract (2 tests) | fail: "requires explicit combined candidate ZGW_OMO_BIN" | same | 310 (CONFIRMED by message) |
+| work-question-release-native contract | pass (1/0) | pass (1/0) | none: no failure in this file |
+| mutation agent-definition seed 1388247203 | fail | fail | 307 (GUESS: same file; survivor id not written to evidence) |
+| mutation agent-rules seed 1694162290 | killed 9/16 | killed 9/16 | 299 (bug 274 class) |
+| mutation release-publish seed 1836558015 | control killed: missing `src/security/repo-scan.ts` | same | 308 |
+| mutation security-web seed 196067705 | control killed: missing `web/i18n.js` | same | 308 |
+
+No failure is caused by this change, and no failure lies outside bugs 299, 307, 308 and 310.
+
 ## Run 1 (tree c8684b85, line-diff patch)
 
 Branch `fix/memory-receipts-e2de2ae7` at c8684b85 (origin/dev 653df59f already merged; no new dev commits).

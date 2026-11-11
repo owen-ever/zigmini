@@ -1,0 +1,14 @@
+$ bun host/heavy-slot.ts run mutation -- sh "~/Developer/zigmini-gateway-wt/fix-memory-receipts-e2de2ae7/.omo/evidence/memory-receipts-e2de2ae7/triage3-dev-4c66b3e2-mutation.sh"
+=== agent-definition seed=1388247203
+(fail) agent definition watchers kill a seeded sample of definition and registry mutants [4331.24ms]
+=== agent-rules seed=1694162290
+MUTATION_RESULT seed=1694162290 killed=9/16 ms=2738
+(fail) improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files [2739.89ms]
+=== release-publish seed=1836558015
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module '../src/security/repo-scan.ts' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-AuzveT/scripts/release-publish.ts
+(fail) bug 222 release-publish guards kill a seeded sample of code mutants [123.18ms]
+=== security-web seed=196067705
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module './i18n.js' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-Wrf7i0/web/security-inbox.js
+(fail) security inbox web guards kill bounded seeded code mutants [103.79ms]
