@@ -1,0 +1,192 @@
+{
+  "target": "294 D4 aside tab picker routes (src/agent/aside-target-routes.ts)",
+  "seed": 1715383755,
+  "count": 16,
+  "candidates": 108,
+  "excluded": {
+    "src/agent/aside-target-routes.ts#return-change#0#if (Number(req.headers.get(\"content-length\") ?? 0) > BODY_LIMIT) return null;": "body()'s only caller refuses every non-record result the same way: a string has no candidateId, so the POST is the same 400 invalid_request as for null",
+    "src/agent/aside-target-routes.ts#return-change#0#if (Buffer.byteLength(text) > BODY_LIMIT) return null;": "same as above: the string result has no candidateId and gives the same 400 invalid_request as null",
+    "src/agent/aside-target-routes.ts#return-change#0#return null;": "the JSON parse failure path: a string result gives the same 400 invalid_request as null (no candidateId)",
+    "src/agent/aside-target-routes.ts#statement-deletion#0#return null;": "deleting the catch's return makes body() return undefined, which `!input` refuses with the same 400 invalid_request as null"
+  },
+  "ms": 2999,
+  "results": [
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#if (typeof now.url !== \"string\" || isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 353,
+      "operator": "logical-flip",
+      "before": "\tif (typeof now.url !== \"string\" || isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "after": "\tif (typeof now.url !== \"string\" && isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "killedBy": "mutation guard: a listed tab that navigates to a protected page or reports a non-string url is a 403 protected_target and binds nothing: G1",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#if (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "after": "\t\t\tif (typeof tab.targetId === \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return record(value) ? value : null;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\t\treturn record(value) ? value : null;",
+      "after": "",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#negation-removal#0#if (!account) return refuse(\"target_identity_unclear\", 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 296,
+      "operator": "negation-removal",
+      "before": "\tif (!account) return refuse(\"target_identity_unclear\", 400);",
+      "after": "\tif (account) return refuse(\"target_identity_unclear\", 400);",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: {\"error\":\"target_identity_unclear\"}",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return refuse(\"invalid_decision\", 400);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 312,
+      "operator": "statement-deletion",
+      "before": "\t\treturn refuse(\"invalid_decision\", 400);",
+      "after": "",
+      "killedBy": "a malformed POST body, wrong method, bad id encoding or oversized body is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#1#(input.proposalDigest !== undefined && typeof input.proposalDigest !== \"string\") ||",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 334,
+      "operator": "equality-flip",
+      "before": "\t\t(input.proposalDigest !== undefined && typeof input.proposalDigest !== \"string\") ||",
+      "after": "\t\t(input.proposalDigest !== undefined && typeof input.proposalDigest === \"string\") ||",
+      "killedBy": "POST accepts the current proposalDigest alone; after designation the card needs no tab any more: undefined is not an object (evaluating 'out.body.payload.scope')",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#if (isProtectedUrl(chosen.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 346,
+      "operator": "statement-deletion",
+      "before": "\tif (isProtectedUrl(chosen.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "after": "",
+      "killedBy": "mutation guard: a candidate that became protected after listing is a 403 protected_target before any re-listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 218
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return (text || new URL(tab.url).hostname).slice(0, TITLE_LIMIT);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 253,
+      "operator": "statement-deletion",
+      "before": "\treturn (text || new URL(tab.url).hostname).slice(0, TITLE_LIMIT);",
+      "after": "",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#this.listings.set(decisionId, listing);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.listings.set(decisionId, listing);",
+      "after": "",
+      "killedBy": "POST binds the tab to the decision's agent and incarnation and returns the re-proposed card, which allow then confirms: {\"error\":\"unknown_candidate\"}",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#1#if (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 281,
+      "operator": "equality-flip",
+      "before": "\tif (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "after": "\tif (decision.status !== \"pending\" || decision.submissionId === null || request.state !== \"pending\") {",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: {\"error\":\"decision_conflict\",\"decision\":{\"id\":\"c9847305-5dda-4966-be92-7213466bf006\",\"revision\":1,\"ownerConv\":\"agent-conv\",\"scope\":\"conv:agent-conv\",\"workId\":null,\"sourceSessionPath\":null,\"sourceRequestId\":\"agent-tool:a95395f0-f706-40de-b6a7-36fe3221ddf7\",\"sourceCommandSeq\":null,\"legacyActionId\":null,\"method\":\"confirm\",\"permission\":false,\"required\":true,\"payload\":{\"purpose\":\"agent_tool_grant\",\"agentId\":\"agent-a\",\"toolKey\":{\"sourceKind\":\"gateway\",\"ownerId\":\"zgw\",\"originalName\":\"zgw_aside\",\"registrationDigest\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\"operation\":\"read\",\"scope\":{\"kind\":\"browser_target\",\"selection\":\"user\"},\"proposalDigest\":\"28ff5407ecffe3ac28dc5234ffa3d43dc596dfa333db9c888df35cc72d89ec60\",\"originKind\":\"user\"},\"bindingState\":\"closed\",\"deadlineAt\":null,\"status\":\"pending\",\"submissionId\":null,\"submissionRevision\":null,\"submissionMode\":null,\"answer\":null,\"commandId\":null,\"answerRoute\":null,\"supersededBy\":null,\"reason\":\"agent_tool_permission\",\"createdAt\":\"2026-11-11T17:30:17.969Z\",\"updatedAt\":\"2026-11-11T17:30:17.969Z\",\"work\":null,\"allowedActions\":[\"answer\"]}}",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#statement-deletion#0#return refuse(\"decision_conflict\", 409, result.decision ? { decision: deps.view(result.decision) } : {});",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 364,
+      "operator": "statement-deletion",
+      "before": "\t\treturn refuse(\"decision_conflict\", 409, result.decision ? { decision: deps.view(result.decision) } : {});",
+      "after": "",
+      "killedBy": "a registry refusal or a rebind conflict leaves no usable binding: decision_conflict",
+      "verdict": "killed",
+      "ms": 226
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#if (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 281,
+      "operator": "logical-flip",
+      "before": "\tif (decision.status !== \"pending\" || decision.submissionId !== null || request.state !== \"pending\") {",
+      "after": "\tif (decision.status !== \"pending\" && decision.submissionId !== null || request.state !== \"pending\") {",
+      "killedBy": "a closed, submitted or no-longer-pending card is a 409 with the current decision and lists nothing: undefined is not an object (evaluating 'listed.body.decision.id')",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#0#(input.proposalDigest !== undefined && typeof input.proposalDigest !== \"string\") ||",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 334,
+      "operator": "logical-flip",
+      "before": "\t\t(input.proposalDigest !== undefined && typeof input.proposalDigest !== \"string\") ||",
+      "after": "\t\t(input.proposalDigest !== undefined || typeof input.proposalDigest !== \"string\") ||",
+      "killedBy": "GET and POST refuse a card that is not a borrowed-tab zgw_aside grant, before any tab listing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#if (typeof now.url !== \"string\" || isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 353,
+      "operator": "equality-flip",
+      "before": "\tif (typeof now.url !== \"string\" || isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "after": "\tif (typeof now.url === \"string\" || isProtectedUrl(now.url, deps.gatewayOrigins)) return refuse(\"protected_target\", 403);",
+      "killedBy": "POST binds the tab to the decision's agent and incarnation and returns the re-proposed card, which allow then confirms: {\"error\":\"protected_target\"}",
+      "verdict": "killed",
+      "ms": 224
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#logical-flip#1#if (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 322,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (typeof tab.targetId !== \"string\" || tab.targetId === \"\" || typeof tab.url !== \"string\") continue;",
+      "after": "\t\t\tif (typeof tab.targetId !== \"string\" || tab.targetId === \"\" && typeof tab.url !== \"string\") continue;",
+      "killedBy": "GET lists open tabs with title, origin and path only, behind opaque candidate ids: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/aside-target-routes.ts#equality-flip#0#(input.proposalDigest !== undefined && input.proposalDigest !== request.proposalDigest)) {",
+      "file": "src/agent/aside-target-routes.ts",
+      "line": 340,
+      "operator": "equality-flip",
+      "before": "\t\t(input.proposalDigest !== undefined && input.proposalDigest !== request.proposalDigest)) {",
+      "after": "\t\t(input.proposalDigest === undefined && input.proposalDigest !== request.proposalDigest)) {",
+      "killedBy": "POST binds the tab to the decision's agent and incarnation and returns the re-proposed card, which allow then confirms: {\"error\":\"decision_conflict\",\"decision\":{\"id\":\"a8012f3e-9eb5-4746-8054-914c730d39a8\",\"revision\":1,\"ownerConv\":\"agent-conv\",\"scope\":\"conv:agent-conv\",\"workId\":null,\"sourceSessionPath\":null,\"sourceRequestId\":\"agent-tool:16a06d36-2444-458d-bc83-898b24e69c20\",\"sourceCommandSeq\":null,\"legacyActionId\":null,\"method\":\"confirm\",\"permission\":false,\"required\":true,\"payload\":{\"purpose\":\"agent_tool_grant\",\"agentId\":\"agent-a\",\"toolKey\":{\"sourceKind\":\"gateway\",\"ownerId\":\"zgw\",\"originalName\":\"zgw_aside\",\"registrationDigest\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"},\"operation\":\"read\",\"scope\":{\"kind\":\"browser_target\",\"selection\":\"user\"},\"proposalDigest\":\"28ff5407ecffe3ac28dc5234ffa3d43dc596dfa333db9c888df35cc72d89ec60\",\"originKind\":\"user\"},\"bindingState\":\"closed\",\"deadlineAt\":null,\"status\":\"pending\",\"submissionId\":null,\"submissionRevision\":null,\"submissionMode\":null,\"answer\":null,\"commandId\":null,\"answerRoute\":null,\"supersededBy\":null,\"reason\":\"agent_tool_permission\",\"createdAt\":\"2026-11-11T17:30:19.075Z\",\"updatedAt\":\"2026-11-11T17:30:19.075Z\",\"work\":null,\"allowedActions\":[\"answer\"]}}",
+      "verdict": "killed",
+      "ms": 112
+    }
+  ],
+  "survivors": []
+}
