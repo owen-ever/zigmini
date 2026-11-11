@@ -1,0 +1,97 @@
+{
+  "seed": 983727891,
+  "count": 8,
+  "candidates": 10,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#equality-flip#0#+    return getClaudeSdkRefusal(error) !== undefined;",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 11,
+      "operator": "equality-flip",
+      "before": "+    return getClaudeSdkRefusal(error) !== undefined;",
+      "after": "+    return getClaudeSdkRefusal(error) === undefined;",
+      "killedBy": "refusal stays terminal when ambient/system/output=false/Extra usage is required for long context: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#equality-flip#1#+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "after": "+    if (error !== null && typeof error !== \"object\" && \"original\" in error)",
+      "killedBy": "refusal stays terminal when oauth-slots/system/output=false/synthetic_refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#logical-flip#0#+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 16,
+      "operator": "logical-flip",
+      "before": "+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "after": "+    if (error !== null || typeof error === \"object\" && \"original\" in error)",
+      "killedBy": "ordinary errors keep text classification without unsafe original traversal: null is not an Object. (evaluating '\"original\" in error')",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#logical-flip#0#+    if (error instanceof SummaryRequestError && error.refused)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "+    if (error instanceof SummaryRequestError && error.refused)",
+      "after": "+    if (error instanceof SummaryRequestError || error.refused)",
+      "killedBy": "non-refusal terminal failures retain their existing fallback classification: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#equality-flip#0#+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "+    if (error !== null && typeof error === \"object\" && \"original\" in error)",
+      "after": "+    if (error === null && typeof error === \"object\" && \"original\" in error)",
+      "killedBy": "refusal stays terminal when oauth-slots/system/output=false/synthetic_refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#refusal-priority-removal#0#+    if (isClaudeSdkRefusal(error))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 38,
+      "operator": "refusal-priority-removal",
+      "before": "+    if (isClaudeSdkRefusal(error))",
+      "after": "+    if (false)",
+      "killedBy": "refusal stays terminal when ambient/system/output=false/Extra usage is required for long context: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#refusal-stop-removal#0#+                output.stopDetails = { type: \"refusal\", explanation: refusal.message };",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 64,
+      "operator": "refusal-stop-removal",
+      "before": "+                output.stopDetails = { type: \"refusal\", explanation: refusal.message };",
+      "after": "+                output.stopDetails = { type: \"stop\", explanation: refusal.message };",
+      "killedBy": "refusal stays terminal when ambient/system/output=false/synthetic_refusal: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch#refusal-fallback-removal#0#+    if (error instanceof SummaryRequestError && error.refused)",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-refusal.patch",
+      "line": 78,
+      "operator": "refusal-fallback-removal",
+      "before": "+    if (error instanceof SummaryRequestError && error.refused)",
+      "after": "+    if (false)",
+      "killedBy": "refusal stays terminal when oauth-slots/system/output=true/synthetic_refusal: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}

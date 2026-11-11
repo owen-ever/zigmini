@@ -1,0 +1,187 @@
+{
+  "target": "bug 255 production-home spawn guard (test/fixtures/isolated-home.ts)",
+  "seed": 527287361,
+  "count": 16,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 1396,
+  "results": [
+    {
+      "id": "test/fixtures/isolated-home.ts#equality-flip#0#return path === root || path.startsWith(root + sep);",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\treturn path === root || path.startsWith(root + sep);",
+      "after": "\treturn path !== root || path.startsWith(root + sep);",
+      "killedBy": "a-gateway-on-a-temp-home-is-allowed: test_production_home: src/main.ts would run on /tmp/z; give the child ZIGMINI_HOME and ZGW_HOME in a temp folder (bug 255)",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#return-change#0#return null;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 39,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "only-gateway-and-bridge-entries-are-guarded: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#statement-deletion#0#return original(...args);",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\t\treturn original(...args);",
+      "after": "",
+      "killedBy": "the-spawn-wrapper-checks-both-call-forms-before-the-child-starts: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#equality-flip#0#const home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tconst home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "after": "\tconst home = env.HOME !== undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#negation-removal#0#if (!productionHomes(userHome).some((root) => within(home, root))) return;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 47,
+      "operator": "negation-removal",
+      "before": "\tif (!productionHomes(userHome).some((root) => within(home, root))) return;",
+      "after": "\tif (productionHomes(userHome).some((root) => within(home, root))) return;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#logical-flip#0#return path === root || path.startsWith(root + sep);",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 24,
+      "operator": "logical-flip",
+      "before": "\treturn path === root || path.startsWith(root + sep);",
+      "after": "\treturn path === root && path.startsWith(root + sep);",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#statement-deletion#0#return path === root || path.startsWith(root + sep);",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\treturn path === root || path.startsWith(root + sep);",
+      "after": "",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#equality-flip#0#if (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "\tif (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "after": "\tif (basename(command[0] ?? \"\") === \"bun\") return null;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#statement-deletion#0#if (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "\tif (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "after": "",
+      "killedBy": "only-gateway-and-bridge-entries-are-guarded: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#statement-deletion#0#return null;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "only-gateway-and-bridge-entries-are-guarded: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#return-change#0#if (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 35,
+      "operator": "return-change",
+      "before": "\tif (basename(command[0] ?? \"\") !== \"bun\") return null;",
+      "after": "\tif (basename(command[0] ?? \"\") !== \"bun\") return \"context_changed\";",
+      "killedBy": "only-gateway-and-bridge-entries-are-guarded: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#equality-flip#1#const home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tconst home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "after": "\tconst home = env.HOME === undefined || env.HOME !== \"\" ? userHome : env.HOME;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {\"HOME\":\"\"}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#equality-flip#0#if (entry === null) return;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tif (entry === null) return;",
+      "after": "\tif (entry !== null) return;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#logical-flip#0#const home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 29,
+      "operator": "logical-flip",
+      "before": "\tconst home = env.HOME === undefined || env.HOME === \"\" ? userHome : env.HOME;",
+      "after": "\tconst home = env.HOME === undefined && env.HOME === \"\" ? userHome : env.HOME;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#logical-flip#0#for (const entry of GUARDED_ENTRIES) if (part === entry || part.endsWith(`/${entry}`)) return entry;",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\t\tfor (const entry of GUARDED_ENTRIES) if (part === entry || part.endsWith(`/${entry}`)) return entry;",
+      "after": "\t\tfor (const entry of GUARDED_ENTRIES) if (part === entry && part.endsWith(`/${entry}`)) return entry;",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: Missing expected exception: {}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "test/fixtures/isolated-home.ts#statement-deletion#0#return resolve(runtimeHome({ ...env, HOME: home }));",
+      "file": "test/fixtures/isolated-home.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\treturn resolve(runtimeHome({ ...env, HOME: home }));",
+      "after": "",
+      "killedBy": "a-gateway-on-a-production-home-is-refused: {}",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

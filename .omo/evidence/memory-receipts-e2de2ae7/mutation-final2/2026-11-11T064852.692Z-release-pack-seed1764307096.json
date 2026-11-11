@@ -1,0 +1,191 @@
+{
+  "target": "npm-distribution Todo 28 scripts/release-pack.ts",
+  "seed": 1764307096,
+  "count": 20,
+  "candidates": 98,
+  "excluded": {},
+  "ms": 26027,
+  "results": [
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#return user === \"\" ? null : user;",
+      "file": "scripts/release-pack.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\treturn user === \"\" ? null : user;",
+      "after": "\treturn user !== \"\" ? null : user;",
+      "killedBy": "npm whoami gives the user only on success with a name: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (before.failing > 0) return fail([`secret_scan_failed: 패키지 파일과 APK 소스에서 ${before.failing}건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 196,
+      "operator": "statement-deletion",
+      "before": "\t\tif (before.failing > 0) return fail([`secret_scan_failed: 패키지 파일과 APK 소스에서 ${before.failing}건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)`]);",
+      "after": "",
+      "killedBy": "a secret in a packed file, a taken name or a registry error stops before the APK build: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#boolean-flip#0#mkdirSync(join(root, PACK_DIR), { recursive: true });",
+      "file": "scripts/release-pack.ts",
+      "line": 210,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(join(root, PACK_DIR), { recursive: true });",
+      "after": "\t\tmkdirSync(join(root, PACK_DIR), { recursive: false });",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: ENOENT: no such file or directory, mkdir '/private/tmp/zgw-mutant-run-gXc7nt/zgw-release-repo-lQypf4/dist/release'"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#else if (apkShaInTarball !== manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\telse if (apkShaInTarball !== manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "after": "\telse if (apkShaInTarball === manifest.sha256) problems.push(\"apk_sha256_mismatch: tarball의 APK가 zigmini.apk.json과 다릅니다\");",
+      "killedBy": "the tarball checks report size over the limit, forbidden files and a missing or different APK: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#negation-removal#0#if (!existsSync(join(root, BUILT_APK))) return fail([`apk_missing: ${BUILT_APK}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 199,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, BUILT_APK))) return fail([`apk_missing: ${BUILT_APK}`]);",
+      "after": "\t\tif (existsSync(join(root, BUILT_APK))) return fail([`apk_missing: ${BUILT_APK}`]);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: apk_missing: android/dist/zigmini.apk"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (name.kind === \"error\") return fail([`npm_view_failed: ${name.detail}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (name.kind === \"error\") return fail([`npm_view_failed: ${name.detail}`]);",
+      "after": "",
+      "killedBy": "a secret in a packed file, a taken name or a registry error stops before the APK build: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#boolean-flip#0#const before = deps.scan({ pack: list, apkSources: true });",
+      "file": "scripts/release-pack.ts",
+      "line": 195,
+      "operator": "boolean-flip",
+      "before": "\t\tconst before = deps.scan({ pack: list, apkSources: true });",
+      "after": "\t\tconst before = deps.scan({ pack: list, apkSources: false });",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#const names = list.map((entry) => typeof entry === \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "file": "scripts/release-pack.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\tconst names = list.map((entry) => typeof entry === \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "after": "\tconst names = list.map((entry) => typeof entry !== \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "killedBy": "npm view decides free, ours, taken, owner unknown and error: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (name.kind === \"taken\") {",
+      "file": "scripts/release-pack.ts",
+      "line": 172,
+      "operator": "equality-flip",
+      "before": "\tif (name.kind === \"taken\") {",
+      "after": "\tif (name.kind !== \"taken\") {",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (manifest === null) return fail([`apk_manifest_invalid: versionCode ${android.versionCode}, versionName ${android.versionName}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 204,
+      "operator": "equality-flip",
+      "before": "\t\tif (manifest === null) return fail([`apk_manifest_invalid: versionCode ${android.versionCode}, versionName ${android.versionName}`]);",
+      "after": "\t\tif (manifest !== null) return fail([`apk_manifest_invalid: versionCode ${android.versionCode}, versionName ${android.versionName}`]);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: apk_manifest_invalid: versionCode 21, versionName 1.2.3-beta.4"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (name.kind === \"owner_unknown\") out(`npm 이름 ${PACKAGE_NAME}가 이미 있습니다. 발행 전에 npm login 뒤 maintainers에 내 계정이 있는지 확인하세요`);",
+      "file": "scripts/release-pack.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\tif (name.kind === \"owner_unknown\") out(`npm 이름 ${PACKAGE_NAME}가 이미 있습니다. 발행 전에 npm login 뒤 maintainers에 내 계정이 있는지 확인하세요`);",
+      "after": "\tif (name.kind !== \"owner_unknown\") out(`npm 이름 ${PACKAGE_NAME}가 이미 있습니다. 발행 전에 npm login 뒤 maintainers에 내 계정이 있는지 확인하세요`);",
+      "killedBy": "a logged-in maintainer gets no login hint and an unknown owner only a warning: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\tif (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "after": "",
+      "killedBy": "a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (problems.length > 0 || android === null) return fail(problems);",
+      "file": "scripts/release-pack.ts",
+      "line": 187,
+      "operator": "statement-deletion",
+      "before": "\tif (problems.length > 0 || android === null) return fail(problems);",
+      "after": "",
+      "killedBy": "release preflight uses missing source without real npm calls: private_scan_baseline_missing"
+    },
+    {
+      "id": "scripts/release-pack.ts#relational-flip#0#if (before.failing > 0) return fail([`secret_scan_failed: 패키지 파일과 APK 소스에서 ${before.failing}건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 196,
+      "operator": "relational-flip",
+      "before": "\t\tif (before.failing > 0) return fail([`secret_scan_failed: 패키지 파일과 APK 소스에서 ${before.failing}건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)`]);",
+      "after": "\t\tif (before.failing >= 0) return fail([`secret_scan_failed: 패키지 파일과 APK 소스에서 ${before.failing}건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)`]);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#logical-flip#0#if (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 117,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\t\tif (typeof file.path !== \"string\" && typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: Missing expected exception: [{\"filename\":\"z\",\"size\":1,\"files\":[{\"path\":\"a\"}]}]"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: []"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (dry.code !== 0) return fail([`npm_pack_failed: ${firstLine(dry.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 192,
+      "operator": "equality-flip",
+      "before": "\t\tif (dry.code !== 0) return fail([`npm_pack_failed: ${firstLine(dry.stderr)}`]);",
+      "after": "\t\tif (dry.code === 0) return fail([`npm_pack_failed: ${firstLine(dry.stderr)}`]);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#logical-flip#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 115,
+      "operator": "logical-flip",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\tif (!entry && typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: []"
+    },
+    {
+      "id": "scripts/release-pack.ts#negation-removal#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 115,
+      "operator": "negation-removal",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\tif (entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: npm_pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#1#if (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 117,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\t\tif (typeof file.path !== \"string\" || typeof file.size === \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: npm_pack_output_unrecognized"
+    }
+  ],
+  "survivors": []
+}

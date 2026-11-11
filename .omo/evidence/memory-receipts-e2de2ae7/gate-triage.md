@@ -1,5 +1,28 @@
 # Bug 300 dev merge gate triage (work e2de2ae7, 2026-11-11 KST)
 
+## Current state (run 3, merged tree ae05bf73 = branch + origin/dev 4c66b3e2)
+
+The privacy-test failures of run 1 are fixed: by user decision the patch now uses a replace block, and the security scan of the branch and dev is exit 0, total 0.
+The gate still fails. Nothing was merged into dev. Work paused on main's command 2 (disk free 12 GiB < 15 GiB).
+
+- `test:all` run 3 (`test-all-run3.txt`): unit passed (shared 253, alone 4, failed none). Contract failed: 7 tests in `agent-request-rules`, `diagrams`, `turn-stats`, `work-question-release-native` contracts.
+- `test:mutation` run 3 (`test-mutation-run3.txt`): 194 files, 190 passed, 4 failed, 0 timed out, 0 not run. New sentinels passed.
+- omo-check run 2 on the replace-block patch (`omo-check-run2.log`, isolated home): `5.1.51-zgw.5` built, integration 29 passed / 0 failed. Its single unit failure was the `attachment-engine` load error that dev 4c66b3e2 (bug 304) has since fixed.
+- Same-seed solo runs on branch and on unchanged dev 4c66b3e2 (`triage3-*`) were stopped by command 2 before they finished. They are NOT evidence.
+
+| Test | Failure summary | Survivors / location | Same seed alone (branch) | Fails on unchanged dev | Cause |
+|---|---|---|---|---|---|
+| contract agent-request-rules, diagrams, turn-stats (6 tests) | fail in under 1 ms at start | none | not run (stopped) | not run (stopped) | GUESS: bug 310 (contracts need `ZGW_OMO_BIN`; local `test:all` does not set it). Recorded on dev. |
+| contract work-question-release-native: "reusable QA entrypoint ... SIGTERM" | fails in 16 ms | none | not run | not run | GUESS: same class as bug 310; not confirmed. |
+| mutation agent-definition (seed 1388247203) | survivor | `src/agent/fields.ts` (GUESS) | not run | not run | GUESS: bug 307 (recorded). |
+| mutation agent-rules (seed 1694162290) | survivors | `src/agent-rules.ts` | earlier seeds: fails on branch and dev | earlier seeds: fails | CONFIRMED pre-existing class (bugs 274/299). |
+| mutation release-publish (seed 1836558015) | control killed: missing `src/security/repo-scan.ts` in mutant copy | none | earlier seeds: same | earlier seeds: same | CONFIRMED pre-existing class (bug 308). |
+| mutation security-web (seed 196067705) | control killed: missing `web/i18n.js` in mutant copy | none | earlier seeds: same | earlier seeds: same | CONFIRMED pre-existing class (bug 308). |
+
+Run 2 (tree be1b3d54 on dev 653df59f; `test-all-run2.txt`, `test-mutation-run2.txt`, `triage2-*`): every failure reproduced with the same seed on unchanged dev 653df59f, and the 9 files skipped by the 1800 s budget passed alone.
+
+## Run 1 (tree c8684b85, line-diff patch)
+
 Branch `fix/memory-receipts-e2de2ae7` at c8684b85 (origin/dev 653df59f already merged; no new dev commits).
 Baseline for "fails before the change": detached worktree at origin/dev 653df59f.
 Result: the gate failed. Nothing was merged into dev.

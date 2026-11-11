@@ -1,0 +1,110 @@
+{
+  "seed": 643724763,
+  "count": 8,
+  "guardCount": 6,
+  "guardRatio": 0.8571428571428571,
+  "candidates": 8,
+  "control": {
+    "id": "control-src/engine/install.ts",
+    "file": "src/engine/install.ts",
+    "line": 104,
+    "operator": "revision-reset",
+    "before": "\tconst target = engineBuildId(version, manifest.revision);",
+    "after": "\tconst target = engineBuildId(version, manifest.revision);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 224
+  },
+  "results": [
+    {
+      "id": "src/engine/install.ts#revision-reset#0#const target = engineBuildId(version, manifest.revision);",
+      "file": "src/engine/install.ts",
+      "line": 104,
+      "operator": "revision-reset",
+      "before": "\tconst target = engineBuildId(version, manifest.revision);",
+      "after": "\tconst target = engineBuildId(version, 1);",
+      "killedBy": "ordered real patches publish revision seven without changing stock: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) && sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "installer rejects original mismatch before publication: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 154
+    },
+    {
+      "id": "src/engine/install.ts#hash-check-deletion#0#verifyHashes(partial, manifest, \"patchedSha256\");",
+      "file": "src/engine/install.ts",
+      "line": 127,
+      "operator": "hash-check-deletion",
+      "before": "\t\tverifyHashes(partial, manifest, \"patchedSha256\");",
+      "after": "\t\tvoid 0;",
+      "killedBy": "installer rejects final mismatch before publication: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 185
+    },
+    {
+      "id": "src/engine/install.ts#patch-order-reversal#0#for (const patch of manifest.patches) {",
+      "file": "src/engine/install.ts",
+      "line": 119,
+      "operator": "patch-order-reversal",
+      "before": "\t\tfor (const patch of manifest.patches) {",
+      "after": "\t\tfor (const patch of [...manifest.patches].reverse()) {",
+      "killedBy": "ordered real patches publish revision seven without changing stock: patch_context_mismatch:@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/install.ts#hash-check-deletion#0#verifyHashes(stock, manifest, \"originalSha256\");",
+      "file": "src/engine/install.ts",
+      "line": 114,
+      "operator": "hash-check-deletion",
+      "before": "\tverifyHashes(stock, manifest, \"originalSha256\");",
+      "after": "\tvoid 0;",
+      "killedBy": "installer rejects original mismatch before publication: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "ordered real patches publish revision seven without changing stock: engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/engine/install.ts#hash-side-swap#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "hash-side-swap",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file.originalSha256) {",
+      "killedBy": "ordered real patches publish revision seven without changing stock: engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 94,
+      "operator": "equality-flip",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) === file[side]) {",
+      "killedBy": "ordered real patches publish revision seven without changing stock: engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": []
+}
