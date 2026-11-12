@@ -15,3 +15,16 @@ Branch feat/at-folder-browse. Home paths written as ~.
 
 Web screen check: owned headless Chrome (--mute-audio) on test/fixtures/attachments/web/server.ts.
 Aside CLI was tried first: the first-run tour took focus in the background tab and the input blur closed the menu (web/tour.js:377 -> web/app.js:2799).
+
+## Command 2: Mac files button removed (commit c6fe5375)
+
+| Check | Result |
+| --- | --- |
+| Android ./android/build.sh test | BUILD SUCCESSFUL in 3m 35s, exit 0 |
+| Web attachment unit | 61 pass, 0 fail |
+| Web attachment mutation (test:mutation attachment-compose) | seed=1312670912, exit 0, 0 survivors |
+| Manual seeds 7, 99, 1234, 56789, 24680 | 0 survivors |
+| Final test:all | exit 0; unit shared=305 alone=4 failed=none; contract shared=91 alone=3 failed=none |
+| zigmini scan (final tree) | exit 0, findings 0 |
+
+Screens: screens/5-no-file-button.png, 6-at-menu-no-button.png, 7-mobile-no-button.png (owned headless Chrome).
