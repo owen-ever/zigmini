@@ -217,7 +217,7 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 		selected: (draft, span) => { selected.push(draft.conv); spans.push(span); },
 		// The composer's rewrite as web/app.js does it: replace the span (or insert at the caret), then the input event.
 		rewrite: (span, text) => {
-			const value = ui.input.value, start = span?.start ?? ui.input.selectionStart, end = span?.end ?? start;
+			const value = ui.input.value, start = span?.start ?? ui.input.selectionStart ?? 0, end = span?.end ?? start;
 			ui.input.value = value.slice(0, start) + text + value.slice(end); ui.input.selectionStart = start + text.length;
 			api.input();
 		},
