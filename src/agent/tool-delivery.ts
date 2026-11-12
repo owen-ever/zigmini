@@ -44,10 +44,12 @@ export const agentToolActionId = (toolCallId: string) => `agent-action:${toolCal
 
 /**
  * Tools an agent session runs without a persistent grant: ask_user_question (bootstrap communication, C1) and
- * zgw_attachment_read (its own 293 selection grant is checked per call by the gateway route, C10). Added to every policy
- * the engine applies, so a pushed policy never holds them; a blocked agent (missing: "deny") gets none.
+ * zgw_attachment_read (its own 293 selection grant is checked per call by the gateway route, C10), and the collaboration
+ * tools host/omo-bridge/agent-collaboration.ts registers (COLLABORATION_TOOLS; F3 D2: the gateway's collaboration routes
+ * check targets, artifacts and the recipient's grants per call, so a card would only stall the request). Added to every
+ * policy the engine applies, so a pushed policy never holds them; a blocked agent (missing: "deny") gets none.
  */
-export const SESSION_BASELINE_TOOLS: readonly string[] = ["ask_user_question", "zgw_attachment_read"];
+export const SESSION_BASELINE_TOOLS: readonly string[] = ["ask_user_question", "zgw_attachment_read", "zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"];
 export function withSessionBaseline(policy: EnginePolicy): EnginePolicy {
 	if (policy.missing === "deny") return policy;
 	return { ...policy, grants: [...policy.grants, ...SESSION_BASELINE_TOOLS.map((toolName) => ({ toolName, resources: [] }))] };
