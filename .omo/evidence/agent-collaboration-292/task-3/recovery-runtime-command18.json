@@ -1,0 +1,13 @@
+{
+  "command": 18,
+  "date": "2026-11-06",
+  "status": "CONFIRMED",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "accountLabel": "unknown",
+  "source": "Process PI_PROVIDER and PI_MODEL, observed through functions.eval",
+  "patchTool": "functions.apply_patch",
+  "patchToolForm": "Native FREEFORM; literal *** Begin Patch",
+  "scope": "Runtime routing and directly exposed tool only; not test evidence",
+  "configurationChanges": []
+}

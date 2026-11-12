@@ -1,0 +1,137 @@
+Actual resource-observed.sh fields and cleanup output. Typecheck fields are complete in typecheck.raw.log.
+All executions used the clean isolated runT5 command recorded in plan.md.
+USER/LOGNAME were real; HOME/ZIGMINI_HOME/ZGW_HOME and Node/Bun caches were per-run roots.
+No production database, service or browser was opened.
+
+API: mon_2375P62T3C4Q69E1
+RESOURCE_PRE
+2026-11-08T16:48:14Z
+SHELL_PID=38736 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411298324  28038232    94% 7131953 280382320    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 411298324  28038232    94% 7131953 280382320    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 689920   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 562512   1.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2132784   6.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 151248   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7472   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+API_NATIVE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-api.dqXg1i/zgw-contract-r0ANeK
+32 pass
+0 fail
+103 expect() calls
+Ran 32 tests across 2 files. [8.00s]
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T16:48:23Z
+SHELL_PID=38736 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411547808  27788748    94% 7143969 277887480    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 411547808  27788748    94% 7143969 277887480    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 694208   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 694032   3.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164896  11.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160160   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8560  58.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-api.dqXg1i
+TRASH_EXIT=0 TEST_EXIT=0
+
+FILES: mon_0SBH1R29EAH1W1BE
+RESOURCE_PRE
+2026-11-08T16:48:25Z
+SHELL_PID=39002 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411576332  27760224    94% 7146590 277602240    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 411576332  27760224    94% 7146590 277602240    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 695392   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 694048   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164944   5.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160160   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8560   3.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-378rlF
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-Sh9Yai
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-XQSFXy
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-Kayr2c
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-ADWZre
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-O51lIa
+FILE_ROOT_TO_TRASH /private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-pCfJsi
+8 pass
+0 fail
+Ran 8 tests across 1 file. [199.00ms]
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T16:48:26Z
+SHELL_PID=39002 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411577444  27759112    94% 7146692 277591120    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 411577444  27759112    94% 7146692 277591120    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 695504   1.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 694048   1.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164944   3.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160160   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8560   3.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-files.6PadFH
+TRASH_EXIT=0 TEST_EXIT=0
+
+MUTATION: mon_65PYFWH120281PTJ
+RESOURCE_PRE
+2026-11-08T16:48:24Z
+SHELL_PID=38959 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411547880  27788676    94% 7143970 277886760    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 411547880  27788676    94% 7143970 277886760    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 694304   2.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 694048   3.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164896   8.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160160   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8560  31.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+API_MUTATION_ROOT_TO_TRASH /tmp/zgw-mutant-run-Vysyra/api-mutants-CV5eQ7
+seed=2130533896 created=10 killed=10 survivors=0 watchers=10 newCases=44
+1 pass
+0 fail
+42 expect() calls
+Ran 1 test across 1 file. [1394.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1
+WORK_EXIT=0
+RESOURCE_POST
+2026-11-08T16:48:25Z
+SHELL_PID=38959 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 411576280  27760276    94% 7146589 277602760    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 411576280  27760276    94% 7146589 277602760    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 695248   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 694048   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164928   3.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160160   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8560   8.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-mutation.RcWZUy
+TRASH_EXIT=0 TEST_EXIT=0

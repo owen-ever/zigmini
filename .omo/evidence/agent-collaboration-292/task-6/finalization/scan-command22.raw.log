@@ -1,0 +1,23 @@
+Command: zigmini scan "$PWD" --scope all --json
+Proposed index tree: 821aac4455b6a13aeb62ea34005683ea7fa0fb48
+Started: 2026-11-08T20:16:41.402Z
+Finished: 2026-11-08T20:16:41.451Z
+Supervisor exit: 143
+
+STDOUT (complete; home normalized to ~)
+
+RESOURCE_PRE
+2026-11-08T20:16:41Z
+SHELL_PID=17489 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 60%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426743072  12593480    98% 7468172 125934800    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 426743072  12593480    98% 7468172 125934800    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+
+STDERR (complete; home normalized to ~)
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "600" zigmini scan "~/Developer/zigmini-gateway-wt/collaboration292-admission-5b22e7fc" --scope all --json
+error: script "heavy" exited with code 143

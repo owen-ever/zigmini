@@ -1,0 +1,101 @@
+{
+  "command": "bun run test:mutation agent-collaboration-extension",
+  "startedAt": "2026-11-08T12:09:34Z",
+  "finishedAt": "2026-11-08T12:09:35Z",
+  "exitCode": 0,
+  "seed": 4289951382,
+  "created": 9,
+  "killed": 9,
+  "survivors": 0,
+  "watchers": 9,
+  "newCases": 21,
+  "equivalent": [],
+  "controlMs": 126,
+  "timeoutMs": 10000,
+  "results": [
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 103, "operator": "extension-0-0",
+      "before": "\tif (api.sessionKind !== \"interactive\" || (role !== \"main\" && role !== \"agent\") || (role === \"agent\" && !api.sessionContext.zgw_agent)) return;",
+      "after": "\tif (false || (role !== \"main\" && role !== \"agent\") || (role === \"agent\" && !api.sessionContext.zgw_agent)) return;",
+      "killedBy": "excludes work CLI speech and duplicate registration: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 49
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 65, "operator": "extension-1-0",
+      "before": "\tif (Object.keys(p).some(k => !Object.hasOwn(spec.fields, k)) || spec.required.some(k => !Object.hasOwn(p, k))) fail(\"invalid_payload\");",
+      "after": "\tif (false || spec.required.some(k => !Object.hasOwn(p, k))) fail(\"invalid_payload\");",
+      "killedBy": "rejects model sender parent activation and authority fields: Missing expected rejection.",
+      "verdict": "killed", "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 155, "operator": "extension-2-0",
+      "before": "\t\tif (!text(b.definitionSha) || b.definitionSha !== this.snapshot.definitionSha) return fail(\"version_conflict\");",
+      "after": "\t\tif (!text(b.definitionSha) || false) return fail(\"version_conflict\");",
+      "killedBy": "rejects stale applied SHA before dispatch: Missing expected exception.",
+      "verdict": "killed", "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 201, "operator": "extension-3-0",
+      "before": "\t\tif (call.signal?.aborted || ctx.sessionManager !== this.runtime?.sessionManager) return fail(\"native_context_mismatch\");",
+      "after": "\t\tif (call.signal?.aborted || false) return fail(\"native_context_mismatch\");",
+      "killedBy": "rejects foreign native manager with same persisted IDs: Missing expected rejection.",
+      "verdict": "killed", "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 185, "operator": "extension-4-0",
+      "before": "\t\t\tif (this.frozen) fail(\"request_blocked\");",
+      "after": "\t\t\tif (false) fail(\"request_blocked\");",
+      "killedBy": "result freezes captured writes and subsequent peer calls: Missing expected exception.",
+      "verdict": "killed", "ms": 47
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts", "line": 188, "operator": "extension-5-0",
+      "before": "\tisPeer(): boolean { return this.retiredPeer || Boolean(this.bound?.identity.activationId || this.bound?.binding.readContinuationId); }",
+      "after": "\tisPeer(): boolean { return false || Boolean(this.bound?.identity.activationId || this.bound?.binding.readContinuationId); }",
+      "killedBy": "retired peer cannot inherit user file policy before owner input: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration-files.ts", "line": 104, "operator": "extension-6-0",
+      "before": "\t\t\tif (!record(claim) || claim.payload !== input.payload) return fail(\"snapshot_conflict\");",
+      "after": "\t\t\tif (!record(claim) || false) return fail(\"snapshot_conflict\");",
+      "killedBy": "snapshot reuses sealed bytes and rejects changed revision: Expected values to be strictly deep-equal:",
+      "verdict": "killed", "ms": 76
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration-files.ts", "line": 108, "operator": "extension-7-1",
+      "before": "\t\t\t\tif (readError instanceof AgentContentError && readError.errno === 2) return fail(\"snapshot_unknown\");",
+      "after": "\t\t\t\tif (readError instanceof AgentContentError && readError.errno === 2) return fail(\"file_not_found\");",
+      "killedBy": "snapshot incomplete claim stays unknown after restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed", "ms": 73
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration-files.ts", "line": 92, "operator": "extension-8-1",
+      "before": "\t\tawait Promise.allSettled([...this.operations]);",
+      "after": "\t\tawait Promise.allSettled([Promise.resolve()]);",
+      "killedBy": "snapshot freezes admission and drains before acquiring file queue: Expected values to be strictly equal:",
+      "verdict": "killed", "ms": 73
+    }
+  ],
+  "previousAttempts": [
+    { "seed": 3033379623, "created": 8, "killed": 8, "survivors": 0, "exitCode": 0, "at": "2026-11-08T12:04:38Z" },
+    {
+      "seed": 2250542320, "created": 9, "killed": 8, "survivors": 1, "exitCode": 1, "at": "2026-11-08T12:07:14Z",
+      "survivor": {
+        "file": "host/omo-bridge/agent-collaboration-files.ts",
+        "line": 92,
+        "operator": "extension-8-1",
+        "before": "\t\tawait Promise.allSettled([...this.operations]);",
+        "after": "\t\tawait Promise.allSettled([Promise.resolve()]);",
+        "killedBy": null,
+        "verdict": "survived",
+        "ms": 70
+      },
+      "cause": "Test released owned operation too early; a resolved dummy promise could preserve the observed completion order.",
+      "repair": "Observe subscription to the exact pending native Promise versus queue admission, then release it. No timing waits or equivalent exemption.",
+      "sameMutantKilledInFinalSeed": true
+    }
+  ],
+  "cleanup": { "ownedRoot": "/tmp/zgw-extension.679mrN", "trashExit": 0, "runnerUnchanged": true },
+  "limits": ["Mutation coverage does not supply missing registered native write/edit integration."]
+}

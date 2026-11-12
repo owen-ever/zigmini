@@ -133,7 +133,8 @@ export function world(m: Modules, options: { helper?: unknown } = {}) {
 	function bind(role: "main" | "agent" = "main", convId = "main", agentId: string | null = null, options: { consumed?: boolean; lifecycleEpoch?: number } = {}) {
 		const session = { role, agentId, convId, convEpoch: 1, lifecycleEpoch: options.lifecycleEpoch ?? 1, sessionPath: "/session", durableSessionId: "durable" };
 		const issued = bindings.bind(session, () => live.current);
-		const event = store.appendEvent(convId, "main.input", { input_id: crypto.randomUUID() });
+		// Same journal shape as a real owner input: every main.input names its origin (292 checks it exhaustively).
+		const event = store.appendEvent(convId, "main.input", { origin: "user", input_ref: { message_seq: 0 }, input_id: crypto.randomUUID() });
 		const inputId = event.data.input_id as string;
 		if (options.consumed !== false) store.consumeMainInput(event);
 		bindings.setInput(convId, issued.identity.sessionIncarnation, inputId, event.seq);

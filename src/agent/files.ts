@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { runtimePaths, type Env } from "../runtime/paths.ts";
 import { say, type Text } from "../server-text.ts";
-import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, migrateAgentFields, readAgentFrontmatter, serializeAgentDefinition, validateAgentFields, type AgentDefinition } from "./definition.ts";
+import { AGENT_SCHEMA, parseAgentDefinition, AgentDefinitionError, mergeAgentDefinition, validateCollaborationTargets, migrateAgentFields, readAgentFrontmatter, serializeAgentDefinition, validateAgentFields, type AgentDefinition } from "./definition.ts";
 import { AGENT_FIELDS } from "./fields.ts";
 import { migrateLegacyAgentFiles } from "./legacy-files.ts";
 
@@ -123,6 +123,7 @@ export class AgentFileStore {
 	create(input: string): string {
 		const source = withSchema(input);
 		const id = randomUUID().slice(0, 8);
+		validateCollaborationTargets({ agentId: id, fields: mergeAgentDefinition(parseAgentDefinition(source), this.readDefaults()).fields, knownIds: new Set(this.list().map(agent => agent.id)) });
 		const folder = this.folder(id);
 		mkdirSync(folder);
 		mkdirSync(join(folder, "knowledge/source"), { recursive: true });
@@ -167,6 +168,7 @@ export class AgentFileStore {
 	}
 
 	save(id: string, source: string): void {
+		validateCollaborationTargets({ agentId: id, fields: mergeAgentDefinition(this.parse(source), this.readDefaults()).fields, knownIds: new Set(this.list().map(agent => agent.id)) });
 		this.saveFile(join(this.folder(id), "agent.md"), withSchema(source));
 	}
 
@@ -196,7 +198,10 @@ export class AgentFileStore {
 	}
 
 	saveDefaults(source: string): void {
-		parseAgentDefinition(source, "defaults");
+		const defaults = parseAgentDefinition(source, "defaults");
+		const agents = this.list(), knownIds = new Set(agents.map(agent => agent.id));
+		validateCollaborationTargets({ agentId: null, fields: defaults.fields, knownIds });
+		for (const agent of agents) validateCollaborationTargets({ agentId: agent.id, fields: mergeAgentDefinition(agent.definition, defaults).fields, knownIds });
 		this.saveFile(join(this.root, "defaults.md"), source);
 	}
 

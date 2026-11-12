@@ -1,0 +1,904 @@
+{
+  "task": "agent-collaboration-292 F3 re-QA on the real web UI (takeover 56c69b17): D1-D7 and step 1c re-checked after the fixes merged in e4ad4730",
+  "base": "e4ad4730",
+  "worktree": "~/Developer/zigmini-gateway-wt/f3-reqa-56c69b17 (detached, node_modules symlinked from the exec tree; no source/test/doc edits; no commit)",
+  "driver": "driver/f3-reqa.ts (copy of the F3 driver f3-live.ts with: page-parametrised helpers, listing-route block + data-state watcher for D1, L0 warm-up, 1c via $parentId, two-tab L5, in-tab L6, D3/D4/D6/D7 row and note assertions, q07 D2 flow)",
+  "browser": "Aside CLI repl (browser order 1; aside guide repl read first, aside help never used); own tabs only, each step closed its tab(s) in finally; viewport and colour scheme overrides are per tab; a fresh tab measured before and after every run was 1440x900 in all four runs",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "colorSchemes": [
+    "dark",
+    "light"
+  ],
+  "verdict": "PASS for D1, D2, D3, D4, D5, D6, D7 and 1c; one new low-severity finding N1 (question-card choice buttons 29 px at 390)",
+  "items": {
+    "D1": {
+      "verdict": "PASS",
+      "what": "the requester's open page carries the card through its states by itself (listing route blocked, no navigation): running -> completed (L1 desktop dark, L2/1c desktop light, Q7 mobile dark after the allow), waiting_owner (L3 desktop dark, Q7 desktop dark), waiting_owner -> completed after the inbox answer (L3 mobile dark), running -> cancel_requested -> cancelled after the stop in the agent's conversation (L5 desktop light, two own tabs), running -> interrupted after a gateway restart and the release (L6 mobile light); one card each, reload replays once",
+      "evidence": [
+        "live/checks.json#L1-live-desktop-dark",
+        "live/checks.json#L2-live-desktop-light",
+        "live-l3b/checks.json#L3-hold-desktop-dark",
+        "live-l3b/checks.json#L3-answer-live-mobile-dark",
+        "live/checks.json#L5-stop-two-tabs-desktop-light",
+        "live/checks.json#L6-restart-live-mobile-light",
+        "q07/checks.json#Q7-live-desktop-dark",
+        "q07/checks.json#Q7-allow-live-mobile-dark"
+      ],
+      "shots": [
+        "live/L1-desktop-dark-main-live-completed.png",
+        "live/L2-desktop-light-main-root-completed-live.png",
+        "live-l3b/L3-mobile-dark-main-waiting-owner.png",
+        "live-l3b/L3-mobile-dark-main-answered-live.png",
+        "live/L5-desktop-light-main-running.png",
+        "live/L5-desktop-light-main-cancelled-live.png",
+        "live/L6-mobile-light-main-after-restart.png",
+        "live/L6-mobile-light-main-interrupted-live.png",
+        "q07/Q7-mobile-dark-main-completed-live.png"
+      ]
+    },
+    "D2": {
+      "verdict": "PASS",
+      "what": "294 engine clone (agent-tool-authority patch): the managed agent 기록자's zgw_agent_result reply raised no tool card and the request completed once; only 브라우저작업자's zgw_aside call raised a card (permission_pending once, actor H), and after one allow its zgw_agent_result raised no second card; no raw zgw_ tool name in the inbox",
+      "evidence": [
+        "q07/checks.json#Q7-other-assert-no-card",
+        "q07/checks.json#Q7-allow-live-mobile-dark",
+        "q07/checks.json#permissionPending"
+      ],
+      "shots": [
+        "q07/Q7-other-desktop-dark-main-completed.png",
+        "q07/Q7-other-desktop-dark-inbox-no-tool-card.png",
+        "q07/Q7-mobile-dark-inbox-after-allow.png",
+        "q07/Q7-mobile-dark-main-completed-live.png",
+        "q07/Q7-mobile-dark-inbox-after-complete.png"
+      ]
+    },
+    "D3": {
+      "verdict": "PASS",
+      "what": "inbox card header shows the agent's name: 질문자 (question card, desktop dark + mobile dark), 브라우저작업자 (tool card, desktop dark + mobile light)",
+      "evidence": [
+        "live-l3b/checks.json#L3-hold-desktop-dark",
+        "live-l3b/checks.json#L3-answer-live-mobile-dark",
+        "q07/checks.json#Q7-live-desktop-dark",
+        "q07/checks.json#Q7-view-mobile-light-pending"
+      ],
+      "shots": [
+        "live-l3b/L3-desktop-dark-inbox-question.png",
+        "live-l3b/L3-mobile-dark-inbox-question.png",
+        "q07/Q7-desktop-dark-inbox-tool-card.png",
+        "q07/Q7-mobile-light-inbox-tool-card.png"
+      ]
+    },
+    "D4": {
+      "verdict": "PASS",
+      "what": "tool card source row reads '내가 보낸 협업 요청의 의뢰' for a collaboration main started (desktop dark, mobile light, mobile dark)",
+      "evidence": [
+        "q07/checks.json#Q7-live-desktop-dark",
+        "q07/checks.json#Q7-view-mobile-light-pending",
+        "q07/checks.json#Q7-allow-live-mobile-dark"
+      ],
+      "shots": [
+        "q07/Q7-desktop-dark-inbox-tool-card.png",
+        "q07/Q7-mobile-light-inbox-tool-card.png",
+        "q07/Q7-mobile-dark-inbox-before-allow.png"
+      ]
+    },
+    "D5": {
+      "verdict": "PASS",
+      "what": "sent cards name the recipient: '받는 쪽 요약가/분석가/질문자/기록자/장기작업자/재시작자/브라우저작업자' on main, '받는 쪽 검토자' on 분석가's sent question; '다른 에이전트' nowhere",
+      "evidence": [
+        "live/checks.json#L1-live-desktop-dark",
+        "live/checks.json#L2-assert-three-level",
+        "live-l3b/checks.json#L3-hold-desktop-dark",
+        "q07/checks.json#Q7-live-desktop-dark"
+      ],
+      "shots": [
+        "live/L1-desktop-dark-main-live-completed.png",
+        "live/L1-mobile-light-main.png",
+        "live/L2-desktop-light-agent-a.png",
+        "live/ALL-desktop-light-main.png",
+        "live/ALL-mobile-dark-main.png"
+      ]
+    },
+    "D6": {
+      "verdict": "PASS",
+      "what": "hold note reads '에이전트가 확인함에서 내 답을 기다립니다. 질문이나 허가 요청에 답하면 요청이 이어집니다.' on the question hold (L3) and on the tool-permission hold (Q7), desktop and mobile",
+      "evidence": [
+        "live-l3b/checks.json#L3-hold-desktop-dark",
+        "live-l3b/checks.json#L3-answer-live-mobile-dark",
+        "q07/checks.json#Q7-live-desktop-dark",
+        "q07/checks.json#Q7-view-mobile-light-pending"
+      ],
+      "shots": [
+        "live-l3b/L3-desktop-dark-main-waiting-owner.png",
+        "live-l3b/L3-mobile-dark-main-waiting-owner.png",
+        "q07/Q7-desktop-dark-main-waiting-owner.png",
+        "q07/Q7-mobile-light-main-waiting-owner.png"
+      ]
+    },
+    "D7": {
+      "verdict": "PASS",
+      "what": "tool card shows the friendly name 'Aside - 작업 탭 열기'; no raw zgw_ name on any inbox card in any run; collaboration-tool display names exist in the dictionary (web/i18n/decisions.js:17-18 en, :62-63 ko) and no collaboration tool raised a card any more (D2)",
+      "evidence": [
+        "q07/checks.json#Q7-live-desktop-dark",
+        "q07/checks.json#Q7-other-assert-no-card",
+        "q07/checks.json#Q7-allow-live-mobile-dark"
+      ],
+      "shots": [
+        "q07/Q7-desktop-dark-inbox-tool-card.png",
+        "q07/Q7-mobile-light-inbox-tool-card.png"
+      ]
+    },
+    "1c": {
+      "verdict": "PASS",
+      "what": "three-level completion driven with $parentId: main -> 분석가 (task) -> 검토자 (question, sealed criteria.txt) -> 분석가 reads it (zgw_agent_files read) and completes main's root with zgw_agent_result; main's card completed live with one result, 분석가 shows received root (completed, replied) + sent question (completed, one sealed file, recipient 검토자), 검토자 shows only the question; reload replays once",
+      "evidence": [
+        "live/checks.json#L2-live-desktop-light",
+        "live/checks.json#L2-assert-three-level",
+        "live/checks.json#model.observations (A reply ordinal 0-1)"
+      ],
+      "shots": [
+        "live/L2-desktop-light-main-root-completed-live.png",
+        "live/L2-desktop-light-agent-a.png",
+        "live/L2-desktop-light-agent-b.png",
+        "live/L2-desktop-light-main-reloaded.png"
+      ]
+    },
+    "N1": {
+      "verdict": "FAIL (new finding, outside D1-D7, low)",
+      "what": "at 390 wide the inbox question card's choice buttons (Short/Long, .approval-options .btn) are 29 px tall; the tool card's allow/deny are 44 px. web/style.css:212-215 and :441 give .approval-options .btn no mobile min-height while :1058 gives .inbox-tool-choices .btn min-height: 44px",
+      "evidence": [
+        "live-l3b/checks.json#L3-answer-live-mobile-dark (N1 check)",
+        "live-l3/checks.json#L3-answer-live-mobile-dark"
+      ],
+      "shots": [
+        "live-l3b/L3-mobile-dark-inbox-question.png"
+      ]
+    }
+  },
+  "runs": {
+    "live": {
+      "log": "live.log",
+      "checks": "live/checks.json",
+      "cleanup": "live/cleanup.json",
+      "rawArchive": [
+        "zgw-contract-YDgsbp",
+        "zgw-inbox-server-rYEPEB"
+      ],
+      "mode": "live",
+      "engine": {
+        "bin": "~/.zigmini-gateway/omo/current/node_modules/.bin/omo",
+        "omo": "5.1.51",
+        "senpi": "2026.10.27-1",
+        "pin": "5.1.51",
+        "pinned": true,
+        "note": "pinned engine the gateway ships with (omoUnderTest)"
+      },
+      "pass": false,
+      "d2Clean": true,
+      "permissionPending": [],
+      "viewportReset": {
+        "pass": true,
+        "before": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50481"
+        },
+        "after": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50481"
+        }
+      },
+      "browserSaved": true,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "steps": [
+        {
+          "name": "reference-viewport",
+          "ok": true,
+          "ms": 1516,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-start",
+          "ok": true,
+          "ms": 2126,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-wait-1",
+          "ok": true,
+          "ms": 1784,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L1-live-desktop-dark",
+          "ok": true,
+          "ms": 3787,
+          "shots": [
+            "L1-desktop-dark-main-live-completed.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L1-agent-side",
+          "ok": true,
+          "ms": 1930,
+          "shots": [
+            "L1-desktop-dark-agent.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L1-view-desktop-light",
+          "ok": true,
+          "ms": 1936,
+          "shots": [
+            "L1-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L1-view-mobile-dark",
+          "ok": true,
+          "ms": 1814,
+          "shots": [
+            "L1-mobile-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L1-view-mobile-light",
+          "ok": true,
+          "ms": 1829,
+          "shots": [
+            "L1-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L2-live-desktop-light",
+          "ok": true,
+          "ms": 3210,
+          "shots": [
+            "L2-desktop-light-main-root-completed-live.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L2-assert-three-level",
+          "ok": true,
+          "ms": 2480,
+          "shots": [
+            "L2-desktop-light-agent-a.png",
+            "L2-desktop-light-agent-b.png",
+            "L2-desktop-light-main-reloaded.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-hold-desktop-dark",
+          "ok": false,
+          "ms": 22723,
+          "shots": [],
+          "failed": [],
+          "error": "{\"name\":\"Error\",\"message\":\"timeout waiting for kinds\",\"stack\":[\"    at until (repl.js:14:201)\",\"\"]}"
+        },
+        {
+          "name": "L5-start",
+          "ok": true,
+          "ms": 2040,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L5-wait-1",
+          "ok": true,
+          "ms": 1772,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L5-stop-two-tabs-desktop-light",
+          "ok": true,
+          "ms": 4493,
+          "shots": [
+            "L5-desktop-light-main-running.png",
+            "L5-desktop-light-agent-running.png",
+            "L5-desktop-light-main-cancelled-live.png",
+            "L5-desktop-light-agent-stopped.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L6-start",
+          "ok": true,
+          "ms": 2046,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L6-wait-1",
+          "ok": true,
+          "ms": 1766,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L6-restart-live-mobile-light",
+          "ok": true,
+          "ms": 3725,
+          "shots": [
+            "L6-mobile-light-main-after-restart.png",
+            "L6-mobile-light-main-interrupted-live.png",
+            "L6-mobile-light-main-reloaded.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-dark",
+          "ok": true,
+          "ms": 1943,
+          "shots": [
+            "ALL-desktop-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-light",
+          "ok": true,
+          "ms": 1935,
+          "shots": [
+            "ALL-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-dark",
+          "ok": true,
+          "ms": 1826,
+          "shots": [
+            "ALL-mobile-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-light",
+          "ok": true,
+          "ms": 1834,
+          "shots": [
+            "ALL-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "viewport-reset",
+          "ok": true,
+          "ms": 1523,
+          "shots": [],
+          "failed": [],
+          "error": null
+        }
+      ]
+    },
+    "live-l3": {
+      "log": "live-l3.log",
+      "checks": "live-l3/checks.json",
+      "cleanup": "live-l3/cleanup.json",
+      "rawArchive": [
+        "zgw-contract-FlwyXP",
+        "zgw-inbox-server-jj5a0p"
+      ],
+      "mode": "live",
+      "engine": {
+        "bin": "~/.zigmini-gateway/omo/current/node_modules/.bin/omo",
+        "omo": "5.1.51",
+        "senpi": "2026.10.27-1",
+        "pin": "5.1.51",
+        "pinned": true,
+        "note": "pinned engine the gateway ships with (omoUnderTest)"
+      },
+      "pass": false,
+      "d2Clean": true,
+      "permissionPending": [],
+      "viewportReset": {
+        "pass": true,
+        "before": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50681"
+        },
+        "after": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50681"
+        }
+      },
+      "browserSaved": true,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "steps": [
+        {
+          "name": "reference-viewport",
+          "ok": true,
+          "ms": 1494,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-start",
+          "ok": true,
+          "ms": 2094,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-wait-1",
+          "ok": true,
+          "ms": 1765,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-hold-desktop-dark",
+          "ok": true,
+          "ms": 3338,
+          "shots": [
+            "L3-desktop-dark-main-waiting-owner.png",
+            "L3-desktop-dark-inbox-question.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-answer-live-mobile-dark",
+          "ok": false,
+          "ms": 3697,
+          "shots": [
+            "L3-mobile-dark-main-waiting-owner.png",
+            "L3-mobile-dark-inbox-question.png",
+            "L3-mobile-dark-inbox-answered.png",
+            "L3-mobile-dark-main-answered-live.png"
+          ],
+          "failed": [
+            "L3 inbox (mobile dark): the question card is headed by 질문자 (D3), its choices are touch-sized (>= 44 px) and it fits the width"
+          ],
+          "error": null
+        },
+        {
+          "name": "L3-view-mobile-light",
+          "ok": true,
+          "ms": 1843,
+          "shots": [
+            "L3-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-view-desktop-light",
+          "ok": true,
+          "ms": 1957,
+          "shots": [
+            "L3-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-dark",
+          "ok": true,
+          "ms": 1958,
+          "shots": [
+            "ALL-desktop-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-light",
+          "ok": true,
+          "ms": 1975,
+          "shots": [
+            "ALL-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-dark",
+          "ok": true,
+          "ms": 1849,
+          "shots": [
+            "ALL-mobile-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-light",
+          "ok": true,
+          "ms": 1819,
+          "shots": [
+            "ALL-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "viewport-reset",
+          "ok": true,
+          "ms": 1485,
+          "shots": [],
+          "failed": [],
+          "error": null
+        }
+      ]
+    },
+    "q07": {
+      "log": "q07.log",
+      "checks": "q07/checks.json",
+      "cleanup": "q07/cleanup.json",
+      "rawArchive": [
+        "zgw-contract-i5xc2l",
+        "zgw-inbox-server-rzWAK5"
+      ],
+      "mode": "q07",
+      "engine": {
+        "bin": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/f3-q07-engine-A76k1E/engine/node_modules/.bin/omo",
+        "omo": "5.1.51",
+        "senpi": "2026.10.27-1",
+        "pin": "5.1.51",
+        "pinned": true,
+        "note": "APFS clone of ~/.zigmini/omo/5.1.51-zgw.4 with the manifest patches after the base (agent-tool-authority, ...) applied by test/fixtures/agent-tool-engine.ts buildEngineClone; the installed engine was only read"
+      },
+      "pass": true,
+      "d2Clean": true,
+      "permissionPending": [
+        {
+          "actor": "H",
+          "phase": "request",
+          "ordinal": 1
+        }
+      ],
+      "viewportReset": {
+        "pass": true,
+        "before": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50771"
+        },
+        "after": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50771"
+        }
+      },
+      "browserSaved": true,
+      "gatewayStopped": true,
+      "engineClone": {
+        "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/f3-q07-engine-A76k1E",
+        "exit": 0,
+        "error": ""
+      },
+      "steps": [
+        {
+          "name": "reference-viewport",
+          "ok": true,
+          "ms": 1488,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-other-start",
+          "ok": true,
+          "ms": 2154,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-other-wait-1",
+          "ok": true,
+          "ms": 1750,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-other-assert-no-card",
+          "ok": true,
+          "ms": 2370,
+          "shots": [
+            "Q7-other-desktop-dark-main-completed.png",
+            "Q7-other-desktop-dark-inbox-no-tool-card.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-live-desktop-dark",
+          "ok": true,
+          "ms": 3014,
+          "shots": [
+            "Q7-desktop-dark-main-waiting-owner.png",
+            "Q7-desktop-dark-inbox-tool-card.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-view-mobile-light-pending",
+          "ok": true,
+          "ms": 2171,
+          "shots": [
+            "Q7-mobile-light-main-waiting-owner.png",
+            "Q7-mobile-light-inbox-tool-card.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-allow-live-mobile-dark",
+          "ok": true,
+          "ms": 2948,
+          "shots": [
+            "Q7-mobile-dark-inbox-before-allow.png",
+            "Q7-mobile-dark-inbox-after-allow.png",
+            "Q7-mobile-dark-main-completed-live.png",
+            "Q7-mobile-dark-inbox-after-complete.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "Q7-view-desktop-light",
+          "ok": true,
+          "ms": 1961,
+          "shots": [
+            "Q7-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "viewport-reset",
+          "ok": true,
+          "ms": 1505,
+          "shots": [],
+          "failed": [],
+          "error": null
+        }
+      ]
+    },
+    "live-l3b": {
+      "log": "live-l3b.log",
+      "checks": "live-l3b/checks.json",
+      "cleanup": "live-l3b/cleanup.json",
+      "rawArchive": [
+        "zgw-contract-RF4TVo",
+        "zgw-inbox-server-GIqKhK"
+      ],
+      "mode": "live",
+      "engine": {
+        "bin": "~/.zigmini-gateway/omo/current/node_modules/.bin/omo",
+        "omo": "5.1.51",
+        "senpi": "2026.10.27-1",
+        "pin": "5.1.51",
+        "pinned": true,
+        "note": "pinned engine the gateway ships with (omoUnderTest)"
+      },
+      "pass": false,
+      "d2Clean": true,
+      "permissionPending": [],
+      "viewportReset": {
+        "pass": true,
+        "before": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50861"
+        },
+        "after": {
+          "width": 1440,
+          "height": 900,
+          "dpr": 2,
+          "dark": false,
+          "secure": true,
+          "host": "localhost:50861"
+        }
+      },
+      "browserSaved": true,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "steps": [
+        {
+          "name": "reference-viewport",
+          "ok": true,
+          "ms": 1502,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-start",
+          "ok": true,
+          "ms": 2049,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L0-wait-1",
+          "ok": true,
+          "ms": 1760,
+          "shots": [],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-hold-desktop-dark",
+          "ok": true,
+          "ms": 3336,
+          "shots": [
+            "L3-desktop-dark-main-waiting-owner.png",
+            "L3-desktop-dark-inbox-question.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-answer-live-mobile-dark",
+          "ok": false,
+          "ms": 3719,
+          "shots": [
+            "L3-mobile-dark-main-waiting-owner.png",
+            "L3-mobile-dark-inbox-question.png",
+            "L3-mobile-dark-inbox-answered.png",
+            "L3-mobile-dark-main-answered-live.png"
+          ],
+          "failed": [
+            "N1 (new finding, outside D1-D7): the question card's choice buttons are touch-sized (>= 44 px) at 390 wide"
+          ],
+          "error": null
+        },
+        {
+          "name": "L3-view-mobile-light",
+          "ok": true,
+          "ms": 1824,
+          "shots": [
+            "L3-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "L3-view-desktop-light",
+          "ok": true,
+          "ms": 1961,
+          "shots": [
+            "L3-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-dark",
+          "ok": true,
+          "ms": 1936,
+          "shots": [
+            "ALL-desktop-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-desktop-light",
+          "ok": true,
+          "ms": 1955,
+          "shots": [
+            "ALL-desktop-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-dark",
+          "ok": true,
+          "ms": 1823,
+          "shots": [
+            "ALL-mobile-dark-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "ALL-view-mobile-light",
+          "ok": true,
+          "ms": 1797,
+          "shots": [
+            "ALL-mobile-light-main.png"
+          ],
+          "failed": [],
+          "error": null
+        },
+        {
+          "name": "viewport-reset",
+          "ok": true,
+          "ms": 1477,
+          "shots": [],
+          "failed": [],
+          "error": null
+        }
+      ]
+    }
+  },
+  "zigmini": {
+    "before": 59844,
+    "after": 59844,
+    "diff": "empty (zigmini-diff.txt)",
+    "dataDir": "never opened"
+  },
+  "privacy": {
+    "homePathsReplacedWithTilde": 5368,
+    "hexRedactedInRaw": 1420,
+    "userNameLeft": 0
+  },
+  "at": "2026-11-12T06:18:01.589159+00:00"
+}

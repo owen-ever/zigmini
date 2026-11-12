@@ -1,0 +1,71 @@
+status: exited_1 exit_code: 1
+OWNED_CACHE_ROOT=/tmp/zgw-collab-t1-mutation2.uKUNQV
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "180" bun run test:mutation agent-collaboration-fixture
+$ bun scripts/mutation-run.ts agent-collaboration-fixture
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=67465
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-fixture.test.ts:
+MUTATION_SEED seed=1824535008 sample=12 candidates=16 excluded=0
+MUTATION_CONTROL ms=31 limit=10000
+T1_MUTATION {"seed":1824535008,"results":[{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#negation-removal#0#if (!record(input)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":27,"operator":"negation-removal","before":"\tif (!record(input)) throw new DependencyNotReady();","after":"\tif (record(input)) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":28},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (input.sha !== actualSha) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":29,"operator":"statement-deletion","before":"\tif (input.sha !== actualSha) throw new DependencyNotReady();","after":"","killedBy":"rejects a different implementation SHA: Missing expected exception.","verdict":"killed","ms":30},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":32,"operator":"statement-deletion","before":"\tif (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","after":"","killedBy":null,"verdict":"survived","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (!consumed.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":33,"operator":"statement-deletion","before":"\tif (!consumed.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","after":"","killedBy":"rejects consuming an interface absent from the verified manifest: Missing expected exception.","verdict":"killed","ms":30},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#negation-removal#0#if (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":30,"operator":"negation-removal","before":"\tif (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","after":"\tif (strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#equality-flip#0#if (input.sha !== actualSha) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":29,"operator":"equality-flip","before":"\tif (input.sha !== actualSha) throw new DependencyNotReady();","after":"\tif (input.sha === actualSha) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#negation-removal#0#if (!consumed.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":33,"operator":"negation-removal","before":"\tif (!consumed.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","after":"\tif (consumed.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#negation-removal#1#if (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":30,"operator":"negation-removal","before":"\tif (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","after":"\tif (!strings(input.capabilities) || numbers(input.knownGaps)) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#logical-flip#0#if (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":28,"operator":"logical-flip","before":"\tif (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","after":"\tif (typeof input.sha !== \"string\" && !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","killedBy":null,"verdict":"survived","ms":28},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":30,"operator":"statement-deletion","before":"\tif (!strings(input.capabilities) || !numbers(input.knownGaps)) throw new DependencyNotReady();","after":"","killedBy":"rejects malformed machine manifest fields: Missing expected exception.","verdict":"killed","ms":31},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":28,"operator":"statement-deletion","before":"\tif (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","after":"","killedBy":null,"verdict":"survived","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#negation-removal#0#if (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":32,"operator":"negation-removal","before":"\tif (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","after":"\tif (REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","killedBy":"accepts consumed capabilities despite the unrelated draft gap: dependency_not_ready","verdict":"killed","ms":28}],"survivors":[{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":32,"operator":"statement-deletion","before":"\tif (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();","after":"","killedBy":null,"verdict":"survived","ms":29},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#logical-flip#0#if (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":28,"operator":"logical-flip","before":"\tif (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","after":"\tif (typeof input.sha !== \"string\" && !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","killedBy":null,"verdict":"survived","ms":28},{"id":"test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","file":"test/fixtures/agent-collaboration-fixture-baseline.ts","line":28,"operator":"statement-deletion","before":"\tif (typeof input.sha !== \"string\" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();","after":"","killedBy":null,"verdict":"survived","ms":29}]}
+18 | 	const results: MutantResult[] = [];
+19 | 	for (const mutant of sample) results.push(await runMutant(mutant, spec));
+20 | 	// Then every changed behavior must be detected; no equivalent exclusions are used.
+21 | 	const survivors = results.filter(result => result.killedBy === null);
+22 | 	console.log("T1_MUTATION", JSON.stringify({ seed, results, survivors }));
+23 | 	expect(survivors).toEqual([]);
+                        ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "after": "",
++     "before": "	if (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();",
++     "file": "test/fixtures/agent-collaboration-fixture-baseline.ts",
++     "id": "test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (!REQUIRED_CAPABILITIES.every(capability => capabilities.includes(capability))) throw new DependencyNotReady();",
++     "killedBy": null,
++     "line": 32,
++     "ms": 29,
++     "operator": "statement-deletion",
++     "verdict": "survived",
++   },
++   {
++     "after": "	if (typeof input.sha !== "string" && !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();",
++     "before": "	if (typeof input.sha !== "string" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();",
++     "file": "test/fixtures/agent-collaboration-fixture-baseline.ts",
++     "id": "test/fixtures/agent-collaboration-fixture-baseline.ts#logical-flip#0#if (typeof input.sha !== "string" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();",
++     "killedBy": null,
++     "line": 28,
++     "ms": 28,
++     "operator": "logical-flip",
++     "verdict": "survived",
++   },
++   {
++     "after": "",
++     "before": "	if (typeof input.sha !== "string" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();",
++     "file": "test/fixtures/agent-collaboration-fixture-baseline.ts",
++     "id": "test/fixtures/agent-collaboration-fixture-baseline.ts#statement-deletion#0#if (typeof input.sha !== "string" || !/^[a-f0-9]{40}$/.test(input.sha)) throw new DependencyNotReady();",
++     "killedBy": null,
++     "line": 28,
++     "ms": 29,
++     "operator": "statement-deletion",
++     "verdict": "survived",
++   },
++ ]
+
+- Expected  - 1
++ Received  + 35
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/mutation/agent-collaboration-fixture.test.ts:23:20)
+(fail) fixture baseline guards kill a bounded fresh-seed sample [792.51ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [800.00ms]
+MUTATION_FILE_FAILED file=agent-collaboration-fixture.test.ts seed=1824535008
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=1
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

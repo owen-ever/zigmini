@@ -1,0 +1,36 @@
+{
+  "level": "CONFIRMED",
+  "sourceManifestSha256": "c7394ff59c8c3a9f8b7a768e4891c6bf6e53ac380dfbd38931238d746352b6a0",
+  "direct": {
+    "passed": 23,
+    "failed": 0,
+    "log": "producer/direct-frozen.raw.log"
+  },
+  "typecheck": {
+    "exit": 0,
+    "log": "producer/type-cleanup-final.raw.log"
+  },
+  "api": {
+    "passed": 32,
+    "failed": 0,
+    "log": "producer/api-frozen.raw.log"
+  },
+  "mutation": {
+    "seed": 276409329,
+    "controls": 8,
+    "kills": 8,
+    "survivors": 0,
+    "watchers": 8,
+    "newCases": 30,
+    "ratio": 0.26666666666666666,
+    "log": "producer/mutation-cleanup-final.raw.log"
+  },
+  "fullJointAcceptance": "OPEN",
+  "parentVerification": [
+    "pending-main-users",
+    "work-routing",
+    "independent review",
+    "final Git/security gates"
+  ],
+  "noCommitMergePushDeployment": true
+}

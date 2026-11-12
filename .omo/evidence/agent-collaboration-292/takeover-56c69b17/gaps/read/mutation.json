@@ -1,0 +1,91 @@
+{
+ "seed": 2561181019,
+ "created": 9,
+ "killed": 9,
+ "survivors": 0,
+ "watchers": 9,
+ "newCases": 11,
+ "results": [
+  {
+   "id": "src/agent/collaboration.ts#read-0-1#0#if (!this.flagged(value.presented.texts)) return { release: true, value };",
+   "file": "src/agent/collaboration.ts",
+   "line": 328,
+   "operator": "read-0-1",
+   "after": "if (this.flagged(value.presented.texts)) return { release: true, value };",
+   "guard": "flagged text read is held",
+   "killed": true
+  },
+  {
+   "id": "src/agent/collaboration-read.ts#read-1-0#0#texts: [bytes.toString(\"utf8\")],",
+   "file": "src/agent/collaboration-read.ts",
+   "line": 56,
+   "operator": "read-1-0",
+   "after": "texts: [],",
+   "guard": "flagged raw download is held",
+   "killed": true
+  },
+  {
+   "id": "src/agent/collaboration-read.ts#read-2-0#0#texts.push(...part.content.flatMap(item => item.type === \"text\" ? [item.text] : []));",
+   "file": "src/agent/collaboration-read.ts",
+   "line": 86,
+   "operator": "read-2-0",
+   "after": "texts.slice(...part.content.flatMap(item => item.type === \"text\" ? [item.text] : []));",
+   "guard": "pages view renders through the native reader",
+   "killed": true
+  },
+  {
+   "id": "src/agent/artifacts.ts#read-3-1#0#if (decision.release) this.store.claimAgentArtifactReadRelease(reader.readId, binding, this.gate);",
+   "file": "src/agent/artifacts.ts",
+   "line": 147,
+   "operator": "read-3-1",
+   "after": "if (decision.release || decision.value !== undefined) this.store.claimAgentArtifactReadRelease(reader.readId, binding, this.gate);",
+   "guard": "flagged text read is held",
+   "killed": true
+  },
+  {
+   "id": "src/agent/collaboration.ts#read-4-0#0#if (!activation || !artifact.resultId) throw new CollaborationStoreError(\"collaboration_security_review_required\");",
+   "file": "src/agent/collaboration.ts",
+   "line": 368,
+   "operator": "read-4-0",
+   "after": "if (false) throw new CollaborationStoreError(\"collaboration_security_review_required\");",
+   "guard": "a flagged read in the owner's own turn",
+   "killed": true
+  },
+  {
+   "id": "src/agent/collaboration-read.ts#read-5-1#0#if (!reader) throw new CollaborationStoreError(\"native_reader_unavailable\", 503);",
+   "file": "src/agent/collaboration-read.ts",
+   "line": 62,
+   "operator": "read-5-1",
+   "after": "if (reader === undefined) throw new CollaborationStoreError(\"native_reader_unavailable\", 503);",
+   "guard": "an absent native reader",
+   "killed": true
+  },
+  {
+   "id": "src/hub.ts#read-6-0#0#this.resumeArtifactReview(hold.id);",
+   "file": "src/hub.ts",
+   "line": 1589,
+   "operator": "read-6-0",
+   "after": "void hold;",
+   "guard": "an allowed hold resumes the stored read once",
+   "killed": true
+  },
+  {
+   "id": "src/agent/collaboration.ts#read-7-1#0#if (receipt.reviewState === \"allowed\") hub.resumeArtifactReview(hold.id);",
+   "file": "src/agent/collaboration.ts",
+   "line": 384,
+   "operator": "read-7-1",
+   "after": "if (receipt.reviewState !== \"allowed\") hub.resumeArtifactReview(hold.id);",
+   "guard": "an owner allow after the exact settle",
+   "killed": true
+  },
+  {
+   "id": "src/agent/artifacts.ts#read-8-0#0#releaseReceiptId: claimed.continuation.releaseReceiptId, state: \"released\" }, claimed.continuation.targetBinding);",
+   "file": "src/agent/artifacts.ts",
+   "line": 166,
+   "operator": "read-8-0",
+   "after": "releaseReceiptId: claimed.continuation.releaseReceiptId, state: \"unknown\" }, claimed.continuation.targetBinding);",
+   "guard": "an allowed hold resumes the stored read once",
+   "killed": true
+  }
+ ]
+}

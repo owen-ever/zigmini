@@ -1,0 +1,5 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+슬롯 대기: test (사용 중: 3270, 16293)
+$ tsc --noEmit
+T2_FINAL_TYPE_EXIT=0

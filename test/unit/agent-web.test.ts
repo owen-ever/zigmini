@@ -100,12 +100,13 @@ test("agent-ux todo 8: the editor hides the schema row with or without the serve
 	expect(agentStrings.en["agents.field.tools.forbidden.help"]).toBe("Why it is prohibited: shell and code execution bypass the knowledge folder path checks. This agent cannot run commands, install programs, or read or write files outside its knowledge folder.");
 	// app.js draws every toggle as the settings switch (role=switch, aria-checked) and the forbidden rows as switches that cannot be turned on, described by the visible reason.
 	const app = read("web/app.js");
-	// The on/off rows and the prohibited rows never use a checkbox; the only checkboxes are the multi-select skills list (todo 10).
+	// The on/off rows and the prohibited rows never use a checkbox; the only checkboxes are the multi-select lists: skills (todo 10) and collaboration targets (292 C-10).
 	const toggleBranch = appFunction(app, "renderEditorRow").split("renderSkillsControl(")[0]!;
 	expect(toggleBranch).not.toContain('input.type = "checkbox";');
 	expect(appFunction(app, "renderForbiddenRow")).not.toContain("checkbox");
-	expect(app.split('input.type = "checkbox";').length - 1).toBe(1);
+	expect(app.split('input.type = "checkbox";').length - 1).toBe(2);
 	expect(appFunction(app, "renderSkillsControl")).toContain('input.type = "checkbox";');
+	expect(appFunction(app, "renderTargetsControl")).toContain('input.type = "checkbox";');
 	expect(app).toContain('input.setAttribute("role", "switch");\n\t\trenderSwitch(input, row.value === true);');
 	expect(app).toContain("if (row.kind === \"forbidden\") {");
 	expect(app).toContain('toggle.setAttribute("aria-disabled", "true");\n\ttoggle.disabled = true;');
@@ -917,7 +918,7 @@ test("knowledge file rows sort by path, label folders and sizes, and mark the so
 	const rows = agents.fileRows([{ path: "source/resume.md", type: "file", size: 1200 }, { path: "source", type: "directory", size: 0 }, { path: "MEMORY.md", type: "file", size: 0 }, { path: "notes/daily", type: "directory", size: 0 }]);
 	expect(rows.map((r) => r.path)).toEqual(["MEMORY.md", "notes/daily", "source", "source/resume.md"]);
 	// agent-ux todo 15: every row carries its area (the gateway's field, or the path when an older gateway omits it).
-	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source", modifiedAt: null });
+	expect(rows[3]).toEqual({ path: "source/resume.md", type: "file", size: 1200, depth: 1, name: "resume.md", label: "1.2KB", source: true, area: "source", modifiedAt: null, origin: null });
 	expect(rows[1]).toMatchObject({ type: "directory", label: "폴더", depth: 1, source: false, area: "notes" });
 	expect(rows[0]!.area).toBe("memory");
 	expect(agents.fileRows(undefined)).toEqual([]);
@@ -1074,7 +1075,8 @@ test("agent-ux todo 16: only source/ and outputs/ files can be deleted (into the
 	expect(area).toContain('"text-btn danger pe-file-delete"');
 	expect(area).toContain("agentView.fileConfirm === file.path");
 	expect(appFunction(app, "renderFileConfirm")).toContain('box.className = "inbox-dismiss mode-cancel pe-file-confirm";');
-	expect(appFunction(app, "renderFileConfirm")).toContain('t("agents.file.delete.confirm")');
+	// 292 C-10: the confirmation text comes from web/collaboration.js fileDeleteText (the archive sentence, plus the copy consequence for a collaboration copy).
+	expect(appFunction(app, "renderFileConfirm")).toContain("text.textContent = fileDeleteText(file);");
 	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await agentApi(fileDeleteRequest(id, path));");
 	expect(appFunction(app, "deleteKnowledgeFile")).toContain("await refreshKnowledge(id);");
 	expect(appFunction(app, "restoreKnowledgeFile")).toContain("await agentApi(fileRestoreRequest(id, entry));");
@@ -2089,7 +2091,7 @@ test("agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rot
 		app, ["writeAgents", "loadAgents", "renderAgentHeader", "showAgentStatus", "renderApplyNow", "watchApply", "applyAgentNow", "rotateCurrentSession"], {
 			agentApi, agentEls, agentState, agentView, applyWaits, AGENTS_PATH: agents.AGENTS_PATH, t, STALE_TITLE: agents.STALE_TITLE, state: { current: "c1" }, console,
 			currentConversation: () => conv, confirm: () => true, send: (message: Record<string, unknown>) => { sent.push(message); reply(); return true; },
-			setTimeout: () => 1, clearTimeout: () => {}, renderAgentGroup: () => { landed += 1; notify(); }, repaintSpeaker: () => {}, renderAgentList: () => {},
+			setTimeout: () => 1, clearTimeout: () => {}, renderAgentGroup: () => { landed += 1; notify(); }, repaintSpeaker: () => {}, renderAgentList: () => {}, refreshTargetRows: () => {},
 			headerView: agents.headerView, staleNotice: agents.staleNotice, rotateRequest: agents.rotateRequest, applyNowShown: agents.applyNowShown,
 			applyWatch: agents.applyWatch, applyLine: agents.applyLine, APPLY_WAIT_MS: agents.APPLY_WAIT_MS, freshListAnswer: agents.freshListAnswer,
 		});
@@ -2185,7 +2187,7 @@ test("agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every 
 				},
 				agentEls, agentState, agentView: { open: false, view: "editor", applyNow: null }, state, AGENTS_PATH: agents.AGENTS_PATH, t, STALE_TITLE: agents.STALE_TITLE, console,
 				currentConversation: () => conv, confirm: () => true, send: (message: Record<string, unknown>) => { sent.push(message); return true; },
-				renderAgentGroup: () => {}, repaintSpeaker: () => {}, renderAgentList: () => {}, renderConversations: () => {}, selectConversation: () => {},
+				renderAgentGroup: () => {}, repaintSpeaker: () => {}, renderAgentList: () => {}, renderConversations: () => {}, selectConversation: () => {}, refreshTargetRows: () => {},
 				headerView: agents.headerView, staleNotice: agents.staleNotice, rotateRequest: agents.rotateRequest, applyNowShown: agents.applyNowShown,
 				applyAgentUpdate: agents.applyAgentUpdate, applyAgentApplied: agents.applyAgentApplied, freshListAnswer: agents.freshListAnswer,
 			});
@@ -2253,8 +2255,9 @@ test("the registry's thinking options are the engine's levels and the origin lab
 	expect([...agents.THINKING_LEVELS]).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 	expect(agents.editorFields(REGISTRY).find((f) => f.name === "thinking")?.options).toBe(agents.THINKING_LEVELS);
 	expect(agents.ORIGIN_LABELS).toEqual({ package: "패키지 기본값", defaults: "공통", agent: "에이전트", none: "값 없음" });
-	expect(agents.topLevelKeys(REGISTRY)).toEqual(["schema", "name", "description", "icon", "model", "thinking", "skills", "tools", "notify", "rules", "memory"]);
-	expect(agents.packageDefaults(REGISTRY)).toEqual({ schema: 1, skills: [], tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } });
+	// agent-collaboration-292 C-10: the gateway's registry carries the collaboration group (directional targets) after skills.
+	expect(agents.topLevelKeys(REGISTRY)).toEqual(["schema", "name", "description", "icon", "model", "thinking", "skills", "collaboration", "tools", "notify", "rules", "memory"]);
+	expect(agents.packageDefaults(REGISTRY)).toEqual({ schema: 1, skills: [], collaboration: { targets: [] }, tools: { web: false }, notify: false, rules: { gateway: true, install: true }, memory: { maxBytes: 8192 } });
 });
 
 test("setField never changes the previous state and clearing a nested override removes its emptied parent", () => {
@@ -2320,7 +2323,7 @@ test("agent-ux todo 19 fix (bug 284): agent metadata that arrives after the tran
 		agentApi: async () => answer, AGENTS_PATH: "/api/agents", agentState, state, agentName: "지그", bubbleIconUrl: () => "zigmini-profile.svg",
 		speakerView: agents.speakerView, nameAgentRows: profile.nameAgentRows, iconAgentRows: profile.iconAgentRows, document,
 		renderAgentGroup: () => calls.group++, renderAgentHeader: () => calls.header++, renderAgentProfile: () => calls.profile++, renderAgentList: () => calls.list++, renderApplyNow: () => {}, freshListAnswer: agents.freshListAnswer,
-		agentView: { open: false, view: "list" }, console: { warn: () => {} },
+		agentView: { open: false, view: "list" }, console: { warn: () => {} }, refreshTargetRows: () => {}, refreshCollaborationCards: () => {},
 	});
 	const painted = () => rows.map((row) => (row.querySelector(".msg-name.bot") ? `${row.querySelector(".msg-name.bot")!.textContent}/${row.querySelector(".bot-avatar")!.textContent}` : row.textContent));
 	// Before the list arrives the speaker is the conversation title with its first letter: what the transcript above was painted with.

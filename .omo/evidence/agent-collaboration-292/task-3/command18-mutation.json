@@ -1,0 +1,76 @@
+{
+  "status": "CONFIRMED",
+  "monitor": "mon_Z1AH54SDVW50TBVB",
+  "seed": 2787013236,
+  "command": "bun run test:mutation agent-collaboration-lineage",
+  "source": "src/store.ts",
+  "sourceSha256": "49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d",
+  "testSha256": "485fe3f63862bd8ac6728449f5b04bd725eaeb22a8d73012a6b6b3a16d290a95",
+  "created": 8,
+  "killed": 8,
+  "survivors": [],
+  "equivalent": [],
+  "exclusions": [],
+  "denominator": 22,
+  "behavioralWatchers": 8,
+  "behavioralRatio": 0.36363636363636365,
+  "conservativeAssertionWatchers": 7,
+  "conservativeAssertionRatio": 0.3181818181818182,
+  "watcherNote": "Seven kills are explicit node assertion failures; ordinary-source is a real unexpected policy rejection. Even excluding that watcher, 7/22 exceeds 20%. No import/type/timeout/crash kills.",
+  "controlsMs": [83,70,79,74,74,74,74,72],
+  "perMutantLimitMs": 20000,
+  "fileLimitSeconds": 270,
+  "totalLimitSeconds": 290,
+  "commandLimitSeconds": 300,
+  "results": [
+    {
+      "id":"raw-release","file":"src/store.ts","line":1448,"operator":"lineage-regression",
+      "before":"\t\t\t\tWHERE r.type='agent.collaboration.reader' AND r.conv=? AND e.type='agent.collaboration.release'",
+      "after":"\t\t\t\tWHERE r.type='agent.collaboration.reader' AND r.conv=? AND e.type='absent.release'",
+      "killedBy":"lineage exact raw exposure when released: Expected values to be strictly equal:","verdict":"killed","ms":79
+    },
+    {
+      "id":"text-child","file":"src/store.ts","line":1467,"operator":"lineage-regression",
+      "before":"\t\t\t\t\t\tpending.add(activation.requestId);","after":"\t\t\t\t\t\tpending.add(id);",
+      "killedBy":"lineage consumed child preserves scoped inputs when files=false: Expected values to be strictly equal:","verdict":"killed","ms":79
+    },
+    {
+      "id":"file-child","file":"src/store.ts","line":1465,"operator":"lineage-regression",
+      "before":"\t\t\t\t\t\tfor (const artifact of result.manifest) inputs.add(artifact.id);",
+      "after":"\t\t\t\t\t\tfor (const artifact of result.manifest) inputs.add(id);",
+      "killedBy":"lineage consumed child preserves scoped inputs when files=true: Expected values to be strictly deep-equal:","verdict":"killed","ms":78
+    },
+    {
+      "id":"held-receipt","file":"src/store.ts","line":1449,"operator":"lineage-regression",
+      "before":"\t\t\t\tAND (json_extract(e.data,'$.holdId') IS NULL OR json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(e.seq AS TEXT))`)",
+      "after":"\t\t\t\tAND (json_extract(e.data,'$.holdId') IS NULL OR json_extract(h.data,'$.continuation.releaseReceiptId')=CAST(e.seq+1 AS TEXT))`)",
+      "killedBy":"lineage held release joins its original execution when fresh=true: Expected values to be strictly equal:","verdict":"killed","ms":81
+    },
+    {
+      "id":"managed-admission","file":"src/store.ts","line":1096,"operator":"lineage-regression",
+      "before":"\t\t\t\t\tthis.deriveOutputLineage(stage.originRequestId).storageClass === \"scoped_document\") throw new CollaborationStoreError(\"scoped_path_requires_artifact\", 403);",
+      "after":"\t\t\t\t\tfalse) throw new CollaborationStoreError(\"scoped_path_requires_artifact\", 403);",
+      "killedBy":"lineage managed output rechecks at admission: Missing expected exception.","verdict":"killed","ms":79
+    },
+    {
+      "id":"freeze","file":"src/store.ts","line":1536,"operator":"lineage-regression",
+      "before":"\t\tif (execution && (execution.state === \"result_preparing\" || agentRequestTerminal(execution.state) || this.agentRequestBlocked(execution.id, hold?.decisionId ?? \"\"))) throw new CollaborationStoreError(\"request_blocked\");",
+      "after":"\t\tif (execution && (false || agentRequestTerminal(execution.state) || this.agentRequestBlocked(execution.id, hold?.decisionId ?? \"\"))) throw new CollaborationStoreError(\"request_blocked\");",
+      "killedBy":"freeze wins against a previously started raw release: Missing expected exception.","verdict":"killed","ms":78
+    },
+    {
+      "id":"exact-binding","file":"src/store.ts","line":1457,"operator":"lineage-regression",
+      "before":"\t\t\t\t\tif (isDeepStrictEqual(reader.binding, activation.binding)) inputs.add(reader.grant.artifactId);",
+      "after":"\t\t\t\t\tif (true) inputs.add(reader.grant.artifactId);",
+      "killedBy":"lineage exact raw exposure when prior-owner: Expected values to be strictly equal:","verdict":"killed","ms":79
+    },
+    {
+      "id":"ordinary-source","file":"src/store.ts","line":1095,"operator":"lineage-regression",
+      "before":"\t\t\t\tif (stage.originRequestId !== null && stage.source.path.split(/[\\\\/]/)[0] === \"outputs\" &&",
+      "after":"\t\t\t\tif (stage.originRequestId !== null && stage.source.path.split(/[\\\\/]/)[0] === \"source\" &&",
+      "killedBy":"lineage scoped execution still admits unrelated ordinary source: scoped_path_requires_artifact","verdict":"killed","ms":75
+    }
+  ],
+  "runnerResult": {"files":1,"passed":1,"failed":0,"timedOut":0,"notRun":0,"seconds":2,"exit":0},
+  "priorAttempts": ["command18-mutation-attempt1.log","command18-pressure-block.log"]
+}

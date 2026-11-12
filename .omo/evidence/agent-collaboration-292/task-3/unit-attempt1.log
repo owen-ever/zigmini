@@ -1,0 +1,159 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-unit.DhjPHw/home" "ZGW_HOME=/tmp/zgw-t3-unit.DhjPHw/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-artifacts.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:06:48Z
+SHELL_PID=69615 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321482044 114707420    74% 5575722 1147074200    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321482044 114707420    74% 5575722 1147074200    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 920208  36.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2390016  11.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 205888   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11152   0.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-artifacts.test.ts:
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                                                                         ^
+error: unsafe_root
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:69)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:38:17)
+(fail) sealed bytes survive caller mutation and exclusive name collisions [0.71ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                                                                         ^
+error: unsafe_root
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:69)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:57:17)
+(fail) artifact file core refuses linked files and linked ancestors [0.61ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                                                                         ^
+error: unsafe_root
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:69)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:67:17)
+(fail) artifact file core enforces ten MiB and rejects traversal [0.14ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                        ^
+error: unsafe_root
+ status: 400,
+  errno: 22,
+   code: "unsafe_root"
+
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:20)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:23:16)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:78:13)
+(fail) stage seals real bytes and copies only after the request grant commits [12.70ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                        ^
+error: unsafe_root
+ status: 400,
+  errno: 22,
+   code: "unsafe_root"
+
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:20)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:23:16)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:103:13)
+(fail) stage digest mismatch leaves no accepted artifact and is not replayed [6.97ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                        ^
+error: unsafe_root
+ status: 400,
+  errno: 22,
+   code: "unsafe_root"
+
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:20)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:23:16)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:116:13)
+(fail) stage rechecks the binding after its exact provider barrier [6.88ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                        ^
+error: unsafe_root
+ status: 400,
+  errno: 22,
+   code: "unsafe_root"
+
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:20)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:23:16)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:132:13)
+(fail) read rejects another request and a revoked exact grant [7.05ms]
+27 | 
+28 | function openRoot(root: string): number {
+29 | 	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+30 | 	// Node's open flags omit Darwin O_NOFOLLOW_ANY; pass it directly to the native syscall.
+31 | 	const fd = native.openat(-2, Buffer.from(`${root}\0`), DIRECTORY | NOFOLLOW_ANY, 0);
+32 | 	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+                                                                         ^
+error: unsafe_root
+      at openRoot (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:32:69)
+      at new AgentContentFiles (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/file-core.ts:80:13)
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:23:16)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-collaboration-artifacts.guards.ts:146:13)
+(fail) result sealing derives producedBy and preserves immutable output bytes [6.26ms]
+
+ 0 pass
+ 8 fail
+Ran 8 tests across 1 file. [66.00ms]
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:06:48Z
+SHELL_PID=69615 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321485236 114704228    74% 5575781 1147042280    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321485236 114704228    74% 5575781 1147042280    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 920288  36.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2390016   8.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 205888   1.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11152   1.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

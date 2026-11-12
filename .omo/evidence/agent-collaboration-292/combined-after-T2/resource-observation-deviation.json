@@ -1,0 +1,33 @@
+{
+  "status": "historical-observation-incomplete",
+  "command_seq": 12,
+  "scope": "combined-after-T2 only; T2 attempt6 full resource measurements are preserved",
+  "code_checks": {
+    "unit": 197,
+    "typecheck_exit": 0,
+    "security_exit": 0,
+    "security_findings": 0
+  },
+  "missing_during_run": [
+    "disk free before/after",
+    "fseventsd per-process memory before/after",
+    "individual large Node/Bun memory before/after"
+  ],
+  "observed_during_run": [
+    "memory_pressure",
+    "swap",
+    "vm_stat",
+    "aggregate RSS/CPU"
+  ],
+  "current_probe_is_not_retrospective": true,
+  "current_probe": "CURRENT_ONLY_NOT_RETROACTIVE\n2026-11-06T02:19:09Z\nThe system has 25769803776 (1572864 pages with a page size of 16384).\nSystem-wide memory free percentage: 61%\nvm.swapusage: total = 7168.00M  used = 5499.94M  free = 1668.06M  (encrypted)\nFilesystem   1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5   482797652 324629296 110511500    75%    /System/Volumes/Data\n/dev/disk3s5   482797652 324629296 110511500    75%    /System/Volumes/Data\npid=31010 rss_kib=72288 cpu=0.0 name=bun\npid=31014 rss_kib=622288 cpu=1.3 name=bun\npid=31533 rss_kib=40720 cpu=0.0 name=bun\npid=31793 rss_kib=79040 cpu=0.1 name=bun\npid=31796 rss_kib=583632 cpu=0.5 name=bun\npid=39336 rss_kib=116272 cpu=8.2 name=bun\npid=39337 rss_kib=3460800 cpu=56.8 name=bun\npid=39486 rss_kib=227296 cpu=21.8 name=bun\npid=56958 rss_kib=5824 cpu=0.6 name=fseventsd\npid=19623 rss_kib=34592 cpu=0.0 name=bun",
+  "action": "Preserve passed code evidence and the historical omission. No identical-input test rerun. Every later already-required changed-input/heavy verification must copy the complete T2 attempt6 observation categories, not the incomplete combined wrapper. No full compliance, final completion or dev-merge claim from this receipt.",
+  "next_gate_requires": [
+    "disk availability",
+    "fseventsd RSS",
+    "individual Node/Bun RSS/CPU",
+    "memory pressure/swap",
+    "own cleanup proof"
+  ],
+  "candidate_tree": "31d897296fc17e36bf98ed4f158956af4039b8e2"
+}

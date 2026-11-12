@@ -1,0 +1,44 @@
+{
+  "status": "LOSSLESS_REPOSITORY_REPRESENTATION",
+  "original": {
+    "path": ".omo/evidence/agent-collaboration-292/task-5/combined/verification.json",
+    "sha256": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+    "bytes": 10827,
+    "inHead": false,
+    "originalIndexBlob": "91f46dd1339c9de5edc7a5ad6ce65b134e7c7726",
+    "preservedLocally": true,
+    "repositoryPolicy": "Do not re-stage the local original; use the complete derivative and this mapping."
+  },
+  "repository": {
+    "path": ".omo/evidence/agent-collaboration-292/task-5/combined/verification.repository.json",
+    "sha256": "919c7a99428a3af94d8df2017ae240f1724f26beb2f1596d6948c3ba7c851433",
+    "bytes": 10827
+  },
+  "transformation": {
+    "fromPointer": "/scope/authoredDirectory",
+    "toPointer": "/scope/evidenceDirectory",
+    "fromKeyToken": "\"authoredDirectory\":",
+    "toKeyToken": "\"evidenceDirectory\":",
+    "utf8ByteOffset": 1367,
+    "occurrences": 1,
+    "valueChanged": false,
+    "otherBytesChanged": false,
+    "formattingChanged": false
+  },
+  "reconstruction": {
+    "instructions": [
+      "Read the repository derivative as UTF-8 and verify its recorded SHA256.",
+      "Require exactly one toKeyToken at the recorded byte offset and inside scope.",
+      "Replace that token only with fromKeyToken. Do not parse/stringify or normalize whitespace.",
+      "The resulting bytes reconstruct the complete original and must match original.sha256."
+    ],
+    "reverseByteEqualityObserved": true,
+    "reverseSha256": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+    "originalDataAndHistoricalFailedVerdictPreserved": true,
+    "originalRequiredForFutureReconstruction": false
+  },
+  "provenance": "User-authorized descriptive metadata-key representation repair. Historical manifests and audits retain their original hashes and meaning.",
+  "findingValuePrintedInReceipt": false,
+  "redactionOrOmission": false,
+  "scannerAllowlistOrPolicyException": false
+}

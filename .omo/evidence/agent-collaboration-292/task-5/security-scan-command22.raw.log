@@ -1,0 +1,47 @@
+status: exited_1 exit_code: 1
+OWNED_ROOT=/tmp/zgw-t5-c22-security.HhXxML
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "1800" zigmini scan "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc" --scope all --json
+
+RESOURCE_PRE
+2026-11-08T17:40:14Z
+SHELL_PID=66950 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 66%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 419114880  20221676    96% 7242425 202216760    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 419114880  20221676    96% 7242425 202216760    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 810816   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 805840   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2793712   8.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 207104   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7920   0.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{"type":"finding","rule":"high-entropy-assignment","file":".omo/evidence/agent-collaboration-292/task-5/combined/verification.json","line":23}
+{"type":"finding","rule":"authorization","file":"test/fixtures/agent-collaboration-api.ts","line":49}
+{"type":"finding","rule":"authorization","file":"test/unit/agent-collaboration-api.guards.ts","line":37}
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":3,"byRule":{"high-entropy-assignment":1,"authorization":2}},"allowedRepo":0,"hashes":16}
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-08T17:41:44Z
+SHELL_PID=66950 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 418157980  21178576    96% 7244493 211785760    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 418157980  21178576    96% 7244493 211785760    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 375184   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 557504   2.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1370320   3.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 107296   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   6080   2.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+67680 67679 516704   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1
+SCAN_EXIT=1
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-c22-security.HhXxML
+TRASH_EXIT=0

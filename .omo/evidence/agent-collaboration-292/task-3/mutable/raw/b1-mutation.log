@@ -1,0 +1,25 @@
+$ bun scripts/mutation-run.ts agent-collaboration-mutable-core
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=40076
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-mutable-core.test.ts:
+MUTATION_SEED seed=318590292
+MUTATION_CONTROL ms=36 limit=20000
+MUTATION_CONTROL ms=31 limit=20000
+MUTATION_CONTROL ms=32 limit=20000
+MUTATION_CONTROL ms=31 limit=20000
+MUTATION_CONTROL ms=30 limit=20000
+MUTATION_CONTROL ms=30 limit=20000
+MUTATION_CONTROL ms=32 limit=20000
+MUTATION_CONTROL ms=34 limit=20000
+MUTATION_CONTROL ms=30 limit=20000
+MUTATION_CONTROL ms=30 limit=20000
+MUTATION_CONTROL ms=30 limit=20000
+(pass) mutable guards kill fresh seeded real-source changes [1451.77ms]
+
+ 1 pass
+ 0 fail
+ 35 expect() calls
+Ran 1 test across 1 file. [1460.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+WORK_EXIT=0

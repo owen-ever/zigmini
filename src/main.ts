@@ -25,7 +25,8 @@ import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
-import { AgentToolClients, agentToolHttp, agentToolRoute, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
+import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
+import { CollaborationStoreError } from "./agent/collaboration-types.ts";
 import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
 import { AsideCandidates, asideTargetHttp, asideTargetRoute, bridgeTabPort, sessionAsideTarget, type AsideTargetHttpDeps } from "./agent/aside-target-routes.ts";
 import { AsideTargetRegistry } from "./agent/aside-targets.ts";
@@ -95,6 +96,7 @@ import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
 import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
+import { AgentCollaboration } from "./agent/collaboration.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { agentList } from "./agent/list.ts";
 
@@ -135,6 +137,7 @@ const housekeepingCollectors = housekeepingRegistry({
 	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
 	reconcile: { items: () => work.reconcileItems() },
 	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
+	collaboration: { list: () => agentCollaboration.cleanupRows(), cleanup: async id => agentCollaboration.trashArtifact(id) },
 });
 const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
 const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
@@ -301,6 +304,22 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+// Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
+// after agentToolClients below is initialised.
+const agentCollaboration = new AgentCollaboration({
+	hub, store, files: agentFiles, documentReader: documentHelperBuild,
+	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
+	authority: { mode: "authority", provider: {
+		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
+		assertAccess: (tx, source, target) => {
+			for (const agentId of [source.agentId, target.agentId]) {
+				if (agentId !== null && agentToolAccess(tx, agentId).accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+			}
+			return undefined;
+		},
+	} },
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+}, omoToken);
 const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
 function requesterId(slot: RuntimeSlot): string {
@@ -429,6 +448,7 @@ const decisions = new DecisionService(store, {
 	sendLive: (decision) => hub.sendDecisionLive(decision),
 	dispatchWork: (workId) => work.dispatch(workId),
 	dispatchMain: (input) => hub.dispatchDecisionMain(input),
+	dispatchCollaboration: (conv) => hub.dispatchCollaboration(conv),
 	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
 		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
 }, (data) => publish({
@@ -752,7 +772,11 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
+	if (url.pathname.startsWith("/api/agent-collaboration/")) return agentCollaboration.handleOwner(req, trusted);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
+		return agentCollaboration.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	if (AgentToolInternalApi.route(url.pathname)) return agentToolInternal.handle(req, trusted);

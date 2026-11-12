@@ -165,7 +165,7 @@ export const GUARDS = [
 		const b = w.bind();
 		w.barrier.before = () => {
 			w.barrier.before = undefined;
-			const event = w.store.appendEvent("main", "main.input", { input_id: "newer" });
+			const event = w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: 0 }, input_id: "newer" });
 			w.store.consumeMainInput(event);
 			w.bindings.setInput("main", b.identity.sessionIncarnation, "newer", event.seq);
 		};

@@ -1,0 +1,16 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/contract/agent-collaboration-flow.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-flow.contract.test.ts:
+omo history read {"conv":"cmwc9x9q00","kind":"full","entries":19}
+omo history read {"conv":"cmwc9x9q03","kind":"full","entries":16}
+omo history read {"conv":"cmwc9x9q03","kind":"since","entries":8}
+omo history read {"conv":"cmwc9x9q03","kind":"since","entries":7}
+omo history read {"conv":"cmwc9x9q03","kind":"since","entries":7}
+omo history read {"conv":"cmwc9x9q00","kind":"since","entries":7}
+(pass) Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester [6189.85ms]
+
+ 1 pass
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [6.21s]

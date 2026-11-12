@@ -402,7 +402,7 @@ test("real engine lets the bound recipient read its grant while foreign grants a
 		const opened = await h.omo.command<{ sessionId: string; state: { sessionId: string } }>("open_session", { sessionPath, cwd: knowledge, kind: "interactive", promptSurface: "app", permissionPreset: "full-access", retain_on_disconnect: true,
 			context: { zgw_conv: convId, zgw_role: "agent", zgw_agent: agentId } });
 		const issued = w.bindings.bind({ role: "agent", agentId, convId, convEpoch: 1, lifecycleEpoch: 1, sessionPath, durableSessionId: opened.state.sessionId }, () => true);
-		const event = w.store.appendEvent(convId, "main.input", { input_id: "contract-input" });
+		const event = w.store.appendEvent(convId, "main.input", { origin: "user", input_ref: { message_seq: 0 }, input_id: "contract-input" });
 		w.store.consumeMainInput(event);
 		w.bindings.setInput(convId, issued.identity.sessionIncarnation, "contract-input", event.seq);
 		await h.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: "contract-input" } });
@@ -472,7 +472,7 @@ const realHostScenario = async (name: string, run: (scene: {
 			const bound = await fixture.command("extension_request", { sessionId, name: "zgw.attachment_bind", data: { secret: issued.secret, identity: issued.identity, inputId: null } });
 			expect(bound.documentResolver).toBe(true);
 			const mark = async (id: string) => {
-				const event = w.store.appendEvent("main", "main.input", { input_id: id });
+				const event = w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: 0 }, input_id: id });
 				w.bindings.setInput("main", issued.identity.sessionIncarnation, id, event.seq);
 				await fixture.command("extension_request", { sessionId, name: "zgw.attachment_input", data: { sessionIncarnation: issued.identity.sessionIncarnation, inputId: id } });
 			};

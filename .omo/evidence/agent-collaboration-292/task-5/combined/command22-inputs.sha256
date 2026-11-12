@@ -1,0 +1,42 @@
+# CONFIRMED: 아래33개는 실행 전2026-11-08T16:29:22Z 및 후16:31:43Z 모두 고정 manifest와 일치. mismatch0.
+# 기준04a712d2981edb75434cdec0369a099ced67f24b. API16 + readonly providers6 + list5 + installed SDK6.
+b6771f8c0d1b140e2787f8273db1f710fe9cba1a1cd118998371cf9ecb7f0cc7  src/agent/collaboration.ts
+c4483b2e1d214d6ca6ce1207897fd69a975c9c5b48426895840902e4bfbc2570  src/agent/collaboration-session.ts
+ae21ded3f3c0b86741121239651bbcf080c54cb338f10bfde67f292a05329270  src/hub.ts
+ae8e27e21d32051188ce6f564aab01fa50b4c6e77248467c17d627597a17e84b  src/main.ts
+3e9b8d06584a4cf7c2e1203b2de157fb029250c44c08f135dccb820e8c01a85d  src/agent/api.ts
+cc7f2299f697a9af3da03026b6c333be4a2eb13a8892f073e22400d76d3c908f  host/omo-bridge/agent-control.ts
+8541e9a884ac4392f0df83deb141b78a6a66ee742506b61293472cf7e16e4dac  host/omo-bridge/agent-collaboration.ts
+f5bd8b455dea67297ec80a67de6b1daed6c57a11a39a982ede8d8b7d26e170ac  host/omo-bridge/agent-collaboration-files.ts
+9caca2f812799d062c7637e4bd7d770cafae36d1cdc9521d978e25e3ec21fa3c  test/unit/agent-collaboration-api.test.ts
+d000b33ab51e55fbb4bab72f5258a3eeab1da3417b39fc2f467aa3a2ef175c74  test/unit/agent-collaboration-api.guards.ts
+f592ee3e86def6743ec3aa357813bf0e6afcc8f42b06e5ef12d75b63b4a17a2a  test/contract/agent-collaboration-api.contract.test.ts
+48b423facd050289565196d19817a33683e8cbed3a6402e279c45861dd22bc20  test/fixtures/agent-collaboration-api.ts
+2b0adc0ee6fbcea25ce1c177f773282758609f7e49c6b03668a691c4a0f3ed38  test/fixtures/agent-collaboration-api-peer.ts
+8d8fa51aad4b64886500384dbf29c8ba7106daa2a24e1ad20f3e73acedb48888  test/fixtures/agent-collaboration-api-model.ts
+8d5835e1ce5beb74bebf17ebbbbf592ca7dfe7014d68371ea92d48e07b023ef7  test/fixtures/agent-collaboration-api-native.ts
+6ea400ab907619fc7e88fd253678d8a704c977776d60c295dbe0b0228308bd00  test/mutation/agent-collaboration-api.test.ts
+8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8  src/agent/managed-call.ts
+a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c  host/omo-bridge/managed-call.ts
+4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2  src/agent/collaboration-types.ts
+080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad  src/agent/file-core.ts
+40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f  src/agent/artifacts.ts
+49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d  src/store.ts
+e4c65414c6cf05f16b98e9e2de4303495ca246fae6dcce07b7f70e66334a245a  src/agent/list.ts
+52d3d5e4a7172a615c539c96b4f2fc147617a4921d4fbe4fe971ea1a3329c6cf  test/unit/agent-list-tool.guards.ts
+6364ee60bd7dd41ef071c5eb887ff7180d27310bf4cc3a5e70af7bb55ffd3aa5  test/unit/agent-list-tool.test.ts
+81ae197199a43f2d271639dc554a9e3393a02a43c5be596cb1af4dff7aa0dd02  test/contract/agent-list-tool.contract.test.ts
+389c6fdbd626a6f4147d3988aafc66ef9be13d4b60cb94fa4dd19a15dbf2b6bc  test/mutation/agent-list-tool.test.ts
+81b8c282c4cbeb376f9294599cacf2ab3fd25bdcb8e054e5e52b52e398e38656  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js
+aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js
+507f87e594e98b5ca304a23ce2a2a960e90372ca2ab798d6b0f6193c9e47fc2f  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/core/session-manager.d.ts
+ca71fbe58992249487c459ebe4dd5240db1e638506fed3d31e561d721e2dff5d  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/modes/rpc/get-entries-command.js
+3ed1046c3a2d7a7641fb6d7d5a533edf97743e7649c3d3ce097f255720603102  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js
+d00c6f038075e776fa41d9e85812cc75066d9d2a919c0945084677a2d0e2f399  ~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/core/tools/read.js
+# 아래6개는 실행 후 추가 관측이며33개 생산자 freeze와 별개다.
+b8bc86a9b88f7790b9dcccc94ad9f50b436be6d9a2bf79ae619352b358d45edb  test/fixtures/agent-control.ts
+46f5e6a76182f94068039d60b03f385c0f40baa5921e04d8d996fd304a859bf5  test/unit/agent-collaboration-files.guards.ts
+f2ec17f288ee2a066ae01ea286ac890478d9ed726d2644fa3f43ec08ed10df79  test/contract/question-notifications.harness.ts
+89c2e38c2da841889b3b2ec3d9b192015a4c79361963a14450057836fb914e96  test/contract/agent-api.harness.ts
+ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7  package.json
+37bfbecb98347c7023c02c20aaeeccbfaaa44e25591c23a85673890a95e5e43c  tsconfig.json

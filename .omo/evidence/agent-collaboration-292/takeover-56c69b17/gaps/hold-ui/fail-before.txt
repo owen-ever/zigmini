@@ -1,0 +1,67 @@
+# New tests run against the base tree of e02041fe (git archive into a temp dir, only the new test files copied in). Expected: failures.
+# command: bun test test/unit/agent-collaboration-hold-web.test.ts test/unit/agent-collaboration-read.test.ts (clean env, heavy test slot)
+# exit=0
+(pass) clean text view comes from the native document reader, honors cursor/limit and is released [380.05ms]
+(pass) flagged text read is held with an owner inbox decision and nothing is released [32.53ms]
+(pass) flagged raw download is held with a JSON receipt instead of bytes [21.35ms]
+(pass) a denied hold releases nothing and never resumes [38.10ms]
+(pass) an allowed hold resumes the stored read once after the exact settle and delivers it once [66.17ms]
+(pass) an owner allow after the exact settle resumes the read through the owner route [51.55ms]
+(pass) pages view renders through the native reader and a finding in those pages' text layer holds it [109.17ms]
+(pass) an absent native reader answers native_reader_unavailable and releases nothing [23.48ms]
+error: expect(received).toEqual(expected)
++   undefined,
+- Expected  - 9
+      at run (/private<base-tree>/test/unit/agent-collaboration-read.guards.ts:262:65)
+(fail) a flagged hold records the finding kinds and counts, never the value, and its decision offers the owner allow/deny through the hold route only [33.56ms]
+error: expect(received).toEqual(expected)
++ []
+- Expected  - 9
+      at run (/private<base-tree>/test/unit/agent-collaboration-read.guards.ts:289:127)
+(fail) a hold's creation, settle and owner review each publish decision.updated with the current revision for the inbox [30.69ms]
+error: expect(received).toEqual(expected)
+-   202,
++   200,
+- Expected  - 1
+(fail) a raster-only page has no text layer to check and is held fail-closed naming the page; the text page before it is released [92.43ms]
+error: expect(received).toEqual(expected)
+-   202,
++   200,
+- Expected  - 1
+(fail) a page range mixing a text page and a raster page is held as a whole, naming only the raster page [58.68ms]
+(pass) a flagged read in the owner's own turn is refused without a hold [15.78ms]
+TypeError: m.isArtifactReview is not a function. (In 'm.isArtifactReview(decision)', 'm.isArtifactReview' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:43:17)
+(fail) artifact review hold web guard: artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it [0.17ms]
+TypeError: m.artifactReviewView is not a function. (In 'm.artifactReviewView(reviewDecision(), names)', 'm.artifactReviewView' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:65:18)
+(fail) artifact review hold web guard: the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only [0.10ms]
+TypeError: m.reviewUnscannedText is not a function. (In 'm.reviewUnscannedText({ findings: [], unscannedPages: [2] })', 'm.reviewUnscannedText' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:93:17)
+(fail) artifact review hold web guard: a-raster-page-hold-warns-that-nothing-could-be-checked-and-a-hold-without-the-answer-action-offers-no-buttons [0.06ms]
+TypeError: m.reviewOutcomeText is not a function. (In 'm.reviewOutcomeText({ state: "pending", resumeState: "unrequested" })', 'm.reviewOutcomeText' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:107:17)
+(fail) artifact review hold web guard: the-outcome-words-follow-the-hold-state-and-how-far-an-allowed-read-got [0.06ms]
+TypeError: m.artifactReviewRequest is not a function. (In 'm.artifactReviewRequest(decision, "allow", () => "sub-1")', 'm.artifactReviewRequest' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:126:21)
+(fail) artifact review hold web guard: the-owner-request-posts-the-choice-with-the-revision-on-screen-and-a-fresh-submission-id-only-while-the-hold-takes-an-answer [0.07ms]
+TypeError: m.artifactReviewOutcome is not a function. (In 'm.artifactReviewOutcome(200, receipt("allowed", "unrequested"))', 'm.artifactReviewOutcome' is undefined)
+      at run (/private<base-tree>/test/unit/agent-collaboration-hold-web.guards.ts:145:21)
+(fail) artifact review hold web guard: the-hold-route-answers-read-as-the-receipt-or-as-an-honest-refusal-never-as-an-unreported-success [0.09ms]
+error: expect(received).toBeGreaterThanOrEqual(expected)
+Expected: >= 40
+Received: 0
+(fail) hold UI dictionaries: every decisions.artifact key exists in English and Korean, the Korean is polite speech, the English carries no Korean, every finding kind of the checker has a label [0.18ms]
+error: expect(received).toContain(expected)
+Expected to contain: "\tartifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,\n} from \"./decisions.js\";"
+(fail) hold UI app.js: the inbox draws the review card from the pure view, answers through the owner client with a fresh request per click, keeps the outcome listed, and follows decision.updated [1.23ms]
+error: expect(received).toContain(expected)
+Expected to contain: ".inbox-review-unscanned { color: var(--warn); }"
+(fail) hold UI style.css: the warning uses the warn token, the outcome the text token, and phone widths keep 44px targets on the card's buttons [1.52ms]
+error: expect(received).toBeGreaterThanOrEqual(expected)
+Expected: >= 9
+Received: 0
+(fail) the guards cover every new artifact review function of web/decisions.js (the mutation run samples these regions) [0.17ms]
+ 9 pass
+ 14 fail
+Ran 23 tests across 2 files. [990.00ms]

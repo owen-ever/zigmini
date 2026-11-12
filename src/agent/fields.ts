@@ -22,6 +22,8 @@ export const AGENT_FIELDS: readonly AgentField[] = [
 	{ name: "model.modelId", type: "string", default: undefined, required: false, merge: "replace", applies: "extension", widget: "text", forbidden: false },
 	{ name: "thinking", type: "string", default: undefined, required: false, merge: "replace", applies: "extension", widget: "select", forbidden: false },
 	{ name: "skills", type: "strings", default: [], required: false, merge: "replace", applies: "extension", widget: "skills", forbidden: false },
+	{ name: "collaboration", type: "object", default: {}, required: false, merge: "keys", applies: "gateway", widget: "group", forbidden: false, hidden: true },
+	{ name: "collaboration.targets", type: "strings", default: [], required: false, merge: "replace", applies: "gateway", widget: "skills", forbidden: false, hidden: true },
 	{ name: "tools", type: "object", default: {}, required: false, merge: "keys", applies: "extension", widget: "group", forbidden: false },
 	{ name: "tools.web", type: "boolean", default: false, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: false },
 	{ name: "tools.bash", type: "boolean", default: undefined, required: false, merge: "replace", applies: "extension", widget: "toggle", forbidden: true },

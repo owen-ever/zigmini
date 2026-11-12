@@ -1,0 +1,14 @@
+new guards run against a pristine export of base bb492407 (load(base/src, base))
+FAIL D1 a request's run and result reach both open pages at once: :: Expected values to be strictly deep-equal:
+FAIL D1 an owner cancel is published once by the reply wake, befo :: Expected values to be strictly deep-equal:
+FAIL D1 a child admission publishes the parent's waiting_peer sta :: Expected values to be strictly deep-equal:
+FAIL D1 a settle without a result ends the request as interrupted :: Expected values to be strictly deep-equal:
+FAIL D1 a rolled-back result publishes nothing and a closed Store :: t.w.store.takeCollaborationEvents is not a function. (In 't.w.store.takeCollaborationEvents()', 't.w.store.takeCollaborationEvents' is undefined)
+FAIL D1 the web folds a live status without seq and a reply into  :: Expected values to be strictly deep-equal:
+FAIL D3 the inbox card header of an agent conversation is the con :: header without conversationTitle
+FAIL D4 a tool card of a collaboration the owner started names th :: Expected values to be strictly equal:
+FAIL D5 a sent card names its recipient from the owner listing, a :: Expected values to be strictly equal:
+FAIL D6 the waiting-for-owner note fits a question, a permission  :: Expected values to be strictly deep-equal:
+FAIL D7 every collaboration tool has a display name in both langu :: ko
+PASS F1 the web seed writes agent ids that look like numbers as s
+F3_FAIL_BEFORE failed=11 of 12

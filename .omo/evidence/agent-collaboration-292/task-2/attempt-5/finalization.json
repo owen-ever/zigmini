@@ -1,0 +1,28 @@
+{
+  "attempt": 5,
+  "command_seq": 12,
+  "status": "b6_locally_verified_awaiting_independent_review",
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "store_blob": "e997b98389f541828d4c5add637e360463ce2b4e",
+  "final_diff_check_exit_code": 0,
+  "current_attempt5_mirrors_equal": [
+    "state.json",
+    "mutation.json",
+    "cleanup.json",
+    "DoneClaim.md",
+    "docs.md"
+  ],
+  "source_mutations_reparsed": 40,
+  "all_mutations_killed": true,
+  "b6_released_filter_restoration_killed_by_exact_b6_guard": true,
+  "b6_settlement_ignore_killed_by_exact_b6_guard": true,
+  "actual_watchers": 33,
+  "watcher_denominator": 67,
+  "cleanup_completed": true,
+  "branch_unchanged": "feat/collaboration292-wave1-5b22e7fc",
+  "head_unchanged": "2ee7792c3480abfc0bbfb033ee36734f94f212f1",
+  "existing_uncommitted_t2_work_preserved": true,
+  "attempt4_not_modified": true,
+  "independent_t2_approval": false,
+  "commit_merge_push_production_actions": false
+}

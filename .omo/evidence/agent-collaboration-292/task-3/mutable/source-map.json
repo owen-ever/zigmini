@@ -1,0 +1,108 @@
+{
+  "status": "CONFIRMED",
+  "date": "2026-11-08",
+  "capture": "Direct native FREEFORM apply_patch. Exact contiguous raw tool-output excerpts, not regenerated tests or prose substitutes. Only actual home paths are replaced with ~. Original whitespace and failures are retained.",
+  "preservation": "All original files remain at the source paths. Full before/after mutation payloads remain in mutation.json and attempt-b1/mutation.json; rejected and current DoneClaim/inputs remain separate. No conversation payload is copied.",
+  "sourceRoots": {
+    "B1": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bb2a/sessions/st_01a1bb2a/2026-11-08T12-38-02.412Z_ec9e5bc9-914b-4965-a4a6-73cf725af0d3",
+    "prior": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bb13/sessions/st_01a1bb13/2026-11-08T12-12-38.247Z_3354a1a8-d890-407b-8706-ae6016ffb281"
+  },
+  "sources": {
+    "B1.jsonl": "21e2d40323484b4699ad593d80eeeef75a91fe6cafd13bb3a4400760b75a7a2a",
+    "B1-artifacts/eval-e8074091-a01c-46ce-aa48-54d963a559cd.log": "612c48124bad8df6be536ef75269dd1a7b0239307f3c2d3b715bee3c2638ccbe",
+    "B1-artifacts/eval-5aec0d12-e316-443e-b6c2-d86087ff01da.log": "ce4dac6f20d3b675a874094e8bb95c96a153330cc1ecca15212879d1f32a59a2",
+    "B1-artifacts/eval-20b6e864-7e19-4d06-bf52-9eecaf637882.log": "06c57a90aa145056e207746dbce8292a4830493ffebdee33321f7f9b8201fb48",
+    "prior-artifacts/eval-fa6aed0e-5626-4ff0-a3c3-05c8ce1c6f03.log": "40f502b21a7f0e5fb9d3cf69f3acb9402c6436abd24d42f270e928cc481e5f17"
+  },
+  "selectionRule": "UTF-8 text between inclusive start and exclusive end markers, trim terminal whitespace and add one LF; do not alter internal whitespace. JSONL tool text is decoded, not copied as escaped JSON. Red has only home-path substitution.",
+  "captures": [
+    {
+      "path": "raw/b1-red.log",
+      "source": "B1.jsonl:97 message.content text",
+      "start": "test/unit/agent-collaboration-mutable-core.test.ts:",
+      "end": "\nRESOURCE_POST",
+      "sha256": "4c55d079becc5ded77ae2a79deef5adb61e5bedd904a890ab740d402dab01dcb",
+      "time": "2026-11-08T12:42:39Z",
+      "exit": 1
+    },
+    {
+      "path": "raw/b1-green.log",
+      "source": "B1.jsonl:187 message.content text",
+      "start": "test/unit/agent-collaboration-mutable-core.test.ts:",
+      "end": "\nRESOURCE_POST",
+      "sha256": "c8ddd132f9aaea70191bcb60ae89357ba834c4be4c75f8852d70eee4801bc808",
+      "time": "2026-11-08T12:44:30Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/b1-type-final.log",
+      "source": "B1.jsonl:187 message.content text, last type block",
+      "start": "$ tsc --noEmit",
+      "end": "\nRESOURCE_POST",
+      "sha256": "f301ea4b4f609fe72e841ab809c1424d0772f29c1565787a3df58a97cdd4c0ba",
+      "time": "2026-11-08T12:44:31Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/b1-type-failure.log",
+      "source": "B1-artifacts/eval-e8074091-a01c-46ce-aa48-54d963a559cd.log",
+      "start": "$ tsc --noEmit",
+      "end": "\nRESOURCE_POST",
+      "sha256": "25f79b60e12d4cc9efc5c993debfb3be0a61255107384cf9931d5dd6de21271c",
+      "time": "2026-11-08T12:43:44Z",
+      "exit": 1
+    },
+    {
+      "path": "raw/b1-regression.log",
+      "source": "B1-artifacts/eval-e8074091-a01c-46ce-aa48-54d963a559cd.log",
+      "start": " 111 pass",
+      "end": "\nRESOURCE_POST",
+      "sha256": "3672f93efbdd1f4b97c0ad19917dda25fc83eb7e09d0a08f6083c53110db7db3",
+      "time": "2026-11-08T12:43:36Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/b1-linux.log",
+      "source": "B1-artifacts/eval-5aec0d12-e316-443e-b6c2-d86087ff01da.log",
+      "start": "Linux aarch64",
+      "end": "\nRESOURCE_POST",
+      "sha256": "2134719dd095364e5b088fbb764c9c21fa22b66c24e0a40db4198893d3f13c1c",
+      "time": "2026-11-08T12:45:54Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/b1-mutation.log",
+      "source": "B1-artifacts/eval-20b6e864-7e19-4d06-bf52-9eecaf637882.log",
+      "start": "$ bun scripts/mutation-run.ts",
+      "end": "\nRESOURCE_POST",
+      "sha256": "e6726b809b4b23a1270a46490e98e088527005f95305b6ed179d8e0410cf9362",
+      "time": "2026-11-08T12:45:56Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/prior-linux.log",
+      "source": "prior-artifacts/eval-fa6aed0e-5626-4ff0-a3c3-05c8ce1c6f03.log",
+      "start": "Linux aarch64",
+      "end": "\nRESOURCE_POST",
+      "sha256": "a29f0fd5ed2f44eb2da09da2fec283488ca1b40276327c2942e80b7609579d7c",
+      "time": "2026-11-08T12:25:20Z",
+      "exit": 0
+    },
+    {
+      "path": "raw/b1-cleanup.log",
+      "source": "B1.jsonl:260 content, completed exit0 notification",
+      "start": "TRASH_OWNED_ROOTS",
+      "end": "</system-reminder>",
+      "sha256": "5eaf13728bb68fb2924a32cdd0780e8283889882918efb09778963b93a73e43a",
+      "time": "2026-11-08T12:47:03Z",
+      "exit": 0
+    }
+  ],
+  "resourceProof": "Full original PRE/POST snapshots are retained in the source JSONL/artifacts. Historical values are transcribed in resources.md and attempt-b1/execution.md, including disk, pressure, memory, swap and individual Node/Bun/fseventsd. Finalization scan has its own actual PRE/POST receipt after the commit.",
+  "scope": {
+    "fullT3": false,
+    "fullT4": false,
+    "publicApiSchemaVersionChange": false,
+    "testsRerun": false
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "status": "complete",
+  "ownedProcessesBeforeTrash": [],
+  "roots": [
+    {
+      "root": "/tmp/zgw-managed-call.aIX53y",
+      "statExit": 0,
+      "inodeAndPath": "334027049 /tmp/zgw-managed-call.aIX53y",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.aIX53y"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.eJyXIt",
+      "statExit": 0,
+      "inodeAndPath": "334028540 /tmp/zgw-managed-call.eJyXIt",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.eJyXIt"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.sKEmCo",
+      "statExit": 0,
+      "inodeAndPath": "334033826 /tmp/zgw-managed-call.sKEmCo",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.sKEmCo"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.KURqlA",
+      "statExit": 0,
+      "inodeAndPath": "334033898 /tmp/zgw-managed-call.KURqlA",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.KURqlA"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.sH6j36",
+      "statExit": 0,
+      "inodeAndPath": "334044454 /tmp/zgw-managed-call.sH6j36",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.sH6j36"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.zgybnq",
+      "statExit": 0,
+      "inodeAndPath": "334044633 /tmp/zgw-managed-call.zgybnq",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.zgybnq"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.mDFYNx",
+      "statExit": 0,
+      "inodeAndPath": "334044794 /tmp/zgw-managed-call.mDFYNx",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.mDFYNx"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.WDcgX1",
+      "statExit": 0,
+      "inodeAndPath": "334049496 /tmp/zgw-managed-call.WDcgX1",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.WDcgX1"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.6DBQSC",
+      "statExit": 0,
+      "inodeAndPath": "334050467 /tmp/zgw-managed-call.6DBQSC",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.6DBQSC"
+    },
+    {
+      "root": "/tmp/zgw-managed-call.XaI3k8",
+      "statExit": 0,
+      "inodeAndPath": "334055204 /tmp/zgw-managed-call.XaI3k8",
+      "lsofExit": 1,
+      "openHandles": "",
+      "trashDestination": "~/.Trash/zgw-managed-call.XaI3k8"
+    }
+  ],
+  "trashExit": 0,
+  "command": "/usr/bin/trash <the ten roots listed above>",
+  "runtimes": "All ten monitored commands have terminal exit receipts; final native fixture disposed both installed SDK sessions and awaited whenToolChildClosed.",
+  "openHandles": 0,
+  "pendingHandles": [],
+  "nodeModules": "Created authorized local symlink to ~/Developer/zigmini-gateway/node_modules; left untracked for parent verification; target untouched.",
+  "mutationInternalCopies": "Existing runner/supervisor removes its own transient mutant copies. Task-owned outer roots were moved to Trash.",
+  "browser": "none",
+  "productionServices": "none started/restarted/stopped"
+}

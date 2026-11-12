@@ -1,0 +1,121 @@
+{
+  "seed": 3118504138,
+  "created": 10,
+  "killed": 10,
+  "survivors": 0,
+  "equivalent": [],
+  "watchers": 10,
+  "newCases": 33,
+  "results": [
+    {
+      "id": "src/agent/managed-call.ts#managed-0-1#0#request.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "file": "src/agent/managed-call.ts",
+      "line": 116,
+      "operator": "managed-0-1",
+      "before": "\t\trequest.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "after": "\t\t\"POST\", request.route, request.operation, content.bodySha256, content.nonce]);",
+      "killedBy": "rejects tampered method: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-1-1#0#request.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "file": "src/agent/managed-call.ts",
+      "line": 116,
+      "operator": "managed-1-1",
+      "before": "\t\trequest.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "after": "\t\trequest.method, \"/ignored\", request.operation, content.bodySha256, content.nonce]);",
+      "killedBy": "rejects tampered route: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-2-0#0#request.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "file": "src/agent/managed-call.ts",
+      "line": 116,
+      "operator": "managed-2-0",
+      "before": "\t\trequest.method, request.route, request.operation, content.bodySha256, content.nonce]);",
+      "after": "\t\trequest.method, request.route, \"\", content.bodySha256, content.nonce]);",
+      "killedBy": "rejects tampered operation: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-3-0#0#return createHash(\"sha256\").update(body).digest(\"hex\");",
+      "file": "src/agent/managed-call.ts",
+      "line": 102,
+      "operator": "managed-3-0",
+      "before": "\treturn createHash(\"sha256\").update(body).digest(\"hex\");",
+      "after": "\treturn \"0\".repeat(64);",
+      "killedBy": "rejects tampered bytes including JSON whitespace: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-4-1#0#if (!timingSafeEqual(Buffer.from(mac, \"hex\"), Buffer.from(proof.mac, \"hex\"))) throw new ManagedCallError(\"invalid_mac\");",
+      "file": "src/agent/managed-call.ts",
+      "line": 140,
+      "operator": "managed-4-1",
+      "before": "\tif (!timingSafeEqual(Buffer.from(mac, \"hex\"), Buffer.from(proof.mac, \"hex\"))) throw new ManagedCallError(\"invalid_mac\");",
+      "after": "\tif (mac.length !== proof.mac.length) throw new ManagedCallError(\"invalid_mac\");",
+      "killedBy": "rejects another session secret: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-5-0#0#if (!binding.claimNonce(proof.nonce)) throw new ManagedCallError(\"nonce_reused\");",
+      "file": "src/agent/managed-call.ts",
+      "line": 141,
+      "operator": "managed-5-0",
+      "before": "\tif (!binding.claimNonce(proof.nonce)) throw new ManagedCallError(\"nonce_reused\");",
+      "after": "\tif (false) throw new ManagedCallError(\"nonce_reused\");",
+      "killedBy": "rejects consumed nonce while fresh retry preserves logical operation: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-6-1#0#const message = JSON.stringify([\"zigmini.managed-call\", 1, IDENTITY_KEYS.map(key => binding.identity[key]),",
+      "file": "src/agent/managed-call.ts",
+      "line": 115,
+      "operator": "managed-6-1",
+      "before": "\tconst message = JSON.stringify([\"zigmini.managed-call\", 1, IDENTITY_KEYS.map(key => binding.identity[key]),",
+      "after": "\tconst message = JSON.stringify([\"zigmini.managed-call\", 1, [\"ignored\"],",
+      "killedBy": "rejects forged proof identity even when resolver now matches it: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/agent/managed-call.ts#managed-7-1#0#return IDENTITY_KEYS.every(key => left[key] === right[key]);",
+      "file": "src/agent/managed-call.ts",
+      "line": 98,
+      "operator": "managed-7-1",
+      "before": "\treturn IDENTITY_KEYS.every(key => left[key] === right[key]);",
+      "after": "\treturn left.role === right.role;",
+      "killedBy": "rejects changed trusted gatewayGeneration: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-bridge/managed-call.ts#managed-8-0#0#if (manager !== context.nativeInstance || manager.getSessionId() !== identity.durableSessionId ||",
+      "file": "host/omo-bridge/managed-call.ts",
+      "line": 38,
+      "operator": "managed-8-0",
+      "before": "\tif (manager !== context.nativeInstance || manager.getSessionId() !== identity.durableSessionId ||",
+      "after": "\tif (false || manager.getSessionId() !== identity.durableSessionId ||",
+      "killedBy": "rejects foreign native instance with matching persisted IDs: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-bridge/managed-call.ts#managed-9-0#0#if (current === null || !sameManagedCallIdentity(identity, current)) throw new ManagedCallError(\"binding_mismatch\");",
+      "file": "host/omo-bridge/managed-call.ts",
+      "line": 42,
+      "operator": "managed-9-0",
+      "before": "\tif (current === null || !sameManagedCallIdentity(identity, current)) throw new ManagedCallError(\"binding_mismatch\");",
+      "after": "\tif (current === null || false) throw new ManagedCallError(\"binding_mismatch\");",
+      "killedBy": "rejects retired bridge identity even with live native manager: expect(received).toThrow(expected)",
+      "verdict": "killed",
+      "ms": 35
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+== F4-1 contract (before)
+error: expect(received).toEqual(expected)
+- [
+-   {
+-     "activation_id": null,
+-     "collaboration_request_id": null,
+-     "decision_id": Any<String>,
+-     "origin_input_seq": 3,
+-     "origin_kind": "user",
+-   },
+- ]
++ []
+- Expected  - 9
++ Received  + 1
+(fail) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [11269.85ms]
+ 0 pass
+ 1 fail
+error: script "heavy" exited with code 1
+
+== F4-1 contract (after)
+(pass) F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once [10987.71ms]
+ 1 pass
+ 0 fail
+
+== F4-2 contract (before)
+error: expect(received).toEqual(expected)
+-   {
+-     "direction": "reply",
+-     "kind": "collaboration",
+-     "message": "The collaboration request ended without a result: interrupted (result_missing)",
+-     "requestId": "3002dae0-e032-4839-bcf8-d6021678f58f",
+-   },
+- Expected  - 6
++ Received  + 0
+(fail) F4-2 a request that ends without a result gets one fallback notice in the requester's conversation, live and stored, after its final reply [4092.54ms]
+ 0 pass
+ 1 fail
+error: script "heavy" exited with code 1
+
+== F4-2 contract (after)
+(pass) F4-2 a request that ends without a result gets one fallback notice in the requester's conversation, live and stored, after its final reply [5248.52ms]
+ 1 pass
+ 0 fail
+
+== F4 unit (before)
+(fail) F4-1 the reply run of a request the owner started signs its card as an owner card after proving its consumed input [0.13ms]
+(fail) F4-1 a peer request execution still signs its card with its activation and names its request [0.05ms]
+72 | 			throws(() => m.control.collaborationToolCard(control), (error: unknown) => error instanceof Error && error.message === "binding_missing", JSON.stringify([activationId, requestId]));
+(fail) F4-1 a peer without its activation is refused as binding_missing; an owner turn is never checked as a peer [2.07ms]
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
++ null
+- {
+-   direction: 'reply',
+-   kind: 'collaboration',
+-   message: '협업 요청이 결과 없이 끝났습니다: interrupted (result_missing)',
+-   requestId: 'r1'
+- }
+(fail) F4-2 a result-less final reply maps to one reply notice naming its final state and reason; a malformed one gets none [0.71ms]
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
++ []
+- [
+-   [
+-     'main',
+-     {
+-       direction: 'reply',
+-       kind: 'collaboration',
+-       message: '협업 요청이 결과 없이 끝났습니다: cancelled (owner_cancelled)',
+-       requestId: '1ce00484-4301-41d0-98af-77f5e48101df'
+-     }
+-   ]
+- ]
+(fail) F4-2 the reply wake sends one notice for a result-less final reply in the requester's conversation, once, after the engine is ready [15.57ms]
+ 0 pass
+ 5 fail
+error: script "heavy" exited with code 1

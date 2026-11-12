@@ -1,0 +1,906 @@
+{
+  "generatedAt": "2026-11-11T18:33:05.562Z",
+  "headSha": "e91b375523464e29e8f93a046fd0a424980c9f94",
+  "plan": ".omo/plans/agent-collaboration-292.md",
+  "notes": "F1 coverage ledger v2. Paths are relative to the worktree root; home is ~. Every cited test name was matched to its file:line at this HEAD and to a \"(pass)\" line in .omo/evidence/agent-collaboration-292/takeover-56c69b17/joint-294/regress10.log (2052 pass / 0 fail, finished 2026-11-12T03:11+09:00 on the 964cbf0c tree; HEAD e91b3755 adds docs/CHANGELOG only). covered = every listed observable asserted by a passing test (level stated in the evidence); pending-hold-ui = depends on the hold card / raster-page work of another child. No test was run for this ledger.",
+  "counts": {
+    "covered": 71,
+    "partial": 12,
+    "pending-hold-ui": 3,
+    "missing": 1
+  },
+  "rows": [
+    {
+      "id": "Q-01",
+      "requirement": "main stages brief to A; A writes outputs/answer.txt + result(completed,\"DONE\"); A source bytes INPUT_292, main gets DONE + OUTPUT_292, one inputId, delegated not owner trust",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:20 \"Q-01 main stages a brief to A, A seals outputs/answer.txt with result DONE, and main reads the sealed bytes\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:77 \"Q-01 a peer's first call that reaches HTTP before the Hub handles its consumption frame is still admitted\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:49-71 (DONE/completed, sha OUTPUT_292, A preview INPUT_292, one main.input per activation, trust delegated)"
+      ]
+    },
+    {
+      "id": "Q-02",
+      "requirement": "A asks B; B result; provenance in both convs with same request ID; A continuation exactly once",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-results.contract.test.ts:15 \"Q-08 an explicit result seals the listed output, commits after settle and wakes the requester once\"",
+        "test/fixtures/agent-collaboration-store-races.ts:51 \"Q-03 independent writer processes share one atomic admission\"",
+        "test/unit/agent-collaboration-web.guards.ts:97 \"a-reply-attaches-the-result-once-on-the-asking-side-and-marks-the-answering-side-as-replied\"",
+        "test/contract/agent-collaboration-results.contract.test.ts:83-89 (1 consumed reply, one non-owner ordinal-0 continuation for A)",
+        "test/fixtures/agent-collaboration-store-races.ts:73 (message.collaboration cards in both convs for one requestId)"
+      ]
+    },
+    {
+      "id": "Q-03",
+      "requirement": "same key+payload concurrently: one row/dispatch, same receipt; changed payload 409",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-races.ts:51 \"Q-03 independent writer processes share one atomic admission\"",
+        "test/unit/agent-collaboration-store.guards.ts:28 \"Q-03 exact operation survives reopen and rejects changed payload\"",
+        "test/fixtures/agent-collaboration-store-core.ts:109 \"Q-03 admission rolls back receipts and rows on a late write fault\"",
+        "test/unit/agent-collaboration-api.guards.ts:18 \"fresh nonce reuses native logical request without changing submission key\"",
+        "test/unit/agent-collaboration-api.guards.ts:96 \"logical operation cannot change payload after a policy denial\""
+      ]
+    },
+    {
+      "id": "Q-04",
+      "requirement": "late ACK/settle after consumed/result: no regression, one result and one wake",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-core.ts:34 \"Q-04 consumed evidence cannot regress after late ACK or reopen\"",
+        "test/contract/agent-collaboration-admission.contract.test.ts:4 \"registered native admission preserves owner barrier FIFO and consumed before ACK\"",
+        "test/unit/agent-collaboration-results.guards.ts:58 \"T8 a repeated submission returns its receipt and a different submission is a conflict\""
+      ]
+    },
+    {
+      "id": "Q-05",
+      "requirement": "B user turn held: A request only admitted, no prompt; after release exactly one prompt",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-admission.contract.test.ts:4 \"registered native admission preserves owner barrier FIFO and consumed before ACK\"",
+        "test/contract/agent-collaboration-admission.contract.test.ts:10 \"R1 owner replacement before peer claim preserves eventual exact queued execution\""
+      ]
+    },
+    {
+      "id": "Q-06",
+      "requirement": "required question pending; independent request completes; original cannot complete before answer; answer to original",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-flow.contract.test.ts:16 \"Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester\"",
+        "test/unit/agent-collaboration-questions.guards.ts:77 \"T7 a question inside a collaboration execution holds only that request while an independent request runs\"",
+        "test/unit/agent-collaboration-questions.guards.ts:101 \"T7 the request cannot finish before the owner answers\"",
+        "test/fixtures/agent-collaboration-store-core.ts:74 \"Q-06 unresolved exact decision blocks terminal result\""
+      ]
+    },
+    {
+      "id": "Q-07",
+      "requirement": "dependent child / permission-held / security-held cannot be bypassed by priority; blocked state and new owner-turn authority kept",
+      "status": "partial",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:120 \"Q-07 a child request under an open owner question stays blocked while an independent request runs, until the owner answers\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:187 \"Q-07 a child request under a security-held artifact read stays blocked while an independent request runs\"",
+        "test/fixtures/agent-collaboration-admission-sources.ts:67 \"permission ${outcome} continues the operation without terminating its request\" (unit)",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:217-225 (hold created through Store.createArtifactSecurityHold, not the production files.read path; the production hold path is proven separately by the F3 read-engine test)"
+      ],
+      "gap": "The permission-held variant is not exercised: no test holds a request on an agent tool permission (agent_tool_permission decision) and shows that its dependent request stays queued while an independent request runs and the owner keeps the turn. Only unit tests show that a permission outcome resumes the exact continuation once.",
+      "suggestedOwner": "test/contract/agent-collaboration-gaps-engine.contract.test.ts (add a permission-held Q-07 case); production gate if it fails: src/agent/collaboration-admission.ts"
+    },
+    {
+      "id": "Q-08",
+      "requirement": "B reply before A settles + concurrent independent B->A root: no lost wakeup, own request each, no slot deadlock",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:116 \"Q-08 real engine: B's reply before A settles and an independent B->A root each wake their own request without a slot deadlock\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:244 \"Q-08 race reply-first: B's reply before A settles and an independent B->A root each reach their own request\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:245 \"Q-08 race root-first: an independent B->A root before B's reply and A's settle runs without a slot deadlock\""
+      ]
+    },
+    {
+      "id": "Q-09",
+      "requirement": "5 peer calls / depth>2 allowed; only ancestry call 409; same-kind separate question allowed",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-chain.contract.test.ts:4 \"Q-09 registered five-hop peer chain rejects ancestry but admits a same-kind separate question\"",
+        "test/fixtures/agent-collaboration-store-core.ts:8 \"Q-09 parent ancestry has no depth cap and one unfinished child\"",
+        "test/fixtures/agent-collaboration-store-boundaries.ts:66 \"Q-09 completed child permits another child through the exact parent reply binding\""
+      ]
+    },
+    {
+      "id": "Q-10",
+      "requirement": "crash before/after admission commit, after RPC write, after result commit: nothing unaccepted, unsent resumes once, unknown not replayed, result once",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:227 \"Q-10 SIGKILL before the admission commit leaves no admitted request after a real gateway restart\"",
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:239 \"Q-10 SIGKILL after the admission commit resumes the unsent request once after a real gateway restart\"",
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:253 \"Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it\"",
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:279 \"Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once\"",
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/restart/restart-matrix.json",
+        "src/test-crash.ts (ZGW_TEST_CRASH_AT seam, test only)"
+      ]
+    },
+    {
+      "id": "Q-11",
+      "requirement": "queued cancel vs claim, active cancel vs result: one CAS winner; late cancel after steer does not abort user run; child states reported",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:151 \"Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and sends A only the result-less final reply\"",
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:186 \"Q-11 real engine: a late cancel after an owner steer is refused and the steered user run completes without an abort\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:246 \"Q-11 queued cancel wins over a claim from the same revisions\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:247 \"Q-11 queued claim wins over a cancel from the same revisions\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:248 \"Q-11 active cancel wins over the result commit of the same revision\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:249 \"Q-11 active result commit wins over the cancel of the same revision\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:274 \"Q-11 cancel receipt reports the state of every child request in the tree\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:338 \"Q-11 owner cancel over HTTP reports a queued child as cancelled and the active parent as cancel_requested\""
+      ]
+    },
+    {
+      "id": "Q-12",
+      "requirement": "rename keeps ID, clone new ID, active delete 409, epoch mismatch rejected, old frame invalid",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-http.guards.ts:138 \"Q-12 HTTP rename keeps the agent ID, its conversation and an earlier request target\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:159 \"Q-12 HTTP clone creates a new agent ID with no requests\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:178 \"Q-12 HTTP delete with an open collaboration request answers 409 agent_collaboration_busy\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:196 \"Q-12 HTTP restore keeps the agent ID and starts a new lifecycle epoch\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:214 \"Q-12 a late frame from the old binding after rotation answers HTTP 403 binding_mismatch\"",
+        "test/fixtures/agent-collaboration-store-boundaries.ts:10 \"Q-12 queued request without files cannot cross target restore epoch\"",
+        "test/fixtures/agent-collaboration-store-transfers.ts:95 \"Q-12 lifecycle change fences old grants without inventing authority epoch\""
+      ]
+    },
+    {
+      "id": "Q-13",
+      "requirement": "definition change between handshake barriers / cold restore with other SHA: 0 dispatch, version_conflict; existing applied SHA recorded and kept",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:257 \"Q-13 a definition reload between the applied-SHA handshake and bind dispatches nothing and records version_conflict; the applied SHA is kept afterwards\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:330 \"Q-13 a cold restore that reapplies a different definition never continues the waiting request and records version_conflict\"",
+        "test/unit/agent-collaboration-extension.guards.ts:114 \"rejects stale applied SHA before dispatch\""
+      ]
+    },
+    {
+      "id": "Q-14",
+      "requirement": "snapshot during write barrier: one coherent version, digest/bytes match, published bytes immutable, existing source intact",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:234 \"snapshot freezes admission and drains before acquiring file queue\"",
+        "test/unit/agent-collaboration-extension.guards.ts:182 \"snapshot reuses sealed bytes and rejects changed revision\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:37 \"sealed bytes survive caller mutation and exclusive name collisions\"",
+        "test/unit/agent-collaboration-artifacts-boundaries.guards.ts:25 \"external growth during descriptor read is rejected without mixed bytes\"",
+        "test/unit/agent-collaboration-files.guards.ts:104 \"file boundary rejects knowledge and other request paths\""
+      ]
+    },
+    {
+      "id": "Q-15",
+      "requirement": "forged source/role/result, foreign artifact, symlink/hardlink/traversal, /compact text: 403/400, no outside effect, no escalation",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-boundaries.ts:89 \"Q-15 malformed request and forged parent never create rows\"",
+        "test/unit/agent-collaboration-store.guards.ts:45 \"Q-15 stale binding and self invocation cannot admit\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:51 \"artifact file core refuses linked files and linked ancestors\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:71 \"artifact file core enforces ten MiB and rejects traversal\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:138 \"read rejects another request and a revoked exact grant\"",
+        "test/unit/agent-collaboration-extension.guards.ts:132 \"sentinel peer input remains peer and cannot answer permission\"",
+        "test/unit/agent-collaboration-api.guards.ts:148 \"existing foreign participant request returns forbidden rather than not found\"",
+        "test/contract/agent-collaboration-api.contract.test.ts:4 \"registered main tool reaches authenticated HTTP and durable queued request\"",
+        "test/fixtures/agent-collaboration-api-native.ts:89-127 (real engine: wrong bearer 401, Origin 403, untrusted listener 404, literal /compact + ZGW_DECISION_COMMAND stored as text)"
+      ]
+    },
+    {
+      "id": "Q-16",
+      "requirement": "collaboration MEMORY/notes write refused, outputs succeed; owner write kept; revoked allowlist refuses new admission/grant",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:391 \"Q-16 collaboration writes to MEMORY/notes are refused while outputs succeed; the owner's later write succeeds; a revoked allowlist refuses new peer admission\"",
+        "test/unit/agent-collaboration-files.guards.ts:93 \"file boundary writes only private outputs and never public fallback\"",
+        "test/unit/agent-collaboration-api.guards.ts:133 \"directed target revocation is enforced at admission\""
+      ]
+    },
+    {
+      "id": "Q-17",
+      "requirement": "web: source/state/link shown once across switch/reload/reconnect, download digest matches, no cross-conversation mixing",
+      "status": "covered",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/checks.json (Aside CLI, own tabs; steps 1-12 at 1440x900/390x844 dark+light: one card per request, reload/reconnect/switch once, sealed download sha256 equals header and manifest, nothing from other conversations; pass=true)",
+        "test/unit/agent-collaboration-web.guards.ts:45 \"a-request-event-creates-one-card-at-its-seq-and-its-replay-changes-nothing\"",
+        "test/unit/agent-collaboration-web.guards.ts:245 \"a-download-is-saved-only-when-the-digests-agree-and-every-refusal-names-its-reason\"",
+        "test/unit/agent-collaboration-web.test.ts:81 \"C-10 app.js: one card per request with the QA selectors, actions through the owner routes, the listing after the first page and on reconnect, and a reset per conversation\""
+      ],
+      "note": "Browser run was made at d98aebf6 with Store-seeded requests (engine path is task 12). web/app.js changed afterwards through the 294 merges (06b0eda2 and others); the C-10 unit guards pass in regress10, but F3 must decide whether the browser evidence can be reused on this HEAD."
+    },
+    {
+      "id": "Q-18",
+      "requirement": "existing main/work questions/tasks/notifications and Android current-conv filter unchanged; no extra vibration for peer intermediate results",
+      "status": "partial",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/joint-294/regress10.log (2052 pass / 0 fail; includes main-question-nonblocking, work-routing, decision-routing, agent-session, blocked-main-question, pending-main-users)",
+        "test/contract/agent-session.contract.test.ts \"notify is off by default while opted-in agent and main replies reach the approved phone\"",
+        "src/reply-notifications.ts:65-80 (one notification per assistant reply entry, gated by mode all-replies and the agent notify flag; no collaboration-specific branch)"
+      ],
+      "gap": "(1) No full gate (bun run test:all) on this HEAD tree; final/gate.log does not exist and task-14/test-all-pre-dev.log is from an older tree. (2) No Android run recorded for the joint tree although the 294 merges changed Kotlin (android/app/.../Screens.kt:2123, ScreensStrings.kt:179). (3) No test asserts that a peer collaboration turn adds no phone notification beyond the agent notify setting. (4) The C-4 fallback notice {kind:\"collaboration\",requestId,direction,message} for apps that do not know message.collaboration is not emitted anywhere in src (no match for kind \"collaboration\"); docs/manual.md:446 says the app shows no collaboration cards.",
+      "suggestedOwner": "final gate: .omo/evidence/agent-collaboration-292/final/gate.log (bun run test:all) and ./android/build.sh test; notification guard: test/contract/agent-session.contract.test.ts or a unit for src/reply-notifications.ts; notice decision: src/agent/collaboration.ts / src/hub.ts (or a recorded plan deviation)"
+    },
+    {
+      "id": "Q-19",
+      "requirement": "missing/failed/unknown/cancelled listed and in web after long clock advance: no false completed/cancelled, no automatic retry",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-race.guards.ts:355 \"Q-19 missing, failed, unknown and cancel_requested requests stay truthful in the owner list and web view after a long clock advance\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:319 \"Q-19 an interrupted request stays interrupted when its uncertain delivery is marked after a reconnect\"",
+        "test/contract/agent-collaboration-final-reply.contract.test.ts:4 \"Q-19 a child that ends interrupted without a result wakes its idle waiting_peer parent once with that state\"",
+        "test/unit/agent-collaboration-terminal.guards.ts:137 \"TERM-5 a child with unresolved delivery is not final and still blocks a new child\""
+      ]
+    },
+    {
+      "id": "Q-20",
+      "requirement": "cleanup with live grant 409; after release read 410 + tombstone; old submission no new execution; received source copy kept",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-http.guards.ts:229 \"Q-20 cleanup of a snapshot that a live grant keeps refuses with 409 artifact_busy and moves nothing\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:248 \"Q-20 after release and Trash every artifact read answers HTTP 410 and the tombstone keeps its digest\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:266 \"Q-20 re-sending the old submission after Trash returns its receipt and starts no new execution\"",
+        "test/unit/agent-collaboration-gaps-http.guards.ts:283 \"Q-20 the source copy the recipient already received survives Trash\"",
+        "src/agent/collaboration.ts:137 (owner download 410 artifact_revoked for a trashed artifact)"
+      ],
+      "note": "The 409 is asserted on the thrown error of trashArtifact (code artifact_busy, status 409) and the housekeeping HTTP route lists the item as missing; the 410 is asserted on real HTTP responses."
+    },
+    {
+      "id": "IS-1",
+      "requirement": "main request and selected files reach the agent; result text and files come back (Q-01)",
+      "status": "covered",
+      "evidence": [
+        "Q-01"
+      ]
+    },
+    {
+      "id": "IS-2",
+      "requirement": "A asks allowed B and the answer returns to the original A request (Q-02, Q-08)",
+      "status": "covered",
+      "evidence": [
+        "Q-02",
+        "Q-08"
+      ]
+    },
+    {
+      "id": "IS-3",
+      "requirement": "admission/delivery/consumption/result/reply separated; no false completion on restart, duplicate, reorder (Q-03, Q-04, Q-10, Q-19)",
+      "status": "partial",
+      "evidence": [
+        "Q-03",
+        "Q-04",
+        "Q-10",
+        "Q-19",
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/restart/restart-matrix.json"
+      ],
+      "gap": "All four Q rows are covered, but the plan's strongest combined counterexample (task 12 QA failure: early B result + unrelated A owner turn + gateway crash + result retry + A rotation + stale ACK in one run; evidence task-12/counterexample.json) was never run. Each ingredient is covered on its own (Q-08, Q-10, Q-11, Q-04, Q-12).",
+      "suggestedOwner": "test/contract/agent-collaboration-native.contract.test.ts (plan-named) or test/contract/agent-collaboration-gaps-race.contract.test.ts"
+    },
+    {
+      "id": "IS-4",
+      "requirement": "open required question does not block unrelated collaboration (Q-05..Q-08)",
+      "status": "partial",
+      "evidence": [
+        "Q-05",
+        "Q-06",
+        "Q-07",
+        "Q-08"
+      ],
+      "gap": "Q-07 permission-held variant missing (see Q-07).",
+      "suggestedOwner": "see Q-07"
+    },
+    {
+      "id": "IS-5",
+      "requirement": "only selected files and sealed results are shared; knowledge auto-save blocked (Q-14, Q-15, Q-16, Q-20; F4 adds scoped PDF read)",
+      "status": "pending-hold-ui",
+      "evidence": [
+        "Q-14",
+        "Q-15",
+        "Q-16",
+        "Q-20",
+        "test/contract/agent-collaboration-read-engine.contract.test.ts:23 \"F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once\"",
+        "test/unit/agent-collaboration-read.guards.ts:216 \"pages view renders through the native reader and a finding in those pages' text layer holds it\""
+      ],
+      "gap": "Q rows are covered. Pending (another child): the web inbox allow/deny card for artifact security holds (today only the owner API POST /api/agent-collaboration/holds/:id exists) and holding raster-only PDF pages for review (gaps/read/summary.md: raster-only pages are released as images without scanning).",
+      "suggestedOwner": "web/app.js + web/decisions.js (hold card); src/agent/collaboration-read.ts (raster pages)"
+    },
+    {
+      "id": "IS-6",
+      "requirement": "no fixed count/depth cap; every call checked for duplicate/cycle/permission (Q-03, Q-09)",
+      "status": "covered",
+      "evidence": [
+        "Q-03",
+        "Q-09",
+        "test/mutation/agent-collaboration-store.test.ts:10 \"Store guards kill bounded fresh-seed source mutations including count and depth caps\""
+      ]
+    },
+    {
+      "id": "IS-7",
+      "requirement": "cancel/delete/rotate/definition change/file race do not harm other conversations or requests (Q-10..Q-14)",
+      "status": "covered",
+      "evidence": [
+        "Q-10",
+        "Q-11",
+        "Q-12",
+        "Q-13",
+        "Q-14"
+      ]
+    },
+    {
+      "id": "IS-8",
+      "requirement": "web shows source/state/files; main/work and Android filters do not regress (Q-17, Q-18)",
+      "status": "partial",
+      "evidence": [
+        "Q-17",
+        "Q-18"
+      ],
+      "gap": "Q-18 partial (no final gate, no Android run, no notification assertion, no fallback notice); T11 revocation refresh not shown; held-card UI pending.",
+      "suggestedOwner": "see Q-18, T11-A4, T11-held"
+    },
+    {
+      "id": "T1-A1",
+      "requirement": "baseline fields match real SHAs; active UX diff untouched",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-fixture.guards.ts:24 \"rejects a different implementation SHA\"",
+        "test/unit/agent-collaboration-fixture.guards.ts:30 \"rejects every missing required consumed capability\"",
+        "test/unit/agent-collaboration-fixture.guards.ts:38 \"rejects consuming an interface absent from the verified manifest\"",
+        "test/unit/agent-collaboration-fixture.guards.ts:43 \"rejects malformed machine manifest fields\""
+      ]
+    },
+    {
+      "id": "T1-A2",
+      "requirement": "fixture uses its own home/ports/token/fake provider; teardown result nonempty",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-fixture.contract.test.ts:7 \"T1 happy: hello ready, create201 and real registered list execute drain on shutdown\"",
+        "test/contract/agent-collaboration-fixture.contract.test.ts:34 \"T1 rejection: explicit open refusal reaches the gateway error and all resources stop\"",
+        "test/contract/agent-collaboration-fixture.contract.test.ts:55 \"T1 cleanup: a socket cleanup error still drains the gateway and rejects teardown\""
+      ]
+    },
+    {
+      "id": "T2-A1",
+      "requirement": "same key returns the same request after DB reopen",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-store.guards.ts:28 \"Q-03 exact operation survives reopen and rejects changed payload\""
+      ]
+    },
+    {
+      "id": "T2-A2",
+      "requirement": "different payload 409",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-store.guards.ts:28 \"Q-03 exact operation survives reopen and rejects changed payload\"",
+        "test/unit/agent-collaboration-api.guards.ts:96 \"logical operation cannot change payload after a policy denial\""
+      ]
+    },
+    {
+      "id": "T2-A3",
+      "requirement": "ancestry rejected",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-core.ts:8 \"Q-09 parent ancestry has no depth cap and one unfinished child\"",
+        "test/unit/agent-collaboration-store.guards.ts:45 \"Q-15 stale binding and self invocation cannot admit\""
+      ]
+    },
+    {
+      "id": "T2-A4",
+      "requirement": "reverse-order evidence monotonic",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-core.ts:34 \"Q-04 consumed evidence cannot regress after late ACK or reopen\""
+      ]
+    },
+    {
+      "id": "T2-A5",
+      "requirement": "unknown stays nonterminal",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-core.ts:54 \"Q-10 uncertain dispatch is durable and cannot be claimed again\"",
+        "test/unit/agent-collaboration-terminal.guards.ts:137 \"TERM-5 a child with unresolved delivery is not final and still blocks a new child\""
+      ]
+    },
+    {
+      "id": "T2-A6",
+      "requirement": "interrupted migration preserves the original DB",
+      "status": "covered",
+      "evidence": [
+        "test/fixtures/agent-collaboration-store-adversarial.ts:14 \"migration rollback preserves legacy data and original decision CHECK\"",
+        "test/unit/agent-collaboration-terminal.guards.ts:155 \"TERM-6 an old agent_requests_child index is rebuilt with every final state on open\""
+      ]
+    },
+    {
+      "id": "T3-A1",
+      "requirement": "new result is not represented by a mutable outputs path",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-artifacts.guards.ts:152 \"result sealing derives producedBy and preserves immutable output bytes\"",
+        "test/unit/agent-collaboration-extension.guards.ts:182 \"snapshot reuses sealed bytes and rejects changed revision\""
+      ]
+    },
+    {
+      "id": "T3-A2",
+      "requirement": "wrong grant / linked / special / oversize files rejected",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-artifacts.guards.ts:138 \"read rejects another request and a revoked exact grant\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:51 \"artifact file core refuses linked files and linked ancestors\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:71 \"artifact file core enforces ten MiB and rejects traversal\"",
+        "test/unit/agent-collaboration-artifacts-boundaries.guards.ts:175 \"special files fail before a blocking read and stale epochs release no bytes\""
+      ]
+    },
+    {
+      "id": "T3-A3",
+      "requirement": "name collision leaves existing file intact",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-artifacts.guards.ts:37 \"sealed bytes survive caller mutation and exclusive name collisions\"",
+        "test/unit/agent-collaboration-artifacts-boundaries.guards.ts:13 \"source filenames preserve Unicode boundaries and exclusive immutable names\""
+      ]
+    },
+    {
+      "id": "T3-A4",
+      "requirement": "interrupted copy never in an accepted manifest",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-artifacts-boundaries.guards.ts:228 \"interrupted writes leave only unreferenced pending bytes\"",
+        "test/unit/agent-collaboration-artifacts-boundaries.guards.ts:46 \"result publication failure does not accept a partial manifest\"",
+        "test/unit/agent-collaboration-artifacts.guards.ts:108 \"stage digest mismatch leaves no accepted artifact and is not replayed\""
+      ]
+    },
+    {
+      "id": "T4-A1",
+      "requirement": "work/CLI roles get 0 tools",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:54 \"excludes work CLI speech and duplicate registration\""
+      ]
+    },
+    {
+      "id": "T4-A2",
+      "requirement": "agent cannot spoof sender/parent",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:85 \"rejects model sender parent activation and authority fields\"",
+        "test/unit/agent-collaboration-extension.guards.ts:72 \"uses native invocation and trusted sender parent identity\"",
+        "test/unit/agent-collaboration-extension.guards.ts:94 \"rejects foreign native manager with same persisted IDs\""
+      ]
+    },
+    {
+      "id": "T4-A3",
+      "requirement": "writes blocked after result",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:142 \"result freezes captured writes and subsequent peer calls\"",
+        "test/unit/agent-collaboration-extension.guards.ts:153 \"late transport output cannot escape after revocation\""
+      ]
+    },
+    {
+      "id": "T4-A4",
+      "requirement": "user turn memory writes normal",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:391 \"Q-16 collaboration writes to MEMORY/notes are refused while outputs succeed; the owner's later write succeeds; a revoked allowlist refuses new peer admission\""
+      ]
+    },
+    {
+      "id": "T4-A5",
+      "requirement": "source read-only",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-files.guards.ts:93 \"file boundary writes only private outputs and never public fallback\"",
+        "test/unit/agent-collaboration-files.guards.ts:104 \"file boundary rejects knowledge and other request paths\""
+      ]
+    },
+    {
+      "id": "T4-A6",
+      "requirement": "snapshot and write serialized by a real operation barrier",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:234 \"snapshot freezes admission and drains before acquiring file queue\"",
+        "test/unit/agent-collaboration-extension.guards.ts:213 \"snapshot incomplete claim stays unknown after restart\""
+      ]
+    },
+    {
+      "id": "T5-A1",
+      "requirement": "accepted 202 / duplicate 200 / conflict 409 / auth 401-403",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-api.guards.ts:18 \"fresh nonce reuses native logical request without changing submission key\"",
+        "test/unit/agent-collaboration-api.guards.ts:72 \"untrusted listener cannot consume a valid proof\"",
+        "test/unit/agent-collaboration-api.guards.ts:148 \"existing foreign participant request returns forbidden rather than not found\"",
+        "test/contract/agent-collaboration-api.contract.test.ts:4 \"registered main tool reaches authenticated HTTP and durable queued request\"",
+        "test/fixtures/agent-collaboration-api-native.ts:89-100"
+      ]
+    },
+    {
+      "id": "T5-A2",
+      "requirement": "API handler does not wait for model completion",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-api.contract.test.ts:4 \"registered main tool reaches authenticated HTTP and durable queued request\"",
+        "test/fixtures/agent-collaboration-api-native.ts (request stays queued, peer prompts 0)"
+      ]
+    },
+    {
+      "id": "T5-A3",
+      "requirement": "source/control strings never become an execution path",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-extension.guards.ts:132 \"sentinel peer input remains peer and cannot answer permission\"",
+        "test/fixtures/agent-collaboration-api-native.ts:111-125 (literal /compact text)"
+      ]
+    },
+    {
+      "id": "T6-A1",
+      "requirement": "no false execution on consumed-before-ACK or prior settle",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-admission.contract.test.ts:4 \"registered native admission preserves owner barrier FIFO and consumed before ACK\"",
+        "test/fixtures/agent-collaboration-store-core.ts:34 \"Q-04 consumed evidence cannot regress after late ACK or reopen\""
+      ]
+    },
+    {
+      "id": "T6-A2",
+      "requirement": "owner input and work notifications keep prior behavior",
+      "status": "covered",
+      "evidence": [
+        "regress10.log: test/contract/work-routing.contract.test.ts, test/unit/pending-main-users.test.ts, test/contract/main-question-nonblocking.contract.test.ts all pass"
+      ]
+    },
+    {
+      "id": "T6-A3",
+      "requirement": "0 concurrent model runs in one conversation",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-admission.contract.test.ts:4 \"registered native admission preserves owner barrier FIFO and consumed before ACK\"",
+        "test/fixtures/agent-collaboration-admission-native.ts (concurrentStarts=0)"
+      ]
+    },
+    {
+      "id": "T7-A1",
+      "requirement": "original request cannot be terminal before the owner answer",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-questions.guards.ts:101 \"T7 the request cannot finish before the owner answers\"",
+        "test/fixtures/agent-collaboration-store-core.ts:74 \"Q-06 unresolved exact decision blocks terminal result\""
+      ]
+    },
+    {
+      "id": "T7-A2",
+      "requirement": "independent collaboration can complete",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-questions.guards.ts:77 \"T7 a question inside a collaboration execution holds only that request while an independent request runs\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:120 \"Q-07 a child request under an open owner question stays blocked while an independent request runs, until the owner answers\""
+      ]
+    },
+    {
+      "id": "T7-A3",
+      "requirement": "late owner answer reaches the original request once",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-questions.guards.ts:118 \"T7 the owner's answer resumes the asking request once through its own continuation, not an owner turn\"",
+        "test/contract/agent-collaboration-flow.contract.test.ts:16 \"Q-06 a peer's required owner question holds only its request; the owner's inbox answer resumes it once and the result reaches the requester\""
+      ]
+    },
+    {
+      "id": "T7-A4",
+      "requirement": "main/work question policy preserved",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-questions.guards.ts:187 \"T7 an owner question outside collaboration keeps its owner follow-up route\"",
+        "test/unit/agent-collaboration-questions.guards.ts:90 \"T7 a question in the owner's own turn is not linked to any request\"",
+        "regress10.log: main-question-nonblocking, decision-routing, blocked-main-question pass"
+      ]
+    },
+    {
+      "id": "T8-A1",
+      "requirement": "one authoritative result per target request",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-results.guards.ts:37 \"T8 an explicit result commits only after its activation settles, once, with one reply to the requester\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:248 \"Q-11 active cancel wins over the result commit of the same revision\""
+      ]
+    },
+    {
+      "id": "T8-A2",
+      "requirement": "early/duplicate reply wakes once",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:116 \"Q-08 real engine: B's reply before A settles and an independent B->A root each wake their own request without a slot deadlock\"",
+        "test/unit/agent-collaboration-results.guards.ts:58 \"T8 a repeated submission returns its receipt and a different submission is a conflict\""
+      ]
+    },
+    {
+      "id": "T8-A3",
+      "requirement": "unrelated user final is not a result",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-results.guards.ts:69 \"T8 an execution that settles without a result is interrupted as result_missing and is not rerun\"",
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:186 \"Q-11 real engine: a late cancel after an owner steer is refused and the steered user run completes without an abort\""
+      ]
+    },
+    {
+      "id": "T8-A4",
+      "requirement": "missing result -> interrupted",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-results.guards.ts:69 \"T8 an execution that settles without a result is interrupted as result_missing and is not rerun\"",
+        "test/unit/agent-collaboration-final-reply.guards.ts:63 \"WAKE-1 a child interrupted with result_missing wakes its idle waiting_peer parent once, also after reopen\""
+      ]
+    },
+    {
+      "id": "T9-A1",
+      "requirement": "exact state per crash boundary",
+      "status": "covered",
+      "evidence": [
+        "Q-10 (four real-process boundaries)"
+      ]
+    },
+    {
+      "id": "T9-A2",
+      "requirement": "0 automatic re-execution of unknown",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:253 \"Q-10 SIGKILL right after the collaboration input RPC write marks the delivery unknown and never replays it\"",
+        "test/unit/agent-collaboration-recovery.guards.ts:14 \"T9 an input that crossed the boundary without consumption evidence becomes unknown and is never replayed\""
+      ]
+    },
+    {
+      "id": "T9-A3",
+      "requirement": "old handle 0",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-http.guards.ts:214 \"Q-12 a late frame from the old binding after rotation answers HTTP 403 binding_mismatch\"",
+        "test/unit/agent-collaboration-api.guards.ts:80 \"native retirement prevents proof from becoming authority\""
+      ]
+    },
+    {
+      "id": "T9-A4",
+      "requirement": "0 false applied-SHA display",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:257 \"Q-13 a definition reload between the applied-SHA handshake and bind dispatches nothing and records version_conflict; the applied SHA is kept afterwards\""
+      ]
+    },
+    {
+      "id": "T9-A5",
+      "requirement": "delete 409 preserves files",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-http.guards.ts:178 \"Q-12 HTTP delete with an open collaboration request answers 409 agent_collaboration_busy\"",
+        "test/unit/agent-collaboration-recovery.guards.ts:41 \"T9 delete is refused while the agent conversation owes collaboration work\""
+      ]
+    },
+    {
+      "id": "T10-A1",
+      "requirement": "queued cancel before dispatch -> 0 prompt",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-cancel.guards.ts:21 \"T10 a queued request cancelled before dispatch is cancelled and its input never dispatches\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:246 \"Q-11 queued cancel wins over a claim from the same revisions\""
+      ]
+    },
+    {
+      "id": "T10-A2",
+      "requirement": "active cancelled only with quiescence and children accounted",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-cancel.guards.ts:33 \"T10 an active request becomes cancelled only after its run settles, and a late result wakes nobody\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:274 \"Q-11 cancel receipt reports the state of every child request in the tree\"",
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:151 \"Q-11 real engine: an owner cancel racing B's recorded result wins once, aborts B's run and sends A only the result-less final reply\""
+      ]
+    },
+    {
+      "id": "T10-A3",
+      "requirement": "0 abort of an unrelated user turn",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-race.contract.test.ts:186 \"Q-11 real engine: a late cancel after an owner steer is refused and the steered user run completes without an abort\"",
+        "test/unit/agent-collaboration-gaps-race.guards.ts:251 \"Q-11 late cancel after an owner steer cannot abort the following user run\""
+      ]
+    },
+    {
+      "id": "T10-A4",
+      "requirement": "referenced artifact cannot be deleted",
+      "status": "covered",
+      "evidence": [
+        "test/unit/agent-collaboration-gaps-http.guards.ts:229 \"Q-20 cleanup of a snapshot that a live grant keeps refuses with 409 artifact_busy and moves nothing\"",
+        "test/unit/agent-collaboration-cleanup.test.ts:23 \"T10 cleanup lists only finished collaboration files that no live grant keeps\"",
+        "test/fixtures/agent-collaboration-store-adversarial.ts:82 \"J05 live grant and readers prevent Trash while tombstone preserves identity\""
+      ]
+    },
+    {
+      "id": "T11-A1",
+      "requirement": "desktop/mobile light/dark: no clipping, duplicates or blanks",
+      "status": "covered",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/checks.json steps 1-6, 11-12"
+      ]
+    },
+    {
+      "id": "T11-A2",
+      "requirement": "result download sha exact",
+      "status": "covered",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/checks.json api.checks[4], steps[8].checks[3], steps[9].checks[5]"
+      ]
+    },
+    {
+      "id": "T11-A3",
+      "requirement": "only own background tabs used; viewport reset",
+      "status": "covered",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/checks.json engine, viewportReset.pass, steps[13]"
+      ]
+    },
+    {
+      "id": "T11-A4",
+      "requirement": "UI refreshes after a privilege (target) revocation",
+      "status": "partial",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/checks.json steps[3].checks[10] (editor uncheck/check round-trip only)"
+      ],
+      "gap": "No browser or unit check shows that an open screen updates after a target is revoked (agent.updated) or that a revoked read (403) is shown on a card after the change; only the editor round-trip and refusal texts are checked.",
+      "suggestedOwner": "test/fixtures/agent-collaboration-web-qa.ts (+ web/app.js agent.updated handling if it fails)"
+    },
+    {
+      "id": "T11-held",
+      "requirement": "web shows held/unavailable state and offers the owner allow/deny for artifact security holds (Adoption N4/N5, C-10)",
+      "status": "pending-hold-ui",
+      "evidence": [
+        "test/unit/agent-collaboration-read.guards.ts:133 \"flagged text read is held with an owner inbox decision and nothing is released\"",
+        "test/unit/agent-collaboration-read.guards.ts:197 \"an owner allow after the exact settle resumes the read through the owner route\""
+      ],
+      "gap": "Owner route exists (POST /api/agent-collaboration/holds/:id); the inbox card is being built by another child.",
+      "suggestedOwner": "web/app.js, web/decisions.js"
+    },
+    {
+      "id": "T12-A1",
+      "requirement": "real engine traces pass for Q-01/02/06/08/10/11/15/16",
+      "status": "covered",
+      "evidence": [
+        "Q-01",
+        "Q-02",
+        "Q-06",
+        "Q-08",
+        "Q-10",
+        "Q-11",
+        "Q-15",
+        "Q-16"
+      ]
+    },
+    {
+      "id": "T12-A2",
+      "requirement": "consumed/result/receiver continuation IDs exact",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:20 \"Q-01 main stages a brief to A, A seals outputs/answer.txt with result DONE, and main reads the sealed bytes\"",
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:279 \"Q-10 SIGKILL right after the result commit delivers the result to the requester exactly once\"",
+        "test/contract/agent-collaboration-gaps-engine.contract.test.ts:61-66 (one main.input per activation inputId)"
+      ]
+    },
+    {
+      "id": "T12-A3",
+      "requirement": "every resource cleaned up",
+      "status": "covered",
+      "evidence": [
+        "test/contract/agent-collaboration-fixture.contract.test.ts:55 \"T1 cleanup: a socket cleanup error still drains the gateway and rejects teardown\"",
+        "test/contract/agent-collaboration-gaps-restart.contract.test.ts:201-208 (each owned gateway process exit and drain)",
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/cleanup.json"
+      ]
+    },
+    {
+      "id": "T12-QF",
+      "requirement": "strongest combined counterexample (Q-08+Q-10+Q-11 in one run) with one result and no B replay",
+      "status": "partial",
+      "evidence": [
+        "Q-08",
+        "Q-10",
+        "Q-11"
+      ],
+      "gap": "Ingredients covered separately; the combined run and task-12/counterexample.json do not exist.",
+      "suggestedOwner": "test/contract/agent-collaboration-native.contract.test.ts"
+    },
+    {
+      "id": "T12-pdf",
+      "requirement": "settle-then-resume PDF read succeeds and the blocking race is proven, including image-only pages",
+      "status": "pending-hold-ui",
+      "evidence": [
+        "test/contract/agent-collaboration-read-engine.contract.test.ts:23 \"F3 a peer's PDF text read is held, settles exactly, the owner allows it, and the resumed read is delivered once\"",
+        "test/unit/agent-collaboration-read.guards.ts:216 \"pages view renders through the native reader and a finding in those pages' text layer holds it\""
+      ],
+      "gap": "Text-layer PDF holds and resume are covered; raster-only pages are released as images without a scan and are not held for review (gaps/read/summary.md \"Known limits\"); fix is with another child.",
+      "suggestedOwner": "src/agent/collaboration-read.ts"
+    },
+    {
+      "id": "T13-A1",
+      "requirement": "English/Korean docs use the real dictionary labels",
+      "status": "covered",
+      "evidence": [
+        "docs/manual.md and docs/manual.ko.md section 2.13 (lines 426-446): every bold UI label in the section is present in web/i18n/*.js or web/*.js (checked in this audit; unmatched bold items are bullet headings such as \"Who may ask whom\", not UI labels)"
+      ]
+    },
+    {
+      "id": "T13-A2",
+      "requirement": "existing main/work contracts pass",
+      "status": "partial",
+      "evidence": [
+        "regress10.log: agent-session, main-question-nonblocking, work-routing pass"
+      ],
+      "gap": "test/contract/agent-list-tool.contract.test.ts (named in the T13 QA command) is not in regress10 or any joint-tree log; it last ran in task-5 on an earlier tree.",
+      "suggestedOwner": "final gate (bun run test:all) or a direct run of test/contract/agent-list-tool.contract.test.ts"
+    },
+    {
+      "id": "T13-A3",
+      "requirement": "agent conversations not added to the Android main chat",
+      "status": "partial",
+      "evidence": [
+        "docs/manual.md:446",
+        "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:2123 (only a 294 tool-card source label mentions collaboration)"
+      ],
+      "gap": "No Android test run is recorded for the joint tree (Kotlin changed in the 294 merges), and the T13 QA failure step (phone fixture receiving another conversation's message / a fake collaborator frame) has no recorded run.",
+      "suggestedOwner": "./android/build.sh test (AgentConversationTest, AgentConversationAppTest)"
+    },
+    {
+      "id": "T13-A4",
+      "requirement": "no new app screen",
+      "status": "covered",
+      "evidence": [
+        "android/: no collaboration screen; only Screens.kt:2123 / ScreensStrings.kt:179 tool-card label from 294"
+      ]
+    },
+    {
+      "id": "T14-A1",
+      "requirement": "final gate G exit 0 on the integrated tree",
+      "status": "missing",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/test-all-pre-dev.log (older tree)"
+      ],
+      "gap": "bun run test:all has not been run on HEAD e91b3755 (or 964cbf0c); final/gate.log does not exist.",
+      "suggestedOwner": ".omo/evidence/agent-collaboration-292/final/gate.log"
+    },
+    {
+      "id": "T14-A2",
+      "requirement": "mutation M survivors 0 with a fresh seed, seeds and mutants recorded",
+      "status": "partial",
+      "evidence": [
+        "gaps/engine/summary.json seed 790254331 0 survivors",
+        "gaps/http/summary.json seed 3764240111 0",
+        "gaps/race/summary.json seeds 75974179/7612/2814 0",
+        "gaps/restart/README.md seed 3822984270 0",
+        "gaps/terminal/README.md seed 4075165278 0",
+        "gaps/read/mutation.json seed 2561181019 0",
+        "gaps/reconcile/mutation-fresh.log 0 survivors"
+      ],
+      "gap": "Per-track runs only; no single bun run test:mutation agent-collaboration agent-control agent-session on the final tree, and final/mutation-seed.json does not exist.",
+      "suggestedOwner": ".omo/evidence/agent-collaboration-292/final/mutation-seed.json"
+    },
+    {
+      "id": "T14-A3",
+      "requirement": "new-test watcher ratio >= 20%",
+      "status": "partial",
+      "evidence": [
+        ".omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/watcher-ratio-pre-dev.json (0.714, line-count estimate at 4899b8d4)",
+        "gaps/race/summary.json 9/15",
+        "gaps/http/summary.json 10/10",
+        "gaps/terminal/README.md 6/6",
+        "gaps/wake/summary.md 5/8"
+      ],
+      "gap": "Ratio not recomputed on the final tree (the pre-dev file says the final ratio is computed on the dev-merged tree).",
+      "suggestedOwner": ".omo/evidence/agent-collaboration-292/final/"
+    },
+    {
+      "id": "T14-A4",
+      "requirement": "every Q case has nonempty evidence and cleanup",
+      "status": "partial",
+      "evidence": [
+        "this ledger: Q-01..Q-20"
+      ],
+      "gap": "Q-07 and Q-18 are partial; plan-named files (task-12/native.jsonl, task-8/result-manifest.json, task-8/reply-frames.jsonl, task-7/decision-transitions.json, task-10/trash-receipt.json, task-12/counterexample.json, task-13/regression.log) do not exist; equivalents are the test outputs and gaps/** files cited here.",
+      "suggestedOwner": "see Q-07, Q-18, T12-QF"
+    }
+  ]
+}

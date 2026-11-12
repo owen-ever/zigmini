@@ -1,0 +1,46 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-managed-call.6DBQSC/home" "ZGW_HOME=/tmp/zgw-managed-call.6DBQSC/home" "HOME=/tmp/zgw-managed-call.6DBQSC/user" "PI_CODING_AGENT_DIR=/tmp/zgw-managed-call.6DBQSC/agent" "OMO_CODING_AGENT_DIR=/tmp/zgw-managed-call.6DBQSC/agent" "SENPI_CODING_AGENT_DIR=/tmp/zgw-managed-call.6DBQSC/agent" "SENPI_TEST_AGENT_DIR_GUARD=1" "ZGW_MANAGED_NATIVE_DIST=~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/contract/agent-collaboration-managed-call.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:08:43Z
+SHELL_PID=70050 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321570312 114619152    74% 5580576 1146191520    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321570312 114619152    74% 5580576 1146191520    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 794400  20.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2353056  19.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 182240   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11328   0.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-managed-call.test.ts:
+MANAGED_NATIVE_CLEANUP sessions=2 disposed=true roots=outer-command-owned
+MANAGED_NATIVE_JSON {"sdk":"5.1.51-zgw.4","sdkSha256":"9e0a6d73d5bc29b3320b80b154d1fdd17b3bcd034583053811121e370e6199f3","runnerSha256":"aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621","durableSessionId":"01a1aed4-8379-7b99-b124-7d5d815421de","inputId":"01a1aed4-8379-7b99-b124-7d5d815421de:1","toolCallId":"69e3573f-6050-4616-a6e0-4e12dfdd09f5","sessionIncarnation":"15828dc6-3651-4def-8585-5fb3fe2518c5","logicalCallId":"5edc7e9f-7994-4de5-a142-34c7f2e94d1a","identitySources":{"session":"native sessionManager","input":"native input event","tool":"scripted provider -> native registered execute","incarnation":"trusted fixture bind","logical":"trusted fixture operation","epochs":"trusted fixture host"},"providerStarts":2,"networkAttempts":0,"foreignRejected":true,"retiredErrorName":"StaleExtensionContextError","retiredError":"This extension ctx is stale after session replacement or reload. Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().","productionProvisioning":"not connected","modelSecretExposure":false}
+(pass) actual installed native context signs only its trusted current instance [1662.80ms]
+
+ 1 pass
+ 0 fail
+ 13 expect() calls
+Ran 1 test across 1 file. [1.68s]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:08:46Z
+SHELL_PID=70050 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321637160 114552304    74% 5585191 1145523040    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321637160 114552304    74% 5585191 1145523040    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 774528   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2318048   3.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 182624   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11360  59.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

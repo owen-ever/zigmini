@@ -34,7 +34,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
 		// Given: the package-default tool configuration.
-		deepStrictEqual(f.api.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search"]);
+		deepStrictEqual(f.api.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search",
+			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"]);
 		// When: disallowed tool names are dispatched, including deferred/nested names.
 		for (const name of ["bash", "eval", "task", "apply_patch", "zgw_work_start", "zgw_precomment", "web_search", "webfetch"]) {
 			strictEqual(isBlocked(await f.call(f.api, name, {})), true);
@@ -43,7 +44,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await f.api.emit("session_shutdown");
 		const web = await f.start("web");
 		// Then: web adds exactly two tools.
-		deepStrictEqual(web.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search", "web_search", "webfetch"]);
+		deepStrictEqual(web.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search",
+			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files", "web_search", "webfetch"]);
 		for (const name of web.active.slice(3)) strictEqual(await f.call(web, name, {}), undefined);
 	}) },
 	{ name: "new daily files are allowed but traversal and symlink escapes are blocked", run: m => withAgent(m, async f => {

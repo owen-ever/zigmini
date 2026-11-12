@@ -179,3 +179,36 @@ remain visible. No animation, network, remote fonts, new settings or exports.
 Source foldouts retain their local open state across streaming updates.
 Desktop/phone light/dark, enlarged text, source/copy and reference QA belong
 to the parent integration lane; local unit checks do not claim visual approval.
+
+## 11. Agent collaboration cards and targets (292, C-10)
+Brief. Primary action: none by default; 요청 취소 is the one prominent (danger) control and appears only while a request
+can still move. Priorities: 1) who asked whom and the request text, 2) the state word, 3) the result and its files.
+Left out on purpose: a per-request avatar row, a progress bar, a duplicate state badge in the head of the transcript,
+and any success wording for an action the gateway refused.
+Layout: one `collaboration-card` per request (`data-request-id`), a block in the message list aligned with message text
+(68px left, 640px max; 16px/8px margins and full width at 640px and below); the message list stays the only scroll owner.
+The card is drawn at the first stored event that names the request (`message.collaboration`) and is updated in place by
+later events (`agent.collaboration.status`, the reply, blocked/delivery notes) and by the owner listing
+(`GET /api/agent-collaboration/requests?conv=`), which is the gateway's truth for kind, state and revision; a replayed
+event never adds a second card. web/collaboration.js decides, app.js draws.
+Tokens: the existing `--bg-card`, `--bg-input`, `--border`, `--text`, `--muted`, `--ok`, `--warn`, `--danger`, the
+1px #4e5058 hairline and 4px/6px radii; no side stripe. The state is a dot plus a monospace word, never colour alone:
+ok (완료), busy (대기 중, 진행 중, 다른 에이전트의 답 대기, 결과 준비 중), warn (내 답 대기, 취소 요청됨, 전달 미확인, 정의
+변경으로 미실행, 상태 미확인), danger (실패, 중단됨, 취소됨). An unknown or unconfirmed state never reads as done.
+Head: title (보낸/받은 협업 요청), kind tag (작업/질문, from the listing), state, time. Parties: 보낸 쪽 → 받는 쪽; the
+sender of a received request is its actor, the recipient of a sent request reads 다른 에이전트 until the gateway names it.
+Body: the request text as DOM text; 요청과 함께 보낸 파일 and the 결과 files as rows (`data-artifact-id`, name, size,
+내려받기); the result text or 회신에 본문이 없습니다; 회신 보냄 on the answering side; notes for waiting owner, blocked,
+unconfirmed delivery and definition change. A status line (`role=status`) under the body carries the last action's
+answer. Actions: 요청 취소 (`data-action=collaboration-cancel`, needs the listing's revision), 다시 확인
+(`collaboration-recheck`), 내려받기 (`collaboration-download`, saved only when the gateway's sha256 header and the
+browser's digest match the manifest). Owner actions answered 503 `owner_auth_unavailable` by the gateway are shown as
+"not available yet", never as success. Controls keep 24px (44px on phones) targets and the #a3acff focus ring.
+Agent editor: the gateway's `collaboration` group and `collaboration.targets` rows are drawn (the registry marks them
+hidden for older webs) as a check list of the other agents by name (`pe-skills pe-targets`, the skills list's shape),
+never the agent itself; a saved id the list no longer carries stays checked with a 없음 tag. Knowledge files: a source/
+file carries its origin tag (직접 올림 or 협업 사본, the latter in the accent ink) and the copy's delete confirmation says
+only this copy goes. Dictionaries: `collab.*`, `agents.targets.*`, `agents.file.origin.*` in web/i18n/agents.js.
+Verification: test/unit/agent-collaboration-web.test.ts (guards doubling as mutation watchers in
+test/mutation/agent-collaboration-web.test.ts) and the Aside browser QA test/fixtures/agent-collaboration-web-qa.ts at
+1440x900 and 390x844 in both colour schemes (the UI ships one dark palette; light is the media emulation).

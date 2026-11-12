@@ -1,0 +1,69 @@
+{
+  "level": "CONFIRMED",
+  "remainingOwnedProcesses": 0,
+  "remainingOwnedListeners": 0,
+  "remainingOwnedQueues": 0,
+  "remainingOwnedRoots": [],
+  "native": {
+    "processesStopped": true,
+    "serverStopped": true,
+    "storeClosed": true,
+    "listeners": 0,
+    "pendingEvents": 0,
+    "closedPorts": [
+      60805,
+      60806,
+      60807
+    ],
+    "remainingOwnedPorts": [],
+    "processReceipt": [
+      "[owned-cleanup] {\"root\": \"/private/tmp/t6.6VAS7g/zgw-contract-IMScUI\", \"remaining\": [], \"stopped\": [8370, 8375, 8392, 8396]}"
+    ]
+  },
+  "commands": [
+    {
+      "label": "direct-frozen",
+      "monitor": "Monitor started with ID: mon_X18V935C2PN1R7A1",
+      "exit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.6VAS7g"
+      ],
+      "result": "T6_RESULT label=direct-frozen exit=0 cleanup=0"
+    },
+    {
+      "label": "type-cleanup-final",
+      "monitor": "Monitor started with ID: mon_6CGWM89V22KRBAKM",
+      "exit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.b5Fdeu"
+      ],
+      "result": "T6_RESULT label=type-cleanup-final exit=0 cleanup=0"
+    },
+    {
+      "label": "mutation-cleanup-final",
+      "monitor": "Monitor started with ID: mon_5BYNMAW743NE4ZNQ",
+      "exit": 0,
+      "rootMoves": [
+        "ADMISSION_MUTATION_ROOT_TO_TRASH /tmp/zgw-mutant-run-c3nbLL/admission-mutants-VobLw3",
+        "ADMISSION_SUPERVISOR_ROOT_TO_TRASH /tmp/zgw-mutant-run-c3nbLL",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.LusulN"
+      ],
+      "result": "T6_RESULT label=mutation-cleanup-final exit=0 cleanup=0"
+    },
+    {
+      "label": "api-frozen",
+      "monitor": "Monitor started with ID: mon_CNQ8XWY5GJ34SMNZ",
+      "exit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.sg3j7d"
+      ],
+      "result": "T6_RESULT label=api-frozen exit=0 cleanup=0"
+    }
+  ],
+  "priorRunnerCaveat": "Earlier mutation runs used the unmodified stock removeTemp for supervisor roots. Final mutation explicitly Trashes its supervisor root after child exit; raw earlier results are preserved.",
+  "preserved": [
+    "source",
+    "all task-6 evidence",
+    "parent node_modules symlink"
+  ]
+}

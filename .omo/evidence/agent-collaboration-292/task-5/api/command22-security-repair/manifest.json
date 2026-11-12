@@ -1,0 +1,92 @@
+{
+  "status": "FROZEN_FOR_INDEPENDENT_DELTA_AUDIT",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc",
+  "branch": "feat/collaboration292-api-5b22e7fc",
+  "head": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "runtimeInputs": {
+    "previousManifest": "../command22-type-repair/manifest.json",
+    "previousManifestSha256": "a462f989754b41836d5042afabd2b0fc0f5a1b0f2ceadbd5f569f166c546dc92",
+    "baseManifest": "../../combined/command22-inputs.sha256",
+    "baseManifestSha256": "e8d7ddff14b9d94cd31516c928bef2af9128605543e234f3fb9304eaf2daef4c",
+    "rule": "Resolve the previous39-row manifest with its5 type-repair overrides, then apply only the2 overrides below.",
+    "matchedAfterNewValidation": 39,
+    "unchanged": 37,
+    "productCodeChanged": false,
+    "overrides": [
+      {
+        "path": "test/fixtures/agent-collaboration-api.ts",
+        "line": 49,
+        "before": "77b3de9fcd3125b1065c7718f105e26644f6ea0a14fe9a140a54d10b68f83fd5",
+        "after": "6561e1c31a5604d52e8f859c2710fcbee6190678e7b6a2ce78cbadacde9380d8"
+      },
+      {
+        "path": "test/unit/agent-collaboration-api.guards.ts",
+        "line": 37,
+        "before": "d000b33ab51e55fbb4bab72f5258a3eeab1da3417b39fc2f467aa3a2ef175c74",
+        "after": "131be4ed8f6118a33fcfb9e0a2140755494313d76dbcd5fcdfc620d8a0937706"
+      }
+    ]
+  },
+  "metadataRepresentation": {
+    "localOriginal": "../../combined/verification.json",
+    "originalSha256": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+    "repositoryDerivative": "../../combined/verification.repository.json",
+    "derivativeSha256": "919c7a99428a3af94d8df2017ae240f1724f26beb2f1596d6948c3ba7c851433",
+    "mapping": "../../combined/verification.repository-mapping.json",
+    "mappingSha256": "f6ad56e4cd72e345ff85762c2fdbf5167add38086624abbd5b73f0d506c0e9fa",
+    "singleKeyRenameOnly": true,
+    "valueAndAllRemainingBytesPreserved": true,
+    "reverseReconstructsExactOriginal": true,
+    "historicalFailedVerdictRetained": true
+  },
+  "preservation": {
+    "historicalEvidenceFilesMatched": 46,
+    "originalWorkingFileDeletedMovedOrEdited": false,
+    "oldManifestsOrAuditsRewritten": false,
+    "previousFailure": {
+      "path": "../../finalization-command22.json",
+      "sha256": "9d0f88c729f9594b9b64eb09132bfada5d0792c334802472fa458de328eac14d"
+    },
+    "previousSecurityOutput": {
+      "path": "../../security-scan-command22.raw.log",
+      "sha256": "29dd008d2fa1ba4e486cf168653cc721b6aa7ab275c45c9bdf678ba835662355"
+    }
+  },
+  "index": {
+    "beforeTree": "91d7462b1615e9e10fc8b2464b4f92050c76c305",
+    "afterTree": "28f4ab225f235f006128e61d3a6a6866b49a722c",
+    "beforeProposedPaths": 68,
+    "afterProposedPaths": 69,
+    "originalAbsentInHeadAndNewlyStagedBeforeRepair": true,
+    "indexOnlyRemoved": [".omo/evidence/agent-collaboration-292/task-5/combined/verification.json"],
+    "added": [
+      ".omo/evidence/agent-collaboration-292/task-5/combined/verification.repository.json",
+      ".omo/evidence/agent-collaboration-292/task-5/combined/verification.repository-mapping.json"
+    ],
+    "updated": ["test/fixtures/agent-collaboration-api.ts","test/unit/agent-collaboration-api.guards.ts"],
+    "exactTreeDeltaPaths": 5,
+    "allOtherIndexEntriesUnchanged": true,
+    "baselineInventory": "../../finalization-command22.json:proposedTree.pathInventory",
+    "inventoryRule": "Start with the old68-path inventory, remove indexOnlyRemoved and add added; two updated paths retain membership.",
+    "newApiRepairReceiptsStaged": false,
+    "originalLocalFileNowUntracked": true,
+    "gitignoreChanged": false,
+    "nodeModulesChangedOrStaged": false,
+    "commitMergePush": false
+  },
+  "receipts": {
+    "plan.md": "0e4c34c1ef3f26552190ade05d6b1e4503b194820740e4a3b1c58177ba42cf08",
+    "equivalence.json": "e73baf4241c8a8fcec06ce3000864f2868e0f2fcaefe97fa786e8b6ce7979572",
+    "verification.json": "62c415eac9e4e7d0ac84a805096117c5d300ac6099ad3bedc8bdd1de4687a151",
+    "mutation.json": "0cd27e3641c00180dede0843d2b234dfb18d13736e546a191ca393cc2b63a850",
+    "resources.json": "e2323773ff0a666f137e5eca0dae92636339411f36609abe30eded66b1957545",
+    "typecheck.raw.log": "e06df8f983144e391e7784f5e3581d2590e56853163b977ba10b8294b7c3600c"
+  },
+  "readiness": {
+    "deltaAudit": "PENDING",
+    "canonicalScanAfterRepair": "NOT_RUN",
+    "commitPermission": false,
+    "wholeT5": "NOT_READY"
+  },
+  "publication": "Source, derivative, mapping and all validation receipts are fixed. The separate api/command22-security-repair.json is created LAST. No old failure is rewritten or called exempt."
+}

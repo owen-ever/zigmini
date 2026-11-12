@@ -1,0 +1,124 @@
+{
+  "scope": "Q-12/Q-20 HTTP gaps (coverage-ledger rows Q-12, Q-20)",
+  "base": "87857d4e",
+  "tests": {
+    "file": "test/unit/agent-collaboration-gaps-http.test.ts",
+    "guards": "test/unit/agent-collaboration-gaps-http.guards.ts",
+    "cases": 9,
+    "beforeFix": "8 pass, 1 fail (owner download 404 artifact_not_found) - 01-before-fix-unit.log",
+    "afterFix": "9 pass - 02-after-fix-unit.log"
+  },
+  "productionFix": {
+    "file": "src/agent/collaboration.ts:137",
+    "change": "handleOwner artifact download answers 410 artifact_revoked for a trashed artifact (was 404 artifact_not_found)",
+    "plan": "agent-collaboration-292.md:211 (read of a deleted artifact is 410)"
+  },
+  "mutation": {
+    "file": "test/mutation/agent-collaboration-gaps-http.test.ts",
+    "freshSeedRun": {
+      "seed": 3764240111,
+      "created": 10,
+      "killed": 10,
+      "survivors": 0,
+      "watchers": 10,
+      "newCases": 10
+    },
+    "results": [
+      {
+        "id": "src/agent/api.ts#gaps-http-0-1#0#this.files.save(id, value);",
+        "file": "src/agent/api.ts",
+        "line": 481,
+        "operator": "gaps-http-0-1",
+        "after": "this.files.save(this.files.create(value), value);",
+        "guard": "Q-12 HTTP rename",
+        "killed": true
+      },
+      {
+        "id": "src/agent/api.ts#gaps-http-1-0#0#return this.changed(cloned);",
+        "file": "src/agent/api.ts",
+        "line": 490,
+        "operator": "gaps-http-1-0",
+        "after": "return this.changed(id);",
+        "guard": "Q-12 HTTP clone",
+        "killed": true
+      },
+      {
+        "id": "src/agent/api.ts#gaps-http-2-0#0#if (this.store.agentCollaborationBusy(this.conversation(id).id)) throw new AgentApiError(409, \"agent_collaboration_busy\");",
+        "file": "src/agent/api.ts",
+        "line": 498,
+        "operator": "gaps-http-2-0",
+        "after": "if (false) throw new AgentApiError(409, \"agent_collaboration_busy\");",
+        "guard": "Q-12 HTTP delete",
+        "killed": true
+      },
+      {
+        "id": "src/agent/api.ts#gaps-http-3-0#0#this.store.advanceAgentLifecycle(id, this.store.ensureAgentLifecycle(id));",
+        "file": "src/agent/api.ts",
+        "line": 460,
+        "operator": "gaps-http-3-0",
+        "after": "this.store.ensureAgentLifecycle(id);",
+        "guard": "Q-12 HTTP restore",
+        "killed": true
+      },
+      {
+        "id": "src/hub.ts#gaps-http-4-1#0#const current = () => this.omoStatus === \"ready\" && generation === this.generation && !rt.rotating &&",
+        "file": "src/hub.ts",
+        "line": 578,
+        "operator": "gaps-http-4-1",
+        "after": "const current = () => rt.rotating || !rt.rotating || this.omoStatus === \"ready\" && generation === this.generation && !rt.rotating &&",
+        "guard": "Q-12 a late frame",
+        "killed": true
+      },
+      {
+        "id": "src/store.ts#gaps-http-5-1#0#if (!grant.revoked || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError(\"artifact_busy\");",
+        "file": "src/store.ts",
+        "line": 2157,
+        "operator": "gaps-http-5-1",
+        "after": "if (grant.revoked === null || this.agentReaders(grant.grantId).length > 0) throw new CollaborationStoreError(\"artifact_busy\");",
+        "guard": "Q-20 cleanup of a snapshot",
+        "killed": true
+      },
+      {
+        "id": "src/agent/collaboration.ts#gaps-http-6-0#0#if (artifact?.state === \"trashed\") return Response.json({ error: \"artifact_revoked\" }, { status: 410 });",
+        "file": "src/agent/collaboration.ts",
+        "line": 137,
+        "operator": "gaps-http-6-0",
+        "after": "if (false) return Response.json({ error: \"artifact_revoked\" }, { status: 410 });",
+        "guard": "Q-20 after release",
+        "killed": true
+      },
+      {
+        "id": "src/agent/api.ts#gaps-http-7-0#0#if (grant.revoked || artifact.state === \"trashed\") throw new AgentApiError(410, \"artifact_revoked\");",
+        "file": "src/agent/api.ts",
+        "line": 236,
+        "operator": "gaps-http-7-0",
+        "after": "if (false) throw new AgentApiError(410, \"artifact_revoked\");",
+        "guard": "Q-20 after release",
+        "killed": true
+      },
+      {
+        "id": "src/agent/collaboration.ts#gaps-http-8-1#0#return Response.json(receipt, { status: before.has(receipt.requestId) ? 200 : 202 });",
+        "file": "src/agent/collaboration.ts",
+        "line": 220,
+        "operator": "gaps-http-8-1",
+        "after": "return Response.json(receipt, { status: before.size < 0 ? 200 : 202 });",
+        "guard": "Q-20 re-sending the old submission",
+        "killed": true
+      },
+      {
+        "id": "src/agent/api.ts#gaps-http-9-0#0#...(stat.isFile() && knowledgeArea([...parts, name]) === \"source\" ? { origin: copies.has(contentIdentity(stat)) ? \"collaboration-copy\" as const : \"user-upload\" as const } : {}) });",
+        "file": "src/agent/api.ts",
+        "line": 359,
+        "operator": "gaps-http-9-0",
+        "after": "...(stat.isFile() && knowledgeArea([...parts, name]) === \"source\" ? { origin: false ? \"collaboration-copy\" as const : \"user-upload\" as const } : {}) });",
+        "guard": "Q-20 the source copy",
+        "killed": true
+      }
+    ],
+    "fullCoverage": "seed 424242 slices 1/2 and 2/2: all 20 candidate mutants killed - 04-*.log",
+    "firstAttempt": "seed 1257876419 failed: both clone mutants crashed (agent_conversation_exists) instead of failing an assertion; target moved to return this.changed(cloned) - 03-*.log"
+  },
+  "typecheck": "tsc --noEmit exit 0 - 06-typecheck.log",
+  "related": "test/unit/agent-collaboration* + agent-api*: 322 pass 0 fail - 07-related-unit.log",
+  "openFinding": "No HTTP cleanup route returns 409: POST /api/housekeeping/clean answers 200 and lists a granted artifact under missing (agentArtifactCleanupRows excludes live grants); the Trash move itself refuses with CollaborationStoreError artifact_busy status 409. Not changed: the batch status is a shared housekeeping contract."
+}

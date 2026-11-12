@@ -1,0 +1,52 @@
+Monitor registration: Monitor started with ID: mon_4NXSEQRFEXEXBHAZ
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 210 bash -c 'bun test test/unit/agent-collaboration-api.test.ts -t '\\''private peer stage preserves logical policy and foreign lock'\\'' && bun run typecheck'; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_RESULT label=r1-api-target-and-type exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:47:11Z
+SHELL_PID=14172 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426215120  13121432    98% 7447427 131214320    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 426215120  13121432    98% 7447427 131214320    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1007792   8.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 646096   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2195168  15.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179600   1.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8384   1.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-api.test.ts:
+API_UNIT_CLOSED /private/tmp/t6.OosiSS/api-world-Cpbtlk
+✓ private peer stage preserves logical policy and foreign lock [887.22ms]
+
+ 1 pass
+ 30 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [927.00ms]
+$ tsc --noEmit
+OWNED_ROOT_TO_TRASH=/tmp/t6.OosiSS
+T6_RESULT label=r1-api-target-and-type exit=0 cleanup=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T19:47:14Z
+SHELL_PID=14172 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426312748  13023804    98% 7455104 130238040    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 426312748  13023804    98% 7455104 130238040    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 969248   1.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 634384   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2245952  10.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 177344   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8672   7.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

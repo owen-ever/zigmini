@@ -1,0 +1,165 @@
+{
+  "task": "T5 verify-combined-api",
+  "status": "NOT_READY",
+  "classification": "CONFIRMED",
+  "observedAt": "2026-11-08T15:16:07Z",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "providerEvidence": "첫 eval에서 실제 PI_PROVIDER와 PI_MODEL만 읽었다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "receiptValidation": {
+    "jsonParse": "PASS: verification.json 전체 161행을 두 read 조각으로 합쳐 JSON.parse 성공, checks 10개. cleanup.json도 JSON.parse 성공.",
+    "initialReaderFailure": "첫 tool.read의 생략된 결과를 파싱하여 Unrecognized token '…' 발생. 원본을 페이지 단위로 읽고 파싱해 해결했다. source/compiler 실패가 아니다.",
+    "lsp": "미실행: biome command not found. 설치 금지 범위에 따라 설치하지 않았다."
+  },
+  "approvedPlanSha256": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+  "activePlanSha256": "16ef501c02e5aa1c6a7c1b035562a85d6b74eed132d332c5040d8b72e24bbe3b",
+  "criteria": [
+    "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/T5-api-command21.md",
+    "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292.md:390-402"
+  ],
+  "scope": {
+    "evidenceDirectory": ".omo/evidence/agent-collaboration-292/task-5/combined/",
+    "sourceTestDocEdits": false,
+    "heavyCommandsStarted": 0,
+    "realModelInference": false,
+    "productionActions": false,
+    "commitMergePush": false,
+    "dependencyLinkPreserved": true
+  },
+  "freeze": {
+    "complete": false,
+    "manifest": "observed-inputs.sha256",
+    "manifestMeaning": "현재 관측값이다. 생산자가 고정한 최종 결합 manifest가 아니다.",
+    "list": {
+      "claim": "../list/DoneClaim.md",
+      "status": "endpoint 최종 검증 대기. 완료 판정이 아니다.",
+      "readyForCombinedEndpointVerifyReceiptPresent": false,
+      "recordedContractHash": "66180b0ec30402c8fdd4f37beab2ceb68ffa844ef5f7f87dd0fe5cca82d8573c",
+      "observedContractHash": "81ae197199a43f2d271639dc554a9e3393a02a43c5be596cb1af4dff7aa0dd02",
+      "recordedCollaborationHash": "6fcf042500160cae1c3f7b695fae8933eccc4120c721911cffee0ff244069f7c",
+      "observedCollaborationHash": "90b8d58d7e814dcf22ae6dd1f53f9f42de4009e31981ee8f255a7b248543bcd3",
+      "mainHashMatchesRecorded": true,
+      "sourceGuardAndMutationRunnerHashesMatchRecorded": true
+    },
+    "api": {
+      "doneClaimPresent": false,
+      "inputsManifestPresent": false,
+      "evidence": ["../api/execution.md", "../api/provider-required.md", "../api/verification-plan.md"],
+      "status": "전체 T5 acceptance OPEN; 최종 성공 suite와 고정 manifest 미제공",
+      "missingFilesOutput": [
+        "stat: .omo/evidence/agent-collaboration-292/task-5/api/DoneClaim.md: stat: No such file or directory",
+        "stat: .omo/evidence/agent-collaboration-292/task-5/api/inputs.json: stat: No such file or directory"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "list-focused-unit-and-endpoint",
+      "command": "bun test test/unit/agent-list-tool.test.ts test/contract/agent-list-tool.contract.test.ts",
+      "status": "NOT_RUN_PRODUCER_NOT_FROZEN",
+      "priorOutput": "7 pass, 0 fail, 25 expect() calls; WORK_EXIT=0",
+      "reuse": "최초 성공은 강화 전 contract다. 현재 contract 해시가 inputs.json과 달라 최종 endpoint PASS로 재사용할 수 없다.",
+      "preservedFailures": [
+        "6 unit tests passed; src/agent/collaboration.ts:86 Unexpected export; WORK_EXIT=1",
+        "RESOURCE_BLOCK pressure=2; exit 90; 시험 미시작"
+      ],
+      "nextRequired": "두 생산자 고정 후 강화된 endpoint를 최종 결합 입력에서 실행한다. 단순 endpoint 대기 상태만으로 생략하지 않는다. 현재는 API 고정본도 없다."
+    },
+    {
+      "id": "list-mutation",
+      "command": "bun run test:mutation agent-list-tool",
+      "status": "PARTIAL_EVIDENCE_REUSED_NOT_FINAL_ACCEPTANCE",
+      "evidence": "../list/2026-11-08T150156.783Z-agent-list-tool-seed1560391480.json",
+      "actualOutput": "seed=1560391480; killed=5/5; survivors=0; MUTATION_RUN passed=1 failed=0; WORK_EXIT=0",
+      "reuse": "대상 list.ts, unit guard, unit test, mutation runner 해시가 기록과 같다. 실제 source-swap 및 assertion kill 증거만 재사용한다.",
+      "remaining": "DoneClaim의 짧은 명령은 clean isolated outer env와 heavy 슬롯 안 resource 관측을 입증하지 않는다. 실제 outer 원문 보완 전 절차 수락은 미확인이다.",
+      "inventedExclusions": false
+    },
+    {
+      "id": "api-focused-suite",
+      "command": "bun test test/unit/agent-collaboration-api.test.ts test/contract/agent-collaboration-api.contract.test.ts",
+      "status": "NOT_RUN_PRODUCER_NOT_FROZEN",
+      "priorOutput": "wire unit12 pass; actual native1 fail; exit1",
+      "reuse": "이전 성공 unit은 최종 입력 해시가 없어 최종 PASS로 재사용하지 않는다. 기존 native 실패는 그대로 보존한다. 같은 실패를 다시 실행하지 않는다.",
+      "evidence": "../api/execution.md"
+    },
+    {
+      "id": "native-http-store",
+      "status": "FAILED_IN_PRODUCER_EVIDENCE",
+      "actualOutput": {"results":["binding_missing"],"http":[{"method":"GET","route":"/api/profile","status":404}]},
+      "actualRequests": 0,
+      "failure": "requests.length 기대1, 실제0",
+      "evidence": "../api/execution.md: 실제 RED 및 wire unit과 실제 native의 차이",
+      "provider": "T4/native SDK admission",
+      "unresolved": "동일 admission의 gateway clientInputId와 native inputId 및 실제 consumed durable entry를 함께 증명하는 공개 receipt가 없다.",
+      "requiredContract": "ManagedInputConsumed(nativeInputId, clientInputId, durableSessionId, entryId). 큐 등록이나 started만으로 consumed를 만들지 않는다.",
+      "syntheticAuthenticationAccepted": false,
+      "sourceCrossCheck": [
+        "src/agent/collaboration-session.ts:39-68는 bind 입력 inputId를 native identity로 보낸다.",
+        "src/agent/collaboration-session.ts:90-114는 native.consumed와 실제 transcript clientInputId/toolCall을 요구한다.",
+        "test/fixtures/agent-collaboration-api-native.ts:75-90는 실제 요청1/queued/target event/target session 미생성을 검사하지만 기존 실행은 요청0에서 실패했다."
+      ]
+    },
+    {
+      "id": "http-auth-and-idempotency-boundaries",
+      "status": "UNVERIFIED_ON_FINAL_INPUT",
+      "required": [
+        "accepted202, duplicate200, conflict409",
+        "untrusted listener404/403, Origin403, wrong bearer401, forged role403",
+        "current native binding, generation, incarnation, lifecycle, nonce, body/method/route digest",
+        "fresh nonce와 동일 logical operation 중복 방지 및 commit 직전 변경 거절",
+        "revoked target409, wrong artifact403, slash/control text literal"
+      ],
+      "evidence": "../api/execution.md의 wire unit12는 보조 증거이며 실제 native 수락을 대체하지 않는다."
+    },
+    {
+      "id": "file-bytes-and-grants",
+      "status": "UNVERIFIED_END_TO_END",
+      "required": ["native allowed reader의 실제 multipart bytes 및 digest", "stage만으로 grant0", "request와 recipient 한정 read grant", "forbidden path 및 다른 request 거절", "최종 release/current binding 검사"],
+      "reason": "최종 API 고정 실행 증거가 없다. T3 코어 성공을 T5 native 파일 전송 성공으로 승격하지 않는다.",
+      "unresolvedProviders": ["293 export/eligibility/representation/read adapter", "294 actual authority/outcome", "trusted owner artifact read port"]
+    },
+    {
+      "id": "nonterminal-status-and-followup-boundaries",
+      "status": "UNVERIFIED_NATIVE_OUTCOME",
+      "required": "접수는 queued로 남고 target 모델 실행 완료나 terminal로 표시하지 않으며 handler는 자기 tool settle을 기다리지 않는다.",
+      "reason": "실제 native 요청이 생성되지 않아 queued 통합 결과는 미입증이다.",
+      "followupProviders": ["T6 actual consumed activation", "T7 authenticated owner purpose ingress", "T8 durable result intent and reserved resultId"],
+      "wholeT3ColdOrT8CompletionUsedAsPrerequisite": false
+    },
+    {
+      "id": "api-mutation",
+      "command": "bun run test:mutation agent-collaboration-api",
+      "status": "MISSING_PROOF",
+      "required": "신규 사례 >=20% 감시, fresh seed, 실제 source 변이, assertion kill, survivor0",
+      "reason": "API evidence 디렉터리에 mutation 결과가 없다. 구문 실패나 provider 미제공을 mutation kill 또는 동등 변이로 세지 않는다."
+    },
+    {
+      "id": "combined-typecheck",
+      "command": "bun run typecheck",
+      "status": "NOT_RUN_PRODUCER_NOT_FROZEN",
+      "reason": "COMMAND21은 두 작성자가 멈추고 고정한 뒤 이 단계에서 한 번 실행하도록 한다. API DoneClaim/manifest 부재와 list contract 해시 차이 때문에 최종 입력 선행조건이 성립하지 않았다. pressure2도 별도 실행 제약이다.",
+      "compilerOutput": null
+    },
+    {
+      "id": "resources-and-owned-cleanup",
+      "status": "OBSERVED_NO_TEST_RUNTIME_CREATED",
+      "evidence": ["resource-observation.raw.txt", "cleanup.json"],
+      "heavyPrePost": "실행한 heavy 명령이 없으므로 PRE/POST 검사를 만들지 않았다.",
+      "pressure": 2
+    }
+  ],
+  "futureExecutionLimits": {
+    "gate": "생산자 최종 고정 및 관련 hash 일치 후에만 시작",
+    "environment": "env -i의 최소 명시 환경, 격리 HOME/runtime/cache/TMPDIR/ephemeral ports; heavy 진입 전 env -u ZIGMINI_HOME -u ZGW_HOME",
+    "slots": "기존 bun run heavy test|mutation 슬롯을 사용하고 그 안에서 부모 resource-observed.sh를 실행",
+    "observation": "실제 PRE/POST, bounded perl alarm 및 완료 monitor; pressure !=1이면 실행 중단",
+    "reuse": "같은 최종 관련 입력에서 통과한 API suite를 반복하지 않음; main 또는 endpoint 입력이 변경됐을 때만 list contract 수행",
+    "typecheck": "최종 고정 입력에서 한 번",
+    "cleanup": "소유 process/socket 종료 후 정확한 임시 root를 출력하고 root 전체만 Trash로 이동; 공유 dependency link 및 타 lane 자원 보존",
+    "quota": "quota 원문과 시각을 기록하고 중단; retry/fallback/account/reset 변경 없음"
+  },
+  "conclusion": "관측 시점에 최종 결합 입력은 준비되지 않았다. source/test 수정 없이 실제 실패와 미제공 계약 및 빠진 검사를 기록했다. T5 완료를 주장하지 않는다."
+}

@@ -1,0 +1,365 @@
+{
+  "status": "implemented_and_locally_verified",
+  "attempt": 2,
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "prior_attempt": "attempt-1/",
+  "command_seq": 6,
+  "task": "T2",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "api_fallback": false
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc",
+  "branch": "feat/collaboration292-wave1-5b22e7fc",
+  "head": "2ee7792c3480abfc0bbfb033ee36734f94f212f1",
+  "t1": {
+    "verification": "confirmed",
+    "commit_exists": true,
+    "head_matches_commit": true,
+    "committed_path_set_matches": true,
+    "committed_path_count": 25,
+    "source_worktree_diff_exit_code": 0,
+    "security": {
+      "evidence": "../task-1/finalization.json",
+      "rerun": false,
+      "command": "./bin/zigmini scan \"$PWD\"",
+      "exit_code": 0,
+      "source": "baseline",
+      "revision": 4,
+      "freshness": "verified",
+      "findings": 0
+    },
+    "source_blobs": {
+      "test/fixtures/agent-collaboration-fixture-baseline.ts": "e31490bc0a50c76d634995a30996378a82f5e2b1",
+      "test/fixtures/agent-collaboration-rig.ts": "4558196e4842139d61ba10abd29f5a467fdc6a76",
+      "test/fixtures/agent-collaboration-fixture-tool.ts": "c60fae5aa114e0521b6a99aa7d2e3ffcf1c6d36a",
+      "test/contract/agent-collaboration-fixture.contract.test.ts": "70bc61ee8b6711aa9c42f63bbcb0095b530f33ab",
+      "test/unit/agent-collaboration-fixture.guards.ts": "ba40b18c49347d95666e15dd23d0b28357f106f0",
+      "test/unit/agent-collaboration-fixture.test.ts": "c89800b3c7b3df041d975133da75c66380578f6a",
+      "test/mutation/agent-collaboration-fixture.test.ts": "89f9889d2964d63d2fc6edc49ffa4defb0a33e8e"
+    }
+  },
+  "contract_hashes": {
+    "original_plan": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+    "reviewed_plan_receipt": "9d216b918c7c8661c2bf180ebbb9b746207c7f951a65731a036fc97faab799e7",
+    "observed_primary_plan": "92b4e20e61774ab096f130f5e238c16b554734e9525a972850345afc9c6d6865",
+    "primary_plan_difference_explained": true,
+    "normalized_primary_plan": "9d216b918c7c8661c2bf180ebbb9b746207c7f951a65731a036fc97faab799e7",
+    "annex": "8fb5028b68d0fc4a03b38d4171caf89daae3c307bf3bfcf1c2afa02a53277a5c",
+    "immutable_approved_contract": "1cfefd5f40a93f8e2a234ba87f0a9cb60bb4ae49a7cd0b5996e399a8d1dcc0de"
+  },
+  "resolved_attempt_1_blockers": [
+    {
+      "id": "B1",
+      "kind": "shared_type_outside_allowed_paths",
+      "required_literal": "collaboration_stage",
+      "outside_hunk": "src/protocol.ts:119",
+      "in_scope_declaration": "src/store.ts:266",
+      "in_scope_migration": "src/store.ts:675",
+      "consumer": "src/decisions.ts:167-194",
+      "evidence_level": "source_contract_comparison",
+      "compiler_failure_executed": false
+    },
+    {
+      "id": "B2",
+      "kind": "shared_hold_variant_outside_allowed_paths",
+      "outside_hunk": "src/security-allow.ts:4-46",
+      "consumer": "src/security-check.ts:196-205",
+      "store_surface": "src/store.ts:780-867",
+      "evidence_level": "source_contract_comparison"
+    }
+  ],
+  "blockers": [],
+  "product_changed_paths": [
+    "src/agent/collaboration-types.ts",
+    "src/store.ts",
+    "src/protocol.ts",
+    "src/security-allow.ts",
+    "src/security-check.ts",
+    "src/decisions.ts"
+  ],
+  "test_changed_paths": [
+    "test/unit/agent-collaboration-store.test.ts",
+    "test/unit/agent-collaboration-store.guards.ts",
+    "test/fixtures/agent-collaboration-store.ts",
+    "test/fixtures/agent-collaboration-store-core.ts",
+    "test/fixtures/agent-collaboration-store-artifacts.ts",
+    "test/fixtures/agent-collaboration-store-adversarial.ts",
+    "test/fixtures/agent-collaboration-store-transfers.ts",
+    "test/fixtures/agent-collaboration-store-races.ts",
+    "test/fixtures/agent-collaboration-store-writer.ts",
+    "test/fixtures/agent-collaboration-store-boundaries.ts",
+    "test/mutation/agent-collaboration-store.test.ts"
+  ],
+  "db_observations": {
+    "source": "unit.log: direct SELECT results emitted by the real Store tests",
+    "artifacts": [
+      {
+        "kind": "T2_ANCESTRY",
+        "data": [
+          {
+            "id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": null,
+            "target_agent": "A",
+            "state": "waiting_peer"
+          },
+          {
+            "id": "fc06862e-8afc-4486-a068-d6622155b434",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "target_agent": "B",
+            "state": "waiting_peer"
+          },
+          {
+            "id": "b00a21e6-78a6-40be-a802-816fad368792",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": "fc06862e-8afc-4486-a068-d6622155b434",
+            "target_agent": "C",
+            "state": "waiting_peer"
+          },
+          {
+            "id": "893b68a4-f08c-4737-87f8-d9dfdd290a2c",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": "b00a21e6-78a6-40be-a802-816fad368792",
+            "target_agent": "D",
+            "state": "waiting_peer"
+          },
+          {
+            "id": "80f5c43d-6bc3-4d44-a7c5-72248c9c6562",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": "893b68a4-f08c-4737-87f8-d9dfdd290a2c",
+            "target_agent": "E",
+            "state": "waiting_peer"
+          },
+          {
+            "id": "e37b3f8e-7864-4ce9-81b5-b71fed807b07",
+            "root_id": "8677b8d2-588a-42d9-95d3-9d79f9790e63",
+            "parent_id": "80f5c43d-6bc3-4d44-a7c5-72248c9c6562",
+            "target_agent": "F",
+            "state": "running"
+          }
+        ]
+      },
+      {
+        "kind": "T2_Q03_DB",
+        "data": {
+          "requests": [
+            {
+              "id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38",
+              "root_id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38",
+              "parent_id": null,
+              "submission_key": "[\"durable:main\",\"call:1\",\"request\"]"
+            }
+          ],
+          "activations": [
+            {
+              "id": "3e45b4d9-1f10-45e4-8dde-219cde639371",
+              "request_id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38",
+              "input_id": "dde9dcc1-e65f-4dee-a68c-cfd42307092f",
+              "input_seq": 11
+            }
+          ],
+          "cards": [
+            {
+              "seq": 9,
+              "conv": "main",
+              "request_id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38"
+            },
+            {
+              "seq": 10,
+              "conv": "A",
+              "request_id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38"
+            }
+          ],
+          "grants": [
+            {
+              "grant_id": "f8329775-7abb-4472-8e08-63c0c7c1128c",
+              "artifact_id": "d8b85ecf-8864-4b6a-950b-e64b64e4be3a",
+              "request_id": "bfc4620d-18f8-4a9b-a77f-4560e90ecb38",
+              "grantee_conv": "A"
+            }
+          ],
+          "writerPids": [
+            22443,
+            22444
+          ],
+          "barriers": [
+            [
+              "READY",
+              "ATTEMPT",
+              "LOCKED",
+              "RESULT {\"ok\":true,\"value\":{\"requestId\":\"bfc4620d-18f8-4a9b-a77f-4560e90ecb38\",\"state\":\"queued\",\"revision\":1}}",
+              "CLOSED"
+            ],
+            [
+              "READY",
+              "ATTEMPT",
+              "RESULT {\"ok\":true,\"value\":{\"requestId\":\"bfc4620d-18f8-4a9b-a77f-4560e90ecb38\",\"state\":\"queued\",\"revision\":1}}",
+              "CLOSED"
+            ]
+          ]
+        }
+      },
+      {
+        "kind": "T2_CAS_RACE",
+        "data": {
+          "winner": "result",
+          "first": {
+            "ok": true,
+            "value": {
+              "id": "bf12d6fd-ddf3-462a-8b5f-4188aa6f2d41",
+              "requestId": "61578fe7-4cfc-4838-b58b-5df2d75f3842",
+              "activationId": "fd23f39a-59c4-46ce-843d-8fc723cdf228",
+              "submissionKey": "[\"durable:A\",\"result-race\",\"result\"]",
+              "payloadSha": "546269c3f6c5c2a7143b2b68c62144fe03d7c073c83202b9f1c353c0214f14b9",
+              "text": "DONE",
+              "outcome": "completed",
+              "manifest": [],
+              "committedAt": "2026-11-05T16:16:07.049Z"
+            }
+          },
+          "second": {
+            "ok": false,
+            "error": "request_revision_conflict"
+          },
+          "writerPids": [
+            22448,
+            22449
+          ],
+          "barriers": [
+            [
+              "READY",
+              "ATTEMPT",
+              "LOCKED",
+              "RESULT {\"ok\":true,\"value\":{\"id\":\"bf12d6fd-ddf3-462a-8b5f-4188aa6f2d41\",\"requestId\":\"61578fe7-4cfc-4838-b58b-5df2d75f3842\",\"activationId\":\"fd23f39a-59c4-46ce-843d-8fc723cdf228\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"payloadSha\":\"546269c3f6c5c2a7143b2b68c62144fe03d7c073c83202b9f1c353c0214f14b9\",\"text\":\"DONE\",\"outcome\":\"completed\",\"manifest\":[],\"committedAt\":\"2026-11-05T16:16:07.049Z\"}}",
+              "CLOSED"
+            ],
+            [
+              "READY",
+              "ATTEMPT",
+              "RESULT {\"ok\":false,\"error\":\"request_revision_conflict\"}",
+              "CLOSED"
+            ]
+          ]
+        }
+      },
+      {
+        "kind": "T2_CAS_RACE",
+        "data": {
+          "winner": "cancel",
+          "first": {
+            "ok": true,
+            "value": {
+              "requestId": "93f16cb9-1513-43a1-b558-4fb05a65b9bc",
+              "state": "cancelled",
+              "revision": 3
+            }
+          },
+          "second": {
+            "ok": false,
+            "error": "result_conflict"
+          },
+          "writerPids": [
+            22450,
+            22452
+          ],
+          "barriers": [
+            [
+              "READY",
+              "ATTEMPT",
+              "LOCKED",
+              "RESULT {\"ok\":true,\"value\":{\"requestId\":\"93f16cb9-1513-43a1-b558-4fb05a65b9bc\",\"state\":\"cancelled\",\"revision\":3}}",
+              "CLOSED"
+            ],
+            [
+              "READY",
+              "ATTEMPT",
+              "RESULT {\"ok\":false,\"error\":\"result_conflict\"}",
+              "CLOSED"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "t2_gates": {
+    "existing_related_tests": {
+      "passed": 242,
+      "failed": 0,
+      "exit_code": 0,
+      "evidence": "unit-before-guard-strengthening.log"
+    },
+    "unit": {
+      "passed": 34,
+      "failed": 0,
+      "exit_code": 0,
+      "evidence": "unit.log"
+    },
+    "typecheck": {
+      "exit_code": 0,
+      "evidence": "typecheck-exact-dto.log"
+    },
+    "mutation": {
+      "seed": 3100350994,
+      "mutants": 14,
+      "survivors": 0,
+      "exit_code": 0,
+      "evidence": "mutation.log"
+    },
+    "concurrent_writer_proof": {
+      "processes": 2,
+      "connections": "independent SQLite Store connections",
+      "barrier": "READY -> first BEGIN IMMEDIATE LOCKED -> second ATTEMPT -> first RELEASE -> both CLOSED/exit0",
+      "evidence": "unit.log"
+    },
+    "lsp": "unavailable: installed TypeScript 7.0.2 has no tsserver.js; no package installed"
+  },
+  "external293_integration_complete": false,
+  "external294_integration_complete": false,
+  "completed_at": "2026-11-05T16:28:41.561Z",
+  "source_blobs": [
+    {
+      "path": "src/agent/collaboration-types.ts",
+      "sha256": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2",
+      "git_blob": "72a24c350da2d2182b9cb1858db82c736f110ad7",
+      "pure_lines": 240
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "7f9e582e4711003206a6fb3db550af32ed5bde0fe4b9c017c48ea5dda4e62853",
+      "git_blob": "64078c58165c2069a37f0f9f0318ca084b45f913",
+      "pure_lines": 3432
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "56b17d73a35c03ea139085d30e15bb1fced1601e4329bf2f2940c00c71edc4ac",
+      "git_blob": "c8efd4fc8b4c651b3fe599c68013818e95ddfd84",
+      "pure_lines": 148
+    },
+    {
+      "path": "src/security-allow.ts",
+      "sha256": "5818721d9d1d0b63712f0632dbe72bc3f1e10b31db7fef7e4806a28fe2ced1f7",
+      "git_blob": "5389dd02f132c48f4414b9cb97b61dd681d2aa67",
+      "pure_lines": 185
+    },
+    {
+      "path": "src/security-check.ts",
+      "sha256": "226f6755bc04bc115cb5bfd629eef87062f30834e0c5c9f792dd7ab3b645ae7b",
+      "git_blob": "1173c400c4d84508229d03d1f6942c524c8f1c40",
+      "pure_lines": 584
+    },
+    {
+      "path": "src/decisions.ts",
+      "sha256": "f1a2560910dad8de12aa55acfbf881f7a70ac84322a1dc9aff044960cf9c0f42",
+      "git_blob": "649e2707623cb76d6f5c2e9161beca8973baa768",
+      "pure_lines": 630
+    }
+  ],
+  "runtime_evidence_reuse": "Only TypeScript declarations changed after the final passing runtime checks: synchronous provider callbacks return undefined (not void), and AgentAccessView no longer requires the noncontract convId field. Runtime statements and mutation regions are unchanged. Both declaration changes passed typecheck; no unchanged runtime test was rerun after host_restart.",
+  "independent_t2_verification": "parent-owned, not claimed",
+  "document_updates": "CHANGELOG and patch notes are parent-assigned documenter scope",
+  "latest_command_seq": 8,
+  "remaining_items": []
+}

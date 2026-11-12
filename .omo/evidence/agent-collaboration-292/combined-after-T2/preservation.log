@@ -1,0 +1,16 @@
+T2_DIFF
+WEB_DIFF
+BLOBS
+100644 72a24c350da2d2182b9cb1858db82c736f110ad7 0	src/agent/collaboration-types.ts
+100644 649e2707623cb76d6f5c2e9161beca8973baa768 0	src/decisions.ts
+100644 c8efd4fc8b4c651b3fe599c68013818e95ddfd84 0	src/protocol.ts
+100644 5389dd02f132c48f4414b9cb97b61dd681d2aa67 0	src/security-allow.ts
+100644 1173c400c4d84508229d03d1f6942c524c8f1c40 0	src/security-check.ts
+100644 e997b98389f541828d4c5add637e360463ce2b4e 0	src/store.ts
+100644 521caf577402c4c8d2f73017d12ce23e5a71a9d5 0	web/agents.d.ts
+100644 f3cbb7d79760dde150a7fa7efeacb87de7cefeb8 0	web/agents.js
+100644 aa5d914b3e986eb62d5dfbc43a749d0ece1c3552 0	web/app.js
+100644 82869ae2c05c8d975b3e290a33a1c983323a9d08 0	web/i18n/agents.js
+WHITESPACE
+TEMP_INODE
+333917914 /tmp/zgw-combined-t2.TiFRMc

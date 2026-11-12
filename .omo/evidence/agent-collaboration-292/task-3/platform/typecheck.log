@@ -1,0 +1,39 @@
+status: completed exit_code: 0
+OWNED_ROOT=/tmp/t3-platform-type-2cbLyk
+$ bun host/heavy-slot.ts run test -- env "HOME=/tmp/t3-platform-type-2cbLyk/home" "XDG_CACHE_HOME=/tmp/t3-platform-type-2cbLyk/cache" "BUN_INSTALL_CACHE_DIR=/tmp/t3-platform-type-2cbLyk/cache/bun" "ZIGMINI_HOME=/tmp/t3-platform-type-2cbLyk/runtime" "ZGW_HOME=/tmp/t3-platform-type-2cbLyk/runtime" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+
+RESOURCE_PRE
+2026-11-06T04:53:39Z
+SHELL_PID=16623 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327500576 108689892    76% 5824314 1086898920    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327500576 108689892    76% 5824314 1086898920    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 943488  31.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1697360  13.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119904   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9696   1.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 823616   5.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:53:39Z
+SHELL_PID=16623 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327500744 108689720    76% 5824314 1086897200    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327500744 108689720    76% 5824314 1086897200    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 945360  17.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1626320  10.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 116688   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8720   1.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 822912   7.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

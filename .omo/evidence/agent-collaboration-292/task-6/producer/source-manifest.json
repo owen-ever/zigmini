@@ -1,0 +1,256 @@
+{
+  "level": "CONFIRMED",
+  "evidenceDirectory": ".omo/evidence/agent-collaboration-292/task-6",
+  "baseCommit": "136036896203db74f661c2dd6adb8894b61dceb8",
+  "baseTree": "b8872215a7d14185a55df1069fb8833745a93dd6",
+  "branch": "feat/collaboration292-admission-5b22e7fc",
+  "committed": false,
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "originalApprovedPlanSha256": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+  "files": [
+    {
+      "path": "src/hub.ts",
+      "sha256": "74135f5623fcd93a381a9ed8e43da18e997e09163eeec9ee38b1e5beae1f7a63"
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "04a636fd6759cab42871a27b9338840cb9fbc589551afb49ab512f93d53c01f1"
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "ec7caff3f2bbb8a4ef63b0ca5f2de72cf450b09e6f09498b03fc6ce69ab3d2d7"
+    },
+    {
+      "path": "src/agent/collaboration.ts",
+      "sha256": "c3d242f00270db2c85b1732bff3336ca88991eb7fd803d05562efe20fdd34d8b"
+    },
+    {
+      "path": "src/agent/collaboration-session.ts",
+      "sha256": "d50826f2d5a8d191ffe81644efdd91afd6544e824d814b8d83e13d9dd9f37a64"
+    },
+    {
+      "path": "src/agent/collaboration-admission.ts",
+      "sha256": "400517bb1678b4b49a82500d6806b146416d19e6ecbe155ff8a2e9b04942ea43"
+    },
+    {
+      "path": "host/omo-bridge/agent-collaboration.ts",
+      "sha256": "851ade6987f14c398f03685d9a49900eb4d0e0a3ea2f648aafac61577c21b68e"
+    },
+    {
+      "path": "host/omo-bridge/agent-control.ts",
+      "sha256": "8d969396b27f2125c99f6bbb89e7375bc4eb5bb1a95214e364ed60e030afedc7"
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.test.ts",
+      "sha256": "a9023f12d84968ac13d36614c1a94774cb77e01c6e1d514ce654a4e4c0c0f414"
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.guards.ts",
+      "sha256": "7f94243156a2a0314ca3799a59317d2a48fc99fb627d40bc193c1789bbf282d2"
+    },
+    {
+      "path": "test/contract/agent-collaboration-admission.contract.test.ts",
+      "sha256": "be307db45e503c9b52273d877eeaa6637e3a9bc18516f20b5e59273f745c3bf3"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-model.ts",
+      "sha256": "a0bbca253db202491af3f36f897e3b2551c65ea69e4af8d4acf6ca3dae69ab41"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-native.ts",
+      "sha256": "45083e642f5d7f04f76733b1bce51ae18b377047bf47f8660c1846996f71b9d7"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-sources.ts",
+      "sha256": "1368087496cdeda7b376344627a34663a2ce04dbd18d3d82cd4ed28fd41ad2b0"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-world.ts",
+      "sha256": "22fc34b8309ca60613584b468292f79aa680912736b534300e96c4514a708609"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-admission.test.ts",
+      "sha256": "1554949b2e7b3af2152a6e092f9e4a0e8349bbd81af0efca3c4796cad626c890"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "sha256": "a9fecf39d07bc6a45582c1c180f5a73cd5db7b707bd25aa111c00d52f7218572"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-native.ts",
+      "sha256": "e4d59f4f0b57512650311ca4cd24a2adb7edbf02043d98c3aaf872dbbffee8e1"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-model.ts",
+      "sha256": "167f3e0c0c8be7d87412c0e913cc36e9bfcd78f0625fe919331e5da7978de76d"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-api.test.ts",
+      "sha256": "00766b5b451873cce9d802f697920d995f94b4947e6fa0aadd2f454dfac5ac2f"
+    }
+  ],
+  "support": [
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292.md",
+      "sha256": "c043f1d0a6d93b5f046e3a160acc3b4989132a05dfc7450c40dc7a3db1fc6d92"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292-contract.md",
+      "sha256": "9af1b014e008e867227cd25310cb6c83d6bd67ef08925ca2a4228795d222c4ae"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/interfaces/proposal-command3.approved.md",
+      "sha256": "1cfefd5f40a93f8e2a234ba87f0a9cb60bb4ae49a7cd0b5996e399a8d1dcc0de"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+      "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+    },
+    {
+      "path": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/omo-ai/package.json",
+      "sha256": "2ecef8982996046482db7ef97131d877bc2e09a281b25456b85c3f660d811532"
+    },
+    {
+      "path": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/package.json",
+      "sha256": "75edc190d0fc6165982bd11021b4b80be14cab746fc49e6143932d5e3d016e19"
+    },
+    {
+      "path": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+      "sha256": "81b8c282c4cbeb376f9294599cacf2ab3fd25bdcb8e054e5e52b52e398e38656"
+    }
+  ],
+  "sizes": [
+    {
+      "path": "src/hub.ts",
+      "bytes": 188205,
+      "lines": 3524,
+      "pureLines": 3274
+    },
+    {
+      "path": "src/store.ts",
+      "bytes": 270800,
+      "lines": 4133,
+      "pureLines": 3822
+    },
+    {
+      "path": "src/protocol.ts",
+      "bytes": 6531,
+      "lines": 172,
+      "pureLines": 151
+    },
+    {
+      "path": "src/agent/collaboration.ts",
+      "bytes": 16235,
+      "lines": 238,
+      "pureLines": 235
+    },
+    {
+      "path": "src/agent/collaboration-session.ts",
+      "bytes": 11025,
+      "lines": 169,
+      "pureLines": 164
+    },
+    {
+      "path": "src/agent/collaboration-admission.ts",
+      "bytes": 2796,
+      "lines": 48,
+      "pureLines": 43
+    },
+    {
+      "path": "host/omo-bridge/agent-collaboration.ts",
+      "bytes": 24752,
+      "lines": 339,
+      "pureLines": 336
+    },
+    {
+      "path": "host/omo-bridge/agent-control.ts",
+      "bytes": 26210,
+      "lines": 413,
+      "pureLines": 390
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.test.ts",
+      "bytes": 371,
+      "lines": 8,
+      "pureLines": 6
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.guards.ts",
+      "bytes": 13562,
+      "lines": 270,
+      "pureLines": 223
+    },
+    {
+      "path": "test/contract/agent-collaboration-admission.contract.test.ts",
+      "bytes": 443,
+      "lines": 9,
+      "pureLines": 5
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-model.ts",
+      "bytes": 3457,
+      "lines": 54,
+      "pureLines": 52
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-native.ts",
+      "bytes": 14029,
+      "lines": 194,
+      "pureLines": 191
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-sources.ts",
+      "bytes": 5601,
+      "lines": 99,
+      "pureLines": 82
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-world.ts",
+      "bytes": 8811,
+      "lines": 112,
+      "pureLines": 107
+    },
+    {
+      "path": "test/mutation/agent-collaboration-admission.test.ts",
+      "bytes": 6358,
+      "lines": 89,
+      "pureLines": 82
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "bytes": 10061,
+      "lines": 155,
+      "pureLines": 151
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-native.ts",
+      "bytes": 13815,
+      "lines": 200,
+      "pureLines": 197
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-model.ts",
+      "bytes": 3309,
+      "lines": 59,
+      "pureLines": 58
+    },
+    {
+      "path": "test/mutation/agent-collaboration-api.test.ts",
+      "bytes": 6152,
+      "lines": 82,
+      "pureLines": 75
+    }
+  ],
+  "dependencyLink": {
+    "path": "node_modules",
+    "target": "~/Developer/zigmini-gateway/node_modules",
+    "owner": "parent",
+    "preserved": true
+  },
+  "reusedEvidence": {
+    "direct": "producer/direct-frozen.raw.log",
+    "api": "producer/api-frozen.raw.log",
+    "reason": "Only mutation cleanup code changed after these runs; their production and selected fixture inputs are byte-identical."
+  }
+}

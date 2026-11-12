@@ -1,0 +1,49 @@
+{
+  "status": "ASSIGNED_T4_EXTENSION_IMPLEMENTED_AND_RUNTIME_VERIFIED",
+  "independentReview": "pending parent continuation of existing reviewer",
+  "baseCommit": "ed56c7e86f5fd23caf3a66d9e2d7b9821052652a",
+  "baseTree": "9e706638342e63aa0c5bf970277cf463651b3fa2",
+  "actualProvider": "chatgpt-subscription",
+  "actualModel": "gpt-6-astra",
+  "accountLabel": "unknown",
+  "committed": false,
+  "sourceSha256": {
+    "host/omo-bridge/agent-collaboration.ts": "efa9088d8a1faf4fbd5da70749cff66d1a679e215abd171285c35c43fb1e6166",
+    "host/omo-bridge/agent-collaboration-files.ts": "544db8c3e0cc878c1bea437d0bf2280b64779e3cb17b2f1cafeb704be76fd8f8",
+    "host/omo-bridge/agent-control.ts": "e2fe97fdffd4867a85bab0cd1f17c5379955cbee37bb26e3100eb575541e6740",
+    "host/omo-bridge/task-control.ts": "221bd5d01840324c14cd8578d0172a6d5989cac8dbf1c38c10cd41f70898e0c7",
+    "src/agent/definition.ts": "1ac67a4ac7a570911c549fc10ce7070dca421c076e8127539a958ea9c222fb9d",
+    "src/agent/fields.ts": "14cced529f250a85a3c581b72bd6fb423d3082b4653d9703f05665764d96b9b7",
+    "src/agent/files.ts": "4ba1612e7b475cc27255a7de1addf9b724796dda99318dc823373e8eb8798a3e",
+    "test/fixtures/agent-control.ts": "b8bc86a9b88f7790b9dcccc94ad9f50b436be6d9a2bf79ae619352b358d45edb",
+    "test/unit/agent-control.guards.ts": "30c413b85aaf9513e73de3a968d877d7f7ceb32851362c0e871a23aecb4f0c52",
+    "test/unit/agent-definition.guards.ts": "6e3904bddd55b1611c10c1aa68b1214bbfb647f51b80ecd017a4c94f5fcc3be0",
+    "test/unit/agent-definition.test.ts": "5ba5a4c6cd4dc56dd24cef3f8e04e629abc4f01839bb26f9a3343006c4d50f55",
+    "test/unit/agent-files.test.ts": "acca06eae155620067c722cdd7e56208078c831a736dbe386749960e66494df4",
+    "test/unit/agent-collaboration-extension.test.ts": "50cab847f75786230bc11462922ed5e2ae08ca8460292b7870ea5ae40acb7100",
+    "test/unit/agent-collaboration-extension.guards.ts": "742efb5af3ebb2d8057d2914f28dff098e3f694c7260d57d9fbafdfed4d055a3",
+    "test/mutation/agent-collaboration-extension.test.ts": "b67cec66a6b754fbef47b8e1c8ea50c623d45a40f4825a46cd95c7d84baf90b2",
+    "test/contract/agent-collaboration-extension.contract.test.ts": "96c13cd4823d0f4e09c1aa9d4c4871f54cbb2c91190eafd259ae691ab655833d",
+    "test/fixtures/agent-collaboration-extension-native.ts": "14c0f0cee6b2881f18db900bf10a77f44e8115d33c8739cf5b324b876dedf322",
+    "test/fixtures/agent-collaboration-file-acceptance.ts": "076384523abab1223691109a95df319c207f0b2d502f67ac39017dcafab71165",
+    "test/unit/agent-collaboration-files.guards.ts": "46f5e6a76182f94068039d60b03f385c0f40baa5921e04d8d996fd304a859bf5"
+  },
+  "readOnlyProviders": {
+    "src/agent/file-core.ts": "080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8"
+  },
+  "evidence": {
+    "native": "native-final-r2.json",
+    "mutation": "mutation-final-r2.json",
+    "operations": "operations-final.log",
+    "previousFrozenReceipts": ["frozen-source.json", "source-final.json"],
+    "previousFailureAndReviewReceipts": ["recovery-mutation.json", "native-debug.md", "mutable-provider-ready.json"]
+  },
+  "remainingOutsideAssignment": [
+    "T5/T6 live Hub provisioning, HTTP/domain authorization and path-stage transport",
+    "T8 durable result intent and settlement",
+    "T5 stable id/convId list hunk"
+  ],
+  "localOnly": { "node_modules": "Existing repository dependency symlink; never stage or commit." }
+}

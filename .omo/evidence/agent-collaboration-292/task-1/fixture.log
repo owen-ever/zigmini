@@ -1,0 +1,35 @@
+status: completed exit_code: 0
+OWNED_CACHE_ROOT=/tmp/zgw-collab-t1-final2.AOOVcE
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" sh -c "bun test test/contract/agent-collaboration-fixture.contract.test.ts && bun test test/unit/agent-collaboration-fixture.test.ts && bun run typecheck"
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-fixture.contract.test.ts:
+T1_FRAMES {"ready":{"v":1,"id":"emw3nr68o2","ts":"2026-11-05T14:45:42.360Z","conv":"*","type":"omo.status","data":{"status":"ready","detail":null}},"create":{"status":201,"id":"4e3e51b5","convId":"cmw3nr68r4","definitionSha":"24b387091f148b67a3dfe64c342d6737cda2b36129a0db96db4f4ea1643f6ed4"},"open":{"id":"g1fd51f19-23c5-4a4e-b01a-38432e5a13dc:6","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","cwd":"<isolated>","permissionPreset":"read-only","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmw3nr68r4","zgw_role":"agent","zgw_agent":"4e3e51b5"}},"applied":{"v":1,"id":"emw3nr69a9","ts":"2026-11-05T14:45:42.382Z","conv":"cmw3nr68r4","type":"agent.applied","data":{"sha":"24b387091f148b67a3dfe64c342d6737cda2b36129a0db96db4f4ea1643f6ed4","model":{"provider":"fake","modelId":"fake-1"},"thinking":null,"at":"2026-11-05T14:45:42.382Z","notify":false},"seq":2},"registeredExecute":{"content":[{"type":"text","text":"[{\"name\":\"Collaboration fixture\",\"description\":\"T1 isolated agent\",\"link\":\"/#conv=cmw3nr68r4\"}]"}],"details":[{"name":"Collaboration fixture","description":"T1 isolated agent","link":"/#conv=cmw3nr68r4"}]}}
+T1_OWNED_ROOT_TO_TRASH /private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-aW9lKr
+T1_CLEANUP {"home":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-aW9lKr","gatewayPid":68220,"gatewayExited":true,"toolPids":[68221],"toolProcessesExited":true,"ports":[59036,59037,59038],"ownedProcessScan":{"root":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-aW9lKr","remaining":[],"stopped":[]},"socketsClosed":true,"listenersClosed":true,"rootTrashed":true}
+✓ T1 happy: hello ready, create201 and real registered list execute drain on shutdown [490.96ms]
+T1_REJECT {"rotated":{"v":1,"id":"emw3nr6m5c","ts":"2026-11-05T14:45:42.845Z","conv":"cmw3nr6m14","type":"session.rotated","data":{"reason":"manual","from":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny/sessions/zgw-cmw3nr6m14.jsonl","to":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny/sessions/zgw-cmw3nr6m14-20261105T144542Z-89e8f2fe.jsonl"},"seq":4},"error":{"v":1,"id":"smw3nr6m6","ts":"2026-11-05T14:45:42.846Z","conv":"cmw3nr6m14","type":"error","data":{"message":"agent_open_failed"}},"openAttempts":[{"id":"gccd616c0-f3fa-4a0c-badb-e65fa40e3e42:6","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","cwd":"<isolated>","permissionPreset":"read-only","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmw3nr6m14","zgw_role":"agent","zgw_agent":"91eb1b74"}},{"id":"gccd616c0-f3fa-4a0c-badb-e65fa40e3e42:13","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","cwd":"<isolated>","permissionPreset":"read-only","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmw3nr6m14","zgw_role":"agent","zgw_agent":"91eb1b74"}}]}
+T1_OWNED_ROOT_TO_TRASH /private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny
+T1_CLEANUP {"home":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny","gatewayPid":68230,"gatewayExited":true,"toolPids":[],"toolProcessesExited":true,"ports":[59050,59051,59052],"ownedProcessScan":{"root":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-QjoIny","remaining":[],"stopped":[]},"socketsClosed":true,"listenersClosed":true,"rootTrashed":true}
+✓ T1 rejection: explicit open refusal reaches the gateway error and all resources stop [409.35ms]
+T1_OWNED_ROOT_TO_TRASH /private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-l6QI2l
+T1_CLEANUP_REJECTION {"home":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-l6QI2l","gatewayPid":68239,"gatewayExited":true,"toolPids":[],"toolProcessesExited":true,"ports":[59063,59064,59065],"ownedProcessScan":{"root":"/private/tmp/zgw-collab-t1-final2.AOOVcE/zgw-contract-collaboration-l6QI2l","remaining":[],"stopped":[]},"socketsClosed":true,"listenersClosed":true,"rootTrashed":true}
+✓ T1 cleanup: a socket cleanup error still drains the gateway and rejects teardown [375.77ms]
+
+ 3 pass
+ 0 fail
+ 12 expect() calls
+Ran 3 tests across 1 file. [1287.00ms]
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-fixture.test.ts:
+✓ accepts consumed capabilities despite the unrelated draft gap [0.10ms]
+✓ rejects a different implementation SHA [0.18ms]
+✓ rejects every missing required consumed capability [0.04ms]
+✓ rejects consuming an interface absent from the verified manifest [0.02ms]
+✓ rejects malformed machine manifest fields [0.04ms]
+
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [11.00ms]
+$ tsc --noEmit

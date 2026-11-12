@@ -1,0 +1,35 @@
+{
+  "command_seq": 21,
+  "status": "CONFIRMED",
+  "provider": "T3 local file core and shared managed-call primitives",
+  "consumer": "T4 native extension",
+  "commit": "06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7",
+  "tree": "e8b2859fbdeeab0cd8f6e48d22e00e9ebbf04ca2",
+  "parents": [
+    "bc45299dddf0831916e558162f8c17d19d9d03f3",
+    "93b4b3caf2e4b3e266547b1818bf6b54be2fa363"
+  ],
+  "fileCoreSha256": "c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57",
+  "verification": {
+    "receipt": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/integration/combined-local-components/verification.json",
+    "unitPass": 76,
+    "typeExit": 0,
+    "securityExit": 0,
+    "securityFindings": 0,
+    "proposedPaths": 150,
+    "existingEvidenceReused": true
+  },
+  "delivery": {
+    "extensionHeadConfirmed": true,
+    "method": "fast-forward with existing dirty changes preserved",
+    "trackedDiffAndUntrackedNamesSha256BeforeAfter": "a938d09cb24049ca7236bf862d7aafb8ba60835ab272a5479f690ee8b5bce0b8",
+    "oldTaskLookup": "not found in current task host",
+    "workflow": "completed",
+    "matchingWorkProcesses": 0
+  },
+  "limits": [
+    "Full T3 and T4 remain incomplete.",
+    "T8 result settlement, T9 cold lifecycle, and real 293/294 providers remain separate.",
+    "No production provisioning or authorization is implied by shared authentication."
+  ]
+}

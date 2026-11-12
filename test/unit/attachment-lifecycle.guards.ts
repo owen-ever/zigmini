@@ -90,7 +90,7 @@ async function agentGrant(w: W) {
 	return { ...conv, attachmentId, grantId: sent.attachments[0].grantId as string };
 }
 const grantRow = (w: W, id: string) => q(w, "SELECT revoked_at FROM attachment_grants WHERE id=?", id);
-const uncertainInput = (w: W, seq: number) => w.store.appendEvent("main", "main.input", { input_ref: { message_seq: seq } });
+const uncertainInput = (w: W, seq: number) => w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: seq } });
 
 export const GUARDS = [
 	scenario("Q05 a worker that finished sealing after a discard cannot resurrect the record", async w => {

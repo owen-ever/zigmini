@@ -1,3 +1,4 @@
+import { agentCollaborationCleanup, type AgentCollaborationCleanupDeps } from "./collectors/agent-collaboration.ts";
 import { agentDrafts } from "./collectors/agent-drafts.ts";
 import { agentFileTrash } from "./collectors/agent-file-trash.ts";
 import { agentTrash } from "./collectors/agent-trash.ts";
@@ -41,6 +42,7 @@ export interface RegistryDeps {
 	readonly docker: DockerDeps;
 	readonly reconcile: ReconcileWorkDeps;
 	readonly attachments?: AttachmentCleanupDeps;
+	readonly collaboration?: AgentCollaborationCleanupDeps;
 }
 
 /**
@@ -56,5 +58,6 @@ export function registry(deps: RegistryDeps): BoundCollector[] {
 		bind(dockerBuildCache, deps.docker),
 		bind(reconcileWork, deps.reconcile),
 		...(deps.attachments ? [bind(attachmentCleanup, deps.attachments)] : []),
+		...(deps.collaboration ? [bind(agentCollaborationCleanup, deps.collaboration)] : []),
 	];
 }

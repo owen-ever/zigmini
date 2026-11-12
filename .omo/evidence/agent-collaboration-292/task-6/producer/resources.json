@@ -1,0 +1,46 @@
+[
+  {
+    "label": "direct-frozen",
+    "rawLog": "producer/direct-frozen.raw.log",
+    "preAt": "2026-11-08T19:12:31Z",
+    "postAt": "2026-11-08T19:12:36Z",
+    "pressure": [
+      1,
+      1
+    ],
+    "workExit": "0"
+  },
+  {
+    "label": "type-cleanup-final",
+    "rawLog": "producer/type-cleanup-final.raw.log",
+    "preAt": "2026-11-08T19:15:12Z",
+    "postAt": "2026-11-08T19:15:12Z",
+    "pressure": [
+      1,
+      1
+    ],
+    "workExit": "0"
+  },
+  {
+    "label": "mutation-cleanup-final",
+    "rawLog": "producer/mutation-cleanup-final.raw.log",
+    "preAt": "2026-11-08T19:15:12Z",
+    "postAt": "2026-11-08T19:15:13Z",
+    "pressure": [
+      1,
+      1
+    ],
+    "workExit": "0"
+  },
+  {
+    "label": "api-frozen",
+    "rawLog": "producer/api-frozen.raw.log",
+    "preAt": "2026-11-08T19:12:57Z",
+    "postAt": "2026-11-08T19:13:06Z",
+    "pressure": [
+      1,
+      1
+    ],
+    "workExit": "0"
+  }
+]

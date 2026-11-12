@@ -1,0 +1,50 @@
+The system has 25769803776 (1572864 pages with a page size of 16384).
+
+Stats:
+Pages free: 38929
+Pages purgeable: 7495
+Pages purged: 423295807
+
+Swap I/O:
+Swapins: 142475682
+Swapouts: 149123401
+
+Page Q counts:
+Pages active: 520344
+Pages inactive: 529169
+Pages speculative: 504
+Pages throttled: 0
+Pages wired down: 238319
+
+Compressor Stats:
+Pages used by compressor: 202619
+Pages decompressed: 9461628612
+Pages compressed: 9844570346
+
+File I/O:
+Pageins: 857417646
+Pageouts: 595728
+
+System-wide memory free percentage: 70%
+kern.memorystatus_vm_pressure_level: 1
+vm.swapusage: total = 9216.00M  used = 7522.75M  free = 1693.25M  (encrypted)
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   305Gi   108Gi    74%    5.6M  1.1G    0%   /System/Volumes/Data
+39337 39336 3166928 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+ 1356  1353 1543504 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+10020 71774 810368 /Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.928.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)
+71774     1 747600 /Applications/Aside.app/Contents/MacOS/Aside
+88481     1 700336 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+51242 71774 452480 /Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.928.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)
+95376 71774 417344 /Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.928.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)
+87379 71774 413264 /Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.928.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)
+56958
+?? .omo/evidence/agent-collaboration-292/
+?? node_modules
+?? test/contract/agent-collaboration-fixture.contract.test.ts
+?? test/fixtures/agent-collaboration-fixture-baseline.ts
+?? test/fixtures/agent-collaboration-fixture-tool.ts
+?? test/fixtures/agent-collaboration-rig.ts
+?? test/mutation/agent-collaboration-fixture.test.ts
+?? test/unit/agent-collaboration-fixture.guards.ts
+?? test/unit/agent-collaboration-fixture.test.ts

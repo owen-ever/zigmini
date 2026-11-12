@@ -1,0 +1,20 @@
+Linux aarch64
+glibc 2.39
+1.4.3
+bun test v1.4.3 (c6da4a4d3)
+
+test/unit/agent-collaboration-mutable-core.test.ts:
+B1_ACCOUNTING {"boundary":"root fstat failure","acquired":1,"closed":1,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after root fstat failure [2.45ms]
+B1_ACCOUNTING {"boundary":"first ancestor fstat failure","acquired":2,"closed":2,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after first ancestor fstat failure [0.68ms]
+B1_ACCOUNTING {"boundary":"second ancestor fstat failure","acquired":3,"closed":3,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after second ancestor fstat failure [0.15ms]
+B1_ACCOUNTING {"boundary":"rejected admission","acquired":11,"closed":11,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":1,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after rejected admission [0.85ms]
+
+ 4 pass
+ 31 filtered out
+ 0 fail
+Ran 4 tests across 1 file. [44.00ms]
+WORK_EXIT=0

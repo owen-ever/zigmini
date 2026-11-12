@@ -1,0 +1,48 @@
+{
+  "command_seq": 13,
+  "status": "unit-and-type-procedure-pass-final-security-and-cleanup-pending",
+  "recorded_at": "2026-11-06T02:32:28.855Z",
+  "input_tree": "31d897296fc17e36bf98ed4f158956af4039b8e2",
+  "product_test_inputs_unchanged": true,
+  "unit": {
+    "pass": 197,
+    "fail": 0,
+    "exit": 0,
+    "raw": "unit.log"
+  },
+  "typecheck": {
+    "exit": 0,
+    "raw": "typecheck.log"
+  },
+  "observations": "Both actual PRE and POST contain normal pressure, swap, disk availability, fseventsd and individual large Node/Bun metrics. No current values substituted for the prior run.",
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-astra"
+  },
+  "commands": {
+    "unit": {
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-292-c13-rlyQVi' LANG=en_US.UTF-8 GIT_MASTER=1 NODE_COMPILE_CACHE='/tmp/zgw-292-c13-rlyQVi/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-292-c13-rlyQVi/bun' XDG_CACHE_HOME='/tmp/zgw-292-c13-rlyQVi/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-292-c13-rlyQVi/unit-home' ZGW_HOME='/tmp/zgw-292-c13-rlyQVi/unit-home' bash .omo/ulw-execute/resource-observed.sh perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts test/unit/agent-draft-reopen.test.ts test/unit/agent-web.test.ts test/unit/agent-api.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "monitor": {
+        "monitor_id": "mon_4N8VQ860FK3SM9G6",
+        "bash_id": "bash_11",
+        "monitor": true
+      }
+    },
+    "typecheck": {
+      "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-292-c13-rlyQVi' LANG=en_US.UTF-8 GIT_MASTER=1 NODE_COMPILE_CACHE='/tmp/zgw-292-c13-rlyQVi/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-292-c13-rlyQVi/bun' XDG_CACHE_HOME='/tmp/zgw-292-c13-rlyQVi/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-292-c13-rlyQVi/typecheck-home' ZGW_HOME='/tmp/zgw-292-c13-rlyQVi/typecheck-home' bash .omo/ulw-execute/resource-observed.sh perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+      "monitor": {
+        "monitor_id": "mon_FKPRVDF90J1A428T",
+        "bash_id": "bash_12",
+        "monitor": true
+      }
+    }
+  },
+  "wrapper_sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248",
+  "remaining": [
+    "final proposed-file security scan",
+    "owned-root/process cleanup",
+    "closure.json"
+  ],
+  "wrapper_source": "#!/usr/bin/env bash\nset -uo pipefail\n\n# Reuse the complete T2 attempt6 observations for each owned heavy command.\nsnapshot() {\n\tprintf '\\nRESOURCE_%s\\n' \"$1\"\n\tdate -u '+%Y-%m-%dT%H:%M:%SZ'\n\tprintf 'SHELL_PID=%s SLOT_KIND=%s\\n' \"$$\" \"${ZGW_HEAVY_SLOT:-unset}\"\n\tmemory_pressure -Q || return\n\tsysctl vm.swapusage kern.memorystatus_vm_pressure_level || return\n\tdf -k . /tmp || return\n\tprintf 'PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)\\n'\n\tps -axo pid=,ppid=,rss=,%cpu=,comm= |\n\t\tawk '$0 ~ /fseventsd/ || ($3 >= 102400 && $0 ~ /(^|\\/)(node|bun)( |$)/)'\n}\n\nsnapshot PRE || exit 91\nlevel=$(sysctl -n kern.memorystatus_vm_pressure_level)\nif [ \"$level\" != 1 ]; then\n\tprintf 'RESOURCE_BLOCK pressure=%s\\n' \"$level\"\n\tsnapshot POST\n\texit 90\nfi\n\n\"$@\"\nrc=$?\nprintf 'WORK_EXIT=%s\\n' \"$rc\"\nsnapshot POST || exit 92\nexit \"$rc\"\n",
+  "wrapper_storage": "Execution helper stays in ignored local execution metadata; its exact source and SHA are preserved here. Only named raw evidence logs are force-added."
+}

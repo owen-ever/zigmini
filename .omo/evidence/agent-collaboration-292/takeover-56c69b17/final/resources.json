@@ -1,0 +1,160 @@
+{
+  "plan": ".omo/plans/agent-collaboration-292.md",
+  "planRequirement": "Todo 14 evidence final/resources.json; plan cleanup contract: every fixture closes WS/gateway/RPC/OMO/provider and watchers, confirms PID/port exit, moves exact own temp roots to the macOS Trash, preserves raw failure evidence/worktree/plan",
+  "head": "16d24b34",
+  "writtenBy": "read-only survey of existing evidence; no process was started or stopped, no file outside final/ was written",
+  "notes": [
+    "Every entry cites an existing file. Nothing is invented. Home paths are written as ~.",
+    "status values: cleaned = an existing receipt says the resource is gone; reported = only a report or ledger line says so; no-receipt = no cleanup evidence was found; running = the resource was still running when this survey was written.",
+    "Per-task receipts for Todo 7, 8, 9, 10, 12 and 13 do not exist as cleanup.json files; see evidence-map.md (E/task-7/cleanup.json is a GAP)."
+  ],
+  "resources": [
+    {
+      "kind": "gateway+tool processes and ports (task 1 fixture)",
+      "expected": "gateway and tool processes exit, ports close, owned root to Trash",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-1/cleanup.json",
+      "detail": "gatewayExited true, toolProcessesExited true, ownedProcessScan remaining [], socketsClosed true, listenersClosed true, rootTrashed true (2 cases)"
+    },
+    {
+      "kind": "writer processes and temp root (combined after T2)",
+      "expected": "no open handles, writer pids gone, root to Trash",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/combined-after-T2/cleanup.json",
+      "detail": "open_handles 0, lsof_exit 1, writer_ps_exit 1, trash_exit 0, services_started [], tabs_created []"
+    },
+    {
+      "kind": "temp roots and owned shell pids (task 3 artifacts)",
+      "expected": "owned roots to Trash, no open files, owned shells gone",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-3/cleanup.json",
+      "detail": "status complete, openFileProbeExitByRoot 1, ownedShellPsExit 1; see also task-3/cleanup-trash.log and task-3/platform/cleanup.md"
+    },
+    {
+      "kind": "OMO, gateway, queues, listeners, temp root (task 6 admission)",
+      "expected": "no owned process, listener or queue; root to Trash",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-6/cleanup.json",
+      "detail": "remainingOwnedProcesses 0, remainingOwnedListeners 0, remainingOwnedQueues 0, remainingOwnedRoots [], native processesStopped true, serverStopped true, storeClosed true; owned-cleanup stopped pids 8370, 8375, 8392, 8396; root /tmp/t6.* moved to Trash"
+    },
+    {
+      "kind": "common-auth (managed-call) fixtures, task 4",
+      "expected": "owned fixture resources released",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-4/managed-call/cleanup.json",
+      "detail": "also task-4/managed-call/B1/cleanup-command18.json and task-4/managed-call/security-fixture/cleanup.log; contents not re-read in this survey, cited by name only"
+    },
+    {
+      "kind": "API and combined verifier roots (task 5)",
+      "expected": "owned roots to Trash, verifier watch stopped",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-5/combined/cleanup.json",
+      "detail": "also task-5/combined/command22-cleanup.json and task-5/api/command22-type-repair/cleanup.json; ledger line 65 says both owned roots moved to Trash and the completed verifier watch stopped (.omo/ulw-execute/ledger.jsonl:65)"
+    },
+    {
+      "kind": "task 2 store verification attempts",
+      "expected": "in-memory or temp DB closed and moved to Trash",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/task-2/cleanup.json",
+      "detail": "also task-2/attempt-1..4/cleanup.json, attempt-5/cleanup.json, attempt-6-procedure/cleanup.json; contents not re-read in this survey, cited by name only"
+    },
+    {
+      "kind": "browser tabs and gateway, owner QA (Aside)",
+      "expected": "own tabs closed, overrides released, gateway stopped, browser downloads trashed",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/owner/cleanup.json",
+      "detail": "gatewayPid 88953 gatewayStopped true, controlStopped true, tabs closed in finally, 3 browser-saved summary files trashed, newFilesSinceStartAfterTrash 0"
+    },
+    {
+      "kind": "browser tabs and gateway, task 11 web QA (Aside)",
+      "expected": "own tabs closed, overrides released, gateway stopped",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/task-11/qa/cleanup.json",
+      "detail": "gatewayPid 54634 gatewayStopped true, tabs closed in finally, viewport and colour-scheme overrides end with the tab"
+    },
+    {
+      "kind": "browser tabs and gateway, hold UI QA (Aside)",
+      "expected": "own tabs closed, gateway stopped, temp root removed",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/hold-ui/cleanup.json",
+      "detail": "gatewayPid 65433 gatewayStopped true, restarts 1, tabs closed in finally, inbox server removed its own temp root"
+    },
+    {
+      "kind": "browser tab and gateway, ledger QA (Aside)",
+      "expected": "own tab closed, gateway stopped",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/ledger/cleanup.json",
+      "detail": "gatewayStopped true, tab closed in finally; fail-before run also has takeover-56c69b17/gaps/ledger/fail-before/cleanup.json"
+    },
+    {
+      "kind": "browser tabs and gateway, F3 fix live QA (Aside)",
+      "expected": "own tabs closed, gateway stopped, temp root removed",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/f3fix-56c69b17/live/cleanup.json",
+      "detail": "gatewayPid 28904 gatewayStopped true, tabs closed in finally, inbox server removed its own temp root"
+    },
+    {
+      "kind": "gateways, fake provider, OMO and temp roots of the F3 manual QA (all live, Q-07 engine clone, N reruns)",
+      "expected": "completed runs stop their own processes; interrupted runs ended by the QA owner; exact temp roots to Trash; browser saved files trashed",
+      "status": "reported",
+      "evidence": "~/Developer/zigmini-gateway-wt/f3-qa-56c69b17/.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/F3/F3.md section 5 (read-only report); per-run receipts live/cleanup.json, q07/cleanup.json, w-owner/cleanup.json, w-hold/cleanup.json in that worktree",
+      "detail": "F3.md lists the exact trashed roots (zgw-contract-*, zgw-inbox-server-*, f3-q07-engine-*, two /tmp/zgw-f3n.* loops), SIGTERM of pid 62905 and six OMO processes from two interrupted runs, q07 engine clone moved to Trash by the driver (engineClone.exit 0), ~/Downloads browser files trashed. Those receipt files are outside this worktree and were not re-opened here."
+    },
+    {
+      "kind": "~/.zigmini home: no new files from tests",
+      "expected": "agreement rule: before/after listing of ~/.zigmini shows no new files created by tests",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/final/zigmini-before.txt vs zigmini-after.txt; zigmini-before3.txt vs zigmini-after3.txt",
+      "detail": "before2 and before4 listings exist for the gate2 and gate4 runs; there is no after2 or after4 file yet, so gate2 and gate4 have no matching after listing (gate4 still running when this was written). F3.md section 5 reports the same check for the manual QA: only heavy-slots pid files of other lanes differ."
+    },
+    {
+      "kind": "test-contract cleanup order (gateway -> engine -> temp root)",
+      "expected": "contract tests close resources in a fixed order",
+      "status": "cleaned",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/task-12/cleanup-order.raw.log; .omo/ulw-execute/ledger.jsonl:94",
+      "detail": "ledger event contract-test-cleanup-order-committed, commit d38b64a0"
+    },
+    {
+      "kind": "worktrees of the gap lanes (gap-owner, gap-engine, gap-http, gap-restart, gap-terminal, gap-race, gap-wake, gap-read)",
+      "expected": "whole folder to macOS Trash, then git worktree prune; local branches kept",
+      "status": "reported",
+      "evidence": ".omo/ulw-execute/ledger.jsonl:132",
+      "detail": "method '/usr/bin/trash whole folder + git worktree prune', branchesKept true, 2026-11-11T18:32:46Z"
+    },
+    {
+      "kind": "worktree gap-hold-ui-56c69b17",
+      "expected": "whole folder to Trash",
+      "status": "reported",
+      "evidence": ".omo/ulw-execute/ledger.jsonl:135",
+      "detail": "folder trashed; the note records one uncommitted test side effect (gaps/read/f3-receipts.jsonl) held in the Trash, later restored to HEAD content per F3fix.md section 4"
+    },
+    {
+      "kind": "worktrees gap-ledger-56c69b17 and gap-f2fix-56c69b17",
+      "expected": "whole folder to Trash",
+      "status": "reported",
+      "evidence": ".omo/ulw-execute/ledger.jsonl:148",
+      "detail": "clean true, 2026-11-11T19:44:58Z"
+    },
+    {
+      "kind": "worktrees still registered and not yet shown trashed: exec-agent-collaboration-5b22e7fc, gap-f3fix-56c69b17, f3-qa-56c69b17, collaboration292-* (admission, api, artifacts, extension, managed-call, mutable-core, snapshot, wave1)",
+      "expected": "whole folder to Trash after the work is merged, branches kept; never delete files inside a folder",
+      "status": "no-receipt",
+      "evidence": "git worktree list at survey time (the collaboration292-* folders were listed); no ledger line 'worktree(s)-trashed' names them",
+      "detail": "This is still to do at close-out and needs the operator's go-ahead per the worktree rule. f3-qa-56c69b17 and gap-f3fix-56c69b17 were not checked individually because only the first 40 lines of git worktree list were read."
+    },
+    {
+      "kind": "final gate process: bun run test:all for HEAD 16d24b34 (gate4)",
+      "expected": "run ends, log has a summary line, heavy slot released",
+      "status": "running",
+      "evidence": ".omo/evidence/agent-collaboration-292/takeover-56c69b17/final/gate4.log; F1-v4.md header says PID 31484",
+      "detail": "still running when F1-v4 was written; this survey did not touch it. Its cleanup receipt (after-listing, no stray processes) does not exist yet."
+    },
+    {
+      "kind": "heavy-slot pid files",
+      "expected": "released by the heavy runner",
+      "status": "reported",
+      "evidence": "F3.md section 5 (zigmini-diff: only heavy-slots/test-1 and heavy-slots/mutation-1 differ, pid files of other lanes)",
+      "detail": "no separate receipt file in this worktree"
+    }
+  ]
+}

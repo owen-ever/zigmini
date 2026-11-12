@@ -1,0 +1,165 @@
+CONFIRMED: selected test output and complete actual PRE/POST from three completed monitors.
+All runs used parent resource-observed.sh inside clean per-command heavy test slots.
+All commands were bounded by perl alarm 300. No production runtime home or DB was used.
+Store input SHA256: 49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d.
+
+=== mon_MTAX5A7V99TN2Y45 completed exit_code=0 ===
+OWNED_ROOT=/tmp/zgw-t3-c18green.dCVR2g
+Command: bun test test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-artifacts.test.ts
+
+RESOURCE_PRE
+2026-11-06T04:24:45Z
+SHELL_PID=92951 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325447684 110741780    75% 5687809 1107417800    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325447684 110741780    75% 5687809 1107417800    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 948512  23.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2345152   9.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 155200   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3968   1.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 706320  11.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+PASS lineage preserves sorted direct inputs in every explicit output [10.40ms]
+PASS lineage exact raw exposure when started [16.03ms]
+PASS lineage exact raw exposure when prior-owner [15.13ms]
+PASS lineage exact raw exposure when released [11.93ms]
+PASS lineage exact raw exposure when revoked-after-release [13.04ms]
+PASS lineage consumed child preserves scoped inputs when files=false [12.08ms]
+PASS lineage consumed child preserves scoped inputs when files=true [12.87ms]
+PASS lineage excludes an unconsumed child reply from managed output staging [11.40ms]
+PASS lineage held release joins its original execution when fresh=false [15.16ms]
+PASS lineage held release joins its original execution when fresh=true [15.01ms]
+PASS lineage managed output rechecks at begin [11.72ms]
+PASS lineage managed output rechecks at claim [10.84ms]
+PASS lineage managed output rechecks at seal [11.86ms]
+PASS lineage managed output rechecks at admission [12.11ms]
+PASS lineage scoped execution still admits unrelated ordinary source [12.32ms]
+PASS lineage later scoped release cannot revoke an already committed independent copy [15.11ms]
+PASS freeze wins against a previously started raw release [10.75ms]
+PASS freeze prevents late held content from reopening result preparation [10.61ms]
+PASS open held read prevents prepare before exact release instead of fabricating a race [12.39ms]
+Artifact service/filesystem suite: all 23 existing cases passed with changed Store and artifacts inputs.
+42 pass
+0 fail
+Ran 42 tests across 2 files. [739.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:24:46Z
+SHELL_PID=92951 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325580856 110608608    75% 5688158 1106086080    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325580856 110608608    75% 5688158 1106086080    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 914928   5.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2228240   2.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 155136   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   3680   7.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 663616   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+
+=== mon_V7XP1SZ0Z2AH37GV completed exit_code=0 ===
+OWNED_ROOT=/tmp/zgw-t3-c18related.chUEez
+Command: bun test test/unit/agent-collaboration-lineage-files.test.ts test/unit/agent-collaboration-store.test.ts -t "lineage|B2|ownership raw read release|ownership held release|J04 exact settle"
+
+RESOURCE_PRE
+2026-11-06T04:26:46Z
+SHELL_PID=94146 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4944.19M  free = 1199.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325572804 110616660    75% 5688218 1106166600    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325572804 110616660    75% 5688218 1106166600    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 695600  12.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2035216   9.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 151008   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4432   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 413600   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+PASS J04 exact settle review resume dispatch release use one durable fresh binding [20.96ms]
+PASS B2 exact consumed child reply prepares and commits the parent result manifest [11.46ms]
+PASS B2 unrelated running request cannot borrow another parents reply [11.15ms]
+PASS B2 parent result preparation rejects revision continuation [8.97ms]
+PASS B2 parent result preparation rejects old_binding continuation [9.15ms]
+PASS B2 parent result preparation rejects changed_binding continuation [9.36ms]
+PASS B2 parent result preparation rejects epoch continuation [10.39ms]
+PASS ownership raw read release cannot bypass a parent question with a completed child grant [10.96ms]
+PASS ownership held release fences parent cancellation even after read-only binding dispatch [11.36ms]
+PASS lineage publication keeps actual sealed bytes scoped after external release [15.80ms]
+PASS lineage provider barrier rejects newly scoped output before recipient grant [13.93ms]
+11 pass
+57 filtered out
+0 fail
+Ran 11 tests across 2 files. [180.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:26:46Z
+SHELL_PID=94146 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4944.19M  free = 1199.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325579460 110610004    75% 5688324 1106100040    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325579460 110610004    75% 5688324 1106100040    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 695776  35.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2036016   6.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 152144   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4464   1.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 416688   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+
+=== mon_V1SW0ZEK6P63KGXN completed exit_code=0 ===
+OWNED_ROOT=/tmp/zgw-t3-c18type.eFDBCR
+Command: bun run typecheck
+Note: this precedes the mutation fixture anchor correction; production and unit inputs are final.
+
+RESOURCE_PRE
+2026-11-06T04:27:00Z
+SHELL_PID=94622 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 45%
+vm.swapusage: total = 6144.00M  used = 4936.19M  free = 1207.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325582740 110606724    75% 5688406 1106067240    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325582740 110606724    75% 5688406 1106067240    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 585456  13.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1475728  15.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 143216   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4640   0.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 370160   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:27:00Z
+SHELL_PID=94622 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 44%
+vm.swapusage: total = 6144.00M  used = 4936.19M  free = 1207.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325582776 110606688    75% 5688410 1106066880    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325582776 110606688    75% 5688410 1106066880    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 557952   9.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1330736   8.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 134096   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4208   1.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 347984   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

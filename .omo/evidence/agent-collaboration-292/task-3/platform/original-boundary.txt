@@ -1,0 +1,43 @@
+Original src/agent/file-core.ts SHA256:
+0431f7e2eba9e5a113f8e68d842e85734ad66224d127f0d4af28a099ad6530ae
+
+Original lines 1-30 (all native declarations and root-open entry):
+import { dlopen, read as nativeRead } from "bun:ffi";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+import { MEDIA_MAX_BYTES } from "../media.ts";
+
+// macOS-only package: descriptor-relative syscalls avoid a path-check/open race.
+const native = dlopen("/usr/lib/libSystem.B.dylib", {
+	openat: { args: ["i32", "buffer", "i32", "i32"], returns: "i32" },
+	mkdirat: { args: ["i32", "buffer", "i32"], returns: "i32" },
+	renameatx_np: { args: ["i32", "buffer", "i32", "buffer", "u32"], returns: "i32" },
+	__error: { args: [], returns: "ptr" },
+}).symbols;
+// sys/stdio.h: never replace a destination.
+const RENAME_EXCL = 0x00000004;
+const DIRECTORY = constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW;
+
+export class AgentContentError extends Error {
+	constructor(readonly code: string, readonly status = 400, readonly errno?: number) { super(errno === undefined ? code : `${code} (errno ${errno})`); }
+}
+
+function errno(): number {
+	const pointer = native.__error();
+	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
+	return nativeRead.i32(pointer);
+}
+
+function openRoot(root: string): number {
+	if (!root.startsWith("/") || root.includes("\0")) throw new AgentContentError("invalid_path");
+	let fd = native.openat(-2, Buffer.from("/\0"), DIRECTORY, 0);
+	if (fd < 0) throw new AgentContentError("unsafe_root", 400, errno());
+
+Original exclusive publication call:
+				if (native.renameatx_np(parent, component(pending), parent, component(candidate), RENAME_EXCL) === 0) {
+
+Original Trash call:
+				if (native.renameatx_np(source, component(name), target, component(name), RENAME_EXCL) < 0) {
+
+This records the exact original platform boundary, not a complete source copy.
+The remainder of the file is not in scope for modification.

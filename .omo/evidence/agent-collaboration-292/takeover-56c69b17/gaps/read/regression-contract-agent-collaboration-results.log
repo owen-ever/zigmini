@@ -1,0 +1,13 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/contract/agent-collaboration-results.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-results.contract.test.ts:
+omo history read {"conv":"cmwc9zd4l3","kind":"full","entries":14}
+omo history read {"conv":"cmwc9zd4l3","kind":"since","entries":7}
+omo history read {"conv":"cmwc9zd4k0","kind":"full","entries":26}
+(pass) Q-08 an explicit result seals the listed output, commits after settle and wakes the requester once [7662.77ms]
+
+ 1 pass
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [7.69s]

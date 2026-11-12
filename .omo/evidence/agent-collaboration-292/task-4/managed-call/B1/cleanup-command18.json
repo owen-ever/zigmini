@@ -1,0 +1,72 @@
+{
+  "command": 18,
+  "probeUtc": "2026-11-06T04:17:50Z",
+  "probeHandle": "bash_5",
+  "probeExit": 0,
+  "probe": "For each exact outer root: stat -f INODE=%i; bounded lsof -nP -Fpcn +D. Then ps filtered to Bun/Node running the owned contract or proof.",
+  "ownedRuntimeMatches": [],
+  "outerRoots": [
+    {
+      "path": "/tmp/zgw-managed-b1-command18-zj4CLS",
+      "inode": 334241150,
+      "lsofExit": 1,
+      "lsofOutput": "",
+      "trashExit": 0,
+      "contents": "Red proof's leaked zgw-managed-call.fZcyT1 is preserved inside this Trashed root"
+    },
+    {
+      "path": "/tmp/zgw-managed-b1-command18-oLBbD3",
+      "inode": 334243673,
+      "lsofExit": 1,
+      "lsofOutput": "",
+      "trashExit": 0
+    },
+    {
+      "path": "/tmp/zgw-managed-b1-command18-lwtviZ",
+      "inode": 334244405,
+      "lsofExit": 1,
+      "lsofOutput": "",
+      "trashExit": 0
+    },
+    {
+      "path": "/tmp/zgw-managed-b1-command18-uNlAFo",
+      "inode": 334246816,
+      "lsofExit": 1,
+      "lsofOutput": "",
+      "trashExit": 0
+    }
+  ],
+  "trashUtc": "2026-11-06T04:18:33Z",
+  "trashCommand": "/usr/bin/trash <each exact outer root above>",
+  "trashMonitor": "mon_WW798TSWG1F850D3",
+  "trashHandle": "bash_6",
+  "trashCommandExit": 0,
+  "internalRootCleanup": [
+    {
+      "path": "/private/tmp/zgw-managed-b1-command18-lwtviZ/tmp/zgw-managed-call.vk0KfY",
+      "evidence": "early-spawn-green-command18.log",
+      "status": "No native child was created; actual ENOENT propagated after outer finally moved the root to Trash"
+    },
+    {
+      "path": "/private/tmp/zgw-managed-b1-command18-uNlAFo/tmp/zgw-managed-call.8VNaQy",
+      "evidence": "native-command18.log",
+      "status": "Two SDK sessions disposed; inner finally awaited child.exited before outer finally moved the root to Trash"
+    }
+  ],
+  "handlesClosed": ["bash_1", "bash_2", "bash_3", "bash_4", "bash_5", "bash_6"],
+  "closeReceipts": [
+    "Killed bash_1.",
+    "Killed bash_2.",
+    "Killed bash_3.",
+    "Killed bash_4.",
+    "Killed bash_5.",
+    "Killed bash_6."
+  ],
+  "pendingOwnedCommands": 0,
+  "permanentDeletion": false,
+  "priorParentCleanup": {
+    "root": "/tmp/zgw-managed-b1-Qutl9R",
+    "source": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/executor-tool-block-command16.json",
+    "status": "Parent already probed and Trashed this root and stopped its monitors; not repeated"
+  }
+}

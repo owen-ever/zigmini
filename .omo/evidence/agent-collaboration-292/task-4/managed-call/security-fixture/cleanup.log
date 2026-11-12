@@ -1,0 +1,88 @@
+status: completed exit_code: 0
+ownedRoot: /tmp/zgw-security-fixture-BmHkh5
+originalInode: 334380215
+trashCommand: /usr/bin/trash /tmp/zgw-security-fixture-BmHkh5
+trashExit: 0
+permanentDeletion: false
+monitor: mon_V3NNP6HZFRWDCSVK
+handle: bash_8
+commandTimeoutSeconds: 90
+monitorDeadlineSeconds: 150
+resource wrapper: ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh
+environment: unit.log의 clean outer environment 및 소유 TMPDIR/cache. 정리 실행만 NODE_DISABLE_COMPILE_CACHE=1, NODE_COMPILE_CACHE="", BUN_RUNTIME_TRANSPILER_CACHE_PATH=0으로 캐시를 비활성화했습니다.
+shared slot: env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test
+bound: perl -e 'alarm shift; exec @ARGV' 90
+
+이전 확인과 정정:
+2026-11-06T04:51:48Z mon_A5G9X5KRD7PRNWSX / bash_7의 lsof exit 1은 빈 출력의 증거가 아니었습니다.
+실제 출력에는 그 확인을 실행한 슬롯 관리 Bun PID 10725가 소유 캐시를 열고 있었습니다.
+검사 wrapper PID 534,728,1749,2178,5641,6599는 ps exit 1로 이미 종료됐습니다.
+해당 확인은 exit 0으로 종료했지만 "열린 파일 없음"의 근거로 사용하지 않습니다.
+그 프로세스가 끝난 뒤 캐시를 비활성화한 아래 실행에서 lsof의 PID 출력이 빈 값임을 확인했습니다.
+이전 확인에서는 폴더를 옮기거나 삭제하지 않았습니다. 계정 열과 캐시의 계정 식별 부분은 재기록하지 않습니다.
+
+RESOURCE_PRE
+2026-11-06T04:52:50Z
+SHELL_PID=16331 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326958468 109231996    75% 5757553 1092319960    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326958468 109231996    75% 5757553 1092319960    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 970992   9.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2218496  24.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 175232   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4864   1.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 1083936   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+FINAL_HEAD=e52ed56c4e35b0df9db20bc988f86622ea90bf18
+FIXED_SCANNED_TREE=69e0dbc64dad3069b274aafbba73332efc54b11a
+STAGED_COUNT=50
+FINAL_INDEX_HASH=835aa9c359909b4887b3cb0888d0c9398ebca3a59707ebfb5bcfc5f2610b9047
+FINAL_PATH_HASH=a3dd5cdd5876fe50b78058abd8b75e60ce83f1e5d1160006eccdde4695fb9a1e
+PRESERVED45_HASH=ea631f45edf5cf63534f0b305b116b3dff16024c737d2ddb0f6d49053463fa4f
+b172c848f814e8f3d9f9370187fb058d8373fd32866f95c3023378810ee10c3c  test/unit/managed-call.guards.ts
+3932b7bcf8b91799eb080b781b7ff322d1bd934bec41b1e49df9d5af259de72f  .omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/input-mapping.json
+29439ef2c5515213084752d2aeccd60c3e353a107f3cd51f42e20125c718222a  .omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/unit.log
+26691845cf428d46f9845c820845b443589f753bbb383a998fe17706ede91570  .omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/typecheck.log
+UNSTAGED_TRACKED_PATHS
+ROOT_PROBE
+INODE=334380215
+LSOF_EXIT=1 OPEN_PIDS=
+OLD_WRAPPERS_PS_EXIT=1
+TRASH_TARGET=/tmp/zgw-security-fixture-BmHkh5
+TRASH_EXIT=0
+2026-11-06T04:52:50Z
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:52:50Z
+SHELL_PID=16331 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 326958512 109231952    75% 5757553 1092319520    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 326958512 109231952    75% 5757553 1092319520    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 970288  20.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2213552  10.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 174976   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4912   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 1082768   2.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+
+완료된 소유 핸들의 종료 응답:
+Killed bash_1.
+Killed bash_2.
+Killed bash_3.
+Killed bash_4.
+Killed bash_5.
+Killed bash_6.
+Killed bash_7.
+Killed bash_8.
+pendingOwnedCommands=0
+pendingOwnedHandles=0
+폴더 이동은 trash exit 0 계약으로 확인합니다. 휴지통 위치를 재조회하거나 영구 삭제하지 않았습니다.

@@ -1,0 +1,34 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a5.HbUahq/home" "ZGW_HOME=/tmp/zgw-t2-a5.HbUahq/home" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern "B6"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_B6 {"settledBeforeCancel":false,"delivery":"released","settlements":0,"state":"cancelled"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-H0wLJt","connections":1}
+30 | 				const parent = w.store.getAgentRequest(p.parent.id); ok(parent);
+31 | 				// When cancellation observes content delivery, not execution quiescence.
+32 | 				const cancelling = w.store.cancelAgentRequest({ requestId: parent.id, expectedRevision: parent.revision, reason: "released-before-settle" }, w.main);
+33 | 				console.log("T2_B6", JSON.stringify({ settledBeforeCancel, delivery: delivered.continuation.state, settlements: settlements().length, state: cancelling.state }));
+34 | 				// Then only the exact fresh settlement permits terminal cancellation.
+35 | 				strictEqual(cancelling.state, settledBeforeCancel ? "cancelled" : "cancel_requested");
+         ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'cancelled'
+- 'cancel_requested'
+         ^
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:35:5)
+FAIL B6 released read waits for exact fresh settlement when settledBeforeCancel=false [21.31ms]
+T2_B6 {"settledBeforeCancel":true,"delivery":"released","settlements":1,"state":"cancelled"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-5s3ctM","connections":1}
+PASS B6 released read waits for exact fresh settlement when settledBeforeCancel=true [10.97ms]
+
+ 1 pass
+ 64 filtered out
+ 1 fail
+Ran 2 tests across 1 file. [60.00ms]
+error: script "heavy" exited with code 1
+B6_RED_EXIT=1

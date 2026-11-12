@@ -1,0 +1,27 @@
+{
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "implementationCommit": null,
+  "identity": "Uncommitted exact working-file SHA256 and Git blob SHA1; no Git object was written",
+  "plan": "49c01ba0ee02eca2578914f4fe149bb29d9f8ec804176318da5873bcdaa43c3a",
+  "contract": "9af1b014e008e867227cd25310cb6c83d6bd67ef08925ca2a4228795d222c4ae",
+  "snapshotAccepted": "9364bd28e5474ff16a13313695bbbf2f7e01d92421399fd55666eb99abb0ac18",
+  "storeBefore": "f49e3ae750c956be45383a48ce4d15a251758a5df62e9b860efc450aafdca6e0",
+  "acceptedPriorInputs": {
+    "allNineMatchedBeforeEdits": true,
+    "reference": "execution.json inputs and parent review-command16.md",
+    "unchangedGatesReused": "API/files53 and historical T1/T2; no broad reruns",
+    "priorOriginRootsCleanup": "parent interruption-command13.json; not repeated"
+  },
+  "inputs": [
+    {"path":"src/store.ts","sha256":"49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d","blob":"2e02fde1f23eec75b66cb8b49f54baaa7ff1dd6e","pureLoc":3639},
+    {"path":"src/agent/artifacts.ts","sha256":"40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f","blob":"b73689aa3b0bac2d0e88a93021533193f5caa1e5","pureLoc":147},
+    {"path":"test/fixtures/agent-collaboration-lineage.ts","sha256":"bf9a61220c9abd5b13fdeef3cd9f8e9d8fdc573df239ea39d3964350bcc52015","blob":"6bda781b79380427c975aa145e511125eaa842d9","pureLoc":81},
+    {"path":"test/unit/agent-collaboration-lineage.guards.ts","sha256":"fedaec1b8f376221e2eab5d226668faed51299530432a4b299b3ecd2acceacb9","blob":"29a0367b953ca55841290860d6a335c0d2575e26","pureLoc":173},
+    {"path":"test/unit/agent-collaboration-lineage-fences.guards.ts","sha256":"4165f94b3c60386688f11b3dcfdea8535d4c8ea011f178810aaf20d8a5484e9a","blob":"3617e64a476d81d702d9ccc8b4257eb71fa5f266","pureLoc":52},
+    {"path":"test/unit/agent-collaboration-lineage-files.guards.ts","sha256":"f09d52e583674f5061bb3e079e61757b5aa81aebe46b860d5282daa78a384742","blob":"037675106707f1a549390dc7dafda793845b4fcb","pureLoc":45},
+    {"path":"test/unit/agent-collaboration-lineage.test.ts","sha256":"87183af9ca23953fa151b1ada8ba67591845ac4f9aeacdaec483779567717f44","blob":"bf24447c4a36eeafeca0b68ccd9067c506da44b2","pureLoc":6},
+    {"path":"test/unit/agent-collaboration-lineage-files.test.ts","sha256":"91351621c23b0885f22441f2f1b2f9907c0b784275bd23c36fd560f4bdd240dc","blob":"d08e39388855a5ddfb58855040a130dab5a15d12","pureLoc":5},
+    {"path":"test/mutation/agent-collaboration-lineage.test.ts","sha256":"485fe3f63862bd8ac6728449f5b04bd725eaeb22a8d73012a6b6b3a16d290a95","blob":"47745c466c56ae42fdaface6da503e27cc77a5df","pureLoc":52}
+  ],
+  "sizeScope": "Existing Store stays large because the explicit assignment permits only minimal Store hunks, not a module refactor."
+}

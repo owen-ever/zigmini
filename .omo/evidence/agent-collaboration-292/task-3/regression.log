@@ -1,0 +1,123 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-regression.Q96inx/home" "ZGW_HOME=/tmp/zgw-t3-regression.Q96inx/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-api.test.ts test/unit/agent-files.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:14:01Z
+SHELL_PID=71228 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321771136 114418328    74% 5585492 1144183280    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321771136 114418328    74% 5585492 1144183280    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 980256  19.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2172784   6.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 152848   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5696   0.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [46.88ms]
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [15.54ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [7.27ms]
+(pass) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [9.80ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [10.47ms]
+(pass) agent API guard: file-archive-round-trips-control-character-names [11.98ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [15.62ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [10.57ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [10.36ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [10.71ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [11.83ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [8.03ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [7.36ms]
+(pass) agent API guard: delete-requires-exact-current-name [9.72ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [11.74ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [39.33ms]
+449 | 			const id = files.create(BASE);
+450 | 			hub.createConversation("Interviewer", id);
+451 | 			const outside = join(home, "outside");
+452 | 			writeFileSync(outside, "unchanged");
+453 | 			symlinkSync(outside, join(files.root, id, "knowledge/source/link"));
+454 | 			strictEqual((await api.handle(upload(id, "link"), true)).status, 400);
+         ^
+AssertionError: Expected values to be strictly equal:
+
+201 !== 400
+
+ generatedMessage: true,
+     actual: 201,
+   expected: 400,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-api.guards.ts:454:4
+      at fixture (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-api.guards.ts:64:9)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-api.guards.ts:447:9)
+      at ~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: source-and-tree-refuse-symlink-targets [11.77ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [9.15ms]
+(pass) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [14.07ms]
+(pass) agent API guard: defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies [10.25ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [10.34ms]
+(pass) agent detail names the newest dated daily note as lastDaily [10.73ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [8.46ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [7.25ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [10.69ms]
+(pass) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [8.70ms]
+(pass) the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [12.69ms]
+(pass) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [16.66ms]
+(pass) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [8.67ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [10.91ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [11.22ms]
+(pass) the file list names the area of every entry [9.18ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [9.57ms]
+(pass) a deleted file whose name holds a newline or another control character is listed and restored exactly [12.06ms]
+(pass) an archive entry with an impossible UTC time is neither listed nor restored [7.45ms]
+(pass) an uploaded name with control characters is stored with each one replaced by an underscore [7.97ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [8.22ms]
+
+test/unit/agent-files.test.ts:
+(pass) agent files guard: missing-schema-is-written-as-1 [3.73ms]
+(pass) agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [2.14ms]
+(pass) agent files guard: history-retains-exactly-newest-twenty [8.65ms]
+(pass) agent files guard: clone-copies-only-definition-source-and-memory [3.65ms]
+(pass) agent files guard: trash-restores-original-folder-and-refuses-conflicts [2.10ms]
+(pass) agent files guard: symlink-escape-and-traversal-are-rejected [1.62ms]
+(pass) agent files guard: defaults-history-and-hidden-directories-stay-separate [5.36ms]
+(pass) creates a short stable id and empty knowledge layout in the configured home [1.12ms]
+(pass) a save without a schema is recorded as schema 1, and other versions are still refused [2.13ms]
+(pass) listing omits missing and invalid definitions while preserving healthy agents [1.97ms]
+(pass) rejects malformed definitions before creating or updating files [1.07ms]
+(pass) rejects symlinked history before modifying outside content [1.16ms]
+(pass) rejects nested source symlinks before allocating a clone [1.37ms]
+(pass) rejects dangling definition links and linked agent directories [1.47ms]
+(pass) preserves unrelated history files while pruning only timestamp snapshots [7.77ms]
+(pass) history names remain unique after reopening the store [2.34ms]
+
+1 tests failed:
+(fail) agent API guard: source-and-tree-refuse-symlink-targets [11.77ms]
+
+ 52 pass
+ 1 fail
+ 204 expect() calls
+Ran 53 tests across 2 files. [517.00ms]
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:14:02Z
+SHELL_PID=71228 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321894452 114295012    74% 5585731 1142950120    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321894452 114295012    74% 5585731 1142950120    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 980592  12.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2038688   8.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 145088   0.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5488  22.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

@@ -1,0 +1,25 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern "ownership reply decision rejects session"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-IQRqiY","connections":1}
+103 | 				}
+104 | 				const before = w.store.getAgentRequest(p.parent.id);
+105 | 				const decision = w.store.createDecision({ ownerConv: "A", scope: "conv:A", sourceSessionPath: p.binding.sessionPath,
+106 | 					sourceRequestId: "late-question", method: "confirm", bindingState: "live", payload: {} });
+107 | 				// When the stale activation attempts to attach a question.
+108 | 				throws(() => w.store.linkAgentDecision(decision.id, p.consumed.id), { code: "decision_link_conflict" });
+          ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-ownership.ts:108:5)
+(fail) ownership reply decision rejects session without reopening any request [17.70ms]
+
+ 0 pass
+ 61 filtered out
+ 1 fail
+Ran 1 test across 1 file. [33.00ms]
+error: script "heavy" exited with code 1
+

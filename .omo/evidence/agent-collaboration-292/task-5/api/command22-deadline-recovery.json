@@ -1,0 +1,171 @@
+{
+  "status": "RECOVERED_FOR_PARENT_AUDIT",
+  "finding": "EVIDENCE-01",
+  "scope": "Original execution evidence export only; no new implementation or verification gate.",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "fullT5": "NOT_READY",
+  "rawExcerpt": {
+    "path": "command22-deadline-recovery.raw.log",
+    "sha256": "c420ca842f7842b76f7ecac081dfab1dc7eedeb63f70ae1a6f2dbc041c5a45b5",
+    "encoding": "Literal original excerpts plus explicitly marked lossless run-length encoding of identical slot-wait lines.",
+    "sections": {"wrapper":13,"registration":19,"fullTerminal":35,"originalCursorReads":56,"deadline":79,"cleanup":89,"laterRegistration":103,"limits":118}
+  },
+  "originalSession": {
+    "path": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1bba6/sessions/st_01a1bba6/2026-11-08T14-52-35.881Z_3dc8ce78-8235-4d3c-9d12-9b0c86510d5d.jsonl",
+    "headerLine": 1,
+    "headerId": "01a1bba5-9f8d-7b70-b714-31895bf8cf4c",
+    "headerTimestamp": "2026-11-08T14:52:36.109Z",
+    "childDirectory": "st_01a1bba6",
+    "referenceConvention": "All sourceLine/eventId/callId references below address this original JSONL, not the parent event-log facade."
+  },
+  "recoveredFields": {
+    "registration": {
+      "status": "RECOVERED_ORIGINAL_CALL",
+      "sourceLine": 910,
+      "eventId": "fc754779",
+      "timestamp": "2026-11-08T16:44:01.715Z",
+      "callId": "call_YneuMxUxZcZd3MIiVXLrgTNl|fc_04f6bf352bad6c21016af0a6d148f487d0bf7416200645a939",
+      "monitor": "mon_6E3F0GKBRERXRP92",
+      "terminal": "bash_29",
+      "description": "Command22 타입 수리 전체 tsc",
+      "timeout_ms": 260000,
+      "filter": "RESOURCE_|error|WORK_EXIT|TRASH_EXIT|OWNED_ROOT|Found",
+      "commandExpression": "runT5('c22-typecheck','test','bun run typecheck')",
+      "completeCommandTemplate": "Raw sectionS1 contains the exact843-character original runT5 definition; S2 contains the original literal arguments. No command was reconstructed by executing it.",
+      "wrapperSource": {
+        "sourceLine": 129,
+        "eventId": "ab78fd5f",
+        "timestamp": "2026-11-08T15:01:05.478Z",
+        "callId": "call_l0BGPUHYdRSiJdEsLDedIhlr|fc_04f6bf352bad6c21016af08ead6d8487d0a649d2285a5b6f5a",
+        "workAlarmSeconds": 210
+      },
+      "registrationResult": {"sourceLine":914,"eventId":"ea29babe","timestamp":"2026-11-08T16:44:01.768Z"},
+      "custodyStart": {"sourceLine":912,"eventId":"cb707018","timestamp":"2026-11-08T16:44:01.761Z","startedAtMs":1794156241760},
+      "terminalMappingAndRoot": {"sourceLine":918,"eventId":"db25149f","timestamp":"2026-11-08T16:44:03.765Z","root":"/tmp/zgw-t5-api-c22-typecheck.zvyHbj"}
+    },
+    "fullPreservedTerminalOutput": {
+      "status": "RECOVERED_ARCHIVED_TERMINAL_TEXT",
+      "retrieval": "tool.bash_output({bash_id:'bash_29',view:'screen'})",
+      "sourceLine": 1103,
+      "eventId": "f259ddeb",
+      "timestamp": "2026-11-08T17:13:46.915Z",
+      "callId": "call_RhjIaNi8PotuYeDXDYN3S6i2|fc_04f6bf352bad6c21016af0adca46e087d086b84b027d21fef5",
+      "rowsIncludingToolStatus": 32,
+      "terminalRows": 31,
+      "literalRowsIncludingStatus": 6,
+      "identicalSlotWaitRows": 26,
+      "decodedNormalizedSha256": "b20b5555f261f97244a1ac182294317f007a023d05a95a5d17871e4ebaa43288",
+      "losslessExportMatchesRecoveredText": true,
+      "content": "Original root, full printed heavy-wrapper command with retained terminal soft wraps, all26 slot-wait lines and reported timed_out/exit_code1.",
+      "notClaimed": "A byte-for-byte PTY control stream or separately labelled stdout/stderr."
+    },
+    "originalCursorObservations": {
+      "status": "RECOVERED_ORIGINAL_RESULTS",
+      "first": {
+        "callSourceLine": 938,
+        "callEventId": "9f506efb",
+        "callTimestamp": "2026-11-08T16:45:34.957Z",
+        "callId": "call_oRfC4RmOh7yjKodnOBoxnXhG|fc_04f6bf352bad6c21016af0a72ebc8087d08924b787669ad1e3",
+        "resultSourceLine": 939,
+        "resultEventId": "724de299",
+        "resultTimestamp": "2026-11-08T16:45:34.960Z",
+        "statusLine": "status: running",
+        "slotLines": 10,
+        "filter": "슬롯|RESOURCE_|error|WORK_EXIT|TRASH_EXIT|status:"
+      },
+      "tail": {
+        "callSourceLine": 1003,
+        "callEventId": "315168d5",
+        "callTimestamp": "2026-11-08T16:48:57.469Z",
+        "callId": "call_JuHsrBCfIU8NwU1lXrMbjTRR|fc_04f6bf352bad6c21016af0a7f8d8b487d089957ba1ead887a3",
+        "resultSourceLine": 1004,
+        "resultEventId": "b7efc4f5",
+        "resultTimestamp": "2026-11-08T16:48:57.491Z",
+        "residentOriginal": "c22Logs.typecheckAdmission",
+        "residentValueWasUnfiltered": true,
+        "statusLine": "status: timed_out exit_code: 1",
+        "slotLines": 16
+      },
+      "coverage": "The original10+16 slot lines equal all26 in the archived text. The initial read filter excluded root/command headers; the archive recovers them."
+    },
+    "deadlineTermination": {
+      "status": "RECOVERED_ORIGINAL_NOTIFICATION",
+      "queued": {"sourceLine":979,"eventId":"98a4acec","timestamp":"2026-11-08T16:48:23.850Z"},
+      "delivered": {"sourceLine":997,"eventId":"97ce4f2b","timestamp":"2026-11-08T16:48:28.775Z"},
+      "consumed": {"sourceLine":998,"eventId":"ed7344fe","timestamp":"2026-11-08T16:48:28.776Z"},
+      "ticket": "4e41cf55-60a7-472c-aa9d-6fb42dc14f16",
+      "terminal": "bash_29",
+      "originalMessage": "Monitor event(Command22 타입 수리 전체 tsc): watcher killed at deadline (timed_out)",
+      "reportedStatus": "timed_out",
+      "reportedExitCode": 1,
+      "compilerExitCode": null,
+      "note": "Event delivery timestamps are not invented exact Unix-signal times."
+    },
+    "firstMonitorOutputMarkers": {
+      "status": "OBSERVED_IN_COMPLETE_PRESERVED_TEXT",
+      "RESOURCE_PRE": false,
+      "RESOURCE_POST": false,
+      "standaloneTscExecutionLine": false,
+      "WORK_EXIT": false,
+      "TEST_EXIT": false,
+      "plannedBunRunTypecheckInCommandEcho": true,
+      "interpretation": "The planned command appears in the heavy-wrapper echo, followed only by shared-slot waits. There is no compiler-start or work-wrapper output. Expiration before work admission is an inference from these original records and wrapper ordering, not from an unavailable handle or a compiler exit."
+    },
+    "originalRootObservation": {
+      "status": "RECOVERED_ORIGINAL_COMMAND_AND_RESULT",
+      "root": "/tmp/zgw-t5-api-c22-typecheck.zvyHbj",
+      "callSourceLine": 1009,
+      "callEventId": "d71bf024",
+      "callTimestamp": "2026-11-08T16:49:39.482Z",
+      "callId": "call_OXJaC14RpWkK4I9zIE8qkm4o|fc_04f6bf352bad6c21016af0a822e8a487d0b28a431891bcafc0",
+      "completionQueued": {"sourceLine":1022,"eventId":"e3515e24","timestamp":"2026-11-08T16:49:39.695Z"},
+      "completionDelivered": {"sourceLine":1024,"eventId":"7c4efcd0","timestamp":"2026-11-08T16:50:00.585Z"},
+      "ownedOpenFilesExit": 1,
+      "trashExit": 0,
+      "residentOriginal": "c22AdmissionCleanup",
+      "replayed": false
+    },
+    "laterObservationAndUnchangedWorkLimit": {
+      "status": "RECOVERED_ORIGINAL_CALL_AND_EXISTING_COMMAND",
+      "sourceLine": 1026,
+      "eventId": "7be7ee29",
+      "timestamp": "2026-11-08T16:50:09.432Z",
+      "callId": "call_rpRskM4k7Dtgo9FrFgmju6z3|fc_04f6bf352bad6c21016af0a83f5bf087d08b4d2a1c2e589738",
+      "monitor": "mon_S9XJWGSQQ6NQK011",
+      "terminal": "bash_34",
+      "timeout_ms": 3600000,
+      "commandExpression": "runT5('c22-typecheck-final','test','bun run typecheck')",
+      "result": {"sourceLine":1030,"eventId":"6d27bc86","timestamp":"2026-11-08T16:50:09.472Z"},
+      "workAlarmSeconds": 210,
+      "existingRaw": "command22-type-repair/typecheck.raw.log",
+      "existingRawSha256": "6d54975f0ced2c42f86ec3eb09064365033ec68e4f6572e210e2693533225986",
+      "link": "Both original calls use the same S1 wrapper with perl alarm210. The first archived command and later already-audited raw each explicitly print210; only timeout_ms differs."
+    }
+  },
+  "unverifiedFields": [
+    {"field":"byteExactPtyControlStreamAndSeparateChannels","reason":"Recovered complete retained terminal text and original cursor outputs, not the original escape/control bytes or channel-separated stdout/stderr."},
+    {"field":"exactUnixSignalAndNativeShellExitCode","reason":"Original watcher reports deadline/timed_out and tool exit_code1; no distinct native signal/shell-status record was recovered. No tsc result is fabricated from it."},
+    {"field":"individualSlotLineEmissionTimestamps","reason":"Only original registration, observation-batch and notification timestamps are recorded."}
+  ],
+  "searchedSources": [
+    "Original persistent c22TypeWatch/c22Logs.typecheckAdmission/c22AdmissionCleanup/c22TypeFinalWatch tool results.",
+    "Exact original session JSONL above, read in bounded line chunks after grep reported its4MiB search cutoff.",
+    "This session's extensions and artifact filenames; no separate raw byte-stream file was identified there.",
+    "Owned archived bash_29: log view had no new unread output; screen view retained the complete original text. No missing-handle inference was used."
+  ],
+  "redactions": {
+    "homePaths": "~",
+    "actualUsernamesSecretsOrConversationTextExported": false,
+    "omissions": "Unrelated task-ledger/conversation and reasoning content; relevant command/filter/timeout/root/PID/status metadata retained.",
+    "repeatEncoding": "Lossless count26 plus exact repeated line; original10/16 cursor batches also preserved."
+  },
+  "actions": {
+    "testsTypecheckMutationOrTimeoutReplay": false,
+    "newCleanupOrProcessProbe": false,
+    "frozenProductTestEvidenceWrites": false,
+    "newAgentPaidApiResetLoginGlobalChangesOrCommit": false,
+    "authoredFiles": ["command22-deadline-recovery.raw.log","command22-deadline-recovery.json"]
+  },
+  "publication": "This JSON was written LAST after the new raw excerpt and its hash. Existing frozen files were not edited. Parent audit decides whether EVIDENCE-01 is closed; no new clean component verdict is fabricated."
+}

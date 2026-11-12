@@ -1,0 +1,55 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-unit2.BTkajP/home" "ZGW_HOME=/tmp/zgw-t3-unit2.BTkajP/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-artifacts.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:08:23Z
+SHELL_PID=69910 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321553660 114635804    74% 5580487 1146358040    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321553660 114635804    74% 5580487 1146358040    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 792448  46.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2316896   8.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179456   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11328   0.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-artifacts.test.ts:
+(pass) sealed bytes survive caller mutation and exclusive name collisions [2.22ms]
+(pass) artifact file core refuses linked files and linked ancestors [0.89ms]
+(pass) artifact file core enforces ten MiB and rejects traversal [11.16ms]
+T3_MANIFEST {"artifact":{"id":"c5ce7f6b-c888-4fb2-9a92-c723b40cb3c0","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"d9691a85-d3ae-4705-b928-db051c5bc368","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"ba128978-891a-41a7-b461-d37b69ec008c","stagePayloadSha":"ddc3f996a1dc5a2a509531df1b8ea9449b1f6b1dfd47219747821502881cca26","provenance":{"transferId":"2825409d-69fe-4822-a63a-9363b284251f","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"c5ce7f6b-c888-4fb2-9a92-c723b40cb3c0","requestId":"3e08f086-38b3-4b35-accd-85ad06590330","path":"source/3e08f086--보고서.txt","name":"3e08f086--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"c5ce7f6b-c888-4fb2-9a92-c723b40cb3c0","requestId":"3e08f086-38b3-4b35-accd-85ad06590330","path":"source/3e08f086--보고서 (2).txt","name":"3e08f086--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-unit2.BTkajP/collaboration-store-gTm7pL","connections":1}
+(pass) stage seals real bytes and copies only after the request grant commits [21.91ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-unit2.BTkajP/collaboration-store-9Xvduv","connections":1}
+(pass) stage digest mismatch leaves no accepted artifact and is not replayed [10.19ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-unit2.BTkajP/collaboration-store-fZLmbY","connections":1}
+(pass) stage rechecks the binding after its exact provider barrier [9.39ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-unit2.BTkajP/collaboration-store-hmJDjX","connections":1}
+(pass) read rejects another request and a revoked exact grant [10.52ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t3-unit2.BTkajP/collaboration-store-KqLWih","connections":1}
+(pass) result sealing derives producedBy and preserves immutable output bytes [11.15ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [103.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:08:23Z
+SHELL_PID=69910 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321567112 114622352    74% 5580568 1146223520    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321567112 114622352    74% 5580568 1146223520    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 792544  31.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2316960  10.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179456   2.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11328   1.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

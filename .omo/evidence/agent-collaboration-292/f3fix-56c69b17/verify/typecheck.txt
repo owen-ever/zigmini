@@ -1,0 +1,2 @@
+bun x tsc --noEmit
+TSC_EXIT=0 (no output)

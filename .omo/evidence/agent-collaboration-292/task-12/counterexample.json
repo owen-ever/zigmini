@@ -1,0 +1,53 @@
+{
+  "case": "T12-QF",
+  "order": [
+    "early B result",
+    "unrelated A owner turn",
+    "gateway crash",
+    "result retry",
+    "A rotation",
+    "stale ACK"
+  ],
+  "requestId": "f8979b2b-1969-45e1-8bdc-be8bee2edb13",
+  "resultId": "958852fa-b91d-4697-baed-8e00f775df59",
+  "beforeCrash": {
+    "replyState": "queued",
+    "replyModelCalls": 0
+  },
+  "retry": {
+    "status": 403,
+    "body": {
+      "error": "binding_mismatch"
+    }
+  },
+  "rotationWhileAckHeld": "turn_running",
+  "rotation": "rotated",
+  "staleFrames": [
+    "message_end",
+    "agent_settled"
+  ],
+  "threadChanged": true,
+  "requestStates": [
+    "running",
+    "result_preparing",
+    "completed"
+  ],
+  "results": 1,
+  "replyActivations": [
+    {
+      "state": "consumed",
+      "quiesced": true
+    }
+  ],
+  "replyInputs": 1,
+  "modelCalls": [
+    "A:Q12_START:0",
+    "A:Q12_START:1",
+    "B:request:0",
+    "B:request:1",
+    "A:Q12_A_OWNER:0",
+    "A:reply:0"
+  ],
+  "collaborationPrompts": 2,
+  "bReplays": 0
+}

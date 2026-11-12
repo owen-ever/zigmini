@@ -1,0 +1,277 @@
+{
+  "target": "agent-collaboration-292 owner gap hold UI: web/decisions.js artifact review card",
+  "seed": 728615682,
+  "count": 24,
+  "candidates": 134,
+  "excluded": {},
+  "ms": 1748,
+  "results": [
+    {
+      "id": "web/decisions.js#negation-removal#1#!REVIEW_STATES.has(review.state) || !REVIEW_VIEWS.has(review.view) || !record(review.range) ||",
+      "file": "web/decisions.js",
+      "line": 846,
+      "operator": "negation-removal",
+      "before": "\t\t!REVIEW_STATES.has(review.state) || !REVIEW_VIEWS.has(review.view) || !record(review.range) ||",
+      "after": "\t\t!REVIEW_STATES.has(review.state) || REVIEW_VIEWS.has(review.view) || !record(review.range) ||",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/decisions.js#logical-flip#0#if (status === 200 && record(body) && (body.reviewState === \"allowed\" || body.reviewState === \"denied\" || body.reviewState === \"cancelled\")) {",
+      "file": "web/decisions.js",
+      "line": 936,
+      "operator": "logical-flip",
+      "before": "\tif (status === 200 && record(body) && (body.reviewState === \"allowed\" || body.reviewState === \"denied\" || body.reviewState === \"cancelled\")) {",
+      "after": "\tif (status === 200 || record(body) && (body.reviewState === \"allowed\" || body.reviewState === \"denied\" || body.reviewState === \"cancelled\")) {",
+      "killedBy": "the-hold-route-answers-read-as-the-receipt-or-as-an-honest-refusal-never-as-an-unreported-success: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/decisions.js#logical-flip#0#if (status === 503 && code === \"owner_auth_unavailable\") return refusal(\"unavailable\", t(\"decisions.artifact.error.unavailable\"));",
+      "file": "web/decisions.js",
+      "line": 942,
+      "operator": "logical-flip",
+      "before": "\tif (status === 503 && code === \"owner_auth_unavailable\") return refusal(\"unavailable\", t(\"decisions.artifact.error.unavailable\"));",
+      "after": "\tif (status === 503 || code === \"owner_auth_unavailable\") return refusal(\"unavailable\", t(\"decisions.artifact.error.unavailable\"));",
+      "killedBy": "the-hold-route-answers-read-as-the-receipt-or-as-an-honest-refusal-never-as-an-unreported-success: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/decisions.js#boolean-flip#0#if (decision.security || isArtifactReview(decision)) return false;",
+      "file": "web/decisions.js",
+      "line": 370,
+      "operator": "boolean-flip",
+      "before": "\tif (decision.security || isArtifactReview(decision)) return false;",
+      "after": "\tif (decision.security || isArtifactReview(decision)) return true;",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/decisions.js#statement-deletion#0#return items.map((f) => t(\"decisions.artifact.findings.item\", { kind: dictionaryText(`decisions.artifact.kind.${f.kind}`) ?? f.kind, count: f.count })).join(\", \");",
+      "file": "web/decisions.js",
+      "line": 860,
+      "operator": "statement-deletion",
+      "before": "\treturn items.map((f) => t(\"decisions.artifact.findings.item\", { kind: dictionaryText(`decisions.artifact.kind.${f.kind}`) ?? f.kind, count: f.count })).join(\", \");",
+      "after": "",
+      "killedBy": "the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/decisions.js#relational-flip#0#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "file": "web/decisions.js",
+      "line": 845,
+      "operator": "relational-flip",
+      "before": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "after": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision <= 1 ||",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 42
+    },
+    {
+      "id": "web/decisions.js#negation-removal#1#if (!record(summary) || !Array.isArray(summary.findings)) return t(\"decisions.artifact.findings.unknown\");",
+      "file": "web/decisions.js",
+      "line": 857,
+      "operator": "negation-removal",
+      "before": "\tif (!record(summary) || !Array.isArray(summary.findings)) return t(\"decisions.artifact.findings.unknown\");",
+      "after": "\tif (!record(summary) || Array.isArray(summary.findings)) return t(\"decisions.artifact.findings.unknown\");",
+      "killedBy": "the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/decisions.js#logical-flip#2#const items = summary.findings.filter((f) => record(f) && typeof f.kind === \"string\" && Number.isSafeInteger(f.count) && f.count > 0);",
+      "file": "web/decisions.js",
+      "line": 858,
+      "operator": "logical-flip",
+      "before": "\tconst items = summary.findings.filter((f) => record(f) && typeof f.kind === \"string\" && Number.isSafeInteger(f.count) && f.count > 0);",
+      "after": "\tconst items = summary.findings.filter((f) => record(f) && typeof f.kind === \"string\" && Number.isSafeInteger(f.count) || f.count > 0);",
+      "killedBy": "the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/decisions.js#logical-flip#2#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "file": "web/decisions.js",
+      "line": 845,
+      "operator": "logical-flip",
+      "before": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "after": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" && !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: {\"holdId\":\"\"}",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "web/decisions.js#statement-deletion#0#if (resume === \"unrequested\") return t(\"decisions.artifact.outcome.allowed.waiting\");",
+      "file": "web/decisions.js",
+      "line": 884,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (resume === \"unrequested\") return t(\"decisions.artifact.outcome.allowed.waiting\");",
+      "after": "",
+      "killedBy": "the-outcome-words-follow-the-hold-state-and-how-far-an-allowed-read-got: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "web/decisions.js#statement-deletion#0#if (review.state !== \"pending\" || !actions.includes(\"answer\")) return null;",
+      "file": "web/decisions.js",
+      "line": 922,
+      "operator": "statement-deletion",
+      "before": "\tif (review.state !== \"pending\" || !actions.includes(\"answer\")) return null;",
+      "after": "",
+      "killedBy": "the-owner-request-posts-the-choice-with-the-revision-on-screen-and-a-fresh-submission-id-only-while-the-hold-takes-an-answer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/decisions.js#logical-flip#0#if (decision.security || isArtifactReview(decision)) return false;",
+      "file": "web/decisions.js",
+      "line": 370,
+      "operator": "logical-flip",
+      "before": "\tif (decision.security || isArtifactReview(decision)) return false;",
+      "after": "\tif (decision.security && isArtifactReview(decision)) return false;",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#return artifactReview(decision) !== null;",
+      "file": "web/decisions.js",
+      "line": 852,
+      "operator": "equality-flip",
+      "before": "\treturn artifactReview(decision) !== null;",
+      "after": "\treturn artifactReview(decision) === null;",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/decisions.js#negation-removal#0#if (!review) return null;",
+      "file": "web/decisions.js",
+      "line": 897,
+      "operator": "negation-removal",
+      "before": "\tif (!review) return null;",
+      "after": "\tif (review) return null;",
+      "killedBy": "the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only: null == true",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#const code = record(body) && typeof body.error === \"string\" ? body.error : null;",
+      "file": "web/decisions.js",
+      "line": 934,
+      "operator": "equality-flip",
+      "before": "\tconst code = record(body) && typeof body.error === \"string\" ? body.error : null;",
+      "after": "\tconst code = record(body) && typeof body.error !== \"string\" ? body.error : null;",
+      "killedBy": "the-hold-route-answers-read-as-the-receipt-or-as-an-honest-refusal-never-as-an-unreported-success: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/decisions.js#statement-deletion#0#return review;",
+      "file": "web/decisions.js",
+      "line": 848,
+      "operator": "statement-deletion",
+      "before": "\treturn review;",
+      "after": "",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "web/decisions.js#logical-flip#0#!Number.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;",
+      "file": "web/decisions.js",
+      "line": 847,
+      "operator": "logical-flip",
+      "before": "\t\t!Number.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;",
+      "after": "\t\t!Number.isSafeInteger(review.range.start) && !Number.isSafeInteger(review.range.end)) return null;",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: {\"range\":{\"start\":\"2\",\"end\":2}}",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/decisions.js#logical-flip#3#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "file": "web/decisions.js",
+      "line": 845,
+      "operator": "logical-flip",
+      "before": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "after": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) && review.revision < 1 ||",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: {\"revision\":0}",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/decisions.js#negation-removal#1#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "file": "web/decisions.js",
+      "line": 845,
+      "operator": "negation-removal",
+      "before": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "after": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "web/decisions.js#equality-flip#1#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "file": "web/decisions.js",
+      "line": 845,
+      "operator": "equality-flip",
+      "before": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "after": "\tif (!review || typeof review.holdId !== \"string\" || review.holdId !== \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/decisions.js#boolean-flip#2#if (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: false, terminal: false };",
+      "file": "web/decisions.js",
+      "line": 346,
+      "operator": "boolean-flip",
+      "before": "\tif (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: false, terminal: false };",
+      "after": "\tif (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: false, terminal: true };",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/decisions.js#statement-deletion#0#if (items.length === 0) return t(\"decisions.artifact.findings.none\");",
+      "file": "web/decisions.js",
+      "line": 859,
+      "operator": "statement-deletion",
+      "before": "\tif (items.length === 0) return t(\"decisions.artifact.findings.none\");",
+      "after": "",
+      "killedBy": "the-card-names-the-reading-agent-the-file-the-part-and-the-findings-as-kinds-and-counts-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/decisions.js#negation-removal#0#!Number.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;",
+      "file": "web/decisions.js",
+      "line": 847,
+      "operator": "negation-removal",
+      "before": "\t\t!Number.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;",
+      "after": "\t\tNumber.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/decisions.js#boolean-flip#1#if (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: false, terminal: false };",
+      "file": "web/decisions.js",
+      "line": 346,
+      "operator": "boolean-flip",
+      "before": "\tif (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: false, terminal: false };",
+      "after": "\tif (isArtifactReview(decision)) return { kind: \"artifact-review\", mode: null, form: false, recheck: true, terminal: false };",
+      "killedBy": "artifact-review-validates-the-gateway-view-and-keeps-generic-answers-dismiss-and-drafts-away-from-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": [
+    "web/decisions.js#relational-flip#0#if (!review || typeof review.holdId !== \"string\" || review.holdId === \"\" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "task": "collaboration292 task-5 list-identifiers",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "plan": "16ef501c02e5aa1c6a7c1b035562a85d6b74eed132d332c5040d8b72e24bbe3b",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-luna",
+  "pre_change": {
+    "command": "bun test test/unit/agent-list-tool.test.ts test/contract/agent-list-tool.contract.test.ts",
+    "expected_observation": "agentList rows and the real /internal/agent-list endpoint omit stable agent id and convId; endpoint IDs will be compared with created agents and conversation links."
+  },
+  "scope": [
+    "src/agent/list.ts",
+    "test/unit/agent-list-tool.guards.ts",
+    "test/unit/agent-list-tool.test.ts",
+    "test/contract/agent-list-tool.contract.test.ts",
+    "test/mutation/agent-list-tool.test.ts",
+    ".omo/evidence/agent-collaboration-292/task-5/list/"
+  ],
+  "cleanup": "Focused contract harness owns and removes its temporary gateway home/processes in finally; mutation runner writes evidence only to the scoped evidence directory.",
+  "verified_inputs": {
+    "source_sha256": {
+      "src/agent/list.ts": "e4c65414c6cf05f16b98e9e2de4303495ca246fae6dcce07b7f70e66334a245a",
+      "test/unit/agent-list-tool.guards.ts": "52d3d5e4a7172a615c539c96b4f2fc147617a4921d4fbe4fe971ea1a3329c6cf",
+      "test/unit/agent-list-tool.test.ts": "6364ee60bd7dd41ef071c5eb887ff7180d27310bf4cc3a5e70af7bb55ffd3aa5",
+      "test/contract/agent-list-tool.contract.test.ts": "81ae197199a43f2d271639dc554a9e3393a02a43c5be596cb1af4dff7aa0dd02",
+      "test/mutation/agent-list-tool.test.ts": "389c6fdbd626a6f4147d3988aafc66ef9be13d4b60cb94fa4dd19a15dbf2b6bc"
+    },
+    "combined_api_input_last_observed_sha256": {
+      "src/main.ts": "94298e7bcd255237052cd7a3ee368c40e09cfb1ddc8ad98f9bc2cbd8875efab4",
+      "src/agent/collaboration.ts": "6fcf042500160cae1c3f7b695fae8933eccc4120c721911cffee0ff244069f7c",
+      "acceptance": "Observed only; not frozen or endpoint-tested by the list writer."
+    },
+    "raw_results": [
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh bun run heavy test -- bun test test/unit/agent-list-tool.test.ts test/contract/agent-list-tool.contract.test.ts",
+        "result": "7 pass, 0 fail, 25 expect() calls; WORK_EXIT=0. Not acceptance evidence: resource-observed.sh wrapped bun run heavy instead of running inside its acquired slot; SLOT_KIND was unset."
+      },
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME ZGW_MUTATION_EVIDENCE_DIR=$PWD/.omo/evidence/agent-collaboration-292/task-5/list bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh bun run heavy mutation -- bun run test:mutation agent-list-tool",
+        "result": "MUTATION_SEED seed=1560391480; killed=5/5; survivors=0; MUTATION_RUN passed=1 failed=0; WORK_EXIT=0. Not acceptance evidence: resource-observed.sh wrapped bun run heavy instead of running inside its acquired slot. Evidence file: 2026-11-08T150156.783Z-agent-list-tool-seed1560391480.json."
+      },
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh bun run heavy test -- bun test test/unit/agent-list-tool.test.ts test/contract/agent-list-tool.contract.test.ts",
+        "result": "6 unit tests passed. Contract harness could not start because concurrently edited src/agent/collaboration.ts:86 raised Unexpected export; WORK_EXIT=1. Do not modify that API-owned file."
+      },
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh bun run heavy test -- bun test test/unit/agent-list-tool.test.ts test/contract/agent-list-tool.contract.test.ts",
+        "result": "RESOURCE_PRE showed kern.memorystatus_vm_pressure_level=2. The resource wrapper emitted RESOURCE_BLOCK pressure=2, RESOURCE_POST, and exited 90 before launching tests."
+      },
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh /bin/bash -c 'set -u; root=$(mktemp -d /tmp/zgw-t5-list-unit-final.XXXXXX); mkdir -p \"$root/home\" \"$root/runtime/zigmini\" \"$root/runtime/gateway\" \"$root/tmp\" \"$root/cache\"; env -i HOME=\"$root/home\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" PATH=\"$PATH\" TMPDIR=\"$root/tmp\" XDG_CACHE_HOME=\"$root/cache\" ZIGMINI_HOME=\"$root/runtime/zigmini\" ZGW_HOME=\"$root/runtime/gateway\" LANG=en_US.UTF-8 bun test test/unit/agent-list-tool.test.ts'",
+        "result": "Correct outer slot → resource wrapper → clean inner environment. 6 pass, 0 fail, TEMP_TRASH_EXIT=0. Completed unit evidence; source hashes are in ready-for-combined.json."
+      },
+      {
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh /bin/bash -c 'set -u; root=$(mktemp -d /tmp/zgw-t5-list-mutation.XXXXXX); mkdir -p \"$root/home\" \"$root/runtime/zigmini\" \"$root/runtime/gateway\" \"$root/tmp\" \"$root/cache\"; env -i HOME=\"$root/home\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" PATH=\"$PATH\" TMPDIR=\"$root/tmp\" XDG_CACHE_HOME=\"$root/cache\" ZIGMINI_HOME=\"$root/runtime/zigmini\" ZGW_HOME=\"$root/runtime/gateway\" ZGW_MUTATION_TMP_BASE=\"$root/tmp\" ZGW_MUTATION_EVIDENCE_DIR=\"$PWD/.omo/evidence/agent-collaboration-292/task-5/list\" LANG=en_US.UTF-8 bun run test:mutation agent-list-tool'",
+        "result": "Correct outer slot → resource wrapper → clean inner environment. Fresh seed 160535676; 5/5 killed; survivors 0; MUTATION_RUN passed=1 failed=0; TEMP_TRASH_EXIT=0. Evidence file: 2026-11-08T152642.463Z-agent-list-tool-seed160535676.json."
+      },
+      {
+        "command": "Corrected mutation command with LANG=en_US.UTF-8 (first clean-env attempt)",
+        "result": "That attempt still referenced unset LANG while set -u was active; exited 127 before tests. Exact owned temp root /tmp/zgw-t5-list-mutation.EjJypr was moved to macOS Trash. This failure is retained and is not acceptance evidence."
+      }
+    ],
+    "mutation_semantics": [
+      "agent-id-source-swap was killed by the identifier guard",
+      "conversation-id-source-swap was killed by the identifier guard",
+      "equality-flip, statement-deletion, and negation-removal were killed",
+      "The existing machine-output guard was updated; two specific source mutations swap agent-id and conversation-id origins, and both were killed."
+    ]
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "status": "complete",
+  "probe": "cleanup-probe.log",
+  "probeMonitor": "mon_1MCYJQX2A3J4Z2MF",
+  "openFileProbeExitByRoot": 1,
+  "ownedShellPsExit": 1,
+  "ownedShellPids": [
+    "68604",
+    "69343",
+    "69615",
+    "69910",
+    "70875",
+    "71217",
+    "71228",
+    "71454",
+    "71739",
+    "71750",
+    "72735",
+    "72750",
+    "73179",
+    "73190",
+    "73497"
+  ],
+  "roots": [
+    {
+      "root": "/tmp/zgw-t3-red.kZW50X",
+      "canonical": "/private/tmp/zgw-t3-red.kZW50X",
+      "inode": 334027507
+    },
+    {
+      "root": "/tmp/zgw-t3-core.Ez2WQn",
+      "canonical": "/private/tmp/zgw-t3-core.Ez2WQn",
+      "inode": 334034261
+    },
+    {
+      "root": "/tmp/zgw-t3-unit.DhjPHw",
+      "canonical": "/private/tmp/zgw-t3-unit.DhjPHw",
+      "inode": 334044509
+    },
+    {
+      "root": "/tmp/zgw-t3-unit2.BTkajP",
+      "canonical": "/private/tmp/zgw-t3-unit2.BTkajP",
+      "inode": 334050176
+    },
+    {
+      "root": "/tmp/zgw-t3-unit3.kc0THs",
+      "canonical": "/private/tmp/zgw-t3-unit3.kc0THs",
+      "inode": 334058747
+    },
+    {
+      "root": "/tmp/zgw-t3-finalunit.ZBmOAE",
+      "canonical": "/private/tmp/zgw-t3-finalunit.ZBmOAE",
+      "inode": 334060149
+    },
+    {
+      "root": "/tmp/zgw-t3-regression.Q96inx",
+      "canonical": "/private/tmp/zgw-t3-regression.Q96inx",
+      "inode": 334060156
+    },
+    {
+      "root": "/tmp/zgw-t3-types.280Krj",
+      "canonical": "/private/tmp/zgw-t3-types.280Krj",
+      "inode": 334062373
+    },
+    {
+      "root": "/tmp/zgw-t3-mutation.iYPn77",
+      "canonical": "/private/tmp/zgw-t3-mutation.iYPn77",
+      "inode": 334063569
+    },
+    {
+      "root": "/tmp/zgw-t3-regression2.lJhWiP",
+      "canonical": "/private/tmp/zgw-t3-regression2.lJhWiP",
+      "inode": 334063577
+    },
+    {
+      "root": "/tmp/zgw-t3-verify.ZKyvUa",
+      "canonical": "/private/tmp/zgw-t3-verify.ZKyvUa",
+      "inode": 334073864
+    },
+    {
+      "root": "/tmp/zgw-t3-types2.NMHDuP",
+      "canonical": "/private/tmp/zgw-t3-types2.NMHDuP",
+      "inode": 334073872
+    },
+    {
+      "root": "/tmp/zgw-t3-types3.saGGOc",
+      "canonical": "/private/tmp/zgw-t3-types3.saGGOc",
+      "inode": 334076171
+    },
+    {
+      "root": "/tmp/zgw-t3-mutation2.ovrYue",
+      "canonical": "/private/tmp/zgw-t3-mutation2.ovrYue",
+      "inode": 334076178
+    },
+    {
+      "root": "/tmp/zgw-t3-checked.AOzlM6",
+      "canonical": "/private/tmp/zgw-t3-checked.AOzlM6",
+      "inode": 334079959
+    }
+  ],
+  "trash": {
+    "command": "set -o pipefail; (/usr/bin/trash '/private/tmp/zgw-t3-red.kZW50X' '/private/tmp/zgw-t3-core.Ez2WQn' '/private/tmp/zgw-t3-unit.DhjPHw' '/private/tmp/zgw-t3-unit2.BTkajP' '/private/tmp/zgw-t3-unit3.kc0THs' '/private/tmp/zgw-t3-finalunit.ZBmOAE' '/private/tmp/zgw-t3-regression.Q96inx' '/private/tmp/zgw-t3-types.280Krj' '/private/tmp/zgw-t3-mutation.iYPn77' '/private/tmp/zgw-t3-regression2.lJhWiP' '/private/tmp/zgw-t3-verify.ZKyvUa' '/private/tmp/zgw-t3-types2.NMHDuP' '/private/tmp/zgw-t3-types3.saGGOc' '/private/tmp/zgw-t3-mutation2.ovrYue' '/private/tmp/zgw-t3-checked.AOzlM6'; code=$?; printf 'TRASH_EXIT=%s\\n' \"$code\"; exit \"$code\") 2>&1 | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/cleanup-trash.log'",
+    "monitor": "mon_NSMJ2CEEMZTMBSDM",
+    "exit": 0,
+    "log": "cleanup-trash.log"
+  },
+  "runMonitors": [
+    {
+      "monitor": "mon_DYYJBTW09X3V1WBH",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_ZGE3FN2QKRBXMA9E",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_FT2WZ1NB2YK4ZX2G",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_YX6HE4X5M41ZZW66",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_7CBCNRFA6PNYSVFS",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_EVF2SNPJFJ92R860",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_B09YFJGTHB237MRZ",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_3DEN4TCT5KKD5NQT",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_Y3WHFAPN92BJQN46",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_R590P7JFWBJAYZDR",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_9DQ46Q6Q6MTQXXSY",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_KJ8GX9A557RA3BKR",
+      "exit": 1,
+      "closed": true
+    },
+    {
+      "monitor": "mon_TW3TRPCATRV57XEP",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_4JFK7RWPXX8RJWBW",
+      "exit": 0,
+      "closed": true
+    },
+    {
+      "monitor": "mon_8G3BTYJBFC3WQWP0",
+      "exit": 0,
+      "closed": true
+    }
+  ],
+  "servicesStarted": [],
+  "browserTabs": [],
+  "nodeModules": "local untracked link to parent node_modules; target unchanged",
+  "postTrashContentInspection": false,
+  "productionApiCalls": 0,
+  "productionDbOpens": 0
+}

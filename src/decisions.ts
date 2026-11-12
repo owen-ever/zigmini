@@ -1,11 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
 import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
-import { securityDecision, SecurityRuntimeError } from "./security-allow.ts";
+import { artifactReviewDecision, securityDecision, SecurityRuntimeError, type ArtifactSecurityHold } from "./security-allow.ts";
+import { collaborationStageDecision } from "./agent/collaboration-types.ts";
 import { AgentToolPermissionError, parseToolGrantAnswer, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
-import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
+import type { ActionAnswerData, ArtifactReviewInfo, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, INSTRUCTION_RELEASED, releasedWorkQuestion, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
@@ -31,6 +32,8 @@ export interface DecisionPorts {
 	sendLive(decision: Decision): boolean;
 	dispatchWork(workId: string): Promise<void>;
 	dispatchMain(input: StoredEvent): Promise<void>;
+	/** Wakes the shared collaboration dispatcher of a conversation whose request continuation now holds an owner answer. */
+	dispatchCollaboration?(conv: string): Promise<void>;
 	/** Reads existing owning-session evidence. Must not replay an uncertain command. */
 	reconcile(decision: Decision): Promise<void>;
 }
@@ -194,6 +197,10 @@ export class DecisionService {
 			try { this.toolGranted?.(invocationId); }
 			catch (error) { this.error(error); }
 		}
+		if (answered.fresh) {
+			try { this.toolAnswered?.(id); }
+			catch (error) { this.error(error); }
+		}
 		return this.info(this.required(id));
 	}
 
@@ -204,11 +211,22 @@ export class DecisionService {
 		this.toolGranted = listener;
 	}
 
+	private toolAnswered: ((decisionId: string) => void) | undefined;
+
+	/** Q-07: called once after any owner answer of a tool card commits (allow, deny or cancel); Hub continues a collaboration card. */
+	useToolAnswered(listener: (decisionId: string) => void): void {
+		this.toolAnswered = listener;
+	}
+
 	info(decision: Decision): DecisionInfo {
+		if (collaborationStageDecision(decision)) return { ...decision, work: null, allowedActions: [] };
 		if (this.store.toolPermissions.isToolPurpose(decision.id)) {
 			return { ...decision, work: null, allowedActions: decision.status === "pending" && decision.submissionId === null ? ["answer"] : [] };
 		}
 		if (securityDecision(decision)) {
+			// A held artifact read is answered through the owner hold route; the generic answer stays refused (security_endpoint_required).
+			const hold = artifactReviewDecision(decision) ? this.store.artifactSecurityHold(decision.id) : null;
+			if (hold) return { ...decision, work: null, allowedActions: hold.state === "pending" ? ["answer"] : [], artifactReview: this.artifactReview(hold) };
 			const security = this.store.securityHold(decision.id)?.state;
 			return { ...decision, work: null, allowedActions: [], ...(security ? { security } : {}) };
 		}
@@ -235,6 +253,15 @@ export class DecisionService {
 			work: work ? { id: work.id, title: work.title, status: work.status, statusReason: work.statusReason } : null,
 			allowedActions,
 		};
+	}
+
+	/** The owner's view of a held artifact read: the hold state, the reading agent, the file, the part asked for and the finding summary. */
+	private artifactReview(hold: ArtifactSecurityHold): ArtifactReviewInfo {
+		const artifact = this.store.agentArtifact(hold.resourceRef.artifactId);
+		return { holdId: hold.id, revision: hold.revision, state: hold.state, resumeState: hold.continuation.state,
+			agentId: this.store.getConversation(hold.readScope.granteeConv)?.agentId ?? null,
+			requestId: hold.resourceRef.requestId, artifactId: hold.resourceRef.artifactId, fileName: artifact?.originalName || hold.resourceRef.artifactId,
+			view: hold.representation.view, range: { start: hold.representation.range.start, end: hold.representation.range.end }, summary: hold.summary ?? null };
 	}
 
 	list(options: { limit?: number; cursor?: string } = {}): DecisionsPageData {
@@ -292,6 +319,11 @@ export class DecisionService {
 			this.dispatch(id, () => this.ports.dispatchMain(inputEvent), checked);
 		} else if (operation?.data.commandId && decision.workId) {
 			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!), checked);
+		} else if (operation?.data.commandId?.startsWith("collaboration:") && operation.data.commandId !== "collaboration:ended") {
+			const wake = this.ports.dispatchCollaboration;
+			// The answer also unblocks queued input elsewhere in the same request tree; those conversations get no other wake.
+			const convs = new Set([decision.ownerConv, ...this.store.agentDecisionDependents(id)]);
+			if (wake) this.dispatch(id, () => Promise.all([...convs].map(conv => wake(conv))).then(() => undefined), checked);
 		}
 		this.refresh();
 		return this.info(this.required(id));
@@ -593,7 +625,7 @@ export class DecisionService {
 			this.store.reconcileDecisionReceipts();
 			const now = Date.now();
 			for (let decision of this.store.allDecisions()) {
-				if (securityDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision) || this.store.toolPermissions.isToolPurpose(decision.id)) continue;
 				if (!unresolved(decision)) continue;
 				const context = this.store.decisionContextReason(decision);
 				if (context === "work_failed" || context === "work_cancelled") {
@@ -621,7 +653,7 @@ export class DecisionService {
 				}
 			}
 			for (const decision of this.store.allDecisions()) {
-				if (securityDecision(decision)) continue;
+				if (securityDecision(decision) || collaborationStageDecision(decision)) continue;
 				if (decision.method === "question" && decision.status === "pending" && decision.bindingState === "live") {
 					this.store.reconcileReissuedQuestion(decision.id, this.ports.liveBinding(decision));
 				}
@@ -632,7 +664,7 @@ export class DecisionService {
 				const previous = this.known.get(decision.id);
 				this.known.set(decision.id, decision);
 				if (!previous || previous.revision < decision.revision) {
-					if (!securityDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
+					if (!securityDecision(decision) && !collaborationStageDecision(decision) && previous && previous.status !== decision.status && !unresolved(decision)) {
 						const answer = record(decision.answer) ? decision.answer : {};
 						const kind = decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value";
 						const dismissedText = decision.status === "closed" && Object.hasOwn(DISMISSED_REASONS, decision.reason ?? "") ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
@@ -654,7 +686,7 @@ export class DecisionService {
 				}
 				const times: number[] = [];
 				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
-				if (!securityDecision(decision) && decision.status === "submitted") {
+				if (!securityDecision(decision) && !collaborationStageDecision(decision) && decision.status === "submitted") {
 					const operation = this.store.latestDecisionOperation(decision.id);
 					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
 				}
@@ -705,7 +737,7 @@ export class DecisionService {
 			}
 			if (!route[2] && req.method === "GET") {
 				const decision = this.required(id);
-				if (!securityDecision(decision) && unresolved(decision)) {
+				if (!securityDecision(decision) && !collaborationStageDecision(decision) && unresolved(decision)) {
 					let timer: ReturnType<typeof setTimeout> | undefined;
 					try {
 						await Promise.race([

@@ -626,6 +626,7 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 		forms: new Map(ids.map((id) => [id, { key: "k", value: "A", confirmed: undefined, answers: {}, comment: "" }])),
 		notes: new Map(ids.map((id) => [id, { text: "note", error: true }])),
 		dismissing: new Set(ids),
+		reviewed: new Map(),
 		list: { querySelector: () => null, append: () => {}, children: [], insertBefore: () => {} },
 		foot: { hidden: false },
 	};

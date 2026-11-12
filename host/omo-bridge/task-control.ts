@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError, type CollaborationControl } from "./agent-collaboration.ts";
+import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
+import { loadEngineSdk } from "../../src/engine/index.ts";
 import { isDeepStrictEqual } from "node:util";
-import { runtimePaths } from "../../src/runtime/paths.ts";
+import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
-type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] } };
+type Context = { sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] }; readonly cwd?: string; readonly model?: unknown; readonly thinkingLevel?: string };
 type Params = Record<string, unknown>;
 type Tool = {
 	name: string; label: string; description: string; parameters: unknown;
@@ -16,11 +21,14 @@ type Tool = {
 interface ExtensionApi {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
-	readonly rpc: { handle(name: string, handler: () => unknown): void; emit(name: string, data: unknown): void };
+	readonly rpc: { handle(name: string, handler: (data: unknown) => unknown): void; emit(name: string, data: unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
 	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
 	on(event: "before_agent_start", handler: (event: { systemPrompt: string }) => unknown, options: { previewSafe: boolean }): void;
 	on(event: "before_provider_request", handler: (event: ProviderRequestEvent) => unknown): void;
+	on(event: "input", handler: (event: { inputId: string; text: string }) => unknown): void;
+	on(event: "session_abort" | "session_shutdown" | "agent_settled", handler: () => void): void;
+	on(event: "tool_call", handler: (event: { toolName: string }) => unknown): void;
 	registerTool(tool: Tool): void;
 	appendEntry(customType: string, data: unknown): void;
 }
@@ -127,19 +135,41 @@ async function postWork(operation: string, requestKey: string, sourceSessionPath
 	return result;
 }
 
-export default function taskControl(pi: ExtensionApi): void {
+// allow: SIZE_OK - existing main/work lifecycle and report protocol; the shared file adapter owns the new file logic.
+export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<NativeFileSdk> = () => loadEngineSdk<NativeFileSdk>()): void {
 	const role = pi.sessionContext.zgw_role;
 	const workId = pi.sessionContext.zgw_work;
 	const conv = pi.sessionContext.zgw_conv;
 	let runtime: Context | undefined;
-	pi.on("session_start", (_event, ctx) => { runtime = ctx; });
+	let collaboration: CollaborationControl | undefined;
+	pi.on("session_start", async (_event, ctx) => {
+		runtime = ctx; collaboration?.start(ctx);
+		collaboration?.applied({ definitionSha: mainSha, fingerprint: createHash("sha256").update(JSON.stringify({ mainSha, model: ctx.model, thinking: ctx.thinkingLevel })).digest("hex") });
+		if (collaboration) {
+			if (!ctx.cwd) throw new CollaborationExtensionError("native_cwd_missing");
+			const sdk = await loadSdk();
+			new CollaborationSnapshots({ root: join(runtimeHome(), "agents"), control: collaboration, queue: sdk.withFileMutationQueue,
+				assertKnowledgeLock() { throw new CollaborationExtensionError("read_only_continuation"); } }).install(pi, { sdk, cwd: ctx.cwd });
+		}
+	});
 	pi.rpc.handle("zgw.work_identity", () => ({ role, workId, conv, sessionPath: runtime?.sessionManager.getSessionFile() }));
 	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
 	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
+	collaboration = isMain ? registerAgentCollaboration(pi) : undefined;
+	if (collaboration) {
+		pi.on("input", event => { collaboration?.input(event); });
+		for (const event of ["session_abort", "session_shutdown", "agent_settled"] as const) pi.on(event, () => { collaboration?.revoke(); });
+		pi.on("tool_call", event => {
+			try { if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool(); }
+			catch (error) { if (error instanceof CollaborationExtensionError) return { block: true, reason: error.code }; throw error; }
+			if (collaboration?.isPeer() && ["bash", "eval", "task", "zgw_work_report"].includes(event.toolName)) return { block: true, reason: "collaboration_tool_forbidden" };
+		});
+	}
 	const rules = agentRules();
 	console.warn(rules.log);
 	const rulesText = rules.text === "" ? "" : `\n\n${rules.text}`;
+	const mainSha = createHash("sha256").update(rulesText).digest("hex");
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
 
@@ -168,6 +198,7 @@ export default function taskControl(pi: ExtensionApi): void {
 			name: "zgw_precomment", label: "Precomment", description: PRECOMMENT_DESCRIPTION,
 			parameters: { type: "object", properties: { text: { type: "string", minLength: 1, maxLength: PRECOMMENT_MAX } }, required: ["text"], additionalProperties: false },
 			async execute(toolCallId, params, signal, _update, ctx) {
+				collaboration?.assertGeneralTool();
 				// A precomment is advisory: a recording failure is reported to the model and never blocks the turn.
 				try {
 					const text = precommentText(params.text);
@@ -189,6 +220,7 @@ export default function taskControl(pi: ExtensionApi): void {
 			description: "List the user's agents read-only: name, one-line description and the web link of each agent's conversation. Use it to answer which agents exist or to give the user the link to open one. Returns no agent knowledge.",
 			parameters: { type: "object", properties: {}, additionalProperties: false },
 			async execute(_toolCallId, _params, signal) {
+				collaboration?.assertGeneralTool();
 				const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 				const response = await fetch(new URL("/internal/agent-list", gatewayBase()), {
 					headers: { authorization: `Bearer ${token}` },
@@ -212,11 +244,13 @@ export default function taskControl(pi: ExtensionApi): void {
 			name: `zgw_work_${operation}`, label: `Work ${operation}`, description: spec.description,
 			parameters: { type: "object", properties: spec.fields, required: spec.required, additionalProperties: false },
 			async execute(toolCallId, params, signal, _update, ctx) {
+				collaboration?.assertGeneralTool();
 				const sourceSessionPath = ctx.sessionManager.getSessionFile();
 				if (!sourceSessionPath) throw new Error("work_source_session_missing");
 				const requestKey = JSON.stringify([sourceSessionPath, toolCallId]);
 				let payload: Params = params;
 				if (operation === "report") {
+					if (isMain && collaboration?.isPeer()) throw new Error("collaboration_owner_answer_forbidden");
 					if (isMain && (params.kind !== "question" ||
 						Object.keys(params).some((key) => !["kind", "summary", "details"].includes(key)))) {
 						throw new Error("main_question_only");

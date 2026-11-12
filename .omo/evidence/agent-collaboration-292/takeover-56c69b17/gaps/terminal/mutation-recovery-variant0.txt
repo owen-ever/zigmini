@@ -1,0 +1,34 @@
+bun test v1.4.2 (744846f84)
+MUTATION_SEED seed=1
+RECOVERY_MUTATION_CASE {"id":"src/store.ts#recovery-0-0#0#for (const row of this.db.query<{ data: string }, []>(\"SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0\").all()) {","file":"src/store.ts","line":936,"operator":"recovery-0-0","before":"\t\t\tfor (const row of this.db.query<{ data: string }, []>(\"SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0\").all()) {","after":"\t\t\tfor (const row of this.db.query<{ data: string }, []>(\"SELECT data FROM agent_activations WHERE state IN ('acknowledged') AND quiesced=0\").all()) {","control":0,"killed":true,"output":"bun test v1.4.2 (744846f84)\n\ntest/unit/agent-collaboration-recovery.test.ts:\n14 | \t\tname: \"T9 an input that crossed the boundary without consumption evidence becomes unknown and is never replayed\",\n15 | \t\trun: (m) => using(m, (w) => {\n16 | \t\t\tconst item = w.enqueue(\"uncertain\");\n17 | \t\t\tw.admit(item);\n18 | \t\t\texpect(w.store.getAgentActivation(item.activation.id)?.state).toBe(\"attempted\");\n19 | \t\t\texpect(w.store.markUncertainAgentDeliveries()).toBe(1);\n                                                       ^\nerror: expect(received).toBe(expected)\n\nExpected: 1\nReceived: 0\n\n      at <anonymous> (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:19:51)\n      at using (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:9:8)\n(fail) T9 an input that crossed the boundary without consumption evidence becomes unknown and is never replayed [19.39ms]\n(pass) T9 consumed and queued deliveries keep their state across a reconnect [15.27ms]\n(pass) T9 delete is refused while the agent conversation owes collaboration work [14.23ms]\n(pass) T9 a restored lifecycle never revives an earlier request [21.02ms]\n\n 3 pass\n 1 fail\n 14 expect() calls\nRan 4 tests across 1 file. [130.00ms]\n"}
+RECOVERY_MUTATION_CASE {"id":"src/store.ts#recovery-1-1#0#this.writeAgentRequest({ ...request, state: \"unresolved_delivery\", revision: request.revision + 1 }, request.revision);","file":"src/store.ts","line":941,"operator":"recovery-1-1","before":"\t\t\t\t\tthis.writeAgentRequest({ ...request, state: \"unresolved_delivery\", revision: request.revision + 1 }, request.revision);","after":"\t\t\t\t\tthis.writeAgentRequest({ ...request, state: \"waiting_peer\", revision: request.revision + 1 }, request.revision);","control":0,"killed":true,"output":"bun test v1.4.2 (744846f84)\n\ntest/unit/agent-collaboration-recovery.test.ts:\n16 | \t\t\tconst item = w.enqueue(\"uncertain\");\n17 | \t\t\tw.admit(item);\n18 | \t\t\texpect(w.store.getAgentActivation(item.activation.id)?.state).toBe(\"attempted\");\n19 | \t\t\texpect(w.store.markUncertainAgentDeliveries()).toBe(1);\n20 | \t\t\texpect(w.store.getAgentActivation(item.activation.id)?.state).toBe(\"unknown\");\n21 | \t\t\texpect(w.store.getAgentRequest(item.request.id)?.state).toBe(\"unresolved_delivery\");\n                                                                ^\nerror: expect(received).toBe(expected)\n\nExpected: \"unresolved_delivery\"\nReceived: \"waiting_peer\"\n\n      at <anonymous> (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:21:60)\n      at using (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:9:8)\n(fail) T9 an input that crossed the boundary without consumption evidence becomes unknown and is never replayed [20.82ms]\n\n 0 pass\n 3 filtered out\n 1 fail\n 4 expect() calls\nRan 1 test across 1 file. [78.00ms]\n"}
+RECOVERY_MUTATION_CASE {"id":"src/store.ts#recovery-2-0#0#AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}","file":"src/store.ts","line":924,"operator":"recovery-2-0","before":"\t\t\tAND state NOT IN ${AGENT_REQUEST_FINAL_SQL}","after":"\t\t\tAND state NOT IN ('completed','failed','interrupted','version_conflict')","control":0,"killed":true,"output":"bun test v1.4.2 (744846f84)\n\ntest/unit/agent-collaboration-recovery.test.ts:\n44 | \t\t\tconst item = w.enqueue(\"busy\");\n45 | \t\t\texpect(w.store.agentCollaborationBusy(\"target\")).toBe(true);\n46 | \t\t\texpect(w.store.agentCollaborationBusy(\"main\")).toBe(true);\n47 | \t\t\tw.store.cancelAgentRequest({ requestId: item.request.id, expectedRevision: item.request.revision, reason: \"test\" }, w.main);\n48 | \t\t\tw.store.rejectQueuedAgentInput(item.activation.id, \"cancelled\");\n49 | \t\t\texpect(w.store.agentCollaborationBusy(\"target\")).toBe(false);\n                                                         ^\nerror: expect(received).toBe(expected)\n\nExpected: false\nReceived: true\n\n      at <anonymous> (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:49:53)\n      at using (<checkout>/test/unit/agent-collaboration-recovery.guards.ts:9:8)\n(fail) T9 delete is refused while the agent conversation owes collaboration work [19.69ms]\n\n 0 pass\n 3 filtered out\n 1 fail\n 4 expect() calls\nRan 1 test across 1 file. [78.00ms]\n"}
+RECOVERY_MUTATION_RESULT {"seed":1,"controls":3,"kills":3,"survivors":0,"watchers":3,"newCases":4}
+RECOVERY_MUTATION_ATTEMPT {"seed":1,"results":[{"id":"src/store.ts#recovery-0-0#0#for (const row of this.db.query<{ data: string }, []>(\"SELECT data FROM agent_activations WHERE state IN ('attempted','acknowledged') AND quiesced=0\").all()) {","control":0,"killed":true},{"id":"src/store.ts#recovery-1-1#0#this.writeAgentRequest({ ...request, state: \"unresolved_delivery\", revision: request.revision + 1 }, request.revision);","control":0,"killed":true},{"id":"src/store.ts#recovery-2-0#0#AND state NOT IN ${AGENT_REQUEST_FINAL_SQL}","control":0,"killed":true}]}
+$ bun host/heavy-slot.ts run mutation -- bun test test/mutation/agent-collaboration-recovery.test.ts
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 96201, 99413)
+슬롯 대기: mutation (사용 중: 99413, 99890)
+
+test/mutation/agent-collaboration-recovery.test.ts:
+(pass) source mutation guards reject delivery-recovery regressions [681.95ms]
+
+ 1 pass
+ 0 fail
+ 14 expect() calls
+Ran 1 test across 1 file. [720.00ms]

@@ -1,0 +1,18 @@
+{
+  "status": "invocation_failed_before_test",
+  "exit_code": 126,
+  "monitor": "mon_XF07V6VS19F7MKEW",
+  "bash_id": "bash_5",
+  "command": "cd '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-combined-t2.TiFRMc' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-combined-t2.TiFRMc/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-combined-t2.TiFRMc/bun' XDG_CACHE_HOME='/tmp/zgw-combined-t2.TiFRMc/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- /bin/bash -c 'export ZIGMINI_HOME=\"/tmp/zgw-combined-t2.TiFRMc/unit-home\" ZGW_HOME=\"/tmp/zgw-combined-t2.TiFRMc/unit-home\"; printf \"RESOURCE_PRE\\n\"; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; perl -e '''alarm shift; exec @ARGV''' 300 bun test test/unit/agent-collaboration-store.test.ts test/unit/agent-draft-reopen.test.ts test/unit/agent-web.test.ts test/unit/agent-api.test.ts; code=$?; printf \"COMMAND_EXIT=%s\\nRESOURCE_POST\\n\" \"$code\"; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; exit \"$code\"'",
+  "observed_at": "2026-11-06T01:47:26Z",
+  "error": "Bash quoting split the perl alarm program; exec attempted @ARGV 300 bun test as a filename. No unit test started.",
+  "resource_pre": {
+    "free_percent": 58,
+    "swap_used_mib": 5507.94,
+    "processes": 774,
+    "rss_kib": 17494880,
+    "cpu_sum": 171.3
+  },
+  "resource_post": "not reached because invocation parsing failed",
+  "correction": "Quote every shell argument with one shared quoting function; no source/test change."
+}

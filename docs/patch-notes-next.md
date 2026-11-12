@@ -295,6 +295,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
+
+- **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
+- **원인(추정):** 재개 때 범주의 모델 경로를 다시 고르면서 대체 체인(`fallback: google/gemini-4-argon -> anthropic/claude-opus-5`)의 유료 anthropic 모델이 선택되는 것으로 보입니다. 코드로는 확인하지 않았습니다.
+- **영향 범위:** 구독 경로만 쓰기로 한 작업에서도 유료 API 비용이 생길 위험이 있습니다. 이번에는 한도 오류로 멈췄고 실제 과금 여부는 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 56c69b17의 하위 작업 st_01a1c988 완료 알림과 기록(2026-11-11 KST).
+
 ### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청 판정에서 실패함
 
 - **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 실패했습니다.
@@ -1341,6 +1349,7 @@
 | 257 | [터미널 CLI 출력의 영어·한국어 선택(개선 253에서 뺀 범위)](#257-터미널-cli-출력의-영어한국어-선택개선-253에서-뺀-범위) | 미착수(기록만) | 1.0.0-beta.1 배포 뒤 다음 버전 | 미배정 |
 | 293 | [게이트웨이 Mac의 파일을 선택해 대화에 첨부](#293-게이트웨이-mac의-파일을-선택해-대화에-첨부) | 수정 완료·배포 대기(dev 머지, 미배포) | 미정 | 작업 98016156, 48dc2f28 |
 | 294 | [등록 에이전트 도구 권한: 확인함 허가, 편집·회수, Aside 선택 탭](#294-등록-에이전트-도구-권한-확인함-허가-편집회수-aside-선택-탭) | 수정 중(기능 브랜치, dev 미머지) | 미정(버전 미배정) | 작업 83f99d33 |
+| 326 | 협업 대상 권한을 취소한 뒤 403이 된 에이전트 읽기를 웹 요청 카드에 보여 주기. 증상: 에이전트 쪽 읽기의 403(`artifact_forbidden`)이 웹으로 가는 이벤트가 없어 카드에 거절이 보이지 않음(확인됨, 열린 편집기 갱신과 거절 문구는 동작). 이유: 새 이벤트·카드 표시가 필요한 새 기능이라 형님 결정(2026-11-12)으로 협업 292 범위에서 뺌. 영향: owner는 웹 카드 대신 에이전트 회신으로만 거절을 알게 됨. 근거: 계획 T11-A4, `final/coverage-ledger-v3.md` | 미착수 | 미정 | 미배정 |
 
 
 ### 249. 작업 상태창에서 쉬는 중·포그라운드·백그라운드 구분 (백그라운드는 머리 위 번개 파티클만 깜빡임)

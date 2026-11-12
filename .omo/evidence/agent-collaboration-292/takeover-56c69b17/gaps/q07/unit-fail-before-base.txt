@@ -1,0 +1,24 @@
+base e3e1118e copy (git archive), COLLAB_TOOL_SOURCE=<base>/src
+exit 1
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T1 a card asked inside a collaboration execution is linked to its request; the dependent child waits while the independent request runs [69.12ms]
+AssertionError: Expected values to be strictly deep-equal:
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T2 a card naming another activation or another request is refused and records nothing [64.30ms]
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T3 the owner's allow through the answer route continues the settled request exactly once [60.09ms]
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T4 an answer that commits before the asking execution settles waits; the settle continues it once [63.41ms]
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T5 a deny continues the request with the denied outcome and does not end it [61.73ms]
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T6 292 accepts only 294 card values: no native permission decision and no grant card without its purpose [60.77ms]
+TypeError: store.createCollaborationToolRequest is not a function. (In 'store.createCollaborationToolRequest({
+(fail) Q07-T7 an owner message that arrived during the execution makes its card's outcome refuse, reported once and never dispatched [61.77ms]
+AssertionError: Expected values to be strictly equal:
+(fail) Q07-T8 the signed request route records a collaboration card only for the bound activation and refuses a half-named call [64.07ms]
+AssertionError: Expected values to be strictly deep-equal:
+(fail) Q07-T9 the session binding signs a collaboration call with its activation and an owner call with none [0.44ms]
+ 0 pass
+ 9 fail
+error: script "heavy" exited with code 1

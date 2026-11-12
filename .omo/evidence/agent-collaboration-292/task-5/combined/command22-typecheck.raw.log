@@ -1,0 +1,109 @@
+# monitor mon_0W3W50Z05Y9AJSGZ. 홈 경로만 ~로 정규화했다.
+# 146행과103행 source context는 fixture 본문 비보존 원칙에 따라 아래에 생략 표기했다. 진단 메시지·위치·나머지 출력은 보존했다.
+status: exited_1 exit_code: 1
+COMMAND22_ROOT=/tmp/zgw-t5-combined-c22-typecheck.ljlESu
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-combined-c22-typecheck.ljlESu/home" "ZIGMINI_HOME=/tmp/zgw-t5-combined-c22-typecheck.ljlESu/runtime" "ZGW_HOME=/tmp/zgw-t5-combined-c22-typecheck.ljlESu/runtime" "XDG_CACHE_HOME=/tmp/zgw-t5-combined-c22-typecheck.ljlESu/cache" bun run typecheck
+슬롯 대기: test (사용 중: 30535, 31667)
+
+RESOURCE_PRE
+2026-11-08T16:31:04Z
+SHELL_PID=32936 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 403774032  35562524    92% 7081141 355625240    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 403774032  35562524    92% 7081141 355625240    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 699280  10.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 888800   7.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2099296   9.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 163456   7.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7232   6.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+src/agent/collaboration-session.ts:52:56 - error TS18046: 'runtime' is of type 'unknown'.
+
+52    gatewayGeneration: lease.generation, definitionSha: runtime.definitionSha, ownerInputRevision: lease.ownerInputRevision,
+                                                          ~~~~~~~
+
+src/agent/collaboration.ts:208:40 - error TS2345: Argument of type 'Buffer<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'.
+  Type 'Buffer<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more.
+
+208      if (download) return new Response(bytes, { headers: { "content-type": "application/octet-stream",
+                                           ~~~~~
+
+test/fixtures/agent-collaboration-api-peer.ts:122:49 - error TS2345: Argument of type '"fixed-read"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'.
+
+122    const first = await w.execute("files", args, "fixed-read");
+                                                    ~~~~~~~~~~~~
+
+test/fixtures/agent-collaboration-api-peer.ts:125:49 - error TS2345: Argument of type '"fixed-read"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'.
+
+125    const retry = await w.execute("files", args, "fixed-read");
+                                                    ~~~~~~~~~~~~
+
+test/fixtures/agent-collaboration-api.ts:146:113 - error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}` | undefined'.
+  Type 'string' is not assignable to type '`${string}-${string}-${string}-${string}-${string}`'.
+
+[146 source context 생략: fixture 메시지 본문. 전체 위치와 진단은 위에 보존함.]
+
+test/fixtures/agent-control.ts:25:80 - error TS2345: Argument of type '{ readonly operations?: Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; } | undefined' is not assignable to parameter of type 'FileOptions | undefined'.
+  Type '{ readonly operations?: Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; }' is not assignable to type 'FileOptions'.
+    Types of property 'operations' are incompatible.
+      Type 'Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined' is not assignable to type 'FileOperations | undefined'.
+        Type 'Pick<FileOperations, "access" | "detectImageMimeType" | "readFile">' is missing the following properties from type 'FileOperations': writeFile, mkdir
+
+25  createReadOnlyTools: (cwd, options) => [fakeSdk.createReadToolDefinition(cwd, options?.read)],
+                                                                                  ~~~~~~~~~~~~~
+
+test/unit/agent-collaboration-api.guards.ts:103:115 - error TS2345: Argument of type '"fixed-call"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'.
+
+[103 source context 생략: fixture 메시지 본문. 전체 위치와 진단은 위에 보존함.]
+
+test/unit/agent-collaboration-files.guards.ts:57:64 - error TS2345: Argument of type '{ readonly operations?: Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; } | undefined' is not assignable to parameter of type 'FileOptions | undefined'.
+  Type '{ readonly operations?: Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; }' is not assignable to type 'FileOptions'.
+    Types of property 'operations' are incompatible.
+      Type 'Pick<FileOperations, "access" | "detectImageMimeType" | "readFile"> | undefined' is not assignable to type 'FileOperations | undefined'.
+        Type 'Pick<FileOperations, "access" | "detectImageMimeType" | "readFile">' is missing the following properties from type 'FileOperations': writeFile, mkdir
+
+57    createReadOnlyTools: (_cwd, options) => [definition("read", options?.read)],
+                                                                  ~~~~~~~~~~~~~
+
+
+Found 8 errors in 7 files.
+
+Errors  Files
+     1  src/agent/collaboration-session.ts:52
+     1  src/agent/collaboration.ts:208
+     2  test/fixtures/agent-collaboration-api-peer.ts:122
+     1  test/fixtures/agent-collaboration-api.ts:146
+     1  test/fixtures/agent-control.ts:25
+     1  test/unit/agent-collaboration-api.guards.ts:103
+     1  test/unit/agent-collaboration-files.guards.ts:57
+
+error: script "typecheck" exited with code 1
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-08T16:31:05Z
+SHELL_PID=32936 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 403782372  35554184    92% 7081156 355541840    2%   /System/Volumes/Data
+/dev/disk3s5   482797652 403782372  35554184    92% 7081156 355541840    2%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 699776   1.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 888800   2.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2099296   6.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 163456   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7232   3.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1
+COMMAND22_CHILD_EXIT=1
+OWNED_OPEN_FILES_EXIT=1
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-combined-c22-typecheck.ljlESu
+TRASH_EXIT=0
+COMMAND22_RUN_COMPLETE typecheck exit=1

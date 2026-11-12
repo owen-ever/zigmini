@@ -1,0 +1,42 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" ./bin/zigmini scan . --json
+
+RESOURCE_PRE
+2026-11-06T04:29:51Z
+SHELL_PID=96566 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325651976 110537488    75% 5688750 1105374880    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325651976 110537488    75% 5688750 1105374880    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 737472  32.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2051856  15.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 142864   2.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5216   2.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 433040  11.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 180848   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+{"type":"finding","rule":"authorization","file":"test/unit/managed-call.guards.ts","line":138}
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":1,"byRule":{"authorization":1}},"allowedRepo":0,"hashes":16}
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T04:31:25Z
+SHELL_PID=96566 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 45%
+vm.swapusage: total = 6144.00M  used = 4896.19M  free = 1247.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325659680 110529784    75% 5689080 1105297840    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325659680 110529784    75% 5689080 1105297840    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 458304   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1404816   8.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 110672   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4432   1.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 206288   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+94917 94913 128880   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1

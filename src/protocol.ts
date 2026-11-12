@@ -11,8 +11,8 @@ export const ROTATION_HELD_MESSAGE: Text = {
 	ko: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.",
 };
 
-export type Channel = "web" | "app" | "home" | "hud" | "discord";
-export type Trust = "owner" | "owner-voice" | "unknown";
+export type Channel = "web" | "app" | "home" | "hud" | "discord" | "gateway";
+export type Trust = "owner" | "owner-voice" | "unknown" | "delegated";
 
 export interface Source {
 	channel: Channel;
@@ -96,9 +96,31 @@ export type DecisionAnswerRequest = { readonly expectedRevision: number; readonl
 	| { readonly mode: "request_permission" | "recheck"; readonly response?: never; readonly answers?: never; readonly value?: never; readonly confirmed?: never }
 );
 
+/**
+ * The owner's view of a held collaboration artifact read (payload purpose collaboration_artifact_review): what is needed
+ * to allow or deny it through POST /api/agent-collaboration/holds/:holdId, never the content or a flagged value.
+ */
+export interface ArtifactReviewInfo {
+	readonly holdId: string;
+	readonly revision: number;
+	readonly state: import("./security-allow.ts").ArtifactSecurityHold["state"];
+	readonly resumeState: import("./security-allow.ts").ArtifactSecurityHold["continuation"]["state"];
+	/** The agent whose read is held; null when the main conversation reads. */
+	readonly agentId: string | null;
+	readonly requestId: string;
+	readonly artifactId: string;
+	readonly fileName: string;
+	readonly view: "raw" | "text" | "pages";
+	/** Pages: first and last page number; text and raw: scalar/byte offsets. */
+	readonly range: { readonly start: number; readonly end: number };
+	/** null for a hold written before summaries were recorded. */
+	readonly summary: import("./security-allow.ts").ArtifactReviewSummary | null;
+}
+
 /** HTTP/event DTOs are separate from storage records; payload retains the existing action-card structure. */
 export interface DecisionInfo {
 	readonly security?: import("./security-allow.ts").HeldState;
+	readonly artifactReview?: ArtifactReviewInfo;
 	readonly id: string;
 	readonly revision: number;
 	readonly ownerConv: string;
@@ -120,7 +142,7 @@ export interface DecisionInfo {
 	readonly submissionMode: "answer" | "resume" | null;
 	readonly answer: unknown;
 	readonly commandId: string | null;
-	readonly answerRoute: "live_response" | "follow_up_command" | null;
+	readonly answerRoute: "live_response" | "follow_up_command" | "collaboration_stage" | null;
 	readonly supersededBy: string | null;
 	readonly reason: string | null;
 	readonly createdAt: string;

@@ -21,7 +21,7 @@ test("main's agent list endpoint lists two agents, drops a trashed one and never
 	const list = (auth = GOOD_AUTH) => api("/internal/agent-list", "GET", undefined, { authorization: auth });
 	try {
 		gateway = await startQuestionGateway(home, port, lan, rpc.url);
-		const created: { id: string; name: string }[] = [];
+		const created: { id: string; name: string; convId: string }[] = [];
 		for (const [name, body] of [["Interviewer", "ROLE-BODY-SECRET"], ["Coach", "COACH-BODY-SECRET"]] as const) {
 			const response = await api("/api/agents", "POST", { source: definition(name, body) });
 			expect(response.status).toBe(201);
@@ -32,14 +32,15 @@ test("main's agent list endpoint lists two agents, drops a trashed one and never
 		mkdirSync(join(home, "agents", "abcdef12"));
 		mkdirSync(join(home, "agents", "abcdef13"));
 		writeFileSync(join(home, "agents", "abcdef13", "agent.md"), "invalid");
-		// Happy: both agents are listed with exactly name, description, link.
+		// Happy: returned stable identifiers and links match the created records.
 		const both = await list();
 		expect(both.status).toBe(200);
 		const rows: Record<string, unknown>[] = await both.json();
 		expect(rows.map((row) => row.name).sort()).toEqual(["Coach", "Interviewer"]);
 		for (const row of rows) {
-			expect(Object.keys(row).sort()).toEqual(["description", "link", "name"]);
-			expect(String(row.link)).toMatch(/^\/#conv=/);
+			expect(Object.keys(row).sort()).toEqual(["convId", "description", "id", "link", "name"]);
+			expect(created).toContainEqual(expect.objectContaining({ id: row.id, name: row.name, convId: row.convId }));
+			expect(row.link).toBe(`/#conv=${encodeURIComponent(String(row.convId))}`);
 		}
 		expect(JSON.stringify(rows)).not.toContain("SECRET");
 		// Failure: auth is required.
@@ -48,8 +49,9 @@ test("main's agent list endpoint lists two agents, drops a trashed one and never
 		// Failure: a trashed agent is absent.
 		const interviewer = created[0]!;
 		expect((await api(`/api/agents/${interviewer.id}/delete`, "POST", { name: "Interviewer" })).status).toBe(200);
-		const after: { name: string }[] = await (await list()).json();
+		const after: { id: string; name: string }[] = await (await list()).json();
 		expect(after.map((row) => row.name)).toEqual(["Coach"]);
+		expect(after.map((row) => row.id)).toEqual([created[1]!.id]);
 		expect(JSON.stringify(after)).not.toContain("SECRET");
 	} finally {
 		try { await stopQuestionGateway(gateway); } finally { rpc.stop(); rmSync(home, { recursive: true, force: true }); }

@@ -1,0 +1,40 @@
+status: exited_90 exit_code: 90
+$ bun host/heavy-slot.ts run test -- bash .omo/ulw-execute/resource-observed.sh perl -e "alarm shift; exec @ARGV" "300" env "HOME=/tmp/zgw-combined18.9ze70o/type/home" "ZIGMINI_HOME=/tmp/zgw-combined18.9ze70o/type/runtime" "ZGW_HOME=/tmp/zgw-combined18.9ze70o/type/runtime" bun run typecheck
+슬롯 대기: test (사용 중: 30859, 32102)
+슬롯 대기: test (사용 중: 30859, 32102)
+
+RESOURCE_PRE
+2026-11-06T05:33:17Z
+SHELL_PID=32899 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 36%
+vm.swapusage: total = 7168.00M  used = 6234.62M  free = 933.38M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 332724844 102417048    77% 6107924 1024170480    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 332724844 102417048    77% 6107924 1024170480    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 516096   5.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 639136   6.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 104240   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4816   1.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 918576   8.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+RESOURCE_BLOCK pressure=2
+
+RESOURCE_POST
+2026-11-06T05:33:17Z
+SHELL_PID=32899 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 36%
+vm.swapusage: total = 7168.00M  used = 6234.62M  free = 933.38M  (encrypted)
+kern.memorystatus_vm_pressure_level: 2
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 332724848 102417044    77% 6107924 1024170440    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 332724848 102417044    77% 6107924 1024170440    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 517376   5.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 642624   6.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 104384   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4832   1.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 918576   8.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 90
