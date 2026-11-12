@@ -1,0 +1,23 @@
+attempts=1
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53006/api/health)
+CHECK {"name":"viewport row8-search-phone-ko","pass":true}
+CHECK {"name":"an empty search box shows no results","pass":true}
+CHECK {"name":"search 브라우저 lists zgw_aside","pass":true,"detail":{"rows":[["zgw_aside","read","Aside 브라우저 제어","탭 읽기 · 페이지 본문과 이미지 읽기","추가"],["zgw_aside","view","Aside 브라우저 제어","탭 화면 캡처 · 페이지 화면을 이미지로 캡처","추가"],["zgw_aside","open_owned","Aside 브라우저 제어","작업 탭 열기 · 자기 작업용 새 탭 열기","허용됨"],["zgw_aside","navigate","Aside 브라우저 제어","탭 이동 · 자기 탭을 페이지로 이동","추가"],["zgw_aside","click","Aside 브라우저 제어","클릭 · 선택한 요소 클릭","추가"],["zgw_aside","fill","Aside 브라우저 제어","입력 · 선택한 입력란에 입력","추가"],["zgw_aside","close","Aside 브라우저 제어","탭 닫기 · 자기 탭 닫기","추가"]]}}
+SHOT editor-search-browser-phone-ko 780x1688 -> 390x844
+MASKED editor-search-browser-phone-ko 0
+CHECK {"name":"search 웹 lists web_search, webfetch","pass":true,"detail":{"rows":[["web_search","search","웹 검색","검색 · 웹 검색","추가"],["webfetch","fetch","웹 페이지 가져오기","가져오기 · 주소로 웹 페이지 한 장 가져오기","추가"]]}}
+SHOT editor-search-web-phone-ko 780x1688 -> 390x844
+MASKED editor-search-web-phone-ko 0
+CHECK {"name":"search 파일 lists edit, read, write","pass":true,"detail":{"rows":[["read","read","지식 폴더 읽기","읽기 · 지식 폴더의 파일 읽기","추가"],["read","list","지식 폴더 읽기","목록 보기 · 지식 폴더의 파일 목록 보기","추가"],["write","write","지식 폴더에 파일 쓰기","쓰기 · outputs, notes, MEMORY.md에 파일 쓰기","추가"],["edit","write","지식 폴더 파일 고치기","쓰기 · outputs, notes, MEMORY.md의 파일 고치기","추가"]]}}
+SHOT editor-search-file-phone-ko 780x1688 -> 390x844
+MASKED editor-search-file-phone-ko 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored row8-search-phone-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53006/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53006 (http://127.0.0.1:53006/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED C7FBD7703A508C0E0CD782CE0843C947
+[2m[ok | 7897ms][0m
+

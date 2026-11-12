@@ -1,0 +1,22 @@
+attempts=1
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53006/api/health)
+CHECK {"name":"viewport row9-migration-card-ko","pass":true}
+CHECK {"name":"the migration card is on the real inbox screen","pass":true}
+CHECK {"name":"each migration item shows its readable label with its own allow/deny (지식 폴더 읽기 first)","pass":true,"detail":[{"id":"knowledge_read","label":"지식 폴더 읽기","choices":[["allow","허용"],["deny","허용하지 않음"]]},{"id":"knowledge_write","label":"지식 폴더에 쓰기(outputs, notes, MEMORY.md)","choices":[["allow","허용"],["deny","허용하지 않음"]]},{"id":"history_search","label":"대화 기록 검색","choices":[["allow","허용"],["deny","허용하지 않음"]]}]}
+CHECK {"name":"the migration card title is 기존 도구 권한 확인","pass":true}
+SHOT legacy-migration-card-desktop-ko 2880x1800 -> 1440x900
+MASKED legacy-migration-card-desktop-ko 0
+CHECK {"name":"the 웹 검색 request card of the NEW agent is listed","pass":true}
+CHECK {"name":"the zgw_tool_request card names 웹 검색","pass":true,"detail":{"values":["새 요청 에이전트","직접 요청","웹 검색 - 검색web_search","더 좁힌 범위 없음","웹 검색","권한을 회수할 때까지"]}}
+SHOT new-agent-web-search-card-desktop-ko 2880x1800 -> 1440x900
+MASKED new-agent-web-search-card-desktop-ko 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored row9-migration-card-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53006/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53006 (http://127.0.0.1:53006/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 9B6ECB8D43B2D873793D80763F2CC957
+[2m[ok | 7348ms][0m
+

@@ -1,0 +1,434 @@
+{
+  "work": "f93e1399",
+  "brief": "../e2e-brief.md",
+  "at": "2026-11-12T15:12:43.296Z",
+  "browser": {
+    "rank": 1,
+    "engine": "Aside official CLI (aside repl)",
+    "reason": "rank 1 reachable; no lower rank used"
+  },
+  "pass": true,
+  "rows": [
+    {
+      "row": "row1",
+      "claim": "NEW and LEGACY: the first model request lists zgw_aside and zgw_tool_request",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "NEW: the first model request lists zgw_aside and zgw_tool_request",
+            "pass": true
+          },
+          {
+            "name": "LEGACY: the first model request lists zgw_aside and zgw_tool_request",
+            "pass": true
+          }
+        ],
+        "captures": [],
+        "files": [
+          "model-requests.jsonl"
+        ]
+      }
+    },
+    {
+      "row": "row2",
+      "claim": "ZGW_OPEN -> exactly one pending agent_tool_grant card; the inbox card shows Aside 브라우저 제어 / 작업 탭 열기",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "ZGW_OPEN on NEW makes exactly one pending agent_tool_grant card (zgw_aside open_owned) and the page is not fetched yet",
+            "pass": true
+          },
+          {
+            "name": "[row2-new-card-ko] viewport row2-new-card-ko",
+            "pass": true
+          },
+          {
+            "name": "[row2-new-card-ko] the NEW agent's grant card is on the real inbox screen",
+            "pass": true
+          },
+          {
+            "name": "[row2-new-card-ko] the card names the tool readably: Aside 브라우저 제어 and 작업 탭 열기 (agent 새 요청 에이전트)",
+            "pass": true
+          },
+          {
+            "name": "[row2-new-card-ko] the real allow button answered the card",
+            "pass": true
+          },
+          {
+            "name": "[row2-new-card-ko] viewport restored row2-new-card-ko",
+            "pass": true
+          },
+          {
+            "name": "Aside step row2-new-card-ko completed, its tab closed, viewport restored",
+            "pass": true
+          }
+        ],
+        "captures": [
+          "new-agent-grant-card-desktop-ko.png"
+        ],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row3",
+      "claim": "Allow on the real screen -> page fetched once, one continuation, answer contains DONE",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "after the screen allow the page was fetched exactly once, one continuation ran and the answer contains DONE",
+            "pass": true
+          },
+          {
+            "name": "the allow created one active zgw_aside grant with open_owned",
+            "pass": true
+          }
+        ],
+        "captures": [],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row4",
+      "claim": "A second ZGW_OPEN -> no new card; page fetched again once (count 2)",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "a second ZGW_OPEN makes no new card and the page is fetched again once (count 2)",
+            "pass": true
+          }
+        ],
+        "captures": [],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row5",
+      "claim": "Editor Tool permissions shows the readable grant row; revoke on the real screen -> a third ZGW_OPEN makes one new card",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "[row5-editor-ko] viewport row5-editor-ko",
+            "pass": true
+          },
+          {
+            "name": "[row5-editor-ko] Tool permissions lists the grant row with the readable name Aside 브라우저 제어 (switch on)",
+            "pass": true
+          },
+          {
+            "name": "[row5-editor-ko] the switch revoked the grant on the real screen (회수됨)",
+            "pass": true
+          },
+          {
+            "name": "[row5-editor-ko] viewport restored row5-editor-ko",
+            "pass": true
+          },
+          {
+            "name": "Aside step row5-editor-ko completed, its tab closed, viewport restored",
+            "pass": true
+          },
+          {
+            "name": "after the screen revoke the NEW agent has no active grant",
+            "pass": true
+          },
+          {
+            "name": "after the revoke a third ZGW_OPEN makes exactly one new card and the page is not fetched (count stays 2)",
+            "pass": true
+          }
+        ],
+        "captures": [
+          "editor-tool-permissions-desktop-ko.png",
+          "editor-tool-permissions-revoked-desktop-ko.png"
+        ],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row6",
+      "claim": "LEGACY: after its zgw_aside allow, ZGW_READ runs with no card; mode stays legacy",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "LEGACY: the zgw_aside open_owned card is allowed (owner route) and the work tab opens once",
+            "pass": true
+          },
+          {
+            "name": "LEGACY: ZGW_READ runs read with no card (the result reaches the model and is not held)",
+            "pass": true
+          },
+          {
+            "name": "LEGACY: the agent's mode stays legacy after the allow (GET .../tool-permissions/catalog mode)",
+            "pass": true
+          },
+          {
+            "name": "LEGACY stays legacy after the dismissals and the restart",
+            "pass": true
+          }
+        ],
+        "captures": [],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row7",
+      "claim": "ZGW_REQUEST web_search search -> one card naming 웹 검색; allow -> continuation contains \"granted\":[\"search\"]",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "zgw_tool_request makes exactly one agent_tool_grant card for web_search search",
+            "pass": true
+          },
+          {
+            "name": "after the allow the continuation text contains \"granted\":[\"search\"]",
+            "pass": true
+          }
+        ],
+        "captures": [
+          "new-agent-web-search-card-desktop-ko.png"
+        ],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row8",
+      "claim": "Editor search (empty, 브라우저, 웹, 파일), Add 작업 탭 열기 -> 허용됨, then ZGW_OPEN with no card; desktop/phone ko and en",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "[row8-search-desktop-ko] viewport row8-search-desktop-ko",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] an empty search box shows no results",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] search 브라우저 lists zgw_aside",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] search 웹 lists web_search, webfetch",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] search 파일 lists edit, read, write",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] 작업 탭 열기 shows 추가 before the add",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] after 추가 the row shows 허용됨",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-desktop-ko] viewport restored row8-search-desktop-ko",
+            "pass": true
+          },
+          {
+            "name": "Aside step row8-search-desktop-ko completed, its tab closed, viewport restored",
+            "pass": true
+          },
+          {
+            "name": "the owner add created an active zgw_aside open_owned grant without an inbox card",
+            "pass": true
+          },
+          {
+            "name": "after the add a ZGW_OPEN runs with no card (page fetched once, answer DONE)",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] viewport row8-search-phone-ko",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] an empty search box shows no results",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] search 브라우저 lists zgw_aside",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] search 웹 lists web_search, webfetch",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] search 파일 lists edit, read, write",
+            "pass": true
+          },
+          {
+            "name": "[row8-search-phone-ko] viewport restored row8-search-phone-ko",
+            "pass": true
+          },
+          {
+            "name": "Aside step row8-search-phone-ko completed, its tab closed, viewport restored",
+            "pass": true
+          },
+          {
+            "name": "UI language switched to English",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] viewport row8-english-desktop-en",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] the pending grant card is listed in English",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] English card: Aside browser control - Open a work tab",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] an empty search box shows no results",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] search browser lists zgw_aside",
+            "pass": true
+          },
+          {
+            "name": "[row8-english-desktop-en] viewport restored row8-english-desktop-en",
+            "pass": true
+          },
+          {
+            "name": "Aside step row8-english-desktop-en completed, its tab closed, viewport restored",
+            "pass": true
+          },
+          {
+            "name": "UI language back to Korean",
+            "pass": true
+          }
+        ],
+        "captures": [
+          "editor-search-browser-desktop-ko.png",
+          "editor-search-web-desktop-ko.png",
+          "editor-search-file-desktop-ko.png",
+          "editor-search-added-desktop-ko.png",
+          "editor-search-browser-phone-ko.png",
+          "editor-search-web-phone-ko.png",
+          "editor-search-file-phone-ko.png",
+          "grant-card-desktop-en.png",
+          "editor-search-browser-desktop-en.png"
+        ],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row9",
+      "claim": "Migration card shows each item with its own allow/deny; dismiss, restart, new card, dismissed again",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "the LEGACY session open made one pending agent_tool_migration card",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] viewport row9-migration-card-ko",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] the migration card is on the real inbox screen",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] each migration item shows its readable label with its own allow/deny (지식 폴더 읽기 first)",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] the migration card title is 기존 도구 권한 확인",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] the 웹 검색 request card of the NEW agent is listed",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] the zgw_tool_request card names 웹 검색",
+            "pass": true
+          },
+          {
+            "name": "[row9-migration-card-ko] viewport restored row9-migration-card-ko",
+            "pass": true
+          },
+          {
+            "name": "Aside step row9-migration-card-ko completed, its tab closed, viewport restored",
+            "pass": true
+          },
+          {
+            "name": "the migration card is deleted through POST /api/decisions/:id/dismiss",
+            "pass": true
+          },
+          {
+            "name": "after the dismiss and a gateway restart a NEW migration card exists (different decision id)",
+            "pass": true
+          },
+          {
+            "name": "the new migration card is dismissed again (cancelled state, like the operator's agent)",
+            "pass": true
+          }
+        ],
+        "captures": [
+          "legacy-migration-card-desktop-ko.png"
+        ],
+        "files": [
+          "ui-checks.json"
+        ]
+      }
+    },
+    {
+      "row": "row10",
+      "claim": "Cleanup: children stopped, fixture tabs closed, temp folders in the Trash, nothing new under ~/.zigmini",
+      "status": "PASS",
+      "evidence": {
+        "checks": [
+          {
+            "name": "gateway, bridge and engine children stopped",
+            "pass": true
+          },
+          {
+            "name": "every fixture tab closed and the tab count restored",
+            "pass": true
+          },
+          {
+            "name": "temp folders (engine home and harness root) moved to the Trash",
+            "pass": true
+          },
+          {
+            "name": "no new entry under ~/.zigmini (depth 2, heavy-slots excepted)",
+            "pass": true
+          }
+        ],
+        "captures": [],
+        "files": [
+          "ui-checks.json#cleanup"
+        ]
+      }
+    }
+  ]
+}
