@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             openHostFiles = model::openHostFiles,
             closeHostFiles = model::closeHostFiles,
-            listHostFiles = model::loadHostFiles,
+            browseHostFiles = model::browseHostFiles,
             selectHostFile = model::selectHostFile,
             prepareHostDocument = model::prepareHostDocument,
             removeHostDocument = model::removeHostDocument,

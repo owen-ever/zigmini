@@ -84,6 +84,20 @@ class HostDocumentScreenTest {
     }
 
     @Test
+    fun pickingAFolderWritesItsPathIntoTheDraftLikeTheSlashMenu() {
+        val folder = HostEntry("dir-docs", "directory", "Documents", "Documents", true)
+        val opened = mutableListOf<String>()
+        val state = state(open = true).let { it.copy(hostDrafts = mapOf("main" to it.hostDraft!!.copy(listing = HostListing(listOf(folder))))) }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(openHostFiles = { opened += it })) } }
+        rule.onNodeWithTag("input").performTextReplacement("see @Doc")
+        for (removed in listOf("host-query", "host-root", "host-parent", "host-hidden")) rule.onNodeWithTag(removed).assertDoesNotExist()
+        rule.onNodeWithTag("host-entry-dir-docs").performClick()
+        rule.onNodeWithTag("input").assertTextEquals("see @Documents/")
+        rule.waitForIdle()
+        assertEquals(listOf("Doc", "Documents/"), opened)
+    }
+
+    @Test
     fun emptyMenuEnterNeverSendsAndEscapeKeepsTheDraft() {
         var state by mutableStateOf(state(open = true).let { it.copy(hostDrafts = mapOf("main" to it.hostDraft!!.copy(listing = HostListing(emptyList())))) })
         var sent = 0
