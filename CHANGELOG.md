@@ -3,6 +3,13 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+
+## 1.1.0-beta.1 - 2026-11-12
+
+Release scope: **1.1.0-beta.1** (first candidate of target 1.1.0, operator instruction), Android versionCode **33**.
+Engine `5.1.51-zgw` moves to immutable build `5.1.51-zgw.6` (agent tool permissions support, patch manifest revision 6; OMO 5.1.51, senpi 2026.10.27-1, thread schema 10).
+Ships Mac file attachments (293), registered agent tool permissions (294), agent collaboration (292), the agent UX work (knowledge files, drafts, editor, tour; bugs 283-285, 295), housekeeping reconcile and GC (improvement 66, bugs 282, 286, 324), bugs 166, 236 and 300, and test repairs (bugs 290, 299, 303, 304, 306-312, 314, 316-318, 323).
+Compatibility: updating installs engine build `5.1.51-zgw.6`; collaboration storage tables are added automatically at start, with no manual migration; existing registered agents start with no tool access until the owner allows it in the inbox; the new APK (versionCode 33) is needed for the Mac file picker and the bug 166 fix. Verification: local checks on the release commit and the release PR CI; results are in the release PR body. Known problems: bugs 321, 322, 327, 328, 331, 332 and 333 (mutation and test-only failures that also occur on dev), surviving mutants of improvement 294 (agent tool permissions), bugs 278-281 (CI and test only), 319, 320, 325, 329 and the open items in docs/patch-notes-next.md. See the [English release notes](docs/releases/1.1.0-beta.1.md) and [Korean release notes](docs/releases/1.1.0-beta.1.ko.md).
 - Docs: recorded bugs 331-333 in docs/patch-notes-next.md (surviving mutants in the Aside tool and formal verification mutation tests, and a mutation runner test that times out only in the full mutation gate) and added surviving-mutant evidence to improvement 294. Record only; no behavior or compatibility change.
 - Fix (bug 324, housekeeping): every docker command the cleanup page runs now has a 5-second limit. A hung Docker no longer holds `GET /api/housekeeping` until the web server drops the connection; the docker command and its child processes are stopped (no orphan) and Docker is treated as unavailable, so no Docker image or build cache item is listed. Contract test (D) now uses a fake docker on PATH, so the host's Docker state no longer changes its result. No compatibility change.
 - Test (bug 323, attachments): the attachment engine test fixture now rebuilds its shared cache when the platform Claude SDK executable is missing, instead of reusing a broken cache. Tests only; no behavior change.

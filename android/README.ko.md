@@ -39,6 +39,8 @@
 
 1.0.0-beta.3(`versionCode` 32)은 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.0.0-beta.3.ko.md](../docs/releases/1.0.0-beta.3.ko.md).
 
+1.1.0-beta.1(`versionCode` 33)은 Mac 파일 선택, 에이전트 협업 카드, 알림에서 확인함 열기 수정(버그 166)을 더합니다. 릴리스 노트: [docs/releases/1.1.0-beta.1.ko.md](../docs/releases/1.1.0-beta.1.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

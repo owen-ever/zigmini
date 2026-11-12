@@ -39,6 +39,8 @@ Release 1.0.0-beta.2 (`versionCode` 31) is a gateway hotfix. The app has no beha
 
 Release 1.0.0-beta.3 (`versionCode` 32) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.0.0-beta.3.md](../docs/releases/1.0.0-beta.3.md).
 
+Release 1.1.0-beta.1 (`versionCode` 33) adds the Mac file picker, agent collaboration cards and the fix for opening the inbox from a notification (bug 166). Release notes: [docs/releases/1.1.0-beta.1.md](../docs/releases/1.1.0-beta.1.md).
+
 ## Build (only inside Docker)
 
 ```sh

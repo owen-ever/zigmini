@@ -8,7 +8,13 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.0.0-beta.3 발행 준비 (2026-11-04)
+## 1.1.0-beta.1 발행 준비 (2026-11-12)
+
+- 발행할 버전은 `1.1.0-beta.1`(2026-11-12 사용자 지시), Android `versionCode`는 33입니다. 엔진은 `5.1.51-zgw.6`입니다.
+- 이번 버전에 들어가는 항목: 개선 66, 293, 294, 에이전트 협업 292, 버그 166, 236, 282~286, 290, 295, 299, 300, 303, 304, 306~312, 314, 316~318, 323, 324. 버그 315는 결함이 아니어서 닫았습니다. 내용은 CHANGELOG의 1.1.0-beta.1 절에 있습니다. 이 항목들은 이 문서에서 지웠습니다.
+- 알려진 문제로 남는 항목: 버그 321, 322, 327, 328, 331, 332, 333, 개선 294의 살아남은 변이, 버그 278~281, 319, 320, 325, 329와 아래의 미착수 항목.
+
+## 1.0.0-beta.3 발행 완료 (2026-11-04)
 
 - 발행할 버전은 `1.0.0-beta.3`(2026-11-04 사용자 지시), Android `versionCode`는 32입니다. 엔진은 `5.1.51-zgw.4`입니다.
 - 이번 버전에 들어가는 항목: 버그 271, 272 수정과 `/usage`의 HTTP 429 표시. 내용은 CHANGELOG의 1.0.0-beta.3 절에 있습니다. 버그 271, 272 항목은 이 문서에서 지웠습니다.
@@ -171,87 +177,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 10099181의 임시 로그(커밋하지 않음), 깨끗한 환경 단독 실행 결과.
 
-### 282. 끝나지 않은(submitted) 작업 카드를 비워도 게이트웨이 업데이트·재시작 뒤 상태창에 다시 생김
-
-- **증상:** 사용자 보고(2026-11-04 KST). 작업 a2a758aa("main 대화 요약(압축) 실패 원인 조사와 수정")의 카드를 상태창에서 비워도, 앱(게이트웨이) 업데이트 뒤 카드가 다시 생깁니다. 이 작업은 2026-10-29에 새 작업으로 이어받기로 했지만, 저장된 작업 상태는 submitted(마지막 명령 seq 17, 마지막 변경 2026-10-29T12:40:43Z)로 남아 있습니다.
-- **원인(확인됨, 코드):** 카드 비우기(`POST /api/work-status/dismiss`, `src/main.ts:860-864`)는 작업 상태를 바꾸지 않습니다. `WorkStatusFeed.dismiss`(`src/work-status.ts:238-249`)는 설정 `workStatus.slots`에서 그 칸만 null로 바꿉니다. 비우기는 감시자 판정이 completed·failed·cancelled·broken일 때만 됩니다(`src/work-status.ts:68,244`). 그런데 저장 상태가 submitted인 작업은 게이트웨이가 다시 뜬 직후 판정이 broken이 아닙니다. OMO 연결 전에는 `omo_not_ready`, 연결 뒤 실행 신호를 받기 전에는 `runtime_unknown`이고, 둘 다 submitted를 running으로 보여 줍니다(`src/work-watch.ts:160-161,169,187`). 판정은 메모리의 실행 신호(Live)로 다시 시작하므로, broken이 되려면 보고 요청·응답 시간(기본 각 10분)이 다시 지나야 합니다. 이 사이 `assignSlots`는 비울 수 없는 상태의 작업을 대기열에 넣고 빈 칸에 다시 배치합니다(`src/work-status.ts:158-159`). 그래서 비운 카드가 업데이트(게이트웨이 재시작)마다 다시 생깁니다.
-- **원인(추정):** 이 작업의 OMO 세션은 이미 실행하지 않으므로, 판정은 시간이 지나면 다시 broken("보고 없이 멈춤" 등)이 되고 사용자가 다시 비울 수 있습니다. 재시작 때 `WorkRouter.onStatus`가 끝나지 않은 작업을 다시 맞추는 경로(`src/work.ts:715-778`)와 `readEvidence`의 runtime_not_running 처리(`src/work.ts:639-646`)는 저장 상태를 submitted나 unknown으로만 둡니다. 끝나지 않은 작업을 닫는 길은 작업의 completed 보고나 main의 cancel 명령뿐입니다. 미처리 명령 seq 17 자체가 원인이라는 근거는 찾지 못했습니다.
-- **영향 범위:** 저장 상태가 submitted·running·unknown으로 남은 모든 버려진 작업. 업데이트·재시작마다 카드가 상태창 칸을 다시 차지하고, 사용자가 다시 비워야 합니다. 작업 상태와 엔진 세션에는 영향이 없습니다.
-- **고치는 방향(제안):** 1) 사용자가 비운 작업 id와 그때의 마지막 명령 seq를 설정에 기록하고, 새 명령이나 새 보고가 없으면 `assignSlots`가 다시 넣지 않게 합니다. 2) 또는 버려진 작업은 main이 cancel 명령으로 닫는 절차를 문서와 카드 메뉴에 둡니다. 고치기 전 실패·고친 뒤 통과 시험(재시작 뒤 비운 칸 유지)을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업(계획 `.omo/plans/housekeeping.md`, 상태 정리 역할) / 다음 beta / 수정 완료·배포 대기. 사용자 결정(2026-11-04): 시간 제한 없음, 끝 상태는 기존 `failed`·`cancelled`와 이유(스키마 변경 없음), 판정할 수 있으면 근거를 남기고 닫음, 모호하면 main을 거쳐 사용자 확인, 기존 남은 작업도 같은 코드로 처리.
-- **수정 커밋(feat/housekeeping):** 08daf483(감시자: 받아들이지 못한 명령을 실행 중으로 보이지 않음), a12e18cf(`Store.closeByReconcile`), 6544f215(근거 판정기), 6d8bc125(작업 사건에서 상태 정리 실행), d0ca68a1(이유 문구), 75ae0c23(API와 트리거).
-- **근거:** 코드 위치는 위와 같습니다(origin/dev ae73e468). 운영 업데이트 기록 `~/.zigmini/logs/updater.log` 2026-11-04T01:42:43Z(10:42 KST) 슬롯 b 승격. 운영 `gateway.log`에는 이 작업 id 기록이 없습니다(카드 배치는 로그를 남기지 않음). 작업 상태는 main의 작업 목록 조회값입니다.
-- **추가 수정(2026-11-04, F3 F-1):** 게이트웨이를 재시작하면 작업의 하위 작업 수를 모르게 되어, 하위 작업이 없는 쉬는 작업은 확인 요청(A2)과 닫기(D2)가 일어나지 않았습니다(확인됨, 격리 게이트웨이 F3). 이제 세션을 다시 묶을 때 OMO에 `omo.task.list`로 묻습니다. 상태: 수정 완료·배포 대기. 근거: 커밋 c1433846(feat/housekeeping), 계약 시험 `test/contract/housekeeping.contract.test.ts` 시나리오 E, 증거 `.omo/evidence/housekeeping/fix-children.md`.
-
-### 283. 에이전트 정의 변경 표시가 누를 수 있는 버튼으로 보이지 않아 새 세션 적용을 놓침
-
-- **증상:** 사용자 보고(2026-11-04 KST). 에이전트 정의를 편집하면 웹 대화 머리줄에 "정의 바뀜 · 새 세션부터 적용" 표시가 생깁니다. 이 표시는 누르면 새 세션을 시작하는 버튼입니다. 그런데 화면에서는 상태 알림 문구처럼 보여서 누를 수 있는지 알 수 없습니다. "선택하면 새 세션을 시작해 바뀐 정의를 적용합니다" 설명은 마우스를 올려야만 보이고, 폰·태블릿(마우스 없음)에서는 볼 수 없습니다. 사용자는 문구를 "정의 변경 · 새 세션부터 적용"으로 전했습니다. 이 문구는 `agents.stale.label`(`web/i18n/agents.js:27`)이지만, 머리줄은 `agent.staleBadge` "정의 바뀜 · 새 세션부터 적용"(`web/i18n/main.js:458`)을 씁니다(확인됨, 코드). 같은 표시를 가리킨다고 봅니다(추정).
-- **원인(확인됨, 코드):**
-  1. 표시는 `<button id="agent-stale">`입니다(`web/index.html:63`). 그러나 글자는 상태만 말하고("새 세션부터 적용") 행동("새 세션으로 적용")을 말하지 않습니다.
-  2. 모양은 상태 배지입니다(`web/style.css:607-609`): 둥근 알약 모양(border-radius 10px), 경고색 테두리와 옅은 배경, 12px 글자, 아이콘 없음. 누를 수 있다는 표시는 마우스를 올릴 때의 색 바뀜(`:hover`, `web/style.css:608`)뿐이라 터치 화면에서는 없습니다. 모바일 폭은 높이만 44px로 늘립니다(`web/style.css:677`).
-  3. 행동 설명은 `title` 속성에만 있습니다(`web/app.js:4629`, 문구 `agents.stale.title` `web/i18n/agents.js:27`). 화면 글자나 `aria-describedby`로는 보이지 않습니다.
-  4. 설계(`docs/agent-sessions-design.md:148,250`)는 "정의가 바뀌었습니다" 표시와 "새 세션으로 적용" 버튼을 따로 두었습니다. 구현은 둘을 버튼 하나로 합쳤고, 그 버튼이 표시처럼 보입니다.
-  5. 덧붙임: `agents.stale.label`은 `STALE_LABEL`로 내보내지만(`web/agents.js:22,37`) `web/app.js:52`가 가져오지 않아 화면에 쓰이지 않는 문구입니다.
-- **누르면 하는 동작:** `web/app.js:5148`이 지금 대화에 `conversation.rotate`를 보냅니다(확인 창 없음. 머리줄의 "새 세션" 버튼은 `web/app.js:2306-2309`에서 확인 창을 띄움). 게이트웨이는 `hub.rotateSession(conv, "manual")`로 새 세션을 엽니다(`src/main.ts:536-541`). 턴이 진행 중이면 `turn_running`으로 거절하고 회전 보류 안내를 보냅니다. 새 세션이 바뀐 정의를 쓰면 `stale`이 false가 되어 표시가 사라집니다(`src/agent/api.ts:46`). 이 경로는 코드로 확인했습니다. 실제로 새 세션이 열리는지는 이번 작업에서 실행하지 않았습니다(추정). 웹 QA 픽스처(`test/fixtures/agent-web-qa.ts:145-170`)가 이 버튼을 누르고 회전 또는 거절을 확인합니다.
-- **영향 범위:** 웹 대화 머리줄. 사용자가 버튼인 줄 모르고 대화를 이어 가면, 편집한 에이전트 정의가 적용되지 않은 채(이전 정의로) 대화가 계속됩니다. Android 앱 코드에서는 이 표시를 찾지 못했습니다(코드 검색, `android/`에 에이전트 stale 표시 없음).
-- **고치는 방향(제안):** 1) 상태 글자("정의가 바뀜")와 행동 버튼("새 세션으로 적용")을 나눕니다. 2) 버튼은 다른 버튼과 같은 모양(테두리, 아이콘 예: ↻)으로 그립니다. 3) 설명은 마우스 없이도 보이게 화면 글자나 `aria-describedby`로 둡니다(모바일 포함). 4) 머리줄 "새 세션" 버튼처럼 확인 창을 둘지 정합니다. 5) 쓰이지 않는 `agents.stale.label`을 정리합니다. 고치기 전 실패·고친 뒤 통과 시험(버튼 글자·역할·보이는 설명)을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 작업 agent-ux-ae654616(할 일 20·21) / 다음 beta / 수정 완료·배포 대기. 머리줄은 상태 글자 "정의가 바뀌었습니다"(role=status)와 보이는 설명을 쓰고, 오른쪽 위 새 세션 버튼이 "새 세션으로 적용"으로 강조됩니다. 편집 창의 "지금 적용" 버튼은 저장한 정의로 새 세션을 바로 엽니다. 쓰이지 않던 `agents.stale.label`을 지웠습니다. 수정 커밋 ee3e91ec, f191e172, 0af28a10, 4e68044d, b107ff41.
-- **근거:** 코드 위치는 위와 같습니다(origin/dev f879c958).
-- **관련:** 버그 [285](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음)(지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서, 이 표시가 생기지 않는 이유를 알 수 없음).
-
-### 284. 에이전트 대화창의 말풍선 이름·아바타와 프로필이 그 에이전트가 아니라 지그(main)로 보임
-
-- **증상:** 사용자 보고(2026-11-04 KST). 사용자가 에이전트를 추가하고 그 에이전트 대화를 열면, 답 말풍선의 이름과 아바타가 main과 똑같이 "지그"와 지그 아이콘으로 보입니다. 사이드바 아래 프로필 영역도 지그로 남습니다. 그래서 지금 보는 대화가 main인지 추가한 에이전트인지 말풍선과 프로필로는 구분할 수 없습니다. 대화 머리줄에만 에이전트의 아이콘과 이름이 보입니다.
-- **버그로 기록한 근거:** 사용자 정의 에이전트(개선 231, 254, 262, 1.0.0-beta.1 출하)는 에이전트마다 이름과 아이콘을 정의하고, 사이드바 목록과 대화 머리줄은 이미 그 이름과 아이콘을 씁니다(`web/agents.js:766-791`). 말풍선과 프로필만 main 값을 쓰므로, 출하한 기능 안에서 답의 주체를 잘못 보여 주는 결함으로 봅니다(새 기능 요청이 아님).
-- **원인(확인됨, 코드, origin/dev ef18d9e8):**
-  1. 웹의 말풍선 이름은 대화와 관계없이 전역 변수 `agentName`(main 이름)입니다(`web/app.js:176`). 답·질문·알림 말풍선을 만드는 `messageRow` 호출이 모두 `who: agentName`을 넘깁니다(`web/app.js:657,903,1054,1087`).
-  2. 말풍선 아바타는 `bubbleIconUrl()`이 돌려주는 main 아이콘 이미지입니다(`web/app.js:181-183,584`, `web/profile.js:89-98`). 이 함수는 지금 대화를 보지 않습니다.
-  3. 이름·아이콘을 바꾸면 그려진 말풍선 전체를 main 값으로 다시 칠합니다(`web/app.js:236,256-257`, `web/profile.js:104-117`). 참조 표시의 이름도 main 이름입니다(`web/app.js:186-188`).
-  4. 프로필 영역 `#agent-profile`은 main 이름, main 아이콘, 부제 "기본 에이전트"를 고정으로 그립니다(`web/index.html:47-52`, `web/app.js:231-235,252-254`, `web/i18n/main.js:57`). 대화를 바꿔도(`selectConversation`, `web/app.js:1223-1248`) 머리줄(`renderAgentHeader`, `web/app.js:4621-4630`)만 바뀌고 프로필은 그대로입니다.
-  5. 에이전트 아이콘은 이미지가 아니라 글자(이모지 또는 이름 첫 글자, 없으면 `◎`)입니다(`web/agents.d.ts:37-45`, `web/agents.js:21,760-763`). 지금 말풍선 아바타 함수(`renderAgentAvatar`)는 이미지만 그립니다.
-- **Android 앱(확인됨, 코드):** 앱은 지금 main 대화만 보여 주고 에이전트 대화의 이벤트를 화면에 넣지 않습니다(`android/app/src/test/kotlin/dev/zigmini/app/AgentConversationAppTest.kt:16`, GAP-12). 그래서 앱에는 지금 이 증상이 없습니다. 다만 앱 말풍선도 대화와 관계없이 main 프로필(`profile.agentName`, `profile.agentAvatar`)을 씁니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Profile.kt:33`, `ui/Screens.kt:1014,1024-1043`). 앱에 에이전트 대화를 열면 같은 문제가 생깁니다(추정).
-- **영향 범위:** 웹의 모든 에이전트 대화. 사용자가 말풍선과 프로필을 보고 main과 에이전트를 구분하지 못합니다. 대화 내용, 세션, 에이전트 정의에는 영향이 없습니다.
-- **요구사항(사용자 요청, 우선순위 순):**
-  1. 1순위: 에이전트 대화창의 말풍선 이름(닉네임)이 그 에이전트 정의의 이름으로 보입니다. 이 항목을 먼저 적용합니다.
-  2. 2순위: 에이전트 대화창에서 프로필 영역과 말풍선 아바타도 그 에이전트의 이름과 아이콘으로 보입니다.
-  3. main 대화는 지금처럼 지그 프로필(main 이름, main 아이콘)을 씁니다.
-- **고치는 방향(제안):** 1) 말풍선 이름을 대화별로 정합니다. `headerView`(`web/agents.js:782-791`)처럼 지금 대화의 에이전트 정의 이름을 쓰고, main은 `agentName`을 씁니다. 에이전트 이름이 바뀌면(`receiveAgentUpdate`, `web/app.js:4632`) 그 대화의 말풍선만 다시 칠합니다. 2) 말풍선 아바타와 프로필 영역은 에이전트 대화에서 글자 아이콘을 그립니다. 3) 에이전트 대화의 프로필 영역에서 더블클릭 편집이 main 이름·아이콘을 바꾸지 않게 합니다(에이전트 편집기를 열지, 편집을 막을지는 미정). 4) 고치기 전 실패·고친 뒤 통과 시험(에이전트 대화의 말풍선 이름·아바타·프로필, main 대화는 지그 유지)을 넣습니다.
-- **관련 항목:** 버그 271(기본 에이전트 이름이 화면 언어를 따라 바뀜, 1.0.0-beta.3 출하, CHANGELOG 1.0.0-beta.3 절): main 이름을 정하는 부분이므로 main 대화의 지그 표시는 그 결과를 그대로 씁니다. 개선 262(사이드바에 main과 에이전트별 대화 하나, 1.0.0-beta.1 출하, CHANGELOG 1.0.0-beta.1 절): 에이전트 대화가 생긴 경로입니다. 버그 [283](#283-에이전트-정의-변경-표시가-누를-수-있는-버튼으로-보이지-않아-새-세션-적용을-놓침): 같은 에이전트 대화 머리줄의 표시 문제입니다. 함께 고치면 시험을 같이 쓸 수 있습니다.
-- **담당 / 예정 버전 / 상태:** 작업 agent-ux-ae654616(할 일 19) / 다음 beta / 수정 완료·배포 대기. 말풍선 이름 먼저, 그다음 아바타·프로필 순서로 고쳤습니다. 에이전트 대화의 프로필 더블클릭은 그 에이전트 편집기를 엽니다. Android 앱은 바꾸지 않았습니다.
-- **근거:** 코드 위치는 위와 같습니다(origin/dev ef18d9e8). 실제 화면 캡처는 이번 작업에서 하지 않았습니다. 수정 커밋 c0b19ce4, 0935f345(늦게 온 에이전트 목록으로 다시 칠하기), f6179e7c(시험 하네스), 증거 `.omo/evidence/agent-ux-ae654616/task-19-*`.
-
-### 285. 에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음
-
-- **증상:** 사용자 보고(2026-11-04 KST). 에이전트 '토마스' 편집 화면에서 source/에 파일 3개만 올리고 저장했습니다. 화면에는 정의를 바꿀 때와 같은 초록 안내 "저장했습니다. 열린 세션은 이전 정의를 쓰고, 새 세션부터 적용됩니다"만 떴습니다. 대화 머리줄에는 정의 변경 표시(버그 283의 버튼)가 생기지 않았습니다. `/api/agents`의 토마스는 `stale:false`였고 정의 해시는 바뀌지 않았습니다(main 확인). 사용자는 새 세션이 필요한지, 편집 화면의 "스키마 버전"을 올려야 하는지 알 수 없었습니다.
-- **원인(확인됨, 코드):**
-  1. 저장 안내는 무엇이 바뀌었는지 보지 않습니다. `saveAgentEditor`는 저장이 끝나면 항상 `agents.saved`를 띄웁니다(`web/app.js:5042`, 문구 `web/i18n/main.js:505`). 저장 요청은 바뀐 것이 없어도 정의 전체를 PUT으로 보냅니다(`web/agents.js:650-656`). 저장 버튼은 바뀐 값(`dirty`)과 관계없이 늘 눌립니다(`web/app.js:4967,5025`).
-  2. 업로드 안내 "source/{name} 올림 ({size})"(`web/app.js:5086`, `web/i18n/main.js:513`)은 언제 쓰이는지 말하지 않습니다. 지식 파일 절 설명(`web/i18n/main.js:482-483`)과 편집 화면 설명(`web/i18n/main.js:491-492`)도 지식 파일의 적용 시점을 말하지 않습니다. 편집 화면 설명은 "저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다"만 적습니다.
-  3. 정의 변경 표시는 지식 파일과 관계가 없습니다. `stale`은 마지막 `session.rotated` 뒤의 `agent.applied` sha와 병합 정의 sha를 비교합니다(`src/agent/api.ts:41-46`). 업로드는 `knowledge/source/`에 파일만 쓰고 같은 요약을 다시 보냅니다(`src/agent/api.ts:197-198`). 지식 파일은 정의 sha에 들어가지 않으므로 표시가 생기지 않는 것이 설계대로입니다. `agent.applied`는 엔진 세션을 새로 열 때(attached 아님)만 기록됩니다(`src/hub.ts:2983-2985`).
-  4. "스키마 버전" 칸은 정의 형식 번호입니다. 1만 허용합니다(`web/i18n/agents.js:7,30` `agents.field.schema.help`, `agents.validation.schema` `web/i18n/agents.js:19,42`). 사용자가 바꿀 일이 없는 값인데 편집 칸으로 보여서, 내용이 바뀌면 올려야 하는 번호로 읽힐 수 있습니다.
-- **지식 파일을 에이전트가 읽는 시점:**
-  - (확인됨, 코드) 에이전트 세션의 작업 폴더는 그 에이전트의 `knowledge/`입니다(`src/hub.ts:2880`). 파일 도구의 읽기는 `knowledge/` 안이면 허용하고, `source/`에는 쓰기만 막습니다(`host/omo-bridge/agent-control.ts:137-145`). 읽기 때마다 파일을 직접 엽니다. 그래서 열린 세션도 올린 파일을 새 세션 없이 바로 읽을 수 있습니다.
-  - (확인됨, 코드) 세션 시작 때 지시문에 넣는 것은 규칙, 일일 기록 규칙, 정의 본문, 웹 조사 규칙, MEMORY.md 내용뿐입니다(`host/omo-bridge/agent-control.ts:179-197`). `source/` 파일 목록이나 내용은 넣지 않습니다. 새 세션을 열어도 에이전트는 어떤 파일이 올라왔는지 듣지 못합니다.
-  - (확인됨, 코드) 에이전트 도구는 read·write·edit·ask_user_question·zgw_agent_history_search(웹을 켜면 web_search·webfetch)입니다(`host/omo-bridge/agent-control.ts:43,178`). 폴더 목록을 보는 전용 도구는 없습니다.
-  - (추정) 에이전트는 사용자가 파일 이름을 말하거나 정의 본문에 적어 둘 때 그 파일을 읽습니다. read 도구로 폴더 목록을 볼 수 있는지는 확인하지 않았습니다.
-- **영향 범위:** 웹 에이전트 편집 화면의 업로드·저장 안내. 사용자가 지식 파일 때문에 쓸모없는 새 세션을 열거나, 스키마 버전을 바꾸려다 검사 오류("스키마 버전은 1이어야 합니다")를 봅니다. 또 에이전트가 새 파일을 모른 채 대화가 이어질 수 있습니다. 에이전트 정의, 세션, 파일 자체에는 영향이 없습니다. Android 앱 코드에서는 지식 파일 업로드를 찾지 못했습니다(코드 검색, `android/`의 `*.kt`에 `source/`·knowledge 없음).
-- **고치는 방향(제안):**
-  1. 업로드 직후 안내에 "지식 파일은 바로 쓰입니다. 새 세션이 필요 없습니다"를 적습니다. 지식 파일 절 설명에도 같은 내용을 적습니다.
-  2. 저장 안내는 정의 sha가 바뀔 때만 "새 세션부터 적용"을 띄웁니다. 바뀐 것이 없으면 "바뀐 내용이 없습니다"를 띄우거나, 바뀐 값이 없을 때 저장 버튼을 끕니다.
-  3. 스키마 버전 칸은 편집 칸에서 빼거나(읽기 전용 표시), 설명에 "내용을 바꿔도 올리지 않습니다"를 덧붙입니다.
-  4. 열린 세션에 새 파일을 알릴지 정합니다. 예: 업로드 뒤 열린 세션의 다음 요청 앞에 "source/{name}이 추가됨" 한 줄을 붙이거나, 세션 시작 지시문에 `source/` 파일 목록을 넣습니다. 이 결정은 사용자 몫입니다.
-  5. 고치기 전 실패·고친 뒤 통과 시험(업로드 뒤 안내 문구, 정의 무변경 저장의 안내)을 넣습니다.
-- **관련:** 버그 [283](#283-에이전트-정의-변경-표시가-누를-수-있는-버튼으로-보이지-않아-새-세션-적용을-놓침)(정의 변경 표시가 버튼으로 보이지 않음). 두 항목 모두 "새 세션부터 적용" 안내의 표시 조건과 모양을 다루므로 함께 고치는 것을 권합니다.
-- **담당 / 예정 버전 / 상태:** 작업 agent-ux-ae654616(할 일 1·4·13·15) / 다음 beta / 수정 완료·배포 대기. 업로드는 "바로 씁니다(새 세션 필요 없음)"로 알리고, 바뀐 정의가 없는 저장은 "바뀐 정의가 없습니다"로 알립니다. 스키마 칸은 화면에서 빼고 저장 때 자동으로 `schema: 1`을 씁니다. 에이전트는 매 턴 `source/`·`outputs/` 파일 목록을 받습니다. 수정 커밋 244e59e0, b67d1a80, 50217ed6, 5307009a.
-- **근거:** 코드 위치는 위와 같습니다(origin/dev ef18d9e8). `stale`·정의 해시 값은 main의 `/api/agents` 조회값입니다.
-
-### 286. 정리(GC)가 고른 파일과 폴더를 휴지통이 아니라 영구 삭제함
-
-- **증상:** 웹 설정 "정리"에서 고른 DB 백업, 엔진 버전 폴더, 업데이트 파일, 임시 폴더, 에이전트 휴지통 항목이 macOS 휴지통으로 가지 않고 바로 지워집니다. 잘못 고르면 되살릴 수 없습니다. 설치 규칙 "삭제는 휴지통"과 맞지 않습니다.
-- **원인(확인됨, 코드):** `systemGcDeps.remove`가 `rmSync(path, { recursive: true })`입니다(`src/gc.ts:342`, 기준 트리 origin/dev f879c958).
-- **영향 범위:** 0.7.0-beta.15부터 "정리"(`POST /api/gc/clean`)로 지운 모든 항목. 고른 항목만 지우므로 고르지 않은 파일에는 영향이 없습니다.
-- **담당 / 예정 버전 / 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 이제 `/usr/bin/trash`(없으면 Finder)로 휴지통에 옮깁니다. 휴지통이 없는 체크아웃 컨테이너만 DB 백업을 바로 지우고 감사 기록에 `method: "deleted"`, `why: "no_macos_trash"`를 남깁니다.
-- **근거:** `.omo/plans/housekeeping.md` E-2, 수정 커밋 1aafe54d(feat/housekeeping), 시험 `test/unit/housekeeping-trash.test.ts`, 증거 `.omo/evidence/housekeeping/task-2.md`.
-
 ### 287. private-strings 변이 시험에서 보안 기준 파일 salt 판별 변이 1개가 살아남음
 
 - **증상:** 2026-11-04 작업 housekeeping의 전체 `bun run test:mutation`에서 `private-strings.test.ts`가 시드 `1390419283`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/security/repo-scan.ts`의 `if (typeof parsed !== "object" || parsed === null || !("salt" in parsed) || parsed.salt !== HASH_SALT` 조건 뒤집기(`logical-flip#1`)입니다.
@@ -277,16 +202,6 @@
 - **담당 / 예정 버전 / 상태:** 작업 62835a89 / 미정 / 분리 실행 적용(시험의 고정 시간 한도는 미착수).
 - **근거:** 작업 62835a89의 test:all 로그(2026-11-04 KST 18시대, 커밋하지 않은 임시 로그, "still exists 15 s after the test process died")와 단독 재실행 결과(8 통과 0 실패).
 
-### 290. dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함
-
-- **증상:** `test/contract/session-controls.contract.test.ts`의 "ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults"가 `expect(h.fakeModelRequests()).toHaveLength(0)`(110행)에서 실패합니다. 받은 요청 수는 2입니다. 시간 한도와 관계없이 약 3~4초 만에 실패합니다.
-- **재현(확인됨, 2026-11-04 KST, 엔진 5.1.51-zgw.4, 이 파일만 실행):** dev 93a3530e에서 실패, housekeeping 머지 전 dev e70d33de에서 통과(작업 62835a89). 작업 504c8b0e가 93a3530e에서 다시 실패를 확인했습니다.
-- **원인(확인됨):** 시험의 고정 데이터는 남겨 둔 작업의 시작 명령을 `rejected`로 둡니다. c1433846(버그 282)부터 게이트웨이는 작업 세션을 연결할 때 OMO에 하위 작업 목록을 묻습니다(`src/work.ts` `learnChildren`). 하위 작업 수가 "모름"에서 0이 되자 정리 판정의 A3 행(마지막 명령 거부 → 확인 알림, `src/housekeeping/reconcile/work.ts` `pick`)이 성립합니다. 계획서(`.omo/plans/submitted-work-gc.md` A3 행)대로 확인 알림 1건이 생기고 main을 깨웁니다(모델 요청 1, 첫 기동). 가짜 main은 알림을 게시하지 않으므로, 재시작 뒤 게이트웨이가 같은 미게시 알림을 다시 보냅니다(모델 요청 2, 0.3.0부터 있던 동작). `learnChildren` 호출만 빼면 시험이 통과합니다. 알림 자체는 1건이고 중복 생성은 없습니다. 게이트웨이 동작은 계획서와 맞고, 시험의 고정 데이터가 새 정리 규칙의 대상이 된 것이 원인입니다.
-- **수정:** 형님 결정("고정 데이터 교체")대로 시험의 남겨 둔 작업을 "명령 수신됨 + 진행 보고 게시됨" 상태로 바꿨습니다. 이 상태는 정리 판정 대상이 아닙니다. 기대값(모델 요청 0건)은 그대로입니다. 게이트웨이 코드는 바꾸지 않았습니다. 변이 감시 시험 1건(`bug290-...`, `test/unit/reconcile-work.guards.ts`)을 더했습니다.
-- **운영 영향(코드 판정):** 마지막 명령이 거부된 "제출됨" 작업이 남아 있으면, 게이트웨이 기동·재시작 뒤 확인 알림 1건이 main을 깨웁니다(main 모델 요청 1회). 설계된 동작입니다. main이 그 알림을 게시하지 않으면 재시작할 때마다 같은 알림으로 main을 다시 깨웁니다(기존 동작).
-- **담당 / 예정 버전 / 상태:** 작업 504c8b0e / 미정 / 수정 완료·배포 대기.
-- **근거:** 작업 504c8b0e의 단독 실행 로그(커밋하지 않은 임시 로그, 요청 2건의 `zgw.work_update` 알림 ID와 요약 "The last command could not reach the work session"), 변이 실행 증거 `.omo/evidence/bug-290/`.
-
 ### 291. 에이전트 세션 설계 문서가 에이전트 휴지통 정리를 옛 `src/gc.ts` 영구 삭제로 설명함
 
 - **증상:** `docs/agent-sessions-design.md`의 3.1절 6단계(193행)가 "`src/gc.ts`가 오래된 `.trash` 항목을 지운다"고 적습니다. 실제 정리는 정리 수집기(`src/housekeeping/collectors/agent-trash.ts`)가 후보로 내고, 운영자가 고른 항목만 macOS 휴지통으로 옮깁니다(`src/housekeeping/trash.ts`).
@@ -302,16 +217,6 @@
 - **영향 범위:** 구독 경로만 쓰기로 한 작업에서도 유료 API 비용이 생길 위험이 있습니다. 이번에는 한도 오류로 멈췄고 실제 과금 여부는 확인하지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 56c69b17의 하위 작업 st_01a1c988 완료 알림과 기록(2026-11-11 KST).
-
-### 311. 업데이트 재시작 계약 시험이 감시자 상태 요청 판정에서 실패함
-
-- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`의 "an update's bridge and gateway restart keeps the conversation and finishes the interrupted work"가 `:287`의 `expect(statusRequest).toBe(true)`에서 실패했습니다.
-- **재현 결과(확인됨, 2026-11-11):** 같은 명령(heavy test 슬롯, 깨끗한 env, 이 파일만 실행)으로 dev 4c66b3e2는 1회 통과(7.6초), 문서 두 파일만 다른 브랜치 `docs/cross-model-close`는 단독 2회와 `test:all` 1회 모두 실패(5.4초, 6.4초)했습니다.
-- **원인(확인됨, 작업 d918eedc):** 시험이 가짜 모델 요청을 글자만으로 골랐습니다. OMO의 배경 메모리 추출도 대화 글을 담아 가짜 모델을 부르므로, 그 요청을 main 요청으로 잘못 고를 수 있었습니다. 또 이전 OMO 호스트가 잡고 있던 모델 호출이 닫히기 전에 판정했습니다. 처음 적은 추정("상태 요청 전에 판정")은 일부만 맞았습니다.
-- **수정:** 시험이 main 세션의 호출(`zgw_work_start`를 제공하는 요청)만 보고, 이전 OMO 호스트가 잡은 모델 호출이 닫힐 때까지 기다립니다. 시간 의존이 없어졌습니다.
-- **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
 
 ### 329. 확인함에 같은 내용의 결정 질문이 중복으로 열림
 
@@ -345,14 +250,6 @@
 - **영향 범위:** 전체 뮤테이션 게이트가 부하에 따라 실패할 수 있습니다. 제품 동작 영향은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `mutation3.log`(3491-3530행), `fail3-host-head.log`·`fail3-host-dev.log`(101-102행). 협업 작업 56c69b17의 확인(2026-11-12).
-
-### 324. 정리(housekeeping) 계약 시험 (D)의 `/api/housekeeping` 요청이 소켓 닫힘 오류로 실패함
-
-- **증상(확인됨):** `test/contract/housekeeping.contract.test.ts`의 "restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)"가 `:642`의 `fetch(${base}/api/housekeeping)`에서 "The socket connection was closed unexpectedly"로 실패합니다(약 12.5초). 같은 파일의 시험 (A·B·C)와 (E)는 통과합니다. dev 88795fd7 트리에서 이 파일만 돌려도 같은 오류로 실패합니다(2026-11-12, heavy test 슬롯, 깨끗한 env). 문서만 다른 단위 브랜치에서도 `test:all`과 단독 실행 모두 같은 실패가 났습니다.
-- **원인(확인됨, 작업 f06da83a 조사):** `src/housekeeping/collectors/docker-image.ts`의 `systemDockerRun`에 시간 상한과 취소가 없었습니다. `dockerUsable`이 실제 `docker info`를 부르므로, Docker가 멈추면 `GET /api/housekeeping`이 Bun 기본 `idleTimeout`(10초)을 넘겨 연결이 닫히고 멈춘 docker 자식이 고아로 남았습니다. 계약 시험 (D)는 호스트의 실제 Docker 상태에 따라 결과가 바뀌었습니다. 웹 서버 `idleTimeout` 조정은 버그 297에서 따로 다룹니다.
-- **영향 범위:** dev 기준 `test:all` 계약 단계가 실패합니다. 실제 설치의 정리 화면 조회도 같은 이유로 끊길 수 있습니다(추정). 버그 297과 함께 고치는 것이 좋습니다.
-- **담당 / 예정 버전 / 상태:** 작업 cd96dec9 / 다음 배포 / 수정 완료·배포 대기. docker 명령은 이제 자기 프로세스 그룹에서 돌고 5초가 지나면 그룹 전체를 끝내며 docker 사용 불가로 처리됩니다. 계약 시험 (D)는 PATH 맨 앞의 가짜 docker를 씁니다.
-- **근거:** dev 88795fd7 단독 실행 출력(`housekeeping.contract.test.ts:642:31`, `:660:13`), 작업 11d706fe의 `test:all` 실행(2026-11-12).
 
 ### 321. Aside 대상 경로의 본문 크기 검사 삭제 변이가 살아남음
 
@@ -394,14 +291,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 cd96dec9의 dev 머지 전 `bun run test:mutation` 실행(2026-11-12, heavy mutation 슬롯, 깨끗한 env). 작업 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`. 이 파일은 그 작업 worktree에만 있습니다.
 
-### 323. 첨부 엔진 계약 시험의 Claude 구독 어댑터 문서 페이지 전달 시험이 dev에서 실패함
-
-- **증상(확인됨):** `test/contract/attachment-engine.contract.test.ts`의 "actual Claude subscription adapter emits document pages through its SDK prompt boundary"가 협업 커밋 eb8c6305와 dev 88795fd7 모두에서 실패합니다. 실패 메시지는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 버그 304 수정이 만든 저장소 밖 엔진 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>/omo/5.1.51-zgw.4/...`)입니다.
-- **원인(확인됨, 작업 f06da83a 조사):** `test/fixtures/attachments/engine/candidate.ts`의 캐시 완료 판정(`once(...)`)이 `omo.js` 파일과 `5.1.51-zgw.4` 폴더가 있는지만 보았습니다. 공용 캐시의 플랫폼 SDK 실행 파일(`@anthropic-ai/claude-agent-sdk-darwin-arm64/claude`)이 사라져도 캐시를 다시 만들지 않았습니다. 빈 캐시로 돌리면 시험은 통과했습니다.
-- **영향 범위:** `test:all` 게이트가 dev 기준으로 실패합니다. 개선 293(파일 첨부) 영역입니다. 버그 304 수정과 연결됩니다.
-- **담당 / 예정 버전 / 상태:** 작업 cd96dec9 / 다음 배포 / 수정 완료·배포 대기. 캐시 판정이 이제 플랫폼 SDK 실행 파일도 확인하고, 깨진 캐시 트리는 지운 뒤 다시 만듭니다(`test/fixtures/attachments/engine/candidate-paths.ts`의 `engineComplete`).
-- **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `gate.log`, `fail-cmp-head.log`, `fail-cmp-dev.log`(65-66행).
-
 ### 320. private-strings 뮤테이션 시험에서 repo-scan.ts의 조건 변이가 살아남음
 
 - **증상(확인됨):** 전체 `bun run test:mutation`에서 `test/mutation/private-strings.test.ts`가 시드 `30951180`로 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/security/repo-scan.ts:128`의 `if (start !== undefined && end !== undefined)`를 `||`로 바꾼 변이(`logical-flip#0`)입니다. dev(09050faf)에서도 같은 시드로 같은 변이가 살아남습니다.
@@ -419,46 +308,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 이전 main 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261111T155248Z-296e2ed4.jsonl`(121줄)의 21번째(0부터) 줄 `zgw_work_get` 결과, 65·114번째 줄 `zgw_work_list` 결과. 작업 b4b8764b가 해당 줄의 크기와 필드 개수만 확인했습니다(2026-11-12).
 
-### 318. UI 언어 감시 시험이 변이 1건을 잡지 못함
-
-- **증상(확인됨):** `test/mutation/ui-language.test.ts`에서 `web/i18n.js:47` 변이가 살아남습니다.
-- **원인(확인됨):** `matches()`가 없는 루트(Document)를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/ui-language.guards.ts`에 감시를 더했고, 같은 시드 825390479로 통과합니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 825390479).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 317. 메시지 보안검사 허용 위치 변이가 살아남음
-
-- **증상(확인됨):** `test/mutation/security-check.test.ts`에서 `src/security-allow.ts`의 `at < 0` → `at < 1` 변이가 살아남습니다.
-- **원인(확인됨):** 동등 변이입니다(버그 303과 같음). `at`은 BEGIN 줄 뒤에서 찾은 위치라 -1이거나 0보다 큽니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 898739663으로 통과합니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 898739663).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 316. release-pack 변이 1건이 살아남음
-
-- **증상(확인됨):** `test/mutation/release-pack.test.ts`에서 `scripts/release-pack.ts:262` 변이가 살아남습니다.
-- **원인(확인됨):** 동등 변이입니다. `deps.scan`은 항상 `baselineSource`를 넘겨 `runScan`이 그것으로 비공개 목록을 읽고(`scripts/secret-scan.ts:252`), `privateList`는 보고서의 `privateStrings.list`에만 쓰이며 `scan()`은 건수만 돌려줍니다. 작업 d918eedc가 근거와 함께 EQUIVALENT에 기록했고, 같은 시드 1794943379로 통과합니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 1794943379).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 315. host-selector 감시(surveillance) 시험 10건이 실패함
-
-- **증상(확인됨):** `test/mutation/host-selector.test.ts`의 surveillance 시험 10건이 실패합니다(범위 확인, 재시도 영수증, PDF magic, 원자적 게시, nofollow 등).
-- **원인(확인됨):** 결함이 아닙니다. 이 파일의 `(fail) surveillance ...` 줄은 변이 사본에서 감시가 변이를 잡은(죽인) 자식 실행의 출력입니다. 같은 시드 2419385314로 origin/dev 51eb628e와 작업 d918eedc 브랜치 모두 `MUTATION_RUN files=1 passed=1`, 종료 코드 0입니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 2419385314).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 결함 아님(닫음).
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
-### 314. 에이전트 규칙 감시 시험이 변이 7건을 잡지 못함
-
-- **증상(확인됨):** `test/mutation/agent-rules.test.ts`에서 `src/agent-rules.ts:122`, `:123`, `:134`의 변이 7건이 살아남습니다(9/16 죽음).
-- **원인(확인됨):** 설치 규칙이 공통 규칙 id를 대체하는 경우와 공통 규칙이 없는 경우를 보는 감시가 없었습니다. 작업 d918eedc가 `test/unit/agent-rules.guards.ts`에 감시 2건을 더했고, 같은 시드 891411077로 생존 0건입니다.
-- **영향 범위:** `test:mutation`. origin/dev 51eb628e, 292 커밋 ee899fee, 292 기능 브랜치 HEAD 세 트리에서 같은 시드로 실패합니다(시드 891411077).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-collaboration-292/takeover-56c69b17/task-14/mutation-triage.json`, `triage/` 로그(작업 56c69b17, 2026-11-11).
-
 ### 313. 다른 작업이 변이 슬롯을 잡고 있을 때 `host/heavy-slot.ts`가 EPERM으로 실패함
 
 - **증상(확인됨, 1회 관찰):** 294 구현 10번 작업 중 다른 작업자가 mutation 슬롯을 잡고 있는 동안 `host/heavy-slot.ts`가 EPERM으로 한 번 실패했습니다.
@@ -467,71 +316,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 294 구현 10번 작업의 관찰 보고(작업 83f99d33). 실패 출력은 보존하지 못했습니다.
 
-### 312. test:mutation 전체 실행이 총 시간 상한(1800초)을 넘음
-
-- **증상(확인됨):** `bun run test:mutation`이 196개 파일 중 마지막 9개를 실행하지 못하고 `MUTATION_TOTAL_TIMEOUT limit=1800s`로 끝납니다. 최근 전체 실행은 1667~1730초가 걸렸고, 다른 실행 1건도 1800초에 걸렸습니다.
-- **원인(확인됨):** 뮤테이션 파일이 늘어 전체 실행 시간이 `scripts/mutation-run.ts`의 총 상한 기본값(1800초)에 닿았습니다. 실행되지 못한 파일은 따로 실행하면 모두 통과합니다.
-- **영향 범위:** dev 머지 전 로컬 `test:mutation`.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기. 총 상한 기본값을 3600초로 올렸습니다(2026-11-11 운영자 결정 "상한 올리고, 나눠서 실행"). 파일별 상한(300초)과 변이별 상한은 그대로입니다.
-- **근거:** 작업 d918eedc 게이트 실행 로그(2026-11-11), `.omo/evidence/` 이전 실행 요약.
-
-### 310. 계약 시험 일부가 ZGW_OMO_BIN 없이 실행되면 바로 실패함
-
-- **증상(확인됨):** `ZGW_OMO_BIN` 없이 `bun scripts/test-split.ts contract`를 돌리면 request-rules·turn-stats·diagram 계약이 "requires an explicit ... ZGW_OMO_BIN" 오류로 실패합니다.
-- **원인:** 확인됨(코드): 이 계약들은 패치된 후보를 `ZGW_OMO_BIN`으로 지정해야 합니다. CI contract job은 지정하지만 로컬 `test:all` 기본 방식은 지정하지 않습니다.
-- **영향 범위:** 특별한 환경변수 없이 돌리는 dev 머지 전 로컬 `test:all` 계약 단계. 653df59f에서도 같습니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-
-### 309. 고정 omo가 없는 브리지가 오류 없이 종료 코드 0으로 끝남
-
-- **증상(확인됨):** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 종료 코드 0을 받아 실패합니다.
-- **원인(확인됨):** 버그 306과 같습니다. 물려받은 `ZGW_RUNTIME_SLOT=b` 때문에 브리지가 slot 확인 단계에서 종료 코드 0으로 끝나고, 고정 omo 확인까지 가지 않습니다. 이 맥의 omo 설치와는 관계없습니다(작업 d918eedc, 2026-11-11).
-- **영향 범위:** `test:all` 단위 단계. 653df59f에서도 단독 실행으로 같이 실패합니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-
-### 308. 뮤테이션 실행기의 변이 사본에 필요한 파일이 빠짐
-
-- **증상(확인됨):** `test/mutation/release-publish.test.ts`(시드 1730195457)는 `../src/security/repo-scan.ts`를, `test/mutation/security-web.test.ts`(시드 77587083)는 `./i18n.js`를 변이 사본에서 찾지 못해 `mutation_control_killed`로 실패합니다.
-- **원인:** 추정: 변이 사본에 복사할 파일 목록이 최근 import를 따라가지 못합니다.
-- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-
-### 307. 에이전트 정의 필드의 변이가 살아남음
-
-- **증상(확인됨):** `test/mutation/agent-definition.test.ts`(시드 63108876)에서 `src/agent/fields.ts#boolean-flip#2`(schema 필드의 `hidden`) 변이를 감시 시험이 잡지 못합니다.
-- **원인:** 추정: 이 필드의 숨김 여부를 보는 감시가 없습니다. 동등 변이인지는 확인하지 않았습니다.
-- **영향 범위:** `test:mutation`. 653df59f에서도 같은 시드로 단독 재현됩니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-
-### 306. 시험용 브리지가 "slot b is not starting"으로 뜨지 않음
-
-- **증상(확인됨):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"와 계약 단계의 많은 시험(reopened-rotation, update-restart-continuity, work-routing 등)이 "omo bridge slot b is not starting or active in .../runtime-slots.json"으로 실패합니다.
-- **원인(확인됨):** 작업 세션은 운영 게이트웨이의 launchd 서비스 환경을 물려받습니다(`ZGW_RUNTIME_SLOT=b`, `ZGW_RUNTIME_ENGINE`, `src/cli/launchd.ts` slotBridgeSpec). 시험 하네스의 `isolatedBridgeEnvironment`(`test/contract/harness.ts`)는 RPC 변수만 지워서, 시험 브리지가 slot b 모드로 뜨고 `host/omo-bridge/bridge.ts:29-40`에서 종료 코드 0으로 끝납니다. 두 변수를 빼면 같은 시험이 통과합니다(작업 d918eedc, 2026-11-11).
-- **영향 범위:** `test:all` 단위·계약 단계. 653df59f에서도 같은 시험이 단독으로 실패합니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-
-### 304. 새 작업 트리에서 293 첨부 엔진 시험 33건이 실패함
-
-- **증상(확인됨):** origin/dev(653df59f)를 새 worktree로 꺼내 첨부 시험 33개 파일을 돌리면 407건 중 33건이 실패합니다. 실패 메시지는 `Cannot find module .../.omo/evidence/attachments-293/task-5/attempt-4/<manifest>/omo/5.1.51-zgw.4/...`와 `candidateExecutable`의 `ENOENT`입니다.
-- **원인(코드로 확인됨):** `test/fixtures/attachments/engine/candidate.ts:12-14`가 시험용 엔진 후보를 Git에 올라가지 않는 `.omo/evidence/attachments-293/task-5/attempt-2`와 `attempt-4` 폴더에서 읽습니다. 새 트리에는 이 폴더가 없고, `test:all`이 후보를 먼저 만들지 않습니다.
-- **영향 범위:** 새 worktree나 다른 맥에서 `bun run test:all`을 돌리면 이 33건 때문에 실패할 수 있습니다(추정, test:all 전체로는 아직 실행하지 않음). 292 병합 트리(022db1ab)에서도 같은 33건이 그대로 실패하고, 그 밖의 차이는 없습니다.
-- **수정:** 후보 엔진을 순정 `omo-ai@5.1.51`(기존 `installStock`, npm 레지스트리)과 저장소의 패치(`host/omo-check/patches/attachments-293`, 기존 `buildPatched`와 고정 해시)로 만들고, 저장소 밖 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>` 또는 `ATTACHMENT_ENGINE_CACHE`)에 둡니다. `ATTACHMENT_ENGINE_ROOT`를 주면 그 엔진을 씁니다. 엔진을 만들 수 없으면 시험은 실패하고 건너뛰지 않습니다. 감시 시험 `test/unit/attachment-candidate.test.ts`, 뮤테이션 `test/mutation/attachment-candidate.test.ts`.
-- **담당 / 예정 버전 / 상태:** 작업 a96ee2a1 / 다음 beta / 수정 완료·배포 대기.
-- **근거:** 작업 56c69b17의 비교 실행(2026-11-11), `.omo/evidence/agent-collaboration-292/takeover-56c69b17/baseline-dev.xml`과 `merged.xml`. 수정 증거 `.omo/evidence/bug304-a96ee2a1/`.
-
-### 303. 메시지 보안검사의 따옴표 끝 계산 변이가 살아남음
-
-- **증상:** `bun run test:mutation`의 `test/mutation/security-check.test.ts`가 시드 594708529에서 실패합니다. `src/security-allow.ts:78`의 `at < 0`을 `at < 1`로 바꾼 변이를 어떤 감시 시험도 잡지 못합니다.
-- **원인(추정):** 닫는 따옴표가 값의 첫 위치(0)에 오는 경우를 시험하지 않습니다. 코드 결함인지 동등 변이인지는 확인하지 않았습니다.
-- **영향 범위:** 메시지 보안검사의 허용 범위 계산 시험만 해당합니다. 293 작업은 이 파일을 바꾸지 않았습니다(`git diff origin/dev..HEAD -- src/security-allow.ts` 변경 없음).
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** 작업 48dc2f28의 뮤테이션 실행(2026-11-11), `ZGW_MUTATION_SEED=594708529 bun test test/mutation/security-check.test.ts` 재현.
-
 ### 301. 에이전트 대화의 권한 요청에 답해도 엔진에 전달되지 않음
 
 - **증상(확인됨):** 에이전트 대화에서 나온 권한 요청에 답해도 그 답이 엔진에 전달되지 않습니다.
@@ -539,15 +323,6 @@
 - **영향 범위:** 에이전트 대화의 권한 요청입니다. origin/dev에도 같은 파일이 있지만 그곳에서 실행해 보지는 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/t11-channels/product-defects.md`.
-
-### 299. test:mutation이 dev의 7개 파일에서 실패하고 변이 10건이 살아남음
-
-- **증상(확인됨):** `test:mutation`이 7개 파일에서 실패합니다. 살아남은 변이는 5개 파일에서 모두 10건입니다. `test/mutation/agent-rules.test.ts` 6건, `test/mutation/agent-web.test.ts` 1건, `test/mutation/gc.test.ts` 1건, `test/mutation/security-check.test.ts` 1건, `test/mutation/ui-language.test.ts` 1건입니다. 이후 최종 검사에서 `test/mutation/release-pack.test.ts`의 살아남은 변이도 같은 시드의 origin/dev에서 재현되어 이 목록에 더했습니다. `test/mutation/agent-web.test.ts`에서는 살아남은 변이 `web/agents.js#equality-flip#0#lane.saved = result !== false;`와 `web/agents.js#boolean-flip#0#lane.saved = result !== false;`도 같은 시드의 origin/dev에서 재현되어 더했습니다. 나머지 2개 파일인 `test/mutation/release-publish.test.ts`와 `test/mutation/security-web.test.ts`는 변이 없는 대조 실행에서 `mutation_control_killed`로 실패합니다.
-- **2026-11-11 추가(작업 a96ee2a1, 653df59f에서도 재현):** agent-rules(시드 1817880524, `src/agent-rules.ts` equality-flip 2건: `unknown_id` 필터, `install.status === "used"`), security-check(시드 1100911684, `src/security-allow.ts` relational-flip `start >= match.index`), ui-language(시드 617196471, `web/i18n.js` logical-flip `root.matches` 조건). 근거 `.omo/evidence/bug304-a96ee2a1/gates.md`(작업 a96ee2a1, 2026-11-11).
-- **원인(일부만 확인됨):** 같은 파일과 시드가 깨끗한 origin/dev(`2183330a`)에서도 실패하는 것만 확인했습니다. 파일별 근본 원인은 분석하지 않았습니다.
-- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 dev 자체에서 통과하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/attachments-293/takeover/final/gates.json`의 `repair` 절, `.omo/evidence/attachments-293/takeover/verification/reverify-t12-repair.json`.
 
 ### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
 
@@ -565,17 +340,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t10.json`의 `open_items.a_fresh_install_gc`, `src/main.ts:1080,1082`.
 
-### 300. 엔진의 기억 용량 경고가 합의 기록 영수증 줄까지 셈
-
-- **증상:** 세션에 "system memory ~30986 tokens exceeds advisory 30000; consider /doctor" 경고가 표시됩니다.
-- **원인(확인됨):** 기억 식별자 `zigmini-gateway-dfe44029`의 `system/agreements.md`에는 합의 64건과 `<!-- agreement-event: hash -->` 줄 989개가 있습니다. 이 줄이 전체 110,162바이트 중 89,999바이트입니다. 엔진(omo 5.1.51 `plugin/extensions/omo.js`, 함수 `L1`)은 `system/*.md` 전체 바이트를 4로 나누어 토큰을 추정하므로 이 줄도 셉니다. 이 줄은 합의 횟수의 중복 방지 영수증입니다. 영수증은 기한 없이 남고, 기억 도구는 이 줄의 편집을 거절합니다. 추정치는 2026-10-29의 약 6,564토큰에서 2026-11-09의 30,986토큰으로 늘었습니다.
-- **원인(추정):** 영수증 줄은 프롬프트에 들어가지 않으므로 실제 프롬프트 비용은 약 8,500토큰입니다.
-- **영향 범위:** 경고가 실제 비용을 잘못 알립니다. 80% 기준(24,000토큰)을 넘으면 압박 드림(dream) 실행을 요청할 수 있습니다.
-- **함께 확인한 사실(확인됨):** `/doctor`의 스킬 머리말(frontmatter) 복구는 기억 저장소에 커밋하지 않은 변경을 남깁니다. 이 변경이 있는 동안 기억 도구는 실행을 거절하고, 사실(facts) 묶음 처리는 `parent_dirty`로 재시도 대기(backoff)에 들어갑니다.
-- **수정:** 엔진 `5.1.51-zgw.5`(manifest 개정 5, `omo-5.1.51-memory-receipts.patch`)의 함수 `L1`은 `system/agreements.md`를 셀 때 엔진의 영수증 판별 함수(`$F`)로 영수증 줄을 뺍니다. 프롬프트 조립(`zF`)도 같은 기준으로 영수증을 뺍니다. 경고 기준 30000과 80% 압박 드림 비율, 영수증 기록과 편집 거절은 바꾸지 않았습니다. `/doctor`의 미커밋 변경 문제는 이번 수정 범위가 아닙니다.
-- **담당 / 예정 버전 / 상태:** 작업 e2de2ae7 / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** `system/agreements.md`의 줄 수와 바이트 측정(2026-11-09), omo 5.1.51 `plugin/extensions/omo.js`의 함수 `L1`. 시험: `test/unit/engine-5151-memory-receipts.guards.ts`, `test/mutation/engine-5151-memory-receipts.test.ts`, 증거 `.omo/evidence/memory-receipts-e2de2ae7/`.
-
 ### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
 
 - **증상:** `test/fixtures/agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절합니다. `TMPDIR`이 없으면 `os.tmpdir()`이 그 경로를 돌려주므로, 시험이 만든 임시 폴더(`zgw-inbox-server-*`)가 남습니다.
@@ -584,16 +348,6 @@
 - **고치는 방향(제안):** `trash()`가 `/private/tmp`와 `/tmp`도 받아들이게 하거나, 픽스처가 임시 뿌리를 만들 때 `TMPDIR` 기본값을 정합니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 26) / 미정 / 미착수.
 - **근거:** `.omo/evidence/agent-ux-ae654616/F3fix-qa.txt`의 정리 기록, `test/fixtures/agent-ux-qa.ts`.
-
-### 295. 임시 저장이 실패한 채 만들던 내용을 다시 열면 예전 내용이 보이고 다음 편집이 최신 내용을 덮음
-
-- **증상:** 웹 에이전트 만들기 화면에서 임시 저장(PUT `/api/agents/drafts/<id>`)이 기다리는 중에 창을 닫고 "만들던 내용 불러오기"로 같은 임시 저장을 다시 엽니다. 그 저장이 거절되면 화면은 실패를 알리지 않고 게이트웨이에 남은 예전 본문과 파일 목록을 보여 줍니다. 그 뒤 편집하면 브라우저에 남아 있던 최신 내용을 예전 내용으로 덮어 씀니다.
-- **원인(확인됨, 독립 검토 재현):** 다시 열기는 그 임시 저장의 요청이 끝나기를 기다리지만(`settle`), 요청이 끝난 것을 저장에 성공한 것으로 봅니다(`web/app.js:4848-4855`, `web/agents.js:846-850,881-889`, feat/agent-ux-ae654616-w3b f71588b5).
-- **영향 범위:** 임시 저장이 거절될 때(예: 게이트웨이 오류, 용량 초과)만 생깁니다. 만든 에이전트 정의와 기존 에이전트 편집에는 영향이 없습니다.
-- **수정 내용:** 요청 종료와 저장 성공을 나눠 기록합니다. 실패한 초안은 같은 페이지에 남은 최신 본문과 파일 이름·크기로 다시 열고, 상태 줄에 저장 실패와 다시 저장하는 방법을 표시합니다. 다음 편집은 복구한 내용을 저장합니다. 페이지 새로고침이나 다른 기기로의 미저장 내용 복구는 보장하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 bug295-be54878e(발견: 작업 agent-ux-ae654616, 할 일 18 다섯 번째 검토) / 미정 / 수정 완료·배포 대기.
-- **근거:** 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-t18-attempt-5-gate-review.md`(재현 FAILED_PENDING_SAVE_REOPEN).
-- **후속 근거:** `.omo/evidence/bug295-be54878e/verification.md`, `final-review.md`, `browser-final/report.json`, `test-all-2-exit.txt`, `test/unit/agent-draft-reopen.guards.ts`. 데스크톱·모바일의 실패 복구와 다음 편집의 실제 저장, 독립 최종 검토, 전체 필수 검사가 통과했습니다. 이전 계획의 할 일 18 `[~]`와 IS-6·IS-26 미충족은 이번 별도 증거로 해결을 확인했으며, 이전 검토 원문은 보존합니다.
 
 ### CI 수정 논의 (2026-11-04)
 
@@ -696,17 +450,6 @@
 - **영향 범위:** 마지막으로 남은 계정이 청구된 실패를 내고 다른 계정이 모두 막힌 경우의 사용량 표시와, 그때의 압축 실패 진단 문구입니다. 계정 차단 분류와 재시도는 영향이 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 3ca0f87f의 상류 포팅 검토(provider) 결과. 5.1.51 후보의 `errors.js:47-52`, `stream.js:266-274`, `failover.js:369-374`, 원본 `stream-guidance.js:6-10`, `compaction/speculative.js:65-85`.
-
-### 236. 작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음
-
-- **증상:** 2026-10-31 작업 cf23c52c가 같은 제목("검토 계속")의 필수 질문을 13:08~13:32 KST에 네 번 올렸습니다. 13:30:32 KST 질문에 사용자가 자유 답변을 하자, 작업은 13:32:18 KST에 같은 결정을 묻는 새 질문(결정 5f7b3dd9)을 다시 올렸습니다. 사용자가 채팅으로 준 지시를 main이 13:40:16 KST에 작업 지시 seq 4(`zgw_work_send`)로 보냈습니다. 이 지시는 disposition `queued`로 남았고, 작업 세션은 `waiting_human` 상태로 약 47분 멈췄습니다. 14:19:35 KST에 main이 질문을 닫자(dismiss) 그때 seq 4가 전달됐습니다. main과 사용자는 지시가 질문을 대신한다고 알고 있었습니다. 게이트웨이는 지시가 열린 질문 뒤에 막혀 있다는 것을 알리지 않았습니다(main 관찰).
-- **원인(확인됨):** 작업 세션이 필수 질문을 기다리는 동안(`waiting_human`) 엔진은 새 지시를 받아도 `queued`로만 둡니다. 세션 기록에서 13:40:16 KST의 `pending_input_transition` 뒤 `rpc_client_message_admission`이 `queued`입니다. 같은 입력의 `pending_input_transition`과 `running` 승격은 질문이 닫힌 14:19:35 KST에야 기록됩니다.
-- **원인(추정):** 작업이 자유 답변을 받은 뒤 같은 결정을 다시 묻는 새 질문을 올렸습니다. 그래서 사용자 화면에 같은 제목의 질문이 두 개로 보였습니다.
-- **영향 범위:** 필수 질문을 연 작업 세션 전체입니다. 작업이 사용자 지시를 받지 못하고 멈춥니다. 작업 감시와 상태 화면에는 "대기 중"으로만 보여, main과 사용자는 지시가 막힌 것을 알 수 없습니다.
-- **재현과 재확인(확인됨, 2026-11-05 KST):** 엔진 5.1.51-zgw.4에서 3번 실행해 3번 모두 재현됐습니다. 무작위 버그가 아닙니다. 게이트웨이도 작업 지시를 steer로 보내고(`src/work.ts` transmit), `queued` 답을 받아도 질문 대기를 그대로 두었습니다(버그 45 설계). 운영자가 main 채팅에서 답을 받은 것은 다른 경로입니다. 작업 질문은 main을 멈추지 않습니다.
-- **수정:** 운영자 결정(2026-11-05, "이 방식으로 수정")대로 고쳤습니다. main 지시(감시자 상태 요청 제외)가 작업 턴 뒤에 `queued`로 쌓이면, 게이트웨이가 그 턴이 기다리는 필수 질문의 대기를 빈 답과 안내문(`WORK_QUESTION_RELEASED`)으로 풉니다. 지시는 바로 작업에 들어갑니다. 질문은 확인함에 남고(결정 상태 closed / `instruction_released`), 새 지시로 상황 변경(context_changed)이 되지 않습니다. 답은 나중에 후속 지시로 작업에 갑니다. 안내문은 작업에게 답에 걸린 일을 하지 말고 같은 질문을 다시 하지 말라고 말합니다. 같은 결정을 다시 묻는 문제(추정 원인)는 코드를 바꾸지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 작업 7a3c99fa / 미정 / 수정 완료·배포 대기.
-- **근거:** 재현·재확인·변이 실행 증거 `.omo/evidence/bug-236/`. 작업 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-1d34a741….jsonl`의 `ask-user:question`(headers "검토 계속", 2026-10-31T04:08:18Z, 04:19:01Z, 04:30:32Z, 04:32:18Z), `session-lifecycle`(`waiting_human` since 04:32:18Z, `running` 05:19:35Z), `pending_input_transition`(04:40:16Z, 05:19:35Z)과 `rpc_client_message_admission`(`queued` 04:40:16Z, `running` 05:19:35Z) 항목입니다. 결정 5f7b3dd9 기록(`GET /api/decisions/<id>`)은 main이 조회했습니다. 이 기록 작업은 운영 API를 조회하지 않았습니다.
 
 ### 258. runtime 권한 만료 시험이 `work_http_409`로 실패함
 
@@ -1236,17 +979,6 @@
 - **담당:** 미배정(후속 작업). **예정 버전:** 다음 beta. 0.8.0-beta.6은 사용자 허가로 이 실패 1건을 예외로 두고 발행했습니다. **상태:** 미착수.
 - **근거:** 2026-10-21 작업 2c36709e. 현재 dev(`origin/dev`) 단독 실행에서도 같은 실패가 나옵니다. `ZGW_OMO_BIN`을 5.1.35-zgw.4 후보로 지정하고 `ZGW_RUNTIME_ENGINE`을 지워도 같습니다.
 
-### 166. 앱 알림에서 확인함 질문을 열면 오류 문구가 보이고, 채팅에서 확인함을 다시 열어야 질문이 보임
-
-- **증상:** 폰에서 확인함 질문 알림을 누르면 앱의 확인함 화면이 열리지만 질문 대신 오류 문구가 보입니다. 채팅 화면으로 돌아가 확인함 버튼을 다시 누르면 질문이 보입니다(2026-10-21 사용자 신고). 사용자가 본 정확한 문구는 아직 받지 못했습니다.
-- **원인(확인됨, 코드):** 알림 탭은 `MainActivity.openTapped` → `AppModel.openNotification` → `setInboxOpen(true)`로 확인함을 엽니다. `setInboxOpen`은 소켓이 `OPEN`일 때만 목록을 불러옵니다. 앱을 새로 띄우거나, 백그라운드에서 연결이 끊겼거나, 알림의 게이트웨이가 활성 게이트웨이가 아니어서 `activate`로 새 연결을 시작하면 탭 순간에는 연결이 `OPEN`이 아닙니다. 이때 `InboxStatus`가 "게이트웨이 연결이 끊겼습니다. 목록은 마지막으로 받은 내용이고, 답변은 다시 연결된 뒤에 보낼 수 있습니다."를 보여 주고, 목록은 비어 있습니다(`activate`가 `InboxState()`로 비움).
-- **원인(추정):** (1) 연결이 열리면 `onSocketState(OPEN)`가 `loadInbox(reset = true)`를 부르므로 정상이면 곧 목록이 차야 합니다. 연결 직후 첫 조회가 인증·HTTP 준비 전에 실패하면 "목록을 불러오지 못했습니다. …"가 남고, 화면을 다시 열 때(`setInboxOpen` 재호출)만 다시 불러옵니다. 사용자의 "다시 들어가야 보인다"는 이 경우와 맞습니다. (2) 알림의 결정 id가 교체·재발행된 옛 id이면 포커스가 안 맞을 수 있으나, 이 경우 오류 문구는 나오지 않습니다(포커스만 해제). 폰 로그로 어느 문구인지 확인해야 합니다.
-- **영향 범위:** Android 앱의 알림 탭 → 확인함 진입. 질문 답변 자체와 게이트웨이, 웹은 영향이 없습니다.
-- **원인(확인됨, 시험, 작업 2f69182f):** `InboxNotificationTest` 4건이 고치기 전 코드에서 모두 실패했습니다. 앱 새로 띄움·재연결 중·다른 게이트웨이 탭에서는 '연결 중' 대신 '연결 끊김' 문구가 보였고, 첫 조회 실패 뒤에는 다시 조회하지 않았습니다. 코드에서 하나 더 확인했습니다. 화면은 예전 목록(`loaded = true`)에 질문이 없으면 새 목록을 기다리지 않고 포커스를 버렸습니다(`Screens.kt` InboxPanel의 LaunchedEffect).
-- **수정:** 첫 목록 전에는 '게이트웨이에 연결하는 중입니다' 상태를 보입니다(`InboxRules.kt` `inboxNoticeOf`). 연결된 현재 목록이 오기 전에는 포커스를 유지합니다(`inboxFocusDone`). 열린 연결에서 첫 조회가 실패하면 소켓으로 `history.get`을 보내고, 게이트웨이의 다음 프레임에서 한 번 다시 조회합니다(`AppModel.retryInboxOnNextFrame`). 게이트웨이와 웹은 바꾸지 않았습니다.
-- **담당:** 작업 2f69182f(`fix/bug-166-inbox-notification`). **예정 버전:** 다음 APK. **상태:** 수정 완료·배포 대기.
-- **근거:** `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:451-458`(openNotification), `:905-908`(setInboxOpen의 OPEN 조건), `:915-937`(loadInbox 오류 → inboxError), `:591`(activate가 확인함 비움), `:618-625`(OPEN 시 재조회); `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1425-1432`(InboxStatus 문구); `MainActivity.kt:120-130`(알림 인텐트 처리). 조사 작업 3f3f18a4. 운영 로그·폰 확인은 하지 않았습니다.
-
 ### 167. 보안검사의 내부 호스트 규칙이 APK 안의 공개 라이브러리 이름을 내부 호스트로 잡음 (오탐)
 
 - **독립 검토 후 보정(B2):** `method_ids`를 선언으로 간주하던 원인을 확인했습니다. 같은 클래스의 `class_data_item` 안에 있는 실제 `encoded_method`와 유효한 prototype 참조를 확인하도록 수정했습니다. 선언 없는 참조는 계속 탐지하고 잘못된 참조는 입력 오류로 거부합니다. 긍정 fixture에는 직접·가상 메서드 선언을 넣었습니다. 근거: `scripts/dex-strings.ts`, `test/unit/private-dex.guards.ts`, `test/unit/private-dex.test.ts`. 보정의 독립 검토는 다음 노드에서 수행합니다.
@@ -1535,75 +1267,6 @@
 - **영향 범위:** 게이트웨이·브리지·호스트 스크립트와 Android의 새 테스트, 테스트 실행 시간.
 - **근거:** 2026-10-09 사용자 요청과 최종 결정(작업 `30e48d36` 명령 1·6·7), 전역 규칙 `~/.omo/agent/AGENTS.md` "작업 계획과 테스트 범위", StrykerJS 설정 문서(https://stryker-mutator.io/docs/stryker-js/configuration/), `package.json`, `.github/workflows/ci.yml`.
 - **담당:** 미배정(첫 적용은 작업 30e48d36). **예정:** 미정. **상태:** 일부 적용(43번 테스트), 그 밖은 미착수.
-### 66. 게이트웨이 리소스 정리(GC)
-
-- **요청:** 2026-10-13 사용자 요청. "게이트웨이에 gc같은 개념을 도입해야할 것 같은데, 방금 처럼 실행 중이 아닌 카드, 게이트웨이 업데이트 되면서 남은 불필요 프로세스 같은 리소스 정리가 되야할 듯함. 예정 작업에 추가해"
-- **용어:** 이 항목에서 GC(garbage collection)는 더 쓰지 않는 리소스를 찾아 목록으로 보이거나 정리하는 기능입니다.
-- **현재 상태(확인됨):**
-  1. 게이트웨이에는 리소스를 주기적으로 검사하거나 정리하는 기능이 없습니다. 지금은 main이나 사용자가 발견할 때 손으로 정리합니다.
-  2. 자동 정리는 버그 62의 `host/omo-bridge/rpc-host-gc.ts` 하나입니다. 이 스크립트는 `host/omo-bridge/restart.sh`가 브리지를 재시작할 때만 실행됩니다. 이 변경은 dev에만 있고 운영에는 아직 없습니다(버그 62 상태: 수정 완료·배포 대기).
-  3. 상태 화면에서 사용자는 끝난 작업 카드만 지울 수 있습니다. `unknown`(확인 중) 카드는 지울 수 없습니다(`POST /api/work-status/dismiss`, CHANGELOG `0.7.0-beta.6`의 work-status 항목).
-  4. `deploy.sh`는 배포마다 DB 백업(`gateway-data/backups/predeploy-<시각>.sqlite`)을 만들고 지우지 않습니다(`deploy.sh:80-90`).
-- **오늘 관찰한 누적(2026-10-13 KST):**
-  1. 실행 중이 아닌 작업 카드:
-     - (확인됨, main 관찰) 작업 6개(320ae4df, 0679f605, 9f1a5700, d6540a89, b99a1652, f2108d5c)는 10-02~10-04에 시작한 작업입니다. 실행 중인 세션이 없는데 9~11일 동안 상태 화면에 `unknown`(이유 `runtime_not_running` 또는 `interrupt_unconfirmed`)으로 남았습니다. 사용자 결정에 따라 main이 취소 명령을 보낸 뒤에야 닫혔습니다.
-     - (확인됨, `/api/work-status` 10:2x KST 조회) 5개는 `cancelled`이고 320ae4df는 `completed`입니다. 마지막 변경 시각은 10:21 KST입니다.
-     - (확인됨, main 관찰) 릴리스 작업 a23a41e3은 beta.12 출하가 끝난 뒤 약 9시간 동안 "대기 중"으로 남았습니다. main이 브리지 전환을 직접 실행하고 이 작업에 알리지 않았기 때문입니다. 같은 조회에서 10:16 KST에 `completed`입니다.
-  2. 업데이트와 테스트 뒤 남은 프로세스:
-     - (확인됨, 버그 62) 10-13 00:30 KST에 OMO `5.1.10-zgw` RPC 호스트 데몬 쌍 4개(약 3.3GB)가 6~8일 동안 남아 있었습니다. 07:19 KST에 `5.1.19-zgw` 쌍 1개가 더 생겼습니다. main이 손으로 멈췄습니다. 정리 코드는 다음 브리지 재시작 때만 실행되고, 주기적으로 실행되는 정리는 없습니다.
-     - (확인됨, 10:2x KST `ps` 조회) 지금 `host-lifecycle.js` 프로세스는 9개이고 모두 `5.1.30-zgw`입니다. 부모는 브리지의 OMO 자식(PID 5859)이고, 부모가 PID 1인 데몬은 없습니다. 프로세스마다 RSS는 약 38MB입니다. `~/.omo/agent/rpc/shards/`에는 `.meta.json` 143개와 `.sock` 9개가 있습니다. 메타 파일은 데몬이 끝나도 남습니다(크기는 작음).
-     - (확인됨, 버그 65) 10-13 08:4x KST에 테스트의 가짜 `docker` 프로세스 3개가 약 17시간 동안 남아 있었고, main이 멈췄습니다. 10:2x KST 조회에서 남은 가짜 `docker`는 0개입니다.
-  3. 그 밖의 누적(확인됨, 10:2x KST 읽기 전용 조회, 크기는 `du`와 `docker system df -v`):
-
-     | 대상 | 개수 | 크기 | 비고 |
-     | --- | --- | --- | --- |
-     | worktree `~/Developer/zigmini-gateway-wt/` | 폴더 87개, git 등록 worktree 86개(브랜치 82, detached 4) | 6.6GB | 브랜치 82개 중 65개가 `origin/dev`에 병합됨(그중 64개는 `origin/main`에도). 17개는 dev에 병합되지 않음. 6개는 추적 파일에 커밋하지 않은 변경이 있음. 로컬 브랜치는 131개이고 그중 113개가 dev에 병합됨 |
-     | 임시 폴더 `$TMPDIR/zgw*` | 26개(`zgw-contract` 11, `zgw-inbox-server` 4 등) | 131MB | `/tmp/zgw*` 32개는 따로 있음. `$TMPDIR` 전체는 2174개, 1.6GB이고 7일 넘은 항목이 905개(다른 프로그램 포함) |
-     | OMO 버전 폴더 `~/.zigmini-gateway/omo/` | 9개(`5.0.1`, `5.1.10`, `5.1.10-zgw`, `5.1.13`, `5.1.17`, `5.1.19`, `5.1.19-zgw`, `5.1.30`, `5.1.30-zgw`)와 `.prior-beta10-f81f93f2` | 폴더마다 약 490~520MB, 합계 약 4.5GB | `current`는 `5.1.30-zgw`. `5.1.19-zgw`는 롤백용으로 유지(CHANGELOG `0.7.0-beta.12`) |
-     | DB 백업 `~/.zigmini-gateway/gateway-data/backups/` | 63개(2026-09-26~2026-10-13) | 716MB | 최근 백업은 약 48MB. 보존 개수 규칙 없음 |
-     | Docker 볼륨(Android 빌드) | `zigmini-android-gradle`, `zigmini-android-home`, `zigmini-android-m2` | 1.45GB, 259MB, 201MB | 빌드 캐시. `~/.gradle`은 없음(Android 빌드는 이 볼륨을 씀) |
-     | Docker 이미지(게이트웨이) | `zigmini-gateway:dev`, `:previous`, `:continuity-60451b4`, `:work-inbox-qa` | 각각 약 370MB | 뒤의 두 태그는 12일 전 테스트용 이미지로 봄(추정). 태그 없는 이미지는 호스트 전체에 11개 |
-     | Docker 빌드 캐시 | 682개 | 35.3GB(회수 가능 21.2GB) | 호스트 전체 값. 다른 프로젝트(zigmini-rader 등)를 포함하고 게이트웨이 몫은 미확인 |
-     | `.omo/`(main 체크아웃) | `evidence` 항목 47개 | 203MB | 증거이므로 정리 대상이 아님 |
-
-- **제안(결정하지 않음):** 게이트웨이에 GC 구성요소를 둡니다.
-  1. 주기 검사: 읽기 전용으로 후보를 찾습니다. 후보마다 종류, 대상, 이유, 경과 시간, 크기를 적습니다.
-  2. 종류별 안전 규칙: 모든 조건이 맞는 대상만 후보로 봅니다.
-     - 작업 카드: 살아 있는 세션이 없음, 처리되지 않은 명령이 없음, 답을 기다리는 결정이 없음, 마지막 변경 뒤 N일이 지남. 카드 판정은 게이트웨이 프로세스 안에서 합니다(운영 DB를 다른 프로세스로 열지 않음).
-     - 교체를 막는 끝나지 않은 작업(2026-10-13 사용자 요청 "이런 요소도 아까 작업 예정으로 추가한 gc 기능에 넣어야될듯하다"): 살아 있는 세션 없이 끝나지 않은 상태(`unknown`)로 남은 작업도 GC 후보입니다. 예는 확인되지 않은 취소 뒤 `interrupt_unconfirmed`로 남은 8caf68c4입니다. 이 작업은 main 세션 교체도 막습니다([버그 72](../CHANGELOG.md#080-beta4---2026-10-20)). GC는 이 작업을 닫거나 표시해서 바쁜 작업으로 세지 않게 합니다(방식은 아래 결정 7).
-     - OMO 프로세스: 버그 62 `rpc-host-gc.ts`의 규칙을 다시 씁니다. 버전이 `omo/current`가 아님, 부모가 PID 1, 단위 밖 클라이언트가 없음. 신호는 SIGTERM만 씁니다.
-     - 테스트 잔여 프로세스(버그 65 유형): 부모가 PID 1이고, 명령줄이 이미 없는 `$TMPDIR/zgw-*` 경로를 가리킴.
-     - worktree: 브랜치가 `dev` 또는 `main`에 병합됨, 커밋하지 않은 변경이 없음(추적·미추적 파일 모두), 그 경로를 쓰는 작업이나 프로세스가 없음, N일이 지남. 정리는 `git worktree remove`(force 없음)와 `git branch -d`만 씁니다.
-     - 임시 폴더: `zgw-*` 접두사, 여는 프로세스가 없음, N일이 지남.
-     - OMO 버전 폴더: `current`가 아님, 롤백 대상이 아님, 그 버전의 프로세스가 없음.
-     - DB 백업: 최근 N개 또는 N일 안의 백업은 유지함.
-     - Docker: 게이트웨이 이미지 중 `dev`·`previous`가 아닌 태그. 다른 프로젝트와 같이 쓰는 빌드 캐시는 목록에만 보임.
-  3. 동작 모드: 보고만 하기, 사용자 확인 뒤 실행, 자동 실행 중 하나를 종류별로 정합니다.
-  4. 표시 위치: `./doctor.sh`, 상태 화면(예: 정리 후보 수), 이벤트 로그. 채팅 알림은 만들지 않습니다(사용자는 일상적인 알림을 원하지 않음).
-  5. 바쁨 판정 표시: GC(또는 그 보고)는 게이트웨이가 세션 교체에서 "바쁨"으로 보는 것을 모두 보입니다. 끝나지 않은 작업, 미보고 업데이트, 열린 결정, 끝나지 않은 턴입니다. 그러면 사용자가 상태 화면에서 보는 유휴와 게이트웨이의 판단이 같아집니다. 지금은 상태 화면이 감시자 판정을, 교체 판단이 저장 상태를 써서 둘이 다릅니다([버그 72](../CHANGELOG.md#080-beta4---2026-10-20)).
-  6. 절대 지우지 않는 것: 코드, 병합되지 않은 커밋이 있는 브랜치, 커밋하지 않은 변경이 있는 worktree, `.omo/evidence`, 운영 데이터(`gateway-data`의 운영 DB 등), 현재·롤백 OMO, 비밀 값. 현재 버전 프로세스에는 신호를 보내지 않고, SIGKILL은 쓰지 않습니다.
-- **사용자 결정 필요(결정하지 않음):**
-  1. 자동 정리와 보고 뒤 확인 중 어느 방식을 쓸지(종류별로 다를 수 있음).
-  2. 유휴 기준: 작업 카드, worktree, 임시 폴더의 N일과 DB 백업·OMO 버전 폴더의 보존 수.
-  3. 확인 중(`unknown`) 카드를 GC가 자동으로 닫아도 되는지. 2026-10-03 사용자 결정은 확인 중 카드를 손으로 지우지 못하게 하는 것입니다("지금처럼 못 비우게", CHANGELOG `0.7.0-beta.6`의 "which still cannot be cleared"). 자동 닫기는 이 결정과 충돌할 수 있습니다. 오늘 main처럼 취소 명령을 보내 닫는 방식도 선택지입니다.
-  4. worktree 정리 범위: 병합된 브랜치만 정리할지, dev에 병합되지 않은 17개와 브랜치 삭제를 어떻게 다룰지.
-  5. 실행 일정과 주기. 밤에는 알림을 보내지 않습니다(사용자 규칙, main 전달).
-  6. Docker 빌드 캐시처럼 다른 프로젝트와 같이 쓰는 리소스를 대상에 넣을지.
-  7. 확인되지 않은 취소 작업(`interrupt_unconfirmed`, 감시자 판정 "취소 명령 뒤 실행이 멈췄습니다")을 GC가 어떻게 다룰지. 3번은 확인 중 카드 전체의 자동 닫기를 묻고, 이 질문은 취소를 보낸 작업만 묻습니다.
-     - (가) 자동으로 `cancelled`로 닫음: 세션 교체 차단이 바로 풀립니다. 작업 세션이 실제로 아직 무언가를 돌리면 그 결과를 놓칠 수 있습니다.
-     - (나) 후보로만 보이고 사용자가 확인한 뒤 닫음: 작업 기록은 안전합니다. 확인 전까지 교체 차단이 남습니다.
-     - (다) 닫지 않고 교체 판단에서만 빼기: 작업 기록은 `unknown`으로 남고 교체는 됩니다. 상태와 판단이 다른 문제는 남습니다.
-- **관련 항목:** [버그 72](../CHANGELOG.md#080-beta4---2026-10-20)(끝나지 않은 작업이 main 세션 교체를 막음), [버그 62](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함)(이전 버전 OMO 데몬, 정리 규칙의 출처), [버그 65](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음)(테스트 잔여 프로세스), 버그 16(대기 중으로 남는 카드, `0.7.0-beta.8`에서 수정, [CHANGELOG](../CHANGELOG.md#070-beta8---2026-10-05)), [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자 개선), [8번](#8-작업-감시자의-알려진-한계와-이전-앱-호환)(작업 감시자 한계).
-- **사용자 결정(2026-11-04, 모두 권장안, 정리 계획 `.omo/plans/housekeeping.md` Decisions):**
-  - N-1 이름: 기능 전체는 "정리"(Housekeeping, 코드 `housekeeping`, API `/api/housekeeping`), 역할 A는 "상태 정리"(reconcile), 역할 B는 "회수"(gc). `/api/gc`·`/api/gc/clean`은 출시 버전 하나 동안 별칭으로 둡니다.
-  - N-2 동작 방식: 후보는 사건(게이트웨이 시작, 업데이트 끝, 웹 "정리" 열기, `zigmini doctor`)에서 찾습니다. 회수는 사용자가 웹 목록에서 고른 것만 처리합니다. 예외로 이전 RPC 데몬과 부모 없는 시험 프로세스는 근거 규칙이 맞으면 자동으로 SIGTERM만 보냅니다. 주기 타이머와 밤 알림은 없습니다.
-  - N-3 보존 기준: 지금 값(DB 백업 최근 10개·30일, 업데이트·임시 7일, 에이전트 휴지통 30일, OMO 현재·직전)을 유지하고, worktree는 7일입니다.
-  - N-4 범위: worktree(dev에 병합, 변경 없음, 쓰는 곳 없음, 7일; 폴더는 휴지통으로 옮기고 `git worktree prune`, 로컬 브랜치는 남김)와 게이트웨이 Docker 이미지(`zigmini-gateway`, 태그가 `dev`·`previous`가 아니고 쓰는 컨테이너가 없음)를 넣습니다. 같이 쓰는 Docker 빌드 캐시는 크기만 보입니다.
-  - 위 결정 1~7의 답: 1(방식)과 5(일정)는 N-2, 2(유휴 기준)는 N-3, 4(worktree)와 6(Docker 빌드 캐시)은 N-4, 3(확인 중 카드)과 7(확인되지 않은 취소)은 버그 282 결정(시간 제한 없이 근거로만 닫고, 모호하면 main을 거쳐 사용자 확인)을 따릅니다. 기본값(계획 작성자, 되돌릴 수 있음): 휴지통이 없는 체크아웃 설치는 DB 백업을 바로 지우고 감사 기록에 남깁니다(버그 286).
-- **이번 수정 상태:** 정리(housekeeping) 작업 / 다음 beta / 수정 완료·배포 대기. 커밋(feat/housekeeping): 23ccc2f1, 1aafe54d, efe004ce, c73da90a, 53bcd277, d2106371, 6d8bc125, 75ae0c23. 운영 안내: [`docs/operator.ko.md`의 "정리"](operator.ko.md#정리).
-- **담당:** 처음 출하 부분은 npm 배포 계획 Todo 24, 나머지는 정리(housekeeping) 작업. **예정 버전:** 다음 beta. **상태:** 모두 수정 완료·배포 대기입니다. 이전 기록: 0.7.0-beta.15에 일부를 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)). 후보는 DB 백업(최근 10개와 30일 안은 보존), npm 설치의 현재·직전이 아닌 OMO 버전 폴더, 7일 지난 업데이트 로그·요청 파일, 쓰는 프로세스 없는 7일 지난 `zgw-*`·`zigmini-*` 임시 폴더, 이전 버전 RPC 호스트 데몬입니다. 동작 모드는 보고와 사용자 확인 뒤 정리(`GET /api/gc`, `POST /api/gc/clean`, 웹 설정 '정리', `zigmini doctor`)입니다. 이 맥의 Docker 실행은 DB 백업 후보만 봅니다. 나머지인 작업 카드(확인 중 카드, 확인되지 않은 취소 작업, 버그 282의 상태 정리), worktree, Docker 이미지·캐시, 테스트 잔여 프로세스는 위 사용자 결정(2026-11-04)에 따라 정리 작업에서 만들었고, 다음 beta 배포를 기다립니다(위 "이번 수정 상태").
-- **근거:** 2026-10-13 사용자 요청(작업 8cf2c0ef command 1). 2026-10-13 10:2x KST 읽기 전용 조회: `GET /api/work-status`, `ps -axo pid,ppid,etime,rss,command`, `git worktree list --porcelain`과 `git merge-base --is-ancestor`, `du -sh`, `docker system df -v`, `docker images`. `deploy.sh:80-90`. 작업 카드 6개와 a23a41e3의 경과 시간은 main 관찰입니다.
-
 ### 77. 게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)
 
 - **요청:** 2026-10-13 사용자 요청. "그리고 가장 중요한 게이트웨이 무중단 버전 업그레이드 어떻게 적용할지 계획 세워봐라. 지난번 내 아이디어는 브리지인지 게이트웨이를 2개 띄워서 세션을 관리하는걸 새 버전으로 이관한뒤 이전 버전을 종료시키는 방법을 이야기 했었다."
@@ -1800,28 +1463,6 @@
 - **담당:** 미배정. **예정 버전:** 1.0.0-beta.1 배포 뒤 다음 버전. **상태:** 미착수(기록만).
 - **근거:** 개선 253의 "뺀 범위", `src/cli/messages.ts:1-168`, `src/cli/doctor.ts:26`, `src/cli/rotate-main.ts:42`, `src/cli/migrate.ts:27`, `src/cli/launchd.ts:32`, `src/update/cli.ts:32`. dev `013d7d02` 기준.
 
-### 293. 게이트웨이 Mac의 파일을 선택해 대화에 첨부
-
-- **배경:** 웹과 등록한 Android 앱에서 `@` 또는 "Mac 파일"로 게이트웨이 Mac의 파일을 골라 대화에 첨부합니다. 소유자는 폴더·기기 설정 없이 선택하는 방식을 골랐습니다.
-- **동작(계획과 코드 기준):** HTML, Markdown, TXT, PDF를 파일당 10 MiB, 메시지당 문서 4개, 클라이언트별 미전송 16개·64 MiB까지 받습니다. 선택 시 바뀌지 않는 사본을 저장하고, 보내기는 받는 대화에만 읽기 권한을 줍니다. 에이전트는 전용 도구 `zgw_attachment_read`로 읽습니다.
-- **PDF 전달 경로:** PDF 입력을 지원하는 공개 API는 PDF를 받고, 구독 경로는 페이지 텍스트와 페이지 이미지를 받고, 텍스트 전용 모델은 페이지 텍스트와 로컬 OCR 결과를 받습니다.
-- **보존과 회수:** 원본 사본을 보존합니다. 회수는 이후의 읽기와 내려받기를 거절하지만 모델이 이미 읽은 내용, 내려받은 파일, 파생 결과물은 지우지 못합니다. 정리는 명시적으로 요청할 때 macOS 휴지통으로 옮기며 자동 삭제는 없습니다.
-- **영향 범위:** 게이트웨이, 브리지 도구, 웹, Android, 패키지의 기본 제공 도우미(`assets/document-reader/`).
-- **담당:** 작업 98016156, 48dc2f28(4ce1922f의 Q03 결과를 합침). **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. dev에 합쳤고 배포하지 않았습니다.
-- **Q03 실제 모델 시험(2026-11-11):** Claude 구독 Opus 5.5에 합성 PDF 3종을 보내 요청 3회, 읽기 3회, 6쪽으로 통과했습니다. 운영자가 고른 `--transport sdk-isolated` 방식입니다. SDK 자식 격리, 중계의 요청 상한과 모델 확인, 도구 제한, 메모리 자격은 켜고, OMO 호스트 자체의 네트워크 격리는 켜지 않았습니다. 호스트 격리와 SDK 중계를 함께 켜면 SDK 제어 초기화가 거절되어 실패합니다(미해결).
-- **남은 확인:** 실제 IME 입력 1단계(`ime-test-steps.md` 5단계)와 실제 기기의 웹 터치는 운영자 확인 항목입니다.
-- **근거:** `src/attachments/store.ts:12,193`, `src/attachments/service.ts:308-319,356`, `host/omo-bridge/attachment-read.ts:8`, `web/i18n/attachments.js`(클라이언트 작업 브랜치).
-
-### 294. 등록 에이전트 도구 권한: 확인함 허가, 편집·회수, Aside 선택 탭
-
-- **요청(2026-11-05 사용자 답):** "한 번 요청으로 계속인데 권한 다시 회수 가능하게 편집 기능 필요". 기존 에이전트는 "기존 범위 확인"을 골랐습니다.
-- **동작(계획과 코드 기준):** 등록 에이전트는 권한 0개로 시작하고 확인함의 "도구 사용 허가"로 에이전트·도구·동작·범위를 회수할 때까지 허가합니다. 편집 화면의 "도구 권한"에서 범위 편집, 권한 회수, 전체 도구 접근 회수를 합니다. 외부 행위는 별도 일회용 확인이 필요합니다. 기존 에이전트는 동의 카드로 전환합니다. Aside는 `zgw_aside`로 사용자가 고른 탭만 읽고, 코드·명령은 제한 환경에서 실행합니다.
-- **엔진 조건:** 패치 매니페스트 개정 6(`5.1.51-zgw.6`), `compat.json`의 `agent_tool_authority`. 지원하지 않는 엔진은 활성화 전에 거절합니다.
-- **영향 범위:** 게이트웨이, 브리지, OMO 패치, 웹, Android, 문서, 공통 규칙 9번 항목.
-- **담당 / 예정 버전 / 상태:** 작업 83f99d33 / 미정(버전 미배정) / 수정 중. 기능 브랜치에 구현 1~8, 10, 11번을 커밋했고 9, 12, 13번은 작업 중입니다. dev에 합치지 않았고 배포하지 않았습니다.
-- **근거:** `.omo/plans/agent-tool-permissions-294.md`(계획 작업 트리), `src/agent/tool-permissions.ts`, `docs/manual.md`의 Tool permissions.
-
-- **뮤테이션 생존 변이 근거(작업 cd96dec9, 294 생존 변이 3건으로 추정, 확인 안 됨):** `test/mutation/agent-api.test.ts` 시드 `597324853`에서 `src/agent/api.ts`의 `this.store.toolPermissions.startManaged(id);` 삭제 변이가 살아남았습니다. `test/mutation/agent-tool-aside-bind.test.ts` 시드 `2063325587`에서 `src/agent/aside-target-routes.ts`의 `if (record(call.scope) && call.scope.kind === "owned_target") return null;` 반환 변경·삭제 변이 2건이 살아남았습니다(20개 중 18개 잡음). 두 파일 모두 같은 시드로 단독 실행해도 같은 결과입니다. 작업 cd96dec9 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`.
 ### 302. 참조 문서만 지우면 파일 4개 제한 안내가 남음
 
 - **배경:** 참조 문서만 지우면 파일 4개 제한 안내가 다음 칩 제거나 보내기 때까지 남습니다. 표시만의 문제이고 보내기는 막지 않습니다.

@@ -211,6 +211,15 @@ Type `@` in the web or registered Android input box, or use **Mac files**, to at
 
 Details are in "Files on this Mac" in the [user manual](docs/manual.md).
 
+## What's new in 1.1.0-beta.1
+
+Release 1.1.0-beta.1 (2026-11-12 KST, Android `versionCode` 33) selects engine build `5.1.51-zgw.6`. Full notes: [docs/releases/1.1.0-beta.1.md](docs/releases/1.1.0-beta.1.md).
+
+- **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
+- **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
+- **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
+- **Agents and cleanup:** knowledge file areas, drafts, a first-use tour and a new Settings > Cleanup.
+
 ## What's new in 1.0.0-beta.3
 
 Release 1.0.0-beta.3 (2026-11-04 KST, Android `versionCode` 32) selects engine build `5.1.51-zgw.4`. Full notes: [docs/releases/1.0.0-beta.3.md](docs/releases/1.0.0-beta.3.md).
