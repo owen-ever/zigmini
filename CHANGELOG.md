@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 1.1.0-beta.2 - 2026-11-12
+
+Release scope: **1.1.0-beta.2** (hotfix, second candidate of target 1.1.0), Android versionCode **34**. Engine unchanged (`5.1.51-zgw.6`).
+Ships only common agent rule text changes (`assets/agent/gateway-rules.md`, `assets/agent/gateway-request-rules.md`); no code change since 1.1.0-beta.1.
+Compatibility: no migration; the rules apply to new sessions after the update. The app has no behavior change; the new APK only carries the new version number. Verification: local checks on the release commit (operator hotfix instruction; GitHub CI skipped); results are in the release PR body. Known problems: unchanged from 1.1.0-beta.1 (bugs 321, 322, 327, 328, 331, 332, 333, surviving mutants of improvement 294, and the open items in docs/patch-notes-next.md). See the [English release notes](docs/releases/1.1.0-beta.2.md) and [Korean release notes](docs/releases/1.1.0-beta.2.ko.md).
+
 - Common agent rules (`assets/agent/gateway-rules.md`): restored rule 17 with the same 7-item ASD-STE100 summary as the per-request rules and moved the following rule back to 18. Applies to new sessions after the next update; no migration.
 
 - Common agent rules (`assets/agent/gateway-rules.md`): removed rule 17 (ASD-STE100 writing style) and renumbered the following rule; the per-request rules (`assets/agent/gateway-request-rules.md`) first paragraph is replaced by a 7-item ASD-STE100 summary, so the writing rules now live only there. Applies to new sessions after the next update; no migration.
