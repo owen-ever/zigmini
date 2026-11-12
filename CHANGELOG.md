@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Common agent rules (`assets/agent/gateway-rules.md`): restored rule 17 with the same 7-item ASD-STE100 summary as the per-request rules and moved the following rule back to 18. Applies to new sessions after the next update; no migration.
+
 - Common agent rules (`assets/agent/gateway-rules.md`): removed rule 17 (ASD-STE100 writing style) and renumbered the following rule; the per-request rules (`assets/agent/gateway-request-rules.md`) first paragraph is replaced by a 7-item ASD-STE100 summary, so the writing rules now live only there. Applies to new sessions after the next update; no migration.
 
 - Common agent rules (`assets/agent/gateway-rules.md` rule 17, `assets/agent/gateway-request-rules.md`): pronouns and unscoped nouns in user-facing text must name what they refer to; an obvious subject may be omitted (replaces the "state actor, object, action" wording). Applies to new sessions after the next update; no migration.
