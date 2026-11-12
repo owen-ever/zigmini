@@ -45,6 +45,8 @@ export function startState(): TourState;
 export function tourTransition(state: TourState, action: "advance" | "skip", count?: number): TourState;
 export function stepLabel(at: number, count?: number): string;
 export function advanceMode(step: Pick<TourStep, "advance">, hasHit: boolean): TourAdvance;
+export function nextShown(mode: TourAdvance): boolean;
+export const TOUR_STEP_ATTR: string;
 export function hintKey(mode: TourAdvance): string;
 export type TourKeyPlace = "shielded" | "input" | "row" | "other";
 export type TourKeyAction = "skip" | "tab" | "block" | "activate";

@@ -1,0 +1,189 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 1655141085,
+  "count": 16,
+  "candidates": 161,
+  "excluded": {
+    "web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way"
+  },
+  "ms": 1008,
+  "results": [
+    {
+      "id": "web/tour.js#logical-flip#1#if (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {",
+      "file": "web/tour.js",
+      "line": 444,
+      "operator": "logical-flip",
+      "before": "\t\tif (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {",
+      "after": "\t\tif (event.key === \"Enter\" || event.key === \" \" && event.key === \"Spacebar\") {",
+      "killedBy": "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#const activation = key === \"Enter\" || key === \" \" || key === \"Spacebar\";",
+      "file": "web/tour.js",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tconst activation = key === \"Enter\" || key === \" \" || key === \"Spacebar\";",
+      "after": "\tconst activation = key !== \"Enter\" || key === \" \" || key === \"Spacebar\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/tour.js#number-shift#0#bottom: { left: 0, top: hole.bottom, right: view.width, bottom: view.height },",
+      "file": "web/tour.js",
+      "line": 144,
+      "operator": "number-shift",
+      "before": "\t\tbottom: { left: 0, top: hole.bottom, right: view.width, bottom: view.height },",
+      "after": "\t\tbottom: { left: 1, top: hole.bottom, right: view.width, bottom: view.height },",
+      "killedBy": "the four shades leave only the hole open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "web/tour.js#number-shift#0#left: Math.max(0, Math.min(...boxes.map((box) => box.left)) - pad),",
+      "file": "web/tour.js",
+      "line": 133,
+      "operator": "number-shift",
+      "before": "\t\tleft: Math.max(0, Math.min(...boxes.map((box) => box.left)) - pad),",
+      "after": "\t\tleft: Math.max(1, Math.min(...boxes.map((box) => box.left)) - pad),",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/tour.js#number-shift#1#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/tour.js",
+      "line": 125,
+      "operator": "number-shift",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 1 ? \"이\" : \"가\"}`;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#return step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "file": "web/tour.js",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\treturn step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "after": "\treturn step.advance !== \"next\" || !hasHit ? \"next\" : step.advance;",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/tour.js",
+      "line": 125,
+      "operator": "logical-flip",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul || (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#return !readTourDone(storage);",
+      "file": "web/tour.js",
+      "line": 60,
+      "operator": "negation-removal",
+      "before": "\treturn !readTourDone(storage);",
+      "after": "\treturn readTourDone(storage);",
+      "killedBy": "완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return (at + (shift ? length - 1 : 1)) % length;",
+      "file": "web/tour.js",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\treturn (at + (shift ? length - 1 : 1)) % length;",
+      "after": "",
+      "killedBy": "the focus cycle wraps both ways and a focus outside it enters at the first or last stop: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/tour.js#relational-flip#1#const hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "file": "web/tour.js",
+      "line": 124,
+      "operator": "relational-flip",
+      "before": "\tconst hangul = last >= 0xac00 && last <= 0xd7a3;",
+      "after": "\tconst hangul = last >= 0xac00 && last < 0xd7a3;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#return mode === \"next\" || mode === \"input\";",
+      "file": "web/tour.js",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\treturn mode === \"next\" || mode === \"input\";",
+      "after": "\treturn mode !== \"next\" || mode === \"input\";",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (mode === \"next\") {",
+      "file": "web/tour.js",
+      "line": 275,
+      "operator": "equality-flip",
+      "before": "\t\tif (mode === \"next\") {",
+      "after": "\t\tif (mode !== \"next\") {",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected \"actual\" to be reference-equal to \"expected\":",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#const list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));",
+      "file": "web/tour.js",
+      "line": 301,
+      "operator": "logical-flip",
+      "before": "\t\tconst list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));",
+      "after": "\t\tconst list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled || el.matches(FOCUSABLE) && shown(el));",
+      "killedBy": "the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#if (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 108,
+      "operator": "statement-deletion",
+      "before": "\tif (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "after": "",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#if (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 108,
+      "operator": "logical-flip",
+      "before": "\tif (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "after": "\tif (mode === \"next\" || place === \"shielded\") return \"block\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#else if (action === \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "file": "web/tour.js",
+      "line": 436,
+      "operator": "equality-flip",
+      "before": "\t\telse if (action === \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "after": "\t\telse if (action !== \"activate\") el.closest(\"[data-tour-focus]\").click();",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on: null is not an object (evaluating 'el.closest(\"[data-tour-focus]\").click')",
+      "verdict": "killed",
+      "ms": 30
+    }
+  ],
+  "survivors": []
+}
