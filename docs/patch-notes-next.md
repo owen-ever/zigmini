@@ -295,7 +295,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 321. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
+### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 
 - **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
 - **원인(추정):** 재개 때 범주의 모델 경로를 다시 고르면서 대체 체인(`fallback: google/gemini-4-argon -> anthropic/claude-opus-5`)의 유료 anthropic 모델이 선택되는 것으로 보입니다. 코드로는 확인하지 않았습니다.
@@ -312,6 +312,38 @@
 - **영향 범위:** dev 머지 전 로컬 `test:all` 계약 단계와 CI contract job. 제품 동작과는 관계없습니다.
 - **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
+
+### 324. 정리(housekeeping) 계약 시험 (D)의 `/api/housekeeping` 요청이 소켓 닫힘 오류로 실패함
+
+- **증상(확인됨):** `test/contract/housekeeping.contract.test.ts`의 "restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)"가 `:642`의 `fetch(${base}/api/housekeeping)`에서 "The socket connection was closed unexpectedly"로 실패합니다(약 12.5초). 같은 파일의 시험 (A·B·C)와 (E)는 통과합니다. dev 88795fd7 트리에서 이 파일만 돌려도 같은 오류로 실패합니다(2026-11-12, heavy test 슬롯, 깨끗한 env). 문서만 다른 단위 브랜치에서도 `test:all`과 단독 실행 모두 같은 실패가 났습니다.
+- **원인(추정):** 게이트웨이가 `GET /api/housekeeping` 응답 전에 연결을 닫습니다. 버그 297(새 설치 점검의 `/api/gc` 요청이 소켓 닫힘으로 실패, `src/main.ts`의 `Bun.serve`에 `idleTimeout` 없음)과 같은 정리 API의 같은 증상이라 같은 원인일 수 있습니다. 이번 시험 출력(게이트웨이 로그 끝 6,000자)에는 `Bun.serve() timed out a request` 줄이 보이지 않아 연결은 확인하지 못했습니다.
+- **영향 범위:** dev 기준 `test:all` 계약 단계가 실패합니다. 실제 설치의 정리 화면 조회도 같은 이유로 끊길 수 있습니다(추정). 버그 297과 함께 고치는 것이 좋습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** dev 88795fd7 단독 실행 출력(`housekeeping.contract.test.ts:642:31`, `:660:13`), 작업 11d706fe의 `test:all` 실행(2026-11-12).
+
+### 321. Aside 대상 경로의 본문 크기 검사 삭제 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/agent-tool-aside-targets.test.ts`가 시드 `1444423061`에서 실패합니다. `src/agent/aside-target-routes.ts:265`의 `BODY_LIMIT` 검사(`Buffer.byteLength(text) > BODY_LIMIT`)를 지운 변이를 감시 시험이 잡지 못합니다.
+- **원인(추정):** 감시 시험에 본문 크기 상한을 넘는 경우가 없습니다. 바로 앞 줄(`:263`)의 `content-length` 검사가 같은 요청을 먼저 막아, 실제 본문만 큰 요청이 없으면 이 변이를 볼 수 없을 수 있습니다. 협업 292 작업(56c69b17)은 이 파일과 감시 시험이 origin/dev와 같다고 확인했습니다. dev에서 같은 시드로 다시 돌린 결과는 아직 없습니다.
+- **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패할 수 있습니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 협업 292 작업 worktree의 `.omo/evidence/mutation/2026-11-11T201749.287Z-agent-tool-aside-targets-seed1444423061.json`. 이 파일은 그 작업 worktree에만 있습니다.
+
+### 322. 첨부 OCR 읽기 뮤테이션 시험이 dev에서 실패함
+
+- **증상(확인됨):** `test/mutation/attachment-read-ocr.test.ts`의 "fresh seed selects real source mutants of read OCR limits and grant state"가 협업 커밋 eb8c6305와 dev 88795fd7 모두에서 실패합니다. dev 실행(시드 `2159356161`)에서 변이 없는 대조 사본(control)이 시험 4건("third tool-read OCR waits for one of the two processing slots", "concurrent reads of one document share one OCR job", "revoking one of two grants keeps OCR running for the other", "on-demand OCR for the resolver waits in the same queue")에 걸려 `:67`의 `assert.deepEqual(verdicts.get(control), [])`에서 실패합니다.
+- **원인:** 미확인. 대조 사본에서 OCR 처리 순서·공유 시험 4건이 실패하는 이유는 아직 조사하지 않았습니다. 개선 293(파일 첨부) 영역입니다.
+- **영향 범위:** 전체 뮤테이션 시험 게이트가 dev 기준으로 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `mutation.log`, `fail2-cmp-head.log`, `fail2-cmp-dev.log`(108-140행).
+
+### 323. 첨부 엔진 계약 시험의 Claude 구독 어댑터 문서 페이지 전달 시험이 dev에서 실패함
+
+- **증상(확인됨):** `test/contract/attachment-engine.contract.test.ts`의 "actual Claude subscription adapter emits document pages through its SDK prompt boundary"가 협업 커밋 eb8c6305와 dev 88795fd7 모두에서 실패합니다. 실패 메시지는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 버그 304 수정이 만든 저장소 밖 엔진 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>/omo/5.1.51-zgw.4/...`)입니다.
+- **원인(추정):** 버그 304와 증상은 다릅니다(304는 `.omo/evidence` 후보 폴더 없음, 이것은 캐시 엔진 안의 플랫폼별 SDK 모듈 없음). 다만 304 수정의 캐시 엔진 만들기(`test/fixtures/attachments/engine/candidate.ts:36`의 `installStock`)가 Claude 에이전트 SDK의 플랫폼별 선택 의존성을 설치하지 않아 생긴 것으로 보입니다. 코드로는 아직 확인하지 않았습니다.
+- **영향 범위:** `test:all` 게이트가 dev 기준으로 실패합니다. 개선 293(파일 첨부) 영역입니다. 버그 304 수정과 연결됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `gate.log`, `fail-cmp-head.log`, `fail-cmp-dev.log`(65-66행).
 
 ### 320. private-strings 뮤테이션 시험에서 repo-scan.ts의 조건 변이가 살아남음
 
