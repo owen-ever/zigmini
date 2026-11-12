@@ -306,14 +306,20 @@ export const HUB_TEXT = {
 	collaborationRequestReceived: { en: "Received a collaboration request", ko: "협업 요청을 받았습니다" },
 	collaborationResultSent: { en: "Sent the collaboration result", ko: "협업 결과를 보냈습니다" },
 	collaborationResultReceived: { en: "Received the collaboration result", ko: "협업 결과를 받았습니다" },
+	collaborationEndedWithoutResult: { en: "The collaboration request ended without a result", ko: "협업 요청이 결과 없이 끝났습니다" },
 } as const satisfies Record<string, Text>;
 
 /**
  * C-4 fallback for apps that do not know `message.collaboration`: one `notice {kind:"collaboration",requestId,direction,message}`
- * in the same conversation as each stored collaboration message (the web skips it next to its card). Null for anything else.
+ * in the same conversation as each stored collaboration message (the web skips it next to its card). A result-less final
+ * reply (`agent.collaboration.final_reply`) is the requester's reply too and names its final state and reason. Null for anything else.
  */
 export function collaborationNotice(event: Pick<StoredEvent, "type" | "data">): { readonly kind: "collaboration"; readonly requestId: string; readonly direction: "request" | "reply"; readonly message: string } | null {
 	const data = event.data;
+	if (event.type === "agent.collaboration.final_reply" && typeof data === "object" && data !== null && "requestId" in data && typeof data.requestId === "string" &&
+		"state" in data && typeof data.state === "string" && "reason" in data && typeof data.reason === "string") {
+		return { kind: "collaboration", requestId: data.requestId, direction: "reply", message: `${say(HUB_TEXT.collaborationEndedWithoutResult)}: ${data.state} (${data.reason})` };
+	}
 	if (event.type !== "message.collaboration" || typeof data !== "object" || data === null || !("requestId" in data) || typeof data.requestId !== "string" ||
 		!("direction" in data) || (data.direction !== "request" && data.direction !== "reply")) return null;
 	const outgoing = "outgoing" in data && data.outgoing === true;
@@ -719,6 +725,7 @@ export class Hub {
 	wakeCollaborationReplies(): void {
 		// A disconnected Hub dispatches nothing; its Store may already be closed under a late continuation.
 		if (this.omoStatus !== "ready") return;
+		for (const reply of this.store.takeFinalReplies()) this.noticeCollaboration(reply);
 		for (const conv of this.store.queuedAgentReplyConvs()) void this.dispatchCollaboration(conv);
 	}
 

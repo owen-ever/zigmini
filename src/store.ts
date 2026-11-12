@@ -1150,6 +1150,22 @@ export class Store {
 		const message = this.appendEvent(request.requesterConv, "agent.collaboration.final_reply", { requestId: request.id, rootId: request.rootId,
 			direction: "reply", trust: "delegated", state: request.state, reason, resultId: null, manifest: [] });
 		this.newAgentActivation(request, "reply", message.seq);
+		this.finalReplyOutbox.add(message.seq);
+	}
+
+	private finalReplyOutbox = new Set<number>();
+
+	/**
+	 * F4-2 (C-4): the result-less final replies appended since the last call, oldest first, each once; every path that appends
+	 * one then wakes the replies, where the Hub sends their fallback notices. A reply whose transaction rolled back is gone.
+	 */
+	takeFinalReplies(): StoredEvent[] {
+		const seqs = [...this.finalReplyOutbox].sort((a, b) => a - b);
+		this.finalReplyOutbox.clear();
+		return seqs.flatMap(seq => {
+			const event = this.getEvent(seq);
+			return event?.type === "agent.collaboration.final_reply" ? [event] : [];
+		});
 	}
 
 	/** Conversations owed a queued reply; dispatch itself keeps the owner's turns first. */

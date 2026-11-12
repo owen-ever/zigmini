@@ -189,3 +189,75 @@ test("Q-07 a target agent the owner never messaged still gets its collaboration 
 		expect(exit, stderr).toBe(0);
 	}
 }, 600000);
+
+test("F4-1 in the reply run of a request the owner started, a 294 tool call becomes an owner card (never binding_missing), and the owner's allow runs it once and continues A once", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "f41-engine-"));
+	try {
+		const rig = await gapsRig("f41", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			// Given: A is a managed agent the owner granted zgw_agent_request (a real 294 owner answer); A may ask B.
+			const b = rig.define("B", []), a = rig.define("A", [b]);
+			rig.store.toolPermissions.startManaged(a);
+			const convA = rig.hub().createConversation("A", a);
+			rig.hub().createConversation("B", b);
+			const hello = rig.store.appendEvent(convA.id, "message.user", { text: "Q41F_A_HELLO" });
+			const grant = rig.store.createAgentToolRequest({ agentId: a, convId: convA.id, originInputSeq: hello.seq, originKind: "user", durableSessionId: "f41-owner",
+				logicalCallId: "agent-op:f41-grant", sourceToolCallId: "f41-grant", toolKey: { sourceKind: "extension", ownerId: "omo", originalName: "zgw_agent_request", registrationDigest: "0".repeat(64) },
+				operation: "call", args: null, scope: null });
+			rig.store.answerAgentToolDecision(grant.decisionId, { expectedRevision: rig.store.getDecision(grant.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: grant.proposalDigest } } }, { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" });
+			await rig.script({
+				"A:Q41F_START": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "question", text: "Which page?" } }, { text: "ASKED B" }],
+				"B:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "B ANSWER" } }],
+				"A:reply": [{ name: "zgw_aside", arguments: { operation: "open_owned", url: "https://example.com/" } }, { text: "A WAITING" }, { text: "A CONTINUED" }],
+			});
+			await rig.connect();
+			// When: the owner asks A; A asks B, B answers, and A's reply run calls zgw_aside, which A's grant does not name.
+			await rig.owner(convA.id, "Q41F_START");
+			const ask = () => rig.store.listAgentRequests(convA.id).requests.find(r => r.requesterConv === convA.id);
+			const replyRun = () => rig.store.agentActivations(ask()!.id).find(x => x.direction === "reply");
+			await rig.waitUntil("A's reply run settled", () => ask()?.state === "completed" && replyRun()?.quiesced === true, 120000);
+			const db = (rig.store as unknown as { db: Database }).db;
+			const cards = db.query<{ decision_id: string; origin_kind: string; origin_input_seq: number; collaboration_request_id: string | null; activation_id: string | null }, [string, string]>(
+				"SELECT decision_id, origin_kind, origin_input_seq, collaboration_request_id, activation_id FROM agent_tool_requests WHERE conv_id = ? AND decision_id <> ?").all(convA.id, grant.decisionId);
+			let rows = await rig.observations();
+			// Then: the root request has no parent, and A's held call has its owner card at the owner's message (before the fix the
+			// engine reported permission_pending while the bridge refused the card as binding_missing, so no card existed).
+			expect(ask()!.parentId).toBeNull();
+			expect(cards).toEqual([{ decision_id: expect.any(String), origin_kind: "user", origin_input_seq: rig.store.lastSeq(convA.id, "message.user"),
+				collaboration_request_id: null, activation_id: null }]);
+			const [asked] = cards;
+			expect(rig.store.getDecision(asked!.decision_id)).toMatchObject({ permission: false, status: "pending" });
+			expect(of(rows, "A", "reply").map(row => [row.ordinal, row.toolResults.map(result => (JSON.parse(result) as { state?: unknown }).state)]))
+				.toEqual([[0, []], [1, ["permission_pending"]]]);
+			// When: the owner allows the card through the real answer route (and the same submission is replayed).
+			const info = rig.service().get(asked!.decision_id);
+			const proposal = rig.store.toolPermissions.requestByDecision(asked!.decision_id)!;
+			const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: proposal.proposalDigest } } });
+			const sessionA = await rig.sessionId(convA.id), cursor = rig.h.events.length;
+			const continued = rig.h.waitForEvent("A continuation settled", e => e.type === "agent_settled" && e.sessionId === sessionA && rig.h.events.indexOf(e) >= cursor, 120000);
+			const answered = await fetch(`${rig.server.url.origin}/api/decisions/${asked!.decision_id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+			expect(answered.status).toBe(200);
+			expect(rig.toolDeliveries).toHaveLength(1);
+			const delivered = await rig.toolDeliveries[0]!;
+			await continued;
+			const replay = await fetch(`${rig.server.url.origin}/api/decisions/${asked!.decision_id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+			expect(replay.status).toBe(200);
+			await rig.settle();
+			// Then: the stored call ran once in the owner's own work, A continued exactly once, and nothing was refused.
+			expect(rig.errors).toEqual([]);
+			expect(delivered).toEqual({ state: "resumed", continuationId: expect.any(String) });
+			expect(rig.toolDeliveries).toHaveLength(1);
+			rows = await rig.observations();
+			expect(of(rows, "A", "reply").map(row => row.ordinal)).toEqual([0, 1, 2]);
+			expect(rig.store.collaborationPermissionOutcome(asked!.decision_id)).toBeNull();
+			expect(rig.store.eventsAfter(convA.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			evidence("F4-1-root-reply-owner-card", { ask: ask()!.id, replyRun: replyRun()!.id, decision: asked!.decision_id, originInputSeq: asked!.origin_input_seq, delivered: delivered.state }, rig.h.home);
+		} finally { await rig.stop(); }
+	} finally {
+		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
+		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
+		expect(exit, stderr).toBe(0);
+	}
+}, 600000);

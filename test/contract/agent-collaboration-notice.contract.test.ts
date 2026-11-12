@@ -109,3 +109,42 @@ test("Q-18 collaboration turns add no phone notification beyond the setting and 
 		expect(rig.errors).toEqual([]);
 	} finally { await rig.stop(); }
 }, 300000);
+
+test("F4-2 a request that ends without a result gets one fallback notice in the requester's conversation, live and stored, after its final reply", async () => {
+	const frames: Envelope[] = [];
+	const rig = await gapsRig("f42n", undefined, { broadcast: frame => { frames.push(frame); } });
+	setServerLanguage(() => "en");
+	try {
+		// Given: agent A; main asks A, and A ends its turn without submitting a result.
+		const a = rig.define("A", []);
+		const convA = rig.hub().createConversation("A", a);
+		await rig.script({
+			"main:Q43_START": [{ name: "zgw_agent_request", arguments: { agentId: a, kind: "task", text: "Check the brief." } }, { text: "MAIN_ASKED" }],
+			"A:request": [{ text: "NO RESULT" }],
+			"main:reply": [{ text: "MAIN_SAW_END" }],
+		});
+		await rig.connect();
+		// When: the owner starts main once and the whole exchange settles.
+		await rig.owner("main", "Q43_START");
+		await rig.waitUntil("main consumed A's result-less final reply", () => {
+			const [request] = rig.store.listAgentRequests("main").requests;
+			return request?.state === "interrupted" && rig.store.agentActivations(request.id).some(x => x.direction === "reply" && x.state === "consumed" && x.quiesced);
+		});
+		await rig.settle();
+		expect(rig.errors).toEqual([]);
+		const [request] = rig.store.listAgentRequests("main").requests;
+		// Then: main has the request notice and exactly one reply notice naming the final state and reason, stored after the final reply.
+		const events = rig.store.eventsAfter("main", 0);
+		const notices = collaborationNotices(events);
+		expect(notices.map(e => e.data)).toEqual([
+			{ kind: "collaboration", requestId: request!.id, direction: "request", message: "Sent a collaboration request: Check the brief." },
+			{ kind: "collaboration", requestId: request!.id, direction: "reply", message: "The collaboration request ended without a result: interrupted (result_missing)" },
+		]);
+		const finals = events.filter(e => e.type === "agent.collaboration.final_reply");
+		expect(finals).toHaveLength(1);
+		expect(notices[1]!.seq).toBeGreaterThan(finals[0]!.seq);
+		// And: that notice reached the clients live once, on main only; A got only its request notice.
+		expect(frames.filter(f => f.type === "notice" && f.seq === notices[1]!.seq).map(f => f.conv)).toEqual(["main"]);
+		expect(collaborationNotices(rig.store.eventsAfter(convA.id, 0)).map(e => (e.data as { direction: string }).direction)).toEqual(["request"]);
+	} finally { await rig.stop(); }
+}, 300000);

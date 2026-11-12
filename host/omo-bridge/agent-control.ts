@@ -193,6 +193,23 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 }
 
 // allow: SIZE_OK - existing single-session lifecycle closure; this bounded integration retains its shared lock, memory and input state.
+/**
+ * Q-07: the collaboration binding a 294 card is signed with, or null for an owner card. A card asked inside a peer request
+ * execution names that activation and its request; a peer without its consumed binding is refused, never sent as an owner
+ * card. The reply run of a request the owner started (an activation with no request to execute, as the request tool's
+ * `request_forbidden` check reads it) continues the owner's own work, so its card is the owner card.
+ */
+export function collaborationToolCard(control: { isPeer(): boolean; observeClientInput(): void;
+	capture(): { readonly identity: { readonly activationId: string | null }; readonly requestId: string | null } } | undefined): { activationId: string; requestId: string } | null {
+	if (!control?.isPeer()) return null;
+	// An engine-held call never reached the tool_call hook, so its consumed input is proven here.
+	control.observeClientInput();
+	const { identity, requestId } = control.capture();
+	if (identity.activationId !== null && requestId === null) return null;
+	if (identity.activationId === null || requestId === null) throw new CollaborationExtensionError("binding_missing");
+	return { activationId: identity.activationId, requestId };
+}
+
 export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>(), now: () => number = Date.now): void {
 	const attachmentRead = installAttachmentRead(pi as unknown as AttachmentExtension);
 	const id = pi.sessionContext.zgw_agent;
@@ -235,18 +252,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
 	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
-	// Q-07: a card asked inside a collaboration execution is signed with that activation and names its request, so the
-	// gateway links it to that request; a peer without its consumed binding is refused, never sent as an owner card.
-	const collaborationCall = (): { activationId: string; requestId: string } | null => {
-		if (!collaboration?.isPeer()) return null;
-		// An engine-held call never reached the tool_call hook, so its consumed input is proven here.
-		collaboration.observeClientInput();
-		const { identity, requestId } = collaboration.capture();
-		if (identity.activationId === null || requestId === null) throw new CollaborationExtensionError("binding_missing");
-		return { activationId: identity.activationId, requestId };
-	};
 	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
-		const peer = route === "request" ? collaborationCall() : null;
+		const peer = route === "request" ? collaborationToolCard(collaboration) : null;
 		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`, peer?.activationId ?? null);
 		if (!context) throw new Error("agent_tool_unbound");
 		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
