@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Web first-run tour: the input box step now also shows **Next**, so you can go on without typing; steps 2-7 are unchanged. The input box no longer draws a white focus outline in normal use; the outline shows only while the tour highlights the input box. No migration.
+- Docs: recorded bug 334 in docs/patch-notes-next.md (the web chat shows "zigmini started working." in every chat because `chat.turnStarted` in `web/i18n/main.js:129` has a fixed name; planned fix: show the current chat's agent name with the right Korean particle). Record only; no code or behavior change.
 
 ## 1.1.0-beta.2 - 2026-11-12
 

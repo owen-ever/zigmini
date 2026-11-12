@@ -217,6 +217,20 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 334. 작업 시작 문구가 채팅창 에이전트와 관계없이 "zigmini"로 나옴
+
+- **증상(확인됨, 2026-11-12 KST 형님 화면):** 등록 에이전트(예: 땅콩이) 채팅창에서 작업을 시키면 "zigmini가 작업을 시작했습니다."가 나옵니다. 그 채팅창의 에이전트 이름이 나오지 않습니다.
+- **원인(확인됨):** `web/i18n/main.js:129`의 `chat.turnStarted` 문구에 "zigmini"가 고정 문자열로 들어 있습니다(영어 "zigmini started working.", 한국어 "zigmini가 작업을 시작했습니다."). 웹은 `turn.started` 이벤트를 받으면 이 문구를 이름 값 없이 그대로 보입니다(`web/app.js:1424`, `systemLine(t("chat.turnStarted"))`). 버그 265(세션마다 이름 전달)와 버그 271(기본 에이전트 이름 고정)의 수정 범위에 이 문구는 없었습니다.
+- **수정 방향(형님이 고른 제안):**
+  - 시작 문구에 지금 채팅창의 에이전트 이름을 넣습니다. 땅콩이 창은 "땅콩이가 작업을 시작했습니다.", main 창은 "지그가 작업을 시작했습니다."입니다. main 이름은 프로필의 에이전트 이름을 씁니다.
+  - 한국어 조사(이/가)는 이름 끝 글자의 받침에 맞춥니다.
+  - 영어 문구도 같은 방식으로 이름을 넣습니다(예: "Peanut started working.").
+  - 지금 채팅창의 말하는 쪽 정보는 웹에 이미 있습니다(`web/app.js:202`의 `speakerView(currentConversation(), agentState.list, { name: agentName, ... })`). 이 값을 쓸 수 있는지는 구현 때 확인합니다(추정).
+- **구현 때 정할 점(기록만):** 끝 글자가 한글이 아닌 이름(영문·숫자)의 조사 처리.
+- **영향 범위(확인됨):** 웹 채팅창의 작업 시작 줄만 해당합니다. Android 앱 코드(`android/`)에는 같은 문구가 없습니다(`turnStarted`, `turn_started`, "작업을 시작했습니다", "started working" grep 결과 0건). 서버 코드(`src/`)에도 같은 문구가 없습니다(grep 0건). 개발 로그의 "작업 시작"(`web/i18n/devlog.js:7`, `:36`)은 이름이 없는 다른 문구이므로 이 항목에 넣지 않습니다. 관련 항목: 버그 284(에이전트 대화창의 말풍선 이름·아바타가 지그로 보임).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `web/i18n/main.js:129`, `web/app.js:1424`, `web/app.js:202`(dev 49c3689b 기준), 2026-11-12 형님 화면 확인. 기록 작업 216525a6.
+
 ### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 
 - **증상(확인됨):** 범주 `visual-engineering`으로 띄운 하위 작업이 처음에는 `anthropic-subscription / claude-fable-5-1`로 돌았습니다. 부모가 조종 메시지를 보내 이어진 재개 차례는 `anthropic / claude-opus-5`(유료 API)로 표시되었고, 7회 모두 "The anthropic account usage limit has been reached"로 멈췄습니다. 각 차례의 도구 호출은 0건입니다.
