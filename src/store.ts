@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
-import { AgentToolPermissionError, AgentToolPermissionStore, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
+import { AgentToolPermissionError, AgentToolPermissionStore, permissionOutcome, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
 import { SqliteAsideDecisions } from "./agent/aside-target-routes.ts";
 import type { LegacyScopeItem } from "./agent/definition.ts";
@@ -2300,10 +2300,13 @@ export class Store {
 			const request = this.getAgentRequest(outcome.collaborationRequestId);
 			const link = this.db.query<{ request_id: string; activation_id: string; origin_input_seq: number }, [string]>("SELECT request_id,activation_id,origin_input_seq FROM agent_question_links WHERE decision_id=?").get(outcome.decisionId);
 			const access = gate.access(this.db, binding.agentId);
+			// Q-07 (294 card values): the decision is a 294 grant card (permission:false, purpose agent_tool_grant); the link names
+			// the asking execution's input; the outcome's origin input is the owner input revision that execution was bound at.
+			const purpose = this.db.query<{ purpose: string }, [string]>("SELECT purpose FROM decision_purposes WHERE decision_id=?").get(outcome.decisionId)?.purpose;
 			if (!decision || decision.revision !== outcome.decisionRevision || decision.submissionId === null ||
-				!["delivered", "closed"].includes(decision.status) || !decision.permission ||
+				!["delivered", "closed"].includes(decision.status) || decision.permission || purpose !== "agent_tool_grant" ||
 				!activation || !request || !link || this.agentExecutionRequest(activation)?.id !== request.id || link.request_id !== request.id || link.activation_id !== activation.id ||
-				link.origin_input_seq !== outcome.originInputSeq || activation.inputSeq !== outcome.originInputSeq ||
+				link.origin_input_seq !== activation.inputSeq || binding.ownerInputRevision !== outcome.originInputSeq ||
 				!isDeepStrictEqual(activation.binding, binding) || activation.state !== "consumed" ||
 				binding.lifecycleEpoch !== outcome.lifecycleEpoch || access.lifecycleEpoch !== outcome.lifecycleEpoch ||
 				access.authorityEpoch !== outcome.authorityEpoch || access.policyRevision !== outcome.policyRevision) throw new CollaborationStoreError("permission_outcome_conflict");
@@ -3550,6 +3553,35 @@ export class Store {
 			});
 			return this.toolPermissions.insertRequest(input, proposal, decision.id);
 		}).immediate();
+	}
+
+	/**
+	 * Q-07: the 294 grant card of a call made inside a collaboration execution. The signed activation must be the
+	 * conversation's current binding and the named request the one it executes; the card is linked to that execution in
+	 * the same transaction, so the request and every request below it wait for the owner while independent ones run.
+	 */
+	createCollaborationToolRequest(input: AgentToolRequestInput): AgentToolRequestRecord {
+		return this.db.transaction(() => {
+			const binding = this.agentBinding(input.convId);
+			const activation = binding?.activationId ? this.getAgentActivation(binding.activationId) : null;
+			if (!activation || activation.id !== input.activationId || this.agentExecutionRequest(activation)?.id !== input.collaborationRequestId) {
+				throw new AgentToolPermissionError("tool_request_invalid");
+			}
+			const request = this.createAgentToolRequest(input);
+			if (!this.db.query("SELECT 1 FROM agent_question_links WHERE decision_id=?").get(request.decisionId)) this.linkAgentDecision(request.decisionId, activation.id);
+			return request;
+		}).immediate();
+	}
+
+	/** Q-07: the owner's stored outcome of a collaboration 294 card (null for any other decision or before the answer). */
+	collaborationPermissionOutcome(decisionId: string): CollaborationPermissionOutcome | null {
+		return permissionOutcome(this.db, decisionId);
+	}
+
+	/** Q-07: the answered collaboration 294 cards an execution asked, oldest first. */
+	collaborationPermissionDecisions(activationId: string): string[] {
+		return this.db.query<{ decision_id: string }, [string]>(`SELECT l.decision_id FROM agent_question_links l JOIN agent_tool_outcomes o ON o.decision_id=l.decision_id
+			WHERE l.activation_id=? AND json_extract(o.data,'$.collaborationRequestId') IS NOT NULL ORDER BY l.rowid`).all(activationId).map(row => row.decision_id);
 	}
 
 	/**

@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
-import { Hub } from "../../src/hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, Hub } from "../../src/hub.ts";
+import { access as agentToolAccess, permissionOutcome as agentToolPermissionOutcome } from "../../src/agent/tool-permissions.ts";
+import { createAgentToolDeliverer, enginePolicy, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
 import { Store } from "../../src/store.ts";
 import { DecisionService } from "../../src/decisions.ts";
 import { AgentFileStore } from "../../src/agent/files.ts";
@@ -26,11 +28,17 @@ type Hooks = {
 	readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
 	/** The 293 native document reader for files.read text/pages; built from the rig home. */
 	readonly documentReader?: (home: string) => NativeDocumentBuild;
+	/** The engine binary (e.g. a pinned clone with the agent-tool-authority patch); default the harness engine. */
+	readonly omoBin?: string;
+	/** 294 wiring as src/main.ts has it: session binds, /internal/agent-tools routes, the authority provider, owner answers and delivery. */
+	readonly agentTools?: boolean;
 };
+const TOOL_OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
 /** Real engine, bridge, Hub, DecisionService and HTTP ingress over one isolated Store; only inference is scripted. */
 export async function gapsRig(label: string, intercept?: (command: Command, forward: () => Promise<unknown>) => Promise<unknown>, hooks: Hooks = {}) {
-	let hub: Hub | undefined, service: DecisionService | undefined, ingress: AgentCollaboration | undefined;
+	let hub: Hub | undefined, service: DecisionService | undefined, ingress: AgentCollaboration | undefined, toolApi: AgentToolInternalApi | undefined;
+	const toolDeliveries: Promise<ProductionDelivery>[] = [];
 	const errors: unknown[] = [], work = new Set<Promise<void>>(), waiters = new Set<() => void>();
 	const prompts: { readonly sessionId: unknown; readonly collaboration: boolean }[] = [];
 	const poke = () => { for (const waiter of [...waiters]) waiter(); };
@@ -47,12 +55,13 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 				return response;
 			}
 			if (path.startsWith("/api/decisions/") && service) return await service.handleHttp(request);
+			if (toolApi && AgentToolInternalApi.route(path)) return await toolApi.handle(request, true);
 			return id && files && request.headers.get("authorization") === `Bearer ${token}` ?
 				Response.json(mergeAgentDefinition(files.read(id), files.readDefaults())) : new Response(null, { status: 404 });
 		} finally { queueMicrotask(poke); }
 	} });
 	const h: Harness = await startHarness({
-		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin,
+		modelFixture: join(import.meta.dir, "agent-collaboration-gaps-model.ts"), workUrl: server.url.origin, ...(hooks.omoBin ? { omoBin: hooks.omoBin } : {}),
 		compactionSettings: { enabled: false, speculativeEnabled: false, idleCompactionEnabled: false },
 		onEvent: event => route(event),
 		async cleanupRoot(root) {
@@ -94,23 +103,32 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	const agentFiles = files;
 	const reader = hooks.documentReader?.(h.home);
 	const build = () => {
+		const bindings = hooks.agentTools ? new AgentToolBindings() : undefined;
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
-			...(hooks.guard ? { guard: hooks.guard } : {}),
+			...(hooks.guard ? { guard: hooks.guard } : {}), ...(bindings ? { agentTools: { bindings } } : {}),
 		}, () => queueMicrotask(poke));
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
 			dispatchCollaboration: conv => local.dispatchCollaboration(conv), reconcile: decision => local.reconcileDecisionMain(decision.ownerConv),
 		}, () => {}, { onHistory: event => { local.publishStored(event); queueMicrotask(poke); } });
-		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}) }, token);
+		ingress = new AgentCollaboration({ hub: local, store, files: agentFiles, ...(reader ? { documentReader: reader, owner: () => ({ ownerRef: "owner" }) } : {}),
+			...(bindings ? { authority: { mode: "authority" as const, provider: { mode: "authority" as const, access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
+				assertAccess: () => undefined } } } : {}) }, token);
+		if (bindings) {
+			toolApi = new AgentToolInternalApi({ store, resolver: bindings.resolver, omoToken: token, changed: () => decisions.refresh(), policy: enginePolicy });
+			const deliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: conv => local.agentToolEngine(conv), generation: 1 + epoch });
+			decisions.useToolPrincipal(() => TOOL_OWNER);
+			decisions.useToolGranted(invocationId => { toolDeliveries.push(deliverer.deliver(invocationId)); });
+		}
 		local.attachDecisions(decisions);
 		hub = local; service = decisions;
 	};
 	build();
 	const settle = async () => { while (work.size) await Promise.allSettled([...work]); };
 	const rig = {
-		h, store, files: agentFiles, server, errors, prompts,
+		h, store, files: agentFiles, server, errors, prompts, toolDeliveries,
 		hub: () => { if (!hub) throw new Error("hub_detached"); return hub; },
 		service: () => { if (!service) throw new Error("decisions_detached"); return service; },
 		ingress: () => { if (!ingress) throw new Error("ingress_detached"); return ingress; },
@@ -137,7 +155,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 		async crash() {
 			epoch += 1;
 			service?.stop();
-			hub = undefined; service = undefined; ingress = undefined; frames = undefined;
+			hub = undefined; service = undefined; ingress = undefined; toolApi = undefined; frames = undefined;
 			work.clear();
 			client.stop();
 			const ready = Promise.withResolvers<void>();
@@ -153,7 +171,7 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 			service?.stop();
 			await hub?.onOmoStatus("disconnected");
 			await settle();
-			hub = undefined; service = undefined; ingress = undefined;
+			hub = undefined; service = undefined; ingress = undefined; toolApi = undefined;
 		},
 		rebuild: build,
 		async script(steps: Record<string, readonly Step[]>) {

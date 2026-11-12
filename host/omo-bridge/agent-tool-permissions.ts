@@ -65,7 +65,7 @@ export interface AgentToolBindExtension {
 	on(event: "session_start" | "session_shutdown", handler: (event: unknown, ctx: { readonly sessionManager: ManagedCallContext["nativeInstance"] }) => unknown): void;
 }
 export function installAgentToolBinding(pi: AgentToolBindExtension): {
-	context(toolCallId: string, inputId: string): ManagedCallContext | null;
+	context(toolCallId: string, inputId: string, activationId?: string | null): ManagedCallContext | null;
 	/** The bound agent incarnation (lifecycle epoch); null before the Hub bound this session. */
 	lifecycleEpoch(): number | null;
 } {
@@ -85,10 +85,10 @@ export function installAgentToolBinding(pi: AgentToolBindExtension): {
 	});
 	return {
 		lifecycleEpoch: () => bound?.identity.lifecycleEpoch ?? null,
-		context(toolCallId, inputId) {
+		context(toolCallId, inputId, activationId = null) {
 			const current = bound, native = manager;
 			if (!current || !native) return null;
-			const identity = parseManagedCallIdentity({ ...current.identity, inputId, toolCallId, logicalCallId: agentToolCall(toolCallId), activationId: null });
+			const identity = parseManagedCallIdentity({ ...current.identity, inputId, toolCallId, logicalCallId: agentToolCall(toolCallId), activationId });
 			return { native: { sessionManager: native }, nativeInstance: native, identity, secret: current.secret,
 				currentIdentity: () => (bound === current ? identity : null) };
 		},

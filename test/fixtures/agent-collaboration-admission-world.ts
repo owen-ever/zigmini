@@ -49,22 +49,33 @@ export function admissionWorld(Storage: typeof import("../../src/store.ts")) {
 }
 
 /** Unit authority provider: real SQLite rows, not a claim of actual 294 owner ingress. */
+/**
+ * A 294 grant card exactly as 294 stores it (permission:false, purpose agent_tool_grant, closed by the owner answer with
+ * its submission), linked to the asking execution the way Store.createCollaborationToolRequest links it.
+ */
+export function answeredToolGrantCard(store: Store, db: Database, ownerConv: string, activationId: string) {
+	const decision = store.createDecision({ ownerConv, scope: `conv:${ownerConv}`, sourceSessionPath: null, sourceRequestId: `agent-tool:${crypto.randomUUID()}`,
+		method: "confirm", permission: false, required: true, payload: { purpose: "agent_tool_grant" }, bindingState: "closed" });
+	db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, 'agent_tool_grant')").run(decision.id);
+	store.linkAgentDecision(decision.id, activationId);
+	db.query(`UPDATE decisions SET status = 'closed', reason = 'tool_grant_allowed', revision = revision + 1, submission_id = ?, submission_revision = ?,
+		submission_mode = 'answer', answer = ? WHERE id = ?`).run(crypto.randomUUID(), decision.revision, JSON.stringify({ toolGrant: { choice: "allow", proposalDigest: "0".repeat(64) } }), decision.id);
+	const answered = store.getDecision(decision.id);
+	if (!answered) throw new TypeError("fixture_card_missing");
+	return answered;
+}
+
 export function permissionWorld(Storage: typeof import("../../src/store.ts")) {
 	const w = admissionWorld(Storage), item = w.enqueue("permission");
 	const input = w.admit(item);
 	w.store.consumeMainInput(input, w.entry(item.binding));
 	const active = w.store.getAgentActivation(item.activation.id);
-	if (!active) throw new TypeError("fixture_activation_missing");
-	const decision = w.store.createDecision({ ownerConv: "target", scope: "conv:target", sourceSessionPath: item.binding.sessionPath,
-		sourceRequestId: "permission", method: "select", permission: true, bindingState: "live", payload: { options: ["Allow", "Deny"] } });
-	w.store.linkAgentDecision(decision.id, active.id);
-	const submitted = w.store.submitDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
-		mode: "answer", response: { value: "Allow" }, liveBinding: { sourceSessionPath: item.binding.sessionPath, sourceRequestId: "permission" } });
-	const answered = w.store.transitionDecision(decision.id, submitted.revision, { status: "delivered", reason: "permission_receipt" });
-	const outcome: CollaborationPermissionOutcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed",
+	if (!active?.binding) throw new TypeError("fixture_activation_missing");
+	const answered = answeredToolGrantCard(w.store, w.db, "target", active.id);
+	const outcome: CollaborationPermissionOutcome = { decisionId: answered.id, decisionRevision: answered.revision, outcome: "allowed",
 		logicalOperationId: "operation", continuationId: "continuation", collaborationRequestId: item.request.id,
-		blockedActivationId: active.id, originInputSeq: active.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
-	w.db.query("INSERT INTO admission_outcome VALUES (?,?)").run(decision.id, JSON.stringify(outcome));
+		blockedActivationId: active.id, originInputSeq: active.binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+	w.db.query("INSERT INTO admission_outcome VALUES (?,?)").run(answered.id, JSON.stringify(outcome));
 	w.store.settleAgentActivation({ activationId: active.id, expectedRevision: active.revision, settlementId: "settlement", ownedInFlight: 0, reconciled: true }, item.binding);
 	w.store.appendEvent("target", "turn.completed", { source: Storage.mainInputSource(JSON.parse(JSON.stringify(input.data))) });
 	return { ...w, item, input, outcome };
