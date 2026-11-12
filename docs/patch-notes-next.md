@@ -305,6 +305,14 @@
 - **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
 
+### 324. 정리(housekeeping) 계약 시험 (D)의 `/api/housekeeping` 요청이 소켓 닫힘 오류로 실패함
+
+- **증상(확인됨):** `test/contract/housekeeping.contract.test.ts`의 "restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)"가 `:642`의 `fetch(${base}/api/housekeeping)`에서 "The socket connection was closed unexpectedly"로 실패합니다(약 12.5초). 같은 파일의 시험 (A·B·C)와 (E)는 통과합니다. dev 88795fd7 트리에서 이 파일만 돌려도 같은 오류로 실패합니다(2026-11-12, heavy test 슬롯, 깨끗한 env). 문서만 다른 단위 브랜치에서도 `test:all`과 단독 실행 모두 같은 실패가 났습니다.
+- **원인(추정):** 게이트웨이가 `GET /api/housekeeping` 응답 전에 연결을 닫습니다. 버그 297(새 설치 점검의 `/api/gc` 요청이 소켓 닫힘으로 실패, `src/main.ts`의 `Bun.serve`에 `idleTimeout` 없음)과 같은 정리 API의 같은 증상이라 같은 원인일 수 있습니다. 이번 시험 출력(게이트웨이 로그 끝 6,000자)에는 `Bun.serve() timed out a request` 줄이 보이지 않아 연결은 확인하지 못했습니다.
+- **영향 범위:** dev 기준 `test:all` 계약 단계가 실패합니다. 실제 설치의 정리 화면 조회도 같은 이유로 끊길 수 있습니다(추정). 버그 297과 함께 고치는 것이 좋습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** dev 88795fd7 단독 실행 출력(`housekeeping.contract.test.ts:642:31`, `:660:13`), 작업 11d706fe의 `test:all` 실행(2026-11-12).
+
 ### 321. Aside 대상 경로의 본문 크기 검사 삭제 변이가 살아남음
 
 - **증상(확인됨):** `test/mutation/agent-tool-aside-targets.test.ts`가 시드 `1444423061`에서 실패합니다. `src/agent/aside-target-routes.ts:265`의 `BODY_LIMIT` 검사(`Buffer.byteLength(text) > BODY_LIMIT`)를 지운 변이를 감시 시험이 잡지 못합니다.
