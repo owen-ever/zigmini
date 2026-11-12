@@ -49,7 +49,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(first.notice, null);
 		const card = first.cards.get("req-1");
 		ok(card);
-		deepStrictEqual({ ...card }, { requestId: "req-1", rootId: "req-1", kind: null, text: "문서를 요약해 주세요", files: ["art-in"], actor: { kind: "main", id: null }, outgoing: false, seq: 5, ts: "2026-11-11T01:02:03.000Z",
+		deepStrictEqual({ ...card }, { requestId: "req-1", rootId: "req-1", kind: null, text: "문서를 요약해 주세요", files: ["art-in"], actor: { kind: "main", id: null }, targetAgent: null, outgoing: false, seq: 5, ts: "2026-11-11T01:02:03.000Z",
 			state: null, revision: null, resultId: null, result: null, replied: false, blocked: null, deliveryUnknown: false, listed: false });
 		const again = m.applyCollaborationEvent(first.cards, request());
 		strictEqual(again.change, null);
@@ -196,7 +196,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const running = m.cardView(listed.get("req-1")!, MAIN);
 		deepStrictEqual([running.kind, running.kindLabel, running.stateLabel, running.tone, running.uncertain, running.cancellable, running.notes], ["task", "작업", "진행 중", "busy", false, true, []]);
 		const question = m.cardView({ ...listed.get("req-1")!, kind: "question", state: "waiting_owner" }, MAIN);
-		deepStrictEqual([question.kindLabel, question.tone, question.cancellable, question.notes], ["질문", "warn", true, [{ text: "에이전트가 질문을 남겼습니다. 확인함에서 답하면 요청이 이어집니다.", error: false }]]);
+		deepStrictEqual([question.kindLabel, question.tone, question.cancellable, question.notes], ["질문", "warn", true, [{ text: "에이전트가 확인함에서 내 답을 기다립니다. 질문이나 허가 요청에 답하면 요청이 이어집니다.", error: false }]]);
 		const answered = m.applyCollaborationEvent(listed, reply()).cards.get("req-1")!;
 		const done = m.cardView({ ...answered, state: "completed" }, MAIN);
 		deepStrictEqual([done.stateLabel, done.tone, done.cancellable, done.uncertain, done.result?.text], ["완료", "ok", false, false, "요약 결과입니다"]);

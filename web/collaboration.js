@@ -31,7 +31,7 @@ export function emptyCards() {
 }
 
 function blank(requestId) {
-	return { requestId, rootId: null, kind: null, text: null, files: [], actor: null, outgoing: null, seq: null, ts: null,
+	return { requestId, rootId: null, kind: null, text: null, files: [], actor: null, targetAgent: null, outgoing: null, seq: null, ts: null,
 		state: null, revision: null, resultId: null, result: null, replied: false, blocked: null, deliveryUnknown: false, listed: false };
 }
 
@@ -123,9 +123,10 @@ export function isCollaborationFallback(event) {
 }
 
 /**
- * The owner listing (GET /api/agent-collaboration/requests?conv=) is the gateway's current truth for kind, state and
- * revision of every request this conversation asked or received; the stored events alone leave the receiving side
- * without state changes. Returns the next map and the ids of the drawn cards whose view changed.
+ * The owner listing (GET /api/agent-collaboration/requests?conv=) is the gateway's current truth for kind, state,
+ * revision and target agent of every request this conversation asked or received; the stored events alone leave the
+ * receiving side without state changes and a sent card without its recipient. Returns the next map and the ids of the
+ * drawn cards whose view changed.
  */
 export function mergeRequestListing(cards, listing) {
 	const rows = Array.isArray(listing?.requests) ? listing.requests : [];
@@ -140,10 +141,11 @@ export function mergeRequestListing(cards, listing) {
 			revision: typeof row.revision === "number" ? row.revision : prior.revision,
 			resultId: isText(row.resultId) ? row.resultId : prior.resultId,
 			rootId: isText(row.rootId) ? row.rootId : prior.rootId,
+			targetAgent: isText(row.targetAgent) && row.targetAgent ? row.targetAgent : prior.targetAgent,
 			text: prior.text ?? (isText(row.text) ? row.text : null),
 			files: prior.files.length ? prior.files : Array.isArray(row.files) ? row.files.filter(isText) : [] };
 		next.set(row.requestId, card);
-		if (prior.seq !== null && (prior.kind !== card.kind || prior.state !== card.state || prior.revision !== card.revision || prior.resultId !== card.resultId || prior.text !== card.text || !prior.listed)) changed.push(row.requestId);
+		if (prior.seq !== null && (prior.kind !== card.kind || prior.state !== card.state || prior.revision !== card.revision || prior.resultId !== card.resultId || prior.text !== card.text || prior.targetAgent !== card.targetAgent || !prior.listed)) changed.push(row.requestId);
 	}
 	return { cards: next, changed };
 }
@@ -168,7 +170,7 @@ function agentName(agents, id) {
 /**
  * What one card shows. `ctx`: the agent list (names by id), the open conversation's agent id (null in main), main's
  * name. The sender of an incoming request is its actor; an outgoing request's recipient is not in the stored event, so
- * it reads as the other agent until the gateway names it.
+ * it reads as the other agent until the owner listing names it (F3 D5).
  */
 export function cardView(card, ctx) {
 	const self = ctx.agentId === null ? ctx.mainName : agentName(ctx.agents, ctx.agentId) ?? t("collab.party.deleted");
@@ -176,7 +178,8 @@ export function cardView(card, ctx) {
 	const actorName = actor === null ? null : actor.kind === "main" ? ctx.mainName : agentName(ctx.agents, actor.id) ?? t("collab.party.deleted");
 	const outgoing = card.outgoing === true;
 	const from = outgoing ? self : actorName ?? t("collab.party.other");
-	const to = outgoing ? t("collab.party.other") : self;
+	const targetName = card.targetAgent === null ? null : agentName(ctx.agents, card.targetAgent) ?? t("collab.party.deleted");
+	const to = outgoing ? targetName ?? t("collab.party.other") : self;
 	const state = card.state;
 	const uncertain = state === null || UNCERTAIN_STATES.includes(state) || card.deliveryUnknown;
 	const notes = [];

@@ -55,7 +55,7 @@ function inboxWith(...items: DecisionInfo[]): InboxContext {
 }
 
 const INBOX_FUNCTIONS = [
-	"make", "formFor", "noteFor", "agentDisplayName", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions", "renderToolTargetPicker",
+	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions", "renderToolTargetPicker",
 	"renderToolGrantFields", "renderInboxItem",
 ] as const;
 
@@ -88,6 +88,7 @@ function inboxHarness(inbox: InboxContext, targets: Map<string, Targets> = new M
 	const context = {
 		document, t, inbox, toolTargets: targets, OPTION_STYLE: {},
 		agentState: { list: [{ id: "abcdef01", name: "조사 에이전트" }] },
+		state: { conversations: [{ id: "c1", title: "조사 에이전트", agentId: "abcdef01" }] },
 		submitDecision: submitDecision.fn, submitDecisionForm: submitDecisionForm.fn, loadToolTargets: loadToolTargets.fn, designateToolTarget: designateToolTarget.fn,
 		syncDecisionSurfaces: syncDecisionSurfaces.fn, reviewLatest: () => {}, openDismiss: () => {}, showOriginal: () => {},
 		renderSourceContext: () => null, renderDismissConfirm: () => new FakeNode("div"), renderSecurityInboxItem: () => new FakeNode("li"),
@@ -122,6 +123,14 @@ test("Q02: the inbox item of a tool grant shows the design card with agent, sour
 	choices[0]!.click();
 	expect(harness.submitDecision.calls).toEqual([["d-tool", "answer", { toolGrant: { choice: "allow", proposalDigest: DIGEST } }]]);
 	expect(harness.submitDecisionForm.calls).toEqual([]);
+});
+
+test("F3 D3: the card of an agent conversation is headed by that conversation's title, not its id", () => {
+	const decision = toolDecision();
+	const li = inboxHarness(inboxWith(decision)).fns.renderInboxItem(decision) as FakeNode;
+	expect(li.querySelector(".inbox-work")?.textContent).toBe("조사 에이전트");
+	const unknown = toolDecision({}, { ownerConv: "c9", scope: "conv:c9" });
+	expect((inboxHarness(inboxWith(unknown)).fns.renderInboxItem(unknown) as FakeNode).querySelector(".inbox-work")?.textContent).toBe("c9");
 });
 
 test("Q03: deny sends the deny choice, a locked card takes no click, and a resolved card shows the outcome line instead of buttons", () => {

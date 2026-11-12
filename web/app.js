@@ -4423,7 +4423,8 @@ function renderInboxItem(decision) {
 	li.setAttribute("aria-busy", String(busy));
 	const head = make("div", "inbox-item-head");
 	head.append(
-		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : decision.ownerConv),
+		// F3 D3: an agent conversation's card is headed by the agent's name, as the review card is, never by its conversation id.
+		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : conversationTitle(decision.ownerConv)),
 		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
 	);
 	const question = make("div", "inbox-question", tool ? toolGrantView(decision).title : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));

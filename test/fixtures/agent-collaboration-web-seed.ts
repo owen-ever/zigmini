@@ -46,13 +46,25 @@ function settle(store: Store, bound: CollaborationBinding): void {
  * owner cancels in the browser: cancel_requested until its settle). Every activation the gateway could still drive is
  * quiescent, so nothing dispatches. `mainPath` must be the main conversation's thread path already set in the store.
  */
+/**
+ * The front matter and body of one seeded agent definition; `targets` adds its collaboration targets, `schema` the saved
+ * file's schema line. F3 F1: the targets are a JSON array (a YAML flow sequence of quoted strings), as the product's
+ * YAML.stringify and the gaps rig write them; the block form `- 12345678` parsed an 8-hex id that looks like a number as a
+ * number (and `12e45678` as an infinite float), and the seed died with a definition error.
+ */
+export function seedDefinition(name: string, description: string, body: string, targets?: readonly string[], schema?: number): string {
+	const front = [...(schema === undefined ? [] : [`schema: ${schema}`]), `name: ${name}`, `description: ${description}`, "rules: {gateway: false, install: false}",
+		...(targets === undefined ? [] : ["collaboration:", `  targets: ${JSON.stringify(targets)}`])];
+	return `---\n${front.join("\n")}\n---\n${body}\n`;
+}
+
 export function seed(home: string, dataDir: string, mainPath: string, sessionDir: string): Seed {
 	const files = new AgentFileStore({ ZIGMINI_HOME: home });
-	const agentB = files.create("---\nname: 검토자\ndescription: 요약의 기준과 빠진 점을 검토합니다\nrules: {gateway: false, install: false}\n---\n너는 검토자다.\n");
-	const agentC = files.create("---\nname: 기록자\ndescription: 회의의 결정 사항을 기록합니다\nrules: {gateway: false, install: false}\n---\n너는 기록자다.\n");
-	const agentA = files.create(`---\nname: 요약가\ndescription: 올린 문서를 요약합니다\nrules: {gateway: false, install: false}\ncollaboration:\n  targets:\n    - ${agentB}\n---\n너는 요약가다.\n`);
+	const agentB = files.create(seedDefinition("검토자", "요약의 기준과 빠진 점을 검토합니다", "너는 검토자다."));
+	const agentC = files.create(seedDefinition("기록자", "회의의 결정 사항을 기록합니다", "너는 기록자다."));
+	const agentA = files.create(seedDefinition("요약가", "올린 문서를 요약합니다", "너는 요약가다.", [agentB]));
 	// A target whose agent was removed later stays in the saved definition (the gateway refuses new requests to it; the editor marks it).
-	writeFileSync(join(files.root, agentA, "agent.md"), `---\nschema: 1\nname: 요약가\ndescription: 올린 문서를 요약합니다\nrules: {gateway: false, install: false}\ncollaboration:\n  targets:\n    - ${agentB}\n    - deadbeef\n---\n너는 요약가다.\n`);
+	writeFileSync(join(files.root, agentA, "agent.md"), seedDefinition("요약가", "올린 문서를 요약합니다", "너는 요약가다.", [agentB, "deadbeef"], 1));
 	writeFileSync(join(files.root, agentA, "knowledge/source/my-notes.md"), "# 직접 올린 메모\n");
 	const copyPath = join(files.root, agentA, "knowledge/source/received-brief.txt");
 	writeFileSync(copyPath, "INPUT_292 brief received through collaboration\n");

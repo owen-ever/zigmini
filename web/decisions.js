@@ -744,9 +744,11 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const operation = typeof payload.operation === "string" ? payload.operation : "";
 	const tool = toolName(payload.toolKey);
 	const op = operationLabel(payload.toolKey, operation);
-	const source = payload.originKind === "agent_collaboration"
-		? t("decisions.tool.source.peer", { name: agentName(typeof payload.originAgentId === "string" ? payload.originAgentId : "") })
-		: t("decisions.tool.source.user");
+	// F3 D4: a collaboration the owner started has no origin agent; it is named as the owner's own request, never as an unnamed peer.
+	const originAgentId = typeof payload.originAgentId === "string" ? payload.originAgentId : "";
+	const source = payload.originKind !== "agent_collaboration" ? t("decisions.tool.source.user")
+		: originAgentId === "" ? t("decisions.tool.source.owner")
+		: t("decisions.tool.source.peer", { name: agentName(originAgentId) || originAgentId });
 	const rows = [
 		{ key: "agent", label: t("decisions.tool.label.agent"), value: agentName(typeof payload.agentId === "string" ? payload.agentId : "") },
 		{ key: "source", label: t("decisions.tool.label.source"), value: source },

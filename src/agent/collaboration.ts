@@ -392,7 +392,8 @@ export class AgentCollaboration {
 		const request = this.host.store.getAgentRequest(id);
 		if (!request) throw new CollaborationStoreError("request_not_found", 404);
 		if (request.requesterConv !== conv && request.targetConv !== conv) throw new CollaborationStoreError("request_forbidden", 403);
-		return { requestId: request.id, rootId: request.rootId, parentId: request.parentId, kind: request.kind,
+		// F3 D5: the recipient agent names a sent card's receiver; the stored request message carries only its sender.
+		return { requestId: request.id, rootId: request.rootId, parentId: request.parentId, kind: request.kind, targetAgent: request.targetAgent,
 			state: request.state, revision: request.revision, resultId: request.resultId, text: request.payload.text, files: request.payload.files };
 	}
 }

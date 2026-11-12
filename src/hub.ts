@@ -575,6 +575,7 @@ export class Hub {
 	) {
 		if (!store.getConversation("main")) store.createConversation("main", "main");
 		this.maintenanceId = store.getSetting("maintenance.owner") || null;
+		store.onCollaborationEvents = () => this.publishCollaborationEvents();
 	}
 
 	attachOmo(omo: OmoRpc): void {
@@ -670,8 +671,27 @@ export class Hub {
 				}
 			}
 		}
+		// The same admission may have moved the parent request (waiting_peer); its status goes out with the rest.
+		this.publishCollaborationEvents();
 		const request = this.store.getAgentRequest(requestId);
 		if (request) void this.dispatchCollaboration(request.targetConv);
+	}
+
+	/**
+	 * F3 D1: every stored collaboration event the Store queued since the last call reaches the open pages now, on the same
+	 * frames their history replay uses (the requester's status changes and a result's two reply messages), so a page never
+	 * has to reload to see a card finish, stop or wait for the owner. The receiving conversation stores no status of its
+	 * own (its listing carries the state), so its open page gets the requester's status as a live frame that is not stored.
+	 * Called at the Hub's own points and by the Store one microtask after any other transaction that queued events.
+	 */
+	publishCollaborationEvents(): void {
+		for (const event of this.store.takeCollaborationEvents()) {
+			this.publishStored(event);
+			if (event.type !== "agent.collaboration.status") continue;
+			const data = event.data;
+			const request = typeof data === "object" && data !== null && "requestId" in data && typeof data.requestId === "string" ? this.store.getAgentRequest(data.requestId) : null;
+			if (request && request.targetConv !== event.conv) this.emit(request.targetConv, "agent.collaboration.status", data, false);
+		}
 	}
 
 	/** Asks the conversation's current extension to drain and seal the outputs listed by its frozen result execute. */
@@ -703,6 +723,8 @@ export class Hub {
 		const finished = this.store.finalizeAgentActivation(activationId, request => lifecycle.gate(request));
 		if (finished.result) {
 			testCrashPoint("collaboration.result.committed");
+			// The committed status and reply messages reach the open pages before their fallback notices.
+			this.publishCollaborationEvents();
 			// The result's two reply messages were just committed as the last collaboration message of each side.
 			const request = this.store.getAgentRequest(finished.result.requestId);
 			for (const conv of request ? [request.requesterConv, request.targetConv] : []) {
@@ -723,6 +745,8 @@ export class Hub {
 
 	/** A reply queued by a result or by a final state without one wakes its requester; dispatch keeps owner turns first. */
 	wakeCollaborationReplies(): void {
+		// The pages get a cancel or a result-less end at once, whatever the engine's state (a closed Store queues nothing).
+		this.publishCollaborationEvents();
 		// A disconnected Hub dispatches nothing; its Store may already be closed under a late continuation.
 		if (this.omoStatus !== "ready") return;
 		for (const reply of this.store.takeFinalReplies()) this.noticeCollaboration(reply);
