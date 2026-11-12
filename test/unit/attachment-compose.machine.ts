@@ -200,6 +200,7 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 	active = ui.input;
 	let conv = "A", pending = 0;
 	const calls: Call[] = [], selected: string[] = [], spans: (AttachmentSpan | null)[] = [];
+	let rewriting = false;
 	const waiters: Array<() => void> = [], idlers: Array<() => void> = [];
 	const port: Port = {
 		picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [] }),
@@ -216,10 +217,16 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 		changed: () => { for (const waiter of [...waiters]) waiter(); },
 		selected: (draft, span) => { selected.push(draft.conv); spans.push(span); },
 		// The composer's rewrite as web/app.js does it: replace the span (or insert at the caret), then the input event.
+		// A rewrite that triggers another rewrite would loop in a real input box too; the fake drops the nested one, so
+		// such a loop shows as a wrong input or listing (an assertion) instead of a stack overflow outside any test.
 		rewrite: (span, text) => {
-			const value = ui.input.value, start = span?.start ?? ui.input.selectionStart ?? 0, end = span?.end ?? start;
-			ui.input.value = value.slice(0, start) + text + value.slice(end); ui.input.selectionStart = start + text.length;
-			api.input();
+			if (rewriting) return;
+			rewriting = true;
+			try {
+				const value = ui.input.value, start = span?.start ?? ui.input.selectionStart ?? 0, end = span?.end ?? start;
+				ui.input.value = value.slice(0, start) + text + value.slice(end); ui.input.selectionStart = start + text.length;
+				api.input();
+			} finally { rewriting = false; }
 		},
 		request: async (path, body) => {
 			pending++; calls.push({ path, body });
@@ -485,7 +492,8 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 			select: () => { throw fail(CODE); },
 		});
 		await s.open();
-		const row = s.rows()[1]!;
+		const row = s.rows()[1];
+		ok(row, "refused row listed");
 		strictEqual(row.text.includes(CODE), false);
 		strictEqual(row.children[1]?.textContent, t("documents.disabled"));
 		strictEqual(s.rows()[0]?.children.length, 1);
@@ -786,7 +794,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 			"dir-docs": [file("r1", "report.pdf"), file("r2", "Readme.md"), file("c", "core.txt")],
 		};
 		const port = {
-			picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Home", entryToken: "dir-home" }, { name: "Computer", entryToken: "dir-root" }] }),
+			picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Computer", entryToken: "dir-root" }, { name: "Home", entryToken: "dir-home" }] }),
 			list: (body: Record<string, unknown>) => ({ entries: (folders[body.directoryToken as string] ?? []).filter(e => (e as { name: string }).name.toLowerCase().includes(String(body.query).toLowerCase())) }),
 		};
 		const s = machine(m, port);
@@ -822,16 +830,34 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		deepStrictEqual(names(typed), []);
 		strictEqual(typed.status().textContent?.startsWith(t("documents.folder_not_found")), true);
 		ok(t("documents.folder_not_found") !== "documents.folder_not_found");
+		// A typed folder on a later page of its parent is still found: the walk follows the parent's next pages.
+		const paged = machine(m, {
+			picker: port.picker,
+			list: body => body.directoryToken === "dir-deep" ? { entries: [file("z", "zz.txt")] }
+				: body.cursor === "page-2" ? { entries: [{ entryToken: "dir-deep", name: "Deep", kind: "directory", selectable: true }] }
+				: { entries: [], nextCursor: "page-2" },
+		});
+		await paged.open("@Deep/");
+		deepStrictEqual(names(paged), ["zz.txt"]);
 	} },
 	{ name: "the Mac files button types the selector, so it opens the same home listing as typing @", async run(m) {
 		// Given: a draft with text and the caret after a word. When: the button is used. Then: " @" is typed and home lists.
 		const s = machine(m, { picker: () => ({ pickerId: "p", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Home", entryToken: "dir-home" }] }) });
 		s.ui.input.value = "hello"; s.ui.input.selectionStart = 5;
-		await s.api.open(null);
+		// The button must never throw: a crash is reported as the failed expectation it is.
+		await s.api.open(null).catch((e: unknown) => { throw new AssertionError({ message: `button_open_threw: ${String(e)}` }); });
 		await s.idle();
 		strictEqual(s.ui.input.value, "hello @");
 		strictEqual(s.api.visible, true);
 		deepStrictEqual(s.calls.filter(c => c.path.endsWith("/list")).at(-1)?.body, { directoryToken: "dir-home", query: "", showHidden: false });
+		// At the start of the input or after a space no extra space is typed.
+		for (const [before, after] of [["", "@"], ["hi ", "hi @"]]) {
+			const b = machine(m);
+			b.ui.input.value = before!; b.ui.input.selectionStart = before!.length;
+			await b.api.open(null);
+			await b.idle();
+			strictEqual(b.ui.input.value, after);
+		}
 	} },
 	{ name: "the menus are lifted above the visible tray and notice by their measured height", async run(m) {
 		// Given: the composer hosting the menu, with the tray 100px and the notice 30px above its top edge.
