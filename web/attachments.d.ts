@@ -60,7 +60,6 @@ export interface HostFileUI {
 	readonly menu: HTMLElement;
 	readonly tray: HTMLElement;
 	readonly note: HTMLElement;
-	readonly button: HTMLButtonElement;
 }
 export interface HostFileContext {
 	readonly conv: () => string;
@@ -68,8 +67,8 @@ export interface HostFileContext {
 	readonly request: (path: string, body?: unknown) => Promise<unknown>;
 	readonly closeSlash: () => void;
 	readonly selected: (draft: AttachmentDraft, span: AttachmentSpan | null) => void;
-	/** Puts a path selector in the input: replaces the span (null: inserts at the caret), then fires the input event. */
-	readonly rewrite: (span: AttachmentSpan | null, text: string) => void;
+	/** Replaces the typed "@" path with a chosen folder's path, then fires the input event. */
+	readonly rewrite: (span: AttachmentSpan, text: string) => void;
 	readonly retry: (draft: AttachmentDraft) => void;
 	readonly changed?: () => void;
 	readonly locked?: () => boolean;

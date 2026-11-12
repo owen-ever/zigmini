@@ -193,7 +193,7 @@ export function mountHostFiles(ui, context) {
 	/** A closed menu leaves no combobox popup and no textbox reference to it; the textarea stays a plain textbox. */
 	function close() {
 		serial++; picker = null; ui.menu.hidden = true; ui.menu.replaceChildren();
-		ui.button.setAttribute("aria-expanded", "false"); ui.input.removeAttribute("aria-controls"); ui.input.removeAttribute("aria-activedescendant");
+		ui.input.removeAttribute("aria-controls"); ui.input.removeAttribute("aria-activedescendant");
 	}
 	async function refresh(draft, item) {
 		const result = await context.request(`/api/attachments/${encodeURIComponent(item.id)}`);
@@ -304,8 +304,8 @@ export function mountHostFiles(ui, context) {
 	}
 	async function open(span = attachmentQuery(ui.input.value, ui.input.selectionStart)) {
 		if (!supported || !online || composing || current().submission || context.locked?.()) return;
-		// The Mac files button types the selector, so the button and typing open the same menu.
-		if (!span) { const caret = ui.input.selectionStart ?? 0; context.rewrite(null, caret > 0 && !/\s/.test(ui.input.value[caret - 1]) ? " @" : "@"); return; }
+		// Files are attached only through a typed "@" path; without one there is nothing to list.
+		if (!span) return;
 		if ([...span.query].length > 200) { current().notice = t("documents.queryLong"); notify(); return; }
 		if (picker?.conv === context.conv()) {
 			// Only a changed path lists again.
@@ -328,7 +328,7 @@ export function mountHostFiles(ui, context) {
 	function renderMenu() {
 		const p = picker; if (!p) return;
 		lift();
-		ui.menu.hidden = false; ui.button.setAttribute("aria-expanded", "true");
+		ui.menu.hidden = false;
 		// Like the slash menu: one note line (the folder being listed), then the rows.
 		const where = node("div", ["~", ...p.segments].join("/") + "/", "host-file-path");
 		const rows = node("div"); rows.id = "host-file-list"; rows.setAttribute("role", "listbox"); rows.setAttribute("aria-label", t("documents.title"));
@@ -371,8 +371,7 @@ export function mountHostFiles(ui, context) {
 		host.style.setProperty("--menu-room", `${Math.max(0, edge - 6 - 8)}px`);
 	}
 	function render() {
-		const draft = current(); ui.button.disabled = !supported || !online || !!draft.submission || !!context.locked?.();
-		ui.button.textContent = t("documents.button"); ui.button.title = !online ? t("documents.offline") : !supported ? t("documents.unsupported") : t("documents.title");
+		const draft = current();
 		ui.note.textContent = !online ? t("documents.offline") : !supported ? t("documents.unsupported") : draft.notice;
 		ui.tray.replaceChildren();
 		for (const item of draft.items) {
@@ -391,8 +390,7 @@ export function mountHostFiles(ui, context) {
 		if (draft.submission) ui.tray.append(action(t("documents.retrySubmission"), () => context.retry(draft), !supported || !online || draft.submission.state !== "uncertain"));
 		lift();
 	}
-	ui.input.setAttribute("aria-autocomplete", "list"); ui.button.setAttribute("aria-expanded", "false"); ui.button.setAttribute("aria-controls", "host-file-menu");
-	ui.button.onclick = () => { context.closeSlash(); ui.input.focus(); void open(null); };
+	ui.input.setAttribute("aria-autocomplete", "list");
 	ui.menu.addEventListener("pointerdown", ev => { if (ev.target.closest("[role=option]")) ev.preventDefault(); });
 	ui.menu.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.preventDefault(); close(); ui.input.focus(); } });
 	ui.menu.addEventListener("focusout", ev => { if (!painting && ev.relatedTarget !== ui.input && !ui.menu.contains(ev.relatedTarget)) close(); });

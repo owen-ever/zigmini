@@ -378,7 +378,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 
 ### Mac file attachments
 
-`@` or **Mac files** on the web and on a registered Android app browses files on the gateway Mac, using the access of the macOS account that runs the gateway. It never reads files from the browser's computer or the phone. It adds no folder or device setup. The user manual's "Files on this Mac" section describes the user flow.
+`@` on the web and on a registered Android app browses files on the gateway Mac, using the access of the macOS account that runs the gateway. It never reads files from the browser's computer or the phone. It adds no folder or device setup. The user manual's "Files on this Mac" section describes the user flow.
 
 - **Limits:** `.html`, `.htm`, `.md`, `.markdown`, `.txt` and `.pdf`; 10 MiB per file; 300 PDF pages; 4 documents per message. Each web or phone client can hold 16 unsent records and 64 MiB. Past that, selection fails with `staging_quota_exceeded`, and nothing is deleted to make room.
 - **Storage:** selecting a file seals an immutable copy under `<gateway home>/attachments/`. Source edits after selection have no effect, and the source file is never moved or changed.

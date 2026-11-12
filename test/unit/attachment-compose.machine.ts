@@ -173,7 +173,7 @@ export interface Port {
 }
 export interface Call { readonly path: string; readonly body: unknown; }
 export interface Machine {
-	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement; button: FakeElement };
+	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement };
 	readonly api: HostFileComposer;
 	readonly port: Port;
 	readonly calls: Call[];
@@ -195,7 +195,7 @@ export interface Machine {
 /** Mounts the real composer on the fake DOM with a synthetic port. */
 export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 	installDom();
-	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div"), button: new FakeElement("button") };
+	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div") };
 	ui.menu.id = "host-file-menu";
 	active = ui.input;
 	let conv = "A", pending = 0;
@@ -223,8 +223,8 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 			if (rewriting) return;
 			rewriting = true;
 			try {
-				const value = ui.input.value, start = span?.start ?? ui.input.selectionStart ?? 0, end = span?.end ?? start;
-				ui.input.value = value.slice(0, start) + text + value.slice(end); ui.input.selectionStart = start + text.length;
+				const value = ui.input.value;
+				ui.input.value = value.slice(0, span.start) + text + value.slice(span.end); ui.input.selectionStart = span.start + text.length;
 				api.input();
 			} finally { rewriting = false; }
 		},
@@ -533,7 +533,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.rows()[0]?.parent?.getAttribute("role"), "listbox");
 		strictEqual(s.rows()[0]?.getAttribute("role"), "option");
 		strictEqual(s.rows()[0]?.getAttribute("aria-selected"), "true");
-		strictEqual(s.ui.button.getAttribute("aria-expanded"), "true");
 		strictEqual(s.ui.menu.hidden, false);
 		// When: Escape closes it. Then: the textarea is a plain textbox again and no popup combobox remains.
 		strictEqual(s.key("Escape"), true);
@@ -545,7 +544,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.ui.input.hasAttribute("aria-controls"), false);
 		strictEqual(s.ui.input.hasAttribute("aria-activedescendant"), false);
 		strictEqual(s.ui.input.getAttribute("aria-autocomplete"), "list");
-		strictEqual(s.ui.button.getAttribute("aria-expanded"), "false");
 		// Reopening restores the references, and Enter then selects: closing left no composition flag behind.
 		await s.open();
 		strictEqual(s.ui.input.getAttribute("aria-controls"), "host-file-list");
@@ -840,25 +838,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await paged.open("@Deep/");
 		deepStrictEqual(names(paged), ["zz.txt"]);
 	} },
-	{ name: "the Mac files button types the selector, so it opens the same home listing as typing @", async run(m) {
-		// Given: a draft with text and the caret after a word. When: the button is used. Then: " @" is typed and home lists.
-		const s = machine(m, { picker: () => ({ pickerId: "p", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Home", entryToken: "dir-home" }] }) });
-		s.ui.input.value = "hello"; s.ui.input.selectionStart = 5;
-		// The button must never throw: a crash is reported as the failed expectation it is.
-		await s.api.open(null).catch((e: unknown) => { throw new AssertionError({ message: `button_open_threw: ${String(e)}` }); });
-		await s.idle();
-		strictEqual(s.ui.input.value, "hello @");
-		strictEqual(s.api.visible, true);
-		deepStrictEqual(s.calls.filter(c => c.path.endsWith("/list")).at(-1)?.body, { directoryToken: "dir-home", query: "", showHidden: false });
-		// At the start of the input or after a space no extra space is typed.
-		for (const [before, after] of [["", "@"], ["hi ", "hi @"]]) {
-			const b = machine(m);
-			b.ui.input.value = before!; b.ui.input.selectionStart = before!.length;
-			await b.api.open(null);
-			await b.idle();
-			strictEqual(b.ui.input.value, after);
-		}
-	} },
 	{ name: "the menus are lifted above the visible tray and notice by their measured height", async run(m) {
 		// Given: the composer hosting the menu, with the tray 100px and the notice 30px above its top edge.
 		const s = machine(m);
@@ -1093,7 +1072,7 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: "if (!found) throw new HostFileError(\"folder_not_found\");", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (row.kind === "directory") {', lines: 4 },
 	{ file: "web/attachments.js", anchor: 'const home = result.rootEntries.find(r => r?.name === "Home"', lines: 2 },
-	{ file: "web/attachments.js", anchor: "context.rewrite(null, caret > 0 &&", lines: 1 },
+	{ file: "web/attachments.js", anchor: "if (!span) return;", lines: 1 },
 	{ file: "web/attachments.js", anchor: "const above = [ui.tray, ui.note].filter(el => el.offsetParent !== null)", lines: 4 },
 	{ file: "web/attachments.js", anchor: 'if (!actions.confirm(t("documents.revokeConfirm"', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (status.state === "revoked") { unavailable(null); return; }', lines: 1 },

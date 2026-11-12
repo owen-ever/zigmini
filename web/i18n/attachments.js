@@ -1,6 +1,6 @@
 export default {
 	en: {
-		"documents.button": "Mac files", "documents.title": "Files on this Mac",
+		"documents.title": "Files on this Mac",
 		"documents.unsupported": "This gateway does not support Mac file attachments.",
 		"documents.offline": "Reconnect to select or send files.", "documents.empty": "No matching items in this folder.", "documents.folder_not_found": "This folder doesn't exist. Check the path after @.",
 		"documents.loading": "Loading files…", "documents.next": "Next 50",
@@ -36,7 +36,7 @@ export default {
 		"documents.attachment_reference_unavailable": "The grant no longer exists.", "documents.attachment_revoked": "Already revoked.",
 	},
 	ko: {
-		"documents.button": "Mac 파일", "documents.title": "이 Mac의 파일",
+		"documents.title": "이 Mac의 파일",
 		"documents.unsupported": "이 게이트웨이는 Mac 파일 첨부를 지원하지 않습니다.",
 		"documents.offline": "파일을 선택하거나 보내려면 다시 연결하세요.", "documents.empty": "이 폴더에 맞는 항목이 없습니다.", "documents.folder_not_found": "이 폴더가 없습니다. @ 뒤의 경로를 확인하세요.",
 		"documents.loading": "파일 목록을 불러오는 중입니다.", "documents.next": "다음 50개",

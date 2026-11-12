@@ -54,10 +54,11 @@ class HostDocumentScreenTest {
     )
 
     @Test
-    fun oldGatewayDisablesHostActionButKeepsPhonePicker() {
+    fun oldGatewayShowsTheNoticeAndKeepsPhonePicker() {
         var images = 0
         rule.setContent { ZigTheme { ZigApp(state(false), AppActions(pickImages = { images++ })) } }
-        rule.onNodeWithTag("host-attach").assertIsNotEnabled()
+        // Files are attached only by typing "@": the composer has no Mac files button at all.
+        rule.onNodeWithTag("host-attach").assertDoesNotExist()
         rule.onNodeWithTag("host-unsupported").assertIsDisplayed()
         rule.onNodeWithTag("attach").assertIsEnabled().performClick()
         assertEquals(1, images)

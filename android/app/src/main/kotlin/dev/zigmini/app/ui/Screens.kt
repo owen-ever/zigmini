@@ -2410,8 +2410,6 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
                 state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
-            PillButton(hostLabel("Mac files", "Mac 파일"), Zig.neutral, enabled = state.hostSupported && state.hostDraft?.submission == null,
-                modifier = Modifier.testTag("host-attach")) { actions.openHostFiles("") }
             // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
             if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
