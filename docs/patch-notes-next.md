@@ -217,7 +217,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 337. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
+### 338. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
 
 - **증상(확인됨, 작업 f93e1399 끝에서 끝 시험 1회차):** 시험 게이트웨이를 패키지 기본값 `ZGW_OMO_PERMISSION_PRESET=read-only`로 띄웠습니다. legacy 에이전트의 `zgw_aside` 카드를 허용하자 게이트웨이가 그 호출을 한 번 실행했지만, 결과는 "The user rejected permission to use this specific tool call."이었고 페이지는 열리지 않았습니다.
 - **원인(추정):** legacy 세션은 게이트웨이 프리셋으로 열립니다(`src/hub.ts` `agentSessionPreset`). 에이전트 권한(authority)이 허용한 뒤에도 read-only 프리셋이 나머지 도구에 권한을 묻고, 전달 실행에는 답할 화면이 없어 거절된 것으로 보입니다. managed 세션은 full-access로 열려 이 문제가 없습니다.
@@ -226,7 +226,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 f93e1399의 끝에서 끝 시험 1회차 모델 요청 기록(continuation 결과 `state: failed`, 2026-11-12 23:59 KST). 2회차부터 시험 게이트웨이를 운영과 같은 full-access로 띄웠습니다.
 
-### 336. 등록 에이전트가 필요한 도구 권한을 요청하지 못함
+### 337. 등록 에이전트가 필요한 도구 권한을 요청하지 못함
 
 - **증상(확인됨, 2026-11-12 KST 형님 화면과 main의 dev 코드 확인):** 땅콩이가 Aside 브라우저를 쓰려 해도 도구 목록에 `zgw_aside`가 없어 부르지 못하고, 확인함 권한 카드도 생기지 않았습니다. 에이전트는 없는 설정 화면을 켜 달라고 안내했습니다. 전환 카드는 항목 없이 예/아니오만 보였고, 형님이 지운 뒤에는 다시 생기지 않았습니다. 편집 화면 '도구 권한'에는 권한을 더하는 길이 없었고, 도구는 내부 이름으로 보였습니다.
 - **원인(확인됨, dev 599c1b44 코드):**

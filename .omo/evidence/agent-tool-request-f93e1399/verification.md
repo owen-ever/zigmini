@@ -56,7 +56,7 @@ copies `["src", "host/omo-bridge"]`, like `test/mutation/agent-tool-held.test.ts
 ## End-to-end web QA (heavy test slot, Aside CLI rank 1)
 
 `test/fixtures/agent-tool-request-web-qa.ts`, run 3: `UI_QA_RESULT pass=true checks=72 failed=[]`, exit 0. Evidence in `e2e/`.
-Run 1 used the package default preset `read-only` and showed bug 337; runs 2-3 use `full-access`, the preset `zigmini setup`
+Run 1 used the package default preset `read-only` and showed bug 338; runs 2-3 use `full-access`, the preset `zigmini setup`
 writes for production (`src/cli/setup.ts:372`). Run 2 failed only on the fixture's expected sort order (`web_search` sorts
 before `webfetch`). Fixture fixes between runs: agent attribution (developer role), switch click by DOM click, a read file
 with a nonce, the full-access preset, the sort order.
