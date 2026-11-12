@@ -218,7 +218,7 @@ class AppActions(
     val pickImages: () -> Unit = {},
     val openHostFiles: (String) -> Unit = {},
     val closeHostFiles: () -> Unit = {},
-    val listHostFiles: (String?, String, Boolean?, Boolean) -> Unit = { _, _, _, _ -> },
+    val browseHostFiles: (String, Boolean) -> Unit = { _, _ -> },
     val selectHostFile: (dev.zigmini.core.HostEntry, () -> Unit) -> Unit = { _, _ -> },
     val prepareHostDocument: (String, String) -> Unit = { _, _ -> },
     val removeHostDocument: (String) -> Unit = {},
@@ -600,8 +600,17 @@ fun ChatScreen(
     val currentConv by rememberUpdatedState(state.chat.conv)
     val hostEntries = state.hostDraft?.listing?.entries.orEmpty().filter { it.selectable }
     val hostPick = { entry: dev.zigmini.core.HostEntry ->
-        if (entry.kind == "directory") actions.listHostFiles(entry.entryToken, "", null, false)
-        else {
+        if (entry.kind == "directory") {
+            // The draft names the folder, so the menu follows it; a name the @ span cannot hold is browsed without rewriting the draft.
+            val folder = hostSpan?.let { span ->
+                val query = dev.zigmini.core.hostFolderQuery(span.query, entry.name)
+                val text = dev.zigmini.core.replaceHostQuery(draft.text, span, query)
+                val caret = span.start + 1 + query.length
+                TextFieldValue(text, TextRange(caret)).takeIf { dev.zigmini.core.hostQuery(text, caret)?.start == span.start }
+            }
+            if (folder != null) setDraft(folder)
+            else actions.browseHostFiles(dev.zigmini.core.hostFolderQuery(state.hostDraft?.query.orEmpty(), entry.name), false)
+        } else {
             val before = draft
             val conv = state.chat.conv
             actions.selectHostFile(entry) {
@@ -2490,8 +2499,6 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
                 state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
-            PillButton(hostLabel("Mac files", "Mac 파일"), Zig.neutral, enabled = state.hostSupported && state.hostDraft?.submission == null,
-                modifier = Modifier.testTag("host-attach")) { actions.openHostFiles("") }
             // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
             if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {

@@ -2271,7 +2271,7 @@ const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attac
 const documentSources = new Map();
 const documentDraftViews = new Map();
 const documents = mountHostFiles({
-	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"), button: $("host-files"),
+	input: els.input, menu: $("host-file-menu"), tray: $("document-tray"), note: $("document-note"),
 }, {
 	conv: () => state.current,
 	conversations: () => state.conversations.map(c => c.id),
@@ -2295,6 +2295,15 @@ const documents = mountHostFiles({
 			const view = documentDraftViews.get(draft.conv);
 			if (view?.draftId === draft.id) view.text = replaceAttachmentQuery(view.text, span);
 		}
+	},
+	// Replaces the typed "@" path with a chosen folder's path and lets the input event list that folder.
+	rewrite: (span, text) => {
+		const value = els.input.value, start = span.start;
+		if (value.slice(span.start, span.end) !== span.raw) return;
+		els.input.value = value.slice(0, start) + text + value.slice(span.end);
+		els.input.setSelectionRange(start + text.length, start + text.length);
+		els.input.focus();
+		els.input.dispatchEvent(new Event("input"));
 	},
 	retry: draft => void transmitDocumentSubmission(draft),
 });

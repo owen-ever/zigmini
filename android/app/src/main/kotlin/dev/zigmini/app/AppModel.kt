@@ -299,6 +299,9 @@ internal object HostLocationTrail {
     fun dead(error: String): Boolean = error == "invalid_token" || error == "picker_expired"
 }
 
+/** Pages read while looking for one folder name before the walk gives up. */
+private const val HOST_FOLDER_PAGES = 20
+
 /** Remembers which exact selections the user cancelled, so a later reopen of the picker cannot revive them. */
 internal class HostSelectionCancels {
     private val cancelled = mutableSetOf<String>()
@@ -1451,7 +1454,7 @@ class AppModel internal constructor(
         if (state.hostDraft == null) _ui.update { it.copy(hostDrafts = it.hostDrafts + (conv to HostDraft(conv))) }
         if (_ui.value.hostDraft?.submission != null) return
         changeHost(conv) { it.copy(open = true) }
-        loadHostFiles(query = query)
+        browseHostFiles(query)
     }
 
     private val hostSelectionCancels = HostSelectionCancels()
@@ -1532,12 +1535,75 @@ class AppModel internal constructor(
 
     private suspend fun findHostFolder(pickerId: String, token: String, name: String, hidden: Boolean): String? {
         var cursor: String? = null
-        do {
+        repeat(HOST_FOLDER_PAGES) {
             val page = hostListing(pickerId, token, name, hidden, cursor)
             page.entries.firstOrNull { it.kind == "directory" && it.name == name }?.let { return it.entryToken }
-            cursor = page.nextCursor
-        } while (cursor != null)
+            cursor = page.nextCursor ?: return null
+        }
         return null
+    }
+
+    private class HostFolderMissing(val path: String) : Exception()
+
+    /** Folder tokens already walked, per picker and path; a fresh picker has a fresh id and starts empty. */
+    private val hostFolders = mutableMapOf<String, String>()
+
+    private suspend fun resolveHostFolder(picker: dev.zigmini.core.HostPicker, segments: List<String>): String {
+        var token = picker.rootEntries.firstOrNull { it.name == "Home" }?.entryToken ?: picker.currentDirectoryToken
+        segments.forEachIndexed { index, name ->
+            val path = segments.take(index + 1).joinToString("/")
+            val key = "${picker.pickerId}\u0000$path"
+            token = hostFolders[key] ?: (findHostFolder(picker.pickerId, token, name, name.startsWith('.'))
+                ?: throw HostFolderMissing("~/$path")).also { hostFolders[key] = it }
+        }
+        return token
+    }
+
+    private fun hostFolderMissing(path: String): String =
+        if (_ui.value.uiLanguage == UiLanguage.KO) "폴더를 찾을 수 없습니다: $path" else "Folder not found: $path"
+
+    /** The '@' menu: [path] names a folder under home plus a name prefix; [more] continues the same listing. */
+    fun browseHostFiles(path: String, more: Boolean = false) {
+        val state = _ui.value
+        val draft = state.hostDraft ?: return
+        if (!state.hostSupported || !draft.open || draft.submission != null) return
+        if (path.codePointCount(0, path.length) > 200) {
+            changeHost(draft.conv) { it.copy(error = "query_too_long") }
+            return
+        }
+        val target = dev.zigmini.core.hostPath(path)
+        val cursor = if (more && draft.picker != null && draft.query == path) draft.listing.nextCursor else null
+        val owner = session
+        val request = draft.request + 1
+        changeHost(draft.conv) { it.copy(busy = true, request = request, query = path, showHidden = target.showHidden, error = null) }
+        scope.launch {
+            try {
+                val picker = draft.picker ?: if (testHooks != null) testHooks.hostCreate(draft.conv, draft.draftId) else remote { createHostPicker(draft.conv, draft.draftId) }
+                val token = try {
+                    draft.directory?.takeIf { cursor != null } ?: resolveHostFolder(picker, target.segments)
+                } catch (e: HostFolderMissing) {
+                    if (session === owner) changeHost(draft.conv) {
+                        if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                        else it.copy(picker = picker, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostFolderMissing(e.path))
+                    }
+                    return@launch
+                }
+                val page = hostListing(picker.pickerId, token, target.prefix, target.showHidden, cursor)
+                val listing = page.copy(entries = dev.zigmini.core.hostPrefixFilter(page.entries, target.prefix))
+                if (session !== owner) return@launch
+                changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request || !it.open) it
+                    else it.copy(picker = picker, directory = token, listing = if (cursor != null) listing.copy(entries = it.listing.entries + listing.entries) else listing, busy = false)
+                }
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) {
+                if (session === owner) changeHost(draft.conv) {
+                    if (it.draftId != draft.draftId || it.request != request) it
+                    else if (HostLocationTrail.dead(hostError(e))) it.copy(picker = null, directory = null, listing = dev.zigmini.core.HostListing(emptyList()), busy = false, error = hostError(e))
+                    else it.copy(busy = false, error = hostError(e))
+                }
+            }
+        }
     }
 
     /** Retrying an uncertain selection uses the exact original entry and operation UUID, never another file. */

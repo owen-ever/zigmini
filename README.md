@@ -199,7 +199,7 @@ The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) open
 
 ## Attaching files from the gateway Mac
 
-Type `@` in the web or registered Android input box, or use **Mac files**, to attach a file from the Mac that runs the gateway. Files on the browser's computer or on the phone aren't listed. There's no extra folder or device setup.
+Type `@` in the web or registered Android input box to attach a file from the Mac that runs the gateway. Files on the browser's computer or on the phone aren't listed. There's no extra folder or device setup.
 
 - **Formats and limits:** HTML, Markdown, TXT and PDF, up to 10 MiB per file and 4 documents per message. Each web or phone client can hold 16 unsent files and 64 MiB.
 - **Snapshot:** selecting a file saves a private copy that can't change. Editing the source afterwards has no effect.

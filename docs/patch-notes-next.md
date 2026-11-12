@@ -271,6 +271,18 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `src/housekeeping/reconcile/work.ts:4-7`, `:59-126`, `src/work.ts:770`, `:795-807`, `:816-853`, `:923-967`, `src/housekeeping/collectors/reconcile-work.ts:41-46`, `src/work-watch.ts:285-288`(dev 390b82a4 기준). `~/.zigmini/logs/housekeeping.jsonl`(1줄, a2a758aa D1, 2026-11-12 22:24 KST). 형님 원문(2026-11-12): "저런거 정리할 근거를 찾아서 정리하라고 만든 기능인데 시발 근거 없다고 안하냐? 없으면 저거 관련 세션을 직접 뒤져보고 정리 대상 여부를 판단을 하던가 해야지". 기록 작업 e74dd92a.
 
+
+### 336. 전체 뮤테이션 실행에서 기존 감시 테스트 3개 파일의 변이가 살아남음
+
+- **증상(확인됨):** 2026-11-12 로컬 `bun run test:mutation`(작업 24c0c101, 브랜치 feat/at-folder-browse)에서 파일 244개 중 3개가 살아남은 변이로 실패했습니다.
+  - `agent-collaboration-web.test.ts`(대상 `web/collaboration.js`, 시드 1920989960)
+  - `agent-tool-permissions-ledger.test.ts`(대상 `src/agent/tool-permissions.ts` 등, 시드 1226431333)
+  - `gc.test.ts`(대상 `src/gc.ts`, `src/housekeeping/collectors/` 등, 시드 492866861)
+- **원인(추정):** 이 세 감시 테스트가 시드에 따라 뽑히는 일부 변이를 잡지 못합니다. 이 작업의 변경은 세 대상 파일을 건드리지 않았습니다(`git diff --name-only origin/dev...HEAD`). origin/dev에서 같은 시드로 재현하지는 않았습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드들에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 같은 시드로 `ZGW_MUTATION_SEED=<시드> bun test test/mutation/<파일>`을 실행하면 재현합니다(추정). 실행 기록은 `.omo/evidence/at-folder-browse/README.md`에 있습니다.
+
 ### 334. 작업 시작 문구가 채팅창 에이전트와 관계없이 "zigmini"로 나옴
 
 - **증상(확인됨, 2026-11-12 KST 형님 화면):** 등록 에이전트(예: 땅콩이) 채팅창에서 작업을 시키면 "zigmini가 작업을 시작했습니다."가 나옵니다. 그 채팅창의 에이전트 이름이 나오지 않습니다.

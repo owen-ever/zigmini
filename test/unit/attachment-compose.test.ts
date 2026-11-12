@@ -61,24 +61,25 @@ test("an attachment event for a removed chip asks for no status", async () => {
 	expect(statusCalls()).toBe(before);
 	expect(s.ui.tray.children.length).toBe(0);
 });
-test("disconnect disables host actions and marks a pending submission uncertain", async () => {
+test("disconnect marks a pending submission uncertain and the note says offline", async () => {
 	// Given: a draft waiting for acceptance. When: the socket drops. Then: the submission is uncertain and the UI says offline.
 	const s = machine(Attachments);
 	s.draft().submission = { id: "submission-1", state: "sending" };
 	s.api.disconnect();
 	expect(s.draft().submission?.state).toBe("uncertain");
-	expect(s.ui.button.disabled).toBe(true);
 	expect(s.api.ready()).toBe(false);
 	expect(s.ui.note.textContent).toBe(t("documents.offline"));
 });
-test("a snapshot without the capability closes the menu and disables the button", async () => {
-	// Given: an open menu. When: the server stops offering host files. Then: the menu closes and the button explains.
+test("a snapshot without the capability closes the menu and the note explains", async () => {
+	// Given: an open menu. When: the server stops offering host files. Then: the menu closes and the note explains.
 	const s = machine(Attachments);
 	await s.open();
 	s.api.snapshot({ capabilities: {} });
 	expect(s.api.visible).toBe(false);
-	expect(s.ui.button.disabled).toBe(true);
-	expect(s.ui.button.title).toBe(t("documents.unsupported"));
+	expect(s.ui.note.textContent).toBe(t("documents.unsupported"));
+	// A typed "@" then opens nothing.
+	await s.open("@");
+	expect(s.api.visible).toBe(false);
 	expect(s.ui.input.hasAttribute("aria-controls")).toBe(false);
 });
 test("textarea composition neither opens the menu nor lets Enter select", async () => {

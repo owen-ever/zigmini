@@ -54,10 +54,11 @@ class HostDocumentScreenTest {
     )
 
     @Test
-    fun oldGatewayDisablesHostActionButKeepsPhonePicker() {
+    fun oldGatewayShowsTheNoticeAndKeepsPhonePicker() {
         var images = 0
         rule.setContent { ZigTheme { ZigApp(state(false), AppActions(pickImages = { images++ })) } }
-        rule.onNodeWithTag("host-attach").assertIsNotEnabled()
+        // Files are attached only by typing "@": the composer has no Mac files button at all.
+        rule.onNodeWithTag("host-attach").assertDoesNotExist()
         rule.onNodeWithTag("host-unsupported").assertIsDisplayed()
         rule.onNodeWithTag("attach").assertIsEnabled().performClick()
         assertEquals(1, images)
@@ -81,6 +82,20 @@ class HostDocumentScreenTest {
         rule.onNodeWithTag("host-entry-entry-A").assertIsSelected().performClick()
         assertEquals(file, chosen)
         rule.onNodeWithTag("input").assertTextEquals("owner  ")
+    }
+
+    @Test
+    fun pickingAFolderWritesItsPathIntoTheDraftLikeTheSlashMenu() {
+        val folder = HostEntry("dir-docs", "directory", "Documents", "Documents", true)
+        val opened = mutableListOf<String>()
+        val state = state(open = true).let { it.copy(hostDrafts = mapOf("main" to it.hostDraft!!.copy(listing = HostListing(listOf(folder))))) }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(openHostFiles = { opened += it })) } }
+        rule.onNodeWithTag("input").performTextReplacement("see @Doc")
+        for (removed in listOf("host-query", "host-root", "host-parent", "host-hidden")) rule.onNodeWithTag(removed).assertDoesNotExist()
+        rule.onNodeWithTag("host-entry-dir-docs").performClick()
+        rule.onNodeWithTag("input").assertTextEquals("see @Documents/")
+        rule.waitForIdle()
+        assertEquals(listOf("Doc", "Documents/"), opened)
     }
 
     @Test
