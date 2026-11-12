@@ -796,6 +796,32 @@ class AppModelTest {
     }
 
     @Test
+    fun toolAccessIsListedAndRevokedThroughTheGatewayAtTheShownRevision() {
+        val grant = dev.zigmini.core.AgentToolGrant(id = "g1", agentId = "agent-1", originDecisionId = "t1", revision = 3)
+        val listed = mutableListOf<String>()
+        val revoked = mutableListOf<List<Any>>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState()),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                toolPermissions = { agentId -> listed += agentId; dev.zigmini.core.AgentToolPermissions(items = listOf(grant)) },
+                revokeToolGrant = { agentId, grantId, operationId, revision ->
+                    revoked += listOf(agentId, grantId, operationId, revision)
+                    dev.zigmini.core.ToolGrantRevokeResult.Revoked(grant.copy(state = "revoked", revision = 4), emptyList())
+                },
+            ),
+        )
+        val page = kotlinx.coroutines.runBlocking { model.toolPermissions("agent-1") }
+        assertEquals(listOf("g1"), page.items.map { it.id })
+        assertEquals(listOf("agent-1"), listed)
+        val result = kotlinx.coroutines.runBlocking { model.revokeToolGrant("agent-1", "g1", "op-1", 3) }
+        assertTrue(result is dev.zigmini.core.ToolGrantRevokeResult.Revoked)
+        assertEquals(listOf(listOf<Any>("agent-1", "g1", "op-1", 3)), revoked)
+    }
+
+    @Test
     fun sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel() {
         val answered = decision("answered", 2)
         val request = DecisionAnswerRequest(2, "sub-accepted", "answer", DecisionResponse.Value("A"))

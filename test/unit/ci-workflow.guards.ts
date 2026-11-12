@@ -118,7 +118,7 @@ export const GUARDS: readonly Guard<string>[] = [
 				"run bun install --frozen-lockfile",
 				"run bun run typecheck",
 				`${PACK_STEP}: run bun test test/unit/package-shape.test.ts`,
-				"run bun test test/unit",
+				"run bun scripts/test-split.ts unit",
 			]);
 		},
 	},

@@ -1,0 +1,973 @@
+{
+  "pass": true,
+  "failure": null,
+  "steps": [
+    {
+      "id": "desktop",
+      "pass": true,
+      "checks": [
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "viewport",
+          "pass": true
+        },
+        {
+          "name": "old stored body opened through UI",
+          "pass": true
+        },
+        {
+          "name": "old file opened through UI",
+          "pass": true
+        },
+        {
+          "name": "PNG viewport ratio desktop-01-old",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "held PUT has latest text and exact file metadata",
+          "pass": true,
+          "detail": {
+            "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY",
+            "kind": "new",
+            "files": [
+              {
+                "name": "new.txt",
+                "size": 8
+              }
+            ]
+          }
+        },
+        {
+          "name": "held PUT not delivered; real server still has old draft",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "body": {
+              "id": "draft295desk",
+              "name": "Draft 295 desktop",
+              "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nOLD DRAFT BODY\n",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "old.txt",
+                  "size": 3
+                }
+              ],
+              "updatedAt": "2026-11-05T15:56:23.232Z"
+            }
+          }
+        },
+        {
+          "name": "reopen waits without stale GET",
+          "pass": true,
+          "detail": {
+            "getsBefore": 1,
+            "gets": 1,
+            "noEditor": true,
+            "held": true
+          }
+        },
+        {
+          "name": "failure released during pending reopen, not timeout fallback",
+          "pass": true,
+          "detail": {
+            "getsBefore": 1,
+            "gets": 1,
+            "noEditor": true,
+            "held": true
+          }
+        },
+        {
+          "name": "latest body survives rejected save and reopen",
+          "pass": true
+        },
+        {
+          "name": "latest filename survives reopen without old filename",
+          "pass": true
+        },
+        {
+          "name": "failed reopen never reads stale server draft",
+          "pass": true
+        },
+        {
+          "name": "draft status warning explains a next action",
+          "pass": true,
+          "detail": {
+            "selector": "#pe-draft-status",
+            "text": "임시 저장에 실패했습니다. 최신 본문과 파일 목록은 이 페이지에 남아 있습니다. 연결 상태와 초안 크기를 확인한 뒤 내용을 편집하면 다시 저장합니다. 저장될 때까지 새로고침하거나 페이지를 떠나지 마세요."
+          }
+        },
+        {
+          "name": "PNG viewport ratio desktop-02-warning",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "warning is not clipped",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "rect": {
+              "left": 417,
+              "right": 1023,
+              "top": 184,
+              "bottom": 214
+            },
+            "viewport": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "PNG viewport ratio desktop-03-recovered-body",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "PNG viewport ratio desktop-04-recovered-file",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "save action visible and enabled",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "rect": {
+              "left": 417,
+              "right": 470.7421875,
+              "top": 834.5,
+              "bottom": 859
+            },
+            "viewport": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "PNG viewport ratio desktop-05-action",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "recovered body remains intact before appending",
+          "pass": true,
+          "detail": "NEW UNSAVED BODY"
+        },
+        {
+          "name": "successful autosave replaces the recovery warning in the draft status region",
+          "pass": true,
+          "detail": {
+            "warning": {
+              "selector": "#pe-draft-status",
+              "text": "임시 저장에 실패했습니다. 최신 본문과 파일 목록은 이 페이지에 남아 있습니다. 연결 상태와 초안 크기를 확인한 뒤 내용을 편집하면 다시 저장합니다. 저장될 때까지 새로고침하거나 페이지를 떠나지 마세요."
+            },
+            "savedStatus": {
+              "selector": "#pe-draft-status",
+              "text": "임시 저장됨 · 오전 12:56",
+              "warningPresent": false
+            }
+          }
+        },
+        {
+          "name": "next edit PUT retains recovered body, appended edit and latest file metadata",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "payload": {
+              "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "editor retains recovered body and appended edit",
+          "pass": true
+        },
+        {
+          "name": "exactly rejected latest PUT then next-edit PUT",
+          "pass": true,
+          "detail": [
+            {
+              "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            },
+            {
+              "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "PNG viewport ratio desktop-06-next-edit",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "PNG viewport ratio desktop-07-saved",
+          "pass": true,
+          "detail": [
+            2880,
+            1800
+          ]
+        },
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "scenario complete",
+          "pass": true
+        },
+        {
+          "name": "viewport restored",
+          "pass": true,
+          "detail": {
+            "normalBefore": [
+              1440,
+              900
+            ],
+            "freshNormal": [
+              1440,
+              900
+            ],
+            "restored": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "owned reference tab closed",
+          "pass": true,
+          "detail": {
+            "targetId": "BC43501CDF2CF5BC96AF664CFBDD52A3"
+          }
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true,
+          "detail": {
+            "targetId": "1C6615EDFFB4D38E95F53B9D6ED9901A"
+          }
+        },
+        {
+          "name": "independent real API retains recovered body, appended edit and latest file metadata",
+          "pass": true,
+          "detail": {
+            "id": "draft295desk",
+            "name": "Draft 295 desktop",
+            "source": "---\nname: Draft 295 desktop\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+            "kind": "new",
+            "files": [
+              {
+                "name": "new.txt",
+                "size": 8
+              }
+            ],
+            "updatedAt": "2026-11-05T15:56:29.409Z"
+          }
+        }
+      ],
+      "artifactRefs": [
+        "desktop-seed.http.txt",
+        "desktop-seed-readback.http.txt",
+        "desktop.repl.js",
+        "desktop-01-old.png",
+        "desktop-02-warning.png",
+        "desktop-03-recovered-body.png",
+        "desktop-04-recovered-file.png",
+        "desktop-05-action.png",
+        "desktop-06-next-edit.png",
+        "desktop-07-saved.png",
+        "desktop.txt",
+        "desktop-persisted.http.txt"
+      ],
+      "error": null
+    },
+    {
+      "id": "mobile",
+      "pass": true,
+      "checks": [
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "viewport",
+          "pass": true
+        },
+        {
+          "name": "old stored body opened through UI",
+          "pass": true
+        },
+        {
+          "name": "old file opened through UI",
+          "pass": true
+        },
+        {
+          "name": "PNG viewport ratio mobile-01-old",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "held PUT has latest text and exact file metadata",
+          "pass": true,
+          "detail": {
+            "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY",
+            "kind": "new",
+            "files": [
+              {
+                "name": "new.txt",
+                "size": 8
+              }
+            ]
+          }
+        },
+        {
+          "name": "held PUT not delivered; real server still has old draft",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "body": {
+              "id": "draft295mob0",
+              "name": "Draft 295 mobile",
+              "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nOLD DRAFT BODY\n",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "old.txt",
+                  "size": 3
+                }
+              ],
+              "updatedAt": "2026-11-05T15:56:34.972Z"
+            }
+          }
+        },
+        {
+          "name": "reopen waits without stale GET",
+          "pass": true,
+          "detail": {
+            "getsBefore": 1,
+            "gets": 1,
+            "noEditor": true,
+            "held": true
+          }
+        },
+        {
+          "name": "failure released during pending reopen, not timeout fallback",
+          "pass": true,
+          "detail": {
+            "getsBefore": 1,
+            "gets": 1,
+            "noEditor": true,
+            "held": true
+          }
+        },
+        {
+          "name": "latest body survives rejected save and reopen",
+          "pass": true
+        },
+        {
+          "name": "latest filename survives reopen without old filename",
+          "pass": true
+        },
+        {
+          "name": "failed reopen never reads stale server draft",
+          "pass": true
+        },
+        {
+          "name": "draft status warning explains a next action",
+          "pass": true,
+          "detail": {
+            "selector": "#pe-draft-status",
+            "text": "임시 저장에 실패했습니다. 최신 본문과 파일 목록은 이 페이지에 남아 있습니다. 연결 상태와 초안 크기를 확인한 뒤 내용을 편집하면 다시 저장합니다. 저장될 때까지 새로고침하거나 페이지를 떠나지 마세요."
+          }
+        },
+        {
+          "name": "PNG viewport ratio mobile-02-warning",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "warning is not clipped",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "rect": {
+              "left": 16,
+              "right": 374,
+              "top": 195,
+              "bottom": 240
+            },
+            "viewport": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "PNG viewport ratio mobile-03-recovered-body",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "PNG viewport ratio mobile-04-recovered-file",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "save action visible and enabled",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "rect": {
+              "left": 16,
+              "right": 69.7421875,
+              "top": 784,
+              "bottom": 828
+            },
+            "viewport": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "PNG viewport ratio mobile-05-action",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "recovered body remains intact before appending",
+          "pass": true,
+          "detail": "NEW UNSAVED BODY"
+        },
+        {
+          "name": "successful autosave replaces the recovery warning in the draft status region",
+          "pass": true,
+          "detail": {
+            "warning": {
+              "selector": "#pe-draft-status",
+              "text": "임시 저장에 실패했습니다. 최신 본문과 파일 목록은 이 페이지에 남아 있습니다. 연결 상태와 초안 크기를 확인한 뒤 내용을 편집하면 다시 저장합니다. 저장될 때까지 새로고침하거나 페이지를 떠나지 마세요."
+            },
+            "savedStatus": {
+              "selector": "#pe-draft-status",
+              "text": "임시 저장됨 · 오전 12:56",
+              "warningPresent": false
+            }
+          }
+        },
+        {
+          "name": "next edit PUT retains recovered body, appended edit and latest file metadata",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "payload": {
+              "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "editor retains recovered body and appended edit",
+          "pass": true
+        },
+        {
+          "name": "exactly rejected latest PUT then next-edit PUT",
+          "pass": true,
+          "detail": [
+            {
+              "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            },
+            {
+              "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+              "kind": "new",
+              "files": [
+                {
+                  "name": "new.txt",
+                  "size": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "PNG viewport ratio mobile-06-next-edit",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "PNG viewport ratio mobile-07-saved",
+          "pass": true,
+          "detail": [
+            780,
+            1688
+          ]
+        },
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "scenario complete",
+          "pass": true
+        },
+        {
+          "name": "viewport restored",
+          "pass": true,
+          "detail": {
+            "normalBefore": [
+              1440,
+              900
+            ],
+            "freshNormal": [
+              1440,
+              900
+            ],
+            "restored": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "user active tab unchanged",
+          "pass": true,
+          "detail": {
+            "before": "1E032F7F7FB77D04429A31CA191C39EE",
+            "after": "1E032F7F7FB77D04429A31CA191C39EE"
+          }
+        },
+        {
+          "name": "owned reference tab closed",
+          "pass": true,
+          "detail": {
+            "targetId": "12BB423C82221FEDF2BECD237EE2BAC1"
+          }
+        },
+        {
+          "name": "owned tab closed",
+          "pass": true,
+          "detail": {
+            "targetId": "70467614C17F5F3BB811FCF6688EB22B"
+          }
+        },
+        {
+          "name": "independent real API retains recovered body, appended edit and latest file metadata",
+          "pass": true,
+          "detail": {
+            "id": "draft295mob0",
+            "name": "Draft 295 mobile",
+            "source": "---\nname: Draft 295 mobile\ndescription: Isolated regression fixture\n---\nNEW UNSAVED BODY\nNEXT EDIT",
+            "kind": "new",
+            "files": [
+              {
+                "name": "new.txt",
+                "size": 8
+              }
+            ],
+            "updatedAt": "2026-11-05T15:56:40.874Z"
+          }
+        }
+      ],
+      "artifactRefs": [
+        "mobile-seed.http.txt",
+        "mobile-seed-readback.http.txt",
+        "mobile.repl.js",
+        "mobile-01-old.png",
+        "mobile-02-warning.png",
+        "mobile-03-recovered-body.png",
+        "mobile-04-recovered-file.png",
+        "mobile-05-action.png",
+        "mobile-06-next-edit.png",
+        "mobile-07-saved.png",
+        "mobile.txt",
+        "mobile-persisted.http.txt"
+      ],
+      "error": null
+    }
+  ],
+  "cleanup": [
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-fH6WCy; exit=0",
+    "Trash /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-pHbWJ9; exit=0",
+    "Isolated server.stop() completed."
+  ],
+  "manualQa": {
+    "surfaceEvidence": [
+      {
+        "scenarioId": "desktop",
+        "criterionReference": "T18-B7 / F4-B1 / IS-6 / IS-26",
+        "surface": "Aside actual browser desktop; isolated real API",
+        "exactInvocation": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test/fixtures/agent-draft295-qa.ts .omo/evidence/bug295-be54878e/browser",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "desktop-seed.http.txt",
+          "desktop-seed-readback.http.txt",
+          "desktop.repl.js",
+          "desktop-01-old.png",
+          "desktop-02-warning.png",
+          "desktop-03-recovered-body.png",
+          "desktop-04-recovered-file.png",
+          "desktop-05-action.png",
+          "desktop-06-next-edit.png",
+          "desktop-07-saved.png",
+          "desktop.txt",
+          "desktop-persisted.http.txt"
+        ],
+        "blocker": null
+      },
+      {
+        "scenarioId": "mobile",
+        "criterionReference": "T18-B7 / F4-B1 / IS-6 / IS-26",
+        "surface": "Aside actual browser mobile; isolated real API",
+        "exactInvocation": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun test/fixtures/agent-draft295-qa.ts .omo/evidence/bug295-be54878e/browser",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "mobile-seed.http.txt",
+          "mobile-seed-readback.http.txt",
+          "mobile.repl.js",
+          "mobile-01-old.png",
+          "mobile-02-warning.png",
+          "mobile-03-recovered-body.png",
+          "mobile-04-recovered-file.png",
+          "mobile-05-action.png",
+          "mobile-06-next-edit.png",
+          "mobile-07-saved.png",
+          "mobile.txt",
+          "mobile-persisted.http.txt"
+        ],
+        "blocker": null
+      }
+    ],
+    "adversarialCases": [
+      {
+        "scenarioId": "desktop-rejected-save",
+        "criterionReference": "T18-B7 / F4-B1 / IS-6 / IS-26",
+        "adversarialClass": "stale state / pending network rejection / close and reopen",
+        "expectedBehavior": "Latest body and new.txt size 8 survive; draft status warning becomes success; appended NEXT EDIT persists alongside recovered body through real API",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "desktop-seed.http.txt",
+          "desktop-seed-readback.http.txt",
+          "desktop.repl.js",
+          "desktop-01-old.png",
+          "desktop-02-warning.png",
+          "desktop-03-recovered-body.png",
+          "desktop-04-recovered-file.png",
+          "desktop-05-action.png",
+          "desktop-06-next-edit.png",
+          "desktop-07-saved.png",
+          "desktop.txt",
+          "desktop-persisted.http.txt"
+        ]
+      },
+      {
+        "scenarioId": "mobile-rejected-save",
+        "criterionReference": "T18-B7 / F4-B1 / IS-6 / IS-26",
+        "adversarialClass": "stale state / pending network rejection / close and reopen",
+        "expectedBehavior": "Latest body and new.txt size 8 survive; draft status warning becomes success; appended NEXT EDIT persists alongside recovered body through real API",
+        "verdict": "PASS",
+        "artifactRefs": [
+          "mobile-seed.http.txt",
+          "mobile-seed-readback.http.txt",
+          "mobile.repl.js",
+          "mobile-01-old.png",
+          "mobile-02-warning.png",
+          "mobile-03-recovered-body.png",
+          "mobile-04-recovered-file.png",
+          "mobile-05-action.png",
+          "mobile-06-next-edit.png",
+          "mobile-07-saved.png",
+          "mobile.txt",
+          "mobile-persisted.http.txt"
+        ]
+      }
+    ],
+    "artifactRefs": [
+      {
+        "id": "aside-guide.txt",
+        "kind": "cli-guide",
+        "description": "Installed Aside REPL API before browser execution",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/aside-guide.txt"
+      },
+      {
+        "id": "ownership.json",
+        "kind": "ownership",
+        "description": "Only this isolated fixture's resources",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/ownership.json"
+      },
+      {
+        "id": "language.http.txt",
+        "kind": "http-transcript",
+        "description": "PUT /api/settings/language",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/language.http.txt"
+      },
+      {
+        "id": "desktop-seed.http.txt",
+        "kind": "http-transcript",
+        "description": "PUT /api/agents/drafts/draft295desk",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-seed.http.txt"
+      },
+      {
+        "id": "desktop-seed-readback.http.txt",
+        "kind": "http-transcript",
+        "description": "GET /api/agents/drafts/draft295desk",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-seed-readback.http.txt"
+      },
+      {
+        "id": "desktop.repl.js",
+        "kind": "browser-invocation",
+        "description": "Exact aside repl program for desktop",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop.repl.js"
+      },
+      {
+        "id": "desktop-01-old.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-01-old; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-01-old.png"
+      },
+      {
+        "id": "desktop-02-warning.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-02-warning; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-02-warning.png"
+      },
+      {
+        "id": "desktop-03-recovered-body.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-03-recovered-body; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-03-recovered-body.png"
+      },
+      {
+        "id": "desktop-04-recovered-file.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-04-recovered-file; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-04-recovered-file.png"
+      },
+      {
+        "id": "desktop-05-action.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-05-action; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-05-action.png"
+      },
+      {
+        "id": "desktop-06-next-edit.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-06-next-edit; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-06-next-edit.png"
+      },
+      {
+        "id": "desktop-07-saved.png",
+        "kind": "screenshot",
+        "description": "desktop desktop-07-saved; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-07-saved.png"
+      },
+      {
+        "id": "desktop.txt",
+        "kind": "browser-actions",
+        "description": "Aside action/snapshot/check/wire/cleanup transcript",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop.txt"
+      },
+      {
+        "id": "desktop-persisted.http.txt",
+        "kind": "http-transcript",
+        "description": "GET /api/agents/drafts/draft295desk",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/desktop-persisted.http.txt"
+      },
+      {
+        "id": "mobile-seed.http.txt",
+        "kind": "http-transcript",
+        "description": "PUT /api/agents/drafts/draft295mob0",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-seed.http.txt"
+      },
+      {
+        "id": "mobile-seed-readback.http.txt",
+        "kind": "http-transcript",
+        "description": "GET /api/agents/drafts/draft295mob0",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-seed-readback.http.txt"
+      },
+      {
+        "id": "mobile.repl.js",
+        "kind": "browser-invocation",
+        "description": "Exact aside repl program for mobile",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile.repl.js"
+      },
+      {
+        "id": "mobile-01-old.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-01-old; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-01-old.png"
+      },
+      {
+        "id": "mobile-02-warning.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-02-warning; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-02-warning.png"
+      },
+      {
+        "id": "mobile-03-recovered-body.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-03-recovered-body; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-03-recovered-body.png"
+      },
+      {
+        "id": "mobile-04-recovered-file.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-04-recovered-file; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-04-recovered-file.png"
+      },
+      {
+        "id": "mobile-05-action.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-05-action; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-05-action.png"
+      },
+      {
+        "id": "mobile-06-next-edit.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-06-next-edit; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-06-next-edit.png"
+      },
+      {
+        "id": "mobile-07-saved.png",
+        "kind": "screenshot",
+        "description": "mobile mobile-07-saved; original device pixels",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-07-saved.png"
+      },
+      {
+        "id": "mobile.txt",
+        "kind": "browser-actions",
+        "description": "Aside action/snapshot/check/wire/cleanup transcript",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile.txt"
+      },
+      {
+        "id": "mobile-persisted.http.txt",
+        "kind": "http-transcript",
+        "description": "GET /api/agents/drafts/draft295mob0",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/mobile-persisted.http.txt"
+      },
+      {
+        "id": "gateway.log",
+        "kind": "server-log",
+        "description": "Isolated gateway and harness log",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/gateway.log"
+      },
+      {
+        "id": "native-commands.json",
+        "kind": "protocol",
+        "description": "Actual native commands; no model prompt expected",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/native-commands.json"
+      },
+      {
+        "id": "cleanup.json",
+        "kind": "cleanup",
+        "description": "Owned process/root teardown receipts",
+        "path": "~/Developer/zigmini-gateway-wt/fix-draft295-be54878e/.omo/evidence/bug295-be54878e/browser-4/cleanup.json"
+      }
+    ]
+  },
+  "limitations": [
+    "B1-B6 remain a separate parent-run regression gate.",
+    "Screenshots must be opened by the executor; automated geometry is not a human visual verdict.",
+    "No attached BrowserSkill or headless fallback is silently substituted if Aside fails.",
+    "The Aside guide does not document openTab window placement; confirm the fresh normal reference is in the same window."
+  ]
+}

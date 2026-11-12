@@ -1,0 +1,87 @@
+{
+ "seed": 772678078,
+ "candidates": 7,
+ "sampled": 7,
+ "control": "the same scenarios pass unmutated in runtime/coverage.json",
+ "mutants": [
+  {
+   "id": "src/attachments/api.ts#runtime-custom-header#0#if (kind !== \"download\" && req.headers.get(CUSTOM) !== \"1\") return refuse(\"custom_header_required\", 403);",
+   "label": "custom-header",
+   "file": "src/attachments/api.ts",
+   "line": 73,
+   "scenario": "Q02",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q02 failed an unregistered request was accepted"
+  },
+  {
+   "id": "src/attachments/service.ts#runtime-document-cap#0#if (ids.length === 0 || ids.length + request.images.length > 4) throw new AttachmentStoreError(ids.length === 0 ? \"invalid_attachment_input\" : \"too_many_attachments\", ids.length === 0 ? 400 : 409);",
+   "label": "document-cap",
+   "file": "src/attachments/service.ts",
+   "line": 417,
+   "scenario": "Q12",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q12 failed refusal_timeout conv=main: Error: inbox_event_timeout; [[\"message.user\",\"main\"],[\"main.input\",\"main\"],[\"activity.updated\",\"main\"],[\"main.input.consumed\",\"main\"],[\"turn.started\",\"main\"],[\"work.status\",\"*\"],[\"progress.update\",\"main\"],[\"progress.update\",\"main\"],[\"progress"
+  },
+  {
+   "id": "src/attachments/service.ts#runtime-reference-unavailable#0#if (referenced.includes(id) && !request.attachments.includes(id) && error instanceof AttachmentStoreError) throw new AttachmentStoreError(\"attachment_reference_unavailable\", 410);",
+   "label": "reference-unavailable",
+   "file": "src/attachments/service.ts",
+   "line": 421,
+   "scenario": "Q12",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q12 failed wrong reference refusal code"
+  },
+  {
+   "id": "src/attachments/store.ts#runtime-grant-binding#0#\"SELECT * FROM attachment_grants WHERE attachment_id=? AND conv_id=? AND recipient_id=? AND revoked_at IS NULL ORDER BY message_seq DESC LIMIT 1\")",
+   "label": "grant-binding",
+   "file": "src/attachments/store.ts",
+   "line": 397,
+   "scenario": "Q06",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q06 failed agent B read agent C's attachment"
+  },
+  {
+   "id": "src/attachments/store.ts#runtime-idempotency#0#if (old.request_digest !== stableDigest) return fail(\"submission_conflict\");",
+   "label": "idempotency",
+   "file": "src/attachments/store.ts",
+   "line": 375,
+   "scenario": "Q07",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q07 failed refusal_timeout conv=main: Error: inbox_event_timeout; [[\"message.user\",\"main\"]]"
+  },
+  {
+   "id": "src/attachments/service.ts#runtime-integrity#0#if (original?.bytes !== row.bytes || original.sha256 !== row.sha256) attachments.markUnavailable(row.id);",
+   "label": "integrity",
+   "file": "src/attachments/service.ts",
+   "line": 652,
+   "scenario": "Q11",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q11 failed a corrupted sealed blob stayed ready"
+  },
+  {
+   "id": "src/attachments/service.ts#runtime-send-scope#0#if (!first || rows.some(row => row.scope.convId !== request.convId)) throw new AttachmentStoreError(\"attachment_scope_mismatch\");",
+   "label": "send-scope",
+   "file": "src/attachments/service.ts",
+   "line": 426,
+   "scenario": "Q06",
+   "exit": 1,
+   "verdict": "killed",
+   "detail": "ATTACHMENT_SCENARIO Q06 failed refusal_timeout conv=cmw8p1xg74: Error: inbox_event_timeout; [[\"work.status\",\"*\"],[\"message.user\",\"main\"],[\"main.input\",\"cmw8p1xg74\"],[\"activity.updated\",\"cmw8p1xg74\"],[\"work.status\",\"*\"],[\"main.input.consumed\",\"cmw8p1xg74\"],[\"turn.started\",\"cmw8p1xg74\"],[\"progress.upd"
+  }
+ ],
+ "survivors": 0,
+ "excluded": [
+  {
+   "label": "listener-auth",
+   "file": "src/attachments/api.ts",
+   "line": 70,
+   "reason": "EQUIVALENT: on the app port src/main.ts returns appPortGate's error before the attachment API unless a device is set, and AttachmentApi.authorize returns from its if (ctx.device) branch first. So ctx.trusted === false with ctx.device === null never reaches line 70."
+  }
+ ]
+}

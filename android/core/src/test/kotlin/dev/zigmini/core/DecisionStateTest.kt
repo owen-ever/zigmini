@@ -50,6 +50,15 @@ private fun page(vararg decisions: DecisionInfo, counters: DecisionCounters = De
 
 class DecisionStateTest {
     @Test
+    fun aToolGrantAnswerReadsBackOnlyWithAKnownChoice() {
+        val allow = buildJsonObject { put("toolGrant", buildJsonObject { put("choice", "allow"); put("proposalDigest", "d") }) }
+        assertEquals(DecisionResponse.ToolGrant(true, "d"), responseOf(allow))
+        assertEquals(allow, DecisionResponse.ToolGrant(true, "d").toJson())
+        assertNull(responseOf(buildJsonObject { put("toolGrant", buildJsonObject { put("choice", "maybe"); put("proposalDigest", "d") }) }))
+        assertEquals(DecisionResponse.Confirmed(true), responseOf(buildJsonObject { put("confirmed", true) }))
+        assertFalse(decision("x", 1).asActionRequest().accepts(DecisionResponse.ToolGrant(true, "d")))
+    }
+    @Test
     fun decisionsParseTheGatewayShape() {
         val body = """{"decisions":[{"id":"d1","revision":3,"ownerConv":"main","scope":"work:w1","workId":"w1",
             "sourceSessionPath":"/s/w1.jsonl","sourceRequestId":"r1","sourceCommandSeq":2,"legacyActionId":"a1","method":"question",

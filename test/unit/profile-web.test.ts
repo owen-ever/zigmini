@@ -50,14 +50,16 @@ test("the agent bubble's default picture is the same default Zig icon the sideba
 	expect(profile.DEFAULT_AGENT_AVATAR).toBe(DEFAULT_AGENT_ICON);
 });
 
-test("app.js draws every agent bubble with agentName and the agent avatar, and re-applies both to the agent rows on a profile change", async () => {
+test("app.js draws every bot bubble with the open conversation's speaker (main: agentName and the agent avatar) and re-applies a profile change to main's rows only", async () => {
 	const app = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
 	expect(app).not.toContain('who: "zigmini"');
-	expect(app.match(/messageRow\(\{ who: agentName, bot: true/g)).toHaveLength(4);
-	expect(app).toContain("if (bot) renderAgentAvatar(avatar, bubbleIconUrl());");
+	// bug 284: the four bot-row callers go through botRow, which names and pictures the row after speaker().
+	expect(app.match(/messageRow\(\{ who: agentName, bot: true/g)).toBeNull();
+	expect(app.match(/\bbotRow\(\{/g)).toHaveLength(4);
+	expect(app).toContain("if (bot) renderAgentAvatar(avatar, bubbleIconUrl(), icon);");
 	expect(app).toMatch(/function bubbleIconUrl\(\) \{\n\treturn agentIconUrl\(agentIcon\);\n\}/);
-	expect(app).toContain('nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);');
-	expect(app).toContain('iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());');
+	expect(app).toContain('if (!speaker().agent) {\n\t\tnameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);');
+	expect(app).toContain('if (!speaker().agent) iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());');
 	expect(app).toContain("sentReferenceBlock(quoted, roleLabels())");
 	expect(app).toContain("}, roleLabels());");
 	expect(app).toContain("avatar.textContent = nicknameInitial(nickname);");

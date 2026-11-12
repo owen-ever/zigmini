@@ -1,0 +1,307 @@
+{
+ "task": "attachments-293 item 9",
+ "provider": {
+  "PI_PROVIDER": "anthropic-subscription",
+  "PI_MODEL": "claude-opus-5-5"
+ },
+ "scenarios": {
+  "Q05": "폐기 경합, 한도",
+  "Q06": "새 대화·복제 grant 없음",
+  "Q07": "재시작 뒤 재시도 동일 영수증, 원본 재읽기 없음",
+  "Q10": "회수·읽기 장벽, 기기 회수, 에이전트 삭제·복원",
+  "Q11": "크래시 지점별 복구, 손상 blob, 미확정 전달",
+  "Q16": "busy 409, 휴지통, 묘비 재시도"
+ },
+ "new_test_cases": 34,
+ "synchronization": "barrier/event 기반, 고정 대기 없음",
+ "tests": [
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts",
+   "exit": 1,
+   "result": "구현 전 red: 8 pass, 24 fail",
+   "log": "red.log",
+   "note": "Q05 count quota 실패는 이전 시험의 처리되지 않은 거부가 번진 것입니다. 구현 뒤 원인이 함께 사라졌습니다."
+  },
+  {
+   "command": "node_modules/.bin/tsc --noEmit",
+   "exit": 0,
+   "result": "오류 없음"
+  },
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-store.test.ts test/unit/hub.test.ts test/unit/housekeeping-api.test.ts test/unit/gc-web.test.ts",
+   "exit": 0,
+   "result": "266 pass, 0 fail (수명 주기 32건 포함)",
+   "log": "green-regression.log"
+  },
+  {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/mutation/attachment-lifecycle.test.ts",
+   "exit": 0,
+   "result": "seed 1672521186, 변이 18개 전부 검출, 생존 0, 제외 0",
+   "log": "mutation.log"
+  }
+ ],
+ "mutation": {
+  "seed": 1672521186,
+  "control": "passed",
+  "mutations": [
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#if (![\"discarded\", \"revoked\", \"error\"].includes(r.state) || busy.grants > 0 || busy.readers > 0 || busy.uncertain > 0) fail(\"attachment_busy\");",
+    "operator": "lifecycle-0",
+    "after": "if (![\"discarded\", \"revoked\", \"error\"].includes(r.state) || busy.grants > 0 || false || busy.uncertain > 0) fail(\"attachment_busy\");",
+    "killedBy": [
+     "Q16 an active reader answers busy until it has gone"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#if (![\"discarded\", \"revoked\", \"error\"].includes(r.state) || busy.grants > 0 || busy.readers > 0 || busy.uncertain > 0) fail(\"attachment_busy\");",
+    "operator": "lifecycle-0",
+    "after": "if (![\"discarded\", \"revoked\", \"error\"].includes(r.state) || busy.grants > 0 || busy.readers > 0 || false) fail(\"attachment_busy\");",
+    "killedBy": [
+     "Q16 uncertain delivery answers busy until the input is settled"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-1#0#AND NOT EXISTS (SELECT 1 FROM events settled WHERE settled.conv=e.conv AND settled.type IN ('main.input.ack','main.input.handled')",
+    "operator": "lifecycle-1",
+    "after": "AND NOT EXISTS (SELECT 1 FROM events settled WHERE settled.conv=e.conv AND settled.type IN ('main.input.ack','main.input.y')",
+    "killedBy": [
+     "Q16 a handled input no longer counts as uncertain delivery"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-1#0#if (this.running.has(id)) throw new AttachmentStoreError(\"attachment_busy\");",
+    "operator": "lifecycle-1",
+    "after": "if (this.running.has('')) throw new AttachmentStoreError(\"attachment_busy\");",
+    "killedBy": [
+     "Q16 a running worker answers busy and the discarded record cleans up after it stops"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-0#0#if (!moved.ok || moved.method !== \"trash\") throw new AttachmentApiError(\"attachment_trash_failed\", 503);",
+    "operator": "lifecycle-0",
+    "after": "if (false || moved.method !== \"trash\") throw new AttachmentApiError(\"attachment_trash_failed\", 503);",
+    "killedBy": [
+     "Q16 a refused Trash move keeps every byte and the tombstone retries"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#this.live(id);",
+    "operator": "lifecycle-0",
+    "after": "void id;",
+    "killedBy": [
+     "Q16 an old tombstone retry repeats the receipt and cannot resurrect anything"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-1#0#attachments.clearReadLeases();",
+    "operator": "lifecycle-1",
+    "after": "void attachments;",
+    "killedBy": [
+     "Q11 read leases of the previous process do not block cleanup forever"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-0#0#if (original?.bytes !== row.bytes || original.sha256 !== row.sha256) attachments.markUnavailable(row.id);",
+    "operator": "lifecycle-0",
+    "after": "if (original?.bytes !== row.bytes || false) attachments.markUnavailable(row.id);",
+    "killedBy": [
+     "Q11 a corrupt ready blob fails closed at startup"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-0#0#await this.prepareBody(job, job.encoding ?? undefined, job.convId, signal);",
+    "operator": "lifecycle-0",
+    "after": "void signal;",
+    "killedBy": [
+     "Q11 a crash after sealing resumes preparation from the sealed bytes only"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-1#0#this.assertOwner(request.principal);",
+    "operator": "lifecycle-1",
+    "after": "void request;",
+    "killedBy": [
+     "Q10 a revoked device is blocked everywhere while its committed grant stays readable"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-0#0#s.recipient.epoch === this.lifecycleEpoch(s.convId);",
+    "operator": "lifecycle-0",
+    "after": "true;",
+    "killedBy": [
+     "Q10 a restored agent has a new epoch and cannot use old picker handles or grants"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#hide();",
+    "operator": "lifecycle-0",
+    "after": "void hide;",
+    "killedBy": [
+     "Q10 agent deletion retires grants only after its exact session closed"
+    ]
+   },
+   {
+    "id": "src/hub.ts#lifecycle-1#0#if (this.options.documents) this.options.documents.retireRecipient(convId, conv.agentId, hide);",
+    "operator": "lifecycle-1",
+    "after": "if (this.options.documents) void hide();",
+    "killedBy": [
+     "Q10 agent deletion retires grants only after its exact session closed"
+    ]
+   },
+   {
+    "id": "src/attachments/service.ts#lifecycle-1#0#if (!(error instanceof AttachmentStoreError)) throw error;",
+    "operator": "lifecycle-1",
+    "after": "if (error) throw error;",
+    "killedBy": [
+     "Q05 a worker that finished sealing after a discard cannot resurrect the record"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#return consumed ? \"consumed\" : \"uncertain\";",
+    "operator": "lifecycle-0",
+    "after": "return \"uncertain\";",
+    "killedBy": [
+     "Q10 a revoke after consumption reports consumed and cancels no newer activation"
+    ]
+   },
+   {
+    "id": "src/housekeeping/collectors/attachment-cleanup.ts#lifecycle-1#0#confirmation: \"operator\",",
+    "operator": "lifecycle-1",
+    "after": "confirmation: \"operator_via_main\",",
+    "killedBy": [
+     "Q16 housekeeping lists busy counts, never acts on a scan and cleans only selected ids"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-0#0#if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+    "operator": "lifecycle-0",
+    "after": "if (!quota || quota.count >= 17 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+    "killedBy": [
+     "Q05 the staging count quota refuses without deleting and a discard frees it at once"
+    ]
+   },
+   {
+    "id": "src/attachments/store.ts#lifecycle-1#0#if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+    "operator": "lifecycle-1",
+    "after": "if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 65 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+    "killedBy": [
+     "Q05 the staging byte quota counts 64 MiB of originals per principal"
+    ]
+   }
+  ],
+  "killed": 18,
+  "survivors": 0,
+  "timeouts": 0,
+  "excluded": []
+ },
+ "claims": [
+  {
+   "status": "CONFIRMED",
+   "claim": "폐기 뒤 늦게 끝난 봉인 작업은 CAS로 멈추고 레코드를 되살리지 못합니다",
+   "ref": "src/attachments/service.ts:212"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "회수는 정확한 grant에서 직렬화되고 consumed/uncertain/already_dispatched/cancelled를 구분하며 다른 활성화를 취소하지 않습니다",
+   "ref": "src/attachments/store.ts:532"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "기기 회수는 목록·선택·상태·다운로드·전송을 막고, 커밋된 grant 읽기는 유지합니다. 피커 열기는 API의 device_not_approved 401로 막습니다",
+   "ref": "src/attachments/service.ts:138"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "에이전트 삭제는 세션 종료 뒤 숨김·grant 회수·미바인딩 폐기·epoch 증가를 한 트랜잭션으로 처리합니다",
+   "ref": "src/attachments/store.ts:551"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "복원된 에이전트는 새 epoch를 받고 옛 피커 핸들은 거부됩니다",
+   "ref": "src/attachments/service.ts:132"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "시작 복구는 죽은 읽기 임대를 지우고, 봉인 바이트에서만 준비를 재개하며, ready/bound 다이제스트 불일치를 사용 불가로 표시합니다",
+   "ref": "src/attachments/service.ts:554"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "정리는 busy 409 뒤 macOS 휴지통으로 옮기고 묘비를 남기며, 실패 시 바이트를 보존하고 재시도합니다. 영구 삭제 경로는 없습니다",
+   "ref": "src/attachments/service.ts:343"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "실제 /usr/bin/trash 시험은 자기 소유 UUID 폴더만 휴지통에서 확인합니다",
+   "ref": "test/unit/attachment-lifecycle.guards.ts:380"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "스테이징 한도 16건/64MiB와 429는 자동 삭제 없이 동작하고 폐기가 같은 트랜잭션에서 한도를 돌려줍니다",
+   "ref": "src/attachments/store.ts:196"
+  },
+  {
+   "status": "CONFIRMED",
+   "claim": "시간 기반 삭제는 없습니다. 정리 수집기는 operator 확인이라 스캔은 읽기 전용입니다",
+   "ref": "src/housekeeping/collectors/attachment-cleanup.ts:21"
+  }
+ ],
+ "f1_fix": {
+  "change": "묘비의 휴지통 이동까지 끝난 기록을 스테이징 한도 집계에서 뺍니다(src/attachments/store.ts:194, CONFIRMED). 자동 삭제는 없고 기록과 묘비는 그대로 남습니다.",
+  "tests": [
+   {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts",
+    "exit": 1,
+    "result": "수정 전 red: 32 pass, 1 fail (새 F1 시험이 정리 뒤 429로 실패)",
+    "log": "f1-red.log"
+   },
+   {
+    "command": "node_modules/.bin/tsc --noEmit",
+    "exit": 0,
+    "result": "오류 없음"
+   },
+   {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-store.test.ts test/unit/housekeeping-api.test.ts test/unit/gc-web.test.ts",
+    "exit": 0,
+    "result": "139 pass 0 fail",
+    "log": "f1-green.log",
+    "note": "hub.test.ts는 F1 변경과 무관해 이번에 다시 돌리지 않았습니다. hub.ts는 바뀌지 않았고 이전 통과 증거는 green-regression.log입니다."
+   },
+   {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/mutation/attachment-lifecycle.test.ts",
+    "exit": 0,
+    "result": "seed 2013970387, 변이 19개 전부 검출, 생존 0, 제외 0",
+    "log": "f1-mutation.log"
+   }
+  ],
+  "mutation_seed": 2013970387
+ },
+ "f2_fix": {
+  "finding": "verification/reverify-t9.json F2",
+  "change": "housekeepingRegistry 호출에 attachments 의존성을 지연 호출로 넣었습니다(src/main.ts:132, CONFIRMED). 이 변경으로 attachment-cleanup 범주가 실제 게이트웨이에 등록되고, 삭제된 에이전트의 첨부도 운영자 정리 경로로 처리됩니다.",
+  "scope": "src/main.ts의 추가 한 줄만 이 노드의 변경입니다. 파일의 다른 차이는 다른 작업의 것입니다(CONFIRMED).",
+  "tests": [
+   {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts",
+    "exit": 1,
+    "result": "수정 전 red: 33 pass, 1 fail",
+    "log": "f2-red.log"
+   },
+   {
+    "command": "node_modules/.bin/tsc --noEmit",
+    "exit": 0,
+    "result": "오류 없음"
+   },
+   {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test test/unit/attachment-lifecycle.test.ts test/unit/attachment-api.test.ts",
+    "exit": 0,
+    "result": "64 pass 0 fail",
+    "log": "f2-green.log"
+   }
+  ],
+  "limits": [
+   "새 F2 시험은 src/main.ts의 호출 구성을 정적으로 확인합니다. 격리 게이트웨이를 띄운 런타임 확인은 하지 않았습니다(CONFIRMED).",
+   "F2 시험 1건에는 변이 감시를 추가하지 않았고 변이 명령도 다시 돌리지 않았습니다. 이번 지시의 실행 범위가 지정 시험 2개였기 때문입니다(CONFIRMED)."
+  ]
+ }
+}

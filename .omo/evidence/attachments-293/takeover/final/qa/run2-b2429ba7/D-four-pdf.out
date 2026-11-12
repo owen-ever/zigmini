@@ -1,0 +1,7 @@
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:65398/)
+PNG:D-four-pdf-four-pdf-chip:iVBORw0KGgoAAAANSUhEUgAAC0AAAAf...[png bytes written to file]
+PNG:D-four-pdf-four-pdf-sent:iVBORw0KGgoAAAANSUhEUgAAC0AAAAf...[png bytes written to file]
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+RESULT {"name":"D-four-pdf","checks":{"fourPdfReady":true},"notes":{"fourPdfReady":{"chip":"four.pdf\nPDF · 26937 B · Ready · OCR text\n×","ms":1341}},"readyMs":1341,"chip":"four.pdf\nPDF · 26937 B · Ready · OCR text\n×","statusBeforeSend":"56ff19a0-1423-4306-81d6-1d2483a42c4f","sent":{"name":"four.pdf","href":"/api/attachments/49e10593-0f97-4e58-9389-cd3d3d85ff09/download","meta":"PDF · 26937 B · OCR text"},"reply":["Zig\n19:34\nReference\n\nT11_TURN_END"],"statusAfter":{"status":200,"state":"bound","readMode":"ocr","preparation":{"revision":1,"state":"ready"}}}
+[2m[ok | 2613ms][0m

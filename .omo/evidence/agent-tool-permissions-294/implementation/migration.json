@@ -1,0 +1,100 @@
+{
+  "plan": "agent-tool-permissions-294 item 11 (C9/C10, Q09/Q18/Q20)",
+  "worktree": "~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33",
+  "base": "8e55b823 (uncommitted work on top)",
+  "date": "2026-11-11",
+  "unit": {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-definition.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-api.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-production.test.ts",
+    "result": "201 pass / 0 fail across 7 files (agent-tool-migration.test.ts later re-run after added guards: 16 pass / 0 fail)"
+  },
+  "contract": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+    "result": "9 pass / 0 fail (resume 6, migration 3); temp dirs moved to ~/.Trash"
+  },
+  "typecheck": {
+    "command": "bun run typecheck",
+    "result": "exit 0, 0 errors"
+  },
+  "acceptance": [
+    {
+      "claim": "new agents, clones and new-id restores start managed with zero grants; tools.web true in agent.md or defaults.md grants nothing",
+      "code": "src/agent/api.ts startManaged calls; src/agent/tool-permissions.ts startManaged",
+      "tests": [
+        "test/unit/agent-tool-migration.test.ts \"a created agent and its clone start managed...\"",
+        "guard \"new agents and clones start managed with zero grants...\""
+      ]
+    },
+    {
+      "claim": "an existing legacy agent gets one card per agent and lifecycle listing each scope with its source (implicit knowledge read/write/history search; explicit web from defaults/agent); YAML cannot add scopes",
+      "code": "src/agent/definition.ts legacyToolScopes; src/store.ts createAgentToolMigration; src/hub.ts ensureToolMigration",
+      "tests": [
+        "guards Q20, YAML, Q18 one card"
+      ]
+    },
+    {
+      "claim": "each scope is confirmed individually; only allowed scopes become grants with exact resources; decline/cancel grant nothing; plain confirm stays pending",
+      "code": "src/agent/tool-permissions.ts answerMigration",
+      "tests": [
+        "guards individual confirm, decline, malformed answer, Q19, cancel, second answer"
+      ]
+    },
+    {
+      "claim": "running turn finishes under legacy; switch to managed only at an idle boundary (turn end, or before a turn starts on an idle conversation); a running execution is not cut",
+      "code": "src/hub.ts toolMigrationIdle (agent_settled), toolMigrationBeforeTurn (prompt)",
+      "tests": [
+        "contract Q18/Q20 confirm during real engine turn",
+        "unit \"a card answered while idle applies before the next turn...\" (red without the fix: [\"legacy\",\"legacy\"] vs [\"managed\",\"legacy\"])",
+        "guard Q18 running execution"
+      ]
+    },
+    {
+      "claim": "Q09: after the lifecycle moved, a migration allow is refused",
+      "tests": [
+        "guard Q09"
+      ]
+    },
+    {
+      "claim": "POST /api/agents/:id/tool-permissions/migrate returns the same card to the verified owner, 403 without principal, 409 for a managed agent, never grants",
+      "code": "src/agent/tool-permissions.ts agentToolHttp; src/main.ts wiring",
+      "tests": [
+        "unit migrate route",
+        "contract migrate route"
+      ]
+    }
+  ],
+  "changesThisSession": [
+    "src/hub.ts: toolMigrationBeforeTurn called in prompt() so a card answered while idle applies before the next turn",
+    "test/unit/agent-tool-migration.test.ts: idle-before-turn test",
+    "test/unit/agent-tool-migration.guards.ts: second-answer/orphan guard, required=true assertion",
+    "test/mutation/agent-tool-migration.test.ts: one EQUIVALENT entry with reason"
+  ],
+  "mutation": {
+    "command": "perl alarm 3600; env -i ... bun run test:mutation agent-tool-migration (background session, completion monitor)",
+    "runs": [
+      {
+        "seed": 1552251956,
+        "result": "18/20, survivors: applyMigrationAtIdle this.epochs (equivalent, excluded), answerMigration state!==pending (guard added)",
+        "file": ".omo/evidence/mutation/2026-11-11T090138.729Z-agent-tool-migration-seed1552251956.json"
+      },
+      {
+        "seed": 1974278078,
+        "result": "18/20, survivors: answerMigration !row (guard added), createAgentToolMigration required:true (assertion added)",
+        "file": ".omo/evidence/mutation/2026-11-11T090247.383Z-agent-tool-migration-seed1974278078.json"
+      },
+      {
+        "seed": 691166759,
+        "count": 60,
+        "result": "46/46 killed (all candidates), 0 survivors",
+        "file": ".omo/evidence/mutation/2026-11-11T090318.164Z-agent-tool-migration-seed691166759.json"
+      }
+    ],
+    "equivalent": {
+      "src/agent/tool-permissions.ts#statement-deletion#0#this.epochs(agentId);": "answerMigration calls this.epochs(row.agent_id) unconditionally before a card can be confirmed/declined, and no code deletes agent_permission_epochs rows"
+    }
+  },
+  "mutationGuardShare": "new cases: 16 mutation guards (12 migration + 3 ledger resources + 1 adapters ledgerGrants) vs 9 plain unit/contract cases (5 migration unit + 1 permissions resources + 3 migration contract) = 64%",
+  "contractEvidence": ".omo/evidence/agent-tool-permissions-294/implementation/migration-contract.json",
+  "notDone": [
+    "scope edit route (excluded by instruction)"
+  ]
+}

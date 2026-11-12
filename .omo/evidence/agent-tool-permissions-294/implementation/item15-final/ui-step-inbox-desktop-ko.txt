@@ -1,0 +1,39 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport inbox-desktop-ko","pass":true}
+CHECK {"name":"four tool grant cards listed","pass":true,"detail":{"tool":4,"all":7}}
+CHECK {"name":"card rows in Korean (에이전트/요청 경로/도구/대상/동작/유지 기간)","pass":true,"detail":["에이전트","요청 경로","도구","대상","동작","유지 기간"]}
+CHECK {"name":"card values name the agent, Aside - 탭 읽기, the chosen tab label and 권한을 회수할 때까지","pass":true,"detail":["조사 에이전트","직접 요청","Aside - 탭 읽기","Threads 시험 탭 (https://www.threads.net, https://threads.net)","페이지 본문과 이미지 읽기","권한을 회수할 때까지"]}
+CHECK {"name":"card title and notes","pass":true}
+CHECK {"name":"choices are 이 범위 허용 / 허용하지 않음, both enabled for a designated tab","pass":true,"detail":[["allow","이 범위 허용",false],["deny","허용하지 않음",false]]}
+CHECK {"name":"allow stays disabled until a tab is chosen; deny never needs one","pass":true,"detail":[["allow",true],["deny",false]]}
+CHECK {"name":"picker target reads 선택한 탭","pass":true}
+CHECK {"name":"grant card uses the same card tokens as an ordinary inbox card in the same window","pass":true,"detail":{"reference":{"fontFamily":"Pretendard, \"Noto Sans KR\", system-ui, sans-serif","fontSize":"16px","borderRadius":"6px","backgroundColor":"rgb(43, 45, 49)","borderColor":"rgb(78, 80, 88)","color":"rgb(219, 222, 225)","padding":"12px"},"grantCard":{"fontFamily":"Pretendard, \"Noto Sans KR\", system-ui, sans-serif","fontSize":"16px","borderRadius":"6px","backgroundColor":"rgb(43, 45, 49)","borderColor":"rgb(78, 80, 88)","color":"rgb(219, 222, 225)","padding":"12px"}}}
+CHECK {"name":"allow/deny buttons share the font and radius of ordinary inbox buttons","pass":true,"detail":{"reference":{"fontFamily":"Pretendard, \"Noto Sans KR\", system-ui, sans-serif","fontSize":"14px","borderRadius":"4px","paddingTop":"6px","paddingLeft":"14px"},"allow":{"fontFamily":"Pretendard, \"Noto Sans KR\", system-ui, sans-serif","fontSize":"14px","borderRadius":"4px","paddingTop":"6px","paddingLeft":"14px","backgroundColor":"rgb(35, 165, 90)","color":"rgb(255, 255, 255)"}}}
+SHOT ui-inbox-grant-card-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-card-desktop-ko 0
+CHECK {"name":"Tab reaches the allow button of the first grant card with a visible focus ring","pass":true,"detail":{"presses":14,"ring":{"tag":"BUTTON","id":"","text":"이 범위 허용","focusVisible":true,"outlineStyle":"solid","outlineWidth":"2px","outlineColor":"rgb(163, 172, 255)","boxShadow":"none"}}}
+SHOT ui-inbox-grant-card-focus-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-card-focus-desktop-ko 0
+CHECK {"name":"Enter on the focused allow button answers the card (it leaves the open inbox list or shows the allowed outcome; the grant itself is checked on the server below)","pass":true,"detail":{"allowNotes":"","cardStillListed":false}}
+SHOT ui-inbox-grant-allowed-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-allowed-desktop-ko 0
+CHECK {"name":"deny answers the card (it leaves the open inbox list or shows the design text)","pass":true,"detail":{"denyNotes":"","cardStillListed":false}}
+CHECK {"name":"tab picker reports the server answer (GET /api/decisions/:id/aside-targets): a status text or the candidate list","pass":true,"detail":{"pickerStatus":"","candidates":17}}
+SHOT ui-inbox-grant-outcomes-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-outcomes-desktop-ko 34
+CHECK {"name":"D4: the picker lists the open tabs as candidates (GET /api/decisions/:id/aside-targets answers 200)","pass":true,"detail":{"picker2Status":"","candidates":17}}
+CHECK {"name":"D4: designating the fixture tab rebinds the card (target label shown, allow enabled)","pass":true,"detail":{"designated":["탭 읽기 에이전트","직접 요청","Aside - 탭 읽기","Threads 시험 ZGWN-LIVE-343de3 (http://<lan-host>:58220)","페이지 본문과 이미지 읽기","권한을 회수할 때까지"]}}
+SHOT ui-inbox-picker-designated-desktop-ko 2880x1800 -> 1440x900
+MASKED ui-inbox-picker-designated-desktop-ko 35
+CHECK {"name":"D4: allow after designation answers the card","pass":true,"detail":{"note":""}}
+CHECK {"name":"open decision list after the answers: allow and deny left it, the picker card stays pending","pass":true,"detail":{"c3c2a87a-b003-40e1-a2ad-a662589221ee":null,"6d272ebb-2867-41f8-98fb-f362fb517298":null,"2210af69-f6ac-4905-a419-9acb1b4345bd":{"status":"pending","answer":null},"98cb5275-8330-4216-9ff6-9462936d88ee":null}}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored inbox-desktop-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED D78057EE135F8A479B2E1A1433A29FEF
+[2m[ok | 9951ms][0m
+

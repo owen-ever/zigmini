@@ -1,0 +1,23 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport phone-ko","pass":true}
+CHECK {"name":"color scheme emulated phone-ko","pass":true}
+CHECK {"name":"the pending grant card is listed on the phone width","pass":true,"detail":{"toolCards":1,"answered":{"c3c2a87a-b003-40e1-a2ad-a662589221ee":null,"6d272ebb-2867-41f8-98fb-f362fb517298":null}}}
+CHECK {"name":"grant card fits the phone width","pass":true}
+CHECK {"name":"choice buttons stay inside the phone width with a tappable height","pass":true,"detail":[[25,191,44],[199,365,44]]}
+SHOT ui-inbox-grant-card-phone-ko 780x1688 -> 390x844
+MASKED ui-inbox-grant-card-phone-ko 0
+CHECK {"name":"editor lists the allowed Aside grant with a role=switch phone (D8: the GET list is refused with forbidden_origin on the real web screen)","pass":true,"detail":{"rows":[{"tool":"Aside","chip":"허가됨","sub":"탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)","switch":{"role":"switch","checked":"true","label":"Aside 권한"},"actions":["범위 편집","권한 회수"]}],"editorStatus":"","browserListCall":{"status":403,"body":"{\"error\":\"page_nonce_invalid\"}"}}}
+CHECK {"name":"editor section heading present phone","pass":true,"detail":{"title":"도구 권한","status":""}}
+CHECK {"name":"editor does not overflow the viewport phone","pass":true}
+SHOT ui-editor-tool-permissions-phone-ko 780x1688 -> 390x844
+MASKED ui-editor-tool-permissions-phone-ko 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored phone-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 7AF05BE47D364F6B65B917F6944B0CEC
+[2m[ok | 8163ms][0m
+

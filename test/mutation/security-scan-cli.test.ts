@@ -10,6 +10,10 @@ const SPEC: GuardSpec = {
 	guards: ["GUARDS", "BASELINE_GUARDS", "FILE_GUARDS", "PROBE_GUARDS", "CLI_ALLOW_GUARDS", "REPORT_GUARDS", "SYNC_GUARDS"],
 	copy: ["src/cli/scan.ts", "src/security", "src/security-allow.ts", "src/runtime/paths.ts",
 		"scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
+	// Bug 299: the unmutated child (bun start, importing src/security and the rule files, seven guard groups) takes about
+	// 1.1 s on this Mac, over a tenth of the 10 s default, so the control check refused every run. The per-mutant limit
+	// must be ten times an ordinary run (runControl); 30 s keeps that ratio, as release-publish does.
+	timeoutMs: 30_000,
 };
 const EQUIVALENT: Readonly<Record<string, string>> = {};
 

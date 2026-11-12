@@ -1,0 +1,124 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern "ownership (reader|raw|hold|held|cancelled|read-only|parentless)"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-OC6C4e","connections":1}
+15 | 			const read = w.store.beginAgentArtifactRead({ requestId: p.child.id, artifactId: p.artifact.id, readOperationId: "late-reader" }, p.binding, w.gate);
+16 | 			settle(w, p.binding);
+17 | 			// When cancellation races the still-owned reader.
+18 | 			const cancelling = w.store.cancelAgentRequest({ requestId: p.parent.id, expectedRevision: p.parent.revision, reason: "cancel" }, w.main);
+19 | 			// Then child grant ownership cannot hide the live parent reader or permit late bytes.
+20 | 			strictEqual(cancelling.state, "cancel_requested");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'cancelled'
+- 'cancel_requested'
+         ^
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:20:4)
+(fail) ownership reader on a child grant keeps its cancelled parent unsettled and cannot release [18.46ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-eA1tDI","connections":1}
+35 | 			const read = w.store.beginAgentArtifactRead({ requestId: p.child.id, artifactId: p.artifact.id, readOperationId: "question-reader" }, p.binding, w.gate);
+36 | 			const decision = w.store.createDecision({ ownerConv: "A", scope: "conv:A", sourceSessionPath: p.binding.sessionPath,
+37 | 				sourceRequestId: "read-question", method: "confirm", bindingState: "live", payload: {} });
+38 | 			w.store.linkAgentDecision(decision.id, p.consumed.id);
+39 | 			// When computed content tries to cross the pending dependency.
+40 | 			throws(() => w.store.claimAgentArtifactReadRelease(read.readId, p.binding, w.gate), { code: "request_blocked" });
+        ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:40:4)
+(fail) ownership raw read release cannot bypass a parent question with a completed child grant [10.14ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-5cGEUc","connections":1}
+50 | 		try {
+51 | 			const p = parentHold(w);
+52 | 			// When the held dependency is recorded and explicitly resumed after settlement.
+53 | 			const link = w.db.query("SELECT request_id,activation_id FROM agent_question_links WHERE decision_id=?").get(p.hold.id);
+54 | 			// Then the parent waits, while review/resume never reopens the producer child.
+55 | 			deepStrictEqual(link, { request_id: p.parent.id, activation_id: p.consumed.id });
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    activation_id: '98d57085-190d-48a1-8bb7-a78b9bb5044c',
++   request_id: '4a732e46-c3b2-49e3-ba34-588a6d7fc59f'
+-   request_id: '81d915ab-7753-4d31-a7cc-b340f06c17cf'
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:55:4)
+(fail) ownership hold links only the parent and completes one read-only release [15.98ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-oatKUs","connections":1}
+83 | 			const fresh = w.store.agentBinding("A"); ok(fresh);
+84 | 			const parent = w.store.getAgentRequest(p.parent.id); ok(parent);
+85 | 			// When the owner cancels while that continuation is still in flight.
+86 | 			const cancelling = w.store.cancelAgentRequest({ requestId: parent.id, expectedRevision: parent.revision, reason: "cancel-read" }, w.main);
+87 | 			// Then release is fenced and only exact fresh settlement can finish cancellation.
+88 | 			strictEqual(cancelling.state, "cancel_requested");
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ 'cancelled'
+- 'cancel_requested'
+         ^
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:88:4)
+(fail) ownership held release fences parent cancellation even after read-only binding dispatch [12.93ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-aHxbrS","connections":1}
+102 | 			const p = parentHold(w);
+103 | 			queueParentRead(w, p);
+104 | 			const parent = w.store.getAgentRequest(p.parent.id); ok(parent);
+105 | 			w.store.cancelAgentRequest({ requestId: parent.id, expectedRevision: parent.revision, reason: "queued-cancel" }, w.main);
+106 | 			// When the queued read tries to dispatch through the unchanged old binding.
+107 | 			throws(() => w.store.dispatchArtifactRead(p.hold.id, p.binding, w.gate), { code: "read_cancelled" });
+         ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:107:4)
+(fail) ownership cancelled parent prevents queued read-only dispatch despite the completed grant [10.71ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-b6IWZ6","connections":1}
+118 | 			const p = parentHold(w);
+119 | 			const decision = w.store.createDecision({ ownerConv: "A", scope: "conv:A", sourceSessionPath: p.binding.sessionPath,
+120 | 				sourceRequestId: "other-question", method: "confirm", bindingState: "live", payload: {} });
+121 | 			w.store.linkAgentDecision(decision.id, p.consumed.id);
+122 | 			// When owner review tries to bypass an unrelated unresolved decision.
+123 | 			throws(() => queueParentRead(w, p), { code: "request_blocked" });
+         ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:123:4)
+(fail) ownership read-only release cannot bypass a different pending parent decision [10.81ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-TfRfBb","connections":1}
+3484 | 	createDecision(request: DecisionRequest): Decision {
+3485 | 		if (!request.ownerConv || !request.sourceRequestId || !object(request.payload) ||
+3486 | 			request.scope !== (request.workId ? `work:${request.workId}` : `conv:${request.ownerConv}`) ||
+3487 | 			(request.sourceSessionPath !== null && !request.sourceSessionPath) ||
+3488 | 			(request.sourceCommandSeq != null && (!Number.isSafeInteger(request.sourceCommandSeq) || request.sourceCommandSeq < 1)) ||
+3489 | 			(request.deadlineAt != null && !Number.isSafeInteger(request.deadlineAt))) throw new DecisionStoreError("invalid_decision");
+                                                                                                                                    ^
+error: invalid_decision
+      at createDecision (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/src/store.ts:3489:126)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-read-ownership.ts:143:29)
+(fail) ownership parentless main reply handles a result without reopening it or creating a root [9.02ms]
+
+ 0 pass
+ 49 filtered out
+ 7 fail
+Ran 7 tests across 1 file. [117.00ms]
+error: script "heavy" exited with code 1
+

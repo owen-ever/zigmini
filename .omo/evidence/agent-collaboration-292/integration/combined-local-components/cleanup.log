@@ -1,0 +1,23 @@
+CONFIRMED: pre-scan ownership probe only; final whole-root Trash receipt belongs to unstaged verification.json.
+2026-11-06T05:35:24Z
+WRAPPER_32067_PS_EXIT=1
+WRAPPER_32899_PS_EXIT=1
+WRAPPER_33926_PS_EXIT=1
+UNIT_LSOF_EXIT=1
+TYPE_LSOF_EXIT=1
+PATH=/tmp/zgw-combined18.9ze70o/unit INODE=334836723 TYPE=Directory
+PATH=/tmp/zgw-combined18.9ze70o/type INODE=334836728 TYPE=Directory
+
+No ps or lsof matches were printed.
+Completed handles closed:
+Killed bash_3.
+Killed bash_4.
+Killed bash_5.
+Killed bash_6.
+Unit monitor: mon_1FC13THABBDDQM3M, exit0.
+Blocked type monitor: mon_9Q92NDFGR6QV3E8F, exit90; no typecheck started.
+Pressure monitor: mon_G94Q6YWTENZ3KXJD, PRESSURE_NORMAL, exit0.
+Resumed type monitor: mon_BGXTSEYNJC5NNF6R, exit0.
+No owned servers, containers, browsers or inference processes were started.
+The root /tmp/zgw-combined18.9ze70o (inode 334836722) remains owned until final scan and whole-root Trash cleanup.
+The first git add rejected ignored .log paths with exit1. No scanner failed and no path was removed; the exact declared evidence paths are explicitly staged with git add -f.

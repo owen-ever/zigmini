@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-06",
+  "status": "producer-evidence-frozen-for-independent-verifier-and-T8",
+  "validation": {
+    "jsonArtifactsParsed": 7,
+    "authoredScriptAndAvdHashesMatched": 4,
+    "actualFinalBootAndGracefulStopExit": 0,
+    "downloadAndCacheTrashMoveExit": 0,
+    "lsp": "Unavailable: biome and basedpyright are not installed; no shared tooling changes.",
+    "productTests": "Not run: no product code was edited."
+  },
+  "sha256": {
+    "done-claim.json": "162777e33b9c9678ffe733e3859f232c9ee19466c24f34341f712fbe5405005e",
+    "handoff.md": "96f29f2ff712dfb179c8f522f1882873bdc154982238933e85be96f37f4b13c3",
+    "ownership.json": "838a5fb8cc11c70c5beb66ccb56519171da1cb1e99d9a7f5f6ef6c9f6bdbbd19",
+    "packages.json": "4311a04da232ffba5ab6d069978d5ce836651b4cfcc6ef4ba28ebe7caa1dfff9",
+    "install-proof.json": "30e6a60823dfe1ddb40a9093fba92d58ccc232efb588f2029f293b588b88d423",
+    "cleanup-plan.json": "d4f42c4b9744f208bd5ee37e70ee036f370cf817f814e616579a0b4c0da94c6f",
+    "boot-proof.json": "64b275249c9926edf5860c84dadabcb41c5583c9055d69c488ded7d8803c87ac",
+    "artifact-hashes.json": "ae4a6e15ee8330cd28544d6296b196ce07e86b7ef1cbdd55478bf95ea3ccb496"
+  },
+  "residual": "Historical generic default crash store parent 4KiB is untouched pending root ownership review. Final recipe disables crash reporting. This is explicitly not an independent-verifier approval or app/UI/Q02/Q03/Q15 acceptance.",
+  "consumerCleanupOwner": "T8/root"
+}

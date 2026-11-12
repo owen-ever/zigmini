@@ -1,0 +1,172 @@
+{
+  "task": "T7",
+  "status": "needs-contract-confirmation",
+  "complete": false,
+  "readyForIndependentClientReview": true,
+  "scope": "Accessible web host-file completion and document chips; real changed page with synthetic consumer APIs",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "implementationIdentity": "Uncommitted source; per-file SHA256 below. No commit was authorized.",
+  "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "actualRuntime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "delegation": false
+  },
+  "baseline": {
+    "receipt": ".omo/evidence/attachments-293/wave2/baseline.json",
+    "commandSeq": 12,
+    "filesChecked": 10,
+    "hashesMatching": 10,
+    "frozenFilesEdited": false,
+    "counterpart": "T1 command12 truthful early-status amendment and frozen C6 consumer contract",
+    "nativeProtocolIndependentStatus": "pending, not claimed by the client"
+  },
+  "sourceSha256": {
+    "web/attachments.js": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78",
+    "web/attachments.d.ts": "f6940a45a970e7be4694f5a81458dd37d42e79b12953a61f447edd017e442cf7",
+    "web/i18n/attachments.js": "38a4cddec06daa4e9eeced708f722111f7e8b31aede2ab15fdd8a83b27e2d41b",
+    "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4",
+    "web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00",
+    "web/style.css": "4a8c5d2977d5292aeca371472a852fd900863576751726ae7ce37206f93e7512",
+    "test/unit/attachment-compose.test.ts": "a2a77afd5b1db027568052b676ab90537a6cf4614d33cd16917f7c7ea2c47bfd",
+    "test/unit/attachment-compose.guards.ts": "e22af53a5fd8d6d00b863c8fa56514edd5c42495068d82dc9d50d62510677467",
+    "test/mutation/attachment-compose.test.ts": "95040eec45ccff535ce602aa46c71cb900ab86d62b6ba8dda80d9bb86830a91d",
+    "test/fixtures/attachments/web/server.ts": "246db6794cc1e4e282fb793c0ab6bb65d183c82d56e7fdbf600958438653ba74",
+    "test/fixtures/attachments/web/qa.ts": "af21f9f1b24014553a3da3f807e876a08db4cfb85955c70db12be1b2f6a671b9"
+  },
+  "implemented": [
+    "Explicit unquoted @ query grammar, literal/email/quote handling and exact unchanged-span replacement",
+    "Numeric capability 1 only; absent, malformed, unknown and notify-only fail closed; no old-gateway support inference",
+    "Opaque-token current-directory picker, roots/parent, query, hidden toggle, disabled reasons and bounded 50-entry pages",
+    "Labelled popup combobox/listbox, native multiline composer, keyboard, touch, IME/229 and slash key ownership",
+    "Exact conversation/draft/attachment state, authenticated status confirmation, preparation/encoding, remove and recovery",
+    "Document metadata chips and download links; inert filenames; server-marker-only valid-document fallback suppression",
+    "Existing image paste/drop/file input, references and per-conversation composer integration",
+    "Stable operation and submission identifiers; candidate correlated receipt handling remains explicitly unconfirmed"
+  ],
+  "checks": {
+    "relatedUnit": {
+      "command": "bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts test/unit/security-web.test.ts test/unit/decisions-web.test.ts",
+      "passed": 148,
+      "failed": 0,
+      "exit": 0
+    },
+    "typecheck": { "command": "bun run typecheck", "exit": 0 },
+    "mutation": { "command": "bun test test/mutation/attachment-compose.test.ts", "seed": 1666081932, "selected": 4, "survivors": 0, "exit": 0, "evidence": "mutation-final.json" },
+    "browserMatrix": {
+      "command": "bun test/fixtures/attachments/web/qa.ts <installed-browser-skill>/scripts/omowright.mjs",
+      "engine": "Owned isolated headless Google Chrome; mute-audio; fake-media; no borrowed profile",
+      "viewports": ["390x844 DPR3 light touch", "390x844 DPR3 dark touch", "1440x1000 DPR1 light keyboard", "1440x1000 DPR1 dark keyboard"],
+      "exit": 0,
+      "completedAt": "2026-11-06T06:12:40Z"
+    },
+    "focusedKeyboardLifecycle": {
+      "command": "bun test/fixtures/attachments/web/qa.ts <installed-browser-skill>/scripts/omowright.mjs lifecycle",
+      "addedCoverage": ["ArrowUp/Down wrap", "disabled row skip", "list end", "slash-to-host key ownership"],
+      "sameProductSourceAsMatrix": true,
+      "typecheckExit": 0,
+      "exit": 0,
+      "completedAt": "2026-11-06T06:16:11Z"
+    },
+    "contrast": { "scope": "New component sampled non-disabled text across both approving runs", "samples": 397, "minimumRatio": 8.41600162392949 },
+    "draftGuard": {
+      "exit": 1,
+      "newFindings": 0,
+      "preExisting": ["web/style.css:229 .approval accent left border", "web/style.css:885 .security-card accent left border", "web/style.css:951 .tour-ring accent outline"],
+      "exemptionsAdded": false
+    },
+    "diagnostics": "Repository typecheck passed. TypeScript LSP unavailable: no tsserver.js. JSON LSP unavailable: biome is not installed. No dependency installation or manifest change.",
+    "fullTestAll": "Not run by this scoped client executor; combined gates remain parent-owned",
+    "independentReview": "Not run: direct execution explicitly prohibits delegation",
+    "exhaustiveWcag22AA": "Not claimed; see verification.md"
+  },
+  "captures": {
+    "count": 32,
+    "allNewerThanFinalProductSource": true,
+    "themesApplyTo": "New picker and document chips; surrounding existing application palette is preserved",
+    "sha256": {
+      "1440-dark-awaiting.png": "a0aedc343c89b6e7f50f1a4b3bc65d6173db5d3fd71cdd3216f50be03b66362f",
+      "1440-dark-cancelled-lost-receipt.png": "902533a02a8ef550a2dfac3e62cb432b5a76e441b7910670f2b2fa3fae5c857d",
+      "1440-dark-encoding.png": "17b8c2d9aedea658d14c8514e2d1592e741ed49aefac03d869f11f86d3a11001",
+      "1440-dark-english-picker.png": "865b3d7e06b2afe51e6e52cc71ec53a696b982fe81f2a2b2a0cdcdc150d5f0c6",
+      "1440-dark-error.png": "233b422c27f28ab7efa2f6f7b09722e0603865791a9aa2959e7623464eb0465f",
+      "1440-dark-file-only.png": "c3ac9e9fb3dbab3e08eb196f2e3970b70ef2b293e20869873a153a0bca0b2196",
+      "1440-dark-image-regression.png": "2b5033ecfa7d0aaf0e96371ce23e4d96201918e5e8f375de31eade9ff4c7a84a",
+      "1440-dark-inert-filename.png": "6d4a5f1b0511f05dee29b0cb8f23fdd5bea7c739d1a63eeeb7b3397cd8c5fb27",
+      "1440-dark-initial.png": "c019c0e21af4b8821de49f5bda9e8e180513a18b504468b9acbdfda59b0818e6",
+      "1440-dark-late-A-restored.png": "7e798b1396200adf7095bf069231250114d33d96610e60fa98f4421686f8660e",
+      "1440-dark-page50-end.png": "eb41abbe1e4f4a8cc595e1ed665c38e9270ac16523f51ccde85077ae1a61571c",
+      "1440-dark-page50.png": "0e374553135faae82d20c454a65a699992036d3f01a57ad27365f29e37169a56",
+      "1440-dark-picker.png": "2883c69e4c777f4867fd30464a1f4056bc26556e05fa951974970e344e92c404",
+      "1440-dark-ready.png": "2429129f083622d97bf51e59543bc6f043aed89430430bd290ffe02dc8f19ad4",
+      "1440-dark-selecting.png": "9482cc60ea8b969f869e7ae05824364d009daaf647de7a018ae32db4ef82027c",
+      "1440-dark-sent.png": "448cdba8ac77dd47bbd0b1b5b77e03767116f1ec41b2f68e77457e25751ac169",
+      "1440-dark-unsupported.png": "e614f0eea79a512866227f301fa9d529554b44f5b46c39254c03fe736afeb1e9",
+      "1440-light-initial.png": "6deb67ec9abb986af17599af67de7512b80607f03a6825fd4861f0ffea05ed03",
+      "1440-light-picker.png": "c0a334650349e0f10d9cdf5ad064256b1dbd62e9a4f78b3aae1813223cfebee0",
+      "1440-light-ready.png": "1bad99121cb04f44cbff97d6b3117d2a218ba8fc3bb589e85e7e6053f3acefb7",
+      "1440-light-selecting.png": "def52e2f6a1d609def3692509636695fa36288ee58f8f6fc5e627528591e5128",
+      "1440-light-sent.png": "b3517ed2031c6fe5e9598a750b6610a38320289fd481db9b750fb2f543df7352",
+      "390-dark-initial.png": "a9053b6f2a7834f5c7c7ca4ec6e4f67646431755dde9f65d66c216dc2e492697",
+      "390-dark-picker.png": "c91dfa5a04fda825bf67c2a2833ae5d80c425f945bffa98d05ef8e9ad92a3583",
+      "390-dark-ready.png": "6359e77b014f0f83498b5e32e66e948dfb3919f7384e60bff26271edc480c2f3",
+      "390-dark-selecting.png": "d793afb798d9752f02a8a3c161c058ab53eb039621adf9706053d8394ac272a7",
+      "390-dark-sent.png": "bb19682ae15406056927ebc5ea6fb1b1d612f98de3dc05af8fb1d3ff93522831",
+      "390-light-initial.png": "a9053b6f2a7834f5c7c7ca4ec6e4f67646431755dde9f65d66c216dc2e492697",
+      "390-light-picker.png": "404ee6f670b057ad834ac2d33ecad29d3f1f1c515bd1585e8ecbfd9f1b44ce10",
+      "390-light-ready.png": "6133ac703659612c478ee2e7ace467c6328c8a914123511ee83ad07a7cf61032",
+      "390-light-selecting.png": "a6892774f6bb0091638fe14472b1038365d694245e3209cf64a47c30f284cfdc",
+      "390-light-sent.png": "477b68b6130b67529dd118997c75aa1c75af1af92fe11006498c77376184269f"
+    }
+  },
+  "cleanup": {
+    "browserClosed": true,
+    "inMemoryFixturesStopped": true,
+    "ownedProcessMatchesAfterwards": 0,
+    "attachedSessionStopped": true,
+    "attachedNormalReferenceAndRestoredSize": "1728x895, exact width and height",
+    "finalProfilesMovedToTrash": ["~/.Trash/attachments293-t7-chrome-gd5VTt", "~/.Trash/attachments293-t7-chrome-Jn9ASF"],
+    "noPermanentRemoval": true,
+    "failedAttemptsPreserved": "attempts.json and original execution transcript",
+    "cleanEnvironment": ["HOME", "PATH", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG=en_US.UTF-8"],
+    "sharedHeavyWrapper": true,
+    "boundedCommands": true,
+    "beforeAfterResourceReadings": "RSS, vm_stat, swap and disk in original command receipts",
+    "productionHomeInventory": "Not taken; no complete before/after production-file claim"
+  },
+  "unmet": [
+    {
+      "id": "C4-definitive-receipt-envelope",
+      "owner": "Parent/T6",
+      "confirmed": true,
+      "criterion": "Freeze the definitive accepted/rejected websocket event and submission-ID field, then verify the client against that producer.",
+      "reason": "attachmentAccepted defines a submissionId DTO, but frozen ownerMessage/C6 does not establish the accepted/rejected WS mapping. The fixture adds data.submissionId to message.user/error only as a candidate consumer input.",
+      "effect": "The client cannot claim real acceptance clearing or rejection recovery. It does not infer acceptance from filename, text or sequence."
+    },
+    {
+      "id": "independent-and-real-integration",
+      "owner": "Parent integration gates",
+      "criterion": "Independent client review, combined gates, comprehensive accessibility audit and actual host/auth/parser/model proof.",
+      "effect": "Not fulfilled or impersonated by this synthetic client fixture."
+    }
+  ],
+  "proofBoundary": {
+    "realChangedDom": true,
+    "syntheticHttpAndWebsocket": true,
+    "hostFileIO": false,
+    "authorization": false,
+    "nativeParsing": false,
+    "originalByteDownload": false,
+    "modelComprehension": false,
+    "Q01_Q03": false
+  },
+  "evidence": ["brief.md", "interfaces.json", "attempts.json", "mutation-final.json", "verification.md"],
+  "consequentialActions": {
+    "commit": false,
+    "merge": false,
+    "push": false,
+    "releaseOrDeploy": false,
+    "phoneInstall": false,
+    "providerOrGlobalSettingsChange": false
+  }
+}

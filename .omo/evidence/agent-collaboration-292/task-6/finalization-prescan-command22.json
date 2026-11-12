@@ -1,0 +1,593 @@
+{
+  "schemaVersion": 1,
+  "phase": "before_complete_candidate_stage_and_security_scan",
+  "branch": "feat/collaboration292-admission-5b22e7fc",
+  "parentCommit": "136036896203db74f661c2dd6adb8894b61dceb8",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "authorization": "One coherent local commit only if canonical scan exits 0 with zero findings and the complete proposed index tree is unchanged.",
+  "atomicComponent": "T6 authored admission code, direct tests, complete historical/current evidence, and the two parent-owned notes",
+  "approvedManifest": {
+    "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json",
+    "sha256": "6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93",
+    "matchedInputs": 22
+  },
+  "review": {
+    "path": ".omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md",
+    "verdict": "R1 CLOSED / APPROVE; scoped local component/current evidence PASS"
+  },
+  "paths": [
+    ".omo/evidence/agent-collaboration-292/task-6/cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization-prescan-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/frames.jsonl",
+    ".omo/evidence/agent-collaboration-292/task-6/preflight-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/DoneClaim.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/api-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/api-regression.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/direct-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/direct-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/interface-report.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/interfaces.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-cleanup-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-races.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/after.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/analysis.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-target-type.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/before.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/frames.jsonl",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/red.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/resources-cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/verification-plan.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/red.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/red.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/resources.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-cleanup-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-expanded.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/unit-expanded.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/verification-plan.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/audit.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-audit.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-execution.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-verification.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-work-routing.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/execution.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/pending-main-users.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/verification.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-evidence-recovery.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-recovered.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing.raw.log",
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md",
+    "host/omo-bridge/agent-collaboration.ts",
+    "host/omo-bridge/agent-control.ts",
+    "src/agent/collaboration-admission.ts",
+    "src/agent/collaboration-session.ts",
+    "src/agent/collaboration.ts",
+    "src/hub.ts",
+    "src/protocol.ts",
+    "src/store.ts",
+    "test/contract/agent-collaboration-admission.contract.test.ts",
+    "test/fixtures/agent-collaboration-admission-model.ts",
+    "test/fixtures/agent-collaboration-admission-native.ts",
+    "test/fixtures/agent-collaboration-admission-reservations.ts",
+    "test/fixtures/agent-collaboration-admission-sources.ts",
+    "test/fixtures/agent-collaboration-admission-world.ts",
+    "test/fixtures/agent-collaboration-api-model.ts",
+    "test/fixtures/agent-collaboration-api-native.ts",
+    "test/fixtures/agent-collaboration-api-peer.ts",
+    "test/fixtures/agent-collaboration-api.ts",
+    "test/mutation/agent-collaboration-admission.test.ts",
+    "test/mutation/agent-collaboration-api.test.ts",
+    "test/unit/agent-collaboration-admission.guards.ts",
+    "test/unit/agent-collaboration-admission.test.ts"
+  ],
+  "contentManifest": [
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/cleanup.json",
+      "sha256": "18bb77859c71fe5baf89a8ac9e560d883ac55cc60ddd7bdcdb2a731f52ca0391",
+      "bytes": 2156
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/frames.jsonl",
+      "sha256": "b0134e747a14f97c8ea64e4987e12c6e036ed910380ddae6d696bab6cb13674b",
+      "bytes": 9020
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/preflight-command22.json",
+      "sha256": "196281586deba301bee4e2cfe95016b5bca0b3ae7062841a72d34b00f2ba74f8",
+      "bytes": 2096
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/DoneClaim.md",
+      "sha256": "c16a18e36fe25db5ca0f4a6abd7d3908a4b2879b6d6d1198ec8d4bc8d763d005",
+      "bytes": 9407
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/api-frozen.raw.log",
+      "sha256": "4cc77906428fae77cfc06fe82f0e155b93522f4f5a6fbefd265be6830451e1d2",
+      "bytes": 22941
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/api-regression.raw.log",
+      "sha256": "0fdbfd3d520c4553ae3f8e5bba3926a2157eb4b5d0331e795427dfb96dcb1554",
+      "bytes": 23076
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json",
+      "sha256": "9d0123b3e905d13a55aa9be080f56a3bd99277d4b851db6824e561f15bc3ad32",
+      "bytes": 3597
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/direct-final.raw.log",
+      "sha256": "8cf2e9d6277af953b51f6236b300a7e48c2dcf5af86e9bef70f5f7c717f7b2d8",
+      "bytes": 15110
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/direct-frozen.raw.log",
+      "sha256": "2ff8a6451eae88411bc774fc99d4e3b0b405ffaa1030e17046563c9c087c7399",
+      "bytes": 15150
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/interface-report.md",
+      "sha256": "dc3aebcd694f00052564dfae0def7d7b1d421519f9b2865f2466440ef82104f8",
+      "bytes": 2847
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/interfaces.md",
+      "sha256": "395af59dce399f3566f6c8cc5145c9e9d56ea4f1622a8a28c3be6a454af148ad",
+      "bytes": 4896
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-cleanup-final.raw.log",
+      "sha256": "48ad358081c5cf3bce0ea7bdd771d5f4fb571f68d604dd2975fd7e371bb3a4a7",
+      "bytes": 35295
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-final.raw.log",
+      "sha256": "1fa84b227c2a5d9d4f52f7a50d075ac98335da5a3c3fac997cd1646c334318cf",
+      "bytes": 29771
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-frozen.raw.log",
+      "sha256": "bb114db5a42560d9f5545a96e64f837a144f79213e354e8513dae9c829851234",
+      "bytes": 35203
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-results.json",
+      "sha256": "fcc809829befbf20cf6eb8910cedcecaa3edd396c8ca74893230f88dc6d0c2e3",
+      "bytes": 16488
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/native-initial.raw.log",
+      "sha256": "d6dbd15180b5b277fed301c4afc3000a435612f06f9595e797512b0ed2eeff72",
+      "bytes": 30038
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/native-races.raw.log",
+      "sha256": "cfc5ca319e00e4016ecb2973a731d4e2d231514ea0c9451471b355200850b566",
+      "bytes": 11101
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/native-results.json",
+      "sha256": "40cbe1c6964a298033e4ab14d9aad7dbe61bdea5d41cd8acf835cc793e1a989a",
+      "bytes": 5523
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/after.sha256",
+      "sha256": "bfb0e7b272203db081d46e1cffd6965e144e1b7ef728ca62c1703455f8e34486",
+      "bytes": 2622
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/analysis.md",
+      "sha256": "d536fde5d69d5a89c3087251315d833bd913e04418254c0fef0fe910cb9c9d02",
+      "bytes": 6506
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-initial.raw.log",
+      "sha256": "91ef5101e8f321858593d4a5a6dbd637247b2e35b9e3834f7eef957a8e5db750",
+      "bytes": 24235
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-target-type.raw.log",
+      "sha256": "062604d5d68aee0ed6a159245d07d86895f8d07001050804536eb2a04363e295",
+      "bytes": 3520
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/before.sha256",
+      "sha256": "06f5b29b00b592634683fdf264dd15e50420474b4c2b68f75cf350ca35619a62",
+      "bytes": 2139
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json",
+      "sha256": "6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93",
+      "bytes": 7214
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.sha256",
+      "sha256": "ae1ea4eeb99ca9ada24d833d62df9d82caa424bbf8396e6ff28e2e5004029fca",
+      "bytes": 86
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/frames.jsonl",
+      "sha256": "d0ac9f2e12caf88dd764e5b4727b1782f048f4fa1b3729bc6366da10ed76ba64",
+      "bytes": 25066
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green-initial.raw.log",
+      "sha256": "7c4a041e52676d8720b1426cc81709780bc89801aab5dae40eef2b3c83e6e300",
+      "bytes": 28704
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green.raw.log",
+      "sha256": "88a1f127a8cfffc2de4f4a281bf439b164ca1447809139e7390f3ccfa31fed6f",
+      "bytes": 30887
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-frozen.raw.log",
+      "sha256": "7a0057df6f90d77f7ee588c8bc367c21d4ff4667bc33399a29fa077aca6ddec9",
+      "bytes": 34824
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-results.json",
+      "sha256": "d285421d5b708f23cbca5799498204746ce826ea3e8b62953fe8fccb854e8e47",
+      "bytes": 29203
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation.raw.log",
+      "sha256": "2290c1ba8f2168bc416efb7f79d2f2d88673126167b200176e9f39710f8dc66a",
+      "bytes": 29622
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/red.raw.log",
+      "sha256": "3355747cb5679847fa351e3772b2378a1e49a8de8fed5fc71043045b89f3d6eb",
+      "bytes": 17082
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/resources-cleanup.json",
+      "sha256": "0868bacbc6594b33cdc2e541fb5d410c01ebd1eae01289205163ce2977da44c7",
+      "bytes": 4779
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/results.json",
+      "sha256": "dccb5c0c34c7f202ee61d99b5aa7772f2e04416ae4dcd4714f686f6c7116edba",
+      "bytes": 4137
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-final.raw.log",
+      "sha256": "d7993871c87d84d3553c7448e2920140521a442cc99734a5d237144016cd002d",
+      "bytes": 3200
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-initial.raw.log",
+      "sha256": "0fd4e6f3a989229807b3bae2ee5c5101bfc86eb4c14b8e503f2de02353281178",
+      "bytes": 3204
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/r1/verification-plan.md",
+      "sha256": "3ebcf20f6be27c3e9ea8c032fdc49e23bb054203182861fed67c0d2febbd2b62",
+      "bytes": 5628
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/red.log",
+      "sha256": "2afc3d04f1250098ad65903329e479aa9ea923883a1205d013026cfc558c2f26",
+      "bytes": 2421
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/red.raw.log",
+      "sha256": "d295d76601a254344f681233f1821ac842c4f1c08feba1f56cf5e49ac5f0933b",
+      "bytes": 114
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/resources.json",
+      "sha256": "1cf8a8b90c4e97d54c3f2012c4b765a3c90bfc35663f135481b729029ef3966f",
+      "bytes": 921
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/results.json",
+      "sha256": "22ef8b4a7575bdc9d31f1edd4f272ece73a7e7622849872fc4e211374213100c",
+      "bytes": 828
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.json",
+      "sha256": "c7394ff59c8c3a9f8b7a768e4891c6bf6e53ac380dfbd38931238d746352b6a0",
+      "bytes": 8168
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.sha256",
+      "sha256": "eba0eb2fda50077d705880981251df52036bc0d125b4b075166874c28e37e0cf",
+      "bytes": 87
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-cleanup-final.raw.log",
+      "sha256": "97d54e2edf2ad86cfdd2815b5dd969b8040d96efaf5bb4d99ad790721036b515",
+      "bytes": 3078
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-expanded.raw.log",
+      "sha256": "3bc5f7b517244742e5ec6eae57402b3d45952638f9a844858aefaf48a0d4ec51",
+      "bytes": 5743
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-final.raw.log",
+      "sha256": "517337d436533d265b39034fd810b36648ac7eb4cb4a3ec5512021c7c92c4360",
+      "bytes": 3192
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-frozen.raw.log",
+      "sha256": "7af7dc89afc2f83138d7f5f5f8a181e303d95cd8230d867e9760edec868ffb41",
+      "bytes": 3064
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.md",
+      "sha256": "3370f9c5376b37860b1f74673e8b7b610ea6c1d08575840985d7cfa6b221bb96",
+      "bytes": 1038
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.raw.log",
+      "sha256": "b9b506f541abd6b7e282b8067d5efc03b7aa0429e52179063c814dccca5286f1",
+      "bytes": 114
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/unit-expanded.raw.log",
+      "sha256": "6c3bb47dc330404e0bd59851a71a2a6389dbb4aa1f6fab84c25edbe8aca3f67f",
+      "bytes": 4437
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/producer/verification-plan.md",
+      "sha256": "54949df2501895fafd9d902d0e28fdf6b63a783b02a09a3f37cba2d4a7ceb0a5",
+      "bytes": 8005
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/audit.md",
+      "sha256": "6ae9f7b73e41cc7058aadc4fd395c0ff0833d2dc6e84116566a9b5a3ce38c973",
+      "bytes": 9476
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/cleanup.json",
+      "sha256": "7e91a306c918d57064c1a47c698296d81063c83de0aefb38287774a086c83526",
+      "bytes": 1785
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-audit.md",
+      "sha256": "f0e1daca7bbbc2d1af8ece626ac90f92a7cc6aaeb903aebf9ddfb6e146a6c2d6",
+      "bytes": 8285
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-execution.md",
+      "sha256": "40110ac85b030713dfa59b00ad7d240ed690de20a180f5159d84ad368fce3ae6",
+      "bytes": 3000
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-verification.json",
+      "sha256": "f10ab2cda96a988cb87f1c682f065774643f7e77a659e4af7f0222c3ddac8f89",
+      "bytes": 17285
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-work-routing.raw.log",
+      "sha256": "9a2b30afcb88ed2a8cd6f182bdcc8e613c53ac15deebcd786a90201184a05644",
+      "bytes": 5696
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/execution.md",
+      "sha256": "c9c069c9ab1c0b42ba1f0369dd6820549dc293695d4d695e51f5bce0eb2f7675",
+      "bytes": 2637
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/pending-main-users.raw.log",
+      "sha256": "5ba25bb9626e4f4644b995a7935cb4da03b65e4559a0f8b2d2f0fc1cca42feee",
+      "bytes": 4237
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md",
+      "sha256": "afb4cb0ca44d4d952b335ffab560296ad46d89ed246c2799736933f6006d0264",
+      "bytes": 3137
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/verification.json",
+      "sha256": "01ee42fa2c4e3e35e190c5f920412144e9b97a5e93f315bcc29b7c0303a348d4",
+      "bytes": 13234
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-evidence-recovery.json",
+      "sha256": "0ba8432b1fd1e66ee1973e20cda0be0cbd055232db30086edf6996df38761546",
+      "bytes": 8558
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-recovered.raw.log",
+      "sha256": "62ae0135297acc6cb6a8ad8dd8939fbc4ad4f475fa0a2ac774d0938d3faeb29f",
+      "bytes": 10983
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing.raw.log",
+      "sha256": "2496334c4de6e6d914d0e49f1486566d98c50e63895a7f09a4d2b4eeb0faefdb",
+      "bytes": 7784
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "e3354cc55573b41f57ada0ee2f74dc1260a54d4acec1e090919800795007c3ab",
+      "bytes": 330630
+    },
+    {
+      "path": "docs/patch-notes-next.md",
+      "sha256": "087c4c91b7266078398757c59bff72a86d9fbc5bec5b8790373a862b3275679c",
+      "bytes": 310197
+    },
+    {
+      "path": "host/omo-bridge/agent-collaboration.ts",
+      "sha256": "3efe6102564246e3f5f98fc41d1882fde53ade3c36bf258d0aee1033c760ce7b",
+      "bytes": 27818
+    },
+    {
+      "path": "host/omo-bridge/agent-control.ts",
+      "sha256": "8d969396b27f2125c99f6bbb89e7375bc4eb5bb1a95214e364ed60e030afedc7",
+      "bytes": 26210
+    },
+    {
+      "path": "src/agent/collaboration-admission.ts",
+      "sha256": "400517bb1678b4b49a82500d6806b146416d19e6ecbe155ff8a2e9b04942ea43",
+      "bytes": 2796
+    },
+    {
+      "path": "src/agent/collaboration-session.ts",
+      "sha256": "0cad4bd82e6bfb11db72fcdc53a87fe8540f7431ae46bdb76f9a697b696d470e",
+      "bytes": 12579
+    },
+    {
+      "path": "src/agent/collaboration.ts",
+      "sha256": "c3d242f00270db2c85b1732bff3336ca88991eb7fd803d05562efe20fdd34d8b",
+      "bytes": 16235
+    },
+    {
+      "path": "src/hub.ts",
+      "sha256": "74135f5623fcd93a381a9ed8e43da18e997e09163eeec9ee38b1e5beae1f7a63",
+      "bytes": 188205
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "ec7caff3f2bbb8a4ef63b0ca5f2de72cf450b09e6f09498b03fc6ce69ab3d2d7",
+      "bytes": 6531
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "04a636fd6759cab42871a27b9338840cb9fbc589551afb49ab512f93d53c01f1",
+      "bytes": 270800
+    },
+    {
+      "path": "test/contract/agent-collaboration-admission.contract.test.ts",
+      "sha256": "089565d099c52f64d6ba7241138d23c471ed5e80409ff1e13e82022ab85317bb",
+      "bytes": 777
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-model.ts",
+      "sha256": "a0bbca253db202491af3f36f897e3b2551c65ea69e4af8d4acf6ca3dae69ab41",
+      "bytes": 3457
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-native.ts",
+      "sha256": "54674923f87aef53826792af5a82a2f619d4755ca4f28a4e6efcd68429679cfa",
+      "bytes": 17506
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-reservations.ts",
+      "sha256": "7d6e7e8b41ec9b0a4e2fd8e48610b4faec571d54a53806d6c3348df8138e734b",
+      "bytes": 9851
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-sources.ts",
+      "sha256": "1368087496cdeda7b376344627a34663a2ce04dbd18d3d82cd4ed28fd41ad2b0",
+      "bytes": 5601
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-world.ts",
+      "sha256": "22fc34b8309ca60613584b468292f79aa680912736b534300e96c4514a708609",
+      "bytes": 8811
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-model.ts",
+      "sha256": "167f3e0c0c8be7d87412c0e913cc36e9bfcd78f0625fe919331e5da7978de76d",
+      "bytes": 3309
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-native.ts",
+      "sha256": "e4d59f4f0b57512650311ca4cd24a2adb7edbf02043d98c3aaf872dbbffee8e1",
+      "bytes": 13815
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-peer.ts",
+      "sha256": "a905d4dca5ee83c2346b58d832953303801233c983872d4791ef7206c7da780d",
+      "bytes": 9208
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "sha256": "a9fecf39d07bc6a45582c1c180f5a73cd5db7b707bd25aa111c00d52f7218572",
+      "bytes": 10061
+    },
+    {
+      "path": "test/mutation/agent-collaboration-admission.test.ts",
+      "sha256": "9d106c5a25ca2ec9344795e78bcb45f09f6776fa9fc2d40d04acd42dbfee5a97",
+      "bytes": 8860
+    },
+    {
+      "path": "test/mutation/agent-collaboration-api.test.ts",
+      "sha256": "00766b5b451873cce9d802f697920d995f94b4947e6fa0aadd2f454dfac5ac2f",
+      "bytes": 6152
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.guards.ts",
+      "sha256": "7f94243156a2a0314ca3799a59317d2a48fc99fb627d40bc193c1789bbf282d2",
+      "bytes": 13562
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.test.ts",
+      "sha256": "088f5dd5196c4c66cc1d05070a0fe08cf50bd9a7b939d5a353472195222605ef",
+      "bytes": 1062
+    }
+  ],
+  "selfHash": "This file is bound by the staged blob/index tree; no circular self hash is claimed.",
+  "indexTree": "Captured after staging all listed paths; exact tree will be retained in the post-scan local-only receipt.",
+  "canonicalScan": {
+    "command": "zigmini scan \"$PWD\" --scope all --json",
+    "cli": "~/.bun/bin/zigmini",
+    "baseline": "real default lookup; real HOME USER LOGNAME retained; no baseline/port overrides",
+    "resourceWrapper": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+    "heavy": "bun run heavy test --",
+    "capture": "Complete stdout and stderr pipes retained in the resident kernel; bounded child completion subscribed by monitor; no terminal tail clipping.",
+    "pass": "exit 0, findings 0, unchanged proposed tree"
+  },
+  "noTestsRerun": true,
+  "localOnlyPreserved": [
+    "node_modules symlink to ~/Developer/zigmini-gateway/node_modules"
+  ],
+  "postScanLocalOnlyPlanned": [
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/index-provenance-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/commit-command22.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization-command22.json"
+  ],
+  "historicalLimits": [
+    "Historical work-routing PRE was not recovered; current changed-input 13/0 has complete original resources.",
+    "Initial failures and clipped mutation/type receipts remain preserved without synthesized rows."
+  ],
+  "fullJointAcceptance": "OPEN",
+  "remaining": [
+    "actual 293/294",
+    "B3 owner release",
+    "T7/T8",
+    "full T3/T5 and J03-J07 joint acceptance",
+    "dev integration/deployment"
+  ],
+  "forbidden": [
+    "source or test edits",
+    "scanner/baseline/allowlist edits",
+    "amend or history rewrite",
+    "merge/push/install/production mutation/DB access",
+    "new agents or paid APIs"
+  ]
+}

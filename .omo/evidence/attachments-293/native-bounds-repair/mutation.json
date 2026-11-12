@@ -1,0 +1,120 @@
+{
+  "kind": "NativeBoundsMutationProof",
+  "status": "passed",
+  "finding": "PROTOCOL-C11-F1",
+  "seed": 357757112,
+  "commandExit": 0,
+  "control": {
+    "exit": 0,
+    "passed": 7,
+    "failed": 0,
+    "expectations": 103,
+    "compiled": true
+  },
+  "generated": 9,
+  "compiled": 9,
+  "killed": 9,
+  "survived": 0,
+  "timedOut": 0,
+  "excluded": [],
+  "durationMs": 251576.19,
+  "bounds": {
+    "outerSeconds": 420,
+    "testSeconds": 360,
+    "candidateSeconds": 100
+  },
+  "mutants": [
+    {
+      "name": "prepared-byte-overrun",
+      "before": "static let preparedTextBytes = 20 * 1024 * 1024",
+      "after": "static let preparedTextBytes = 23 * 1024 * 1024",
+      "watcher": "C3 surveillance: prepared text",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "scalar-position-overrun",
+      "before": "end += 1",
+      "after": "end += 4",
+      "watcher": "C3 surveillance: cursor cannot",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "partial-minimum-missing",
+      "before": "remainingBytes >= remainingScalars",
+      "after": "remainingBytes >= remainingScalars - 3",
+      "watcher": "C11 surveillance: partial ranges reject impossible minimum",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "partial-maximum-missing",
+      "before": "remainingBytes <= remainingScalars * 4",
+      "after": "remainingBytes <= remainingScalars * 4 + 3",
+      "watcher": "C11 surveillance: partial ranges reject impossible maximum",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "partial-prefix-omitted",
+      "before": "range.totalScalars - (range.end - range.start)",
+      "after": "range.totalScalars - range.end",
+      "watcher": "C11 surveillance: partial ranges reject impossible minimum",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "partial-minimum-exclusive",
+      "before": "remainingBytes >= remainingScalars",
+      "after": "remainingBytes > remainingScalars",
+      "watcher": "C11 surveillance: feasible multibyte",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "partial-maximum-exclusive",
+      "before": "remainingBytes <= remainingScalars * 4",
+      "after": "remainingBytes < remainingScalars * 4",
+      "watcher": "C11 surveillance: feasible multibyte",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "text-byte-overrun",
+      "before": "static let textBytes = 48 * 1024",
+      "after": "static let textBytes = 51 * 1024",
+      "watcher": "C3 surveillance: giant Unicode",
+      "compiled": true,
+      "killed": true
+    },
+    {
+      "name": "line-overrun",
+      "before": "lines < (request.options.lineLimit ?? 2000)",
+      "after": "lines < ((request.options.lineLimit ?? 2000) + 3)",
+      "watcher": "C3 surveillance: line limits",
+      "compiled": true,
+      "killed": true
+    }
+  ],
+  "newBehavioralGroups": 3,
+  "newBehavioralGroupsWatched": 3,
+  "newCaseWatcherPercent": 100,
+  "resourceEvidence": {
+    "startedAt": "2026-11-06T05:42:15Z",
+    "finishedAt": "2026-11-06T05:46:39Z",
+    "preSwapUsedMiB": 5906.62,
+    "postSwapUsedMiB": 6073.94,
+    "preDiskAvailableKiB": 101113756,
+    "postDiskAvailableKiB": 99788956,
+    "pressureRecorded": [
+      "fseventsd",
+      "large Bun RSS",
+      "vm_stat",
+      "swap",
+      "disk"
+    ]
+  },
+  "attemptHistory": "attempt-history.json",
+  "replay": "Set ZGW_MUTATION_SEED=357757112 on the exact command in commands.json."
+}

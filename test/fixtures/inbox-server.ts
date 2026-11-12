@@ -4,11 +4,18 @@ import { basename, join } from "node:path";
 import type { Server, Subprocess } from "bun";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
-import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness } from "../contract/harness.ts";
+import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness, type HarnessOptions } from "../contract/harness.ts";
+import { isolatedQ03Environment } from "./attachments/runtime/live-q03-env.ts";
 import { enrollDevice } from "./enroll-device.ts";
 import { seedInbox } from "./seed-inbox.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
+
+export function inboxGatewayInheritedEnvironment(
+	inherited: Readonly<Record<string, string | undefined>>, q03: boolean,
+): Record<string, string | undefined> {
+	return q03 ? isolatedQ03Environment(inherited) : isolatedBridgeEnvironment(inherited);
+}
 
 export interface InboxSocket {
 	readonly socket: WebSocket;
@@ -128,6 +135,7 @@ export async function cleanupInbox(
  * Optional extensions are test-only probes, never production configuration.
  */
 export async function startInboxServer(options: {
+	cleanupRoot?: (root: string) => Promise<void>;
 	omoBin?: string;
 	modelFixture?: string;
 	modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
@@ -143,6 +151,8 @@ export async function startInboxServer(options: {
 	prepare?: (harness: Harness, dataDir: string) => void | Promise<void>;
 	/** Extra gateway environment, e.g. short ZGW_WATCH_* thresholds. */
 	env?: Readonly<Record<string, string>>;
+	/** Q03 only: the test-owned subscription host boundary. */
+	q03?: HarnessOptions["q03"];
 } = {}): Promise<InboxServer> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-inbox-server-")));
 	const dataDir = join(root, "data");
@@ -215,22 +225,25 @@ export async function startInboxServer(options: {
 			} catch (error) { errors.push(error); }
 			for (const waiter of [...rpcWaiters]) waiter.reject(new Error("inbox_fixture_stopped"));
 			try { await harness?.stop(); } catch (error) { errors.push(error); }
-			const evidence = process.env.ZGW_TEST_EVIDENCE_DIR;
+			const evidence = options.q03 ? undefined : process.env.ZGW_TEST_EVIDENCE_DIR;
 			if (evidence) {
 				const archive = join(evidence, basename(root));
 				mkdirSync(archive, { recursive: true });
 				writeFileSync(join(archive, "gateway.log"), output.join(""));
 				writeFileSync(join(archive, "rpc-wire.jsonl"), wire.map((event) => JSON.stringify(event)).join("\n"));
 			}
-			if (!gateway || gateway.exitCode !== null || gateway.signalCode !== null) rmSync(root, { recursive: true, force: true });
+			if (!gateway || gateway.exitCode !== null || gateway.signalCode !== null) {
+				if (options.cleanupRoot) await options.cleanupRoot(root);
+				else rmSync(root, { recursive: true, force: true });
+			}
 			if (existsSync(root)) errors.push(new Error(`inbox process still live; retained ${root}`));
 			if (errors.length) throw new AggregateError(errors, "inbox cleanup failed");
 		})();
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
-			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, inheritedEnv: options.inheritedEnv });
+		harness = await startHarness({ cleanupRoot: options.cleanupRoot, omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
+			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry, inheritedEnv: options.inheritedEnv, q03: options.q03 });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);
@@ -313,7 +326,7 @@ export async function startInboxServer(options: {
 			gateway = Bun.spawn(["bun", options.gatewayEntry?.() ?? join(ROOT, "src/main.ts")], {
 				cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 				env: {
-					...isolatedBridgeEnvironment(process.env),
+					...inboxGatewayInheritedEnvironment(process.env, options.q03 !== undefined),
 					HOME: root, ZGW_HOME: active.home, ZIGMINI_HOME: active.home,
 					ZGW_PORT: String(webPort), ZGW_HOST: "127.0.0.1",
 					ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "127.0.0.1",

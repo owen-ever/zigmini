@@ -1,0 +1,59 @@
+{
+  "task": "plan item 10, packaging part",
+  "root_decision": "실행 파일 두 개를 출하합니다: document-reader(문서, PDFKit, Vision), host-selector(selector 전용).",
+  "package": {
+    "tarball_bytes": 7609118,
+    "cap_bytes": 62914560,
+    "install_scripts": "없음. test/unit/package-shape.test.ts가 확인합니다.",
+    "manifest_sha256": "2195693fe67d9025a60a5c19931707fc48c2e3434a5089c72236529e158e53db",
+    "executables": {
+      "document-reader": { "sha256": "af2973837fd6dee11e091389cdd8854717cc71f7608a016e05a025fa16ce2b9c", "mode": "755", "size": 501040, "source_digest": "25dd5cefa529d5a5cc9156efd91fb36d37b4fa9fd453a362cf231a611f3de5f8" },
+      "host-selector": { "sha256": "4306852f253515aba064c560f02fc27cff253c3a6534dd22994d8b8c3acc9dd9", "mode": "755", "size": 439984, "source_digest": "32dfda802280e8e8f7f499b72651c6c98044f4a5ccc8cc70baeb4f3c585432c2" }
+    },
+    "target": "arm64-apple-macosx13.0",
+    "compiler": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+    "sdk": "macosx 27.0 (26A425)",
+    "reproducible_build": "CONFIRMED: 다른 임시 폴더에서 두 번 빌드한 두 실행 파일의 SHA가 각각 같습니다(reproducible.log)."
+  },
+  "q17_isolated_tarball_probe": {
+    "status": "CONFIRMED",
+    "log": ".omo/evidence/attachments-293/takeover/t10a-package/q17-last.log",
+    "method": "npm pack --ignore-scripts로 만든 tarball을 격리 폴더에 풀고, HOME을 격리하고 PATH=/nonexistent/no-compiler, ZGW_DOCUMENT_READER_DIR=<풀린 패키지 폴더>로 실행했습니다. 운영 설치는 하지 않았습니다.",
+    "swiftc_on_path": null,
+    "xcrun_on_path": null,
+    "ocr_languages": ["ko-KR", "en-US"],
+    "ocr_revision": 3,
+    "document_reader_coverage": "self-test(PDFKit, Vision 실제 인식, 샌드박스 거부 확인)와, src/main.ts가 읽는 manifest 키로 readNativeDocument를 불러 실제 PDF 본문을 읽었습니다.",
+    "host_selector_coverage": "별도로 실행했습니다. 문서 요청을 종료 코드 1, 출력 0바이트로 거부하고 PDFKit과 Vision 링크가 없음을 확인했습니다. 실제 폴더 목록은 조회하지 않았습니다."
+  },
+  "failure_cases": {
+    "status": "CONFIRMED",
+    "source": "test/unit/document-package.guards.ts",
+    "missing_helper": ["manifest_missing", "missing:document-reader", "missing:host-selector"],
+    "hash_mismatch": ["hash_mismatch:document-reader", "hash_mismatch:host-selector"],
+    "non_executable": ["not_executable:document-reader", "not_executable:host-selector"],
+    "unsupported_language": ["ocr_unsupported:ko-KR", "ocr_unsupported:en-US"],
+    "sandbox_failure": ["sandbox_failed"],
+    "oversized_tarball": ["too_large: <size> > <max>"],
+    "real_binary_mutants": "Swift 소스를 변이해 컴파일한 실제 실행 파일 3개가 ocr_unsupported:ko-KR, sandbox_failed, pdfkit_not_ready로 게이트에서 실패했습니다."
+  },
+  "mutation": {
+    "ts_seed": 2057290040,
+    "ts_result": "scripts/package-shape.ts 변이 후보 78개를 모두 실행해 78개를 잡았고, src/attachments/selector-port.ts 실제 변이 4개도 잡았습니다. 생존 0, 제외 0입니다.",
+    "native_result": "같은 시드로 Swift 실제 변이 3개를 잡았습니다. 생존 0입니다.",
+    "guard_cases": "새 시험 중 41개가 변이 감시 대상입니다. 비율은 20%를 넘습니다.",
+    "history": "처음 시드에서 생존 변이가 나와 가드를 보강했습니다. 이전 기록은 mutation-final.log와 mutation-wide-0.log, mutation-wide-1.log에 보존했습니다."
+  },
+  "lookup_contract": {
+    "status": "CONFIRMED",
+    "folder": "ZGW_DOCUMENT_READER_DIR(격리 시험 전용) 또는 src/main.ts 기준 ../assets/document-reader",
+    "manifest": "manifest.json. 최상위 sourceSha256, buildSha256은 document-reader의 값이며, executables에 두 실행 파일의 값이 있습니다.",
+    "pdf_path": "현재 src/main.ts의 조회로 document-reader와 manifest를 찾습니다. Q17에서 같은 키로 실제 PDF를 읽었습니다.",
+    "selector_path": "CONFIRMED 연결 완료. src/main.ts는 manifest.executables의 값으로 verifiedSelectorPort를 만들고 assets/document-reader/host-selector를 씁니다. 실제 게이트웨이 시험에서 picker 열기와 목록이 200이고, 해시 불일치·파일 없음·manifest 없음·해시 항목 없음은 503 host_selector_unavailable입니다."
+  },
+  "full_flows": {
+    "release_pack": { "status": "CONFIRMED 통과", "tarball_bytes": 16677978, "cap_bytes": 62914560, "log": "release-flow.log", "limits": "APK 빌드만 기존 서명 APK 복사로 대체했고 일회용 사본과 임시 합성 비공개 목록을 사용했습니다." },
+    "fresh_install": { "status": "18개 통과, gc 1개 실패, voice 생략", "tarball_bytes": 16630998, "cap_bytes": 62914560, "document_helpers": "CONFIRMED 통과", "gc": "CONFIRMED 기준 커밋 6eba9a63에서도 같은 실패입니다. 이번 변경 때문이 아닙니다.", "logs": ["fresh-install-flow-2.log", "fresh-install-baseline.log"] },
+    "launch_from_extracted_package": "CONFIRMED: document-reader와 host-selector가 각각 컴파일러 없는 PATH에서 실행됩니다(release-flow-tarball-probe.log, fresh-install-flow-2.log의 document-helpers)."
+  }
+}

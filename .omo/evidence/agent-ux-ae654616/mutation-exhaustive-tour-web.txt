@@ -1,0 +1,25 @@
+# Exhaustive mutation pass for pair tour-web (agent-ux int follow-up 1). ZGW_MUTATION_SLICE=1/1 runs every candidate with one seed.
+## run 1 (before the new guards), exhaustive
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1266417749 sample=153 candidates=153 excluded=1
+MUTATION_RESULT seed=1266417749 killed=153/153 ms=12416
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124252.363Z-tour-web-seed1266417749.json
+(pass) agent-ux todo 23 guard tests kill a seeded sample of code mutants of the first-run tour decisions in web/tour.js [12420.57ms]
+## run 2 (after the new guards and EQUIVALENT entries), exhaustive, all nine pairs
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ZGW_MUTATION_SLICE=1/1 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1886405493 sample=153 candidates=153 excluded=1
+MUTATION_RESULT seed=1886405493 killed=153/153 ms=12170
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124716.467Z-tour-web-seed1886405493.json
+(pass) agent-ux todo 23 guard tests kill a seeded sample of code mutants of the first-run tour decisions in web/tour.js [12174.47ms]
+## fresh-seed sampled runs (two, all nine pairs)
+# command: cd ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int && env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1700 bun run test:mutation agent-api agent-control agent-files agent-session agent-web gc-web housekeeping-collectors profile-prompt tour-web
+MUTATION_SEED seed=1034835687 sample=16 candidates=153 excluded=1
+MUTATION_RESULT seed=1034835687 killed=16/16 ms=1147
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124802.010Z-tour-web-seed1034835687.json
+(pass) agent-ux todo 23 guard tests kill a seeded sample of code mutants of the first-run tour decisions in web/tour.js [1151.50ms]
+MUTATION_SEED seed=258556152 sample=16 candidates=153 excluded=1
+MUTATION_RESULT seed=258556152 killed=16/16 ms=3225
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int/.omo/evidence/mutation/2026-11-05T124828.205Z-tour-web-seed258556152.json
+(pass) agent-ux todo 23 guard tests kill a seeded sample of code mutants of the first-run tour decisions in web/tour.js [3229.11ms]
+## EQUIVALENT changes in this follow-up
+none

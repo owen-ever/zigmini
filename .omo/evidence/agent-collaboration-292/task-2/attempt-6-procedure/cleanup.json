@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-11-06T01:17:49Z",
+  "owned_root": "/tmp/zgw-t2-a6.JgozMe",
+  "realpath": "/private/tmp/zgw-t2-a6.JgozMe",
+  "inode": 333862575,
+  "raw_observation": "CLEANUP_OBSERVED_AT=2026-11-06T01:17:49Z\nROOT=/tmp/zgw-t2-a6.JgozMe INODE=333862575 OWNER_UID=501 MODE=drwx------\n/private/tmp/zgw-t2-a6.JgozMe\nLSOF_EXIT=1\nOWNED_PS_EXIT=1\nMUTATION_LOCK=absent",
+  "owned_pids": [
+    38991,
+    39208,
+    39280,
+    39290,
+    39001,
+    39002,
+    39003,
+    39004,
+    39005,
+    39006
+  ],
+  "owned_pid_query_exit": 1,
+  "open_handles": 0,
+  "lsof_exit": 1,
+  "heavy_slots": "find returned no pid files; all three monitor sessions completed exit 0",
+  "mutation_lock": "absent",
+  "trash": {
+    "command": "Finder delete POSIX file /private/tmp/zgw-t2-a6.JgozMe",
+    "exit_code": 0,
+    "destination": "~/.Trash/zgw-t2-a6.JgozMe",
+    "result": "Finder returned the moved folder"
+  },
+  "owned_listeners": "No gateway/server/browser started; no open handles under owned root",
+  "production_home_equality": "Not scanned; no production data file was opened"
+}

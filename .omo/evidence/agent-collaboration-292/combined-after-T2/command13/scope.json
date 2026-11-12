@@ -1,0 +1,46 @@
+{
+  "command_seq": 13,
+  "status": "running",
+  "purpose": "Close the missing combined-run observations, not waive or defer them",
+  "inputs": {
+    "HEAD": "2d2afe7982f4a0330c55122601ca2008baeae889",
+    "MERGE_HEAD": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+    "T2_status": "complete; task-2/finalization.json, attempt6 authoritative",
+    "brief": ".omo/ulw-execute/wave1-next-base.md",
+    "changed_combined_input": true
+  },
+  "code_input_matches_tree": "31d897296fc17e36bf98ed4f158956af4039b8e2",
+  "keep_T2_commit": "2d2afe7982f4a0330c55122601ca2008baeae889",
+  "commands": [
+    "four-file combined unit command (197 tests in prior run)",
+    "bun run typecheck",
+    "canonical default-baseline scan of final changed proposal"
+  ],
+  "excluded": [
+    "T1 standalone",
+    "old red tests",
+    "unrelated regression suites",
+    "mutation",
+    "browser rerun",
+    "test:all"
+  ],
+  "resource_wrapper": ".omo/ulw-execute/resource-observed.sh",
+  "required_each_run": [
+    "memory_pressure",
+    "swap and kernel pressure level",
+    "disk free",
+    "fseventsd RSS",
+    "individual node/bun >=100MiB RSS/CPU",
+    "heavy slot",
+    "bounded command",
+    "clean environment",
+    "pre and post timestamps",
+    "own process/temp cleanup"
+  ],
+  "prior_omission": ".omo/evidence/agent-collaboration-292/combined-after-T2/resource-observation-deviation.json",
+  "closure": "Actual complete observations + passing minimum combined checks + cleanup and final proposed-file scan; no retroactive values",
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-astra"
+  }
+}

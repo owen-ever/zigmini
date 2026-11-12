@@ -1,0 +1,627 @@
+{
+  "task": "agent-ux-ae654616 todo 21 steps 3-4 screen QA",
+  "engine": [
+    {
+      "step": "t21-desktop-1440-happy",
+      "conv": "cmw3i3gmy4",
+      "newOpenSessions": [
+        {
+          "conv": "main",
+          "role": "main"
+        },
+        {
+          "conv": "cmw3i3gmy4",
+          "role": "agent"
+        }
+      ],
+      "newPrompts": 0,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": false,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": false,
+          "staleReason": null
+        }
+      ]
+    },
+    {
+      "step": "t21-mobile-390-happy",
+      "conv": "cmw3i3gmy4",
+      "newOpenSessions": [
+        {
+          "conv": "cmw3i3gmy4",
+          "role": "agent"
+        }
+      ],
+      "newPrompts": 0,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": false,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": false,
+          "staleReason": null
+        }
+      ]
+    },
+    {
+      "step": "t21-desktop-1440-header",
+      "conv": "cmw3i3gmy4",
+      "newOpenSessions": [
+        {
+          "conv": "cmw3i3gmy4",
+          "role": "agent"
+        }
+      ],
+      "newPrompts": 0,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": false,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": false,
+          "staleReason": null
+        }
+      ]
+    },
+    {
+      "step": "t21-desktop-1440-mismatch",
+      "conv": "cmw3i3gn18",
+      "newOpenSessions": [
+        {
+          "conv": "main",
+          "role": "main"
+        },
+        {
+          "conv": "cmw3i3gn18",
+          "role": "agent"
+        }
+      ],
+      "newPrompts": 0,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": false,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": true,
+          "staleReason": "unknown"
+        }
+      ]
+    },
+    {
+      "step": "t21-desktop-1440-turn-running",
+      "conv": "cmw3i3gmy4",
+      "newOpenSessions": [],
+      "newPrompts": 1,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": true,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": true,
+          "staleReason": "unknown"
+        }
+      ]
+    },
+    {
+      "step": "t21-desktop-1440-open-failed",
+      "conv": "cmw3i3gn18",
+      "newOpenSessions": [
+        {
+          "conv": "cmw3i3gn18",
+          "role": "agent"
+        }
+      ],
+      "newPrompts": 0,
+      "agents": [
+        {
+          "name": "면접관",
+          "stale": true,
+          "staleReason": null
+        },
+        {
+          "name": "분석가",
+          "stale": false,
+          "staleReason": null
+        }
+      ]
+    }
+  ],
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "setup": {
+    "language": 200,
+    "openA": 200,
+    "openB": 200,
+    "changeForHeader": 200,
+    "mainRotated": true,
+    "turnStart": "agent_start emitted after the prompt"
+  },
+  "engineChecks": {
+    "happyDesktopOneOpenNoMessage": true,
+    "happyMobileOneOpenNoMessage": true,
+    "headerOneAgentOpenNoMainOpen": true,
+    "mismatchOneOpen": true,
+    "turnRunningNoOpen": true,
+    "openFailedOneRefusedAgentOpen": true,
+    "turnRunningNoAgentOpen": true,
+    "staleAfterHappy": true
+  },
+  "steps": [
+    {
+      "name": "t21-desktop-1440-happy",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "before: the open agent session applied the current definition (no stale status)",
+          "pass": true,
+          "detail": {
+            "staleShown": false,
+            "attention": false,
+            "label": "새 세션"
+          }
+        },
+        {
+          "name": "unchanged save: line 바뀐 정의가 없습니다. and no 지금 적용 button",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "바뀐 정의가 없습니다.",
+              "cls": "agents-status ok"
+            },
+            "button": {
+              "shown": false,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 0,
+              "sameRow": false,
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "changed save of the stale agent: 지금 적용 beside the save line, highlighted, enabled, no overflow",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "저장했습니다. 열린 세션은 이전 정의를 씁니다.",
+              "cls": "agents-status ok"
+            },
+            "button": {
+              "shown": true,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 25,
+              "sameRow": true,
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "header says the definition changed",
+          "pass": true,
+          "detail": {
+            "staleShown": true,
+            "attention": true,
+            "label": "새 세션으로 적용"
+          }
+        },
+        {
+          "name": "cancel: the same question as the header stale confirm, nothing changes",
+          "pass": true,
+          "detail": {
+            "asked": [
+              "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."
+            ],
+            "status": {
+              "text": "저장했습니다. 열린 세션은 이전 정의를 씁니다.",
+              "cls": "agents-status ok"
+            }
+          }
+        },
+        {
+          "name": "apply: success line 새 세션에 적용했습니다 (ok), button gone, header stale status cleared and the new-session button plain",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "새 세션에 적용했습니다",
+              "cls": "agents-status ok"
+            },
+            "button": {
+              "shown": false,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 0,
+              "sameRow": false,
+              "overflow": false
+            },
+            "header": {
+              "staleShown": false,
+              "attention": false,
+              "label": "새 세션"
+            },
+            "asked": [
+              "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.",
+              "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."
+            ]
+          }
+        },
+        {
+          "name": "no user message was sent",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-21-desktop-1440-unchanged.png",
+        "task-21-desktop-1440-apply-offered.png",
+        "task-21-desktop-1440-applied.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 3540
+    },
+    {
+      "name": "t21-mobile-390-happy",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "phone: 지금 적용 shows after the changed save, at least 44 px tall, no horizontal overflow",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "label": "지금 적용",
+            "disabled": false,
+            "attention": true,
+            "height": 44,
+            "sameRow": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "phone: success line and the button gone, no user message",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "새 세션에 적용했습니다",
+              "cls": "agents-status ok"
+            },
+            "button": {
+              "shown": false,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 0,
+              "sameRow": false,
+              "overflow": false
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-21-mobile-390-apply-offered.png",
+        "task-21-mobile-390-applied.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2728
+    },
+    {
+      "name": "t21-desktop-1440-header",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "header 새 세션으로 적용 in the stale agent conversation: the stale status clears with no message sent",
+          "pass": true,
+          "detail": {
+            "header": {
+              "staleShown": false,
+              "attention": false,
+              "label": "새 세션"
+            },
+            "asked": [
+              "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."
+            ]
+          }
+        },
+        {
+          "name": "main: the plain new-session question",
+          "pass": true,
+          "detail": [
+            "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.",
+            "이 대화의 엔진 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다."
+          ]
+        }
+      ],
+      "shots": [
+        "task-21-desktop-1440-header-applied.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2099
+    },
+    {
+      "name": "t21-desktop-1440-mismatch",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "mismatch: 지금 적용 offered after the changed save",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "label": "지금 적용",
+            "disabled": false,
+            "attention": true,
+            "height": 25,
+            "sameRow": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "mismatch: the status line says it in the error style; button is gone",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "새 세션을 열었지만 저장한 정의와 다릅니다. 다시 저장한 뒤 적용하세요.",
+              "cls": "agents-status error"
+            },
+            "button": {
+              "shown": false,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 0,
+              "sameRow": false,
+              "overflow": false
+            },
+            "header": {
+              "staleShown": true,
+              "attention": true,
+              "label": "새 세션으로 적용"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-21-desktop-1440-mismatch.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2443
+    },
+    {
+      "name": "t21-desktop-1440-turn-running",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "turn-running: 지금 적용 offered after the changed save",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "label": "지금 적용",
+            "disabled": false,
+            "attention": true,
+            "height": 25,
+            "sameRow": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "turn-running: the status line says it in the error style; button stays to press again",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "답하는 중이라 지금 적용하지 못했습니다. 답이 끝난 뒤 다시 누르세요.",
+              "cls": "agents-status error"
+            },
+            "button": {
+              "shown": true,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 25,
+              "sameRow": true,
+              "overflow": false
+            },
+            "header": {
+              "staleShown": true,
+              "attention": true,
+              "label": "새 세션으로 적용"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-21-desktop-1440-turn-running.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2746
+    },
+    {
+      "name": "t21-desktop-1440-open-failed",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "open-failed: 지금 적용 offered after the changed save",
+          "pass": true,
+          "detail": {
+            "shown": true,
+            "label": "지금 적용",
+            "disabled": false,
+            "attention": true,
+            "height": 25,
+            "sameRow": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "open-failed: the status line says it in the error style; button is gone",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "새 세션을 열지 못했습니다. 다음 메시지를 보낼 때 바뀐 정의로 열립니다.",
+              "cls": "agents-status error"
+            },
+            "button": {
+              "shown": false,
+              "label": "지금 적용",
+              "disabled": false,
+              "attention": true,
+              "height": 0,
+              "sameRow": false,
+              "overflow": false
+            },
+            "header": {
+              "staleShown": true,
+              "attention": true,
+              "label": "새 세션으로 적용"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-21-desktop-1440-open-failed.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:61521"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2477
+    }
+  ],
+  "at": "2026-11-05T12:07:34.062Z"
+}

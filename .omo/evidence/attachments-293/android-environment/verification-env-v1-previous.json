@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "verdict": "needs-fix",
+  "status": "frozen-independent-environment-verdict",
+  "frozenAt": "2026-11-06T06:11:15Z",
+  "t8HandoffAllowed": false,
+  "summaryKo": "실제 격리 부팅과 전용 adb 연결 및 정리는 통과했습니다. 다만 생산자 영수증의 실제 RAM 2048MiB 주장은 보존된 생산자 AVD와 독립 실행 모두의 2560MiB 설정과 다릅니다. 생산자가 자원 영수증과 인계 내용을 정정하고 다시 동결하기 전에는 T8에 인계하지 않습니다.",
+  "provider": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "observation": "Actual session process environment via eval; no account label inferred.",
+    "routeFailure": false,
+    "fallbackUsed": false
+  },
+  "finding": {
+    "id": "ENV-V1",
+    "classification": "CONFIRMED",
+    "blocking": true,
+    "subject": "Producer actual guest RAM receipt is incorrect",
+    "claimedMiB": 2048,
+    "actualQemuMiB": 2560,
+    "evidence": [
+      "boot-proof.json:runtime.guestRamMiB claims 2048",
+      "handoff.md: final boot resource narrative describes a 2GiB VM",
+      "boot.py:46-51 budgets and reports guest=2048MiB",
+      "user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini:3 is hw.ramSize = 2560",
+      "~/.Trash/attachments293-android-verifier-441e6fd3-v1/user/avd/attachments293-api36-arm64.avd/hardware-qemu.ini:3 is hw.ramSize = 2560",
+      "bash_4: VM hardware output reports hw.ramSize = 2560 and actual QEMU arguments contain -m 2560"
+    ],
+    "impact": "T8 cannot use 2048MiB as the actual guest allocation. Independent ready RSS was 2817344KiB, which also exceeds that requested guest size.",
+    "cause": {
+      "confirmed": "The requested -memory 2048 and config.ini value are not the effective QEMU -m value for this image.",
+      "notClaimed": "The precise internal SDK rule that raises the value was not traced."
+    },
+    "requiredCorrectionOwner": "Environment producer/root",
+    "requiredCorrection": "Correct actual versus requested RAM and the resource budget in producer evidence/handoff/recipe messaging; regenerate affected frozen hashes. Preserve this independent failure finding and the existing successful boot/cleanup evidence.",
+    "recheckScope": "Compare only the corrected receipt and affected source hashes. No second download, extraction, SDK copy or boot is needed if the runtime command, image, paths and isolation contract remain unchanged."
+  },
+  "audit": {
+    "classification": "CONFIRMED",
+    "receiptComplete": true,
+    "allEightFrozenReceiptHashesMatched": true,
+    "allFourProducerAuthoredRecipeAndConfigHashesMatched": true,
+    "allNineClaimedSdkArtifactHashesMatched": true,
+    "freezeJsonSha256": "f7a286f84c8f353c05645df83280ba7e42af4a325b0d606209abd2894041c348",
+    "doneClaimSha256": "162777e33b9c9678ffe733e3859f232c9ee19466c24f34341f712fbe5405005e",
+    "handoffSha256": "96f29f2ff712dfb179c8f522f1882873bdc154982238933e85be96f37f4b13c3",
+    "source": {
+      "selectedExecutionPlanSha256": "679633a74266686c409d765806259220291f255f98d2a440a4fa672b0eef33d8",
+      "androidAppBuildGradleKtsSha256": "f7d15212f987ccc16abd71d40679a9a7f63831f5d85c1747f0ead8c50ddc2e5f",
+      "t8PrerequisiteSha256": "e8091daa177b363f73b397ff8fdb73ed78add433a278159284b6ec679b828228",
+      "producerPreparePySha256": "7f79b0974775d096eca2e27e4cbcc3ecec6065b7af95a362ee1cbbb5f0f524da",
+      "producerBootPySha256": "47d95f781835d94bfff737990574f91a13230982bb4c605aa7f74d89c34eafdf",
+      "verifierRunPySha256": "eef310e36572f2e6b704f44617e2e21a560d6a5ef087d361bcf6ed0960409aed",
+      "verifierAndProducerConfigIniSha256": "f4fc87d75c3e463538262cb4993c1f163b2ba57fb4f9e9bf385cfb36cb418763",
+      "verifierGeneratedHardwareIniSha256": "2da33b655ce15dea82054a00f44686796796d0e7f00a831137df0dd73e1f7d61",
+      "targetSdk": 36,
+      "compileSdk": 36,
+      "minSdk": 26
+    },
+    "officialManifestAudit": {
+      "method": "Read the two official XML manifests without saving new downloads; exact body SHA256 matched producer metadata. Resolve stable channel-0 and exact revision, then compare archive URL basename, byte length and SHA1.",
+      "repositoryUrl": "https://dl.google.com/android/repository/repository2-3.xml",
+      "repositorySha256": "fe899e662573cc77c76d1234628d0d61330112ef81aa190b9ba85b31562036cb",
+      "systemImageUrl": "https://dl.google.com/android/repository/sys-img/android/sys-img2-3.xml",
+      "systemImageSha256": "7b119fdc282a65432aab52e8bbc64546f7fb6ec74e79e235633c60d06564b111"
+    },
+    "archiveAudit": {
+      "locationReadOnly": "~/.Trash/attachments293-env14-downloads-20261106T060300Z",
+      "method": "Rehash retained complete archives in place. Compare actual length, SHA1, SHA256, ZIP entry count and summed uncompressed sizes. Do not extract or duplicate.",
+      "actualArchiveBytesTotal": 1242960636,
+      "actualZipUncompressedBytesTotal": 3387975108,
+      "preExtractionDiskEvidence": "Reused matching frozen install-proof.json; minimum recorded free bytes 99372527616. No verifier extraction occurred.",
+      "packages": [
+        {
+          "path": "platform-tools",
+          "version": "37.0.1",
+          "url": "https://dl.google.com/android/repository/platform-tools_r37.0.1-darwin.zip",
+          "actualBytes": 16110554,
+          "actualUncompressedBytes": 38814256,
+          "zipEntries": 14,
+          "sha1": "6ae73f4de6452dc57e62ec02b68eed92a4c21661",
+          "sha256": "ee39ad5967e95c2a07f04dbcbde96b1a0c916ba376096db5d2f498b7727a5d1d"
+        },
+        {
+          "path": "emulator",
+          "version": "37.2.13",
+          "buildId": "16740729",
+          "hostArchitecture": "aarch64",
+          "url": "https://dl.google.com/android/repository/emulator-darwin_aarch64-16740729.zip",
+          "actualBytes": 416113219,
+          "actualUncompressedBytes": 1309741043,
+          "zipEntries": 404,
+          "sha1": "6c5e61b873e11c7d1d08683bea089f762baee070",
+          "sha256": "9e50ac521c38949d412f69250c0df9a4afa684d5be54ab4b80fc0205a73f5054"
+        },
+        {
+          "path": "system-images;android-36;default;arm64-v8a",
+          "version": "2",
+          "minimumEmulator": "35.4.9",
+          "url": "https://dl.google.com/android/repository/sys-img/android/arm64-v8a-36_r02.zip",
+          "actualBytes": 810736863,
+          "actualUncompressedBytes": 2039419809,
+          "zipEntries": 20,
+          "sha1": "62ad6714df790f89c8a8ad32552ffe20bb16fe87",
+          "sha256": "c6194eb8ace128b174ea86b5fbc0c78204147123b3b5ce6d0e3d615a06ad31d1"
+        }
+      ]
+    },
+    "installedIdentity": {
+      "properties": "Actual installed source.properties matched platform-tools37.0.1, emulator37.2.13/build16740729 and default arm64-v8a API36 revision2/extension17.",
+      "emulatorBytes": 9178208,
+      "emulatorSha256": "12b00532e34748566af6a572fafe3d8ef433d742c8e593783b496c82eb28df59",
+      "headlessQemuBytes": 50388128,
+      "headlessQemuSha256": "8cb726bf4cf64428278c54161c915dc8ac15987383e15394df8f6a0e5ce28c5b",
+      "adbBytes": 18844128,
+      "adbSha256": "1811e253b21b12cbfda7201ebaf86c10e7ddcb5c606a7a81f7c82b4c429c2d3b",
+      "systemImgBytes": 1898971136,
+      "systemImgSha256": "70f9e5d0091d5d5e1c8b013d2d3e108d0229c568f13393376cd14834f8084d2e",
+      "remainingImageHashes": "All five other image artifacts in artifact-hashes.json:sdkRelative matched independently.",
+      "sdkAllocatedKiB": 3309392,
+      "producerRuntimeAllocatedKiB": 3309452,
+      "producerUserAllocatedKiBAtVerification": 568412,
+      "sizeCaveat": "APFS allocated sizes are observations, not immutable content identity. Producer earlier user allocation differs; metadata and all claimed immutable hashes remained unchanged during this verifier run."
+    }
+  },
+  "liveCheck": {
+    "classification": "CONFIRMED",
+    "result": "passed",
+    "monitor": "mon_YFVGETXD0NRFNGKX",
+    "terminal": "bash_4",
+    "exitCode": 0,
+    "command": "cd ~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3 && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 390 /usr/bin/python3 -B .omo/evidence/attachments-293/android-environment/verification-run.py",
+    "slot": "Existing heavy android1 and total2; no bypass variables. ZIGMINI_HOME/ZGW_HOME absent at wrapper entry and verifier entry.",
+    "monitorBoundMilliseconds": 420000,
+    "actualVmStarts": 1,
+    "actualPrivateAdbServerStarts": 1,
+    "supervisorPid": 59680,
+    "privateAdbPid": 59738,
+    "vmPid": 59741,
+    "recipeReuse": {
+      "source": "Frozen boot.py",
+      "sourceModificationOnDisk": false,
+      "onlyInMemorySourceSubstitution": ["sdk = ROOT / \"sdk\"", "sdk = PRODUCER_SDK"],
+      "relocatedGlobals": {
+        "ROOT": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1",
+        "EVIDENCE": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1",
+        "PRODUCER_SDK": "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/sdk"
+      },
+      "producerAvdUsed": false,
+      "sdkCopied": false,
+      "sdkRedownloaded": false,
+      "originalRecipeReadinessAndShutdownRetained": true
+    },
+    "commandLocalIsolation": {
+      "method": "Observed and asserted the real subprocess argv and env for emulator and every adb client/server invocation.",
+      "sdkReadOnly": "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/sdk",
+      "ownedHome": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1/home",
+      "ownedTmpAndAndroidTmp": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1/tmp",
+      "ownedCache": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1/cache",
+      "ownedUserAndEmulatorHome": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1/user",
+      "ownedAvdHome": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1/user/avd",
+      "privateAdbEndpoint": "tcp:127.0.0.1:15037",
+      "serverArguments": "-L tcp:15037 --one-device attachments293-no-usb-device fork-server server --reply-fd <owned-pipe>",
+      "clientArguments": "-H 127.0.0.1 -P 15037; device operations also use -s emulator-5680",
+      "serverSelectionEnvironment": {
+        "ANDROID_ADB_SERVER_PORT": "15037",
+        "ANDROID_ADB_SERVER_ADDRESS": "127.0.0.1",
+        "ADB_SERVER_SOCKET": "tcp:127.0.0.1:15037",
+        "ADB_USB": "0",
+        "ADB_MDNS": "0",
+        "ADB_EMU": "0",
+        "ADB_LIBUSB": "0",
+        "ADB_LOCAL_TRANSPORT_MAX_PORT": "0",
+        "ADB_MDNS_AUTO_CONNECT": "none"
+      },
+      "observedSockets": [
+        "pid=59738 TCP 127.0.0.1:15037 (LISTEN)",
+        "pid=59738 TCP 127.0.0.1:55077->127.0.0.1:5681 (ESTABLISHED)"
+      ],
+      "ownedAdbSocketOn5037": false,
+      "initialPrivateDeviceListEmpty": true,
+      "finalPrivateDeviceList": ["emulator-5680 device product:sdk_phone64_arm64 model:Android_SDK_built_for_arm64 device:emu64a transport_id:1"],
+      "defaultServerCommandIssued": false,
+      "phoneCommandIssued": false,
+      "producerSdkMetadataEntriesUnchanged": 450,
+      "producerUserMetadataEntriesUnchanged": 41,
+      "metadataComparison": "Exact relative path, mode, size, mtime_ns and inode inventories before versus after. Includes producer AVD and keys, without publishing key contents."
+    },
+    "readiness": {
+      "method": "Private inherited-pipe OK newline ACK; selector on actual VM stdout Boot completed in event; explicit private wait-for-device; actual guest properties and uname.",
+      "bootMilliseconds": 27290,
+      "readyElapsedSeconds": 27.87,
+      "sys.boot_completed": "1",
+      "ro.product.cpu.abi": "arm64-v8a",
+      "ro.build.version.sdk": "36",
+      "uname-m": "aarch64",
+      "ackBoundSeconds": 20,
+      "bootEventBoundSeconds": 240,
+      "waitForDeviceBoundSeconds": 30,
+      "ordinaryAdbCommandBoundSeconds": 20,
+      "fixedSleepsOrSuccessPolling": false
+    },
+    "vm": {
+      "headless": true,
+      "audioDisabled": true,
+      "cameraBack": "none",
+      "cameraFront": "none",
+      "metrics": false,
+      "crashReportMode": "disabled",
+      "snapshotSaveOrLoad": false,
+      "vcpu": 2,
+      "requestedGuestRamMiB": 2048,
+      "effectiveQemuRamMiB": 2560,
+      "vmRssKiBAtReady": 2817344,
+      "adbRssKiBAtReady": 7696,
+      "display": "720x1280 at 320dpi",
+      "systemAndVendorDriveMode": "Actual QEMU arguments mark both producer image drives read-only.",
+      "privatePortWarning": "5681 is outside the emulator default recommended scan range. Explicit private connection and readiness passed.",
+      "shutdownLogWarning": "netsim gRPC GOAWAY/Cancelling all calls appeared during requested shutdown; VM and adb both exited 0."
+    }
+  },
+  "resources": {
+    "classification": "CONFIRMED",
+    "physicalMemoryBytes": 25769803776,
+    "beforeAudit": {
+      "memoryPressureFreePercent": 50,
+      "swapUsedMiB": 6919.12,
+      "fseventsdRssKiB": 5472,
+      "largeBunRssKiB": {"31014": 942592, "39337": 1921440, "71432": 1223616}
+    },
+    "beforeBoot": {
+      "memoryPressureFreePercent": 42,
+      "swapUsedMiB": 6919.12,
+      "freeDiskBytesReportedByVmAtStartup": 94163931136,
+      "guard": "Frozen recipe requires >12GiB free disk and >=25 percent memory-pressure headroom before VM startup."
+    },
+    "ready": {
+      "availableDiskKiB": 91429164,
+      "memoryPressureFreePercent": 38,
+      "swapUsedMiB": 6919.12,
+      "fseventsdRssKiB": 3072,
+      "largeBunRssKiB": {"31014": 347664, "39337": 790560, "71432": 935312}
+    },
+    "afterStop": {
+      "availableDiskKiB": 91429044,
+      "memoryPressureFreePercent": 41,
+      "swapUsedMiB": 6919.12,
+      "fseventsdRssKiB": 3152,
+      "largeBunRssKiB": {"31014": 348032, "39337": 834416, "71432": 856752}
+    },
+    "attribution": "Concurrent workstation observations. Do not attribute every disk or RSS change to this verifier."
+  },
+  "cleanup": {
+    "classification": "CONFIRMED",
+    "vmExitCode": 0,
+    "adbExitCode": 0,
+    "gracefulVmWaitBoundSeconds": 25,
+    "gracefulServerWaitBoundSeconds": 15,
+    "shutdown": "Private adb -s emulator-5680 emu kill; communicate/wait and reap VM; private adb kill-server; wait/reap server.",
+    "failureCleanup": "Inherited frozen recipe uses only owned process groups for TERM15s then KILL10s and reap. No fallback was needed in the live check.",
+    "ownedProcessGroupsRemaining": 0,
+    "ownedRootProcessPathMatches": [],
+    "supervisorVmAndAdbPidsAbsentAtFinalCheck": [59680, 59738, 59741],
+    "releasedPortsVerifiedByBind": [15037, 5680, 5681],
+    "disposableRootSource": "~/Developer/zigmini-gateway-wt/attachments293-android-verifier-441e6fd3-v1",
+    "disposableRootDestination": "~/.Trash/attachments293-android-verifier-441e6fd3-v1",
+    "sourceOwnershipConfirmedBeforeMove": true,
+    "sourceWasSymlink": false,
+    "sourceAbsentAndTrashDirectoryPresent": true,
+    "allocatedKiBInTrash": 564120,
+    "permanentDeletion": false,
+    "verifierCleanupOwner": "Independent verifier; completed",
+    "producerArtifactsRetained": [
+      "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/sdk",
+      "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/home",
+      "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14/tmp",
+      "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3/.omo/evidence/attachments-293/android-environment/user"
+    ],
+    "finalProducerArtifactCleanupOwner": "T8/root after corrected producer receipt, environment handoff and final consumer completion. Move only the registered generated runtime root and user/AVD root to macOS Trash; preserve authored evidence.",
+    "historicalProducerDeviation": {
+      "path": "/tmp/android-unknown/emu-crash-37.2.13.db",
+      "disposition": "Producer already disclosed the generic crash-store path. Verifier did not read, change or delete it. Root owns its separate ownership/cleanup decision.",
+      "notHidden": true
+    },
+    "privateGeneratedLogsAndKeys": "Keep in the verifier Trash root and retained producer runtime; do not publish raw keys, generated identity values or unredacted logs."
+  },
+  "failuresAndLimits": {
+    "verifierAuditAttempt1": "verification-failures.json; exit1 before any VM/adb startup. Corrected stable-channel selection, then one actual live boot passed.",
+    "lsp": "basedpyright and biome are not installed. No global/local dependency install was performed.",
+    "productTestsOrBuilds": "Not run: environment evidence only, no product edit or new product regression test.",
+    "notClaimed": [
+      "APK installation or Android UI acceptance",
+      "Q02/Q03/Q15",
+      "Korean IME, touch, focus or accessibility",
+      "T6/T11 real host file I/O, enrollment/auth or model semantics",
+      "Production-home before/after equality",
+      "Historical producer isolation was perfect"
+    ],
+    "scopePreserved": "No product edit, shared SDK/default adb/phone command, global PATH/auth/default/settings change, production DB/API/service access, child delegation, commit, merge, push or version change.",
+    "nextOwnerAction": "Root routes ENV-V1 to the producer. Do not start T8 from this needs-fix receipt."
+  }
+}

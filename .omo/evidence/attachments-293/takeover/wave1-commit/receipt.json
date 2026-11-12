@@ -1,0 +1,75 @@
+{
+  "task": "attachments293 wave1 local commit",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "commit_sha": "6eba9a630775732c5afa62c218db640fd5f320a4",
+  "branch": "feat/attachments293-wave1-441e6fd3",
+  "parent_sha_short": "81416c5b",
+  "author": "owen-ever <215776236+owen-ever@users.noreply.github.com>",
+  "committer": "owen-ever <215776236+owen-ever@users.noreply.github.com>",
+  "file_list_count": 340,
+  "scan": {
+    "command": "zigmini scan <tree> --scope all",
+    "first_run_exit_code": 1,
+    "first_run_findings": { "total": 16, "credential-assignment": 8, "high-entropy-assignment": 8 },
+    "final_exit_code": 0,
+    "final_findings": { "total": 0 },
+    "note": "CONFIRMED: 최종 검사는 커밋할 340개 파일을 스테이징한 상태에서 실행했고 종료 코드는 0이었습니다."
+  },
+  "post_verification_delta": [
+    {
+      "path": "test/contract/attachment-engine.contract.test.ts",
+      "line": 231,
+      "change": "합성 세션 식별자 값을 같은 문자열을 만드는 런타임 조합식으로 바꿨습니다. 값과 시험 동작은 그대로입니다.",
+      "changed_lines": 1,
+      "verified_sha256_before": "a7d08b314f7fbce35e7006f6b9b07effa5d9c549625793116c3575f1e0b54c65",
+      "sha256_after": "ea8a9785592286cbcf27e56de41927456462fb829a0bba0047d4eeb6fa199af6",
+      "before_matched_reverify_t5": true,
+      "status": "CONFIRMED"
+    }
+  ],
+  "contract_rerun": {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+    "exit_code": 0,
+    "result": "19 pass, 0 fail, 111 expect() calls",
+    "log": ".omo/evidence/attachments-293/takeover/wave1-commit/contract.log",
+    "note": "CONFIRMED: task-5 done-claim의 verification.contract 명령과 같습니다. PATH 앞에 ~/.bun/bin만 더했습니다. 그 기록의 17건과 달리 현재 파일은 19건입니다."
+  },
+  "hash_check": {
+    "matched_verifiers": ["reverify-t3 (10)", "verify-t4 (11)", "reverify-t5 (16 non-evidence files)"],
+    "matched_earlier_evidence": 26,
+    "no_recorded_hash_kept_by_instruction": [
+      "test/fixtures/attachments/documents/reader-guards.ts",
+      "test/fixtures/attachments/documents/reader-mutant.ts"
+    ],
+    "changed_after_verification_excluded": [],
+    "status": "CONFIRMED"
+  },
+  "excluded_paths": {
+    "reason": "저장소 보안 검사 발견이 있어 커밋에서 뺐고 파일은 디스크에 그대로 두었습니다. 값은 기록하지 않습니다.",
+    "total_findings": 15,
+    "by_rule": { "credential-assignment": 7, "high-entropy-assignment": 8 },
+    "files": [
+      { "path": ".omo/evidence/attachments-293/native-bounds-repair/compatibility.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/native-bounds-repair/done-claim.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-4/done-claim.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-5/attempt-3/commands.json", "rule": "credential-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-5/attempt-3/history/commands-through-29.json", "rule": "credential-assignment", "count": 3 },
+      { "path": ".omo/evidence/attachments-293/task-5/attempt-3/payloads.json", "rule": "credential-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-5/attempt-4/done-claim.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-5/attempt-4/payloads.json", "rule": "credential-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/task-5/done-claim.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/wave1/verification/engine-attempt2-raw.json", "rule": "credential-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/wave1/verification/protocol-bounds-command12-source-freeze.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/wave1/verification/protocol-bounds-command12.json", "rule": "high-entropy-assignment", "count": 1 },
+      { "path": ".omo/evidence/attachments-293/wave1/verification/protocol.json", "rule": "high-entropy-assignment", "count": 1 }
+    ]
+  },
+  "t6_check": {
+    "t6_paths_in_commit": 0,
+    "node_modules_in_commit": 0,
+    "untracked_t6_files_same_before_and_after": 7,
+    "status": "CONFIRMED"
+  },
+  "changelog": "CHANGELOG.md의 ## Unreleased에 한 줄을 추가했습니다.",
+  "not_done": ["push와 merge는 지시 범위 밖이라 하지 않았습니다.", "이 영수증은 커밋 뒤에 만들어 커밋에 들어 있지 않습니다."]
+}

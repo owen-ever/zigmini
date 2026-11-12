@@ -1,0 +1,1 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "400" sh -c "bun scripts/check-attachments.ts --scenario Q01,Q02 --provider fixture"

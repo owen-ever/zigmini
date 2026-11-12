@@ -1,0 +1,128 @@
+{
+  "status": "ready",
+  "meaning": "요청한 보안 픽스처 결함의 독립 검토 준비 완료. 검토 승인이나 커밋 승인이 아닙니다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc",
+  "finalClaimPath": "~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc/.omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/DoneClaim.md",
+  "finalClaimSha256": "3f21e30242cd503b611a4261805b743736a2982205b847ed28dcfc2c38f87b42",
+  "finalClaimIsWorkingFile": true,
+  "candidate": {
+    "head": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+    "branch": "feat/collaboration292-managed-call-5b22e7fc",
+    "scannedTree": "69e0dbc64dad3069b274aafbba73332efc54b11a",
+    "stagedCount": 50,
+    "indexManifestSha256": "835aa9c359909b4887b3cb0888d0c9398ebca3a59707ebfb5bcfc5f2610b9047",
+    "pathSetSha256": "a3dd5cdd5876fe50b78058abd8b75e60ce83f1e5d1160006eccdde4695fb9a1e",
+    "unchangedOther45IndexManifestSha256": "ea631f45edf5cf63534f0b305b116b3dff16024c737d2ddb0f6d49053463fa4f",
+    "indexFixedAfterScan": true,
+    "lastIndexObservationUtc": "2026-11-06T04:52:50Z",
+    "stagedClaimIsPreScanDraft": true,
+    "postCheckReceiptsUnstaged": [
+      ".omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/DoneClaim.md",
+      ".omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/security-scan.log",
+      ".omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/cleanup.log",
+      ".omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/verification-ready.json"
+    ],
+    "parentReviewPendingTouchedOrStaged": false,
+    "postCheckReceiptsIncludedInEarlierScan": false
+  },
+  "inputs": {
+    "mappingPath": ".omo/evidence/agent-collaboration-292/task-4/managed-call/security-fixture/input-mapping.json",
+    "mappingSha256": "3932b7bcf8b91799eb080b781b7ff322d1bd934bec41b1e49df9d5af259de72f",
+    "sourceInputManifestSha256": "ac75a55aedb6dc5afc4beffe10a5b838177ba2eecd7f56274cdc444ae99fd863",
+    "sourceInputManifestFormat": "Paths sorted by localeCompare; each path, TAB, SHA-256, LF; final LF",
+    "sourceSha256": {
+      "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+      "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+      "test/contract/agent-collaboration-managed-call.test.ts": "2fd9702837786447e9e1558bdbc64ea42ee3887c0740780c46d1f1d1f5ed6679",
+      "test/fixtures/managed-call-native.ts": "c9eb4f56ed92940d5305ef4f1554b708f136fc3a7899bfe98baa83da42a26b53",
+      "test/mutation/managed-call.test.ts": "7ed87f404f63e0c9ddc12a2bcb8bae8c2d697e0d3db0b0a4fc9d563a818a44b9",
+      "test/unit/managed-call.guards.ts": "b172c848f814e8f3d9f9370187fb058d8373fd32866f95c3023378810ee10c3c",
+      "test/unit/managed-call.test.ts": "cc74687883345555cf21525f0f08586ac9695308f1805e4cb565cd89699c34c1"
+    },
+    "runtimeEquivalent": true,
+    "assertion": "invalid_proof",
+    "newTests": 0,
+    "newMutations": 0,
+    "nativeReused": "../B1/execution-command18.json: 1 pass, exit 0; native inputs unchanged",
+    "mutationReused": "../mutation.json: seed 3118504138, 10 killed, 0 survivors; product and driver unchanged, guard input and assertions runtime-equivalent"
+  },
+  "checks": {
+    "unit": {
+      "command": "bun test test/unit/managed-call.test.ts",
+      "runs": 1,
+      "pass": 32,
+      "fail": 0,
+      "exit": 0,
+      "log": "unit.log",
+      "sha256": "29439ef2c5515213084752d2aeccd60c3e353a107f3cd51f42e20125c718222a"
+    },
+    "type": {
+      "command": "bun run typecheck",
+      "runs": 1,
+      "exit": 0,
+      "log": "typecheck.log",
+      "sha256": "26691845cf428d46f9845c820845b443589f753bbb383a998fe17706ede91570"
+    },
+    "security": {
+      "command": "./bin/zigmini scan . --json",
+      "runs": 1,
+      "monitor": "mon_2ZRA5C5GX0GWH53W",
+      "handle": "bash_6",
+      "startedUtc": "2026-11-06T04:49:05Z",
+      "finishedUtc": "2026-11-06T04:50:47Z",
+      "exit": 0,
+      "findings": 0,
+      "source": "baseline",
+      "revision": 4,
+      "freshness": "verified",
+      "allowedRepo": 0,
+      "baselineHashes": 16,
+      "baselineOverrides": [],
+      "log": "security-scan.log",
+      "sha256": "ba44cea4dbd5b9f1d775da605c3404ced3aac77dd47dd6257585b0f89bc500c9",
+      "actualFullPrePostResources": true,
+      "memoryPressureLevel": {"pre": 1, "post": 2}
+    }
+  },
+  "cleanup": {
+    "status": "complete",
+    "root": "/tmp/zgw-security-fixture-BmHkh5",
+    "originalInode": 334380215,
+    "openPidsBeforeTrash": [],
+    "oldWrapperPsExit": 1,
+    "trashCommand": "/usr/bin/trash /tmp/zgw-security-fixture-BmHkh5",
+    "trashExit": 0,
+    "trashUtc": "2026-11-06T04:52:50Z",
+    "permanentDeletion": false,
+    "monitor": "mon_V3NNP6HZFRWDCSVK",
+    "handle": "bash_8",
+    "commandExit": 0,
+    "log": "cleanup.log",
+    "sha256": "23b618e909565481f8fe4f2b3731aee32f1f45d5271c2b03b21116413462d542",
+    "actualFullPrePostResources": true,
+    "closedHandles": ["bash_1", "bash_2", "bash_3", "bash_4", "bash_5", "bash_6", "bash_7", "bash_8"],
+    "pendingOwnedCommands": 0,
+    "pendingOwnedHandles": 0,
+    "initialLsofCorrectionPreserved": true
+  },
+  "preservedRedEvidence": {
+    "manifest": "../finalization/security-blocker.json",
+    "manifestSha256": "416c3d3e9b1bcf42a123b09c4c3d5ffb77d7427c75be394045779d846047cc5a",
+    "scanLog": "../finalization/security-scan.log",
+    "scanLogSha256": "9a650776070aed803ed752b788df21833855b470e2aca93ab4f43fb766d3969a",
+    "rerun": false
+  },
+  "runtime": "Bun 1.4.2; Darwin arm64",
+  "limitations": [
+    "TypeScript LSP initialize failed: TypeScript 7.0.2 has no tsserver.js. Explicit tsc --noEmit passed.",
+    "JSON LSP Biome is not installed. input-mapping.json parsed successfully without dependency changes.",
+    "Final post-check receipts remain unstaged under the root's instruction; the scanned staged tree is fixed.",
+    "Existing unrelated historical whitespace findings from the prior finalizer remain outside this fixture correction."
+  ],
+  "modelProbeAuthPinDefaultReset": false,
+  "redelegation": false,
+  "commitMergePush": false,
+  "productionWiringOrFullT4Complete": false,
+  "acceptanceOwner": "root and the existing independent verifier",
+  "lastMetadataWrite": true
+}

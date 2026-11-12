@@ -1,0 +1,19 @@
+OWNED_ROOT /private/tmp/zgw-t3-originred.vuu8GB
+INODE=334110525
+LSOF_EXIT=1
+OWNED_ROOT /private/tmp/zgw-t3-originred2.lsCRJd
+INODE=334111636
+LSOF_EXIT=1
+OWNED_ROOT /private/tmp/zgw-t3-origingreen.7xkDli
+INODE=334116286
+LSOF_EXIT=1
+OWNED_ROOT /private/tmp/zgw-t3-origintype.WFG1Va
+INODE=334116293
+LSOF_EXIT=1
+OWNED_ROOT /private/tmp/zgw-t3-originreg.CIXG43
+INODE=334118363
+LSOF_EXIT=1
+OWNED_ROOT /private/tmp/zgw-t3-originmut.3EfNT8
+INODE=334118370
+LSOF_EXIT=1
+OWNED_SHELL_PS_EXIT=1

@@ -1,0 +1,15 @@
+{
+ "event": "owner-retest",
+ "at": "2026-11-09T04:35:02.160910+00:00",
+ "tester": "the operator",
+ "surface": "isolated test gateway with the restyled web file menu, real macOS Korean IME",
+ "checks": [
+  "file menu looks like the skill menu",
+  "Mac files button matches neighbor",
+  "Enter during @보고서 composition does not select; next Enter creates chip",
+  "plain 안녕 sends with one Enter"
+ ],
+ "result": "all passed",
+ "web_attachments_js_sha256": "7b6c554d5b956473604ea5fbec6a68b7625904e5a2b26462557ad638f445af67",
+ "web_style_css_sha256": "69d00772f3442d18651c6e291ec651c0b468e5ff4ffc792236af800374549e5c"
+}

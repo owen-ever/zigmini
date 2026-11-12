@@ -1,0 +1,254 @@
+{
+  "item": "294 item 13: package and engine compatibility",
+  "date": "2026-11-11",
+  "branch": "feat/agent-tool-permissions-294-83f99d33",
+  "committed": false,
+  "manifest": {
+    "file": "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json",
+    "revision": 6,
+    "candidate": "<zigmini home>/omo/5.1.51-zgw.6",
+    "sha256": "d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c",
+    "patches": 9,
+    "files": 74,
+    "whyNotFive": "origin/dev already assigns revision 5 (5.1.51-zgw.5, bug 300, omo-5.1.51-memory-receipts.patch); revision 4 is installed and published",
+    "devMerge": {
+      "onlyOnDev": [
+        "node_modules/omo-ai/plugin/extensions/omo.js"
+      ],
+      "branchSupersedesDevHashesFor": [
+        "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+        "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+        "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js"
+      ],
+      "unionFiles": 75,
+      "rule": "merged revision 6 lists memory-receipts before agent-tool-authority and binds the union; the patches touch disjoint files"
+    }
+  },
+  "compat": {
+    "file": "src/engine/compat.json",
+    "capabilities": [
+      "agent_tool_authority"
+    ],
+    "omo": "5.1.51",
+    "threadSchema": 10
+  },
+  "gatewayNpmVersionChanged": false,
+  "checks": {
+    "unit": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG bun test test/unit/{package-shape,agent-tool-packaging,engine-install,engine-adapter,fresh-install-check,engine-5151-terra,engine-revision,update-helper}.test.ts",
+      "summary": [
+        "156 pass",
+        "0 fail",
+        "Ran 156 tests across 8 files. [4.23s]"
+      ],
+      "exit": 0,
+      "packageShape": "agent-tool-packaging.test.ts runs npm pack --dry-run of the work tree and findEnginePackViolations(readEnginePackageFiles(ROOT)) = []"
+    },
+    "typecheck": {
+      "command": "env -i HOME PATH ... bun run typecheck",
+      "output": "$ tsc --noEmit",
+      "exit": 0
+    },
+    "isolatedInstallQa": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i ... BUN_INSTALL_CACHE_DIR=<temp>/bun-cache bun <temp>/qa.ts <temp>",
+      "root": "/tmp/zq-* (short root; a $TMPDIR root exceeded the 104-byte unix socket limit in a first attempt that failed with engine_smoke_exit:1)",
+      "qaScriptSha256": "6e302e2b8c02c8a00d87f5fa74b3193d80a8c4770b9cbc0c762b1e4258e98da5",
+      "registry": "https://registry.npmjs.org (omo-ai@5.1.51)",
+      "results": [
+        {
+          "scenario": "fresh-install-permission-handshake",
+          "target": "5.1.51-zgw.6",
+          "current": "5.1.51-zgw.6",
+          "manifestRevision": 6,
+          "patches": 9,
+          "files": 74,
+          "handshake": "zgw.agent_tool_policy {revision:1,grants:[],missing:deny} -> {revision:1,grants:0,missing:deny}",
+          "quickjs": "3.6.2",
+          "ms": 14702
+        },
+        {
+          "scenario": "old-engine-refused-before-activation",
+          "oldManifestRevision": 4,
+          "builtOld": "5.1.51-zgw.4",
+          "error": "engine_capability_missing:agent_tool_authority",
+          "currentAfter": "5.1.51-zgw.6",
+          "runningEngineAlive": true,
+          "ms": 7402
+        },
+        {
+          "scenario": "qa-cleanup",
+          "runningEngineStoppedByQaAfterChecks": true,
+          "exit": 143
+        }
+      ],
+      "exit": 0,
+      "notTouched": [
+        "~/.zigmini/omo",
+        "~/.zigmini/data",
+        "production gateway"
+      ]
+    },
+    "freshInstallCheckScript": {
+      "ran": false,
+      "reason": "scripts/fresh-install-check.ts packs `git archive HEAD`, so it cannot exercise uncommitted changes; its unit test passed and packOne now also calls findEnginePackViolations(readEnginePackageFiles(stage))"
+    },
+    "mutation": {
+      "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env -i ... bun test test/mutation/agent-tool-packaging.test.ts",
+      "seed": 1179951587,
+      "sample": 16,
+      "candidates": 37,
+      "killed": "16/16",
+      "survivors": [],
+      "excluded": {},
+      "evidence": ".omo/evidence/mutation/2026-11-11T090840.456Z-agent-tool-packaging-seed1179951587.json",
+      "mutants": [
+        {
+          "file": "src/engine/install.ts",
+          "line": 210,
+          "operator": "equality-flip",
+          "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 210,
+          "operator": "logical-flip",
+          "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 210,
+          "operator": "statement-deletion",
+          "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 218,
+          "operator": "statement-deletion",
+          "killedBy": "an-unknown-required-capability-refuses-instead-of-passing"
+        },
+        {
+          "file": "scripts/package-shape.ts",
+          "line": 103,
+          "operator": "negation-removal",
+          "killedBy": "engine-pack-violations-report-each-missing-file-by-name"
+        },
+        {
+          "file": "scripts/package-shape.ts",
+          "line": 88,
+          "operator": "statement-deletion",
+          "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 207,
+          "operator": "negation-removal",
+          "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 232,
+          "operator": "equality-flip",
+          "killedBy": "pin-capabilities-accept-only-a-list-of-names"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 231,
+          "operator": "equality-flip",
+          "killedBy": "pin-capabilities-accept-only-a-list-of-names"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 232,
+          "operator": "negation-removal",
+          "killedBy": "pin-capabilities-accept-only-a-list-of-names"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 368,
+          "operator": "equality-flip",
+          "killedBy": "installing-the-pinned-version-applies-the-pin-capabilities-by-default"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 323,
+          "operator": "capability-proof-deletion",
+          "killedBy": "an-engine-without-the-policy-command-is-refused-before-current-moves-and-running-engines-survive"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 225,
+          "operator": "statement-deletion",
+          "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability"
+        },
+        {
+          "file": "src/engine/install.ts",
+          "line": 225,
+          "operator": "negation-removal",
+          "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability"
+        },
+        {
+          "file": "scripts/package-shape.ts",
+          "line": 103,
+          "operator": "statement-deletion",
+          "killedBy": "engine-pack-violations-report-each-missing-file-by-name"
+        },
+        {
+          "file": "scripts/package-shape.ts",
+          "line": 88,
+          "operator": "equality-flip",
+          "killedBy": "engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder"
+        }
+      ],
+      "earlierRun": {
+        "seed": 1221020211,
+        "killed": "14/16",
+        "survivors": [
+          "install.ts redundant non-object check (removed, optional chaining)",
+          "package-shape.ts manifest every(string) check never fed a malformed manifest (duplicate of enginePatchFiles name check removed; guard a-malformed-pin-or-manifest-is-refused-by-name added)"
+        ],
+        "evidence": ".omo/evidence/mutation/2026-11-11T090611.464Z-agent-tool-packaging-seed1221020211.json"
+      },
+      "ratio": {
+        "newTestCases": 13,
+        "mutationWatched": 12,
+        "share": "92%",
+        "basis": "the 12 guards in test/unit/agent-tool-packaging.guards.ts run against every sampled mutant; the npm pack test is not mutation-watched"
+      }
+    }
+  },
+  "cleanup": [
+    {
+      "source": "$TMPDIR/agent-tool-packaging-qa-UOSh3v",
+      "destination": "~/.Trash/agent-tool-packaging-qa-UOSh3v-f5935286-d5c2-413b-8b20-57b47865e124",
+      "action": "move_to_trash",
+      "sourceGone": true
+    },
+    {
+      "source": "/tmp/zq-H4W99z",
+      "destination": "~/.Trash/zq-H4W99z-b8fbbdab-0bf2-4d13-9a47-2588eba6a743",
+      "action": "move_to_trash",
+      "sourceGone": true
+    },
+    {
+      "source": "/tmp/zq-qI5tQ3",
+      "destination": "~/.Trash/zq-qI5tQ3-fd1ad353-95e4-4c00-9cef-a944519cb698",
+      "action": "move_to_trash",
+      "sourceGone": true
+    },
+    {
+      "source": "/tmp/zq-unit.log",
+      "destination": "~/.Trash/zq-unit.log-287cec7a-7664-48dd-8841-1ca6882e08ae",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "/tmp/zq-tc.log",
+      "destination": "~/.Trash/zq-tc.log-bb603538-e1e0-4056-b78b-623620d6f166",
+      "action": "move_to_trash"
+    },
+    {
+      "source": "/tmp/zq-mut.log",
+      "destination": "~/.Trash/zq-mut.log-dcd98a6c-2184-41f5-9236-40f9eb4e6d7c",
+      "action": "move_to_trash"
+    }
+  ]
+}

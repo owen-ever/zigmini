@@ -1,0 +1,87 @@
+# task 21 server - BEFORE the fix (source unchanged at 49493ee4, new tests only)
+# Expected failures: openAgentSession missing; open:true rotation records 0 new open_session; open:"x" not refused; no agent_open_failed.
+
+$ env -i ... bun test test/unit/agent-session.test.ts -t "open:true"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-session.test.ts:
+606 | 			const saved = await detail(t.api, id);
+607 | 			strictEqual(saved.stale, true);
+608 | 			const opens = () => t.rpc.calls.filter(call => call.type === "open_session");
+609 | 			const prompts = () => t.rpc.calls.filter(call => call.type === "prompt").length;
+610 | 			// When main asks first, then the agent rotates and asks for its next session at once.
+611 | 			strictEqual(await t.hub.openAgentSession("main"), false);
+                                 ^
+TypeError: t.hub.openAgentSession is not a function. (In 't.hub.openAgentSession("main")', 't.hub.openAgentSession' is undefined)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/unit/agent-session.guards.ts:611:28)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/unit/agent-session.guards.ts:63:9)
+      at async run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/unit/agent-session.guards.ts:600:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/unit/agent-session.test.ts:6:14)
+✗ open:true 회전 뒤 에이전트 세션 열기 [29.70ms]
+
+ 0 pass
+ 37 filtered out
+ 1 fail
+Ran 1 test across 1 file. [49.00ms]
+
+Command exited with code 1
+
+$ env -i ... bun run heavy test -- bun test test/contract/agent-session.contract.test.ts -t "rotation"
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-session.contract.test.ts -t rotation
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-session.contract.test.ts:
+STALE_HTTP {"status":"HTTP/1.1 200 OK","definitionSha":"8cc5a20a9555b01ed4de1b8d0deae91ad29b524a910aa17ed558c8864ec4b03a","appliedSha":"dbd1c521db51ad4d5e96142f79eff5f37ca8b957e76e634c8ce9c7cff19cdb3b","stale":true}
+206 | 		web.socket.send(JSON.stringify({ type: "conversation.rotate", conv: agent.convId, open: true }));
+207 | 		await rotated;
+208 | 		await barrier(t, "main");
+209 | 		// Then exactly one new open carries the edit without any user message, and the API no longer reports stale.
+210 | 		const opened = opens(t.rpc).slice(before);
+211 | 		expect(opened.map(call => [role(call), call.thinkingLevel])).toEqual([["agent", "high"]]);
+                                                                     ^
+error: expect(received).toEqual(expected)
+
+- [
+-   [
+-     "agent",
+-     "high",
+-   ],
+- ]
++ []
+
+- Expected  - 6
++ Received  + 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/contract/agent-session.contract.test.ts:211:64)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/contract/agent-session.contract.test.ts:115:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/contract/agent-session.contract.test.ts:192:8)
+✗ rotation with open:true opens the agent's next session at once and applies the saved definition [82.31ms]
+41 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+42 | 	try {
+43 | 		return await Promise.race([
+44 | 			promise,
+45 | 			new Promise<never>((_, reject) => {
+46 | 				timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                             ^
+error: malformed open refused did not complete within 10000ms
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/contract/question-notifications.harness.ts:46:41)
+✗ rotation without open, main with open:true and a malformed open never open a session early [10093.33ms]
+41 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+42 | 	try {
+43 | 		return await Promise.race([
+44 | 			promise,
+45 | 			new Promise<never>((_, reject) => {
+46 | 				timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                             ^
+error: open failure did not complete within 10000ms
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t21/test/contract/question-notifications.harness.ts:46:41)
+✗ rotation with open:true reports agent_open_failed when the next session cannot open [10154.20ms]
+
+ 0 pass
+ 10 filtered out
+ 3 fail
+ 14 expect() calls
+Ran 3 tests across 1 file. [20.34s]
+error: script "heavy" exited with code 1
+
+Command exited with code 1

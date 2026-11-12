@@ -1,0 +1,3 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+$ tsc --noEmit
+

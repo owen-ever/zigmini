@@ -1,0 +1,83 @@
+{
+  "status": "blocked_before_product_edits",
+  "command_seq": 6,
+  "task": "T2",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "api_fallback": false
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc",
+  "branch": "feat/collaboration292-wave1-5b22e7fc",
+  "head": "2ee7792c3480abfc0bbfb033ee36734f94f212f1",
+  "t1": {
+    "verification": "confirmed",
+    "commit_exists": true,
+    "head_matches_commit": true,
+    "committed_path_set_matches": true,
+    "committed_path_count": 25,
+    "source_worktree_diff_exit_code": 0,
+    "security": {
+      "evidence": "../task-1/finalization.json",
+      "rerun": false,
+      "command": "./bin/zigmini scan \"$PWD\"",
+      "exit_code": 0,
+      "source": "baseline",
+      "revision": 4,
+      "freshness": "verified",
+      "findings": 0
+    },
+    "source_blobs": {
+      "test/fixtures/agent-collaboration-fixture-baseline.ts": "e31490bc0a50c76d634995a30996378a82f5e2b1",
+      "test/fixtures/agent-collaboration-rig.ts": "4558196e4842139d61ba10abd29f5a467fdc6a76",
+      "test/fixtures/agent-collaboration-fixture-tool.ts": "c60fae5aa114e0521b6a99aa7d2e3ffcf1c6d36a",
+      "test/contract/agent-collaboration-fixture.contract.test.ts": "70bc61ee8b6711aa9c42f63bbcb0095b530f33ab",
+      "test/unit/agent-collaboration-fixture.guards.ts": "ba40b18c49347d95666e15dd23d0b28357f106f0",
+      "test/unit/agent-collaboration-fixture.test.ts": "c89800b3c7b3df041d975133da75c66380578f6a",
+      "test/mutation/agent-collaboration-fixture.test.ts": "89f9889d2964d63d2fc6edc49ffa4defb0a33e8e"
+    }
+  },
+  "contract_hashes": {
+    "original_plan": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+    "reviewed_plan_receipt": "9d216b918c7c8661c2bf180ebbb9b746207c7f951a65731a036fc97faab799e7",
+    "observed_primary_plan": "92b4e20e61774ab096f130f5e238c16b554734e9525a972850345afc9c6d6865",
+    "primary_plan_difference_explained": false,
+    "annex": "8fb5028b68d0fc4a03b38d4171caf89daae3c307bf3bfcf1c2afa02a53277a5c",
+    "immutable_approved_contract": "1cfefd5f40a93f8e2a234ba87f0a9cb60bb4ae49a7cd0b5996e399a8d1dcc0de"
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "kind": "shared_type_outside_allowed_paths",
+      "required_literal": "collaboration_stage",
+      "outside_hunk": "src/protocol.ts:119",
+      "in_scope_declaration": "src/store.ts:266",
+      "in_scope_migration": "src/store.ts:675",
+      "consumer": "src/decisions.ts:167-194",
+      "evidence_level": "source_contract_comparison",
+      "compiler_failure_executed": false
+    },
+    {
+      "id": "B2",
+      "kind": "shared_hold_variant_outside_allowed_paths",
+      "outside_hunk": "src/security-allow.ts:4-46",
+      "consumer": "src/security-check.ts:196-205",
+      "store_surface": "src/store.ts:780-867",
+      "evidence_level": "source_contract_comparison"
+    }
+  ],
+  "product_changed_paths": [],
+  "test_changed_paths": [],
+  "db_observations": null,
+  "db_observations_reason": "No SQLite test database was opened; T2 implementation stopped at the ownership boundary.",
+  "t2_gates": {
+    "existing_related_tests": "not_run",
+    "unit": "not_run",
+    "typecheck": "not_run",
+    "mutation": "not_run",
+    "concurrent_writer_proof": "not_run",
+    "lsp": "initialization_failed_tsserver_missing"
+  },
+  "external293_integration_complete": false,
+  "external294_integration_complete": false
+}

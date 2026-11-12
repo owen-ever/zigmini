@@ -112,6 +112,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(img.getAttribute("src"), ICON_B);
 		notStrictEqual(img.getAttribute("src"), ICON_A);
 	} },
+	{ name: "an-agent-text-icon-replaces-the-picture-and-a-picture-replaces-the-text", run: (m) => {
+		// bug 284: a custom agent's avatar is its emoji or first letter; main's rows keep the picture.
+		const avatar = new FakeEl("div");
+		m.renderAgentAvatar(avatar, ICON_A);
+		m.renderAgentAvatar(avatar, ICON_A, "🎯");
+		strictEqual(avatar.children.length, 0);
+		strictEqual(avatar.querySelector("img"), null);
+		strictEqual(avatar.textContent, "🎯");
+		m.renderAgentAvatar(avatar, null, "면");
+		strictEqual(avatar.textContent, "면");
+		strictEqual(avatar.children.length, 0);
+		m.renderAgentAvatar(avatar, ICON_B);
+		strictEqual(avatar.children.length, 1);
+		strictEqual(avatar.querySelector("img")!.getAttribute("src"), ICON_B);
+		strictEqual(avatar.text, "");
+		m.renderAgentAvatar(avatar, undefined, "◎");
+		strictEqual(avatar.querySelector("img"), null);
+		strictEqual(avatar.textContent, "◎");
+		for (const none of [null, undefined, ""]) {
+			const plain = new FakeEl("div");
+			plain.textContent = "Z";
+			m.renderAgentAvatar(plain, ICON_A, none);
+			strictEqual(plain.querySelector("img")!.getAttribute("src"), ICON_A);
+			strictEqual(plain.text, "");
+		}
+		const rows = [agentRow("지그"), systemRow("안내"), agentRow("지그")];
+		m.iconAgentRows(rows, null, "🎯");
+		strictEqual(avatarOf(rows[0]!).textContent, "🎯");
+		strictEqual(avatarOf(rows[2]!).textContent, "🎯");
+		strictEqual(avatarOf(rows[0]!).querySelector("img"), null);
+		strictEqual(rows[1]!.textContent, "안내");
+		m.iconAgentRows(rows, ICON_A);
+		strictEqual(avatarOf(rows[0]!).querySelector("img")!.getAttribute("src"), ICON_A);
+		strictEqual(avatarOf(rows[2]!).text, "");
+	} },
 	{ name: "agent-rows-take-the-new-name-and-a-row-without-one-is-left-alone", run: (m) => {
 		const rows = [agentRow("지그"), systemRow("zigmini가 작업을 시작했습니다."), agentRow("지그")];
 		m.nameAgentRows(rows, "바리");

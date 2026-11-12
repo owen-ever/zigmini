@@ -1,0 +1,34 @@
+{
+  "status": "assigned-component-ready-for-independent-review",
+  "runtime": {"provider":"chatgpt-subscription","model":"gpt-6-astra","accountLabel":"unknown","patch":"native functions.apply_patch FREEFORM"},
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "branch": "feat/collaboration292-artifacts-5b22e7fc",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc",
+  "wrapper": {
+    "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+    "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+  },
+  "commandTemplate": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && R=$(mktemp -d /tmp/<run-prefix>.XXXXXX) && printf \"OWNED_ROOT=%s\\n\" \"$R\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$R\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$R/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$R/bun\" XDG_CACHE_HOME=\"$R/cache\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <kind> -- env ZIGMINI_HOME=\"$R/home\" ZGW_HOME=\"$R/home\" <mutation-env-if-applicable> bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 <command>",
+  "mutationEnv": "ZGW_MUTATION_TMP_BASE=\"$R\" ZGW_MUTATION_FILE_S=270 ZGW_MUTATION_TOTAL_S=290",
+  "templateNote": "Angle fields are documentation substitutions, not executed placeholders. Every actual command, kind, root and terminal monitor result is fixed below. All roots were mktemp results.",
+  "runs": [
+    {"root":"/tmp/zgw-t3-c18red.fIo89V","kind":"test","command":"bun test test/unit/agent-collaboration-lineage.test.ts","monitor":"mon_2F8Y9JFJZ4Z0530P","exit":1,"evidence":"command18-red.log"},
+    {"root":"/tmp/zgw-t3-c18freshred.N3oZfT","kind":"test","command":"bun test test/unit/agent-collaboration-lineage.test.ts -t \"fresh=true\"","monitor":"mon_6GJXACEJYBA9M452","exit":1,"evidence":"command18-fresh-red.log"},
+    {"root":"/tmp/zgw-t3-c18green.dCVR2g","kind":"test","command":"bun test test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-artifacts.test.ts","monitor":"mon_MTAX5A7V99TN2Y45","exit":0,"pass":42,"evidence":"command18-checks.log"},
+    {"root":"/tmp/zgw-t3-c18related.chUEez","kind":"test","command":"bun test test/unit/agent-collaboration-lineage-files.test.ts test/unit/agent-collaboration-store.test.ts -t \"lineage|B2|ownership raw read release|ownership held release|J04 exact settle\"","monitor":"mon_V7XP1SZ0Z2AH37GV","exit":0,"pass":11,"evidence":"command18-checks.log"},
+    {"root":"/tmp/zgw-t3-c18type.eFDBCR","kind":"test","command":"bun run typecheck","monitor":"mon_V1SW0ZEK6P63KGXN","exit":0,"evidence":"command18-checks.log"},
+    {"root":"/tmp/zgw-t3-c18mutation.HpiSLi","kind":"mutation","command":"bun run test:mutation agent-collaboration-lineage","monitor":"mon_JX1WS1MEVVQF392G","exit":1,"reason":"ambiguous fixture anchor; no mutant executed","evidence":"command18-mutation-attempt1.log"},
+    {"root":"/tmp/zgw-t3-c18mutfinal.oBJavS","kind":"mutation","command":"bun run test:mutation agent-collaboration-lineage","monitor":"mon_4GCG2BBVHW2MZJKT","exit":90,"reason":"resource pressure2; test not started","evidence":"command18-pressure-block.log"},
+    {"root":"/tmp/zgw-t3-c18mutready.wVFhIa","kind":"mutation","command":"bun run test:mutation agent-collaboration-lineage","monitor":"mon_Z1AH54SDVW50TBVB","exit":0,"seed":2787013236,"killed":8,"survivors":0,"evidence":"command18-mutation.json"},
+    {"root":"/tmp/zgw-t3-c18typefinal.QaLxlu","kind":"test","command":"bun run typecheck","monitor":"mon_YPJNKWT05Z811B66","exit":90,"reason":"resource pressure2; tsc not started","evidence":"command18-type-final.log"},
+    {"root":"/tmp/zgw-t3-c18typeready.SARcQq","kind":"test","command":"bun run typecheck","monitor":"mon_QXD3BYWSZ5J889D3","exit":0,"evidence":"command18-type-final.log"}
+  ],
+  "resourceRecovery": "Normal-pressure subscriptions only; no tight foreground retries or sibling wait. No resource gate bypass.",
+  "cleanup": {"roots":10,"trashExit":0,"activeOwnedHandles":0,"evidence":["command18-cleanup-first.log","command18-cleanup-final.log"]},
+  "inputEvidence": "command18-inputs.json",
+  "interfaces": "command18-interfaces.md",
+  "preservedEvidence": "execution.json and all earlier failures remain historical records; parent command13 supersedes their cleanup-pending status",
+  "notRun": ["test:all","unchanged T1/T2 broad gates","native SDK snapshot acceptance","cold lifecycle integration","real293/294 joint acceptance","browser","independent reviewer"],
+  "completion": {"assignedStoreArtifactComponent":true,"readyForIndependentReview":true,"independentReviewApproved":false,"fullT3":false,"wholeCollaboration":false},
+  "gitOperations": {"commits":0,"merges":0,"pushes":0,"versions":0,"siblingWrites":0}
+}

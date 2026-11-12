@@ -1,0 +1,12 @@
+{
+  "status": "not_run",
+  "reason": "T2 stopped before product and test edits at the explicit shared-type ownership boundary.",
+  "new_test_cases": 0,
+  "watcher_cases": 0,
+  "watcher_ratio": null,
+  "seed": null,
+  "mutants": null,
+  "survivors": null,
+  "exclusions": [],
+  "t1_results_reused_as_t2_pass": false
+}

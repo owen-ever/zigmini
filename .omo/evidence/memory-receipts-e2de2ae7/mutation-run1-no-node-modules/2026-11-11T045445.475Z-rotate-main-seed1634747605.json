@@ -1,0 +1,231 @@
+{
+  "target": "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)",
+  "seed": 1634747605,
+  "count": 20,
+  "candidates": 133,
+  "excluded": {},
+  "ms": 1464,
+  "results": [
+    {
+      "id": "src/cli/rotate-main.ts#negation-removal#0#if (!basename(outcome.to).startsWith(`zgw-${CONV}-`)) problems.push(\"새 세션 파일 이름이 main 세션이 아닙니다\");",
+      "file": "src/cli/rotate-main.ts",
+      "line": 141,
+      "operator": "negation-removal",
+      "before": "\tif (!basename(outcome.to).startsWith(`zgw-${CONV}-`)) problems.push(\"새 세션 파일 이름이 main 세션이 아닙니다\");",
+      "after": "\tif (basename(outcome.to).startsWith(`zgw-${CONV}-`)) problems.push(\"새 세션 파일 이름이 main 세션이 아닙니다\");",
+      "killedBy": "rotation-problems-check-every-field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#else if (arg === \"--wait\" && i + 1 < args.length) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 58,
+      "operator": "number-shift",
+      "before": "\t\telse if (arg === \"--wait\" && i + 1 < args.length) {",
+      "after": "\t\telse if (arg === \"--wait\" && i + 2 < args.length) {",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return { restart, waitMs: waitS * 1000, foreground };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\treturn { restart, waitMs: waitS * 1000, foreground };",
+      "after": "",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (waited.kind === \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\tif (waited.kind === \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "after": "\tif (waited.kind !== \"blocked\") return finish(deps, EXIT_BLOCKED, `BLOCKED 교체하지 않았습니다. ${waited.why}`);",
+      "killedBy": "basic-wait-has-an-upper-limit: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#boolean-flip#0#if (arg === \"--restart\" && !restart) restart = true;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 56,
+      "operator": "boolean-flip",
+      "before": "\t\tif (arg === \"--restart\" && !restart) restart = true;",
+      "after": "\t\tif (arg === \"--restart\" && !restart) restart = false;",
+      "killedBy": "args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code === 0 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\treturn finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code === 0 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);",
+      "after": "",
+      "killedBy": "restart-failed-stop-or-lingering-process-starts-again-without-rotating: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 90,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" && body === null) return null;",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return finish(deps, EXIT_BLOCKED, `BLOCKED 멈추기 전 확인: 다음 엔진이 다시 열 main 세션 기록이 있습니다(${parkedBefore.join(\", \")}). 게이트웨이는 그대로 둡니다`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 240,
+      "operator": "statement-deletion",
+      "before": "\t\treturn finish(deps, EXIT_BLOCKED, `BLOCKED 멈추기 전 확인: 다음 엔진이 다시 열 main 세션 기록이 있습니다(${parkedBefore.join(\", \")}). 게이트웨이는 그대로 둡니다`);",
+      "after": "",
+      "killedBy": "restart-checks-before-stop-leave-the-gateway-alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return await rotateWhenIdle(deps, options, Math.max(deadline, deps.now() + options.waitMs));",
+      "file": "src/cli/rotate-main.ts",
+      "line": 259,
+      "operator": "statement-deletion",
+      "before": "\treturn await rotateWhenIdle(deps, options, Math.max(deadline, deps.now() + options.waitMs));",
+      "after": "",
+      "killedBy": "restart-runs-every-step-in-order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#0#const raw = typeof rotation === \"object\" && rotation !== null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 94,
+      "operator": "logical-flip",
+      "before": "\tconst raw = typeof rotation === \"object\" && rotation !== null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "after": "\tconst raw = typeof rotation === \"object\" || rotation !== null ? (rotation as { blockers?: unknown }).blockers : undefined;",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: undefined is not an object (evaluating 'rotation.blockers')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#return problems;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "rotation-problems-check-every-field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\tif (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "after": "\tif (health.blockers !== null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#equality-flip#0#if (dirname(outcome.to) !== dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");",
+      "file": "src/cli/rotate-main.ts",
+      "line": 140,
+      "operator": "equality-flip",
+      "before": "\tif (dirname(outcome.to) !== dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");",
+      "after": "\tif (dirname(outcome.to) === dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");",
+      "killedBy": "rotation-problems-check-every-field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 206,
+      "operator": "statement-deletion",
+      "before": "\t\tif (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);",
+      "after": "",
+      "killedBy": "held-rotation-waits-again-and-other-outcomes-fail: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#1#? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "file": "src/cli/rotate-main.ts",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "after": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null || typeof (entry as Blocker).kind === \"string\")",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#0#? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "file": "src/cli/rotate-main.ts",
+      "line": 96,
+      "operator": "logical-flip",
+      "before": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "after": "\t\t? raw.filter((entry): entry is Blocker => typeof entry === \"object\" || entry !== null && typeof (entry as Blocker).kind === \"string\")",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/cli/rotate-main.ts#logical-flip#0#if (left.length === 0 || deps.now() >= deadline) return left;",
+      "file": "src/cli/rotate-main.ts",
+      "line": 215,
+      "operator": "logical-flip",
+      "before": "\t\tif (left.length === 0 || deps.now() >= deadline) return left;",
+      "after": "\t\tif (left.length === 0 && deps.now() >= deadline) return left;",
+      "killedBy": "restart-runs-every-step-in-order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/cli/rotate-main.ts#statement-deletion#0#if (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "file": "src/cli/rotate-main.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\tif (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };",
+      "after": "",
+      "killedBy": "gate-waits-only-for-main-turn-update-and-engine: null is not an object (evaluating 'health.blockers.filter')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#deps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1000}s`);",
+      "file": "src/cli/rotate-main.ts",
+      "line": 232,
+      "operator": "number-shift",
+      "before": "\tdeps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1000}s`);",
+      "after": "\tdeps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1001}s`);",
+      "killedBy": "basic-rotates-at-once-when-free: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/cli/rotate-main.ts#number-shift#0#if (parked.length > 0) {",
+      "file": "src/cli/rotate-main.ts",
+      "line": 250,
+      "operator": "number-shift",
+      "before": "\tif (parked.length > 0) {",
+      "after": "\tif (parked.length > 1) {",
+      "killedBy": "restart-parked-main-after-stop-stays-stopped: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,98 @@
+{
+  "kind": "DoneClaim",
+  "task": "T8",
+  "observedAt": "2026-11-06T05:45:24.676Z",
+  "verdict": "consumer-code-and-tests-verified; actual-emulator-prerequisite-blocked; real-host-channel-unverified",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3",
+  "provider": {"PI_PROVIDER": "chatgpt-subscription", "PI_MODEL": "gpt-6.1-sol"},
+  "implementationCommit": null,
+  "authority": {
+    "selectedExecutionPlanSha256": "05f0c9b7e60c05bf7786d60e212db0dfae62d64a5d39c9449b6c796658bc4a88",
+    "c6ClientContractSha256": "2134cbd107f1268fc544d7c221ac9ba0c9020bd89cc65e2350d9c4d0624f64dd",
+    "currentBaseline": ".omo/evidence/attachments-293/wave2/baseline.json",
+    "command12Manifest": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/client-baseline-command12.json",
+    "allTenFrozenSourceHashesMatch": true,
+    "sharedContractsEdited": false,
+    "counterpartConflictsResolvedByEdits": [],
+    "interfaceMatrix": ".omo/evidence/attachments-293/task-8/interfaces.json"
+  },
+  "delivered": [
+    "Optional hello capability and fail-closed snapshot negotiation; notify-only and old/unknown gateways cannot enable host actions.",
+    "Typed host picker, listing, receipt, initial null-digest/revision-zero status, preparation, document metadata and per-conversation draft state.",
+    "Existing enrollment bearer/User-Agent/legacy-cookie request formation for picker/list/select/status/prepare/discard/download; immutable binary download digest check.",
+    "Mac-file sheet and @ query span selection in the current Compose composer; original phone image picker retained; keyboard/touch/cancel/focus handling and labelled state/chip controls.",
+    "Per-draft revision isolation, out-of-order query rejection, cancelled late-selection discard, stable selection/preparation operation retries and exact immutable submission retries.",
+    "Strict all-ready admission, combined document/image limits and blocking of uncertain operations; document-only message/reference chips and server-marker-only legacy fallback presentation.",
+    "Same-gateway explicit save-document destination with original-byte verification; no HTML/document execution or general phone file manager."
+  ],
+  "sourceSha256": {
+    "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt": "15567d9765c43d642feef6cb434f789bf22e9ff8f6f6697833df8bef5eee29fb",
+    "android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt": "d92762f832e81d6bd07047b34eecae6f5915d8a7adcbbf15a45e92cad397811e",
+    "android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt": "9d60c0c69a9142ce7a8f9df9e8f42f048ee23b1f37b47a5422e63ee6b2a850ba",
+    "android/core/src/main/kotlin/dev/zigmini/core/Chat.kt": "05d0d9ab6f3c3a107b9ec57e139771023bd57c7894cb763a0780207c87caac37",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "fadd6e41c5c5e165bd6f62fdf391af7b3a9f1acb77156fce8cec995a4edfda74",
+    "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt": "9b6287b8c292426a08bc6ab154a966780c0616b45840bbb0c7c2bad3414c2107",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "c27de41a3d21b7888f3b0315359842196cd0b40914c2b170d7e73cbf44a09b6d",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "9205dc47eb59855196a1eb49f79f75a4bd5c28b84ac03ceebf612b726b51a6e0"
+  },
+  "testAndFixtureSha256": {
+    "android/core/src/test/kotlin/dev/zigmini/core/HostDocumentContractTest.kt": "71379de0f635c02cf0346a02823bfcda6e2286a7b11126f799d06183756627e2",
+    "android/core/src/test/kotlin/dev/zigmini/core/HostDocumentsTest.kt": "eadf3c48f5cf4e5ac6ed33e03282de8e949799ef762dc3580b181d357dae3eaf",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentAsyncTest.kt": "e09ced9cf2f400175a2f520eb026c55112b3948c0bf1f0f063b542ebd087ce90",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentGuardTest.kt": "252b15e44e1da7e7e7e3cafe6a280f5b4689e8424a1cea84bd4ec72fe9ab4317",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentModelTest.kt": "f9419667e509fdafc13597b3c358a6b4674181df7d050802fca7671035e520f5",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentMutationTest.kt": "7e1534b6745c1eaa754a9bc4cba08391be9e843e458edaaa83092fc02b7201c1",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentScreenTest.kt": "792822e0d75dea127ed9b2bdeece7297ffb461b72fcd277b0ebf44aaae7f4965",
+    "test/fixtures/attachments/android/check.sh": "dac76aae3a812494a487c77400fdaf48be504db6882d314f1f36e7fe083aab68"
+  },
+  "verification": {
+    "red": "red.json: two deterministic failures against pre-implementation production functions",
+    "intermediateHistory": "check-history.json: failures preserved; targeted core and app green evidence, no weakened or skipped new tests",
+    "finalAndroidGate": "final-android-gate.json: ./android/build.sh test exit 0; core 161 passed plus 1 pre-existing live-fixture skip; app 534 passed; debug APK built",
+    "newNormalCases": {"passed": 29, "skipped": 0, "failed": 0},
+    "finalMutation": "mutation-final.json: fresh seed 1242492555, 12 actual compiled-code mutants killed, zero survivors, target class matches final gate",
+    "mutationSurveillance": "6 of 30 new cases = 20%; separate local command, no CI",
+    "mutationHistory": "mutation.json retains intermediate seed 1077162784; final proof uses the subsequent exact-target run",
+    "kotlinTypeCheck": "Existing Gradle compiler passed. Kotlin LSP is absent; no toolchain or dependency installation was performed.",
+    "evidenceJsonAndRunner": "Evidence JSON parses and bash -n test/fixtures/attachments/android/check.sh succeeds."
+  },
+  "consumerCoverage": [
+    {"class": "C6/Q15 capability and compatibility", "evidence": "HostDocumentsTest; HostDocumentGuardTest; HostDocumentModelTest; HostDocumentScreenTest.oldGatewayDisablesHostActionButKeepsPhonePicker"},
+    {"class": "C1/C2 exact authenticated requests and original bytes", "evidence": "HostDocumentContractTest real loopback HTTP formation, typed refusal and binary digest assertions; not actual backend authorization"},
+    {"class": "C5/Q05/Q06 late response, draft and cancellation isolation", "evidence": "HostDocumentAsyncTest deferred barriers; HostDocumentGuardTest scope/revision guards; HostDocumentContractTest terminal/removed-chip checks"},
+    {"class": "C2/C4/Q07 uncertain operations and submission retries", "evidence": "HostDocumentAsyncTest stable operation IDs/revisions; HostDocumentModelTest exact serialized frame retry and matching acceptance"},
+    {"class": "C6/Q04 query, touch, keyboard and accessibility consumer behavior", "evidence": "HostDocumentContractTest query/composition cases; four actual Compose node tests under Robolectric; not native emulator IME/TalkBack proof"},
+    {"class": "C2/C3/Q09 encoding, errors and readiness", "evidence": "Truthful revision-zero/null status, strict readiness, cp949 preparation request and stable retry; not actual CP949 decoding/PDF parsing"},
+    {"class": "C4/C8/Q12 legacy fallback and references", "evidence": "Valid document-only reference and unknown-key parsing, owner-looking labels retained without server marker, malformed chips cannot suppress stored body"}
+  ],
+  "remainingIntegratedAcceptance": [
+    "Actual emulator QA is unrun: no installed emulator binary or matching system image was found. emulator-prerequisites.json records bounded probes, exact missing prerequisites and zero owned AVD/adb resources. No screenshot mockup substitutes for this requirement.",
+    "T6/T11 Q02 must run the final APK on an owned isolated emulator/adb server against the real gateway app port, prove current enrollment/device approval on every host request, and reject revoked/unregistered/app-port-browser callers without metadata.",
+    "T6/T11 Q03 must prove actual host snapshot bytes, HTML/MD/TXT and PDF preparation/parsing/encoding, exact originals, real admitted messages and required document/page/OCR transport. Fixture responses and client digest checks are not this proof.",
+    "T6 must wire durable submission correlation to canonical stored owner-attachment messages, including submissionId, seq, origin and immutable attachment metadata, plus correlated definite rejection. interfaces.json states the consumer boundary. Until matching server evidence arrives, the client retains its exact pending submission rather than claiming acceptance.",
+    "The installed emulator must exercise native Korean IME/229, touch/focus/query/cancel/conversation switch/reconnect, accessibility and explicit original save. These native surfaces remain unpassed, even though consumer unit tests pass.",
+    "The ordinary Android gate intentionally skips the pre-existing GatewayLiveTest assumption that requires ./android/build.sh test-live. No live host read, parser result, agent/model comprehension, production deployment or independent final-channel verification is claimed."
+  ],
+  "cleanup": {
+    "ownedFullBuildPid34131Reaped": true,
+    "ownedBuildAndFixtureContainersRemaining": 0,
+    "sharedGradleLock": "absent",
+    "ownedEmulatorOrAdbProcesses": [],
+    "ownedAvdOrHostTempRoots": [],
+    "trashRequired": [],
+    "heavySlots": "Existing wrapper finally releases owned slots after command exit; all task-started commands completed.",
+    "sourceBuildAndEvidencePreserved": true,
+    "productionHomeEqualityClaimed": false
+  },
+  "scope": {
+    "authoredWrites": "Only relevant Android core/app Kotlin/tests, test/fixtures/attachments/android/check.sh and this task-8 evidence directory, all via apply_patch.",
+    "commitsMergesPushes": false,
+    "versionDependencyToolchainSigningChanges": false,
+    "serverWebNativeEngineStoreDocsEdits": false,
+    "globalSettingsOrProviderRoutingChanges": false,
+    "paidProviderCalls": false,
+    "productionGatewayMutationsOrDbAccess": false,
+    "physicalPhoneOrDefaultAdbOperations": false,
+    "releaseNotes": "Not edited: documentation and orchestrator-owned release notes are outside this worker's authorized paths."
+  }
+}

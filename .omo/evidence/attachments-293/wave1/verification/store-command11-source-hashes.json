@@ -1,0 +1,324 @@
+{
+  "kind": "IndependentStoreSourceIdentity",
+  "command": 11,
+  "checkedAt": "2026-11-06T04:57:14.533Z",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "baseCommit": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+  "implementationCommit": null,
+  "sourceKind": "producer dirty working tree, source hashes not a fictitious implementation commit",
+  "approvedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "executionPlanSha256": "acf5ba0e3aa5fe7694fc87a940a290c53e064b60c01c3fedeadd555a562b242d",
+  "producerDoneClaimSha256": "8a54874779a111c9cdb436c7675c4fd7e928a4d67f009086cf8b63ecc785243d",
+  "contractRepairDoneClaimSha256": "a9d8d25c2df8561f1a19333ed5819c455f4300244d6063f601f87ca5d0b95f83",
+  "interfacesSha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf",
+  "priorStoreSha256": "8946b30f1ce5b7b7fad67ade7f8be55f00cad68af5f9c38b805ad0613eabcd9c",
+  "files": [
+    {
+      "path": "src/store.ts",
+      "sha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "claimed": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "afterSha256": "ad62b3ee864a535644b1ff2dbbbe366e59ef171d9b9950e44ac6d9d56b10a865",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "src/attachments/types.ts",
+      "sha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "claimed": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "afterSha256": "8e83331c924d63ba3fe5524ac4d29d6ad6479a50c24264158acc0f89897943ed",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "src/attachments/store.ts",
+      "sha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "claimed": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "afterSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/unit/attachment-store.test.ts",
+      "sha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+      "claimed": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+      "afterSha256": "2e16b570a7b5cef201720483bcd4cd59c9f47ae82ea35ca4fe0f9a60395b87c1",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/unit/attachment-store.guards.ts",
+      "sha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+      "claimed": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+      "afterSha256": "8b49e9dfb15dbb988debce9c983cfd596ea18691fced077d492739da5528d617",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/mutation/attachment-store.test.ts",
+      "sha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+      "claimed": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+      "afterSha256": "ed463edcbcd5cca362900b1b43f58ab1f8a3f1da172d28e0403a5c9c57298e6d",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/store/world.ts",
+      "sha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+      "claimed": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+      "afterSha256": "f6870608e6d1546694c828fb6ec6db593544fb566c8d3e8252d3ff4804636880",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/store/writer.ts",
+      "sha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+      "claimed": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+      "afterSha256": "a7d430894990ff99b1ebddd477146b33365a00cc10f0cde919606e21bdb963e1",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/store/mutant.ts",
+      "sha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+      "claimed": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+      "afterSha256": "6a4a895e707e96dd7c0d20fbed7de1e713d4e9995b7103ab616aa0e628db5cf5",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/unit/attachment-contract.test.ts",
+      "sha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "claimed": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "afterSha256": "e3d9ff9f7882a65ccba52c09577ab3f2598ee187bb91e6f98b0cb73bfd7cab32",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/unit/attachment-contract.guards.ts",
+      "sha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "claimed": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "afterSha256": "3d3f94e8850dad3b6528206d8b8a99a6fdd61912029268157f75be94ce961955",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/mutation/attachment-contract.test.ts",
+      "sha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "claimed": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "afterSha256": "1a5dfa4af0a056d16af01dd2c4664cdfb8f4427962981acaeb99f1b0850b91e9",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "host/document-reader/Protocol.swift",
+      "sha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "claimed": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "afterSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/native/attachment-protocol.test.ts",
+      "sha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "claimed": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "afterSha256": "83e279e3ccff1707e5c397c591f875f937e8515000d661587f9b283bc0207bfe",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/Driver.swift",
+      "sha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+      "claimed": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+      "afterSha256": "31409bcb23d45e330a590989b5586183a103f59d5c120bdaaa5681e5529511ad",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/harness.ts",
+      "sha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "claimed": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "afterSha256": "3cbc96271f34fd03822457f25633eed7e6a3f7b4ccb186e57c8a35755bc1e5f7",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/contracts.ts",
+      "sha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "claimed": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "afterSha256": "12f592b687160593b3971ecabafac91e667505ae3b6bbd0d0a93c39241e06a8f",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schema.ts",
+      "sha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "claimed": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "afterSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/schemas.json",
+      "sha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "claimed": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "afterSha256": "65b532f342618564476cae938dc1c61f85d5387ffca3b78e9c781bc0f8cc6bd3",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/recovery.json",
+      "sha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "claimed": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "afterSha256": "5fbdf56f8c2aeca0ec8e53c3887c4c81fb4c6547e708d3c585a1f65ebba74393",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/corpus.json",
+      "sha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "claimed": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "afterSha256": "21e518cd725c5ae32c97517fcd87d92a28bb5edff68d81af71ca2bd67e8ebc40",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/contracts/wire.json",
+      "sha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "claimed": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "afterSha256": "aafd66ed5162749db2217e25f26f3c16e0bc706d9de7b7eb33e1693d3edb925e",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/fixtures/attachments/native-protocol/text.ts",
+      "sha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+      "claimed": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+      "afterSha256": "9d1dad8d62bcb7434ace53d4d059e49b3a8e0309fc4cb57f09e0b3124ea149de",
+      "unchangedDuringVerification": true
+    },
+    {
+      "path": "test/mutation/attachment-protocol.test.ts",
+      "sha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "claimed": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "afterSha256": "3d5614e0f517f4f8d16fbb6e4de43161a2e5bbd0c9cd04b5377e1f097c09af43",
+      "unchangedDuringVerification": true
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/plan.md",
+      "sha256": "88772ec9b5adb089c92db5a1044aa5c124dccb2002fb14f22be471b888038317",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/before-hashes.json",
+      "sha256": "ed55d5526b35d6b5a40e9cbdd678d3023b4bd2bf6a8609229dab67ffe3f3f259",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/file-hashes.json",
+      "sha256": "380b8e8eab5f4a308a367348a713c265fee6c2e642a78330d9be136d03d6e671",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/compatibility.json",
+      "sha256": "c4fc742d62a57c21a390b2e0bc028ae6ee140dbe2993157b129bde4e55eb4e60",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/reused-evidence.json",
+      "sha256": "16851ab2cb9e13fd5b3a0b7a6f08fc36db6b418f0bfc91dd58902441758adde0",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/interfaces.md",
+      "sha256": "4257bc6ea4293feba4e786ed8761ddf1ec075350e53872d8b3c17dfc6ffe83bf",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/native-red.log",
+      "sha256": "7a0574416e9e44d7e57a248b0217b9f0db2a25f14ae5dbfcf91012df597911b7",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/focused-green.log",
+      "sha256": "52b851568bab53d7a1b0570d7f7ff0357b6b0f85ba03e90d79f3d0f034adf36b",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/store-green.log",
+      "sha256": "54faf9d68dc02c3d54cd91433c46bb5e3c5dd2e51746b78cef8e1c298d523844",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/store-projection.test.ts",
+      "sha256": "6591aa27a53b4a1692f69877ee307ced76da330dc1f9d1b697061c9c2cd8d893",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/typecheck.log",
+      "sha256": "9f99b9307e790638b92abdb3f5999162353456d4ed131ddc59765cc003bc8867",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/mutation.log",
+      "sha256": "17947d0bc393535db5ee77da0094c14b4d2f0e7af4f157771b77f5c128d5f9cb",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/mutation.json",
+      "sha256": "a61f6a3229237c8f2a88990ab42a567b985f1b50d4717adf9cc68895e15e1a6e",
+      "matchesClaim": true
+    },
+    {
+      "path": ".omo/evidence/attachments-293/contract-repair/cleanup.json",
+      "sha256": "59398672ca4e7ab2a3eeb3f220a41716f4ab9ea005c6eeb59cbe80c4bcc6256f",
+      "matchesClaim": true
+    }
+  ],
+  "historicalArtifacts": [
+    {
+      "path": "store-command10-probes.log",
+      "sha256": "07badee494081300276c0a7dcfe3a10b724e7431d0513102e83a2e4da1a8b515",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-mutation.json",
+      "sha256": "cac92d116182786809ecf47a1996c60b922f7157f2570c3d7ec6328dc76e8f24",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-cleanup.json",
+      "sha256": "b6ed28ce5fdb13588c1891136ef7783381f3ec683bc1463c1c1dfb1ee5c797cc",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-plan.md",
+      "sha256": "cb499660443481e6e482e501a6e3560fd8860a184705fe1ed05150542beb0587",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-mutation.log",
+      "sha256": "6630b99aaa952590cd4d2059f1303a6a792b36496b9c7df5da1ee618e9162513",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-types.log",
+      "sha256": "b8c74c598b2bd9faec4f35ee9b67ecb4d9ae5a2e9c46de5e69a39fd39dd4ea0c",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-source-hashes.json",
+      "sha256": "87f3a15b8acafc1f1aa6d12509218ddf2a462dd7e0b124f5062eaa9f3775ffc4",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-route.json",
+      "sha256": "5663a38794c62e37cdd86a6d4cb833c20d7cb2d246d323e7050cc554091e721f",
+      "unchanged": true
+    },
+    {
+      "path": "store-command10-contention.log",
+      "sha256": "d82a3ed575fbcba6f51f120af017bb1fb0b12f68039d20d8b176d0b5684beed5",
+      "unchanged": true
+    }
+  ],
+  "engineTypeFailure": {
+    "path": "test/fixtures/attachments/engine/run.ts",
+    "sha256": "3be832f5f7920fd3c152a84db818ce5fc61399808819560ad74dbdb616b890eb",
+    "line": 4,
+    "code": "TS4104",
+    "currentSourceStillPassesReadonlyArrayToBunSpawn": true
+  },
+  "contractDelta": {
+    "changedKeys": [
+      "attachmentUpdated",
+      "attachmentStatus",
+      "helperRequest",
+      "helperFrame"
+    ],
+    "unchangedKeys": 27,
+    "ownerDocumentAdmissionAndEngineShapesUnchanged": true
+  },
+  "allSourcesStable": true,
+  "allClaimsMatch": true,
+  "allHistoricalArtifactsStable": true
+}

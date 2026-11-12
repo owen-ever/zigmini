@@ -1,0 +1,119 @@
+{
+  "seed": 3354745756,
+  "results": [
+    {
+      "id": "hardlink-check",
+      "file": "src/agent/file-core.ts",
+      "line": 142,
+      "operator": "boundary-regression",
+      "before": "\t\t\t\tif (!before.isFile() || before.nlink !== 1n) throw new AgentContentError(\"not_single_regular_file\");",
+      "after": "\t\t\t\tif (!before.isFile() || false) throw new AgentContentError(\"not_single_regular_file\");",
+      "killedBy": "artifact file core refuses linked files and linked ancestors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "collision-number",
+      "file": "src/agent/file-core.ts",
+      "line": 58,
+      "operator": "boundary-regression",
+      "before": "\tif (ordinal === 1) return name;",
+      "after": "\tif (ordinal <= 2) return name;",
+      "killedBy": "sealed bytes survive caller mutation and exclusive name collisions: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "exact-file-limit",
+      "file": "src/agent/file-core.ts",
+      "line": 162,
+      "operator": "boundary-regression",
+      "before": "\t\tif (input.bytes.byteLength > MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+      "after": "\t\tif (input.bytes.byteLength >= MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);",
+      "killedBy": "artifact file core enforces ten MiB and rejects traversal: too_large",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "scoped-copy",
+      "file": "src/agent/artifacts.ts",
+      "line": 145,
+      "operator": "boundary-regression",
+      "before": "\t\tif (artifact.storageClass === \"scoped_document\") return null;",
+      "after": "\t\tif (false) return null;",
+      "killedBy": "scoped stage waits for authority and never creates a source copy: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "operation-count",
+      "file": "src/agent/artifacts.ts",
+      "line": 107,
+      "operator": "boundary-regression",
+      "before": "\t\tif (input.length > 10 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);",
+      "after": "\t\tif (input.length > 11 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);",
+      "killedBy": "result rejects operation limits before publishing any file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "copy-origin",
+      "file": "src/agent/api.ts",
+      "line": 345,
+      "operator": "boundary-regression",
+      "before": "\t\t\t\t\t...(stat.isFile() && knowledgeArea([...parts, name]) === \"source\" ? { origin: copies.has(contentIdentity(stat)) ? \"collaboration-copy\" as const : \"user-upload\" as const } : {}) });",
+      "after": "\t\t\t\t\t...(stat.isFile() && knowledgeArea([...parts, name]) === \"source\" ? { origin: false ? \"collaboration-copy\" as const : \"user-upload\" as const } : {}) });",
+      "killedBy": "file origin follows copy identity across upload reuse and restore: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "read-digest",
+      "file": "src/agent/artifacts.ts",
+      "line": 41,
+      "operator": "boundary-regression",
+      "before": "\t\tif (bytes.byteLength !== artifact.bytes || digest(bytes) !== artifact.sha256) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+      "after": "\t\tif (bytes.byteLength !== artifact.bytes || false) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+      "killedBy": "tampered sealed bytes fail digest readback before release: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "managed-path",
+      "file": "src/agent/artifacts.ts",
+      "line": 51,
+      "operator": "boundary-regression",
+      "before": "\t\tif (parts.some(part => part === \"..\" || part === \".collaboration\" || part === \".file-trash\" || part === \".trash\") ||",
+      "after": "\t\tif (parts.some(part => part === \"..\" || false || part === \".file-trash\" || part === \".trash\") ||",
+      "killedBy": "managed path restaging is rejected before its provider runs: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "digest-before-seal",
+      "file": "src/agent/artifacts.ts",
+      "line": 94,
+      "operator": "boundary-regression",
+      "before": "\t\t\tif (digest(bytes) !== expected || (expectedBytes !== undefined && bytes.byteLength !== expectedBytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+      "after": "\t\t\tif (false || (expectedBytes !== undefined && bytes.byteLength !== expectedBytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");",
+      "killedBy": "stage digest mismatch leaves no accepted artifact and is not replayed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    }
+  ],
+  "survivors": [],
+  "equivalent": [],
+  "watchers": [
+    "sealed bytes survive caller mutation and exclusive name collisions",
+    "artifact file core refuses linked files and linked ancestors",
+    "artifact file core enforces ten MiB and rejects traversal",
+    "stage digest mismatch leaves no accepted artifact and is not replayed",
+    "scoped stage waits for authority and never creates a source copy",
+    "result rejects operation limits before publishing any file",
+    "tampered sealed bytes fail digest readback before release",
+    "managed path restaging is rejected before its provider runs",
+    "file origin follows copy identity across upload reuse and restore"
+  ],
+  "denominator": 24,
+  "ratio": 0.375
+}

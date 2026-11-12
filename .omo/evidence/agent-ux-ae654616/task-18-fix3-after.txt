@@ -1,0 +1,20 @@
+# agent-ux-ae654616 todo 18 fix 3 (gate review T18-B4) - tests after the change
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts
+# exit code: 0
+
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [2.66ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [4.22ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2): the draft saver is durable per draft id - over quiet period pending / ended behind a pending PUT / flushed on close, for the same screen, a reopened draft and a new screen with another draft, every due state reaches the server in order and no touch of another draft drops it [0.33ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3): the preview requester is disposable and owned by one editor - over the same transitions, discarding (close, another editor, a save answer) drops what waits, a state flushed behind a pending request included, and moves the owner token on so an earlier request's answer is not the current editor's [0.17ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for draft B behind draft A's request is dropped when the dialog closes and agent C opens - C's box shows the gateway's fields for C, A's late answer is ignored, B's request never goes out and nothing stays pending [1.87ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pick became due behind its first PUT keeps both files when the dialog closes and a new draft is picked on - the second PUT carries both names and sizes, the new draft saves under its own id, and the reopened draft lists both files [1.43ms]
+(pass) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [4.60ms]
+ 565 pass
+ 0 fail
+ 4204 expect() calls
+Ran 565 tests across 32 files. [844.00ms]
+
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p .
+# no output (clean), exit 0
+
+# Change: web/app.js openDraft awaits draftAutosave.settle(id) before GET /api/agents/drafts/<id>, so what this page still owes the draft (a state due behind its wire included) lands first and the reopened editor starts from the latest persisted state; the new test shows, in the three branches, no GET before the lane landed, the reopened editor listing both files, and a later unrelated edit saving both. settle resolves once the draft's wire is clear whatever the answers (it never rejects), so no local fallback branch exists; a refused save stays reported on the status line as before (todo 11). web/agents.js createDraftSaver no longer prunes clean lanes (the pruning was unobservable housekeeping, surfaced by mutation seed 2003835063).

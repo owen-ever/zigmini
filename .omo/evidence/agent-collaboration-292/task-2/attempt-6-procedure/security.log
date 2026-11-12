@@ -1,0 +1,11 @@
+CONFIRMED: canonical security scan before adding this receipt.
+Command: cd '~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc' && env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 GIT_MASTER=1 perl -e 'alarm shift; exec @ARGV' 300 ./bin/zigmini scan . --json
+Monitor: mon_HV95QH5GEWXYV904; bash_17
+Scope: all (default), staged proposal 119 files, actual default baseline and default revision endpoint.
+No explicit baseline, synthetic baseline, exemption, sync, or scanner edit.
+status: completed exit_code: 0
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}
+This receipt is staged next. A final scan including this new receipt is mandatory before the commit.
+The final unchanged-input scan result is recorded in post-commit task-2/finalization.json.
+Source/test/docs whitespace exit 0 is separate from this security result.
+Historical raw-evidence EOF blank lines are preserved, as recorded in quality.json.

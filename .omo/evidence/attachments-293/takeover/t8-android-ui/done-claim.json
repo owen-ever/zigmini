@@ -1,0 +1,56 @@
+{
+  "task": "8 Android attachment interoperability: verifier reverify-t8 blockers B1 and B2",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c, with uncommitted changes; no commit, merge or push was made",
+  "supersedes": "history/done-claim-r4.json holds the duplicate receipt and its emulator run. history/done-claim-r3.json holds D1, D2, Q02, send-unlock and reconnect. history/done-claim-r2.json holds Q03, Q15 and the other failure cases.",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "round_limits": "Root exception for low disk: source edits, targeted unit and WS tests and the mutation runner only. No emulator, Android build, candidate rebuild or fixture corpus was run.",
+  "B1_held_then_approved_retry": {
+    "state": "FIXED, CONFIRMED on the real WebSocket path",
+    "cause": "src/hub.ts sendDocuments returned at guard.existing for any hold record, including one already sent.",
+    "change": "src/hub.ts returns early only when the hold is not sent. A sent hold goes on to documents.plan, whose retryReceipt returns the original receipt for an exact retry and raises submission_conflict (409) for a changed payload. Pending, processing and cancelled holds keep their previous behavior.",
+    "proved": "After approval, an exact retry receives message.user with the original seq and the submissionId. A changed body under the same submissionId receives error submission_conflict with that submissionId. There is 1 stored message and no new model request. New grants and dispatch are not created because commit returns the existing receipt without admitting.",
+    "not_run": "This combination was not run on the emulator, under the round limits. The app settles on the same frames as the exact-retry case proved in r4."
+  },
+  "B2_mutation_share": {
+    "combined_all_rounds": { "mutation_surveillance_cases": 4, "total_new_test_cases": 16, "percent": 25 },
+    "count": {
+      "regular": { "HostPickerReopenTest": 4, "submission-echo guards as tests": 3, "submission-echo-ws": 3, "capability tests in verifier scope": 2 },
+      "mutation": { "HostLocationMutationTest": 1, "mutation/submission-echo.test.ts": 1, "mutation/held-retry.test.ts hub held gate": 1, "mutation/held-retry.test.ts store retry receipt": 1 }
+    },
+    "counting_note": "The count is of test() cases. The 9 named checks in held-retry.guards.ts run only inside the 2 mutation cases and are not counted as separate cases. If a reader counted them as regular cases, the share would be 4 of 25, 16 percent.",
+    "runs_this_round": [
+      { "label": "hub-held-gate", "file": "src/hub.ts", "seed": 977692797, "mutants": ["held-status-inverted", "held-always-returns", "held-never-returns", "held-wrong-status"], "killed": 4, "survivors": 0 },
+      { "label": "store-retry-receipt", "file": "src/attachments/store.ts", "seed": 175190491, "mutants": ["unknown-inverted", "digest-inverted", "missing-row-inverted", "conflict-becomes-null", "receipt-lost"], "killed": 5, "survivors": 0 },
+      { "label": "submission-echo", "file": "src/hub.ts", "seed": 424575526, "mutants": 7, "killed": 7, "survivors": 0 }
+    ],
+    "equivalents": 0,
+    "runner": "CLEAN ZGW_MUTATION_DIR=test/fixtures/attachments/android/mutation bun run heavy mutation -- perl alarm 600 bun run test:mutation (scripts/mutation-run.ts), exit 0",
+    "artifact": "r5/mutation.log, sha256 eafaa0e58466ad26adba3cd2da4394ee5af1982c8dac77f857e338f3d93e424f",
+    "limits": "Each sample took every candidate, so the seeds did not reduce the sets. The Kotlin HostLocation mutation case was not rerun this round because no Android file changed; its last run is in r3."
+  },
+  "tests": [
+    { "command": "CLEAN bun run heavy test -- perl alarm 300 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts -t 'held then approved'", "phase": "red before the fix", "exit": 1, "result": "failed with inbox_event_timeout. r5/red-held-ws.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts test/fixtures/attachments/android/submission-echo.test.ts test/unit/attachment-api.test.ts", "phase": "green", "exit": 0, "result": "41 pass, 0 fail. r5/green-ws.log" }
+  ],
+  "changed_files": [
+    { "path": "src/hub.ts", "sha256": "56ffb2f3fe108b5c5eb444510a2c18053a1d20a21b6a13999e3e6f2300da5e35" },
+    { "path": "test/fixtures/attachments/android/submission-echo-ws.test.ts", "sha256": "84b2fc5a4590c449a68b1b72cda8ed1c49f2a0e4b9a37cf3416658c5be98408e" },
+    { "path": "test/fixtures/attachments/android/held-retry.guards.ts", "sha256": "739afc4dad8dd3b99a451c24c170b55086a5cb10bfd86dbee846797aab596128" },
+    { "path": "test/fixtures/attachments/android/mutation/held-retry.test.ts", "sha256": "011338d1ef4e305c9bf58a897124dced7a41f9f5706a1ae4e5e6a7857d8a8f45" }
+  ],
+  "manual_qa": { "this_round": "none, under the round limits", "previous": "r4/, r3/ and r2/" },
+  "cleanup": {
+    "gateway_processes_of_this_tree_left": 0,
+    "emulator_started_this_round": false,
+    "disk_free_gib_at_end": 15.37,
+    "disk_note": "Lowest reading this round was 12.24 GiB, above the 8 GiB stop line.",
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched"
+  },
+  "risks": [
+    "The stored message has no submissionId, so a client that learns of acceptance only from history replay cannot settle by it; an explicit exact retry does.",
+    "The web tray was not run in this task. GUESS: it clears through the same frame, because web/app.js:2108 checks the field the server now sends.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task. The parent owns recording these fixes."
+  ]
+}

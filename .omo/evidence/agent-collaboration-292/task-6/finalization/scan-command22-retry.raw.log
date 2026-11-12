@@ -1,0 +1,46 @@
+Monitor: Monitor started with ID: mon_A0HZT45W7QY05H64
+Launch: cd "$HOME/Developer/zigmini-gateway-wt/collaboration292-admission-5b22e7fc" && env -i HOME="$HOME" PATH="$HOME/.bun/bin:$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="${SHELL:-/bin/bash}" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 GIT_MASTER=1 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash "$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e 'alarm shift; exec @ARGV' 600 zigmini scan "$PWD" --scope all --json
+Proposed tree: 06c429cdc0ca079f2df01eff5ca14299dd87e140
+
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "600" zigmini scan "~/Developer/zigmini-gateway-wt/collaboration292-admission-5b22e7fc" --scope all --json
+
+RESOURCE_PRE
+2026-11-08T20:26:28Z
+SHELL_PID=17733 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 60%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426739504  12597048    98% 7468202 125970480    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 426739504  12597048    98% 7468202 125970480    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17448 39337 105264   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1203488  11.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 621376   0.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 143664   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3260512  24.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 274992   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9568   0.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+{"type":"finding","rule":"high-entropy-assignment","file":".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json","line":13}
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":1,"byRule":{"high-entropy-assignment":1}},"allowedRepo":0,"hashes":16}
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-08T20:27:48Z
+SHELL_PID=17733 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 60%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 426742140  12594412    98% 7468209 125944120    6%   /System/Volumes/Data
+/dev/disk3s5   482797652 426742140  12594412    98% 7468209 125944120    6%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 1144864   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 141744   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3256000   2.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 274016   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   6944   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

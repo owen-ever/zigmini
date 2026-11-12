@@ -1,0 +1,30 @@
+{
+  "kind": "PreservedNativeCounterexample",
+  "finding": "PROTOCOL-C11-F1",
+  "status": "CONFIRMED",
+  "sourceSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+  "verdictSource": "../wave1/verification/protocol.json",
+  "fixtureSource": "../wave1/verification/protocol/command11-probe.ts:190-199",
+  "captureSource": "../wave1/verification/protocol/command11-probe.log:81-83",
+  "mode": "document-frames",
+  "input": {
+    "text": "U+1F600 repeated 12288 times",
+    "chunkBytes": 49152,
+    "chunkScalars": 12288,
+    "textRange": { "start": 0, "end": 12288, "totalScalars": 12289, "totalBytes": 49152 },
+    "nextCursorOffset": 12288,
+    "inputSha256": "ec74d6ca8f22ddd463c36807c2bc2ee227eecdbb99fdd56fab871d03391de6ab"
+  },
+  "observed": {
+    "exit": 0,
+    "stdoutBytes": 49804,
+    "stdoutSha256": "b418e2ab2a3c4b92c4cf7d7cd4eabf3f7dab9347d1c89518d7c8d8293bdd88da",
+    "stderr": "",
+    "timedOut": false,
+    "groupVerdict": "fail",
+    "assertion": "0 !== 1"
+  },
+  "expected": { "exit": 1, "stdout": "", "reason": "One unseen scalar requires at least one additional byte." },
+  "reuse": "Captured actual native failure is the requested red evidence; do not replay or overwrite the frozen verification.",
+  "historicalVerdictsPreserved": true
+}

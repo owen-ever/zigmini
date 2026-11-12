@@ -8,6 +8,8 @@ type ChatMessage = { role: string; content?: unknown; tool_call_id?: string; cus
 type Gate = {
 	entered: ReturnType<typeof Promise.withResolvers<void>>;
 	released: ReturnType<typeof Promise.withResolvers<void>>;
+	/** Bug 311: resolves when the client of a held request closed its connection (its process is gone). */
+	closed: ReturnType<typeof Promise.withResolvers<void>>;
 	count: number;
 };
 const gates = new Map<string, Gate>();
@@ -98,13 +100,13 @@ Bun.serve({
 	idleTimeout: 0,
 	async fetch(req) {
 		const url = new URL(req.url);
-		const control = /^\/__control\/(hold|entered|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+		const control = /^\/__control\/(hold|entered|closed|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
 		if (control) {
 			const operation = control[1];
 			const id = control[2] as string;
 			if (operation === "hold" && req.method === "POST") {
 				if (gates.has(id)) return Response.json({ error: "gate_exists" }, { status: 409 });
-				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), count: 0 });
+				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), closed: Promise.withResolvers<void>(), count: 0 });
 				return Response.json({ held: id });
 			}
 			const gate = gates.get(id);
@@ -112,6 +114,10 @@ Bun.serve({
 			if (operation === "entered" && req.method === "GET") {
 				await gate.entered.promise;
 				return Response.json({ entered: id, count: gate.count });
+			}
+			if (operation === "closed" && req.method === "GET") {
+				await gate.closed.promise;
+				return Response.json({ closed: id, count: gate.count });
 			}
 			if (operation === "release" && req.method === "POST") {
 				gate.released.resolve();
@@ -288,11 +294,13 @@ Bun.serve({
 				payload: { instructions?: string; decision_operation?: string; decision_id?: string; submission_id?: string; watcher?: string };
 			};
 			// The seq of an earlier command of this session that asked to answer a later status request on the original command.
-			const originalSeq = command.payload.watcher === "status_request" ? messages.slice(0, markerIndex)
+			const earlier = command.payload.watcher === "status_request" ? messages.slice(0, markerIndex)
 				.flatMap((message) => message.role === "user" ? messageText(message).split("\n") : [])
 				.filter((line) => line.startsWith("ZGW_WORK_COMMAND "))
-				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } })
-				.find((earlier) => earlier.payload.instructions === "fixture:silent-original")?.command_seq : undefined;
+				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } }) : [];
+			const originalSeq = earlier.find((e) => e.payload.instructions === "fixture:silent-original")?.command_seq;
+			// fixture:mute: the work ends this turn and every later status request of the watcher without a report.
+			const muted = command.payload.instructions === "fixture:mute" || earlier.some((e) => e.payload.instructions === "fixture:mute");
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
@@ -355,7 +363,7 @@ Bun.serve({
 				} else {
 					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
 				}
-			} else if ((command.payload.instructions === "fixture:silent" || command.payload.instructions === "fixture:silent-original") && !hasCurrentToolResult) {
+			} else if ((muted || command.payload.instructions === "fixture:silent" || command.payload.instructions === "fixture:silent-original") && !hasCurrentToolResult) {
 				// Ends the turn with no zgw_work_report, as a work that forgets to report does.
 				routedStream = chunk({ role: "assistant", content: `ZGW_WORK_SILENT ${command.command_id}` }, null) + chunk({}, "stop");
 			} else if (!hasCurrentToolResult) {
@@ -365,6 +373,7 @@ Bun.serve({
 				const gate = gates.get(gateId);
 				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
 				gate.count++;
+				req.signal.addEventListener("abort", () => gate.closed.resolve(), { once: true });
 				gate.entered.resolve();
 				await gate.released.promise;
 			}
@@ -424,7 +433,7 @@ Bun.serve({
 									arguments: JSON.stringify(
 										wantsRead
 											? { path: "continuity-probe.txt", offset: 1, limit: 20 }
-											: { path: "zgw-note.txt", content: "written through the gateway\n" },
+											: { path: userText.includes("write a note under notes/") ? "notes/zgw-note.txt" : "zgw-note.txt", content: "written through the gateway\n" },
 									),
 								},
 							},

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "status": "expected_red",
+  "candidateManifestSha256": "4affe4d98efb3e06f18f70973394024c76e4d79415f52993af411106147207ff",
+  "candidateTypesSha256": "d6aa88d9bdaca5eeb3f9ed7dc570f5a65408a7db8ec974b5bd9ab604cfb27758",
+  "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 180 bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts -t \"E2 \"",
+  "exitCode": 1,
+  "passed": 0,
+  "failed": 3,
+  "unchangedCasesFiltered": 14,
+  "observations": [
+    {
+      "id": "E2-01",
+      "error": "Expected constructor: AdapterPreparationError; Received value: undefined",
+      "requests": 1,
+      "actualSubscriptionBodyBytes": 858,
+      "actualSubscriptionBodySha256": "044f17b940f732fe39b1af1d265369f730b2d7d222886178ebafd7990f3bc40f",
+      "actualImageBlocks": 0,
+      "advertisedRenderedImagePages": 1,
+      "stopReason": "stop"
+    },
+    {
+      "id": "E2-02",
+      "error": "attachment_ocr_incomplete",
+      "originalPages": 2,
+      "metadataPages": 2,
+      "deliveredPages": 1,
+      "nextCursorPresent": true
+    },
+    {
+      "id": "oversized_text",
+      "error": "Expected substring: attachment_text_limit; Received message: attachment_ocr_incomplete",
+      "meaning": "Old all-pages rejection masked the aggregate UTF-8 boundary."
+    }
+  ],
+  "resources": {
+    "pre": {
+      "at": "2026-11-06T06:07:36.861Z",
+      "fseventsd": { "pid": 56958, "rssKiB": 4560 },
+      "largeBunProcesses": [
+        { "pid": 31014, "rssKiB": 549568 },
+        { "pid": 39337, "rssKiB": 1363808 },
+        { "pid": 39486, "rssKiB": 109344 },
+        { "pid": 71432, "rssKiB": 1010480 }
+      ],
+      "memoryPageBytes": 16384,
+      "freePages": 75244,
+      "activePages": 284191,
+      "wiredPages": 351644,
+      "compressorPages": 472671,
+      "swapTotalMiB": 8192,
+      "swapUsedMiB": 6991.12,
+      "diskAvailableKiB": 92299808
+    },
+    "post": {
+      "at": "2026-11-06T06:07:37.035Z",
+      "fseventsd": { "pid": 56958, "rssKiB": 4560 },
+      "largeBunProcesses": [
+        { "pid": 31014, "rssKiB": 549616 },
+        { "pid": 39337, "rssKiB": 1364384 },
+        { "pid": 39486, "rssKiB": 109344 },
+        { "pid": 71432, "rssKiB": 1010800 }
+      ],
+      "memoryPageBytes": 16384,
+      "freePages": 75786,
+      "activePages": 283468,
+      "wiredPages": 351620,
+      "compressorPages": 472466,
+      "swapTotalMiB": 8192,
+      "swapUsedMiB": 6991.12,
+      "diskAvailableKiB": 92300004
+    }
+  },
+  "configuredProviderCalls": 0,
+  "temporaryServersStopped": true
+}

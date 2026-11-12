@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { AttachmentApi, snapshotCapabilities } from "./attachments/api.ts";
+import type { NativeDocumentBuild } from "./attachments/document-reader.ts";
+import { ManagedBindings } from "./attachments/managed-binding.ts";
+import type { DeviceRecord } from "./store.ts";
+import { AttachmentService } from "./attachments/service.ts";
+import { AttachmentStoreError } from "./attachments/types.ts";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
@@ -19,6 +25,12 @@ import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
+import { AgentToolClients, access as agentToolAccess, agentToolHttp, agentToolRoute, permissionOutcome as agentToolPermissionOutcome, type AgentToolRequestContext, type PolicyUpdatedData } from "./agent/tool-permissions.ts";
+import { CollaborationStoreError } from "./agent/collaboration-types.ts";
+import { createAgentToolDeliverer, enginePolicy } from "./agent/tool-delivery.ts";
+import { AsideCandidates, asideTargetHttp, asideTargetRoute, bridgeTabPort, sessionAsideTarget, type AsideTargetHttpDeps } from "./agent/aside-target-routes.ts";
+import { AsideTargetRegistry } from "./agent/aside-targets.ts";
+import { deviceRevision } from "./attachments/service.ts";
 import {
 	accessUrl,
 	appPortGate,
@@ -41,7 +53,7 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { Hub, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
@@ -70,13 +82,21 @@ import { engine } from "./engine/index.ts";
 import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
-import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { phaseLabel, readState, UPDATE_CONSENT_PATH, UPDATE_RESULT, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { MANUAL_PATH, serveManual } from "./manual.ts";
-import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
+import { type GcRoots, systemGcDeps } from "./gc.ts";
+import { auditPath, createAudit } from "./housekeeping/audit.ts";
+import { createHousekeeping } from "./housekeeping/engine.ts";
+import { handleHousekeeping, serialize } from "./housekeeping/api.ts";
+import { registry as housekeepingRegistry } from "./housekeeping/registry.ts";
+import { systemOrphanDeps } from "./housekeeping/collectors/orphan-test-process.ts";
+import { systemWorktreeDeps } from "./housekeeping/collectors/worktree.ts";
+import { systemDockerRun } from "./housekeeping/collectors/docker-image.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError } from "./agent/definition.ts";
 import { AgentApi } from "./agent/api.ts";
+import { AgentCollaboration } from "./agent/collaboration.ts";
 import { AgentFileStore } from "./agent/files.ts";
 import { agentList } from "./agent/list.ts";
 
@@ -96,6 +116,34 @@ const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join
 	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir(), agents: gcHome.agents };
 const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
 const store = new Store(config.dataDir);
+// Housekeeping (improvement 66, bug 282): one engine for every trigger, run one scan or clean at a time. Work cwds and
+// reconcile items are read in this process (never the database from another process).
+function workCwds(unfinishedOnly: boolean): string[] {
+	const cwds = new Set<string>();
+	for (const conv of store.listConversations()) {
+		for (const item of store.listWorks(conv.id)) {
+			if (unfinishedOnly && (item.status === "completed" || item.status === "failed" || item.status === "cancelled")) continue;
+			cwds.add(item.cwd);
+		}
+	}
+	return [...cwds];
+}
+const housekeepingAudit = createAudit(auditPath(gcHome.home));
+const housekeepingCollectors = housekeepingRegistry({
+	gc: { roots: gcRoots, deps: gcDeps },
+	orphan: systemOrphanDeps({ home: gcHome.home, kind: gcRoots.kind }),
+	// Worktrees are an npm-install collector: a checkout (Docker) gateway sees no host worktrees.
+	worktree: systemWorktreeDeps({ workRepos: () => gcRoots.kind === "npm" ? workCwds(false) : [], unfinishedWorkCwds: () => workCwds(true) }),
+	docker: { installKind: gcRoots.kind, run: systemDockerRun, now: Date.now },
+	reconcile: { items: () => work.reconcileItems() },
+	attachments: { list: () => attachmentService.housekeeping.list(), cleanup: id => attachmentService.housekeeping.cleanup(id) },
+	collaboration: { list: () => agentCollaboration.cleanupRows(), cleanup: async id => agentCollaboration.trashArtifact(id) },
+});
+const housekeeping = serialize(createHousekeeping({ collectors: housekeepingCollectors, audit: housekeepingAudit, now: Date.now }));
+const housekeepingApi = { housekeeping, kind: gcRoots.kind, audit: housekeepingAudit, collectors: housekeepingCollectors.map((c) => c.name) };
+function housekeepingScan(trigger: "start" | "update_end" | "work_event"): void {
+	void housekeeping.scan(trigger).catch((error) => console.error(`housekeeping ${trigger}:`, error));
+}
 const GATEWAY_ID = gatewayId(store);
 fixAgentName(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
@@ -174,6 +222,27 @@ const securityAllowedUpdated = (revision: number) => {
 	securityBaseline.export();
 	securityEvent("security-check.allowed-values.updated", { revision });
 };
+const documentBindings = new ManagedBindings(store);
+const documentSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+const documentGeneration = crypto.randomUUID();
+// ZGW_DOCUMENT_READER_DIR is for isolated tests only, like ZGW_OMO_BIN; production uses the packaged helper.
+const documentAssets = process.env.ZGW_DOCUMENT_READER_DIR ?? join(import.meta.dir, "..", "assets", "document-reader");
+function documentHelper(): (NativeDocumentBuild & { readonly selectorSha256: string }) | null {
+	const manifestFile = join(documentAssets, "manifest.json");
+	if (process.platform !== "darwin" || !existsSync(manifestFile)) return null;
+	const { executables } = JSON.parse(readFileSync(manifestFile, "utf8")) as { executables?: Record<string, { sourceSha256: string; buildSha256: string } | undefined> };
+	const reader = executables?.["document-reader"], selector = executables?.["host-selector"];
+	if (!reader || !selector) return null;
+	const privateHome = join(runtimeHome(), "attachments", ".helper");
+	mkdirSync(privateHome, { recursive: true, mode: 0o700 });
+	return { executable: join(documentAssets, "document-reader"), sourceSha256: reader.sourceSha256, buildSha256: reader.buildSha256, privateHome, selectorSha256: selector.buildSha256 };
+}
+const documentHelperBuild = documentHelper();
+// host-selector binds libSystem on import, so it is loaded only where the signed helper exists.
+const documentSelector = documentHelperBuild ? (await import("./attachments/selector-port.ts")).verifiedSelectorPort({
+	executable: join(documentAssets, "host-selector"), expectedSha256: documentHelperBuild.selectorSha256, runtimeHome: runtimeHome(), generation: documentGeneration,
+	current: scope => attachmentService.currentPicker(scope),
+}) : null;
 const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
 }), { store, state: (state) => {
@@ -181,6 +250,16 @@ const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityC
 	if (state.status === "sent" || state.status === "cancelled") securityEvent("security-check.resolved", { id: state.id, outcome: state.status === "sent" ? "sent" : "dropped" });
 }, allowedUpdated: securityAllowedUpdated,
 	decisionUpdated: () => securityDecisionRefresh() });
+const attachmentService = new AttachmentService({
+	store, runtimeHome: runtimeHome(), selector: documentSelector, helper: documentHelperBuild, bindings: documentBindings, generation: documentGeneration,
+	agentExists: id => agentFiles.list().some(agent => agent.id === id), guard: messageGuard,
+	emit: (principal, event) => { for (const ws of documentSockets.get(principal) ?? []) ws.send(JSON.stringify(event)); },
+	notice: (conv, code) => hub.emitNotice(conv, code),
+	documentRoute: conv => hub.documentRoute(conv),
+});
+attachmentService.recover();
+// 294: agent session secrets for /internal/agent-tools/*; the Hub rotates them on every agent session open.
+const agentToolBindings = new AgentToolBindings();
 const hub = new Hub(
 	store,
 	dialogs,
@@ -202,6 +281,8 @@ const hub = new Hub(
 		}),
 		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 		guard: messageGuard,
+		documents: attachmentService,
+		agentTools: { bindings: agentToolBindings, ready: (convId) => { void agentToolDeliverer.deliverReady(convId).then(logAgentToolDelivery, logAgentToolFailure); } },
 	},
 	(e) => publish(e),
 );
@@ -223,6 +304,23 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+// Owner cancel/download use the 294 caller helper (web cookie + page nonce, or an approved device). Called per request,
+// after agentToolClients below is initialised.
+const agentCollaboration = new AgentCollaboration({
+	hub, store, files: agentFiles, documentReader: documentHelperBuild,
+	// 294 is the authority provider (plan N1/N6): access views and permission outcomes are read inside 292's Store transaction.
+	authority: { mode: "authority", provider: {
+		mode: "authority", access: agentToolAccess, permissionOutcome: agentToolPermissionOutcome,
+		assertAccess: (tx, source, target) => {
+			for (const agentId of [source.agentId, target.agentId]) {
+				if (agentId !== null && agentToolAccess(tx, agentId).accessState !== "open") throw new CollaborationStoreError("agent_access_blocked", 403);
+			}
+			return undefined;
+		},
+	} },
+	owner: (req, trusted) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted, device: null }),
+}, omoToken);
+const attachmentApi = new AttachmentApi({ store, service: attachmentService, omoToken, webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`] });
 // Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
 function requesterId(slot: RuntimeSlot): string {
 	const key = slot === "a" ? "omo.requesterConnectionId" : `omo.requesterConnectionId.${slot}`;
@@ -313,6 +411,10 @@ const work = new WorkRouter(store, omo, {
 	},
 	onWorkEvent: (workId, event) => watcher.observe(workId, event),
 	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
+	children: (workId) => watcher.children(workId),
+	onChildTasks: (workId, tasks) => watcher.childTasks(workId, tasks),
+	audit: housekeepingAudit,
+	onReconciled: () => housekeepingScan("work_event"),
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
@@ -321,6 +423,7 @@ const work = new WorkRouter(store, omo, {
 	onUnbound(owner) {
 		hub.releaseScopedUiOwner(owner);
 	},
+	onInstructionQueued: (owner) => hub.releaseScopedQuestions(owner),
 	onUiEvent(owner, event) {
 		if (hub.handleScopedNativeEvidence(owner, event)) return;
 		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);
@@ -345,6 +448,7 @@ const decisions = new DecisionService(store, {
 	sendLive: (decision) => hub.sendDecisionLive(decision),
 	dispatchWork: (workId) => work.dispatch(workId),
 	dispatchMain: (input) => hub.dispatchDecisionMain(input),
+	dispatchCollaboration: (conv) => hub.dispatchCollaboration(conv),
 	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
 		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
 }, (data) => publish({
@@ -352,7 +456,54 @@ const decisions = new DecisionService(store, {
 	conv: data.decision.ownerConv, type: "decision.updated", data,
 }), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 securityDecisionRefresh = () => decisions.refresh();
+// 294 C3 caller helper: owner principal for tool permission answers and edits (web cookie/nonce or approved device).
+const agentToolClients = new AgentToolClients({
+	webOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`], generation: crypto.randomUUID(),
+	currentDevice: (id) => store.getDevice(id), deviceRevision,
+});
+const requestContexts = new WeakMap<Request, AgentToolRequestContext>();
+decisions.useToolPrincipal((req) => agentToolClients.principal(req, requestContexts.get(req) ?? { trusted: false, device: null }));
+// 294 D4: the one gateway-owned Aside target registry. The tab picker binds a tab here; delivery carries it to the session.
+const asideRegistry = new AsideTargetRegistry();
+const asideTargetDeps: AsideTargetHttpDeps = {
+	clients: agentToolClients, decisions: store.asideTargets, registry: asideRegistry, candidates: new AsideCandidates(), host: "local",
+	gatewayOrigins: [`http://127.0.0.1:${config.port}`, `http://localhost:${config.port}`],
+	// The bridge runs the Aside CLI listing for the picker; no agent session is needed.
+	tabs: bridgeTabPort((type, params) => omo.command(type, params)),
+	view: (decision) => decisions.info(decision), changed: () => decisions.refresh(),
+};
+async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Response> {
+	let device: DeviceRecord | null = null;
+	if (!trusted) {
+		const gate = appPortGate(store, req.headers);
+		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
+		device = gate.device;
+	}
+	return agentToolHttp(req, { trusted, device }, { ledger: store.toolPermissions, clients: agentToolClients, changed: () => decisions.refresh(),
+		migration: (agentId) => hub.ensureToolMigration(agentId),
+		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy });
+}
+// C10 agent.tool_permissions.updated: after a 200 grant edit, revoke or revoke-all, and after the inbox card of a widening edit is answered.
+function publishToolPolicy(data: PolicyUpdatedData): void {
+	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "agent.tool_permissions.updated", data });
+}
 hub.attachDecisions(decisions);
+// 294 C3 internal routes (/internal/agent-tools/*): bearer + shared managed-call proof + the agent session binding.
+const agentToolInternal = new AgentToolInternalApi({
+	store, resolver: agentToolBindings.resolver, omoToken, changed: () => decisions.refresh(), policy: enginePolicy,
+});
+// 294 item 5: an owner allow delivers the stored call once and continues the original work once (no automatic retry).
+// C8: an action execution carries its consumed one-shot ticket to the session; C5: an unprovable outcome becomes one needs_review card.
+const agentToolDeliverer = createAgentToolDeliverer({ ledger: store.toolPermissions, engine: (convId) => hub.agentToolEngine(convId), generation: Math.floor(Date.now() / 1000),
+	target: (invocationId) => sessionAsideTarget(store.asideTargets.boundCall(invocationId), asideRegistry),
+	action: (invocationId) => store.toolPermissions.actionCarry(invocationId),
+	review: (invocationId, reason) => {
+		store.reviewAgentToolOutcome(invocationId, reason);
+		decisions.refresh();
+	} });
+function logAgentToolDelivery(outcome: unknown): void { console.log(`agent tool delivery: ${JSON.stringify(outcome)}`); }
+function logAgentToolFailure(error: unknown): void { console.error(`agent tool delivery failed: ${error instanceof Error ? error.message : String(error)}`); }
+decisions.useToolGranted((invocationId) => { void agentToolDeliverer.deliver(invocationId).then(logAgentToolDelivery, logAgentToolFailure); });
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
 	cwd: config.omoCwd,
@@ -381,7 +532,7 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 }
 
 /** `notifyOnly`: the app's background connection (`/ws?role=notify`); it gets phone notifications and no chat traffic. */
-type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean };
+type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean; attachmentPrincipal: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
@@ -457,7 +608,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh() }));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh(), ...snapshotCapabilities(msg.data, documentSelector !== null) }));
 			if (ws.data.trusted) {
 				expirePairing();
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
@@ -499,18 +650,18 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			hub.createConversation(msg.data.title);
 			return;
 		case "input.text":
-			await hub.admitNative(() =>
-				hub.sendText(
-					msg.conv,
-					typeof msg.data.text === "string" ? msg.data.text : "",
-					WEB_SOURCE,
-					"owner",
-					Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
-					msg.data.references,
-					false,
-					msg.data.submissionId,
-				),
-			);
+			try {
+				const text = typeof msg.data.text === "string" ? msg.data.text : "";
+				const images = Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [];
+				const documents = Array.isArray(msg.data.attachments) ? msg.data.attachments.filter((id): id is string => typeof id === "string") : [];
+				await hub.admitNative(() => documents.length
+					? hub.sendDocuments({ convId: msg.conv, text, src: WEB_SOURCE, trust: "owner", images, referenceIds: msg.data.references,
+						attachments: documents, submissionId: msg.data.submissionId, principal: ws.data.attachmentPrincipal, reply: frame => ws.send(JSON.stringify(frame)) })
+					: hub.sendText(msg.conv, text, WEB_SOURCE, "owner", images, msg.data.references, false, msg.data.submissionId, ws.data.attachmentPrincipal));
+			} catch (error) {
+				if (!(error instanceof AttachmentStoreError)) throw error;
+				ws.send(envelope("error", { message: error.code, submissionId: msg.data.submissionId }, msg.conv));
+			}
 			return;
 		case "input.action":
 			try {
@@ -533,12 +684,27 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				ws.send(envelope("error", { message: String(e) }, msg.conv)),
 			);
 			return;
-		case "conversation.rotate":
-			await hub.rotateSession(msg.conv, "manual").catch((e) => {
+		case "conversation.rotate": {
+			if ("open" in msg && msg.open !== true) {
+				ws.send(envelope("error", { message: "invalid_open" }, msg.conv));
+				return;
+			}
+			const rotated = await hub.rotateSession(msg.conv, "manual").then(() => true, (e) => {
 				const message = e instanceof Error && e.message === "turn_running" ? say(ROTATION_HELD_MESSAGE) : String(e);
-				ws.send(envelope("error", { message }, msg.conv));
+				// A held rotation also carries the stable code the web's "지금 적용" reads, whatever the language (agent-ux todo 21).
+				const held = e instanceof Error && e.message === "turn_running";
+				ws.send(envelope("error", held ? { message, code: "turn_running" } : { message }, msg.conv));
+				return false;
 			});
+			// The rotation already stands; a failed open leaves the next input to open the session as before.
+			if (rotated && msg.open === true) {
+				await hub.openAgentSession(msg.conv).catch((e) => {
+					console.error(`agent open after rotation failed (${msg.conv}): ${String(e)}`);
+					ws.send(envelope("error", { message: "agent_open_failed" }, msg.conv));
+				});
+			}
 			return;
+		}
 	}
 }
 
@@ -602,12 +768,18 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (agentToolRoute(url.pathname)) return agentToolOwnerHttp(req, trusted);
 	if (url.pathname === "/api/agents" || url.pathname.startsWith("/api/agents/")) {
 		return agentApi.handle(req, trusted);
 	}
+	if (url.pathname.startsWith("/api/agent-collaboration/")) return agentCollaboration.handleOwner(req, trusted);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/agent-collaboration" || url.pathname.startsWith("/internal/agent-collaboration/")) {
+		return agentCollaboration.handle(req, trusted);
+	}
 	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (AgentToolInternalApi.route(url.pathname)) return agentToolInternal.handle(req, trusted);
 	if (url.pathname === "/internal/agent-list") {
 		const denied = maintenanceAuth(req, trusted, omoToken);
 		if (denied) return denied;
@@ -648,7 +820,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 	}
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
+	if (url.pathname === "/internal/attachment-read") return attachmentApi.internalRead(req, trusted);
+	if (url.pathname === "/internal/attachment-document") return attachmentApi.internalDocument(req, trusted);
 	let deviceId: string | null = null;
+	let device: DeviceRecord | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return Response.json({ state: "trusted" });
 		if (url.pathname === ENROLL_TOKENS_PATH) {
@@ -664,13 +839,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 			});
 		}
-		// Improvement 66: listing and cleaning are web-port only; cleaning acts only on what the user picked.
-		if (url.pathname === GC_PATH && req.method === "GET") return Response.json(await gcReport(gcRoots, gcDeps));
-		if (url.pathname === GC_CLEAN_PATH && req.method === "POST") {
-			const selection = parseGcSelection(await req.json().catch(() => null));
-			if (selection === null) return Response.json({ error: "selection_required" }, { status: 400 });
-			return Response.json(await gcClean(gcRoots, gcDeps, selection));
-		}
+		// Housekeeping (and the /api/gc adapters): web-port only; cleaning acts only on what the user picked.
+		const housekeepingResponse = await handleHousekeeping(req, housekeepingApi);
+		if (housekeepingResponse !== null) return housekeepingResponse;
 		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
 			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
 		}
@@ -706,11 +877,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
 		deviceId = gate.device.id;
+		device = gate.device;
 	}
 	if (url.pathname === "/ws") {
 		const notifyOnly = url.searchParams.get("role") === "notify";
-		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
+		const selector: { principal: string | null; setCookie?: string } = notifyOnly ? { principal: null }
+			: device ? { principal: attachmentApi.devicePrincipal(device) } : attachmentApi.webSocketPrincipal(req.headers);
+		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false, attachmentPrincipal: selector.principal },
+			...(selector.setCookie ? { headers: { "set-cookie": selector.setCookie } } : {}) }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
+	const documentResponse = await attachmentApi.handle(req, url, { trusted, device });
+	if (documentResponse) return documentResponse;
 	// Voice off answers 503 before native admission and before any body is read.
 	if (url.pathname === "/api/settings/notifications") return notificationSettingsApi.handle(req);
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
@@ -782,6 +959,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const state = readState(runtime.home);
 		return Response.json(state === null ? null : { ...state, label: phaseLabel(state.phase) });
 	}
+	requestContexts.set(req, { trusted, device });
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
@@ -823,6 +1001,7 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
+	if (asideTargetRoute(url.pathname)) return asideTargetHttp(req, requestContexts.get(req) ?? { trusted: false, device: null }, asideTargetDeps);
 	if (url.pathname === "/api/decisions" || url.pathname.startsWith("/api/decisions/")) {
 		return decisions.handleHttp(req);
 	}
@@ -951,6 +1130,11 @@ const websocket: WebSocketHandler<Conn> = {
 			ws.subscribe(THINKING_TOPIC);
 		}
 		if (ws.data.trusted && !ws.data.notifyOnly) ws.subscribe(TRUSTED_TOPIC);
+		if (ws.data.attachmentPrincipal) {
+			const sockets = documentSockets.get(ws.data.attachmentPrincipal) ?? new Set();
+			sockets.add(ws);
+			documentSockets.set(ws.data.attachmentPrincipal, sockets);
+		}
 		const id = ws.data.deviceId;
 		if (id) {
 			store.touchDevice(id);
@@ -965,6 +1149,11 @@ const websocket: WebSocketHandler<Conn> = {
 		);
 	},
 	close(ws) {
+		if (ws.data.attachmentPrincipal) {
+			const sockets = documentSockets.get(ws.data.attachmentPrincipal);
+			sockets?.delete(ws);
+			if (sockets?.size === 0) documentSockets.delete(ws.data.attachmentPrincipal);
+		}
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
 		questionNotifications.disconnectDevice(ws);
 		replyNotifications.disconnectDevice(ws);
@@ -987,6 +1176,10 @@ publish = (e) => {
 	lanServer?.publish(topic, text);
 	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
 	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
+	if (e.type === "decision.updated") {
+		const edited = store.toolPermissions.answeredEditPolicy((e.data as { decision: { id: string } }).decision.id);
+		if (edited) publishToolPolicy(edited);
+	}
 };
 
 omo.start();
@@ -996,7 +1189,11 @@ voiceSetting.start((enabled) => {
 });
 void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
-const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => publish(e), now: Date.now, startedAt: Date.now() });
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => {
+	publish(e);
+	// The update result is announced by the gateway the update left running: housekeeping's update_end trigger.
+	if (e.type === UPDATE_RESULT) housekeepingScan("update_end");
+}, now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
@@ -1019,6 +1216,7 @@ tickReminders();
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
+housekeepingScan("start");
 
 function shutdown(): void {
 	clearInterval(sessionSweep);

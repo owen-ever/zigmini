@@ -1,0 +1,2337 @@
+{
+ "trace": [
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/enroll/exchange",
+   "status": 200,
+   "requestBytes": 151,
+   "responseBytes": 175
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/device/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 20
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/memo",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 67
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "up",
+   "type": "hello"
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 176
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 2563
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/model",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 213
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 88,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 90,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 89,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 91,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 92,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 93,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 94,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 95,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 96,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 97,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 98,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/list",
+   "status": 200,
+   "requestBytes": 99,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0c99f4cb-c316-41a3-9ed5-fce8e3bd0977/select",
+   "status": 202,
+   "requestBytes": 106,
+   "responseBytes": 91
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/5c15b4d7-c0ac-4973-8dee-2126a10a06f4",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 206
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/device/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 20
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/memo",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 67
+  },
+  {
+   "dir": "up",
+   "type": "hello"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main"
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 2563
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 176
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/model",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 213
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "sealed",
+   "attachmentId": "5c15b4d7-c0ac-4973-8dee-2126a10a06f4"
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "ready",
+   "attachmentId": "5c15b4d7-c0ac-4973-8dee-2126a10a06f4"
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 88,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 89,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 90,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 91,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 92,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 94,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 93,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 95,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 97,
+   "responseBytes": 166
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 96,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 98,
+   "responseBytes": 166
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 99,
+   "responseBytes": 166
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 100,
+   "responseBytes": 166
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/select",
+   "status": 202,
+   "requestBytes": 106,
+   "responseBytes": 91
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "sealed",
+   "attachmentId": "7c69f25e-6395-42d4-a96c-ea19555ed408"
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "ready",
+   "attachmentId": "7c69f25e-6395-42d4-a96c-ea19555ed408"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 88,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 90,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 89,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 91,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 93,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 92,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 94,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 95,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 96,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 97,
+   "responseBytes": 162
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 98,
+   "responseBytes": 162
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/select",
+   "status": 202,
+   "requestBytes": 106,
+   "responseBytes": 91
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "sealed",
+   "attachmentId": "925ce47a-815d-4577-9fb3-012788a4fd38"
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "ready",
+   "attachmentId": "925ce47a-815d-4577-9fb3-012788a4fd38"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/925ce47a-815d-4577-9fb3-012788a4fd38",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 259
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 87,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 88,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 89,
+   "responseBytes": 773
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 90,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 91,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 92,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 93,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 94,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 95,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 96,
+   "responseBytes": 466
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 97,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 98,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/list",
+   "status": 200,
+   "requestBytes": 99,
+   "responseBytes": 164
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/27b08559-288f-4a37-a137-76d9c0126185/select",
+   "status": 202,
+   "requestBytes": 106,
+   "responseBytes": 91
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "sealed",
+   "attachmentId": "d4322a1e-9a01-41b5-94be-b27ea8e3a985"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/d4322a1e-9a01-41b5-94be-b27ea8e3a985",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 265
+  },
+  {
+   "dir": "down",
+   "type": "attachment.updated",
+   "conv": "main",
+   "state": "ready",
+   "attachmentId": "d4322a1e-9a01-41b5-94be-b27ea8e3a985"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/925ce47a-815d-4577-9fb3-012788a4fd38",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 259
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/925ce47a-815d-4577-9fb3-012788a4fd38",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 259
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/d4322a1e-9a01-41b5-94be-b27ea8e3a985",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 261
+  },
+  {
+   "dir": "control",
+   "drop": true
+  },
+  {
+   "dir": "up",
+   "type": "hello",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "down",
+   "type": "state.snapshot",
+   "conv": "*",
+   "capabilities": {
+    "hostFileAttachments": 1
+   }
+  },
+  {
+   "dir": "up",
+   "type": "hello"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 108
+  },
+  {
+   "dir": "up",
+   "type": "history.get",
+   "conv": "main"
+  },
+  {
+   "dir": "down",
+   "type": "history",
+   "conv": "main"
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 2563
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 52
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 17
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 404,
+   "requestBytes": 0,
+   "responseBytes": 26
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 21
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 38
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/7c69f25e-6395-42d4-a96c-ea19555ed408",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 263
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 326
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 176
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 16
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 11
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/925ce47a-815d-4577-9fb3-012788a4fd38",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 259
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/attachments/d4322a1e-9a01-41b5-94be-b27ea8e3a985",
+   "status": 200,
+   "requestBytes": 0,
+   "responseBytes": 261
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/c0ef35b0-1b46-4748-a63e-bfba5bf5979f/list",
+   "status": 409,
+   "requestBytes": 87,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/40c7b2a3-45a9-4688-bae2-59679881b378/list",
+   "status": 409,
+   "requestBytes": 88,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/554d785d-5e0a-47f8-b102-3e18761fea02/list",
+   "status": 409,
+   "requestBytes": 89,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/ffe4f6b3-672a-4dbc-a449-c2db81d05dc8/list",
+   "status": 409,
+   "requestBytes": 90,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/769fbb67-709b-40f8-93ae-67ee9bc82a06/list",
+   "status": 409,
+   "requestBytes": 91,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/a3edb4a7-6359-4ecb-bc75-f2032dea45dc/list",
+   "status": 409,
+   "requestBytes": 92,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/4052f402-6173-4e20-b4bd-05293ebc7e94/list",
+   "status": 409,
+   "requestBytes": 93,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/83a92549-c369-4eb0-9933-ad677f643e9a/list",
+   "status": 409,
+   "requestBytes": 94,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/3bc84e86-3fca-456f-8fae-226eed2d3e89/list",
+   "status": 409,
+   "requestBytes": 95,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/59fd8bd0-4283-4508-b751-226d01d2a1e8/list",
+   "status": 409,
+   "requestBytes": 96,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/5c74cbc8-b273-4bf1-a9c3-6f215d353867/list",
+   "status": 409,
+   "requestBytes": 97,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/957e8729-4d53-4dd4-94d4-b59b3eb3fcaf/list",
+   "status": 409,
+   "requestBytes": 98,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/ee9aae44-87b5-4fb7-8f90-ef3a556ceb92/list",
+   "status": 409,
+   "requestBytes": 99,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/9d7affa2-3ed8-42d1-ba52-6c1380784989/list",
+   "status": 409,
+   "requestBytes": 97,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/b91f9bfd-323f-433e-9b49-184294472322/list",
+   "status": 409,
+   "requestBytes": 96,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/41527640-e47c-4956-a38f-9f3c192f7faf/list",
+   "status": 409,
+   "requestBytes": 95,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/5808a335-10f4-4655-9a55-e10cc774ea7a/list",
+   "status": 409,
+   "requestBytes": 98,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/18900ee9-3744-4953-a7c2-ace96a723d24/list",
+   "status": 409,
+   "requestBytes": 94,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/d01af403-081e-4d58-93f0-c50b63fe9e31/list",
+   "status": 409,
+   "requestBytes": 93,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/de61090c-d090-4dd6-af8f-e47a1bbbd8c2/list",
+   "status": 409,
+   "requestBytes": 92,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/e977f825-4ac4-410a-806d-224e04304ee2/list",
+   "status": 409,
+   "requestBytes": 91,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/06cf0981-1aa6-4810-9d3f-11cfae749166/list",
+   "status": 409,
+   "requestBytes": 90,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/4b1720a8-aa1c-4dc7-984f-897b992e234d/list",
+   "status": 409,
+   "requestBytes": 89,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/4f2f7e95-aeba-4c95-b36d-353dd02d6448/list",
+   "status": 409,
+   "requestBytes": 88,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/9deac664-bc7f-463b-85af-fe98afd0cc26/list",
+   "status": 409,
+   "requestBytes": 87,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/de14f30e-486d-4254-b229-1980cade9d27/list",
+   "status": 409,
+   "requestBytes": 92,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/f694369e-6d8f-4a65-8c48-d9a75a759d4c/list",
+   "status": 409,
+   "requestBytes": 89,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/4fde05c0-4ae3-45ba-b206-33a04850174d/list",
+   "status": 409,
+   "requestBytes": 90,
+   "responseBytes": 33
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/de0e5eb5-644f-4d8f-9139-4d737daa1e2e/list",
+   "status": 409,
+   "requestBytes": 88,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/e09f870f-bf1f-495d-98ee-6e0662b349ae/list",
+   "status": 409,
+   "requestBytes": 93,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/222eafce-edcf-4383-ab12-181159316826/list",
+   "status": 409,
+   "requestBytes": 94,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/22db12e1-336a-48ce-b96b-1126710cb07f/list",
+   "status": 409,
+   "requestBytes": 91,
+   "responseBytes": 33
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/fa9d9eef-0dde-4666-a710-591af611a560/list",
+   "status": 409,
+   "requestBytes": 96,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/7751f76b-06a2-41b1-869c-6b33d0feb2af/list",
+   "status": 409,
+   "requestBytes": 98,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/ed7d45f3-60e0-45b4-b301-a2f633ee6b63/list",
+   "status": 409,
+   "requestBytes": 97,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/48e00462-aa06-4658-a80c-500ff9b3317c/list",
+   "status": 409,
+   "requestBytes": 95,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/fe64c55c-85a6-49db-846e-348055fb342a/list",
+   "status": 409,
+   "requestBytes": 95,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/83da3213-aeed-4fe5-8952-b71b5df8c01b/list",
+   "status": 409,
+   "requestBytes": 94,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/d0063adc-e4e6-408b-b4b2-5cc0f7cab630/list",
+   "status": 409,
+   "requestBytes": 97,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/2672ef48-e8de-40e0-a00a-d8c8df2394e7/list",
+   "status": 409,
+   "requestBytes": 93,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/f7bc4e09-d6e5-4cb1-a598-47e122e47bda/list",
+   "status": 409,
+   "requestBytes": 96,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/fcd5ac6a-4e32-48df-b275-1ae683c69530/list",
+   "status": 409,
+   "requestBytes": 92,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/18e342a6-0021-432d-a405-c8ca202ff620/list",
+   "status": 409,
+   "requestBytes": 90,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/62a7eaf6-37b5-479f-98d8-18db25895248/list",
+   "status": 409,
+   "requestBytes": 89,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/d4c438b3-7a07-41a9-aad3-3cfc1982ab8b/list",
+   "status": 409,
+   "requestBytes": 88,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/b3054f7b-575e-41fc-9a77-8e6de65f7182/list",
+   "status": 409,
+   "requestBytes": 91,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/fc7f98a7-c646-4525-914c-7ba71c57c119/list",
+   "status": 409,
+   "requestBytes": 87,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/f9133c34-f5c6-46db-97bc-22084e616fbb/list",
+   "status": 409,
+   "requestBytes": 88,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/5bf135b2-daca-44c7-8030-b599a195b20e/list",
+   "status": 409,
+   "requestBytes": 89,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/0a57f6a3-4597-4077-b3f7-0a9fd9ed99dd/list",
+   "status": 409,
+   "requestBytes": 90,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/7b6cd7ee-4c32-4373-9a50-9fcf2e7daffb/list",
+   "status": 409,
+   "requestBytes": 91,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/b84b9c84-9bea-4758-83cc-9395e271eb50/list",
+   "status": 409,
+   "requestBytes": 92,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/8d30405b-596d-4b95-81ea-0e3b30093db7/list",
+   "status": 409,
+   "requestBytes": 93,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/62ba2eae-eb8b-4e12-b673-c1466875aeb5/list",
+   "status": 409,
+   "requestBytes": 94,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/597eb43b-d26d-43bf-9e61-7d4ddd84161f/list",
+   "status": 409,
+   "requestBytes": 95,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/06f4d0e1-3602-4984-b35f-eadb16e630d1/list",
+   "status": 409,
+   "requestBytes": 96,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/212bad36-00b9-485a-a49b-bcc650e5cfb9/list",
+   "status": 409,
+   "requestBytes": 97,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers",
+   "status": 200,
+   "requestBytes": 66,
+   "responseBytes": 411
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/18410e54-a136-4425-913e-49d8b4f4b972/list",
+   "status": 409,
+   "requestBytes": 99,
+   "responseBytes": 25
+  },
+  {
+   "dir": "http",
+   "method": "POST",
+   "path": "/api/host-file-pickers/b7aa847f-d0f4-4ebf-b540-cdecb6039bc2/list",
+   "status": 409,
+   "requestBytes": 98,
+   "responseBytes": 25
+  },
+  {
+   "dir": "control",
+   "drop": true
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/decisions",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check/allowed-values",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/repo-security-check",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/formal-verification",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/app/version",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/security-check/held",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/language",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/security-check",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/gateway",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/update/status",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/notifications",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/profile/icon",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  },
+  {
+   "dir": "http",
+   "method": "GET",
+   "path": "/api/settings/voice/install",
+   "status": 401,
+   "requestBytes": 0,
+   "responseBytes": 31
+  }
+ ],
+ "selected": [
+  "5c15b4d7-c0ac-4973-8dee-2126a10a06f4",
+  "7c69f25e-6395-42d4-a96c-ea19555ed408",
+  "925ce47a-815d-4577-9fb3-012788a4fd38",
+  "d4322a1e-9a01-41b5-94be-b27ea8e3a985"
+ ]
+}

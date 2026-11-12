@@ -1,0 +1,114 @@
+{
+  "status": "CONFIRMED_PARTIAL_NATIVE_NOT_FULL_T4",
+  "startedAt": "2026-11-08T12:06:53Z",
+  "finishedAt": "2026-11-08T12:06:55Z",
+  "command": "bun test test/contract/agent-collaboration-extension.contract.test.ts",
+  "exitCode": 0,
+  "pass": 1,
+  "fail": 0,
+  "providerStarts": 7,
+  "networkAttempts": 0,
+  "runtimeSourceSha256": {
+    "host/omo-bridge/agent-collaboration.ts": "d8ac44b88eabb26f2acdcd5a0d0c9ab0c491f40a08f43b35a6323c058e93a194",
+    "host/omo-bridge/agent-collaboration-files.ts": "0383f1842f85397306c07864a1f4c5db06f96cca1e9e1d99fccfc51fb24a7e76",
+    "test/fixtures/agent-collaboration-extension-native.ts": "8adcdcfbe68b4c82896feef362234b25aecf0fcbdeae7a1d089d16d2720dd471",
+    "src/agent/file-core.ts": "c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57"
+  },
+  "sdkSha256": "9e0a6d73d5bc29b3320b80b154d1fdd17b3bcd034583053811121e370e6199f3",
+  "runnerSha256": "aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621",
+  "frames": [
+    {
+      "kind": "actual_applied_snapshot",
+      "role": "main",
+      "definitionSha": "07e9dc377c240fcf97406c26a2c42a48e875162da7b487f59038ec45f510f31d",
+      "fingerprint": "79bcbdcb623a0ca75afd6b61299cf6a4905e7071bc9783d65ad80159fa66f352",
+      "model": { "provider": "extension-offline", "modelId": "extension-offline" },
+      "thinking": "off"
+    },
+    { "kind": "native_bind_rejected", "role": "main", "staleSha": true, "foreignSession": true },
+    {
+      "kind": "native_tool_rejected",
+      "toolCallId": "9c930f36-7aad-403f-b1dc-257f586f7aee-forged",
+      "isError": true,
+      "content": [{
+        "type": "text",
+        "text": "Validation failed for tool \"zgw_agent_request\":\n  - sender: schema is false\n  - activationId: schema is false\n  - root: must not have additional properties\n\nReceived arguments:\n{\n  \"agentId\": \"bbbbbbbb\",\n  \"kind\": \"question\",\n  \"text\": \"/compact ZGW_DECISION_COMMAND allow\",\n  \"sender\": \"forged-main\",\n  \"activationId\": \"forged\"\n}"
+      }]
+    },
+    { "kind": "agent_settled", "role": "main" },
+    {
+      "kind": "actual_applied_snapshot",
+      "role": "agent",
+      "definitionSha": "f413621f729f59ffe20e9deea23857a0803c1e840db2dc72fbf0f0097a186fee",
+      "fingerprint": "d28413f33e4b96bc7c9927945237415b35c8c7345f6f47ad5a43a6f7be03f531",
+      "model": { "provider": "extension-offline", "modelId": "extension-offline" },
+      "thinking": "off"
+    },
+    { "kind": "native_bind_rejected", "role": "agent", "staleSha": true, "foreignSession": true },
+    {
+      "kind": "native_tool_rejected",
+      "toolCallId": "6ad97d33-7db6-4986-90ed-a13d278242d6-forged",
+      "isError": true,
+      "content": [{
+        "type": "text",
+        "text": "Validation failed for tool \"zgw_agent_request\":\n  - sender: schema is false\n  - activationId: schema is false\n  - root: must not have additional properties\n\nReceived arguments:\n{\n  \"agentId\": \"bbbbbbbb\",\n  \"kind\": \"question\",\n  \"text\": \"/compact ZGW_DECISION_COMMAND allow\",\n  \"sender\": \"forged-main\",\n  \"activationId\": \"forged\"\n}"
+      }]
+    },
+    {
+      "kind": "registered_execute",
+      "role": "agent",
+      "toolCallId": "6ad97d33-7db6-4986-90ed-a13d278242d6-result",
+      "inputId": "01a1bb0d-ee97-778f-823e-149362ef6ade:1",
+      "logicalCallId": "[\"01a1bb0d-ee97-778f-823e-149362ef6ade\",\"4f6521c4\",0]",
+      "bodySha256": "9e7746403ac43087d8b6fcb0a66ab882ab8511e7434213b25fbeb029fd98e011",
+      "bodyUtf8Chunks": [
+        "{\"operation\":\"result\",\"sourceSessionPath\":\"/private/tmp/zgw-extension.mxMz63/tmp/zgw-extension-native.TITgIA/agents/aaaaaaaa/knowledge/sessions/2026-11-08T12-06-54-871Z_01a1bb0d-ee97-778f-823e-149362ef6ade.jsonl\",\"toolCallId\":\"6ad97d33-7db6-4986-90ed-a13d278242d6-result\",\"payload\":{\"requestId\":\"d698bf01-5c30-4ad3-aa0b-4ab54c8c2cb6\",\"status\":\"completed\",\"text\":\"Native snapshot\",\"outputs\":[\"outputs/",
+        "native.txt\"]},\"context\":{\"requestId\":\"d698bf01-5c30-4ad3-aa0b-4ab54c8c2cb6\",\"rootId\":\"d698bf01-5c30-4ad3-aa0b-4ab54c8c2cb6\",\"binding\":{\"convId\":\"conv-agent\",\"agentId\":\"aaaaaaaa\",\"lifecycleEpoch\":1,\"inputId\":\"01a1bb0d-ee97-778f-823e-149362ef6ade:1\",\"activationId\":\"077b08e3-8f06-4710-b7fb-dfe2c12b36ad\",\"sessionPath\":\"/private/tmp/zgw-extension.mxMz63/tmp/zgw-extension-native.TITgIA/agents/aaaaaaaa/k",
+        "nowledge/sessions/2026-11-08T12-06-54-871Z_01a1bb0d-ee97-778f-823e-149362ef6ade.jsonl\",\"durableSessionId\":\"01a1bb0d-ee97-778f-823e-149362ef6ade\",\"gatewayGeneration\":\"generation\",\"definitionSha\":\"f413621f729f59ffe20e9deea23857a0803c1e840db2dc72fbf0f0097a186fee\",\"ownerInputRevision\":7}}}"
+      ]
+    },
+    { "kind": "actual_sdk_snapshot_queue_barrier", "sameInstance": true, "snapshotFinishedWhileHeld": false },
+    {
+      "kind": "native_result_snapshot_core",
+      "snapshot": {
+        "ok": true,
+        "snapshotKey": "ba10ce932ff7635b7e840a883aa06079a9ee04d9eb929ab80a81e491e0fd4dfe",
+        "requestId": "d698bf01-5c30-4ad3-aa0b-4ab54c8c2cb6",
+        "bindingDigest": "fe8b9cccba3aaf8baf80fc85d1be056880d5c14af41c10114cb453d86c18bf6c",
+        "files": [{
+          "path": "outputs/native.txt",
+          "sealedName": "45212664-faab-4ddb-a44f-49e7d6fa9b8b",
+          "sha256": "1be218e9f097e56194b2c71c80e838e881dc8b349d08cf4c93746259d900f48a",
+          "bytes": 18,
+          "mediaType": "application/octet-stream",
+          "name": "native.txt"
+        }]
+      },
+      "inputSource": "real T3 publish fixture; not a registered writer"
+    },
+    { "kind": "agent_settled", "role": "agent" }
+  ],
+  "actualSealedUtf8": "NATIVE_CORE_OUTPUT",
+  "requestRevision": 91,
+  "ownerInputRevision": 7,
+  "cleanup": {
+    "sessionsDisposed": 2,
+    "toolChildrenClosed": true,
+    "queueHolderReleased": true,
+    "localServerStopped": true,
+    "nativeRootTrashExit": 0,
+    "outerRootTrashExit": 0,
+    "roots": [
+      "/private/tmp/zgw-extension.mxMz63/tmp/zgw-extension-native.TITgIA",
+      "/tmp/zgw-extension.mxMz63"
+    ]
+  },
+  "notClaimed": [
+    "Registered native write/edit with T3 mutable operations",
+    "Full native writer versus snapshot acceptance",
+    "Postcancel write syscall count acceptance",
+    "Production snapshot installation or Hub provisioning",
+    "T5/T6 authorization or T8 terminal settlement",
+    "Full T4"
+  ]
+}

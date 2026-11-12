@@ -43,6 +43,13 @@ export const intent = (remember: boolean, send = true) => ({
 	send, remember, expectedRevision: 1, submissionId: crypto.randomUUID(),
 });
 export const GUARDS: readonly Guard<Modules>[] = [
+	// Bug 299: a hit that starts on the first byte of a URL or a home path is owned by the whole URL or path.
+	{ name: "a-hit-at-the-first-byte-of-a-url-or-path-takes-the-whole-unit", run: (m: Modules) => {
+		const url = "go https://example.com/x?a=b now";
+		strictEqual(m.allow.canonicalSecurityValue(url, "email", 3, 11), "https://example.com/x?a=b");
+		const path = `${SAMPLES.home} tail`;
+		strictEqual(m.allow.canonicalSecurityValue(path, "email", 0, 3), SAMPLES.home);
+	} },
 	...(["same-line", "separate-lines"] as const).map((layout) => ({
 		name: `independently-quoted-address-after-path-${layout}`,
 		run: (m: Modules) => fixture(m, async ({ guard, store, hold }) => {

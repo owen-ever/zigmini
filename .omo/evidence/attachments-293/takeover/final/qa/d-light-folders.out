@@ -1,0 +1,5 @@
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:50128/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+RESULT {"name":"d-light-folders","checks":{"selectableRowNameColorMatchesSlash":true},"notes":{},"selectableRowColor":"rgb(219, 222, 225)","folderRow":[{"name":"▸ many","disabled":"false","selected":"true","label":null}],"error":"    at <anonymous> (repl.js:8:8)\n"}
+[2m[ok | 30992ms][0m

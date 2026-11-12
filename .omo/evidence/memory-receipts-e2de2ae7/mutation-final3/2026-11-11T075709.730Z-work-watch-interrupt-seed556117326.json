@@ -1,0 +1,120 @@
+{
+  "target": "bug 108 interrupted work status request (src/work-watch.ts)",
+  "seed": 556117326,
+  "candidates": 10,
+  "excluded": {},
+  "ms": 887,
+  "results": [
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return { state: \"unknown\", reason: \"stopped_without_report\", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: \"request_status\" };",
+      "file": "src/work-watch.ts",
+      "line": 288,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { state: \"unknown\", reason: \"stopped_without_report\", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: \"request_status\" };",
+      "after": "",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792281600000}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#return { state: \"unknown\", reason: \"stopped\", since: requestFrom, next: requestAt };",
+      "file": "src/work-watch.ts",
+      "line": 290,
+      "operator": "literal-swap",
+      "before": "\treturn { state: \"unknown\", reason: \"stopped\", since: requestFrom, next: requestAt };",
+      "after": "\treturn { state: \"live\", reason: \"stopped\", since: requestFrom, next: requestAt };",
+      "killedBy": "stopped-work-waits-the-window: {\"state\":\"live\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/work-watch.ts#reason-change#0#const interrupted = work.statusReason === \"omo_disconnected\";",
+      "file": "src/work-watch.ts",
+      "line": 285,
+      "operator": "reason-change",
+      "before": "\tconst interrupted = work.statusReason === \"omo_disconnected\";",
+      "after": "\tconst interrupted = work.statusReason === \"omo_reconnected\";",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/work-watch.ts#negation-removal#0#if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "file": "src/work-watch.ts",
+      "line": 287,
+      "operator": "negation-removal",
+      "before": "\tif (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "after": "\tif (now >= requestAt && commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792281600000}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "file": "src/work-watch.ts",
+      "line": 287,
+      "operator": "logical-flip",
+      "before": "\tif (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "after": "\tif (now >= requestAt || !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "killedBy": "stopped-work-waits-the-window: {\"state\":\"unknown\",\"reason\":\"stopped_without_report\",\"note\":\"Stopped without a report\",\"since\":1792281600000,\"next\":null,\"action\":\"request_status\"}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/work-watch.ts#relational-flip#0#if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "file": "src/work-watch.ts",
+      "line": 287,
+      "operator": "relational-flip",
+      "before": "\tif (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "after": "\tif (now > requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792281600000}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/work-watch.ts#ternary-swap#0#const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;",
+      "file": "src/work-watch.ts",
+      "line": 286,
+      "operator": "ternary-swap",
+      "before": "\tconst requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;",
+      "after": "\tconst requestAt = interrupted ? requestFrom + config.reportRequestMs : requestFrom;",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/work-watch.ts#literal-swap#0#return { state: \"unknown\", reason: \"stopped_without_report\", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: \"request_status\" };",
+      "file": "src/work-watch.ts",
+      "line": 288,
+      "operator": "literal-swap",
+      "before": "\t\treturn { state: \"unknown\", reason: \"stopped_without_report\", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: \"request_status\" };",
+      "after": "\t\treturn { state: \"live\", reason: \"stopped_without_report\", note: say(NOTE_STOPPED), since: requestFrom, next: Infinity, action: \"request_status\" };",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"live\",\"reason\":\"stopped_without_report\",\"note\":\"Stopped without a report\",\"since\":1792281600000,\"next\":null,\"action\":\"request_status\"}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return { state: \"unknown\", reason: \"stopped\", since: requestFrom, next: requestAt };",
+      "file": "src/work-watch.ts",
+      "line": 290,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: \"unknown\", reason: \"stopped\", since: requestFrom, next: requestAt };",
+      "after": "",
+      "killedBy": "stopped-work-waits-the-window: undefined is not an object (evaluating 'verdict.action')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const interrupted = work.statusReason === \"omo_disconnected\";",
+      "file": "src/work-watch.ts",
+      "line": 285,
+      "operator": "equality-flip",
+      "before": "\tconst interrupted = work.statusReason === \"omo_disconnected\";",
+      "after": "\tconst interrupted = work.statusReason !== \"omo_disconnected\";",
+      "killedBy": "cut-work-asks-at-once: {\"state\":\"unknown\",\"reason\":\"stopped\",\"since\":1792281600000,\"next\":1792282200000}",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

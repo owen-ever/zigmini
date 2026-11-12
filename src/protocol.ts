@@ -11,8 +11,8 @@ export const ROTATION_HELD_MESSAGE: Text = {
 	ko: "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다.",
 };
 
-export type Channel = "web" | "app" | "home" | "hud" | "discord";
-export type Trust = "owner" | "owner-voice" | "unknown";
+export type Channel = "web" | "app" | "home" | "hud" | "discord" | "gateway";
+export type Trust = "owner" | "owner-voice" | "unknown" | "delegated";
 
 export interface Source {
 	channel: Channel;
@@ -20,11 +20,15 @@ export interface Source {
 	device?: string;
 }
 
+import type { AttachmentMetadata } from "./attachments/types.ts";
+
 export interface MessageReference {
 	readonly seq: number;
 	readonly role: "user" | "assistant";
 	readonly text: string;
 	readonly images?: readonly string[];
+	/** Immutable metadata copied from the referenced message; a new Send still gets its own grant. */
+	readonly attachments?: readonly AttachmentMetadata[];
 }
 
 /** Measured across one native response turn, including its model calls around tools. */
@@ -92,9 +96,31 @@ export type DecisionAnswerRequest = { readonly expectedRevision: number; readonl
 	| { readonly mode: "request_permission" | "recheck"; readonly response?: never; readonly answers?: never; readonly value?: never; readonly confirmed?: never }
 );
 
+/**
+ * The owner's view of a held collaboration artifact read (payload purpose collaboration_artifact_review): what is needed
+ * to allow or deny it through POST /api/agent-collaboration/holds/:holdId, never the content or a flagged value.
+ */
+export interface ArtifactReviewInfo {
+	readonly holdId: string;
+	readonly revision: number;
+	readonly state: import("./security-allow.ts").ArtifactSecurityHold["state"];
+	readonly resumeState: import("./security-allow.ts").ArtifactSecurityHold["continuation"]["state"];
+	/** The agent whose read is held; null when the main conversation reads. */
+	readonly agentId: string | null;
+	readonly requestId: string;
+	readonly artifactId: string;
+	readonly fileName: string;
+	readonly view: "raw" | "text" | "pages";
+	/** Pages: first and last page number; text and raw: scalar/byte offsets. */
+	readonly range: { readonly start: number; readonly end: number };
+	/** null for a hold written before summaries were recorded. */
+	readonly summary: import("./security-allow.ts").ArtifactReviewSummary | null;
+}
+
 /** HTTP/event DTOs are separate from storage records; payload retains the existing action-card structure. */
 export interface DecisionInfo {
 	readonly security?: import("./security-allow.ts").HeldState;
+	readonly artifactReview?: ArtifactReviewInfo;
 	readonly id: string;
 	readonly revision: number;
 	readonly ownerConv: string;
@@ -116,7 +142,7 @@ export interface DecisionInfo {
 	readonly submissionMode: "answer" | "resume" | null;
 	readonly answer: unknown;
 	readonly commandId: string | null;
-	readonly answerRoute: "live_response" | "follow_up_command" | null;
+	readonly answerRoute: "live_response" | "follow_up_command" | "collaboration_stage" | null;
 	readonly supersededBy: string | null;
 	readonly reason: string | null;
 	readonly createdAt: string;
@@ -157,14 +183,23 @@ export interface ReplyNotification {
 }
 
 export type ClientMessage =
-	| { type: "hello"; data: { client: string; version: string } }
+	| { type: "hello"; data: { client: string; version: string; capabilities?: { hostFileAttachments?: unknown } } }
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
-	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string } }
+	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[]; submissionId?: string; attachments?: string[] } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
-	| { type: "conversation.rotate"; conv: string }
+	// open: open the agent conversation's next session right after the rotation; any other present value is refused.
+	| { type: "conversation.rotate"; conv: string; open?: true }
 	| { type: "reminder.ack"; data: { id: string } }
 	| { type: "question.notification.ack"; data: { id: string } }
 	| { type: "reply.notification.ack"; data: { id: string } };
+
+/** 294 C3: compatibility marker a new client sends with tool permission requests. It is not a credential. */
+export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
+
+/** 294 C3: the only answer body a tool purpose decision accepts (besides { cancelled: true }). */
+export interface AgentToolGrantResponse {
+	readonly toolGrant: { readonly choice: "allow" | "deny"; readonly proposalDigest: string };
+}

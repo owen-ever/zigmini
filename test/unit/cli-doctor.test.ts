@@ -6,7 +6,7 @@ import * as doctor from "../../src/cli/doctor.ts";
 import * as launchd from "../../src/cli/launchd.ts";
 import { Store } from "../../src/store.ts";
 import { context, fakeSystem } from "./cli-launchd.guards.ts";
-import { GUARDS } from "./cli-doctor.guards.ts";
+import { doctorSystem, GUARDS } from "./cli-doctor.guards.ts";
 import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
 
 const modules = { doctor, launchd };
@@ -55,6 +55,37 @@ test("the real doctor endpoint reader accepts only whole-number counts and nothi
 	const url = `http://127.0.0.1:${closed.port}/api/doctor`;
 	closed.stop(true);
 	expect(await deps.doctorApi(url)).toBeNull();
+});
+
+test("doctor reads per-role housekeeping counts from one GET /api/housekeeping?trigger=doctor", async () => {
+	const requests: string[] = [];
+	let body: unknown = { kind: "npm", roles: { reconcile: { total: 2 }, gc: { total: 5 } } };
+	const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req) => {
+		const url = new URL(req.url);
+		requests.push(url.pathname + url.search);
+		return Response.json(body);
+	} });
+	servers.push(server);
+	const ctx = context({ ...process.env, ZGW_PORT: String(server.port) });
+	const deps = doctor.systemDoctorDeps(launchd.systemDeps(), ctx, "checkout");
+	expect([await deps.gcCandidates!(), await deps.reconcileCandidates!()]).toEqual([5, 2]);
+	expect(requests).toEqual(["/api/housekeeping?trigger=doctor"]);
+	body = { roles: { gc: { total: 5 } } };
+	const broken = doctor.systemDoctorDeps(launchd.systemDeps(), ctx, "checkout");
+	expect([await broken.gcCandidates!(), await broken.reconcileCandidates!()]).toEqual([null, null]);
+	expect(doctor.housekeepingCounts({ roles: { reconcile: { total: 0 }, gc: { total: 3 } } })).toEqual({ reconcile: 0, gc: 3 });
+	for (const bad of [null, {}, { roles: {} }, { roles: { reconcile: { total: -1 }, gc: { total: 1 } } }, { roles: { reconcile: { total: 1 }, gc: { total: "1" } } }]) expect(doctor.housekeepingCounts(bad)).toBeNull();
+});
+
+test("doctor prints one info line per housekeeping role", async () => {
+	const report = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: () => 4, reconcileCandidates: () => 1 } }).deps, context());
+	const item = (id: string) => report.items.find((i) => i.id === id);
+	expect(item("gc")).toEqual({ id: "gc", label: "정리 후보 (회수)", status: "info", detail: "4개" });
+	expect(item("reconcile")).toEqual({ id: "reconcile", label: "정리 후보 (상태 정리)", status: "info", detail: "1개" });
+	expect([report.gcCandidates, report.reconcileCandidates]).toEqual([4, 1]);
+	const unread = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: () => null, reconcileCandidates: () => null } }).deps, context());
+	expect(unread.items.some((i) => i.id === "gc" || i.id === "reconcile")).toBe(false);
+	expect(unread.reconcileCandidates).toBeNull();
 });
 
 test("the real port and health probes tell a listening server from a closed port", async () => {

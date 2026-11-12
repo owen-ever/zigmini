@@ -1,0 +1,4 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+$ tsc --noEmit
+T2_EXACT_DTO_TYPE_EXIT=0

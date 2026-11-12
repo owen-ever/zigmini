@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import { Store } from "../../src/store.ts";
 import { setServerLanguage } from "../../src/server-text.ts";
-import { DEFAULT_WATCH, isWatchAlert, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
+import { DEFAULT_WATCH, isWatchAlert, judge, newLive, RECONCILE_CONFIRM_SUMMARIES, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
 import { WATCH_GUARDS, load as loadCompactionGuards } from "./compaction-notices.guards.ts";
 
 for (const guard of WATCH_GUARDS) test(`compaction watcher guard: ${guard.name}`, async () =>
@@ -178,6 +178,21 @@ test("a reply to the status request settles the wait: no further request and no 
 	expect(t.verdict(id)).toMatchObject({ state: "waiting", reason: "reported_waiting", note: "Report: waiting summary" });
 	expect(t.calls.requests).toHaveLength(1);
 	expect(t.calls.alerts).toBe(0);
+});
+
+test("children reports the live active child count of a work, null when no signal was seen", () => {
+	const t = setup();
+	const id = t.start();
+	expect(t.watcher.children(id)).toBeNull();
+	const tasks = (...statuses: string[]) => t.event(id, "extension_event", {
+		name: "omo.task.updated", data: { parent_session_id: "p", tasks: statuses.map((status, i) => ({ task_id: `st_${i}`, status })) },
+	});
+	tasks("running", "pending", "completed");
+	expect(t.watcher.children(id)).toBe(2);
+	tasks("completed");
+	expect(t.watcher.children(id)).toBe(0);
+	t.watcher.pause();
+	expect(t.watcher.children(id)).toBeNull();
 });
 
 test("running sub-tasks hold the work as 하위 작업 대기 with no request, and short wakes stay inside the wait", () => {
@@ -510,4 +525,86 @@ test("a cut work that already reported on its latest command draws no status req
 	t.report(id, "progress");
 	reconnect(t, id);
 	expect(t.calls.requests).toEqual([]);
+});
+
+// Bug 282: a command whose admission failed stays pending with an error and nothing retries it; it is not running.
+function admissionFailed(t: ReturnType<typeof setup>, id: string): void {
+	const command = t.store.addWorkCommand(id, { kind: "instruct", requestKey: `next-${id}`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go on" } });
+	t.store.setWorkCommandDelivery(command.id, "pending", { error: "session_open_failed" });
+}
+
+test("an admission-failed pending command right after a restart (no runtime evidence yet) is unknown, not running (bug 282)", () => {
+	const t = setup();
+	const id = t.start();
+	admissionFailed(t, id);
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "command_admission_failed", next: Infinity });
+	expect(t.verdict(id).note).toBeString();
+});
+
+test("an admission-failed pending command on a stopped work is unknown, not running (bug 282)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	admissionFailed(t, id);
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "command_admission_failed", next: Infinity });
+});
+
+test("a pending command without an error still shows as being sent (bug 282)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	t.store.addWorkCommand(id, { kind: "instruct", requestKey: `next-${id}`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "go on" } });
+	expect(t.verdict(id)).toMatchObject({ state: "running", reason: "command_sending" });
+});
+
+test("a work closed by reconcile shows a note for its reason; other terminal reasons show none (bug 282)", () => {
+	const t = setup();
+	const id = t.start();
+	const work = t.store.getWork(id);
+	if (!work) throw new Error("work missing");
+	const input = (status: "failed" | "cancelled", statusReason: string) => ({
+		work: { ...work, status, statusReason }, commands: t.store.listWorkCommands(id), updates: [], openDecisions: 0, live: newLive(Date.now()), ready: true, now: Date.now(),
+	});
+	const closed = judge(input("failed", "reconcile_session_closed"));
+	const cancelled = judge(input("cancelled", "reconcile_cancel_unreachable"));
+	expect(closed).toMatchObject({ state: "failed", next: Infinity });
+	expect(cancelled).toMatchObject({ state: "cancelled", next: Infinity });
+	expect(closed.note).toBeString();
+	expect(cancelled.note).toBeString();
+	expect(closed.note).not.toBe(cancelled.note);
+	expect(judge(input("failed", "reported")).note).toBeUndefined();
+});
+
+test("every reconcile confirm reason has a ko and en alert summary, and the first line of both languages differs (bug 282)", () => {
+	expect(Object.keys(RECONCILE_CONFIRM_SUMMARIES).sort()).toEqual(["reconcile_confirm_no_report", "reconcile_confirm_undelivered", "reconcile_confirm_unreachable"]);
+	const seen = new Set<string>();
+	for (const [reason, text] of Object.entries(RECONCILE_CONFIRM_SUMMARIES)) {
+		expect(text.en.length).toBeGreaterThan(0);
+		expect(text.ko).toMatch(/[\uAC00-\uD7A3]/);
+		expect(text.en).not.toMatch(/[\uAC00-\uD7A3]/);
+		expect(text.en).not.toBe(reason);
+		// Main must be told the cancel-first rule in both languages.
+		expect(text.en).toContain("prior_command_unknown");
+		expect(text.ko).toContain("prior_command_unknown");
+		seen.add(text.en);
+	}
+	expect(seen.size).toBe(3);
+});
+
+test("a reconcile confirm alert is not the work's own report: the stopped work still draws a status request (bug 282)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	const latest = t.latest(id);
+	const alert = t.store.recordWatchAlert(id, { sourceKey: `reconcile:reconcile_confirm_no_report:${latest.id}`, commandSeq: latest.seq, summary: "confirm",
+		details: { source: "watcher", reconcile: true, requiresUserAction: true } });
+	if (!alert) throw new Error("alert missing");
+	expect(isWatchAlert(alert)).toBe(true);
+	advance(DEFAULT_WATCH.reportRequestMs);
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped_without_report", action: "request_status" });
+	t.watcher.evaluate();
+	expect(t.calls.requests).toEqual([{ workId: id, key: `watch:status:${id}:1` }]);
 });

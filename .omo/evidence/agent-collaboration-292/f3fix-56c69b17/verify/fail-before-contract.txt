@@ -1,0 +1,8 @@
+agent-collaboration-f3.contract.test.ts copied into the base export and run there
+error: expect(received).toContain(expected)
+(fail) F3 D1 the requester's socket gets the running and completed statuses and the reply with the result text as live frames, each stored frame once and equal to its stored event; the target gets the status live [3947.85ms]
+207 | 				const timer = setTimeout(() => done(new Error(`timeout waiting for ${name}: ${rig.dump()}`)), timeoutMs);
+error: timeout waiting for main consumed A's reply: {"requests":[{"id":"316a9033","from":null,"to":"40f414df","state":"interrupted","activations":["reply:consumed:true","request:consumed:true"]},{"id":"55426b7e","from":"40f414df","to":"8f632a1a","state":"completed","activations":["reply:consumed:true","request:consumed:true"]}],"blocked":[],"errors":[]}
+(fail) F3 1c A completes main's request after B's sealed reply: B's result reaches A, A's result names the parent request, and main gets exactly one result [124830.24ms]
+Ran 2 tests across 1 file. [128.81s]
+error: script "heavy" exited with code 1

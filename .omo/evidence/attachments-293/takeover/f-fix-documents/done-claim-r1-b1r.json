@@ -1,0 +1,137 @@
+{
+  "task": "F2 R1(도구 읽기 OCR 제한과 취소), 준수 검토 B1-R(메시지별 grant 회수 상태)",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "base_head": "9975f987463f22419c863fde89b8de4274734f24",
+  "committed": false,
+  "previous_claim": ".omo/evidence/attachments-293/takeover/f-fix-documents/done-claim.json (덮어쓰지 않았습니다)",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "source": "실행 환경 변수를 eval로 직접 읽었습니다" },
+  "defects": [
+    {
+      "id": "R1",
+      "status": "CONFIRMED, 수정 완료",
+      "cause": "도구 읽기가 시작한 OCR(수정 전 src/attachments/service.ts:534 lateOcr, :607 representation)이 pdfDocument를 직접 호출했습니다. 제한(active, waiting)은 track 안에만 있었고, 문서별 중복 방지가 없었으며, signal은 절대 취소되지 않는 새 AbortController였습니다.",
+      "fix": [
+        "src/attachments/service.ts:212 inProcessingSlot: 준비 작업과 도구 읽기 OCR이 같은 2칸을 씁니다 (:202 track, :229 OCR 작업)",
+        "src/attachments/service.ts:219 documentOcr: 문서당 작업 1개입니다. 같은 키의 읽기는 합류하고, 다른 작업은 끝난 뒤 시작합니다. this.running에 등록하므로 cleanup의 busy 판정에도 잡힙니다",
+        "src/attachments/service.ts:244 joinOcr: 마지막 읽기가 떠날 때만 작업을 멈춥니다",
+        "src/attachments/service.ts:240, :407, :459 stopOcrIfRevoked: 살아 있는 grant가 없어지면(회수, 수신자 은퇴) OCR을 멈춥니다. 다른 grant가 남아 있으면 계속합니다",
+        "src/attachments/service.ts:580 lateOcr, :655 representation: documentOcr를 거칩니다",
+        "src/attachments/api.ts:139, :142: 요청의 req.signal을 managedRead와 managedDocument로 전달합니다"
+      ],
+      "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/r1-b1r-red.log",
+      "green_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/r1-b1r-green.log"
+    },
+    {
+      "id": "B1-R",
+      "status": "CONFIRMED, 서버 수정 완료. 화면 반영은 web과 android 작업자의 후속 작업입니다",
+      "cause": "저장된 message.user의 attachments는 보낼 때의 메타데이터이고 회수 상태가 없습니다. 파일 단위 state는 마지막 grant가 회수될 때만 revoked가 됩니다 (src/attachments/store.ts retireGrant).",
+      "fix": [
+        "src/attachments/store.ts:299 grantRevoked, :304 withGrantState: grant 행에서 읽은 값을 클라이언트용 복사본에 넣습니다. 저장된 메시지는 바꾸지 않습니다",
+        "src/attachments/store.ts:312 revokedGrantIds",
+        "src/hub.ts:811 history, :3274 publishStored, :1136 재시도 응답 프레임, :3277 withAttachmentState",
+        "src/attachments/service.ts:179 attachment.updated의 revokedGrantIds",
+        "src/attachments/types.ts:44 선택 필드"
+      ],
+      "red_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/r1-b1r-red.log",
+      "green_log": ".omo/evidence/attachments-293/takeover/f-fix-documents/r1-b1r-green.log"
+    }
+  ],
+  "client_contract": {
+    "compatibility": "추가 필드만 있습니다. 기존 필드, 경로, 저장 형식, 프로토콜 버전은 그대로입니다. 저장된 메시지에는 이 필드가 기록되지 않습니다.",
+    "fields": [
+      {
+        "name": "grantRevoked",
+        "type": "boolean",
+        "meaning": "true면 이 메시지의 이 grant가 회수되었거나 grant 행이 없습니다. false면 이 grant는 활성입니다. 같은 파일의 다른 grant 상태와 무관합니다.",
+        "where": [
+          "message.user 이벤트 data.attachments[].grantRevoked",
+          "message.user 이벤트 data.references[].attachments[].grantRevoked"
+        ],
+        "delivered_on": [
+          "기록 조회 hub.history의 latest, before, after 모든 모드",
+          "실시간 프레임 hub.publishStored",
+          "전송 재시도 응답 프레임 (src/hub.ts:1136)"
+        ],
+        "absent_when": "attachments가 없는 메시지에는 나타나지 않습니다. 이 필드가 없으면 구버전 서버로 보고 기존 동작을 유지합니다.",
+        "example": {
+          "type": "message.user",
+          "seq": 42,
+          "data": {
+            "text": "send",
+            "attachments": [
+              { "id": "11111111-1111-4111-8111-111111111111", "grantId": "22222222-2222-4222-8222-222222222222", "name": "note.pdf", "format": "pdf", "bytes": 1024, "sha256": "<64 hex>", "readMode": "pages", "pageCount": 2, "grantRevoked": true }
+            ]
+          }
+        }
+      },
+      {
+        "name": "revokedGrantIds",
+        "type": "string[]",
+        "meaning": "이 파일에서 회수된 grant id 전체입니다. message_seq 오름차순이고, 없으면 빈 배열입니다. 메시지 프레임은 보낼 때 한 번만 나가므로, 연결 중인 클라이언트는 이 값으로 이미 그려진 메시지를 갱신합니다: attachments[].grantId가 이 목록에 있으면 해당 칩을 사용 불가로 표시합니다.",
+        "where": ["attachment.updated 이벤트 data.revokedGrantIds"],
+        "delivered_on": ["소유 principal로 보내는 실시간 attachment.updated (회수 API 처리 뒤 포함)"],
+        "example": {
+          "type": "attachment.updated",
+          "data": { "draftId": "<uuid>", "attachmentId": "11111111-1111-4111-8111-111111111111", "revision": 7, "state": "bound", "preparation": "<기존 값>", "readMode": "pages", "revokedGrantIds": ["22222222-2222-4222-8222-222222222222"] }
+        }
+      }
+    ],
+    "client_rule": "메시지 칩의 사용 불가 표시는 grantRevoked 또는 revokedGrantIds로 판단합니다. 파일 단위 state만으로 판단하면 grant가 여러 개인 파일에서 틀립니다."
+  },
+  "changed_files": [
+    { "path": "src/attachments/service.ts", "sha256": "e96e3bcae46fea12395ab2808597d7d7dade29ec8e53c396658c0309d44e7df8" },
+    { "path": "src/attachments/api.ts", "sha256": "66337255244c4165a831dd153e13b7f7233c7d4454fee2d67c85594320398918" },
+    { "path": "src/attachments/store.ts", "sha256": "17b68688f7747f97fd9d47fa1edd12aa9814c1c7b9ae4ecfbcda6c23525aa56c" },
+    { "path": "src/attachments/types.ts", "sha256": "3bd048b2f5ee811c6fcd9f702231474b0c7dc070ac53fccb432a4f32a0dd333f" },
+    { "path": "src/hub.ts", "sha256": "002d9160b374be0f95117ba11b0aebe5c067b120405bcf9b8bd87f133fe64079" },
+    { "path": "test/fixtures/attachments/api/world.ts", "sha256": "6a1964ead43116eb2d66b32081c785a2002e7abc9aa65465f01cd3526045dcde", "note": "read()에 선택 signal 옵션만 추가했습니다" },
+    { "path": "test/fixtures/attachments/documents/read-ocr-guards.ts", "sha256": "ba72cac6bb4ba4ab1c37d2858f34594740703160270f2010f17f4b3cc6e81af1" },
+    { "path": "test/fixtures/attachments/documents/read-ocr-mutant.ts", "sha256": "c16c54838cd67999b24adf37e4ac52b9ec56dc6523618d01dfc500f7da1024e5" },
+    { "path": "test/unit/attachment-read-ocr.test.ts", "sha256": "085639a8eee62c8a961ed43b3083e1f4ed24a4e041d3986c353584cbe930649a" },
+    { "path": "test/mutation/attachment-read-ocr.test.ts", "sha256": "d60461cd53083e0e1597baeb92bf4510bc43bc035fb46543f1c079fe93146887" }
+  ],
+  "tests": [
+    { "command": "bun run heavy test -- perl alarm 600 bun test test/unit/attachment-read-ocr.test.ts (수정 전, 사례 13개)", "exit": 1, "result": "1 pass, 12 fail. 통과 1건은 첨부 없는 메시지의 형태 유지 대조 시험입니다", "log": "r1-b1r-red.log" },
+    { "command": "같은 명령 (전체 수정 뒤, 사례 15개)", "exit": 0, "result": "15 pass, 0 fail", "log": "r1-b1r-green.log" },
+    { "command": "bun run heavy mutation -- perl alarm 295 bun test test/mutation/attachment-read-ocr.test.ts", "exit": 0, "result": "1 pass, 0 fail", "log": "r1-b1r-mutation.log" },
+    { "command": "bun run heavy test -- perl alarm 300 bun run typecheck", "exit": 0, "result": "tsc 오류 없음", "log": "r1-b1r-typecheck.log" },
+    { "command": "bun run heavy test -- perl alarm 900 bun test test/unit/attachment-read-ocr.test.ts test/unit/attachment-api.test.ts test/unit/attachment-api-b.test.ts test/unit/attachment-api-pdf.test.ts test/unit/attachment-store.test.ts test/unit/attachment-lifecycle.test.ts test/unit/attachment-contract.test.ts test/unit/attachment-admission.test.ts test/unit/attachment-pdf-budget.test.ts test/unit/history.test.ts test/contract/attachment-flow.contract.test.ts", "exit": 0, "result": "199 pass, 0 fail", "log": "r1-b1r-affected.log" }
+  ],
+  "test_environment": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8, 명령마다 heavy 슬롯 하나, 실제 PDFKit/Vision 헬퍼. 동시성 시험은 고정 대기 없이 waiting.push, joinOcr, OCR 시작 신호를 기다립니다",
+  "test_double": "R1 시험은 pdfDocument의 시작 시점만 잡아 두고, 해제하면 실제 pdfDocument와 실제 헬퍼를 실행합니다. 제한기, grant, HTTP 경로는 실제 코드입니다",
+  "mutation": {
+    "seed": 2989609376,
+    "mutants": 14,
+    "killed": 14,
+    "survivors": 0,
+    "equivalents": [],
+    "new_cases": 16,
+    "surveillance_cases": 15,
+    "surveillance_ratio": "15/16 (93.8%)",
+    "selected": "r1-b1r-mutation.log의 READ_OCR_MUTATION_JSON 행에 규칙별 변경 전후와 잡은 시험이 있습니다"
+  },
+  "attempts_preserved": [
+    { "log": "r1-b1r-attempt1-retire-gap.log", "cause": "CONFIRMED: 제품 결함을 찾았습니다. retireRecipient가 bound 파일을 abort 목록에 넣지 않아 수신자 은퇴로 OCR이 멈추지 않았습니다. stopOcrIfRevoked로 고쳤습니다" },
+    { "log": "r1-b1r-attempt2-fixture-call.log", "cause": "CONFIRMED: 시험 호출에 attachments 인자가 빠진 시험 쪽 오류였습니다. 제품 코드와 무관합니다" }
+  ],
+  "manual_qa": { "artifact": ".omo/evidence/attachments-293/takeover/f-fix-documents/r1-b1r-green.log", "note": "실제 Hub.history와 publishStored, 실제 HTTP 경로로 확인했습니다. 브라우저와 Android 화면은 범위 밖이며 확인하지 않았습니다. 실제 모델은 호출하지 않았습니다" },
+  "cleanup": {
+    "moved_to_trash": ["TMPDIR/attachment-api-AE7FZP", "TMPDIR/attachment-api-HnBi4P", "TMPDIR/attachment-api-x00eus", "TMPDIR/attachment-api-yn07Zu"],
+    "reason": "CONFIRMED: red와 attempt1에서 30초 한도로 끝난 시험이 남긴 폴더입니다. 생성 시각이 해당 실행과 일치합니다",
+    "left_untouched": "TMPDIR/attachment-api-mutants-MXjeye (2026-11-08 생성, 이 작업의 폴더가 아닙니다)",
+    "processes": "CONFIRMED: read-ocr-mutant, document-reader-t4 관련 프로세스 0개",
+    "deleted_directly": "없음",
+    "disk_free_gib_before_each_heavy": "68-67",
+    "production_data": "~/.zigmini/data를 열지 않았습니다. web/과 android/는 건드리지 않았습니다"
+  },
+  "scope_notes": [
+    "CONFIRMED: test/fixtures/attachments/api/world.ts, src/hub.ts, src/attachments/{api,store,types}.ts는 이번 두 결함의 원인과 시험을 위해 수정했습니다.",
+    "CONFIRMED: 파일 전체 상태의 GET /api/attachments/:id에는 revokedGrantIds를 추가하지 않았습니다. 요청하신 메시지 DTO와 실시간 이벤트에만 넣었습니다."
+  ],
+  "risks": [
+    "CONFIRMED: Bun.serve 요청의 연결 끊김이 req.signal을 실제로 발화시키는지는 이 시험에서 확인하지 않았습니다. 시험은 Request의 signal을 직접 abort합니다. 브리지의 120초 포기와 연결한 종단 시험은 하지 않았습니다.",
+    "CONFIRMED: 도구 읽기의 document.pages 렌더링(readAuthorizedDocument의 pages 보기)은 OCR이 아니어서 그대로이며 2칸 제한과 요청 취소 밖에 있습니다. 호출당 최대 2페이지입니다.",
+    "CONFIRMED: 재시도 응답 프레임(src/hub.ts:1136)에는 전용 시험이 없습니다. 같은 withAttachmentState를 호출합니다.",
+    "CONFIRMED: bun run test:all, 보안검사, dev 머지는 실행하지 않았습니다. test:documents:native는 네이티브 소스 변경이 없어 다시 실행하지 않았습니다."
+  ]
+}

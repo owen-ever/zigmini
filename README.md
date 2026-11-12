@@ -19,6 +19,8 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 
 `zigmini setup` shows the full permission notice before the installation. It installs only when you type `동의` ("I agree") exactly. Any other input or Enter means "I do not agree", and then it installs nothing. There is no option to skip the consent. When the notice changes, the gateway does not start until you agree again. Then run `zigmini consent` in a terminal on the Mac.
 
+Registered agents (the role conversations you create on the web) are the exception. They start with no tool access and use a tool only after you allow it in the inbox. A permission lasts until you revoke it in the agent editor's **Tool permissions** section. Posting, sending, buying or deleting asks again for each action. Their code and shell commands run confined, and they read an Aside tab only after you pick it. This needs the engine the release installs (`5.1.51-zgw.6`); an engine without the support is refused before activation. See Tool permissions in the [user manual](docs/manual.md#tool-permissions).
+
 ## Install
 
 1. Check the Bun version. The package needs Bun `1.4.0` or later.
@@ -195,6 +197,29 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) opens from the "매뉴얼" (Manual) button at the top of the web settings dialog, and in the app from the "매뉴얼" button on the connection screen that a short press on the header status tag opens.
 
+## Attaching files from the gateway Mac
+
+Type `@` in the web or registered Android input box, or use **Mac files**, to attach a file from the Mac that runs the gateway. Files on the browser's computer or on the phone aren't listed. There's no extra folder or device setup.
+
+- **Formats and limits:** HTML, Markdown, TXT and PDF, up to 10 MiB per file and 4 documents per message. Each web or phone client can hold 16 unsent files and 64 MiB.
+- **Snapshot:** selecting a file saves a private copy that can't change. Editing the source afterwards has no effect.
+- **Access:** Send lets only the receiving conversation's agent read the file, through the narrow `zgw_attachment_read` tool.
+- **PDF routes:** public API routes with PDF input get the PDF, subscription routes get page text and page images, and text-only models get page text with OCR done on the Mac.
+- **Keeping and removing:** the original stays available for download. **Revoke** on a sent file (in the message, after confirming) denies future reads, but can't erase what a model already read, downloads, or anything made from the file. Cleanup is explicit and moves files to the macOS Trash. Nothing is deleted automatically.
+- **Mac access denied:** that's macOS privacy protection (`host_access_denied`). Allow the location in System Settings > Privacy & Security yourself; the gateway doesn't change System Settings.
+- **Older versions:** an older gateway shows that Mac file attachments aren't supported. An older app shows a sent file as `[Attached: name]` text.
+
+Details are in "Files on this Mac" in the [user manual](docs/manual.md).
+
+## What's new in 1.1.0-beta.1
+
+Release 1.1.0-beta.1 (2026-11-12 KST, Android `versionCode` 33) selects engine build `5.1.51-zgw.6`. Full notes: [docs/releases/1.1.0-beta.1.md](docs/releases/1.1.0-beta.1.md).
+
+- **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
+- **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
+- **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
+- **Agents and cleanup:** knowledge file areas, drafts, a first-use tour and a new Settings > Cleanup.
+
 ## What's new in 1.0.0-beta.3
 
 Release 1.0.0-beta.3 (2026-11-04 KST, Android `versionCode` 32) selects engine build `5.1.51-zgw.4`. Full notes: [docs/releases/1.0.0-beta.3.md](docs/releases/1.0.0-beta.3.md).
@@ -214,7 +239,7 @@ Release 1.0.0-beta.2 (2026-11-03 KST, Android `versionCode` 31) is a hotfix. The
 
 Release 1.0.0-beta.1 (2026-11-02 KST, Android `versionCode` 30) is the first candidate for 1.0.0. It selects engine `5.1.51-zgw` revision 3 (OMO 5.1.51, immutable build `5.1.51-zgw.3`, senpi 2026.10.27-1, thread schema 10). Full notes: [docs/releases/1.0.0-beta.1.md](docs/releases/1.0.0-beta.1.md).
 
-- **Agents:** make your own specialist chats on the web, each with its own session, model and knowledge folder.
+- **Agents:** make your own specialist chats on the web, each with its own session, model and knowledge folder. Drafts are saved on the gateway while you create one. Upload several files at once (they apply without a new session), download what the agent writes to `outputs/`, and restore deleted files for 30 days. A first-use tour shows the main parts of the app.
 - **Security baseline:** one baseline in Settings > Security check, and `zigmini scan` for any repository.
 - **Settings:** switches for checks and formal verification, per-tool Install buttons, and one UI language (English or Korean).
 - **Chat:** `/compact`, and every session knows your profile nickname.
@@ -373,7 +398,7 @@ Use these workarounds.
   zigmini setup --access lan   # or tailscale, or domain --domain https://<도메인>
   ```
 - **After the installation the agent does not answer.** The model account is not logged in (for example you typed `s` at the login step). Do install steps 15 to 18 (`bun add -g omo-ai@5.1.51`, `omo`, `/login`). Then run `zigmini setup` again. It shows "Model accounts: logged in" and keeps the steps that are already done. If you use `--agent-dir`, start `omo` with `OMO_CODING_AGENT_DIR=<경로> omo` so that it logs in to that folder.
-- Old DB backups, unused engine versions and files left by updates appear in "정리" (Clean up) in the web screen settings. Only the items you select are deleted.
+- Old DB backups, unused engine versions, files left by updates, merged worktrees and old gateway Docker images appear in "Cleanup" in the web screen settings. Only the items you select are removed, and files go to the macOS Trash. See [Housekeeping](docs/operator.md#housekeeping).
 
 ## Uninstall
 

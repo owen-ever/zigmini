@@ -20,11 +20,17 @@ const SESSION = `${CORE}agent-session.js`;
 const WINDOW = `${SUB}context-window.js`;
 const SPECULATIVE = `${CORE}extensions/builtin/compaction/speculative.js`;
 const TERRA_PATCH = "omo-5.1.51-chatgpt-terra.patch";
+// Bug 294: the agent tool authority patch follows terra; the full replay binds its targets like every other patch.
+export const AUTHORITY_PATCH = `${PREFIX}agent-tool-authority.patch`;
 const TERRA_TARGETS = [
 	"@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json",
 	"@code-yeongyu/senpi/dist/bundle/chunks/chunk-ZAS4NBVK.js",
 	"@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js",
 ] as const;
+// Bug 300: the memory token estimate target has its own pristine-line and behavior guards in engine-5151-memory-receipts.
+const RECEIPTS_PATCH = "omo-5.1.51-memory-receipts.patch";
+const RECEIPTS_TARGETS = ["omo-ai/plugin/extensions/omo.js"] as const;
+const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS];
 
 type Manifest = {
 	readonly upstream: { readonly omo: string; readonly senpi: string };
@@ -602,7 +608,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const sources = new Map(originals);
 	for (const patch of manifest.patches) {
 		// The three catalog targets have separate pristine-line and behavior guards in engine-5151-terra.
-		if (patch === TERRA_PATCH) continue;
+		if (patch === TERRA_PATCH || patch === RECEIPTS_PATCH) continue;
 		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path: string) => {
 			const value = sources.get(path);
 			if (value === undefined) throw new Error(`engine_5151_pristine_missing:${path}`);
@@ -625,10 +631,10 @@ export async function load(src: string, root: string): Promise<Modules> {
 		integrity: () => {
 			deepStrictEqual(fixture.upstream, { omo: "5.1.51", senpi: "2026.10.27-1" });
 			deepStrictEqual(manifest.upstream, fixture.upstream);
-			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH]);
-			strictEqual(manifest.files.length, 71);
+			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1)]);
+			strictEqual(manifest.files.length, 75);
 			deepStrictEqual(manifest.files.filter((file) => !originals.has(file.path.replace(/^node_modules\//, "")))
-				.map((file) => file.path.replace(/^node_modules\//, "")), TERRA_TARGETS);
+				.map((file) => file.path.replace(/^node_modules\//, "")), SEPARATE_TARGETS);
 			for (const [path, expected] of Object.entries(fixture.dependencyHashes)) {
 				const original = originals.get(path);
 				if (original === undefined) throw new Error(`engine_5151_dependency_missing:${path}`);
@@ -637,7 +643,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 			}
 			for (const file of manifest.files) {
 				const path = file.path.replace(/^node_modules\//, "");
-				if (TERRA_TARGETS.some((target) => target === path)) continue;
+				if (SEPARATE_TARGETS.includes(path)) continue;
 				const original = originals.get(path), patched = sources.get(path);
 				if (original === undefined || patched === undefined) throw new Error(`engine_5151_binding_missing:${path}`);
 				strictEqual(hash(original), file.originalSha256, path);

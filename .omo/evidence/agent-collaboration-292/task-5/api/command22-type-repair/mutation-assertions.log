@@ -1,0 +1,93 @@
+Actual assertion excerpts. Common runner banners and printed source-context lines omitted.
+All ten controls exited0. Each mutated child exited1, signal=null, with one failed selected test.
+Each child reports0 pass /30 filtered out /1 fail. Filtered cases are the existing targeted mutation procedure, not disabled tests.
+
+api-0-1
+error: expect(received).toBe(expected)
+Expected: 403
+Received: 200
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:38:26)
+(fail) one use nonce rejects exact replay [15.50ms]
+1 expect() calls
+Ran 1 test across 1 file. [41.00ms]
+
+api-1-0
+error: expect(received).toBe(expected)
+Expected: 403
+Received: 202
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:84:39)
+(fail) native retirement prevents proof from becoming authority [13.87ms]
+1 expect() calls
+Ran 1 test across 1 file. [41.00ms]
+
+api-2-0
+error: expect(received).toBe(expected)
+Expected: 403
+Received: 202
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:129:35)
+(fail) owner steer during evidence acquisition fences commit [14.85ms]
+1 expect() calls
+Ran 1 test across 1 file. [39.00ms]
+
+api-3-0
+error: expect(received).toBe(expected)
+Expected: 409
+Received: 202
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:138:39)
+(fail) directed target revocation is enforced at admission [17.12ms]
+1 expect() calls
+Ran 1 test across 1 file. [43.00ms]
+
+api-4-0
+error: expect(received).toBe(expected)
+Expected: 400
+Received: 403
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:67:29)
+(fail) wire rejects parent tampering [13.39ms]
+1 expect() calls
+Ran 1 test across 1 file. [39.00ms]
+
+api-5-0
+error: expect(received).toBe(expected)
+Expected: 403
+Received: 200
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:153:83)
+(fail) existing foreign participant request returns forbidden rather than not found [15.36ms]
+2 expect() calls
+Ran 1 test across 1 file. [43.00ms]
+
+api-6-1
+error: expect(received).toBe(expected)
+Expected: 403
+Received: 202
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:92:39)
+(fail) native consumed receipt must match the exact client entry [14.76ms]
+1 expect() calls
+Ran 1 test across 1 file. [39.00ms]
+
+api-7-1
+error: expect(received).toBe(expected)
+Expected: 409
+Received: 202
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:104:27)
+(fail) logical operation cannot change payload after a policy denial [19.62ms]
+2 expect() calls
+Ran 1 test across 1 file. [45.00ms]
+
+api-8-1
+error: expect(received).toBe(expected)
+Expected: 409
+Received: 200
+at run (<checkout>/test/unit/agent-collaboration-api.guards.ts:115:27)
+(fail) native wire key cannot map to a different logical call [14.73ms]
+2 expect() calls
+Ran 1 test across 1 file. [39.00ms]
+
+api-9-1
+error: expect(received).toBe(expected)
+Expected: 409
+Received: 200
+at run (<checkout>/test/fixtures/agent-collaboration-api-peer.ts:127:25)
+(fail) raw retry keeps a single stored release operation [19.46ms]
+3 expect() calls
+Ran 1 test across 1 file. [46.00ms]

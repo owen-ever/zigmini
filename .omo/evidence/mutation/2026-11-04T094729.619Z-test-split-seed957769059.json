@@ -1,0 +1,191 @@
+{
+  "target": "bug 270 scripts/test-split.ts",
+  "seed": 957769059,
+  "count": 16,
+  "candidates": 58,
+  "excluded": {},
+  "ms": 1029,
+  "results": [
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#if (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "file": "scripts/test-split.ts",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "after": "\t\tif (typeof file === \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:file",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#1#if (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "file": "scripts/test-split.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "after": "\t\tif (typeof reason !== \"string\" || reason.trim() !== \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:reason",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#2#if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "file": "scripts/test-split.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "after": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) || bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#0#if (work.shared.length > 0) {",
+      "file": "scripts/test-split.ts",
+      "line": 64,
+      "operator": "number-shift",
+      "before": "\tif (work.shared.length > 0) {",
+      "after": "\tif (work.shared.length > 1) {",
+      "killedBy": "any failing run fails the whole command without a retry: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#return files;",
+      "file": "scripts/test-split.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\treturn files;",
+      "after": "",
+      "killedBy": "suite files are the bun test file names under the suite in a stable order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#0#if (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "file": "scripts/test-split.ts",
+      "line": 46,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "after": "\t\tif (typeof file !== \"string\" && !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#0#else if (entry.isFile() && TEST_FILE.test(entry.name)) files.push(relative(root, path));",
+      "file": "scripts/test-split.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\t\t\telse if (entry.isFile() && TEST_FILE.test(entry.name)) files.push(relative(root, path));",
+      "after": "\t\t\telse if (entry.isFile() || TEST_FILE.test(entry.name)) files.push(relative(root, path));",
+      "killedBy": "suite files are the bun test file names under the suite in a stable order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/test-split.ts#relational-flip#0#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "file": "scripts/test-split.ts",
+      "line": 28,
+      "operator": "relational-flip",
+      "before": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "after": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name <= b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 41
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#0#return value === \"unit\" || value === \"contract\";",
+      "file": "scripts/test-split.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\treturn value === \"unit\" || value === \"contract\";",
+      "after": "\treturn value === \"unit\" && value === \"contract\";",
+      "killedBy": "only unit and contract are suites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#if (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "file": "scripts/test-split.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "after": "\t\tif (typeof reason === \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:reason",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#0#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "file": "scripts/test-split.ts",
+      "line": 28,
+      "operator": "number-shift",
+      "before": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "after": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -2 : a.name > b.name ? 1 : 0);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 40
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#0#if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "file": "scripts/test-split.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "after": "\t\tif (!Array.isArray(bugs) || bugs.length === 1 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:1:bugs",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/test-split.ts#relational-flip#0#if (work.shared.length > 0) {",
+      "file": "scripts/test-split.ts",
+      "line": 64,
+      "operator": "relational-flip",
+      "before": "\tif (work.shared.length > 0) {",
+      "after": "\tif (work.shared.length >= 0) {",
+      "killedBy": "the shared run goes first once, then every listed file runs alone once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#1#return value === \"unit\" || value === \"contract\";",
+      "file": "scripts/test-split.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"unit\" || value === \"contract\";",
+      "after": "\treturn value === \"unit\" || value !== \"contract\";",
+      "killedBy": "only unit and contract are suites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#if (seen.has(file)) throw new Error(`timing_list_invalid:${index}:duplicate`);",
+      "file": "scripts/test-split.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tif (seen.has(file)) throw new Error(`timing_list_invalid:${index}:duplicate`);",
+      "after": "",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/test-split.ts#relational-flip#1#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "file": "scripts/test-split.ts",
+      "line": 28,
+      "operator": "relational-flip",
+      "before": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+      "after": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name >= b.name ? 1 : 0);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 42
+    }
+  ],
+  "survivors": [
+    "scripts/test-split.ts#relational-flip#0#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+    "scripts/test-split.ts#number-shift#0#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);",
+    "scripts/test-split.ts#relational-flip#1#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);"
+  ]
+}

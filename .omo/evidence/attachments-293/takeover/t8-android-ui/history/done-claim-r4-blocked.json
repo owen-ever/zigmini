@@ -1,0 +1,72 @@
+{
+  "task": "8 Android attachment interoperability: exact-duplicate receipt and hub mutation surveillance",
+  "status": "BLOCKED_PARTIAL",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "18eaaecd97844607e78dd10550636e10c6f8bb6c, with uncommitted changes; no commit, merge or push was made",
+  "supersedes": "history/done-claim-r3.json holds the D1, D2, Q02, send-unlock and reconnect results of the previous round. history/done-claim-r2.json holds Q03, Q15 and the other failure cases.",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "blockers": [
+    {
+      "id": "B3-requesting-socket-outside-write-scope",
+      "state": "CONFIRMED",
+      "fact": "Hub has no route to one connection; only broadcast. The requesting socket exists only in src/main.ts at the hub.sendDocuments call (src/main.ts:583-584), and src/main.ts is outside the granted write scope and carries other uncommitted work.",
+      "effect": "The hub.ts receipt is implemented and tested at Hub level, but no production caller passes reply yet. On the real WebSocket path the exact retry still gets nothing.",
+      "decision_needed": "Authorize this one edit in src/main.ts, inside the sendDocuments call: reply: frame => ws.send(JSON.stringify(frame)). After it, r4 WS retry test should be rerun, then the emulator case."
+    },
+    {
+      "id": "B4-disk-under-20-gib",
+      "state": "CONFIRMED",
+      "fact": "Free disk measured 19.82 GiB after the last test run, under the 20 GiB stop line from the previous instruction.",
+      "effect": "No emulator run was started. It also could not prove anything before B3 is resolved."
+    }
+  ],
+  "done": {
+    "duplicate_receipt_in_hub": "src/hub.ts sendDocuments accepts an optional reply callback. For an exact duplicate it sends that callback one message.user frame with the original seq, the existing message and the submissionId, and returns with no broadcast, new message, or prompt. A changed manifest is still refused: the real WS test passes on that.",
+    "hub_guards": "submission-echo.guards.ts, 3 cases, all pass at Hub level (r4/green-hub.log).",
+    "mutation": {
+      "runner": "CLEAN ZGW_MUTATION_DIR=test/fixtures/attachments/android/mutation bun run heavy mutation -- perl alarm 500 bun run test:mutation (scripts/mutation-run.ts)",
+      "exit": 0,
+      "seed": 22962753,
+      "candidates": 7,
+      "mutants": ["echo-drops-submission", "duplicate-test-inverted", "receipt-not-sent", "receipt-wrong-seq", "receipt-loses-submission", "duplicate-falls-through", "fresh-not-published"],
+      "killed": 7,
+      "survivors": 0,
+      "equivalents": 0,
+      "artifact": "r4/mutation.log, sha256 0bb1476f820f58e8edd9087583421b266702e1909d6bb2767ab204da93da8ec4",
+      "share_this_round": { "new_cases": 3, "mutation_surveillance": 1, "percent": 33, "cases": ["exact retry on real WS", "exact-duplicate Hub guard", "seeded hub mutation case"] },
+      "scope_note": "All candidates were sampled because there are only 7, so the seed did not reduce the set."
+    }
+  },
+  "tests": [
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts", "phase": "red before the fix", "exit": 1, "result": "exact retry failed with inbox_event_timeout. r4/red-duplicate-ws.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 200 bun test test/fixtures/attachments/android/submission-echo.test.ts test/unit/attachment-api.test.ts", "phase": "Hub level after the fix", "exit": 0, "result": "38 pass, 0 fail. r4/green-hub.log" },
+    { "command": "CLEAN bun run heavy test -- perl alarm 400 bun test test/fixtures/attachments/android/submission-echo-ws.test.ts", "phase": "real WS after the hub change, no main.ts wiring", "exit": 1, "result": "1 pass (echo and changed-submission), 1 fail (exact retry, inbox_event_timeout). This failure is expected until B3 is resolved. r4/current-ws-without-wiring.log" }
+  ],
+  "not_done": [
+    "Real WS exact retry is not green.",
+    "Emulator rerun of duplicate retry and send-unlock was not started.",
+    "./android/build.sh test was not rerun; this round changed no file under android/."
+  ],
+  "known_gap": "A retry of a message that was held and then approved returns early at guard.existing in src/hub.ts sendDocuments, before commit, so it gets no receipt even after B3. CONFIRMED by reading src/hub.ts and src/security-check.ts; not exercised.",
+  "changed_files": [
+    { "path": "src/hub.ts", "sha256": "e8ba7036baebfa9e04293b60ea27a468d7f16ed7ca47378df5bd7c9f22ca9b53" },
+    { "path": "test/fixtures/attachments/android/submission-echo.guards.ts", "sha256": "7b1709518b2d347c315352810efbf316b7c15a019fae140d9d28c804d4c76ddb" },
+    { "path": "test/fixtures/attachments/android/submission-echo.test.ts", "sha256": "630da0c0912fa9903487c0d4cd7a99223a43924a5fbd26a3de554ca699fec73c" },
+    { "path": "test/fixtures/attachments/android/submission-echo-ws.test.ts", "sha256": "378eaf6ccd3eb287e54ac255ce176c4939e7b79bb2bca3278a72e34f37ac805b" },
+    { "path": "test/fixtures/attachments/android/mutation/submission-echo.test.ts", "sha256": "2c9a824679161e15f61bceb156d04fa534c68698e5fb56d463d27e65f3d0d972" }
+  ],
+  "gate_note": "test:all runs only test/unit and test/contract, so the failing fixture WS test does not enter that gate.",
+  "manual_qa": { "this_round": "none, see blockers", "previous": "r3/ and r2/" },
+  "cleanup": {
+    "emulator_started_this_round": false,
+    "ports_15037_5680_5681_listeners": 0,
+    "owned_processes_left": 0,
+    "owned_zgw_android_temp_left": 0,
+    "disk_free_gib_at_end": 19.82,
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched"
+  },
+  "risks": [
+    "The reply callback has no production caller until B3 is resolved.",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task."
+  ]
+}

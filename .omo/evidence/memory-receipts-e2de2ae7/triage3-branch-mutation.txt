@@ -1,0 +1,15 @@
+$ bun host/heavy-slot.ts run mutation -- sh "~/Developer/zigmini-gateway-wt/fix-memory-receipts-e2de2ae7/.omo/evidence/memory-receipts-e2de2ae7/triage3-branch-mutation.sh"
+슬롯 대기: mutation (사용 중: 29216)
+=== agent-definition seed=1388247203
+(fail) agent definition watchers kill a seeded sample of definition and registry mutants [2913.58ms]
+=== agent-rules seed=1694162290
+MUTATION_RESULT seed=1694162290 killed=9/16 ms=2846
+(fail) improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files [2850.12ms]
+=== release-publish seed=1836558015
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module '../src/security/repo-scan.ts' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-5qsksQ/scripts/release-publish.ts
+(fail) bug 222 release-publish guards kill a seeded sample of code mutants [114.39ms]
+=== security-web seed=196067705
+299 | 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+error: mutation_control_killed: load: Cannot find module './i18n.js' imported from /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-Rl5CeG/web/security-inbox.js
+(fail) security inbox web guards kill bounded seeded code mutants [111.65ms]

@@ -1,0 +1,75 @@
+{
+	"task": "T7 UI 수정 (명령 11, 소유자 지시 \"파일 첨부 ui는 스킬이랑 비슷하게 맞춰라\"): 웹 @ 파일 메뉴와 폴더 탐색 화면을 슬래시(스킬) 메뉴 기준에 맞추고, Mac 파일 버튼을 옆 버튼과 같은 크기로",
+	"node": "t7-ui",
+	"tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 (head eec3bb3b)",
+	"provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-fable-5-1", "observedBy": "첫 동작의 eval 출력 (CONFIRMED)" },
+	"status": "done-and-verified-in-isolated-gateway; no commit",
+	"complete": true,
+	"summary": "기준은 web/slash.js가 그리는 슬래시 메뉴입니다(web/app.js renderSlashMenu, web/style.css .slash-*). 격리 게이트웨이에서 먼저 렌더링해 측정했습니다: 패널 #2b2d31, 테두리 1px #4e5058, 모서리 8px, 안쪽 여백 4px, 그림자; 행 7px 10px·모서리 6px·높이 30px; 활성 행 #404249(배경만, 표시 글자 없음); 이름 13px 고정폭, 설명 12px #949ba4, 태그 11px 테두리. 거부된 파일 메뉴는 안쪽 여백 8px·테두리 #949ba4·그림자 없음·행 44px·16px Pretendard·44px 버튼이었고, 밝은 테마에서는 흰 패널(#fff)이었습니다(앱 자체는 어두운 테마만 있고 슬래시 메뉴에는 밝은 테마 재정의가 없음). Mac 파일 버튼은 #host-files에 강제된 44px 때문에 81×44로 옆 버튼 63×27과 달랐습니다. 수정: 슬래시 규칙의 선택자 목록에 파일 메뉴를 넣어 같은 선언을 공유하고(값 복사 대신 .slash-menu/.slash-item/.slash-name/.slash-desc/.slash-src/.slash-note 규칙에 .host-file-* 선택자 추가), 파일 메뉴 고유 배치(툴바·스크롤하는 목록·상태 줄)만 따로 둡니다. 밝은 테마 재정의와 44px 강제, 모바일 고정 배치를 없애고 ✓ 표시(CSS 가상 요소)를 뺐습니다. #host-files는 이제 옆 버튼과 같은 .mic 규칙만 받습니다. 동작(폴더 탐색, 숨김 파일, 검색, combobox/listbox 역할, IME committed 가드)은 그대로입니다.",
+	"changed_files": {
+		"web/style.css": { "sha256": "69d00772f3442d18651c6e291ec651c0b468e5ff4ffc792236af800374549e5c", "change": "19-31행: 문서 트레이(칩) 규칙만 남김(테두리 #4e5058·6px·13px, 24px 최소 타깃), #host-files 관련 규칙 삭제, 밝은 테마 재정의와 모바일 고정 배치 블록 삭제. 226-254행: .slash-menu/.slash-item/.slash-item.active/.slash-name/.slash-desc/.slash-src/.slash-note 규칙에 .host-file-menu/.host-file-option/[aria-selected=true]/> span/small/.host-file-nav .text-btn/.host-file-status 선택자를 추가해 공유; 그 아래 파일 메뉴 고유 배치(grid 3행, 툴바 3px 6px 5px, 제목 11px 대문자, 24px 태그 버튼, 14px 체크박스, 28px 고정폭 검색 입력, 이름 말줄임, 비활성 행 색, 메뉴 밖 상태 줄은 var(--text) 유지)." },
+		"web/attachments.js": { "sha256": "7b6c554d5b956473604ea5fbec6a68b7625904e5a2b26462557ad638f445af67", "change": "243행: 행 이름 span에 title=entry.name 추가(말줄임된 이름의 전체 이름; 슬래시 메뉴가 desc.title로 하는 것과 같음). 그 밖의 동작 변경 없음." },
+		"test/unit/attachment-compose.machine.ts": { "sha256": "5e6e6bc55b71cc54f4f60e3ec111900b3ef7ac20fa6aa251f4598095851517ec", "change": "새 감시 '행은 공유 메뉴 관용구로 그려진다'(이름 span 하나와 title, 디렉터리 ▸ 표시, 사유는 small 설명, aria-disabled, 패널 3영역 순서와 빈 상태 줄); 변이 영역 1곳 추가(243행 이름 줄)." }
+	},
+	"unchanged": {
+		"web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4 (수정 없음)",
+		"web/slash.js": "59efb0e9705be5473580a34ba37a42e03833ed0e50d0d896ff646aab988378c4 (수정 없음)",
+		"web/index.html": "6092da2132a711c08bda6979218258610f5cc3004a8ac94f5342ba7958367b00 (수정 없음; 쓰기 범위 밖)",
+		"web/i18n/attachments.js": "022ca83f23290a7535082652ae1325db2506ab5e62d2e2cdec71dffcb4e52a50 (문구 변경 없음 → 문서 수정 불필요)",
+		"test/unit/attachment-compose.test.ts": "f4140e3b8108fbf23ef8f41ffc7b640b47d347079e5238ac454d6ea1ecbc2918 (MACHINE_GUARDS 루프가 새 감시를 자동 등록)",
+		"test/mutation/attachment-compose.test.ts": "a744aaab5ce214b0f8b615b2ffe3180f72d2647d851e62940a5362552b83a21d"
+	},
+	"reference_measured": {
+		"source": "격리 게이트웨이의 실제 렌더링(aside/before/*-slash.png, aside/steps.jsonl facts.slash)",
+		"panel": "bg rgb(43,45,49), border 1px rgb(78,80,88), radius 8px, padding 4px, shadow 0 6px 20px rgba(0,0,0,.45), 폭 = composer 폭(1440: x 528~1424; 390: x 8~382), 아래 여백 6px",
+		"rows": "7px 10px, radius 6px, 높이 30px, 활성 bg rgb(64,66,73), 이름 13px ui-monospace, 설명 12px rgb(148,155,164), 태그 11px 테두리",
+		"themes": "앱은 어두운 테마만 있으며 슬래시 메뉴는 prefers-color-scheme: light 에서도 같은 색입니다. 파일 메뉴도 같게 했습니다."
+	},
+	"after_measured": {
+		"source": "aside/after/*.png, aside/steps.jsonl facts.files·buttons (4조합 모두 동일)",
+		"files_panel": "bg rgb(43,45,49), border 1px rgb(78,80,88), radius 8px, padding 4px, 같은 그림자, 폭·위치 슬래시 메뉴와 동일",
+		"files_rows": "7px 10px, radius 6px, 높이 29px(이름만 있는 행; 슬래시 행 30px은 설명·태그 기준선 때문), 활성 bg rgb(64,66,73), 이름 13px ui-monospace",
+		"toolbar": "제목 11px 대문자 muted, 닫기·홈·컴퓨터·상위 폴더·다음 50개 버튼 24px 태그, 숨김 파일 체크박스 14px(레이블 24px), 검색 combobox 28px 고정폭",
+		"buttons": "1440: Memo 63×27, Image 63×27, Mac files 81×27, Mic 46×27 (이전 Mac files 81×44). 390: 모두 36px 높이(이전 Mac files 44).",
+		"light_theme": "파일 메뉴 bg rgb(43,45,49) (이전 rgb(255,255,255))"
+	},
+	"behavior_kept": [
+		"폴더 탐색(홈·컴퓨터·상위 폴더·디렉터리 행·다음 50개), 숨김 파일 토글, 폴더 내 검색 입력: 요소·핸들러·역할 변경 없음(renderMenu 구조 동일, 감시 '패널 3영역' 확인)",
+		"combobox/listbox 역할: 검색 입력 role=combobox·aria-expanded·aria-controls·aria-activedescendant, 목록 role=listbox, 행 role=option·aria-selected·aria-disabled, textarea aria-controls/activedescendant 열림 때만(감시 7·F5 그대로 통과)",
+		"IME committed 가드(web/attachments.js 299·308행)와 모든 키 처리: 감시 5·IME 감시 2개 그대로 통과",
+		"활성 행 표시는 배경(#404249)만: C6 '보이는 활성 항목'을 슬래시 메뉴와 같은 방식으로 충족. ✓ 가상 요소는 기준에 없어 제거(GUESS: 색약 사용자에게는 배경 대비 기준 메뉴와 동일 수준)",
+		"터치 타깃: 24px 이상(WCAG 2.2 AA 2.5.8). 이전 44px(AAA)는 기준 메뉴(30px 행)에 맞춰 낮춤"
+	],
+	"tests": [
+		{ "name": "red (failing test first)", "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts", "exit": 1, "result": "59 pass, 1 fail (새 감시: 이름 span의 title)", "log": "01-red-row-idiom-before-change.log" },
+		{ "name": "green", "command": "같은 명령", "exit": 0, "result": "60 pass", "log": "02-green-row-idiom-after-change.log" },
+		{ "name": "full mutant enumeration (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test ./.omo/evidence/attachments-293/takeover/t7-ui/scratch/machine-mutants-all.test.ts", "exit": 0, "result": "후보 53개(equality 16, boolean 15, negation 10, logical 11, deletion 1) 전부 killed, 생존 0", "log": "03-machine-mutants-all.log" },
+		{ "name": "mutation runner (fresh seed)", "command": "env -i … bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose", "exit": 0, "result": "seed 955547794, 4/4 + 8/8 killed(표본에 새 243행 변이 포함), 생존 0", "log": "04-mutation-runner.log" },
+		{ "name": "typecheck", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun run typecheck", "exit": 0, "result": "tsc --noEmit 통과", "log": "05-typecheck.log" },
+		{ "name": "required three-file command (final sources)", "command": "위 red와 같은 명령", "exit": 0, "result": "60 pass", "log": "06-unit-final.log" }
+	],
+	"mutation": { "new_cases": { "total": 1, "mutation_watchers": 1, "watcher_share": "100%" }, "regions_added": ["web/attachments.js:243 (디렉터리 표시 삼항)"], "excluded_equivalent": [], "reproduce": "ZGW_MUTATION_SEED=955547794" },
+	"manual_qa": {
+		"gateway": "test/fixtures/attachments/runtime/browser-world.ts를 heavy test 슬롯에서 clean env로 두 번 띄움(이전 캡처용·이후 캡처용; 00-browser-world.log: READY/STOPPED 두 번, 자체 임시 폴더 휴지통 이동 기록 SELECTOR_TRASH). 두 번 모두 stop 파일로 종료했고 종료를 모니터로 확인했습니다.",
+		"browser": "1순위 Aside CLI(aside repl one-shot, 제 배경 탭만 열고 닫음; steps.jsonl TABS: 사용자 활성 탭 변화 없음, 제 탭 잔여 0, 닫기 전 emulateMedia(null)·viewport 1440×900 복원). 하위 순위로 내려가지 않았습니다. 뷰포트·색상 테마는 page.setViewportSize/page.emulateMedia로 지정하고 facts.viewport로 확인했습니다.",
+		"procedure": "각 조합(1440×1000, 390×844 × dark, light)에서 composer 요소 캡처 → '/' 입력 후 슬래시 메뉴 캡처·측정 → '@' 입력 후 파일 메뉴 캡처·측정 → 홈 클릭 후 폴더 화면 캡처 → 두 캡처를 같은 탭의 빈 문서에 나란히 넣어 side-by-side 캡처(after만).",
+		"screenshots_before": ["aside/before/1440-dark-composer.webp (Aside 요소 캡처 기본 포맷이 webp; 이후 png 지정)", "aside/before/1440-dark-slash.png", "aside/before/1440-dark-files.png", "aside/before/1440-dark-files-folder.png", "aside/before/1440-light-composer.png", "aside/before/1440-light-slash.png", "aside/before/1440-light-files.png", "aside/before/1440-light-files-folder.png", "aside/before/390-dark-composer.png", "aside/before/390-dark-slash.png", "aside/before/390-dark-files.png", "aside/before/390-dark-files-folder.png", "aside/before/390-light-composer.png", "aside/before/390-light-slash.png", "aside/before/390-light-files.png", "aside/before/390-light-files-folder.png"],
+		"screenshots_after": ["aside/after/1440-dark-side-by-side.png", "aside/after/1440-light-side-by-side.png", "aside/after/390-dark-side-by-side.png", "aside/after/390-light-side-by-side.png", "aside/after/1440-dark-composer.png", "aside/after/1440-light-composer.png", "aside/after/390-dark-composer.png", "aside/after/390-light-composer.png", "aside/after/1440-dark-slash.png", "aside/after/1440-dark-files.png", "aside/after/1440-dark-files-folder.png", "aside/after/1440-light-slash.png", "aside/after/1440-light-files.png", "aside/after/1440-light-files-folder.png", "aside/after/390-dark-slash.png", "aside/after/390-dark-files.png", "aside/after/390-dark-files-folder.png", "aside/after/390-light-slash.png", "aside/after/390-light-files.png", "aside/after/390-light-files-folder.png"],
+		"looked_at": "before/1440-dark-slash(기준), before/1440-dark-files(거부본), after/1440-dark-side-by-side, after/1440-dark-files, after/390-light-side-by-side, after/390-dark-files-folder를 직접 보았습니다. after에서 패널·행·활성 표시·글꼴 크기·위치가 기준과 같고, 툴바(제목, 닫기, 검색, 홈/컴퓨터, 숨김 파일)는 태그 관용구로 작게 들어가며, Mac 파일 버튼은 옆 버튼과 같은 높이입니다. 겹침·잘림 없음. 스타일 없는 표면 없음.",
+		"facts": "aside/steps.jsonl (각 조합의 측정값: 버튼 크기, 패널·행 계산 스타일, 폴더 목록), aside-repl.log (각 one-shot 코드와 출력; PNG 본문은 파일로 저장하고 로그에서는 생략)"
+	},
+	"docs": "바뀐 문구가 없어 문서 수정이 없습니다(영·한 문서 모두 그대로).",
+	"known_limits": [
+		"첫 번째 after 캡처 시도는 about:blank 이동 대기(Aside 30초)로 합성 단계만 실패했고(aside-repl.log 기록), 같은 탭의 문서를 교체하는 방식으로 다시 찍었습니다. 제품 영향 없음.",
+		"행 높이 29px vs 기준 30px: 파일 행에는 설명·태그가 없어 기준선 높이가 1px 작습니다(GUESS: 체감 차이 없음).",
+		"밝은 테마에서 앱 전체가 어두운 것은 기준 메뉴와 같은 기존 앱 동작입니다."
+	],
+	"resources": { "disk": "시작 107 GiB, 끝 106 GiB 여유(15 GiB 한계 미달 없음)", "swap": "각 heavy 로그 before/after 참조", "slots": "게이트웨이가 test 슬롯 1개를 점유하는 동안 total 2가 Android 작업과 함께 찼습니다. 그래서 캡처(before) → 게이트웨이 종료 → red/green → 게이트웨이 재기동 → 캡처(after) → 종료 → 변이·typecheck 순서로 진행했습니다. 첫 red 시도 셀은 슬롯 대기로 시간 초과했고 프로세스를 남기지 않았습니다." },
+	"cleanup": { "gateway": "두 실행 모두 T11_BROWSER_GATEWAY_STOPPED 확인, 프로세스 없음", "aside_tabs": "제 탭 잔여 0, 사용자 활성 탭 변화 없음", "temp": "/tmp/t7-ui-world-1794196948765 → ~/.Trash/t7-ui-world-1794196948765 (이름 변경으로 이동, 삭제 없음). 게이트웨이 자체 임시(host-selector-*)는 픽스처가 휴지통으로 옮김.", "locks_slots": "/tmp/zgw-heavy.lock 없음, 제 heavy slot 점유 없음", "left_in_place": "scratch/machine-mutants-all.test.ts (증거)" },
+	"risks": [
+		"슬래시 메뉴 규칙을 바꾸면 파일 메뉴도 함께 바뀝니다(의도한 공유). 파일 메뉴 고유 배치는 공유 규칙 뒤에 있어야 우선합니다(style.css 235-254행 주석).",
+		"웹 트레이 칩(.document-chip)도 같은 토큰(테두리 #4e5058, 13px)으로 맞췄고 밝은 테마 흰 배경을 없앴습니다. 칩 자체는 소유자 지시 대상이 아니었으나 같은 흰 패널 문제가 있어 함께 고쳤습니다.",
+		"Android 화면은 이 노드 범위 밖입니다(다른 작업자가 android/ 편집)."
+	],
+	"no_commit": "커밋·머지·push 없음. 위임 없음. 운영 게이트웨이·~/.zigmini/data 접근 없음. clients 트리 수정 없음."
+}

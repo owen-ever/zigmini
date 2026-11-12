@@ -1,0 +1,49 @@
+{
+  "command_seq": 22,
+  "status": "INDEPENDENT_GATES_PASSED_PENDING_CANONICAL_SCAN",
+  "recordTiming": "Pre-finalization snapshot; subsequent canonical scan and local commit are recorded in a separate finalization receipt",
+  "scope": "Native authenticated request ingress, request-scoped file transport and stable list identifiers only",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "previousAcceptance": "component-acceptance-command22.json",
+  "currentSourceManifest": "api/command22-security-repair/manifest.json",
+  "currentSourceManifestSha256": "c460594f565cc8e34d07fdc6b5163f14a08ca3e8a1014e185b10a730bb9452b3",
+  "inputRule": "Original39-row combined manifest, then5 type-repair overrides, then2 synthetic-test representation overrides",
+  "independentCodeReview": {
+    "reviewer": "st_01a1bbbe",
+    "verdict": "APPROVE / CONFIRMED for component production code",
+    "receipt": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/task-5/review-command22.md",
+    "receiptSha256": "50103a807895596d412bf6c69f2ee96917f2df40315cd123a117c50eb421a2f6",
+    "productionCodeChangedAfterReview": false
+  },
+  "independentEvidenceAudits": {
+    "auditor": "st_01a1bbb9",
+    "runtimeAndType": "combined/command22-repair-audit.json",
+    "historicalDeadlineClosed": "combined/command22-deadline-audit.json",
+    "securityRepresentationApproved": "combined/command22-security-audit.json",
+    "latestTypecheck": "exit0",
+    "latestApiNative": "32 pass/0 fail,103 assertions",
+    "latestMutation": "seed119904133,10 assertion kills/0 survivors,10/44 watchers",
+    "reused": "Unchanged file/control/list/endpoint evidence with explicit input and runtime delta reasoning"
+  },
+  "historicalEvidence": {
+    "localOriginal": "combined/verification.json",
+    "localOriginalUnchangedAndNotProposed": true,
+    "repositoryDerivative": "combined/verification.repository.json",
+    "repositoryMapping": "combined/verification.repository-mapping.json",
+    "fullOriginalReconstructableWithoutLocalFile": true,
+    "originalFailureContentPreserved": true
+  },
+  "canonicalSecurity": {
+    "previousExit": 1,
+    "previousFindings": 3,
+    "previousFailurePreserved": "finalization-command22.json",
+    "newFinalProposedTreeScan": "pending",
+    "scannerPolicyChanged": false,
+    "commitOnlyAfterExit0": true
+  },
+  "localCommit": "pending",
+  "wholeT5": "NOT_READY",
+  "remaining": ["B3 authenticated owner artifact release", "T6 typed dispatch", "T7 owner ingress", "T8 durable results and settle", "actual293294 provider integration and joint acceptance"],
+  "devIntegrated": false,
+  "productionActions": false
+}

@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec } from "../fixtures/mutation.ts";
-import { FIXTURE, MANIFEST, MUTATION_OPERATORS, MUTATION_REGIONS, PATCHES } from "../unit/engine-5151-failover.guards.ts";
+import { AUTHORITY_PATCH, FIXTURE, MANIFEST, MUTATION_OPERATORS, MUTATION_REGIONS, PATCHES } from "../unit/engine-5151-failover.guards.ts";
 
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/engine-5151-failover.guards.ts"),
 	guards: ["BEHAVIOR_GUARDS"],
-	copy: ["src/engine/apply-patch.ts", FIXTURE, ...PATCHES, MANIFEST],
+	copy: ["src/engine/apply-patch.ts", FIXTURE, ...PATCHES, AUTHORITY_PATCH, MANIFEST],
 };
 
 test("5151 provider failover patch changes are killed by direct behavior sentinels", async () => {

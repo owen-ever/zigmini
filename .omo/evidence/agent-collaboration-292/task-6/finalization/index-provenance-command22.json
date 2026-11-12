@@ -1,0 +1,217 @@
+{
+  "status": "NO_COMMIT",
+  "baseCommit": "136036896203db74f661c2dd6adb8894b61dceb8",
+  "headAfter": "136036896203db74f661c2dd6adb8894b61dceb8",
+  "proposedTree": "821aac4455b6a13aeb62ea34005683ea7fa0fb48",
+  "indexTreeAfter": "821aac4455b6a13aeb62ea34005683ea7fa0fb48",
+  "proposedEqualsIndexAfter": true,
+  "scanCompleted": false,
+  "scannedTree": null,
+  "committedTree": null,
+  "committedSha": null,
+  "stagedPaths": [
+    ".omo/evidence/agent-collaboration-292/task-6/cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization-prescan-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/frames.jsonl",
+    ".omo/evidence/agent-collaboration-292/task-6/preflight-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/DoneClaim.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/api-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/api-regression.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/direct-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/direct-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/interface-report.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/interfaces.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-cleanup-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/mutation-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-races.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/native-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/after.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/analysis.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/api-target-type.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/before.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/frames.jsonl",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/green.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/red.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/resources-cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/type-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/r1/verification-plan.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/red.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/red.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/resources.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/results.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.json",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.sha256",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-cleanup-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-expanded.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-final.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-frozen.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.md",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/type-initial.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/unit-expanded.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/producer/verification-plan.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/audit.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/cleanup.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-audit.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-execution.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-verification.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-work-routing.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/execution.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/pending-main-users.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/verification.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-evidence-recovery.json",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing-recovered.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/verification/work-routing.raw.log",
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md",
+    "host/omo-bridge/agent-collaboration.ts",
+    "host/omo-bridge/agent-control.ts",
+    "src/agent/collaboration-admission.ts",
+    "src/agent/collaboration-session.ts",
+    "src/agent/collaboration.ts",
+    "src/hub.ts",
+    "src/protocol.ts",
+    "src/store.ts",
+    "test/contract/agent-collaboration-admission.contract.test.ts",
+    "test/fixtures/agent-collaboration-admission-model.ts",
+    "test/fixtures/agent-collaboration-admission-native.ts",
+    "test/fixtures/agent-collaboration-admission-reservations.ts",
+    "test/fixtures/agent-collaboration-admission-sources.ts",
+    "test/fixtures/agent-collaboration-admission-world.ts",
+    "test/fixtures/agent-collaboration-api-model.ts",
+    "test/fixtures/agent-collaboration-api-native.ts",
+    "test/fixtures/agent-collaboration-api-peer.ts",
+    "test/fixtures/agent-collaboration-api.ts",
+    "test/mutation/agent-collaboration-admission.test.ts",
+    "test/mutation/agent-collaboration-api.test.ts",
+    "test/unit/agent-collaboration-admission.guards.ts",
+    "test/unit/agent-collaboration-admission.test.ts"
+  ],
+  "sourceInputs": [
+    {
+      "path": "src/hub.ts",
+      "sha256": "74135f5623fcd93a381a9ed8e43da18e997e09163eeec9ee38b1e5beae1f7a63"
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "04a636fd6759cab42871a27b9338840cb9fbc589551afb49ab512f93d53c01f1"
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "ec7caff3f2bbb8a4ef63b0ca5f2de72cf450b09e6f09498b03fc6ce69ab3d2d7"
+    },
+    {
+      "path": "src/agent/collaboration.ts",
+      "sha256": "c3d242f00270db2c85b1732bff3336ca88991eb7fd803d05562efe20fdd34d8b"
+    },
+    {
+      "path": "src/agent/collaboration-session.ts",
+      "sha256": "0cad4bd82e6bfb11db72fcdc53a87fe8540f7431ae46bdb76f9a697b696d470e"
+    },
+    {
+      "path": "src/agent/collaboration-admission.ts",
+      "sha256": "400517bb1678b4b49a82500d6806b146416d19e6ecbe155ff8a2e9b04942ea43"
+    },
+    {
+      "path": "host/omo-bridge/agent-collaboration.ts",
+      "sha256": "3efe6102564246e3f5f98fc41d1882fde53ade3c36bf258d0aee1033c760ce7b"
+    },
+    {
+      "path": "host/omo-bridge/agent-control.ts",
+      "sha256": "8d969396b27f2125c99f6bbb89e7375bc4eb5bb1a95214e364ed60e030afedc7"
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.test.ts",
+      "sha256": "088f5dd5196c4c66cc1d05070a0fe08cf50bd9a7b939d5a353472195222605ef"
+    },
+    {
+      "path": "test/unit/agent-collaboration-admission.guards.ts",
+      "sha256": "7f94243156a2a0314ca3799a59317d2a48fc99fb627d40bc193c1789bbf282d2"
+    },
+    {
+      "path": "test/contract/agent-collaboration-admission.contract.test.ts",
+      "sha256": "089565d099c52f64d6ba7241138d23c471ed5e80409ff1e13e82022ab85317bb"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-model.ts",
+      "sha256": "a0bbca253db202491af3f36f897e3b2551c65ea69e4af8d4acf6ca3dae69ab41"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-native.ts",
+      "sha256": "54674923f87aef53826792af5a82a2f619d4755ca4f28a4e6efcd68429679cfa"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-sources.ts",
+      "sha256": "1368087496cdeda7b376344627a34663a2ce04dbd18d3d82cd4ed28fd41ad2b0"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-world.ts",
+      "sha256": "22fc34b8309ca60613584b468292f79aa680912736b534300e96c4514a708609"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-admission.test.ts",
+      "sha256": "9d106c5a25ca2ec9344795e78bcb45f09f6776fa9fc2d40d04acd42dbfee5a97"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api.ts",
+      "sha256": "a9fecf39d07bc6a45582c1c180f5a73cd5db7b707bd25aa111c00d52f7218572"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-native.ts",
+      "sha256": "e4d59f4f0b57512650311ca4cd24a2adb7edbf02043d98c3aaf872dbbffee8e1"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-model.ts",
+      "sha256": "167f3e0c0c8be7d87412c0e913cc36e9bfcd78f0625fe919331e5da7978de76d"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-api.test.ts",
+      "sha256": "00766b5b451873cce9d802f697920d995f94b4947e6fa0aadd2f454dfac5ac2f"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-admission-reservations.ts",
+      "sha256": "7d6e7e8b41ec9b0a4e2fd8e48610b4faec571d54a53806d6c3348df8138e734b"
+    },
+    {
+      "path": "test/fixtures/agent-collaboration-api-peer.ts",
+      "sha256": "a905d4dca5ee83c2346b58d832953303801233c983872d4791ef7206c7da780d"
+    }
+  ],
+  "approvedManifestSha256": "6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93",
+  "all22InputsUnchanged": true,
+  "trackedWorkingFilesMatchIndex": true,
+  "dependencyLinkPreserved": true,
+  "ownedProcessCheck": {
+    "pids": [
+      17485,
+      17489
+    ],
+    "psExit": 1,
+    "rows": [],
+    "interpretation": "Both known owned PIDs are absent; no replacement RESOURCE_POST is claimed."
+  },
+  "temporaryRootsCreated": [],
+  "listenersCreated": [],
+  "sharedSlotCleanupReceipt": null,
+  "gitStateBeforeFinalLocalReceipts": "feat/collaboration292-admission-5b22e7fc\n136036896203db74f661c2dd6adb8894b61dceb8\n821aac4455b6a13aeb62ea34005683ea7fa0fb48\n.omo/evidence/agent-collaboration-292/task-6/cleanup.json\n.omo/evidence/agent-collaboration-292/task-6/finalization-prescan-command22.json\n.omo/evidence/agent-collaboration-292/task-6/frames.jsonl\n.omo/evidence/agent-collaboration-292/task-6/preflight-command22.json\n.omo/evidence/agent-collaboration-292/task-6/producer/DoneClaim.md\n.omo/evidence/agent-collaboration-292/task-6/producer/api-frozen.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/api-regression.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json\n.omo/evidence/agent-collaboration-292/task-6/producer/direct-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/direct-frozen.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/interface-report.md\n.omo/evidence/agent-collaboration-292/task-6/producer/interfaces.md\n.omo/evidence/agent-collaboration-292/task-6/producer/mutation-cleanup-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/mutation-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/mutation-frozen.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/mutation-results.json\n.omo/evidence/agent-collaboration-292/task-6/producer/native-initial.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/native-races.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/native-results.json\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/after.sha256\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/analysis.md\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/api-initial.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/api-target-type.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/before.sha256\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.sha256\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/frames.jsonl\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/green-initial.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/green.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-frozen.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-results.json\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/red.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/resources-cleanup.json\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/results.json\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/type-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/type-initial.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/r1/verification-plan.md\n.omo/evidence/agent-collaboration-292/task-6/producer/red.log\n.omo/evidence/agent-collaboration-292/task-6/producer/red.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/resources.json\n.omo/evidence/agent-collaboration-292/task-6/producer/results.json\n.omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.json\n.omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.sha256\n.omo/evidence/agent-collaboration-292/task-6/producer/type-cleanup-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/type-expanded.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/type-final.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/type-frozen.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/type-initial.md\n.omo/evidence/agent-collaboration-292/task-6/producer/type-initial.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/unit-expanded.raw.log\n.omo/evidence/agent-collaboration-292/task-6/producer/verification-plan.md\n.omo/evidence/agent-collaboration-292/task-6/verification/audit.md\n.omo/evidence/agent-collaboration-292/task-6/verification/cleanup.json\n.omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-audit.md\n.omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-execution.md\n.omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-verification.json\n.omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-work-routing.raw.log\n.omo/evidence/agent-collaboration-292/task-6/verification/execution.md\n.omo/evidence/agent-collaboration-292/task-6/verification/pending-main-users.raw.log\n.omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md\n.omo/evidence/agent-collaboration-292/task-6/verification/verification.json\n.omo/evidence/agent-collaboration-292/task-6/verification/work-routing-evidence-recovery.json\n.omo/evidence/agent-collaboration-292/task-6/verification/work-routing-recovered.raw.log\n.omo/evidence/agent-collaboration-292/task-6/verification/work-routing.raw.log\nCHANGELOG.md\ndocs/patch-notes-next.md\nhost/omo-bridge/agent-collaboration.ts\nhost/omo-bridge/agent-control.ts\nsrc/agent/collaboration-admission.ts\nsrc/agent/collaboration-session.ts\nsrc/agent/collaboration.ts\nsrc/hub.ts\nsrc/protocol.ts\nsrc/store.ts\ntest/contract/agent-collaboration-admission.contract.test.ts\ntest/fixtures/agent-collaboration-admission-model.ts\ntest/fixtures/agent-collaboration-admission-native.ts\ntest/fixtures/agent-collaboration-admission-reservations.ts\ntest/fixtures/agent-collaboration-admission-sources.ts\ntest/fixtures/agent-collaboration-admission-world.ts\ntest/fixtures/agent-collaboration-api-model.ts\ntest/fixtures/agent-collaboration-api-native.ts\ntest/fixtures/agent-collaboration-api-peer.ts\ntest/fixtures/agent-collaboration-api.ts\ntest/mutation/agent-collaboration-admission.test.ts\ntest/mutation/agent-collaboration-api.test.ts\ntest/unit/agent-collaboration-admission.guards.ts\ntest/unit/agent-collaboration-admission.test.ts\n\nWORKTREE_MATCHES_INDEX\nA  .omo/evidence/agent-collaboration-292/task-6/cleanup.json\nA  .omo/evidence/agent-collaboration-292/task-6/finalization-prescan-command22.json\nA  .omo/evidence/agent-collaboration-292/task-6/frames.jsonl\nA  .omo/evidence/agent-collaboration-292/task-6/preflight-command22.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/DoneClaim.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/api-frozen.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/api-regression.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/direct-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/direct-frozen.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/interface-report.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/interfaces.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/mutation-cleanup-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/mutation-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/mutation-frozen.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/mutation-results.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/native-initial.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/native-races.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/native-results.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/after.sha256\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/analysis.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/api-initial.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/api-target-type.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/before.sha256\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/final-manifest.sha256\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/frames.jsonl\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/green-initial.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/green.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-frozen.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation-results.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/mutation.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/red.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/resources-cleanup.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/results.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/type-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/type-initial.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/r1/verification-plan.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/red.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/red.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/resources.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/results.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.json\nA  .omo/evidence/agent-collaboration-292/task-6/producer/source-manifest.sha256\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-cleanup-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-expanded.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-final.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-frozen.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-initial.md\nA  .omo/evidence/agent-collaboration-292/task-6/producer/type-initial.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/unit-expanded.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/producer/verification-plan.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/audit.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/cleanup.json\nA  .omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-audit.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-execution.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-verification.json\nA  .omo/evidence/agent-collaboration-292/task-6/verification/command22-r1-work-routing.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/verification/execution.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/pending-main-users.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/verification/review-command22-r1.md\nA  .omo/evidence/agent-collaboration-292/task-6/verification/verification.json\nA  .omo/evidence/agent-collaboration-292/task-6/verification/work-routing-evidence-recovery.json\nA  .omo/evidence/agent-collaboration-292/task-6/verification/work-routing-recovered.raw.log\nA  .omo/evidence/agent-collaboration-292/task-6/verification/work-routing.raw.log\nM  CHANGELOG.md\nM  docs/patch-notes-next.md\nM  host/omo-bridge/agent-collaboration.ts\nM  host/omo-bridge/agent-control.ts\nA  src/agent/collaboration-admission.ts\nM  src/agent/collaboration-session.ts\nM  src/agent/collaboration.ts\nM  src/hub.ts\nM  src/protocol.ts\nM  src/store.ts\nA  test/contract/agent-collaboration-admission.contract.test.ts\nA  test/fixtures/agent-collaboration-admission-model.ts\nA  test/fixtures/agent-collaboration-admission-native.ts\nA  test/fixtures/agent-collaboration-admission-reservations.ts\nA  test/fixtures/agent-collaboration-admission-sources.ts\nA  test/fixtures/agent-collaboration-admission-world.ts\nM  test/fixtures/agent-collaboration-api-model.ts\nM  test/fixtures/agent-collaboration-api-native.ts\nM  test/fixtures/agent-collaboration-api-peer.ts\nM  test/fixtures/agent-collaboration-api.ts\nA  test/mutation/agent-collaboration-admission.test.ts\nM  test/mutation/agent-collaboration-api.test.ts\nA  test/unit/agent-collaboration-admission.guards.ts\nA  test/unit/agent-collaboration-admission.test.ts\n?? .omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22.json\n?? node_modules\n\nOWNED_PIDS\nOWNED_PS_EXIT=1\n\nDEPENDENCY_LINK\n~/Developer/zigmini-gateway/node_modules",
+  "localOnlyUnscanned": [
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22.raw.log",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/scan-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization/index-provenance-command22.json",
+    ".omo/evidence/agent-collaboration-292/task-6/finalization-command22.json"
+  ],
+  "commitReceiptNotCreated": ".omo/evidence/agent-collaboration-292/task-6/finalization/commit-command22.raw.log"
+}

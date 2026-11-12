@@ -1,0 +1,106 @@
+{
+  "attempt": 2,
+  "status": "owned_resources_cleaned",
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "owned_temporary_roots": [
+    "/tmp/zgw-collab-t2-attempt2.nFnrul",
+    "/tmp/zgw-collab-t2-type-final.cmbqRx"
+  ],
+  "db_connections": "world.close closes all successful fixture Store/Database connections; constructor-failure paths close migration handle; initial red process exit closes its handles",
+  "processes": "all command monitors delivered terminal exit; independent writer children emitted CLOSED and exited 0",
+  "open_handles_check": {
+    "command": "lsof -nP +D /tmp/zgw-collab-t2-attempt2.nFnrul",
+    "exit_code": 1,
+    "stdout": "",
+    "interpretation": "No open file handles under the exact owned root"
+  },
+  "root_inspection": {
+    "path": "/tmp/zgw-collab-t2-attempt2.nFnrul",
+    "inode": 332772253,
+    "type": "Directory",
+    "size": "131M"
+  },
+  "trash_actions": [
+    {
+      "source": "/tmp/zgw-collab-t2-attempt2.nFnrul",
+      "method": "osascript Finder delete POSIX file",
+      "exit_code": 0,
+      "receipt": "T2_TRASH_MOVED=zgw-collab-t2-attempt2.nFnrul",
+      "destination": "macOS Trash, managed by Finder"
+    },
+    {
+      "source": "/tmp/zgw-collab-t2-type-final.cmbqRx",
+      "method": "osascript Finder delete POSIX file",
+      "exit_code": 0,
+      "receipt": "T2_DTO_TRASH_MOVED=zgw-collab-t2-type-final.cmbqRx",
+      "destination": "macOS Trash, managed by Finder"
+    }
+  ],
+  "mutation_cleanup": "Existing mutation supervisor reaped each isolated mutant process and removed its managed per-mutant copies; the owning TMPDIR was moved to Trash.",
+  "servers_started": [],
+  "listeners_started": [],
+  "browser_tabs_created": [],
+  "native_or_provider_runs": [],
+  "production_db_api_settings_accessed": false,
+  "preexisting_finalization_receipt_preserved": true,
+  "preexisting_node_modules_symlink_preserved": true,
+  "resources": {
+    "before": {
+      "memory_free_percent": 66,
+      "swap_used_MiB": 6123.94,
+      "disk_free_GiB": 109,
+      "fseventsd_pid": 56958
+    },
+    "after_tests": {
+      "memory_free_percent": 65,
+      "swap_used_MiB": 6067.94,
+      "disk_free_GiB": 109,
+      "fseventsd_pid": 56958
+    }
+  },
+  "production_home_before_after_scan": "not_performed; production data was never opened; heavy slot bookkeeping is the documented shared runner behavior",
+  "interruption": "User interrupted after Finder success was returned; resume reused the completed receipt and did not repeat the move.",
+  "final_typecheck_root_inspection": {
+    "path": "/tmp/zgw-collab-t2-type-final.cmbqRx",
+    "inode": 333396370,
+    "type": "Directory",
+    "open_handles_exit_code": 1
+  },
+  "command8_recovery": {
+    "prior_source_root_exists_exit": 1,
+    "prior_trash_item_exists": true,
+    "exact_writer_pids": [
+      22443,
+      22444,
+      22448,
+      22449,
+      22450,
+      22452
+    ],
+    "exact_pid_scan_exit": 1,
+    "exact_pid_scan_stdout": "",
+    "terminal_handles": [
+      {
+        "id": "bash_19",
+        "status": "status: completed exit_code: 0\n(no new output)"
+      },
+      {
+        "id": "bash_20",
+        "status": "status: completed exit_code: 0\n(no new output)"
+      },
+      {
+        "id": "bash_24",
+        "status": "status: completed exit_code: 0\n(no new output)"
+      },
+      {
+        "id": "bash_25",
+        "status": "status: completed exit_code: 0\n(no new output)"
+      },
+      {
+        "id": "bash_27",
+        "status": "status: completed exit_code: 0\n(no new output)"
+      }
+    ],
+    "duplicate_execution": false
+  }
+}

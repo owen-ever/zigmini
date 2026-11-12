@@ -1,0 +1,77 @@
+T2 command receipts; paths are home-normalized. This is not a test PASS log.
+CWD=~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc
+
+[C1: tool.bash background bash_1]
+GIT_MASTER=1 git status --short
+GIT_MASTER=1 git branch --show-current
+GIT_MASTER=1 git rev-parse HEAD
+GIT_MASTER=1 git show --format=fuller --stat 2ee7792c3480abfc0bbfb033ee36734f94f212f1
+Observed:
+?? .omo/evidence/agent-collaboration-292/task-1/finalization.json
+?? node_modules
+feat/collaboration292-wave1-5b22e7fc
+2ee7792c3480abfc0bbfb033ee36734f94f212f1
+WARNING: terminal is not fully functional
+Press RETURN to continue
+Recovery: sent q through bash_input; completion event reported exit_code=0.
+The pager-hidden commit output was not used as commit evidence.
+
+[C2: Bun shell, read-only, no pager]
+GIT_MASTER=1 git --no-pager show --format=fuller --name-only 2ee7792c3480abfc0bbfb033ee36734f94f212f1
+GIT_MASTER=1 git ls-tree -r HEAD -- test/fixtures/agent-collaboration-fixture-baseline.ts test/fixtures/agent-collaboration-rig.ts test/fixtures/agent-collaboration-fixture-tool.ts test/contract/agent-collaboration-fixture.contract.test.ts test/unit/agent-collaboration-fixture.guards.ts test/unit/agent-collaboration-fixture.test.ts test/mutation/agent-collaboration-fixture.test.ts
+GIT_MASTER=1 git diff --exit-code HEAD -- test/fixtures/agent-collaboration-fixture-baseline.ts test/fixtures/agent-collaboration-rig.ts test/fixtures/agent-collaboration-fixture-tool.ts test/contract/agent-collaboration-fixture.contract.test.ts test/unit/agent-collaboration-fixture.guards.ts test/unit/agent-collaboration-fixture.test.ts test/mutation/agent-collaboration-fixture.test.ts
+exit_code=0
+Observed commit=2ee7792c3480abfc0bbfb033ee36734f94f212f1
+Observed subject=test(agent): establish collaboration contract fixture
+Observed seven blob hashes match state.json.t1.source_blobs and task-1/verification.md.
+Observed source diff empty.
+
+[C3: actual committed path set]
+GIT_MASTER=1 git diff-tree --no-commit-id --name-only -r 2ee7792c3480abfc0bbfb033ee36734f94f212f1
+exit_code=0
+Observed path count=25
+Sorted path list equals task-1/finalization.json.commit.committed_paths exactly.
+
+[C4: approved input bytes]
+shasum -a 256 ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292.md ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292-contract.md ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/interfaces/proposal-command3.approved.md
+exit_code=0
+primary=92b4e20e61774ab096f130f5e238c16b554734e9525a972850345afc9c6d6865
+annex=8fb5028b68d0fc4a03b38d4171caf89daae3c307bf3bfcf1c2afa02a53277a5c
+immutable=1cfefd5f40a93f8e2a234ba87f0a9cb60bb4ae49a7cd0b5996e399a8d1dcc0de
+The primary differs from the reviewed receipt; its cause was not established.
+
+[C5: boundary baseline and product preservation]
+GIT_MASTER=1 git ls-tree HEAD -- src/store.ts src/protocol.ts src/security-allow.ts src/security-check.ts src/decisions.ts
+GIT_MASTER=1 git diff --exit-code HEAD -- src test
+exit_code=0
+src/store.ts=259a3b8eefb6e088a96d5770b732965952486ae0
+src/protocol.ts=53cb80661e623b69fc4b8ad0e4fdf001145404b6
+src/security-allow.ts=8f02f7e4355f4af413d696532e01ac03933f615a
+src/security-check.ts=453be708158a7fd3f9c6e765dc435c667554977b
+src/decisions.ts=f3a6e35b6197561e6958d1be52faf987fced6094
+Observed src/test diff empty.
+
+[C6: parent and final product preservation]
+GIT_MASTER=1 git rev-parse HEAD^
+GIT_MASTER=1 git status --short
+GIT_MASTER=1 git diff --check
+GIT_MASTER=1 git diff --exit-code HEAD -- src test
+exit_code=0
+parent=1bffaf35f943a911d27ce7fc2e18887b58bd4f55
+?? .omo/evidence/agent-collaboration-292/task-1/finalization.json
+?? .omo/evidence/agent-collaboration-292/task-2/
+?? node_modules
+No tracked src/test diff. diff --check does not validate untracked evidence.
+
+[Tool failures retained]
+lsp_symbols(src/store.ts):
+Request initialize failed with message: The TypeScript of the workspace (TypeScript 7.0.2 at "~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/node_modules/typescript/lib") provides no tsserver.js. No other valid TypeScript installation was found. Exiting.
+No installation or configuration change followed.
+read(src/decision-types.ts): ENOENT. The actual DecisionRoute declaration was then located and read in src/store.ts:266.
+Automatic JSON diagnostics after apply_patch: LSP server 'biome' is NOT INSTALLED; Command not found: biome.
+No installation or suppression followed.
+
+[Not run]
+Existing related Store tests; T2 unit; typecheck; mutation; concurrent SQLite writer; migration fault/reopen; direct DB state QA.
+Reason: explicit shared-type ownership blocker before product/test edits.
+No test exit code or runtime DB count exists for this T2 attempt.

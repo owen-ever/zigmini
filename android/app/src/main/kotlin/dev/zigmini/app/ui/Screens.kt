@@ -1,6 +1,7 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,7 +108,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import dev.zigmini.app.InboxNotice
 import dev.zigmini.app.MAX_ATTACHMENTS
+import dev.zigmini.app.inboxFocusDone
+import dev.zigmini.app.inboxNoticeOf
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
@@ -149,6 +154,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -166,6 +173,13 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.AgentToolGrant
+import dev.zigmini.core.DecisionKind
+import dev.zigmini.core.AgentToolPermissions
+import dev.zigmini.core.ToolGrantProposal
+import dev.zigmini.core.ToolGrantRevokeResult
+import dev.zigmini.core.toolGrantProposal
+import dev.zigmini.core.cardCopy
 import dev.zigmini.core.ContextMessage
 import dev.zigmini.core.sourceContext
 import dev.zigmini.core.DecisionResponse
@@ -194,6 +208,18 @@ class AppActions(
     val send: (String) -> Boolean = { true },
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
     val pickImages: () -> Unit = {},
+    val openHostFiles: (String) -> Unit = {},
+    val closeHostFiles: () -> Unit = {},
+    val listHostFiles: (String?, String, Boolean?, Boolean) -> Unit = { _, _, _, _ -> },
+    val selectHostFile: (dev.zigmini.core.HostEntry, () -> Unit) -> Unit = { _, _ -> },
+    val prepareHostDocument: (String, String) -> Unit = { _, _ -> },
+    val removeHostDocument: (String) -> Unit = {},
+    val retryHostSubmission: () -> Unit = {},
+    val retryHostSelection: (String) -> Unit = {},
+    val refreshHostDocuments: () -> Unit = {},
+    val downloadHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
+    val loadSentDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
+    val revokeHostDocument: (dev.zigmini.core.MessageDocument) -> Unit = {},
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
@@ -257,6 +283,10 @@ class AppActions(
     /** Bug 259: one formal tool's Install button. */
     val installFormal: (String) -> Unit = {},
     val reloadSecuritySettings: () -> Unit = {},
+    /** 294: the agent's tool grants (`GET /api/agents/:id/tool-permissions`); null hides access management. Called off the main thread. */
+    val toolPermissions: (suspend (String) -> AgentToolPermissions)? = null,
+    /** 294: revokes one grant at the revision on screen: agent id, grant id, operation id, expected revision. */
+    val revokeToolGrant: (suspend (String, String, String, Int) -> ToolGrantRevokeResult)? = null,
 )
 
 @Composable
@@ -366,7 +396,7 @@ internal fun PillButton(
 
 /** The small outlined label beside a message name, also used for an inbox item's kind and state. */
 @Composable
-private fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
+internal fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
     Text(text, color = color, fontSize = 11.sp, modifier = modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
 }
 
@@ -380,7 +410,7 @@ private fun ChoiceTag(label: String, description: String? = null, modifier: Modi
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Zig.text,
     unfocusedTextColor = Zig.text,
     focusedContainerColor = Zig.input,
@@ -539,10 +569,16 @@ fun ChatScreen(
 ) {
     var draft by rememberSaveable(state.chat.conv, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val menu = remember { SlashMenuState() }
+    var hostDismissed by remember(state.chat.conv) { mutableStateOf(false) }
+    var hostActive by remember(state.chat.conv) { mutableIntStateOf(0) }
+    var hostFocus by remember(state.chat.conv) { mutableStateOf(false) }
+    var hostFromQuery by remember(state.chat.conv) { mutableStateOf(false) }
     val setDraft = { value: TextFieldValue ->
         if (value.text != draft.text) {
             menu.index = 0
             menu.dismissed = false
+            hostDismissed = false
+            hostActive = 0
         }
         draft = value
     }
@@ -550,12 +586,63 @@ fun ChatScreen(
     val menuOpen = query != null && !menu.dismissed
     val commands = remember(state.commands, query) { if (query == null) emptyList() else filterCommands(state.commands.orEmpty(), query) }
     val active = if (commands.isEmpty()) -1 else menu.index.coerceIn(0, commands.lastIndex)
+    val hostSpan = dev.zigmini.core.hostQuery(draft.text, draft.selection.start, draft.composition != null)
+        ?.takeIf { draft.selection.collapsed && !menuOpen }
+    val currentDraft by rememberUpdatedState(draft)
+    val currentConv by rememberUpdatedState(state.chat.conv)
+    val hostEntries = state.hostDraft?.listing?.entries.orEmpty().filter { it.selectable }
+    val hostPick = { entry: dev.zigmini.core.HostEntry ->
+        if (entry.kind == "directory") actions.listHostFiles(entry.entryToken, "", null, false)
+        else {
+            val before = draft
+            val conv = state.chat.conv
+            actions.selectHostFile(entry) {
+                if (currentConv == conv && currentDraft == before && hostSpan != null) {
+                    val text = dev.zigmini.core.removeHostQuery(before.text, hostSpan)
+                    setDraft(TextFieldValue(text, TextRange(hostSpan.start)))
+                }
+            }
+        }
+    }
+    LaunchedEffect(hostSpan?.query, hostDismissed, state.chat.conv) {
+        if (hostSpan != null && !hostDismissed) {
+            hostFromQuery = true
+            actions.openHostFiles(hostSpan.query)
+        } else if (hostSpan == null && hostFromQuery) {
+            hostFromQuery = false
+            actions.closeHostFiles()
+        }
+    }
+    LaunchedEffect(state.hostDraft?.listing) { hostActive = 0 }
     val pick = { command: SlashCommand ->
         val text = commandInsertText(command)
         setDraft(TextFieldValue(text, TextRange(text.length)))
     }
     val onKey = { event: KeyEvent ->
-        if (!menuOpen) {
+        if (event.nativeKeyEvent.keyCode == 229) {
+            true
+        } else if (draft.composition != null) {
+            event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab
+        } else if (state.hostDraft?.open == true) {
+            when {
+                event.isShiftPressed && event.key == Key.Enter -> false
+                event.key == Key.Escape -> {
+                    if (event.type == KeyEventType.KeyDown) { hostDismissed = true; actions.closeHostFiles() }
+                    true
+                }
+                event.key == Key.DirectionDown || event.key == Key.DirectionUp -> {
+                    if (event.type == KeyEventType.KeyDown && hostEntries.isNotEmpty())
+                        hostActive = (hostActive + (if (event.key == Key.DirectionDown) 1 else -1) + hostEntries.size) % hostEntries.size
+                    true
+                }
+                event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Tab -> {
+                    if (event.type == KeyEventType.KeyDown && state.hostDraft?.busy == false)
+                        hostEntries.getOrNull(hostActive)?.let { hostPick(it) }
+                    true
+                }
+                else -> false
+            }
+        } else if (!menuOpen) {
             false
         } else when (event.key) {
             Key.Escape -> {
@@ -595,7 +682,7 @@ fun ChatScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, state.security, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages, sentDocuments = state.sentDocuments, hostSupported = state.hostSupported)
             }
             if (state.memoOpen) {
                 BackHandler { actions.setMemoOpen(false) }
@@ -613,7 +700,17 @@ fun ChatScreen(
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         val bottom = chatBottomRowsOf(state.memoOpen, state.appUpdate != null)
         if (bottom.appUpdate) state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-        if (bottom.composer) Composer(state, actions, draft, setDraft, onKey)
+        if (bottom.composer) Column(Modifier.onFocusChanged {
+            if (hostFocus && !it.hasFocus && state.hostDraft?.open == true) {
+                hostDismissed = true
+                actions.closeHostFiles()
+            }
+            hostFocus = it.hasFocus
+        }.focusGroup()) {
+            if (state.hostDraft?.open == true) HostFileSheet(state, actions, hostEntries.getOrNull(hostActive)?.entryToken, hostPick,
+                close = { hostDismissed = true; actions.closeHostFiles() }, modifier = Modifier.onPreviewKeyEvent(onKey).floatAbove())
+            Composer(state, actions, draft, setDraft, onKey)
+        }
     }
 }
 
@@ -641,8 +738,7 @@ private fun SlashMenu(
         if (!shown) list.scrollToItem(active)
     }
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card)
-            .border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(4.dp).testTag("slash-menu"),
+        modifier.zigMenuSurface().testTag("slash-menu"),
     ) {
         LazyColumn(Modifier.weight(1f, fill = false), state = list) {
             itemsIndexed(items) { i, command ->
@@ -668,24 +764,46 @@ private fun SlashMenu(
 
 @Composable
 private fun SlashRow(command: SlashCommand, active: Boolean, pick: () -> Unit) {
+    MenuRow(active, "slash-item", pick = pick) {
+        MenuRowLabels("/${command.name}", command.description, codeLabel("source", command.source, LocalUiLanguage.current) ?: command.source)
+    }
+}
+
+/** The surface every list menu over the composer shares. */
+internal fun Modifier.zigMenuSurface(): Modifier =
+    fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card)
+        .border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(4.dp)
+
+/** Draws above its place in a column without taking height, so a menu covers the chat instead of shrinking it. */
+internal fun Modifier.floatAbove(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+}
+
+@Composable
+internal fun MenuRow(active: Boolean, tag: String, enabled: Boolean = true, role: Role? = null, touchTarget: Boolean = false, pick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (active) Zig.highlight else Color.Transparent)
-            .clickable(onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag("slash-item"),
+        Modifier.fillMaxWidth().heightIn(min = menuRowMinHeightDp(touchTarget).dp).clip(RoundedCornerShape(6.dp)).background(if (active) Zig.highlight else Color.Transparent)
+            .clickable(enabled = enabled, role = role, onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            "/${command.name}",
-            color = Zig.text,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 200.dp),
-        )
-        Text(command.description, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        OutlineTag(codeLabel("source", command.source, LocalUiLanguage.current) ?: command.source)
-    }
+        content = content,
+    )
+}
+
+@Composable
+internal fun RowScope.MenuRowLabels(name: String, detail: String, tag: String?) {
+    Text(
+        name,
+        color = Zig.text,
+        fontFamily = FontFamily.Monospace,
+        fontSize = 13.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = 200.dp),
+    )
+    Text(detail, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    tag?.let { OutlineTag(it) }
 }
 
 @Composable
@@ -979,6 +1097,8 @@ private fun MessageList(
     security: dev.zigmini.core.SecurityHolds,
     online: Boolean,
     referencesEnabled: Boolean,
+    sentDocuments: Map<String, dev.zigmini.core.SentDocumentState>,
+    hostSupported: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -1019,7 +1139,10 @@ private fun MessageList(
                 is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) sx("screens.tag.voice") else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
-                    if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
+                    item.documents.forEach { document ->
+                        SentHostDocument(document, sentDocuments[document.grantId], hostSupported, actions.downloadHostDocument, actions.loadSentDocument, actions.revokeHostDocument)
+                    }
+                    if ((item.images.isEmpty() && item.documents.isEmpty()) || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
                 is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), sx("screens.tag.note"), nameColor = Zig.botName, messageKey = item.key) {
                     Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
@@ -1319,7 +1442,7 @@ private class AnswerDraft {
                 }
                 comment = response.comment.orEmpty()
             }
-            DecisionResponse.Deferred, null -> Unit
+            DecisionResponse.Deferred, is DecisionResponse.ToolGrant, null -> Unit
         }
     }
 
@@ -1463,12 +1586,12 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
         }
         val list = rememberLazyListState()
         val focus = state.inboxFocus
-        LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
+        LaunchedEffect(focus, inbox.sorted, inbox.loaded, online, state.inboxLoading, state.inboxError) {
             if (focus == null) return@LaunchedEffect
             val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
             if (index >= 0) list.scrollToItem(index)
-            // A question already answered elsewhere is no longer listed: the inbox just stays at its top.
-            if (index >= 0 || inbox.loaded) actions.inboxFocusHandled()
+            // A question already answered elsewhere is not in the current list: the inbox just stays at its top (bug 166).
+            if (inboxFocusDone(index >= 0, online, inbox.loaded, state.inboxLoading, state.inboxError != null)) actions.inboxFocusHandled()
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
@@ -1503,11 +1626,13 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
 @Composable
 private fun InboxStatus(state: UiState, online: Boolean, actions: AppActions) {
     val error = state.inboxError
-    val (text, tag) = when {
-        !online -> sx("screens.inbox.offline") to "inbox-offline"
-        error != null -> sx("screens.inbox.error", "error" to error) to "inbox-error"
-        state.inboxLoading && !state.inbox.loaded -> sx("screens.loadingList") to "inbox-loading"
-        else -> return
+    val connecting = state.connection == GatewaySocket.State.CONNECTING
+    val (text, tag) = when (inboxNoticeOf(online, connecting, state.inbox.loaded, state.inboxLoading, error != null)) {
+        InboxNotice.Connecting -> sx("screens.inbox.connecting") to "inbox-connecting"
+        InboxNotice.Offline -> sx("screens.inbox.offline") to "inbox-offline"
+        InboxNotice.Error -> sx("screens.inbox.error", "error" to error.orEmpty()) to "inbox-error"
+        InboxNotice.Loading -> sx("screens.loadingList") to "inbox-loading"
+        InboxNotice.None -> return
     }
     Row(
         Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag(tag),
@@ -1516,7 +1641,7 @@ private fun InboxStatus(state: UiState, online: Boolean, actions: AppActions) {
     ) {
         Text(
             text,
-            color = if (tag == "inbox-loading") Zig.muted else Zig.errorText,
+            color = if (tag == "inbox-loading" || tag == "inbox-connecting") Zig.muted else Zig.errorText,
             fontSize = 13.sp,
             lineHeight = 19.sp,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
@@ -1693,6 +1818,7 @@ private fun describe(response: DecisionResponse, lang: UiLanguage): String = whe
         .filter { it.isNotBlank() }
         .joinToString(" / ")
     DecisionResponse.Deferred -> sl(lang, "screens.answer.later")
+    is DecisionResponse.ToolGrant -> if (response.allow) sl(lang, "screens.tool.allowed") else sl(lang, "screens.tool.denied")
 }
 
 /** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
@@ -1900,6 +2026,10 @@ private fun DecisionBody(a: Answering, actions: AppActions, inChat: Boolean) {
         a.draft.clear()
         actions.confirmLatest(id)
     }
+    if (a.decision.toolPurpose != null) {
+        ToolGrantBody(a, actions, inChat, review)
+        return
+    }
     // A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
     responseOf(a.decision.answer)?.takeIf { a.decision.reason != "user_cancelled" }?.let { Text(sx("screens.myAnswer", "answer" to describe(it, LocalUiLanguage.current)), color = Zig.muted, fontSize = 13.sp) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
@@ -1952,6 +2082,141 @@ private fun DecisionActions(a: Answering, actions: AppActions, inChat: Boolean) 
     }
     hint?.let {
         Text(it, color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("decision-hint"))
+    }
+}
+
+@Composable
+private fun ToolRow(label: String, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, color = Zig.muted, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+        Text(value, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle)
+    }
+}
+
+private fun scopeText(scope: kotlinx.serialization.json.JsonElement): String = when (scope) {
+    is kotlinx.serialization.json.JsonNull -> "-"
+    is kotlinx.serialization.json.JsonPrimitive -> scope.content
+    is kotlinx.serialization.json.JsonObject -> scope.entries.joinToString(", ") { (k, v) -> "$k: ${scopeText(v)}" }
+    is kotlinx.serialization.json.JsonArray -> scope.joinToString(", ") { scopeText(it) }
+}
+
+/**
+ * A tool purpose decision (294 C8): the server's proposal, then Allow this scope / Do not allow as the structured
+ * toolGrant answer for exactly that proposal digest. Cancelling is the inbox's Delete. A proposal this app cannot read
+ * is reviewed on the web; a plain confirm is never offered.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, review: () -> Unit) {
+    val proposal = a.decision.toolGrantProposal()
+    if (proposal == null) {
+        Text(sx("screens.tool.webOnly"), color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("tool-web-only"))
+        return
+    }
+    val copy = proposal.cardCopy()
+    Column(Modifier.fillMaxWidth().testTag("tool-proposal"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(sx(copy.title), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        if ((a.decision.payload as? kotlinx.serialization.json.JsonObject)?.containsKey("oldGrant") == true) {
+            Text(sx("screens.tool.addedScope"), color = Zig.warn, fontSize = 13.sp)
+        }
+        ToolRow(sx("screens.tool.agent"), proposal.agentId)
+        ToolRow(sx("screens.tool.source"), if (proposal.originKind == "agent_collaboration") {
+            sx("screens.tool.sourceCollaboration", "agent" to (proposal.originAgentId ?: "-"))
+        } else sx("screens.tool.sourceDirect"))
+        ToolRow(sx("screens.tool.tool"), proposal.tool)
+        ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
+        ToolRow(sx("screens.tool.operation"), proposal.operation)
+        ToolRow(sx("screens.tool.duration"), sx(copy.duration))
+        Text(sx(copy.note), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+        Text(sx(copy.restriction), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+    }
+    val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
+    recorded?.let { Text(describe(it, LocalUiLanguage.current), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
+    a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    if (a.uncertain != null && a.reference == null) {
+        PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
+    }
+    val allow = DecisionResponse.ToolGrant(true, proposal.proposalDigest)
+    val deny = DecisionResponse.ToolGrant(false, proposal.proposalDigest)
+    val send = { body: DecisionResponse -> a.request("answer", body)?.let { actions.submitDecision(a.decision.id, it) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (a.view.kind == DecisionKind.Live) {
+            PillButton(if (a.busy) sx("screens.sending") else sx("screens.tool.allow"), Zig.ok, enabled = a.allows("answer", allow),
+                modifier = Modifier.testTag("tool-allow")) { send(allow) }
+            PillButton(sx("screens.tool.deny"), Zig.neutral, enabled = a.allows("answer", deny), modifier = Modifier.testTag("tool-deny")) { send(deny) }
+        }
+        if (!inChat) {
+            TextButton(onClick = { actions.openOriginal(a.decision) }, modifier = Modifier.testTag("decision-original")) {
+                Text(sx("screens.showOriginal"), color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    if (recorded?.allow == true) ToolGrantManage(a.decision.id, proposal, a.online, actions)
+}
+
+/**
+ * The grant this decision created, opened from its card (no agent editing screen): its state and Revoke access at the
+ * revision shown. A 409 means another screen changed it; the current state is loaded again and nothing is resent.
+ */
+@Composable
+private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, online: Boolean, actions: AppActions) {
+    val load = actions.toolPermissions ?: return
+    val revoke = actions.revokeToolGrant ?: return
+    var open by remember(decisionId) { mutableStateOf(false) }
+    var grant by remember(decisionId) { mutableStateOf<AgentToolGrant?>(null) }
+    var loaded by remember(decisionId) { mutableStateOf(false) }
+    var busy by remember(decisionId) { mutableStateOf(false) }
+    var message by remember(decisionId) { mutableStateOf<String?>(null) }
+    var reload by remember(decisionId) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val lang = LocalUiLanguage.current
+    if (!open) {
+        TextButton(onClick = { open = true }, enabled = online, modifier = Modifier.testTag("tool-manage")) {
+            Text(sx("screens.tool.manage"), color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        return
+    }
+    LaunchedEffect(decisionId, reload) {
+        loaded = false
+        val result = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load(proposal.agentId) } }
+        result.onSuccess { grant = it.grantFor(decisionId, proposal) }
+            .onFailure { message = sl(lang, "screens.tool.loadFailed", "error" to ((it as? dev.zigmini.core.GatewayException)?.error ?: "network")) }
+        loaded = true
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag("tool-manage-sheet"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        message?.let { Text(it, color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tool-message")) }
+        val current = grant
+        when {
+            !loaded -> Text(sx("screens.loadingList"), color = Zig.muted, fontSize = 13.sp)
+            current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
+            else -> {
+                ToolRow(sx("screens.tool.tool"), current.toolKey.originalName)
+                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", "))
+                ToolRow(sx("screens.tool.target"), scopeText(current.scope))
+                PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
+                    modifier = Modifier.testTag("tool-revoke")) {
+                    busy = true
+                    val operationId = UUID.randomUUID().toString()
+                    scope.launch {
+                        val result = runCatching {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { revoke(proposal.agentId, current.id, operationId, current.revision) }
+                        }.getOrNull()
+                        message = when (result) {
+                            is ToolGrantRevokeResult.Revoked -> sl(lang, if (result.running.isEmpty()) "screens.tool.revoked" else "screens.tool.revokedRunning")
+                            is ToolGrantRevokeResult.Conflict, is ToolGrantRevokeResult.Gone -> sl(lang, "screens.tool.conflict")
+                            is ToolGrantRevokeResult.Refused -> sl(lang, "screens.tool.loadFailed", "error" to (result.error ?: result.status.toString()))
+                            null -> sl(lang, "screens.failure.noReply")
+                        }
+                        busy = false
+                        reload++
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -2090,6 +2355,7 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(RoundedCornerShape(8.dp)).background(Zig.input).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        HostDocumentChips(state, actions)
         if (state.references.isNotEmpty()) {
             Text(sx("screens.composer.references", "count" to state.references.size.toString()), color = Zig.muted, fontSize = 12.sp,
                 modifier = Modifier.testTag("reference-count").semantics { liveRegion = LiveRegionMode.Polite })
@@ -2122,8 +2388,8 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
                     }
                 },
             )
-            if (state.attachments.isEmpty()) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send")) { if (actions.send(draft.text)) onDraft(TextFieldValue()) }
-            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = !state.sendingImages && !state.preparingImages, modifier = Modifier.testTag("send-images")) {
+            if (state.attachments.isEmpty() && state.hostDraft?.documents.orEmpty().isEmpty() && state.hostDraft?.operations.orEmpty().isEmpty()) PillButton(sx("screens.composer.send"), Zig.accent, modifier = Modifier.testTag("send")) { if (draft.composition == null && actions.send(draft.text)) onDraft(TextFieldValue()) }
+            else PillButton(if (state.sendingImages) sx("screens.photo.uploading") else sx("screens.composer.send"), Zig.accent, enabled = draft.composition == null && !state.sendingImages && !state.preparingImages && (state.hostDraft?.let { it.documents.isEmpty() || (it.canSend && it.submission == null && state.hostSupported) } != false), modifier = Modifier.testTag("send-images")) {
                 val sentDraft = draft
                 val sentConv = state.chat.conv
                 actions.sendWithImages(sentDraft.text) {
@@ -2132,8 +2398,11 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
+            val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
+                state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
+            PillButton(hostLabel("Mac files", "Mac 파일"), Zig.neutral, enabled = state.hostSupported && state.hostDraft?.submission == null,
+                modifier = Modifier.testTag("host-attach")) { actions.openHostFiles("") }
             // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
             if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
@@ -2145,6 +2414,9 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton(sx("screens.cancel"), Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton(sx("screens.composer.interrupt"), Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+        if (!state.hostSupported) Text(hostLabel("Mac documents are not supported by this gateway. Phone images are available.",
+            "이 게이트웨이는 Mac 문서 첨부를 지원하지 않습니다. 폰 이미지는 첨부할 수 있습니다."),
+            color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("host-unsupported"))
     }
 }
 

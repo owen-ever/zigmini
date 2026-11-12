@@ -1,0 +1,189 @@
+# todo 2 before (unchanged src, new tests only)
+## bun test test/unit/agent-api.test.ts -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+77 | 			// Given an agent with files in every knowledge area, a folder and a lock file.
+78 | 			const id = files.create(BASE);
+79 | 			hub.createConversation("Interviewer", id);
+80 | 			const knowledge = join(files.root, id, "knowledge");
+81 | 			mkdirSync(join(knowledge, "source/sub"), { recursive: true });
+82 | 			for (const path of ["source/a.txt", "source/x.lock", "outputs/r.md", "notes/x.md", "notes/daily/2026-11-05.md", "other.txt"]) writeFileSync(join(knowledge, path), path);
+                                                                                                                                      ^
+ENOENT: no such file or directory, open '/private$TMPDIR/zgw-agent-api-ZZefiQ/agents/d1786a8d/knowledge/outputs/r.md'
+    path: "/private$TMPDIR/zgw-agent-api-ZZefiQ/agents/d1786a8d/knowledge/outputs/r.md",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:82:130)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:76:9)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14)
+(fail) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [24.86ms]
+102 | 		await fixture(m, async ({ api, files, hub }) => {
+103 | 			// Given an agent; when the same name is uploaded again, then the next free "(n)" name is used.
+104 | 			const id = files.create(BASE);
+105 | 			hub.createConversation("Interviewer", id);
+106 | 			const name = async (file: string) => ((await (await api.handle(upload(id, file), true)).json()) as { name: string }).name;
+107 | 			deepStrictEqual([await name("a.txt"), await name("a.txt"), await name("a.txt")], ["a.txt", "a (2).txt", "a (3).txt"]);
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'a.txt',
++   undefined,
++   undefined
+-   'a (2).txt',
+-   'a (3).txt'
+  ]
+
+ generatedMessage: true,
+     actual: [ "a.txt", undefined, undefined ],
+   expected: [ "a.txt", "a (2).txt", "a (3).txt" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:107:4
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:102:9)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14
+(fail) agent API guard: same-name-upload-and-restore-take-the-next-free-number [14.11ms]
+120 | 		await fixture(m, async ({ api, files, hub, home }) => {
+121 | 			// Given files in each area, an outside secret, a folder and a source symlink.
+122 | 			const id = files.create(BASE);
+123 | 			hub.createConversation("Interviewer", id);
+124 | 			const knowledge = join(files.root, id, "knowledge");
+125 | 			for (const path of ["outputs/보고 서.md", "source/s.txt", "notes/daily/2026-11-05.md", "other.txt"]) writeFileSync(join(knowledge, path), `body of ${path}`);
+                                                                                                           ^
+ENOENT: no such file or directory, open '/private$TMPDIR/zgw-agent-api-uWTemQ/agents/21316e64/knowledge/outputs/보고 서.md'
+    path: "/private$TMPDIR/zgw-agent-api-uWTemQ/agents/21316e64/knowledge/outputs/보고 서.md",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:125:102)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:120:9)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:7:14)
+(fail) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [8.96ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [7.77ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [8.35ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [7.14ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [6.68ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [4.95ms]
+(pass) agent API guard: delete-requires-exact-current-name [7.36ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [7.38ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [32.42ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [7.90ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [21.93ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [7.19ms]
+14 | 		// Given an agent with an upload, an output, a daily note, memory and a stray file.
+15 | 		const id = files.create(BASE);
+16 | 		hub.createConversation("Interviewer", id);
+17 | 		expect((await api.handle(upload(id, "a.txt"), true)).status).toBe(201);
+18 | 		const knowledge = join(files.root, id, "knowledge");
+19 | 		writeFileSync(join(knowledge, "outputs/r.md"), "result");
+       ^
+ENOENT: no such file or directory, open '/private$TMPDIR/zgw-agent-api-tGMUmG/agents/6e9b9db8/knowledge/outputs/r.md'
+    path: "/private$TMPDIR/zgw-agent-api-tGMUmG/agents/6e9b9db8/knowledge/outputs/r.md",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:19:3)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:13:8)
+(fail) the file list names the area of every entry [5.72ms]
+32 | 	await fixture(await modules(), async ({ api, files, hub }) => {
+33 | 		// Given two deleted files, one of them in a nested outputs folder.
+34 | 		const id = files.create(BASE);
+35 | 		hub.createConversation("Interviewer", id);
+36 | 		const knowledge = join(files.root, id, "knowledge");
+37 | 		mkdirSync(join(knowledge, "outputs/week 1"));
+       ^
+ENOENT: no such file or directory, mkdir '/private$TMPDIR/zgw-agent-api-Xy7n3N/agents/08366c4a/knowledge/outputs/week 1'
+    path: "/private$TMPDIR/zgw-agent-api-Xy7n3N/agents/08366c4a/knowledge/outputs/week 1",
+ syscall: "mkdir",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:37:3)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:32:8)
+(fail) deleted files are listed newest first with size and time, and restore brings one back to its place [5.61ms]
+64 | 		const id = files.create(BASE);
+65 | 		hub.createConversation("Interviewer", id);
+66 | 		expect((await api.handle(upload(id, "a.txt"), true)).status).toBe(201);
+67 | 		const { entry }: { entry: string } = await (await api.handle(removeFile(id, "source/a.txt"), true)).json();
+68 | 		// Then it sits in agents/.file-trash/<id>/ and agents/.trash/ stays absent.
+69 | 		expect(readdirSync(join(files.root, ".file-trash", id))).toEqual([entry]);
+              ^
+ENOENT: no such file or directory, scandir '/private$TMPDIR/zgw-agent-api-5ja3UY/agents/.file-trash/b42b44f4'
+    path: "/private$TMPDIR/zgw-agent-api-5ja3UY/agents/.file-trash/b42b44f4",
+ syscall: "scandir",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:69:10)
+      at async fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.guards.ts:47:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-api.test.ts:62:8)
+(fail) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [6.39ms]
+
+ 11 pass
+ 6 fail
+ 2 expect() calls
+Ran 17 tests across 1 file. [207.00ms]
+
+## bun test test/unit/housekeeping-guards.test.ts -t agent-file-trash -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/housekeeping-guards.test.ts:
+error: Cannot find module '~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/src/housekeeping/collectors/agent-file-trash.ts' from '~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/housekeeping-collectors.guards.ts'
+(fail) guard (unmutated) collectors: agent-file-trash-ages-by-the-name-timestamp-only [4.05ms]
+
+ 0 pass
+ 53 filtered out
+ 1 fail
+Ran 1 test across 1 file. [16.00ms]
+
+## bun test test/unit/gc.test.ts -t "deleted knowledge file" -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/gc.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'agentFileTrashName' not found in module '~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/src/agent/files.ts'.
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [20.00ms]
+
+## bun test test/unit/agent-files.test.ts -t clone-copies -> exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-files.test.ts:
+88 | 			const folder = join(store.root, id);
+89 | 			mkdirSync(join(folder, "knowledge/source/nested"));
+90 | 			writeFileSync(join(folder, "knowledge/source/nested/input.txt"), "original");
+91 | 			writeFileSync(join(folder, "knowledge/MEMORY.md"), "remember");
+92 | 			writeFileSync(join(folder, "knowledge/notes/daily/2026-10-30.md"), "private notes");
+93 | 			writeFileSync(join(folder, "knowledge/outputs/report.md"), "result");
+        ^
+error: ENOENT: no such file or directory, open '/private$TMPDIR/zgw-agent-files-dcUTqb/agents/05d1ec6d/knowledge/outputs/report.md'
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:93:4)
+      at fixture (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:24:3)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w1/test/unit/agent-files.guards.ts:85:3)
+(fail) agent files guard: clone-copies-only-definition-source-and-memory [3.02ms]
+
+ 0 pass
+ 15 filtered out
+ 1 fail
+Ran 1 test across 1 file. [20.00ms]
+

@@ -1,0 +1,75 @@
+{
+  "status": "frozen-inputs",
+  "base": "06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7",
+  "branch": "feat/collaboration292-mutable-core-5b22e7fc",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc",
+  "actualEval": {
+    "source": "actual eval env(PI_PROVIDER), env(PI_MODEL), not task host label",
+    "checkedAt": "2026-11-08T12:12:57.243Z",
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "originalCoreSha256": "c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57",
+  "changed": [
+    {
+      "path": "src/agent/file-core.ts",
+      "sha256": "f3277202b04d1a088f1c2beedc1a6ef912688f97a17437c9809b082e84235f5a",
+      "gitBlob": "22f49cc89e69237d70971621985e04dc5ca9ee36"
+    },
+    {
+      "path": "test/unit/agent-collaboration-mutable-core.test.ts",
+      "sha256": "cdf8869ba41fdb5ebe4ac293561d920190a27213482efb7e7cb5d05b6adaae9b",
+      "gitBlob": "a540fa5b2b1e112135836c062d0c0329a099dba0"
+    },
+    {
+      "path": "test/unit/agent-collaboration-mutable-core.guards.ts",
+      "sha256": "c0c328ad52929fde514559fdc7972d02d082b520b4ecc30081f905569505f97d",
+      "gitBlob": "9158d70ad9814f58aa643f805013c56b9d7b93cc"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-mutable-core.test.ts",
+      "sha256": "9a181344fb9969befe75eec46e8b28502210c6e14a6b32f377c1d3e82587d6c6",
+      "gitBlob": "2674e6af52ac2ba09a51a350efc5cf0bc02abd6d"
+    },
+    {
+      "path": "test/mutation/agent-collaboration-artifacts.test.ts",
+      "sha256": "6bc638d6e33d4132563bcea4d9252d4a08561f37c5a75e712de28045560cf676",
+      "gitBlob": "f04acbb70c9ceaca48a7aa973653f9828f4a9181",
+      "reason": "Existing publication limit mutant now anchors at publish + 1, not the new write limit."
+    }
+  ],
+  "unchanged": {
+    "src/agent/artifacts.ts": "40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f",
+    "src/agent/api.ts": "c5612be2322599dfa6d4250751f2b838cde9d11a8d83824c2ced8a42445f4561",
+    "src/agent/files.ts": "c6c5b53e009e8ffe01c09ce3bc43b8737c716c55f768204a89ad01298f171ffe",
+    "test/unit/agent-collaboration-artifacts.test.ts": "128d8c72ea2581d09f2579dd8d010d2f563ec3e52325a126f8926c63fc56ba86",
+    "test/unit/agent-api.test.ts": "721347a27cd3d05e9eba68c0de58ac3592af137a5cf0ca2423aa02f23d270b39",
+    "test/unit/agent-files.test.ts": "1dd81a82657be886aa1d78214025467122bded4b9982b1f60c9a28e7899c3d57",
+    "bun.lock": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "package.json": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+  },
+  "externalInputs": [
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292.md",
+      "sha256": "49c01ba0ee02eca2578914f4fe149bb29d9f8ec804176318da5873bcdaa43c3a"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/interfaces/snapshot-boundary-accepted.md",
+      "sha256": "9364bd28e5474ff16a13313695bbbf2f7e01d92421399fd55666eb99abb0ac18"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/collaboration292-extension-5b22e7fc/.omo/evidence/agent-collaboration-292/task-4/extension/core-required.md",
+      "sha256": "33df13e4f5f0e90b9696a830df78d269bc37e1716b23ceded29a0187d24cc3c2"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+      "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+    }
+  ],
+  "linux": {
+    "ubuntuImage": "sha256:ac3a3d13e90c660a1cb3e89ec695533399f7378dc1ae5fbdc28eb5781d561594",
+    "bunSourceImage": "sha256:891292c4e226a68b4fe2f070ae8b3c0737de1ca1f335c27a30a5ec9d0914e6f1",
+    "bunSha256": "029ece746ac9f970c76d8f48bdd1b1d0c52f3636b74d19f546f5e7c1165c0abe",
+    "runtime": "Ubuntu 24.04 arm64 / glibc 2.39 / Bun 1.4.3"
+  }
+}

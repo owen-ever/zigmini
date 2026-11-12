@@ -1,0 +1,36 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-managed-call.XaI3k8/home" "ZGW_HOME=/tmp/zgw-managed-call.XaI3k8/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+
+RESOURCE_PRE
+2026-11-06T03:08:52Z
+SHELL_PID=70085 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321637188 114552276    74% 5585198 1145522760    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321637188 114552276    74% 5585198 1145522760    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 775472  41.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2331744  17.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 184496   4.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11376   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:08:53Z
+SHELL_PID=70085 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 56%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321637224 114552240    74% 5585202 1145522400    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321637224 114552240    74% 5585202 1145522400    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 664864   9.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2062800   7.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 166672   2.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7664   0.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

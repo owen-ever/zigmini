@@ -1,0 +1,88 @@
+status: exited_1 exit_code: 1
+OWNED_OUTER_ROOT=/tmp/zgw-managed-b1-command18-zj4CLS
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" env "HOME=/tmp/zgw-managed-b1-command18-zj4CLS/home" perl -e "alarm shift; exec @ARGV" "300" bun ".omo/evidence/agent-collaboration-292/task-4/managed-call/B1/early-spawn-proof.ts"
+
+RESOURCE_PRE
+2026-11-06T04:15:19Z
+SHELL_PID=88967 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325344136 110845328    75% 5682744 1108453280    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325344136 110845328    75% 5682744 1108453280    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 641904  52.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2544896  20.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 160640   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5392   2.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 544624  13.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-managed-call.test.ts:
+20 | 		return;
+21 | 	}
+22 | 	// Given: the same ZGW_OMO_BIN or installed pin used by the existing engine contracts.
+23 | 	const dist = dirname(Bun.resolveSync("@code-yeongyu/senpi", realpathSync(engine.binPath(runtimeHome()))));
+24 | 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-managed-call.")));
+25 | 	const child = Bun.spawn([process.execPath, "test", import.meta.path], {
+                        ^
+ENOENT: no such file or directory, posix_spawn '/tmp/zgw-managed-b1-command18-zj4CLS/tmp/b1-missing-bun'
+    path: "/tmp/zgw-managed-b1-command18-zj4CLS/tmp/b1-missing-bun",
+ syscall: "posix_spawn",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc/test/contract/agent-collaboration-managed-call.test.ts:25:20)
+(fail) actual installed native context signs only its trusted current instance [1.55ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [17.00ms]
+
+EARLY_SPAWN_PROOF {"childPid":88976,"childExit":1,"signal":null,"spawnEnoent":true,"nativeStarted":false,"leakedRoots":["zgw-managed-call.fZcyT1"]}
+26 | 	assert.equal(exit, 1);
+27 | 	assert.equal(child.signalCode, null);
+28 | 	assert.match(stderr, /ENOENT/);
+29 | 	assert.match(stderr, /b1-missing-bun/);
+30 | 	assert.equal(stdout.includes("MANAGED_NATIVE_JSON"), false);
+31 | 	assert.deepEqual(leakedRoots, []);
+             ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'zgw-managed-call.fZcyT1'
++ ]
+- []
+
+ generatedMessage: true,
+     actual: [ "zgw-managed-call.fZcyT1" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc/.omo/evidence/agent-collaboration-292/task-4/managed-call/B1/early-spawn-proof.ts:31:9
+
+Bun v1.4.2 (macOS arm64)
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T04:15:20Z
+SHELL_PID=88967 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325344348 110845116    75% 5682764 1108451160    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325344348 110845116    75% 5682764 1108451160    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 641904  52.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2544688  20.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 161200   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5376   2.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 544992  13.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1

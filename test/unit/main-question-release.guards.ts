@@ -146,7 +146,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS = [
-	{ file: "src/decisions.ts", anchor: "const released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";", lines: 2 },
+	{ file: "src/decisions.ts", anchor: "const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);", lines: 2 },
 	{ file: "src/decisions.ts", anchor: "mode: released ? \"resume\" : \"answer\", response,", lines: 1 },
 	{ file: "src/store.ts", anchor: "export function replacementQuestionPayload(" },
 	{ file: "src/decisions.ts", anchor: "\treleaseMainWait(" },

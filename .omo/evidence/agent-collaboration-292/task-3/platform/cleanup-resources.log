@@ -1,0 +1,105 @@
+Cleanup observation, bash_9, exit_code 0. USER column redacted.
+
+RESOURCE_PRE
+2026-11-06T04:55:29Z
+SHELL_PID=16998 SLOT_KIND=unset
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327508936 108681528    76% 5824368 1086815280    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327508936 108681528    76% 5824368 1086815280    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 889344  15.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2162192  20.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 142560   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7312   0.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 895632  24.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+OWNED_ROOT=/tmp/t3-platform-runtime-DxYFea
+INODE=334389577 TYPE=Directory
+LSOF_EXIT=1
+OWNED_ROOT=/tmp/t3-platform-linux-before-eVP5tP
+INODE=334392715 TYPE=Directory
+COMMAND     PID  USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME
+com.apple 88481 [operator]   24r   DIR   1,14      192 334392715 /private/tmp/t3-platform-linux-before-eVP5tP
+com.apple 88481 [operator]   25r   DIR   1,14       96 334392719 /private/tmp/t3-platform-linux-before-eVP5tP/bin
+com.apple 88481 [operator]   30r   REG   1,14 88465160 334392735 /private/tmp/t3-platform-linux-before-eVP5tP/bin/bun
+LSOF_EXIT=1
+OWNED_ROOT=/tmp/t3-platform-linux-after-txM00P
+INODE=334428291 TYPE=Directory
+LSOF_EXIT=1
+OWNED_ROOT=/tmp/t3-platform-macos-x3RMju
+INODE=334465124 TYPE=Directory
+LSOF_EXIT=1
+OWNED_ROOT=/tmp/t3-platform-type-2cbLyk
+INODE=334466558 TYPE=Directory
+LSOF_EXIT=1
+OWNED_ROOT=/tmp/t3-platform-mutation-YDoa3b
+INODE=334466886 TYPE=Directory
+LSOF_EXIT=1
+OWNED_CONTAINER_STATUS
+PID_EXITED=5838
+PID_EXITED=7814
+PID_EXITED=16511
+PID_EXITED=16585
+PID_EXITED=16623
+PID_EXITED=16735
+PID_EXITED=16744
+/usr/bin/trash
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:55:30Z
+SHELL_PID=16998 SLOT_KIND=unset
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 51%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327508268 108682192    76% 5824368 1086821920    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327508268 108682188    76% 5824368 1086821880    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 892928   3.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2164304   4.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 143056   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7312   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 907200   6.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+
+Trash execution, bash_11, exit_code 0.
+
+RESOURCE_PRE
+2026-11-06T04:55:59Z
+SHELL_PID=17176 SLOT_KIND=unset
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327511852 108678612    76% 5824384 1086786120    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327511852 108678612    76% 5824384 1086786120    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 862384   4.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2121440  13.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 149120   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7536   0.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 843536  10.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+TRASH_EXIT=0
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:55:59Z
+SHELL_PID=17176 SLOT_KIND=unset
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327511968 108678496    76% 5824384 1086784960    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327511968 108678496    76% 5824384 1086784960    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 864240  36.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2121488  19.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 149120   0.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7552   1.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 843536   7.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

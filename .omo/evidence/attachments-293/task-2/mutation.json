@@ -1,0 +1,132 @@
+{
+  "seed": 3538743566,
+  "control": "passed",
+  "mutations": [
+    {
+      "id": "src/attachments/store.ts#attachment-relax-1#0#if (old.request_digest !== requestDigest) fail(\"submission_conflict\");",
+      "file": "src/attachments/store.ts",
+      "line": 356,
+      "operator": "attachment-relax-1",
+      "before": "\t\t\t\tif (old.request_digest !== requestDigest) fail(\"submission_conflict\");",
+      "after": "\t\t\t\tif (old.request_digest === \"\") fail(\"submission_conflict\");",
+      "killedBy": [
+        "same submission changed body or ordered payload conflicts"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-0#0#if (r.owner_principal !== scope.ownerPrincipal || (draft && r.draft_id !== scope.draftId) ||",
+      "file": "src/attachments/store.ts",
+      "line": 151,
+      "operator": "attachment-relax-0",
+      "before": "\t\tif (r.owner_principal !== scope.ownerPrincipal || (draft && r.draft_id !== scope.draftId) ||",
+      "after": "\t\tif (false || (draft && r.draft_id !== scope.draftId) ||",
+      "killedBy": [
+        "all owner draft conversation and recipient dimensions are exact"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-0#0#if (r.revision !== cas.expectedRevision || r.job_generation !== cas.jobGeneration || !states.includes(r.state)) fail(\"attachment_cas_conflict\");",
+      "file": "src/attachments/store.ts",
+      "line": 162,
+      "operator": "attachment-relax-0",
+      "before": "\t\tif (r.revision !== cas.expectedRevision || r.job_generation !== cas.jobGeneration || !states.includes(r.state)) fail(\"attachment_cas_conflict\");",
+      "after": "\t\tif (r.revision !== cas.expectedRevision || false || !states.includes(r.state)) fail(\"attachment_cas_conflict\");",
+      "killedBy": [
+        "prepare retries keep original receipt and reject replaced workers"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-1#0#if (r.revision !== m.expectedRevision || r.preparation_revision !== m.preparationRevision || r.sha256 !== m.originalSha256 ||",
+      "file": "src/attachments/store.ts",
+      "line": 373,
+      "operator": "attachment-relax-1",
+      "before": "\t\t\t\tif (r.revision !== m.expectedRevision || r.preparation_revision !== m.preparationRevision || r.sha256 !== m.originalSha256 ||",
+      "after": "\t\t\t\tif (r.revision === 0 || r.preparation_revision !== m.preparationRevision || r.sha256 !== m.originalSha256 ||",
+      "killedBy": [
+        "ready manifest revisions digests and actual bytes are exact"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-0#0#if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "file": "src/attachments/store.ts",
+      "line": 191,
+      "operator": "attachment-relax-0",
+      "before": "\t\t\tif (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "after": "\t\t\tif (!quota || quota.count > 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "killedBy": [
+        "selection retry is immutable and staging count quota is transactional"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-0#0#if (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "file": "src/attachments/store.ts",
+      "line": 191,
+      "operator": "attachment-relax-0",
+      "before": "\t\t\tif (!quota || quota.count >= 16 || quota.bytes + input.bytes > 64 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "after": "\t\t\tif (!quota || quota.count >= 16 || quota.bytes + input.bytes > 65 * 1024 * 1024) fail(\"staging_quota_exceeded\", 429);",
+      "killedBy": [
+        "staging byte quota refuses overflow without allocating operation"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-1#0#if (admission.attachments.length > 4) fail(\"too_many_attachments\");",
+      "file": "src/attachments/store.ts",
+      "line": 332,
+      "operator": "attachment-relax-1",
+      "before": "\t\tif (admission.attachments.length > 4) fail(\"too_many_attachments\");",
+      "after": "\t\tif (admission.attachments.length > 6) fail(\"too_many_attachments\");",
+      "killedBy": [
+        "four unique attachment cap rejects whole send"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-1#0#if (grant.message_seq !== reference.seq || grant.attachment_id !== row.id || grant.revoked_at !== null ||",
+      "file": "src/attachments/store.ts",
+      "line": 313,
+      "operator": "attachment-relax-1",
+      "before": "\t\t\t\tif (grant.message_seq !== reference.seq || grant.attachment_id !== row.id || grant.revoked_at !== null ||",
+      "after": "\t\t\t\tif (grant.message_seq !== reference.seq || grant.attachment_id !== row.id || grant.revoked_at === \"\" ||",
+      "killedBy": [
+        "same-conversation references mint independent grants and revoked references refuse"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-0#0#if (attachmentRequestDigest(body, data) !== requestDigest) fail(\"request_digest_mismatch\");",
+      "file": "src/attachments/store.ts",
+      "line": 334,
+      "operator": "attachment-relax-0",
+      "before": "\t\tif (attachmentRequestDigest(body, data) !== requestDigest) fail(\"request_digest_mismatch\");",
+      "after": "\t\tif (false) fail(\"request_digest_mismatch\");",
+      "killedBy": [
+        "forged digest and malformed manifest refuse whole send"
+      ]
+    },
+    {
+      "id": "src/attachments/store.ts#attachment-relax-1#0#if (!original || original.bytes !== r.bytes || original.sha256 !== r.sha256) fail(\"attachment_original_unavailable\", 410);",
+      "file": "src/attachments/store.ts",
+      "line": 157,
+      "operator": "attachment-relax-1",
+      "before": "\t\tif (!original || original.bytes !== r.bytes || original.sha256 !== r.sha256) fail(\"attachment_original_unavailable\", 410);",
+      "after": "\t\tif (!original || original.bytes !== r.bytes || original.sha256 === \"\") fail(\"attachment_original_unavailable\", 410);",
+      "killedBy": [
+        "ready manifest revisions digests and actual bytes are exact"
+      ]
+    }
+  ],
+  "killed": 10,
+  "survivors": 0,
+  "timeouts": 0,
+  "excluded": [],
+  "watchers": [
+    "same submission changed body or ordered payload conflicts",
+    "all owner draft conversation and recipient dimensions are exact",
+    "prepare retries keep original receipt and reject replaced workers",
+    "ready manifest revisions digests and actual bytes are exact",
+    "selection retry is immutable and staging count quota is transactional",
+    "staging byte quota refuses overflow without allocating operation",
+    "four unique attachment cap rejects whole send",
+    "same-conversation references mint independent grants and revoked references refuse",
+    "forged digest and malformed manifest refuse whole send"
+  ],
+  "unitCases": 30
+}

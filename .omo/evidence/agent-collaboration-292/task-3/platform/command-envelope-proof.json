@@ -1,0 +1,49 @@
+{
+  "status": "confirmed-existing-execution-envelopes",
+  "command_seq": 18,
+  "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1af2d/sessions/st_01a1af2d/2026-11-06T04-45-43.931Z_93835074-f985-4ba4-ba32-8f4b50154afd.jsonl",
+  "scope": "Read-only recovery of actual tool-call arguments; no command rerun or retrospective environment substitution",
+  "variables": {
+    "root": "~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc",
+    "parent": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc"
+  },
+  "submitted_commands": [
+    {
+      "line": 57,
+      "timestamp": "2026-11-06T04:48:42.330Z",
+      "code": "print(await tool.todo({op:'done',task:'실행 모델 영수증과 원본 소스 증거 기록'})); print(await tool.monitor({description:'기존 Linux 이미지의 Bun 및 libc 확인',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-runtime-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy test -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 60 docker run --rm --name t3-platform-runtime-01 --network none --cap-drop ALL --security-opt no-new-privileges --memory 1g --pids-limit 128 --entrypoint /bin/sh zigmini-gateway:dev -c 'uname -sm; bun --version; ldd --version; command -v bun; test -f /etc/os-release && /bin/grep -E \"^(ID|VERSION_ID)=\" /etc/os-release'`,filter:'OWNED_ROOT|WORK_EXIT|RESOURCE_BLOCK|Bun|Linux|VERSION_ID|ID=',timeout_ms:90000}));"
+    },
+    {
+      "line": 81,
+      "timestamp": "2026-11-06T04:49:55.270Z",
+      "code": "print(await tool.monitor({description:'Ubuntu 격리 런타임 준비 및 원본 실패 재현',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-linux-before-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" \"$t/bin\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy test -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 /bin/bash -c 'set -eu; t=\"$1\"; src=\"$2\"; docker image inspect --format \"IMAGE={{.Id}}\" ubuntu:24.04 zigmini-gateway:dev; docker create --name t3-platform-bun-source-01 --entrypoint /bin/true zigmini-gateway:dev; docker cp t3-platform-bun-source-01:/usr/local/bin/bun \"$t/bin/bun\"; docker rm t3-platform-bun-source-01; shasum -a 256 \"$t/bin/bun\" \"$src/src/agent/file-core.ts\"; docker run --rm --name t3-platform-linux-before-01 --network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --pids-limit 128 --read-only --tmpfs /tmp:rw,size=1g --mount \"type=bind,src=$t/bin,dst=/runtime,readonly\" --mount \"type=bind,src=$src,dst=/work,readonly\" -w /work --entrypoint /usr/bin/env ubuntu:24.04 -i HOME=/tmp/home PATH=/runtime:/usr/bin:/bin TMPDIR=/tmp/tests XDG_CACHE_HOME=/tmp/cache ZIGMINI_HOME=/tmp/zgw ZGW_HOME=/tmp/zgw LANG=C.UTF-8 /bin/bash -c \"mkdir -p /tmp/home /tmp/tests /tmp/cache; uname -sm; getconf GNU_LIBC_VERSION; bun --version; bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts\"' _ \"$t\" '${root}'`,filter:'OWNED_ROOT|IMAGE=|error:|fail|pass|WORK_EXIT|RESOURCE_BLOCK|Linux|glibc',timeout_ms:340000}));"
+    },
+    {
+      "line": 111,
+      "timestamp": "2026-11-06T04:53:01.082Z",
+      "code": "print((await tool.todo({op:'done',task:'네이티브 플랫폼 문서와 안전 계약 대조'})).text.split('Remaining items')[0]); print(await tool.monitor({description:'Ubuntu 수정 후 동일 영향 시험',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-linux-after-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy test -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 docker run --rm --name t3-platform-linux-after-01 --network none --cap-drop ALL --security-opt no-new-privileges --memory 2g --pids-limit 128 --read-only --tmpfs /tmp:rw,size=1g --mount type=bind,src=/tmp/t3-platform-linux-before-eVP5tP/bin,dst=/runtime,readonly --mount 'type=bind,src=${root},dst=/work,readonly' -w /work --entrypoint /usr/bin/env ubuntu:24.04 -i HOME=/tmp/home PATH=/runtime:/usr/bin:/bin TMPDIR=/tmp/tests XDG_CACHE_HOME=/tmp/cache ZIGMINI_HOME=/tmp/zgw ZGW_HOME=/tmp/zgw LANG=C.UTF-8 /bin/bash -c 'mkdir -p /tmp/home /tmp/tests /tmp/cache; uname -sm; getconf GNU_LIBC_VERSION; bun --version; sha256sum src/agent/file-core.ts; bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts'`,filter:'OWNED_ROOT|fail|error:|pass$|WORK_EXIT|RESOURCE_BLOCK',timeout_ms:340000}));"
+    },
+    {
+      "line": 130,
+      "timestamp": "2026-11-06T04:53:28.974Z",
+      "code": "print((await tool.todo({op:'done',task:'동일 Linux 표면의 수정 후 동작 검증'})).text.split('Remaining items')[0]); print(await tool.monitor({description:'macOS 영향 파일 시험',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-macos-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy test -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" BUN_INSTALL_CACHE_DIR=\"$t/cache/bun\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts`,filter:'OWNED_ROOT|fail|error:|pass$|WORK_EXIT|RESOURCE_BLOCK',timeout_ms:340000}));"
+    },
+    {
+      "line": 141,
+      "timestamp": "2026-11-06T04:53:39.121Z",
+      "code": "print(await tool.monitor({description:'저장소 TypeScript 타입 검사',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-type-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy test -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" BUN_INSTALL_CACHE_DIR=\"$t/cache/bun\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck`,filter:'OWNED_ROOT|error|WORK_EXIT|RESOURCE_BLOCK',timeout_ms:340000}));"
+    },
+    {
+      "line": 157,
+      "timestamp": "2026-11-06T04:53:59.811Z",
+      "code": "const typeRun=await tool.bash_output({bash_id:'bash_6'}); print(typeRun.text); print((await tool.todo({op:'done',task:'macOS 영향 시험과 저장소 타입 검사 수행'})).text.split('Remaining items')[0]); print(await tool.monitor({description:'새 시드 한정 파일 코어 소스 변이',command:`cd '${root}' && t=$(mktemp -d /tmp/t3-platform-mutation-XXXXXX) && mkdir \"$t/home\" \"$t/cache\" \"$t/tmp\" && printf 'OWNED_ROOT=%s\\n' \"$t\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=/bin/bash TMPDIR=\"$t/tmp\" LANG=en_US.UTF-8 bun run heavy mutation -- env HOME=\"$t/home\" XDG_CACHE_HOME=\"$t/cache\" BUN_INSTALL_CACHE_DIR=\"$t/cache/bun\" ZIGMINI_HOME=\"$t/runtime\" ZGW_HOME=\"$t/runtime\" ZGW_MUTATION_TMP_BASE=\"$t/tmp\" ZGW_MUTATION_FILE_S=270 ZGW_MUTATION_TOTAL_S=290 bash '${parent}/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation agent-collaboration-artifacts`,filter:'OWNED_ROOT|MUTATION_SEED|T3_MUTANT|MUTATION_RUN|WORK_EXIT|RESOURCE_BLOCK|fail',timeout_ms:340000}));"
+    }
+  ],
+  "findings": [
+    "Each actual Linux/macOS/type/mutation test command starts with env -i preserving HOME PATH USER LOGNAME and isolated TMPDIR before heavy.",
+    "Inside the shared heavy slot, HOME/runtime homes/XDG cache are task-owned; macOS/type/mutation also name Bun install cache.",
+    "Linux docker entry invokes env -i and mounts only task source readonly and owned runtime bytes, with no network.",
+    "The prior independent reviewer did not have these complete outer tool-call envelopes in its raw-output view; this is additional existing evidence, not a new procedure run."
+  ],
+  "unchanged_evidence": true
+}

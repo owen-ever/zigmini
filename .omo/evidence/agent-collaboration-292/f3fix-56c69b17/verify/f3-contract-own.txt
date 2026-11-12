@@ -1,0 +1,6 @@
+bun test test/contract/agent-collaboration-f3.contract.test.ts (worktree)
+GAPS_EVIDENCE F3-D1 {"requestId":"9191aa00-c29c-463a-88db-64e37b29ff2e","main":[["message.collaboration","request",12],["agent.collaboration.status","running",24],["agent.collaboration.status","result_preparing",33],["agent.collaboration.status","completed",38],["message.collaboration","reply",39]],"target":[["message.collaboration","request",13],["agent.collaboration.status","running","live"],["agent.collaboration.status","result_preparing","live"],["agent.collaboration.status","completed","live"],["message.collaboration","reply",40]]}
+(pass) F3 D1 the requester's socket gets the running and completed statuses and the reply with the result text as live frames, each stored frame once and equal to its stored event; the target gets the status live [4089.63ms]
+GAPS_EVIDENCE F3-1c {"root":"39486114-2f9b-4d2f-91fe-769b9a776d00","child":"58236c30-285c-4db3-9ac4-f50300560e7b","rootResult":"A DONE after B","childFile":"e8345800c05d3a0bdf59e34d56535f806a32269f55328369024bc5ba8f0a023a","activations":["reply:consumed","request:consumed"]}
+(pass) F3 1c A completes main's request after B's sealed reply: B's result reaches A, A's result names the parent request, and main gets exactly one result [5763.99ms]
+Ran 2 tests across 1 file. [9.88s]

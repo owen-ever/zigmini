@@ -1,0 +1,62 @@
+{
+  "seed": 2819170730,
+  "sourceSha256": "4e381610e66cd2d727a4252727253ab39b43bdfdb92e1c0260536e38f8eb08d7",
+  "results": [
+    {
+      "guard": "grant_identity",
+      "before": "metadata.grantId !== source.grantId",
+      "after": "metadata.grantId === source.grantId",
+      "sourceSha256": "ed253dae9d3e3fb21f67cd328343dfe1f571af58e3108268d625315e8ac9777c",
+      "killed": true
+    },
+    {
+      "guard": "sealed_digest",
+      "before": "createHash(\"sha256\").update(bytes).digest(\"hex\") !== document.provenance.originalSha256",
+      "after": "false",
+      "sourceSha256": "13c337e163c9b2feea726623b9b884c4aae10652628308ef1e8586d23a16ab54",
+      "killed": true
+    },
+    {
+      "guard": "provider_capability",
+      "before": "if ((model.provider === \"openai\" && model.api === \"openai-responses\") ||",
+      "after": "if ((model.provider !== \"openai\" && model.api === \"openai-responses\") ||",
+      "sourceSha256": "e0b0496af74718b7ec96f87073078b4ef6d66ba333f238e5de611216e19be117",
+      "killed": true
+    },
+    {
+      "guard": "serialized_budget",
+      "before": "if (bytes > documentRequestLimit(model))",
+      "after": "if (false)",
+      "sourceSha256": "985b01170e4a3f404edf719264b696ae988f9c808e9cf0c6e2f5728154eb47e4",
+      "killed": true
+    },
+    {
+      "guard": "delivered_images",
+      "before": "images !== pages.filter(page => page.representation === \"rendered-image\").length",
+      "after": "images === pages.filter(page => page.representation === \"rendered-image\").length",
+      "sourceSha256": "1b7165754323d277dcb6f5273c2358458c35281e7cfdc771fbc9b611787d9e2a",
+      "killed": true
+    },
+    {
+      "guard": "bounded_ocr",
+      "before": "pages.length < representation.coverage.totalPages && !representation.nextCursor",
+      "after": "pages.length < representation.coverage.totalPages",
+      "sourceSha256": "b2c0de91c871e02c837d747371404c6cf9afe855f94c08f3dd308ff12a12a64f",
+      "killed": true
+    },
+    {
+      "guard": "text_bytes",
+      "before": "if (textBytes > 49152)",
+      "after": "if (textBytes < 49152)",
+      "sourceSha256": "8298b59270fefd4746763990451fe8901f2c7c68c382b93cf1b54435f56a5a11",
+      "killed": true
+    }
+  ],
+  "survivors": 0,
+  "equivalents": [],
+  "watchers": 7,
+  "contractCases": 17,
+  "mutationRunnerCases": 1,
+  "ratio": 0.28,
+  "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 120 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts test/mutation/attachment-engine.test.ts"
+}

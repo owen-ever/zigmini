@@ -1,0 +1,22 @@
+CONFIRMED: all ten command18 roots were moved to macOS Trash, seven in command18-cleanup-first.log and three here.
+OWNED_ROOT /tmp/zgw-t3-c18mutready.wVFhIa
+INODE=334279950
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18typefinal.QaLxlu
+INODE=334283528
+LSOF_EXIT=1
+OWNED_ROOT /tmp/zgw-t3-c18typeready.SARcQq
+INODE=334286682
+LSOF_EXIT=1
+ps -p 96703,96951 -o pid=,ppid=,comm=
+No matching process.
+PS_EXIT=1
+ps -p 97309 -o pid=,ppid=,comm=
+No matching process.
+FINAL_WRAPPER_PS_EXIT=1
+Action: /usr/bin/trash with exactly the three roots above.
+TRASH_EXIT=0
+All command monitors delivered terminal events. Pressure readiness monitor completed.
+No server, browser, SDK runtime, model call, shared process or production DB was started.
+Store fixture connections closed in finally. Source mutation runner reaped its own copied trees.
+The existing node_modules symlink remains untracked; its target was not modified.

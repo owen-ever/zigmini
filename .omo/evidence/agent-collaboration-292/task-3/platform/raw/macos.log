@@ -1,0 +1,147 @@
+status: completed exit_code: 0
+OWNED_ROOT=/tmp/t3-platform-macos-x3RMju
+$ bun host/heavy-slot.ts run test -- env "HOME=/tmp/t3-platform-macos-x3RMju/home" "XDG_CACHE_HOME=/tmp/t3-platform-macos-x3RMju/cache" "BUN_INSTALL_CACHE_DIR=/tmp/t3-platform-macos-x3RMju/cache/bun" "ZIGMINI_HOME=/tmp/t3-platform-macos-x3RMju/runtime" "ZGW_HOME=/tmp/t3-platform-macos-x3RMju/runtime" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts
+
+RESOURCE_PRE
+2026-11-06T04:53:29Z
+SHELL_PID=16585 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327378936 108811528    76% 5824084 1088115280    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327378936 108811528    76% 5824084 1088115280    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 863616  28.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1623040  11.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119888   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9456   0.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 778448  17.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-api.test.ts:
+✓ agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [48.93ms]
+✓ agent API guard: restore-conflict-never-overwrites-the-live-agent [13.49ms]
+✓ agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [6.84ms]
+✓ agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [8.40ms]
+✓ agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [8.87ms]
+✓ agent API guard: file-archive-round-trips-control-character-names [9.80ms]
+✓ agent API guard: same-name-upload-and-restore-take-the-next-free-number [14.71ms]
+✓ agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [8.21ms]
+✓ agent API guard: list-skips-missing-and-invalid-definitions [8.54ms]
+✓ agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [9.39ms]
+✓ agent API guard: trash-list-skips-unreadable-and-invalid-entries [7.47ms]
+✓ agent API guard: trusted-only-without-files-or-conversations [5.63ms]
+✓ agent API guard: source-boundary-rejects-null-missing-and-nonstring [5.62ms]
+✓ agent API guard: delete-requires-exact-current-name [7.37ms]
+✓ agent API guard: unfinished-input-and-persisted-question-block-delete [7.97ms]
+✓ agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [22.30ms]
+✓ agent API guard: source-and-tree-refuse-symlink-targets [7.12ms]
+✓ agent API guard: list-metadata-and-stale-sha-track-effective-defaults [7.19ms]
+✓ agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [11.96ms]
+✓ agent API guard: defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies [7.79ms]
+✓ agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [8.37ms]
+✓ agent detail names the newest dated daily note as lastDaily [8.10ms]
+✓ a draft round-trips unvalidated, and the list shows the newest change first [6.30ms]
+✓ a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [5.88ms]
+✓ creating the agent archives its draft, and DELETE archives a draft too [8.46ms]
+✓ an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [7.78ms]
+✓ the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [10.39ms]
+✓ POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [14.13ms]
+✓ POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [6.43ms]
+✓ restoring under a new id reuses the agent's hidden conversation when no other agent owns it [8.16ms]
+✓ two archive entries of one id: the second restores beside the first only with newId [9.74ms]
+✓ the file list names the area of every entry [7.85ms]
+✓ deleted files are listed newest first with size and time, and restore brings one back to its place [8.49ms]
+✓ a deleted file whose name holds a newline or another control character is listed and restored exactly [10.37ms]
+✓ an archive entry with an impossible UTC time is neither listed nor restored [7.22ms]
+✓ an uploaded name with control characters is stored with each one replaced by an underscore [7.75ms]
+✓ an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [7.78ms]
+
+test/unit/agent-collaboration-artifacts.test.ts:
+✓ sealed bytes survive caller mutation and exclusive name collisions [1.38ms]
+✓ artifact file core refuses linked files and linked ancestors [1.03ms]
+✓ artifact file core enforces ten MiB and rejects traversal [9.49ms]
+T3_MANIFEST {"artifact":{"id":"5e7b581b-b643-48f9-bee1-6fd4d96cf0fb","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"9ef8d9c2-e0fe-46b5-94c7-6512a662e146","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"e3a9d7b7-a9dc-4a72-9d55-f1f0a122dbf2","stagePayloadSha":"2fe4631b5c1da773008bf7878e5507812dd895a7001f18008fcbcea66ce7acc4","provenance":{"transferId":"0651c354-f5ec-4a67-9b89-0b1e30a55413","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"5e7b581b-b643-48f9-bee1-6fd4d96cf0fb","requestId":"19cda60a-7926-4d87-8163-0642198f429b","path":"source/19cda60a--보고서.txt","name":"19cda60a--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"5e7b581b-b643-48f9-bee1-6fd4d96cf0fb","requestId":"19cda60a-7926-4d87-8163-0642198f429b","path":"source/19cda60a--보고서 (2).txt","name":"19cda60a--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-gLIT9j","connections":1}
+✓ stage seals real bytes and copies only after the request grant commits [14.87ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-bOSinR","connections":1}
+✓ stage digest mismatch leaves no accepted artifact and is not replayed [8.11ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-CpnZcZ","connections":1}
+✓ stage rechecks the binding after its exact provider barrier [8.37ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-4yHu7P","connections":1}
+✓ read rejects another request and a revoked exact grant [9.45ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-iIjyyn","connections":1}
+✓ result sealing derives producedBy and preserves immutable output bytes [9.66ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-a58P4z","connections":1}
+✓ source filenames preserve Unicode boundaries and exclusive immutable names [8.41ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-RmRE27","connections":1}
+✓ external growth during descriptor read is rejected without mixed bytes [7.54ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-y07lkO","connections":1}
+✓ result publication failure does not accept a partial manifest [8.24ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-Oi5f2R","connections":1}
+✓ authority epoch changes fence the final bytes release [9.63ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-xPc0Y3","connections":1}
+✓ scoped stage waits for authority and never creates a source copy [12.95ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-Y4Zxzu","connections":1}
+✓ artifact release fences revocation after real readback [10.95ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-hqjoKe","connections":1}
+✓ result rejects operation limits before publishing any file [11.45ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-t9YHia","connections":1}
+✓ result accepts ten ten-MiB files with one coherent manifest [164.67ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-78IqOi","connections":1}
+✓ special files fail before a blocking read and stale epochs release no bytes [13.62ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-qLK5kv","connections":1}
+✓ tampered sealed bytes fail digest readback before release [10.84ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-nT5UyI","connections":1}
+✓ managed path restaging is rejected before its provider runs [7.82ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-AUvxgl","connections":1}
+✓ an ancestor rename is detected using directory descriptor identity [7.67ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-CPD03p","connections":1}
+✓ interrupted writes leave only unreferenced pending bytes [8.26ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-cBj3H8","connections":1}
+✓ trash protects live grants and preserves tombstones after explicit revoke [11.82ms]
+T2_DB_CLOSED {"dir":"/tmp/t3-platform-macos-x3RMju/tmp/collaboration-store-qD5xoM","connections":1}
+✓ file origin follows copy identity across upload reuse and restore [12.73ms]
+
+test/unit/agent-files.test.ts:
+✓ agent files guard: missing-schema-is-written-as-1 [3.74ms]
+✓ agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [1.88ms]
+✓ agent files guard: history-retains-exactly-newest-twenty [6.94ms]
+✓ agent files guard: clone-copies-only-definition-source-and-memory [3.63ms]
+✓ agent files guard: trash-restores-original-folder-and-refuses-conflicts [1.59ms]
+✓ agent files guard: symlink-escape-and-traversal-are-rejected [1.36ms]
+✓ agent files guard: defaults-history-and-hidden-directories-stay-separate [6.05ms]
+✓ creates a short stable id and empty knowledge layout in the configured home [1.11ms]
+✓ a save without a schema is recorded as schema 1, and other versions are still refused [2.04ms]
+✓ listing omits missing and invalid definitions while preserving healthy agents [1.95ms]
+✓ rejects malformed definitions before creating or updating files [1.09ms]
+✓ rejects symlinked history before modifying outside content [1.41ms]
+✓ rejects nested source symlinks before allocating a clone [1.34ms]
+✓ rejects dangling definition links and linked agent directories [1.25ms]
+✓ preserves unrelated history files while pruning only timestamp snapshots [5.58ms]
+✓ history names remain unique after reopening the store [1.54ms]
+
+ 76 pass
+ 0 fail
+ 204 expect() calls
+Ran 76 tests across 3 files. [798.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:53:29Z
+SHELL_PID=16585 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327500308 108690156    76% 5824309 1086901560    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327500308 108690156    76% 5824309 1086901560    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 864944   5.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1625392   4.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 119904   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9616  13.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 778752   5.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

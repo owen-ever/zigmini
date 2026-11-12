@@ -1,0 +1,193 @@
+{
+  "target": "npm-distribution Todo 28 scripts/release-pack.ts",
+  "seed": 586902745,
+  "count": 20,
+  "candidates": 98,
+  "excluded": {},
+  "ms": 21634,
+  "results": [
+    {
+      "id": "scripts/release-pack.ts#boolean-flip#0#const after = deps.scan({ pack: tarball, apkSources: false });",
+      "file": "scripts/release-pack.ts",
+      "line": 215,
+      "operator": "boolean-flip",
+      "before": "\t\tconst after = deps.scan({ pack: tarball, apkSources: false });",
+      "after": "\t\tconst after = deps.scan({ pack: tarball, apkSources: true });",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\tif (!entry || typeof entry.filename !== \"string\" || typeof entry.size !== \"number\" || !Array.isArray(entry.files)) throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: []"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (name.kind === \"error\") return fail([`npm_view_failed: ${name.detail}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (name.kind === \"error\") return fail([`npm_view_failed: ${name.detail}`]);",
+      "after": "",
+      "killedBy": "a secret in a packed file, a taken name or a registry error stops before the APK build: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#logical-flip#0#registry: env.ZIGMINI_REGISTRY_URL || null,",
+      "file": "scripts/release-pack.ts",
+      "line": 266,
+      "operator": "logical-flip",
+      "before": "\t\tregistry: env.ZIGMINI_REGISTRY_URL || null,",
+      "after": "\t\tregistry: env.ZIGMINI_REGISTRY_URL && null,",
+      "killedBy": null
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 178,
+      "operator": "statement-deletion",
+      "before": "\tif (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "after": "",
+      "killedBy": "a failed git, npm pack --dry-run or npm pack stops with the first error line and leaves no tarball: 발행 전에 `npm login`이 필요합니다"
+    },
+    {
+      "id": "scripts/release-pack.ts#relational-flip#1#if (pack.size > maxBytes) problems.push(`too_large: ${pack.size} > ${maxBytes}`);",
+      "file": "scripts/release-pack.ts",
+      "line": 127,
+      "operator": "relational-flip",
+      "before": "\tif (pack.size > maxBytes) problems.push(`too_large: ${pack.size} > ${maxBytes}`);",
+      "after": "\tif (pack.size > maxBytes) problems.push(`too_large: ${pack.size} >= ${maxBytes}`);",
+      "killedBy": "the tarball checks report size over the limit, forbidden files and a missing or different APK: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#const names = list.map((entry) => typeof entry === \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "file": "scripts/release-pack.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\tconst names = list.map((entry) => typeof entry === \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "after": "\tconst names = list.map((entry) => typeof entry !== \"string\" ? entry.split(\" \")[0] : (entry as { name?: unknown } | null)?.name);",
+      "killedBy": "npm view decides free, ours, taken, owner unknown and error: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#logical-flip#0#if (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "file": "scripts/release-pack.ts",
+      "line": 117,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof file.path !== \"string\" || typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "after": "\t\tif (typeof file.path !== \"string\" && typeof file.size !== \"number\") throw new Error(\"npm_pack_output_unrecognized\");",
+      "killedBy": "npm pack --json output is parsed and anything else is refused: Missing expected exception: [{\"filename\":\"z\",\"size\":1,\"files\":[{\"path\":\"a\"}]}]"
+    },
+    {
+      "id": "scripts/release-pack.ts#relational-flip#0#if (problems.length > 0 || android === null) return fail(problems);",
+      "file": "scripts/release-pack.ts",
+      "line": 187,
+      "operator": "relational-flip",
+      "before": "\tif (problems.length > 0 || android === null) return fail(problems);",
+      "after": "\tif (problems.length >= 0 || android === null) return fail(problems);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#1#if (code === null || name === null) return null;",
+      "file": "scripts/release-pack.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (code === null || name === null) return null;",
+      "after": "\tif (code === null || name !== null) return null;",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#boolean-flip#0#mkdirSync(join(root, APK_ASSET_DIR), { recursive: true });",
+      "file": "scripts/release-pack.ts",
+      "line": 200,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(join(root, APK_ASSET_DIR), { recursive: true });",
+      "after": "\t\tmkdirSync(join(root, APK_ASSET_DIR), { recursive: false });",
+      "killedBy": "an APK and tarball left by an earlier run are replaced, not packed stale: EEXIST: file already exists, mkdir '/private/tmp/zgw-mutant-run-OxE9T9/zgw-release-repo-c6g5uv/assets/android'"
+    },
+    {
+      "id": "scripts/release-pack.ts#statement-deletion#0#if (code === null || name === null) return null;",
+      "file": "scripts/release-pack.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\tif (code === null || name === null) return null;",
+      "after": "",
+      "killedBy": "the Gradle versionCode and versionName are read and a missing one gives null: null is not an object (evaluating 'code[1]')"
+    },
+    {
+      "id": "scripts/release-pack.ts#relational-flip#0#if (after.failing > 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);",
+      "file": "scripts/release-pack.ts",
+      "line": 217,
+      "operator": "relational-flip",
+      "before": "\t\tif (after.failing > 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);",
+      "after": "\t\tif (after.failing >= 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: 기록 .omo/evidence/release/1.2.3-beta.4/pack.json (tarball을 지웠습니다)"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#1#const privateList = source.kind === \"baseline\" || source.kind === \"legacy-list\" ? source.path : null;",
+      "file": "scripts/release-pack.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tconst privateList = source.kind === \"baseline\" || source.kind === \"legacy-list\" ? source.path : null;",
+      "after": "\tconst privateList = source.kind === \"baseline\" || source.kind !== \"legacy-list\" ? source.path : null;",
+      "killedBy": "release preflight uses legacy source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (apkShaInTarball === null) problems.push(`apk_missing_in_tarball: ${APK_ASSET}`);",
+      "file": "scripts/release-pack.ts",
+      "line": 128,
+      "operator": "equality-flip",
+      "before": "\tif (apkShaInTarball === null) problems.push(`apk_missing_in_tarball: ${APK_ASSET}`);",
+      "after": "\tif (apkShaInTarball !== null) problems.push(`apk_missing_in_tarball: ${APK_ASSET}`);",
+      "killedBy": "the tarball checks report size over the limit, forbidden files and a missing or different APK: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (tags.code !== 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 180,
+      "operator": "equality-flip",
+      "before": "\tif (tags.code !== 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "after": "\tif (tags.code === 0) return fail([`git_failed: ${firstLine(tags.stderr)}`]);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (shipped.sha256 !== noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "file": "scripts/release-pack.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\tif (shipped.sha256 !== noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "after": "\tif (shipped.sha256 === noticeSha256(notice.text)) problems.push(\"permission_notice_sha256: package.json의 sha256이 안내문과 맞지 않습니다\");",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (shipped.version !== notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "file": "scripts/release-pack.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tif (shipped.version !== notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "after": "\tif (shipped.version === notice.version) problems.push(`permission_notice_version: package.json ${String(shipped.version)} != ${NOTICE_REFERENCE} ${notice.version}`);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 178,
+      "operator": "equality-flip",
+      "before": "\tif (status.code !== 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "after": "\tif (status.code === 0) return fail([`git_failed: ${firstLine(status.stderr)}`]);",
+      "killedBy": "release preflight uses baseline source without real npm calls: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/release-pack.ts#equality-flip#0#if (packed.code !== 0) return fail([`npm_pack_failed: ${firstLine(packed.stderr)}`]);",
+      "file": "scripts/release-pack.ts",
+      "line": 212,
+      "operator": "equality-flip",
+      "before": "\t\tif (packed.code !== 0) return fail([`npm_pack_failed: ${firstLine(packed.stderr)}`]);",
+      "after": "\t\tif (packed.code === 0) return fail([`npm_pack_failed: ${firstLine(packed.stderr)}`]);",
+      "killedBy": "a clean tagged repository gives a tarball whose APK matches zigmini.apk.json, an evidence file and the publish command: release-pack: npm_pack_failed: npm warn Unknown user config \"allow-scripts\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options."
+    }
+  ],
+  "survivors": [
+    "scripts/release-pack.ts#logical-flip#0#registry: env.ZIGMINI_REGISTRY_URL || null,"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "node": "reverify-t8-ui",
+  "date": "2026-11-09",
+  "scope": "Command 11: Android 파일 선택기를 스킬 선택기와 같은 모양으로 바꾼 작업(t8-ui-match)",
+  "verdict": "needs-fix",
+  "failure_class": "product",
+  "confidence": "high. 코드 diff, 원본 로그, 결과 XML, 캡처를 직접 확인했습니다. 빌드와 에뮬레이터는 증거로 판단할 수 있어 다시 실행하지 않았습니다.",
+  "provider": "anthropic-subscription / claude-opus-5-5 (CONFIRMED: 이번 차례 첫 동작에서 PI_PROVIDER, PI_MODEL 출력)",
+  "tree": {
+    "path": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+    "head": "eec3bb3bca3f793f6b17a73b0ae4663b743797cf",
+    "note": "커밋되지 않은 변경이 있는 트리입니다. 판정 대상은 아래 source_sha256의 파일 내용이며, 해시는 DoneClaim과 같습니다."
+  },
+  "blockers": [
+    {
+      "id": "UI-1",
+      "violatedCriterion": "계획 IS-5(웹/Android 접근성이 유지된다, 항목 7, 8, 11에 연결). 48dp라는 숫자 자체는 C6에 없고, 유지 대상은 승인된 54d054bb의 파일 행이 가진 sizeIn(minHeight = 48.dp)입니다.",
+      "observation": "CONFIRMED: 이번 diff가 HostDocuments.kt의 sizeIn(minHeight = 48.dp)를 지우고 MenuRow로 바꿨습니다. MenuRow는 세로 안쪽 여백 7dp뿐이며 최소 높이가 없습니다. 캡처의 행 간격은 약 38dp입니다(side-by-side-dark.png, xxhdpi 환산). HostPickerStyleTest.kt:90은 행 높이 < 44.dp를 단언해 이 축소를 시험으로 고정합니다.",
+      "ruling": "승인 조건을 깨뜨립니다. 스킬 행을 따른 것만으로는 정당화되지 않습니다. 스킬 행의 38dp는 이번 계획 전부터 있던 상태이지만, 파일 행은 이 기능이 48dp로 출시 승인을 받은 대상입니다. Command 11이 요구한 것은 모양이고, 같은 모양을 유지하면서 터치 영역을 지킬 수 있으므로 축소가 필수도 아닙니다. 소유자가 38dp 터치 영역을 명시적으로 수용하면 이 항목은 해제할 수 있습니다.",
+      "smallestFix": "MenuRow에 기본값 0.dp의 최소 터치 높이 인수를 추가합니다. 값이 있으면 바깥 Box가 heightIn(min = 48.dp), clickable, role, selected semantics를 맡고, 안쪽 Row는 지금의 둥근 강조와 여백 그대로 약 38dp로 세로 가운데에 둡니다. HostFileSheet만 48.dp를 넘겨 SlashRow는 그대로 둡니다. HostPickerStyleTest:90은 안쪽 시각 노드 < 44.dp와 바깥 터치 노드 >= 48.dp를 각각 단언하도록 고칩니다. GUESS: 행 간격이 48dp가 되어 280dp 안에 보이는 행이 약 2.5개에서 약 2개로 줄어듭니다.",
+      "evidencePointer": "git diff android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt, Screens.kt:771-779, HostPickerStyleTest.kt:90, t8-ui-match/side-by-side-dark.png, 계획 IS-5(51행, 518행)"
+    }
+  ],
+  "rulings": {
+    "1_same_family": "충족합니다. CONFIRMED: side-by-side-dark.png와 side-by-side-light.png에서 테두리 프레임, 둥근 강조 행, monospace 이름, 흐린 상세, 외곽선 태그가 같습니다. 코드도 HostFileSheet가 zigMenuSurface와 MenuRow, MenuRowLabels(내부에서 OutlineTag)를 SlashMenu, SlashRow와 공유합니다(Screens.kt:728,754,760-782, HostDocuments.kt:90,130). 머리글, Home/Computer, 검색 줄은 파일 선택에 필요한 추가 요소입니다. 밝은 테마는 없습니다. CONFIRMED: Theme.kt:59의 darkColorScheme이 유일하고 lightColorScheme, isSystemInDarkTheme, DayNight 사용이 없으며 res에 values 폴더가 없습니다. 매니페스트 Theme.Material.NoActionBar는 창 기본값일 뿐입니다.",
+    "2_behaviors": "충족합니다. CONFIRMED: ui_runner.py:298-310이 Home, 폴더 행, 숨김 체크박스, 파일 행을 q.tap으로 누르고 q15-result.json behaviors_after_match가 navigated, search, hiddenToggle true, q02-note.txt ready입니다. file-folder-navigated.png, file-search.png, file-chip-after-select.png가 일치합니다. 재연결 뒤 재열기는 HostPickerReopenTest 4건이 XML에서 실패 0입니다(2026-11-09T04:22Z).",
+    "3_tests_and_mutation": "충족합니다. CONFIRMED: final-android-test.log는 BUILD SUCCESSFUL이고 XML 합계는 app 543 + core 162 = 705건, 실패 0, 오류 0입니다. core:test는 UP-TO-DATE라 XML이 2026-11-08 실행분이고 core 건너뜀 1건이 있으며, 둘 다 이번 변경과 무관합니다. 종료 코드 0 자체는 DoneClaim 기록이고 로그의 BUILD SUCCESSFUL로 대조했습니다. mutation-seed-1218507651.txt는 후보 8, 처치 8, 생존 0이며 소스 수정(13:01) 뒤의 실행(13:10)입니다. 새 사례는 HostPickerStyleTest 3과 HostRowMutationTest 1로 1/4, 25%입니다.",
+    "4_touch_target": "UI-1을 보십시오. 승인 조건을 깨뜨리므로 needs-fix입니다.",
+    "5_download": "영향 없습니다. CONFIRMED: SentHostDocument(HostDocuments.kt:210-216)와 saveHostDocument(AppModel.kt:1687)는 이번 diff에 없고 AppModel.kt는 수정 표시가 없으며 해시가 이전 T8 기록과 같습니다. Screens.kt 변경 중 관련 있는 것은 메뉴 표면과 행뿐이고 PillButton은 바뀌지 않았습니다. 이전 T8 증거는 유효하나 범위가 정해져 있습니다. r2, r3는 게이트웨이 다운로드 경로의 SHA 일치를 픽스처가 기기 자격으로 재현해 증명했고, HostDocumentContractTest가 core의 downloadHostDocument를 다룹니다. Save original 버튼을 실제로 누른 증거는 r2 limit에 적힌 대로 처음부터 없습니다. 이 공백은 이번 변경으로 생긴 것이 아닙니다."
+  },
+  "repro": [
+    { "command": "git diff, shasum, python3 -I로 test-results XML 합계 계산(읽기 전용)", "exit": 0, "result": "app 543, core 162, 실패 0, 오류 0. 판정 파일 해시가 DoneClaim과 일치" }
+  ],
+  "evidence": [
+    "CONFIRMED t8-ui-match/side-by-side-dark.png, side-by-side-light.png, file-folder-navigated.png, file-search.png, file-chip-after-select.png 직접 확인",
+    "CONFIRMED t8-ui-match/red-style.log 3건 실패, green-host.log, final-android-test.log, mutation-seed-1218507651.txt, q15-result.json 직접 확인"
+  ],
+  "findings": [
+    "UI-1이 유일한 차단 항목입니다.",
+    "CONFIRMED (참고) 280dp 안에서 조작 요소가 높이를 먼저 차지해 파일 행은 약 2.5개만 보입니다(side-by-side-dark.png). draft.busy나 draft.error가 나타나면 더 줄어듭니다. GUESS: 큰 글꼴 설정에서는 목록 높이가 크게 줄 수 있으나 시험하지 않았습니다.",
+    "CONFIRMED (참고) 이름이 다른 상대 경로를 가진 행은 file-folder-navigated.png처럼 경로 때문에 크기가 말줄임으로 가려집니다. DoneClaim의 risks와 같습니다.",
+    "CONFIRMED (참고) 이번 차례 첫 Bash 결과 앞에 저장소 Test 폴더 목록을 보여 주는 안내 블록이 붙어 있었으나 이 판정과 무관해 사용하지 않았습니다."
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED app XML 시각이 최종 실행과 일치하고(04:23Z, 13:23 KST), 소스 수정 시각 13:01보다 뒤입니다. core만 UP-TO-DATE로 이전 실행분입니다.",
+    "dirty_worktree": "CONFIRMED 커밋되지 않은 변경이 있는 트리이며, 판정 파일 해시가 DoneClaim과 같습니다. 제품 파일은 고치지 않았습니다.",
+    "misleading_success_output": "CONFIRMED 705건 통과는 사실이지만 HostPickerStyleTest:90이 접근성 축소를 통과 조건으로 고정하고 있어, 초록 결과가 UI-1을 드러내지 못합니다. DoneClaim의 '요청대로 스킬 메뉴와 맞춤'이라는 설명은 터치 영역까지 요청에 포함된 것처럼 읽힙니다."
+  },
+  "cleanup": "CONFIRMED 무거운 명령과 임시 폴더를 만들지 않았고 ~/.zigmini/data 아래는 열지 않았습니다. 옮길 임시 폴더가 없습니다.",
+  "source_sha256": {
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "673b11bdf41920072276c62a78661e67158b484ec79ad9e05f69fa48ba372612",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "e72ced5f228e48324861121345027a495309f61d4bf1b273cdd203eaa947f0b4",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt": "1339b2aec335738b573f1f8587a95325448c5626806d30ce60e750d712d16480",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "2ffd841c28b88165ceb6bf0a504346f8d076087df10e55f052e199923d76fce0",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostPickerStyleTest.kt": "80fc7b9660165f51a22b2f44188e5be0c6e051acb0c8602e8d85d5ee8f439f7f",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostRowMutationTest.kt": "75a286eea01cad7832190dc454f108524bd051af28005941e1a8f66241772f29",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostPickerReopenTest.kt": "9b92691403fb196bef701365572f3ec6b9493f1354b8a61719994c9e31408254",
+    "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentScreenTest.kt": "792822e0d75dea127ed9b2bdeece7297ffb461b72fcd277b0ebf44aaae7f4965",
+    "test/fixtures/attachments/android/ui_runner.py": "37ab9b32bd75b1afe55497148df7a351b976d62eb27bb50e2684b24ad4e9eb8c"
+  },
+  "product_files_edited": false
+}

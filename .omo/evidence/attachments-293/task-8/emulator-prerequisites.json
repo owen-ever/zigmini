@@ -1,0 +1,36 @@
+{
+  "status": "blocked-prerequisite",
+  "probeDate": "2026-11-06",
+  "confirmed": [
+    "emulator and adb are not on the host PATH",
+    "ANDROID_HOME, ANDROID_SDK_ROOT and ANDROID_AVD_HOME are unset",
+    "No installed emulator or system-images found in existing ~/Library/Android, ~/Android, ~/.android-sdk, /opt/homebrew/share/android-commandlinetools, /usr/local/share/android-sdk or /opt/android-sdk candidates",
+    "Existing zigmini-android-toolchain SDK has no emulator binary or system-images under /opt/android-sdk at bounded depth 3"
+  ],
+  "commands": [
+    "command -v emulator; command -v adb",
+    "Existing SDK candidate directory checks and bounded find for emulator/system-images",
+    "printenv presence checks for ANDROID_HOME/ANDROID_SDK_ROOT/ANDROID_AVD_HOME; no environment values printed",
+    "find /opt/android-sdk -maxdepth 3 -name emulator -o -name system-images inside the existing Android image"
+  ],
+  "toolchain": {
+    "image": "zigmini-android-toolchain",
+    "digest": "sha256:945de9f8575455920b22b9dc65fdb94dcd1e4b08223e12de961f8749449465a9",
+    "changed": false
+  },
+  "notRun": [
+    "Actual emulator installation and launch of the built APK",
+    "Actual emulator Korean IME/touch/focus/accessibility/download and reconnect flow",
+    "Physical phone installation or default adb commands"
+  ],
+  "notSubstituted": "Compose Robolectric node tests are consumer unit evidence only, not emulator QA. No screenshot mockups are supplied.",
+  "cleanup": {
+    "ownedEmulator": [],
+    "ownedAdb": [],
+    "ownedAvdOrSdkRoots": [],
+    "trashRequired": [],
+    "defaultAdbServerTouched": false,
+    "physicalDeviceTouched": false
+  },
+  "remainingCriteria": "When an installed emulator binary and matching system image are available, root must execute the final T8 APK in its own isolated AVD and adb server. T6/T11 must separately prove actual host file I/O, per-call enrollment/device approval, preparation/parsing, admission and Q02/Q03 provider representations. This prerequisite report proves none of those."
+}

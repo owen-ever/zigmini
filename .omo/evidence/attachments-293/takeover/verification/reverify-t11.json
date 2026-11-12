@@ -1,0 +1,126 @@
+{
+ "verdict": "confirmed",
+ "failure_class": "none",
+ "recommendation": "APPROVE",
+ "round": 2,
+ "previous_round": ".omo/evidence/attachments-293/takeover/verification/reverify-t11.round1.json",
+ "confidence": "high",
+ "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+ "originalIntent": "계획 11번: 실제 파일 입출력, 정책, 파서, UI로 Q01-Q18과 적대적 사례를 증명하고, 공급자 응답만 대본으로 둡니다.",
+ "desiredOutcome": "1차 판정의 B1-B5, F7, F8이 원본 증거로 해소되고, Q04 실제 입력기와 J02-J07만 정확한 사유로 열린 상태로 남아야 합니다.",
+ "userOutcomeReview": "1차 블로커는 모두 코드와 실행 결과로 해소되었습니다 (CONFIRMED). 최종 파일에서 계획 명령을 제가 직접 다시 실행해 exit 0, 14개 시나리오 통과를 확인했습니다. 남은 항목은 소유자 시험이 필요한 Q04 실제 입력기와, 292/294 구현을 기다리는 J02-J07입니다.",
+ "evidence": {
+  "independent_plan_run": {
+   "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ATTACHMENT_EVIDENCE_DIR=<round2>/evidence bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun scripts/check-attachments.ts --scenario Q01,Q02,Q03,Q05,Q06,Q07,Q08,Q10,Q11,Q12,Q18 --provider fixture",
+   "exit": 0,
+   "result": "14/14 passed (CONFIRMED)",
+   "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t11-round2/plan.log",
+   "coverage": ".omo/evidence/attachments-293/takeover/verification/reverify-t11-round2/evidence/coverage.json"
+  },
+  "worker_runs_checked_raw": {
+   "plan": "t11-channels/final-plan.log: ATTACHMENT_SCENARIO 14행 모두 passed (CONFIRMED)",
+   "contract": "t11-channels/final-contract.log.err: 5 pass, 0 fail (CONFIRMED). 파일 시각상 최종 scenarios.ts(12:19:22) 뒤에 실행되었습니다. 저는 다시 실행하지 않았습니다.",
+   "mutation": "t11-channels/mutation-seed772678078.json과 final-mutation.log: 7개 샘플, survivors 0, 각 detail이 규칙의 expect와 일치합니다 (CONFIRMED). 저는 다시 실행하지 않았습니다."
+  },
+  "q10_barrier_discrimination": {
+   "why_run": "Q10-barrier는 revokeStatus 200, delivered false로 통과하므로, 마지막 요청만 보는 단언이 공허하지 않은지 증거만으로 판단할 수 없었습니다.",
+   "mutant": "임시 복사본의 src/attachments/service.ts:540 attachments.releaseRead(lease, this.gate)를 attachments.abandonRead(lease)로 바꿨습니다. 저장소 파일은 바꾸지 않았고 복사본은 휴지통으로 옮겼습니다.",
+   "result": "exit 1, 'a revocation that won the race still delivered pages' (CONFIRMED). 뮤턴트 모델 로그의 마지막 요청에는 페이지 이미지 1개와 읽기 결과가, 정상 실행의 마지막 요청에는 이미지 0개와 도구 결과 attachment_revoked가 있습니다.",
+   "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t11-round2/mutant.log, mutant.diff"
+  },
+  "resources": "제 실행의 원장은 gateway started 16 / stopped 16, gateway-root trashed 32, pdf-corpus created 1 / trashed 1입니다. 셀렉터 임시 폴더 16개는 모두 휴지통으로 옮겨졌고 남은 경로 0개, 관련 프로세스 0개, attachment-selector와 attachment-corpus 캐시 잔여 0개입니다 (CONFIRMED).",
+  "disk": "실행 전 109GiB, 뒤 108GiB로 정지선 15GiB 위입니다."
+ },
+ "blocker_rulings": {
+  "B1": {
+   "ruling": "resolved",
+   "Q08-unicode": "scenarios.ts:386 서로 다른 폴더의 NFC와 NFD 쌍, scenarios.ts:398 라틴과 키릴 비슷한 이름 쌍. coverage의 pair 해시 4개가 서로 다릅니다.",
+   "Q10": "scenarios.ts:453, world.ts:58-65의 실제 리더 앞 바리어. 위 뮤턴트로 판별력을 확인했습니다.",
+   "Q11": "scenarios.ts:548 sealed/preparing 시점 크래시와 원본 SHA 비교(proof sealedRecovered ready), scenarios.ts:556 ready 뒤 전송 전 크래시.",
+   "Q18": "scenarios.ts:624 /compact(compactStatus completed), scenarios.ts:633 모델 변경(providerAfterChange fixture-vision-b), route-catalog.ts의 두 번째 공급자."
+  },
+  "B2": { "ruling": "resolved", "evidence": "Q07 idempotency 뮤턴트가 최종 시나리오 뒤의 시드 772678078에서 Q07 refusal_timeout으로 죽었습니다. mutation-seed772678078.json." },
+  "B3": { "ruling": "resolved", "evidence": "grant-binding(mutation-run.ts:13, scenarios.ts:284의 Agent C 단언)과 document-cap이 복원되어 기대 실패로 죽었습니다. listener-auth는 아래 판단입니다." },
+  "B4": { "ruling": "resolved", "evidence": "scenarios.ts:585 문서 3개와 이미지 2개 거절(too_many_attachments), scenarios.ts:587 문서 3개와 이미지 1개 허용(allowed 4). scenarios.ts:427 Q08-ancestor는 component.before:0 바리어로 실행되어 state error, 다운로드 409입니다." },
+  "B5": { "ruling": "resolved", "evidence": "scenarios.ts:160 pages 경로의 all 4쪽, mixed, rotated, scan 쪽 번호 전체 일치와 rendered-image 단언, proof all pages 4 images 4. scenarios.ts:148 native 경로는 text, scan, mixed, all의 SHA를 비교합니다." },
+  "F7": { "ruling": "resolved", "evidence": "scenarios.ts:540 재시도 대기가 해당 submissionId의 message.user를 기다리며 시간 초과를 삼키지 않습니다." },
+  "F8": { "ruling": "resolved", "evidence": "mutation-run.ts:10의 expect 필드와 mutation-run.ts:55의 exit 1 및 기대 실패 일치 조건. 불일치는 WRONG_FAILURE로 기록되어 생존으로 셉니다." }
+ },
+ "listener_auth_equivalence": {
+  "ruling": "accepted-equivalent",
+  "reason": "구체적이고 맞습니다 (CONFIRMED). attachmentApi.handle의 호출은 src/main.ts:808 하나뿐이고 authorize는 그 안(api.ts:106,121,129)에서만 불립니다. trusted=true 리스너(main.ts:1081)에서는 api.ts:70의 조건이 거짓입니다. trusted=false 리스너(main.ts:1083)에서는 main.ts:786-787이 gate 오류면 먼저 반환하고, 통과하면 main.ts:800-801에서 device를 설정한 뒤에만 808에 닿습니다. device가 있으면 api.ts:65-69에서 반환합니다. 따라서 trusted=false이고 device=null인 입력은 70행에 도달할 수 없고, 이 조건의 변경을 관찰할 입력이 없습니다."
+ },
+ "typing_only_helper": {
+  "ruling": "no-behavior-change; evidence-applies",
+  "reason": "scenarios.ts:37-38의 readRequest가 findLast(pred)에서 filter(pred).at(-1)로 바뀌었습니다. 이전 형태는 final-tsc.log:9-10의 오류로 확인했습니다(38행 findLast). 두 형태는 술어를 만족하는 마지막 요소를 돌려주고, 없으면 undefined이며 뒤의 assert가 동일하게 처리합니다. 이전 파일 사본이 없어 전체 차이를 직접 대조할 수는 없었지만, 최종 해시의 파일로 계획 명령을 다시 실행해 exit 0을 얻었으므로 증거는 최종 파일에 적용됩니다 (CONFIRMED)."
+ },
+ "trash_skipping_delete": {
+  "ruling": "cleanup-delete-gone; direct-unlinks-noted",
+  "ATTACHMENT_DELETE_TEMP": "scripts, test, src, host 어디에도 없습니다 (CONFIRMED). rmSync도 scripts/check-attachments.ts와 runtime/** 에 없습니다.",
+  "remaining_direct_deletes": [
+   "world.ts:62 리더 래퍼의 /bin/rm: 소유 임시 폴더 안 일회용 armed 표시 파일을 원자적으로 소비합니다.",
+   "scenarios.ts:377, scenarios.ts:418 unlinkSync: 공격 재현용으로 fixture 파일을 교체합니다."
+  ],
+  "note": "이 세 곳은 정리 경로가 아니라 시험 자극이며, 세 대상을 담은 루트는 휴지통으로 옮겨집니다. 그래서 실패로 보지 않았지만 글자 그대로 '직접 삭제 0건'은 아닙니다. 운영자가 표시 파일까지 금지하려면 world.ts:62를 바꿔야 합니다.",
+  "past_incident": "done-claim의 trashSkippingCode에 iter-1 실행이 ATTACHMENT_DELETE_TEMP=1로 임시 폴더를 바로 삭제했다고 기록되어 있습니다. 코드는 제거되었고, 그 실행의 게이트웨이 루트 목록은 남아 있지 않습니다."
+ },
+ "open_items": {
+  "Q04": { "id": "IME-REAL", "status": "open", "note": "done-claim은 unexercised로 소유자 시험에 남겨 두며 ime-test-steps.md를 가리킵니다. 소유자가 발견한 실제 입력기 결함은 t7-fix가 web/attachments.js에서 고치는 중이며 T11 실패 사유가 아닙니다. web/attachments.js는 판정 대상에서 뺐습니다. done-claim의 Q04 사유에는 그 결함이 적혀 있지 않습니다." },
+  "J02-J07": { "status": "open", "note": "joint-cases.json의 의존성이 interface-matrix.md 9-12행과 일치합니다: J02 294 접근 펜스, J03 292 stage/admission, J04 292 artifact read(service.ts:469의 501), J05 294 펜스와 292 artifact read, J06 292 lifecycle epoch와 294 펜스, J07 292 lifecycle. 만들어 낸 동작은 없습니다." }
+ },
+ "findings": [
+  { "id": "N1", "severity": "note", "text": "native 경로 목록(scenarios.ts:148)에 rotated가 없습니다. native는 원본 바이트를 그대로 보내므로 페이지 회전이 경로를 바꾸지 않아 블로커로 보지 않았습니다." },
+  { "id": "N2", "severity": "note", "text": "done-claim의 final-2026-11-09.workingTree와 risks, coverage.json _meta는 18eaaecd 위 미커밋 수정이라고 적지만 현재 HEAD는 f9ee6683이고 그 수정은 a57ca580에 커밋되어 있습니다. 실행 시점의 소스는 src 아래 12:18 이후 변경이 없어 HEAD와 같습니다. 문구만 오래되었습니다." },
+  { "id": "N3", "severity": "note", "text": "Q03 pages의 images 수는 대화 이력이 누적된 값이라 첫 파일 all만 정확한 값입니다. 쪽 번호 전체 일치 단언이 있어 충분합니다." },
+  { "id": "N4", "severity": "note", "text": "Q11의 sealed 크래시는 sealed 또는 preparing 시점에서 일어나며, 작업이 그 전에 끝났을 가능성은 로그로 배제하지 않았습니다. 전송 전 크래시와 함께 재현 경로는 있습니다." }
+ ],
+ "probes": {
+  "stale_state": "최종 해시의 파일로 계획 명령을 직접 재실행했고, 계약과 뮤테이션은 파일 시각상 최종 scenarios.ts 뒤입니다. done-claim의 changed_files 해시 8개는 현재 파일과 일치합니다.",
+  "dirty_worktree": "git status의 비추적 대상은 T11 시험 파일이고, 수정 파일은 t6 done-claim과 test/unit/attachment-compose.machine.ts로 판정 대상 밖입니다. 위 src 파일에는 미커밋 수정이 없습니다.",
+  "misleading_success_output": "1차의 Q08, Q12, Q03 문제는 해소되었습니다. 남은 것은 N2의 오래된 문구입니다. Q10-barrier는 뮤턴트로 공허하지 않음을 확인했습니다."
+ },
+ "repro": [
+  "cd ~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 ATTACHMENT_EVIDENCE_DIR=<증거 폴더> bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun scripts/check-attachments.ts --scenario Q01,Q02,Q03,Q05,Q06,Q07,Q08,Q10,Q11,Q12,Q18 --provider fixture"
+ ],
+ "evidence_gaps": [
+  "contract와 mutation은 원본 로그와 시각으로 확인했고 이번에 다시 실행하지 않았습니다.",
+  "typing 변경 전 scenarios.ts 사본이 없어 파일 전체 차이는 대조하지 못했습니다. 최종 파일 재실행으로 대신했습니다.",
+  "브라우저 결과와 스크린샷은 이번 범위의 변경 대상이 아니어서 다시 실행하지 않았습니다."
+ ],
+ "blockers": [],
+ "skill_perspective": "remove-ai-slops와 programming 기준은 파일로 불러올 수 없어 지시문 기준을 직접 적용했습니다. 시험은 공허하지 않고 쓰지 않던 outside-dir 준비 코드는 Q08-ancestor로 옮겨졌습니다. 별도 코드 리뷰 보고서는 입력으로 받지 못해 대조하지 못했습니다.",
+ "side_effects": "제 실행이 runtime/model-logs에 새 파일을 추가했습니다(덮어쓰기 없음). 1차 판정은 reverify-t11.round1.json으로 보존했습니다. 뮤턴트 임시 폴더는 정확한 경로로 휴지통에 옮겼습니다.",
+ "checked_artifacts": [
+  ".omo/evidence/attachments-293/takeover/t11-channels/done-claim.json",
+  ".omo/evidence/attachments-293/takeover/t11-channels/joint-cases.json",
+  ".omo/evidence/attachments-293/takeover/t11-channels/mutation-notes.json",
+  ".omo/evidence/attachments-293/takeover/t11-channels/mutation-seed772678078.json",
+  ".omo/evidence/attachments-293/takeover/t11-channels/final-plan.log",
+  ".omo/evidence/attachments-293/takeover/t11-channels/final-contract.log.err",
+  ".omo/evidence/attachments-293/takeover/t11-channels/final-mutation.log",
+  ".omo/evidence/attachments-293/takeover/t11-channels/final-tsc.log",
+  ".omo/evidence/attachments-293/takeover/t11-channels/final-tsc-2.log",
+  ".omo/evidence/attachments-293/runtime/coverage.json",
+  ".omo/evidence/attachments-293/runtime/resources.json",
+  ".omo/evidence/attachments-293/runtime/model-logs",
+  ".omo/evidence/attachments-293/takeover/verification/reverify-t11-round2"
+ ],
+ "source_sha256": {
+  "scripts/check-attachments.ts": "ed3a3be4e28d0b40305bb9e0f4c66247f36e8e41d438983a8f7c733786d45ff8",
+  "test/contract/attachment-flow.contract.test.ts": "47a9049b271694726f4918abd948775ae8a544d3a36dd18a2ea6f1c073921b70",
+  "test/fixtures/attachments/runtime/browser-world.ts": "6eda25e3eab5b63f79a549ed282367d1eb03c5e3cbb70005b4d3fba2f1bbcd56",
+  "test/fixtures/attachments/runtime/model.ts": "109698e7f458cadd37f0463de926a74df36e8f309d18348f0573a549fa929075",
+  "test/fixtures/attachments/runtime/mutation-run.ts": "e77b99296afdc39194050e061f7b94eab9403ef884500cb6e9b4b27691565e33",
+  "test/fixtures/attachments/runtime/route-catalog.ts": "f8a70381d9e17ffab22cb2b29530ea2e9627696eb33d623e5e935dcda150a14d",
+  "test/fixtures/attachments/runtime/scenarios.ts": "a04f5a27b77038d9df9f2eb55e3c96f94a685e86785b6cf66d844426c2ef6c47",
+  "test/fixtures/attachments/runtime/world.ts": "202edcc080a6252abd76bba49a32bc35056378c5801fb1f176037333268b80c2",
+  "src/attachments/api.ts": "832ce3d350a4a69c4aaaafd53a57ab51ea93f73c7c87934a8c04463a43e17249",
+  "src/attachments/service.ts": "ebb10458183cdbe0320da46c224c1251e930e5c78f730e3cd5afd5eb03e6637c",
+  "src/attachments/store.ts": "09215231374ed4ec6d0efab2793ef475c7fc2cd100e0c3d541ee03e277296052",
+  "src/hub.ts": "56ffb2f3fe108b5c5eb444510a2c18053a1d20a21b6a13999e3e6f2300da5e35",
+  "src/main.ts": "7c2f4758b8f3825e24c864fccfb94a5f26c3021ea5365405304136d8da185a8a",
+  "src/protocol.ts": "34fbce8e5bfefa9a68054bbe65c3a46b35877c9c3d62335f35d22572624d4872",
+  "test/fixtures/attachments/host-selector/harness.ts": "9f8ec5d1c01723a21fb06397462bddeb303c62034648b9d6d8fe5d81691222ad"
+ }
+}

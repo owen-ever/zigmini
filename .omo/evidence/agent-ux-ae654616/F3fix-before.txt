@@ -1,0 +1,231 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.94ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [2.24ms]
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [1.13ms]
+(pass) agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only [1.92ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [3.22ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [6.21ms]
+(pass) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [2.35ms]
+(pass) agent-ux todo 12 fix (gate review B3): the rows read the gateway's layers, defaults.md as the gateway parsed it under this definition's own values, so a cleared override's row falls back to the shared or package value [1.98ms]
+(pass) agent-ux todo 12 fix 2 (gate review T12-B1): the shared layer is the gateway's own parse of defaults.md and an untouched row of an existing agent shows what the gateway merged, so flow-style and anchored YAML the browser's reader cannot read still show in the rows [0.98ms]
+(pass) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [30.97ms]
+(pass) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [1.59ms]
+(pass) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [1.75ms]
+(pass) agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state [0.65ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [4.66ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [4.07ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.44ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.96ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [1.44ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [1.10ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.52ms]
+(pass) agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry [8.52ms]
+(pass) agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록 [4.03ms]
+(pass) agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list [15.71ms]
+(pass) agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends [11.23ms]
+1131 | 	const start = css.lastIndexOf("@media (max-width: 640px)", css.indexOf(".pe-file { flex-wrap: wrap; }"));
+1132 | 	expect(start).toBeGreaterThan(-1);
+1133 | 	const phone = css.slice(start, css.indexOf("\n}", start));
+1134 | 	expect(phone).toContain(".pe-file { flex-wrap: wrap; }");
+1135 | 	// The name's own line: without a full basis the name keeps flex: 1's 0 basis and a 9-character name is cut (F3 V1).
+1136 | 	expect(phone).toContain(".pe-file-name { flex-basis: 100%; }");
+                      ^
+error: expect(received).toContain(expected)
+
+Expected to contain: ".pe-file-name { flex-basis: 100%; }"
+Received: "@media (max-width: 640px) {\n\t.pe-upload-hint { display: none; }\n\t.pe-upload-pick { flex: 1 1 100%; min-height: 44px; }\n\t.pe-upload-retry { min-height: 44px; }\n\t.pe-file { flex-wrap: wrap; }\n\t.pe-file-delete, .pe-file-download, .pe-file-trash-row .text-btn { min-height: 44px; }"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/test/unit/agent-web.test.ts:1136:16)
+(fail) F3 V1: on a phone a knowledge file row gives the whole first line to the name, so even a short name stays whole, and the time, size and buttons wrap under it [1.60ms]
+(pass) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [8.48ms]
+(pass) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [12.17ms]
+(pass) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [12.18ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2): the draft saver is durable per draft id - over quiet period pending / ended behind a pending PUT / flushed on close, for the same screen, a reopened draft and a new screen with another draft, every due state reaches the server in order and no touch of another draft drops it [3.16ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3): the preview requester is disposable and owned by one editor - over the same transitions, discarding (close, another editor, a save answer) drops what waits, a state flushed behind a pending request included, and moves the owner token on so an earlier request's answer is not the current editor's [0.64ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for draft B behind draft A's request is dropped when the dialog closes and agent C opens - C's box shows the gateway's fields for C, A's late answer is ignored, B's request never goes out and nothing stays pending [4.49ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pick became due behind its first PUT keeps both files when the dialog closes and a new draft is picked on - the second PUT carries both names and sizes, the new draft saves under its own id, and the reopened draft lists both files [2.74ms]
+(pass) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [8.04ms]
+(pass) agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it [5.79ms]
+(pass) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [4.17ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [1.97ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.48ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header status and new-session button, dialog, events and the per-conversation slash list [1.80ms]
+(pass) agent-ux todo 20 (bug 283): the header's definition notice is a status text with a visible explanation, and the new-session button carries the action while the definition changed [1.13ms]
+(pass) agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation [2.45ms]
+(pass) agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays [2.32ms]
+(pass) agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more [10.07ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.14ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.08ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.82ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.60ms]
+(pass) the archive explains a restore conflict and offers a restore under a new id (agent-ux todo 22) [4.53ms]
+(pass) a restore owns its archive entry until the reply: the row and a notice drawn meanwhile stay locked, and a stale reply never overwrites the result (gate review T22-B1) [2.82ms]
+(pass) agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line [15.74ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.11ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.14ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.04ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.03ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.11ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.03ms]
+(pass) agent web guard: stale-definition-is-a-status-text-and-the-new-session-button-applies-it [0.07ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.06ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.33ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.37ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.30ms]
+(pass) agent web guard: saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values [0.13ms]
+(pass) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [0.40ms]
+(pass) agent web guard: draft-saver-keeps-each-draft-in-order-when-a-finished-draft-is-touched-again-and-under-a-reentrant-save [0.15ms]
+(pass) agent web guard: draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state [0.22ms]
+(pass) agent web guard: preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits [0.13ms]
+(pass) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [2.00ms]
+(pass) agent web guard: unchanged 저장엔 지금 적용 없음 [0.09ms]
+(pass) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.17ms]
+(pass) agent web guard: an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed [0.20ms]
+(pass) agent web guard: a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time [0.19ms]
+(pass) agent web guard: upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed [0.06ms]
+(pass) agent web guard: files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload [0.22ms]
+(pass) agent web guard: file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out [0.19ms]
+(pass) agent web guard: a-file-row-carries-the-gateway-size-and-modified-time-and-shows-no-time-when-none-was-sent [0.30ms]
+(pass) agent web guard: a-failed-or-requeued-upload-shows-an-empty-bar-even-when-it-had-progress [0.04ms]
+(pass) agent web guard: memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do [0.10ms]
+(pass) agent web guard: queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id [0.07ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.10ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.35ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.18ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.06ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.03ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.03ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.02ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.03ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.02ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.16ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.38ms]
+
+test/unit/tour-web.test.ts:
+(pass) tour-web guard: 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser [0.16ms]
+(pass) tour-web guard: the seven steps keep the operator's order, each with its real element and the way it ends [0.09ms]
+(pass) tour-web guard: the dialogs close outermost first, each by its own close control [0.03ms]
+(pass) tour-web guard: advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move [0.08ms]
+(pass) tour-web guard: a click or input step without a usable element falls back to 다음; a 다음 step stays 다음 [0.04ms]
+(pass) tour-web guard: a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's [0.05ms]
+(pass) tour-web guard: the focus cycle wraps both ways and a focus outside it enters at the first or last stop [0.04ms]
+(pass) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on [5.24ms]
+(pass) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [6.74ms]
+(pass) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [37.42ms]
+(pass) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys [23.37ms]
+(pass) tour-web guard: Esc skips from any step, also with nothing focused, and removes every tab stop and inert mark the tour added [6.52ms]
+(pass) tour-web guard: a step whose element is missing is skipped on the keyboard path too [5.10ms]
+(pass) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the drawer closes after the row's click, and the full-screen inbox is closed before the agents button is framed [5.90ms]
+(pass) tour-web guard: T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on [3.60ms]
+(pass) tour-web guard: T23-B3 composer enabled then disabled: 다음 appears with the focus, Enter on it goes on and the mark is released; the sentence follows the agent's name while the step is shown [4.60ms]
+(pass) tour-web guard: T23-B3 sidebar step: rows that arrive late turn 다음 into the row click with the lists freed, rows that vanish turn it back into 다음 with the lists inert, and a target without a size does not break the paint [9.52ms]
+(pass) tour-web guard: the step label counts from one of seven [2.00ms]
+(pass) tour-web guard: the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English [3.36ms]
+(pass) tour-web guard: the composer sentence takes the agent's name with exactly one particle in Korean and bare in English [12.90ms]
+(pass) tour-web guard: the hole is the padded union of the sized target boxes, clamped to the screen [5.78ms]
+(pass) tour-web guard: the four shades leave only the hole open [33.26ms]
+(pass) tour-web guard: the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen [1.79ms]
+337 | 		deepStrictEqual(m.placeBubble({ left: 390, top: 50, right: 400, bottom: 70 }, { width: 120, height: 20 }, VIEW).left, 272);
+338 | 		deepStrictEqual(m.placeBubble({ left: 0, top: 0, right: 10, bottom: 10 }, { width: 50, height: 400 }, VIEW).top, 8);
+339 | 	} },
+340 | 	{ name: "F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped", run: (m) => {
+341 | 		const run = runTour(m);
+342 | 		strictEqual(run.doc.body.hasAttribute("data-tip-quiet"), true);
+        ^
+AssertionError: Expected values to be strictly equal:
+
+false !== true
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/test/unit/tour-web.guards.ts:342:3)
+(fail) tour-web guard: F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped [9.14ms]
+(pass) every target of the seven steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [5.32ms]
+(pass) the settings dialog holds 안내 투어 다시 보기, and app.js installs the tour once, starts it once at boot only without the done flag, and replays it from that button [3.95ms]
+(pass) the stylesheet draws the tour above every dialog and below the page tooltip, and shows the sidebar drawer only at phone widths [3.48ms]
+(pass) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 건너뛰기, and the 새 세션 step never rotates from the keyboard [12.50ms]
+114 | 	expect(page.doc.querySelectorAll("[data-tour-focus], [data-tour-inert], [inert]")).toEqual([]);
+115 | });
+116 | 
+117 | test("F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there", () => {
+118 | 	const tour = read("web/tour.js");
+119 | 	expect(tour).toMatch(/^import \{ TIP_QUIET_ATTR \} from "\.\/tooltip\.js";$/m);
+                    ^
+error: expect(received).toMatch(expected)
+
+Expected substring or pattern: /^import \{ TIP_QUIET_ATTR \} from "\.\/tooltip\.js";$/m
+Received: "import { getLanguage, onLanguageChange, registerStrings, t } from \"./i18n.js\";\nimport strings from \"./i18n/tour.js\";\n\nregisterStrings(strings);\n\n// Plan agent-ux todo 23: the first-run tour of the whole app, an interactive walkthrough of seven steps in the\n// operator's order. Each step frames one real element in a hole of a dimmed overlay and the user acts on that element to\n// go on: typing in the composer (nothing is sent), a click on a sidebar row, a header button or \"+ 에이전트\". Only the\n// 새 세션 step ends with a 다음 button, because the real click would start a new engine session. Esc skips the rest.\n// A target behind a dialog, or the sidebar a phone never shows, is revealed first (dialogs closed, the sidebar opened\n// as a drawer) and the page is put back when the step ends; a target that does not exist is skipped. The tour starts once\n// per browser (localStorage zgw.tour.done=1, no server record) and again from the settings button 안내 투어 다시 보기.\n// The decisions (progress, done flag, hole and bubble geometry, advance mode) are pure functions below; installTour\n// binds them to the page.\n\nexport const TOUR_DONE_KEY = \"zgw.tour.done\";\nexport const TOUR_ID = \"zgw-tour\";\nexport const HOLE_PAD = 6;\nexport const BUBBLE_GAP = 12;\nexport const BUBBLE_MARGIN = 8;\n\n/**\n * The steps. `target`: the selector the hole frames (comma-separated selectors frame their union); `advance`: how the\n * step ends - \"input\" (the user types in the target), \"click\" (a click on `hit`, by default the target, after the page\n * handled it) or \"next\" (the 다음 button). `drawer`: the sidebar step, which opens the sidebar as a drawer where it is\n * hidden. `opens`: the dialog the step needs open. `within`: where app.js draws a target that index.html does not hold.\n */\nexport const TOUR_STEPS = Object.freeze([\n\tObject.freeze({ id: \"input\", target: \"#input\", advance: \"input\" }),\n\tObject.freeze({ id: \"sidebar\", target: \"#conv-list, #agent-group\", hit: \"#conv-list li, #agent-list li[data-conv]\", advance: \"click\", drawer: true }),\n\tObject.freeze({ id: \"newSession\", target: \"#rotate-session\", advance: \"next\" }),\n\tObject.freeze({ id: \"inbox\", target: \"#toggle-inbox\", advance: \"click\" }),\n\tObject.freeze({ id: \"agents\", target: \"#toggle-agents\", advance: \"click\" }),\n\tObject.freeze({ id: \"agentCreate\", target: \"#pe-new\", within: \"#agents-body\", advance: \"click\", opens: \"agents\" }),\n\tObject.freeze({ id: \"settings\", target: \"#toggle-settings\", advance: \"click\" }),\n]);\n\n/** The dialogs the tour closes to uncover a target, outermost first, each with the control that closes it. */\nexport const COVERS = Object.freeze([\n\tObject.freeze({ id: \"settings\", open: \"#settings:not([hidden])\", close: \"#settings-close\" }),\n\tObject.freeze({ id: \"manual\", open: \"#manual:not([hidden])\", close: \"#manual-close\" }),\n\tObject.freeze({ id: \"agents\", open: \"#agents:not([hidden])\", close: \"#agents-close\" }),\n\tObject.freeze({ id: \"inbox\", open: '#toggle-inbox[aria-expanded=\"true\"]', close: \"#inbox-close\" }),\n\tObject.freeze({ id: \"status\", open: \".app.status-open\", close: \"#status-back\" }),\n]);\n\nexport function readTourDone(storage) {\n\treturn storage.getItem(TOUR_DONE_KEY) === \"1\";\n}\n\nexport function writeTourDone(storage) {\n\tstorage.setItem(TOUR_DONE_KEY, \"1\");\n}\n\n/** The tour starts by itself only while this browser has never finished or skipped it. */\nexport function autoStartWanted(storage) {\n\treturn !readTourDone(storage);\n}\n\nexport function startState() {\n\treturn { at: 0, done: false, reason: \"running\" };\n}\n\n/** \"advance\" moves to the next step and finishes after the last one; \"skip\" ends the tour where it is. */\nexport function tourTransition(state, action, count = TOUR_STEPS.length) {\n\tif (state.done) return state;\n\tif (action === \"skip\") return { at: state.at, done: true, reason: \"skipped\" };\n\tconst next = state.at + 1;\n\tif (next >= count) return { at: count, done: true, reason: \"finished\" };\n\treturn { at: next, done: false, reason: \"running\" };\n}\n\nexport function stepLabel(at, count = TOUR_STEPS.length) {\n\treturn t(\"tour.count\", { n: at + 1, total: count });\n}\n\n/** A click or input step whose element is missing or disabled (an empty list, an offline composer) falls back to 다음. */\nexport function advanceMode(step, hasHit) {\n\treturn step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;\n}\n\nexport function hintKey(mode) {\n\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";\n}\n\n/**\n * What a key does while the tour runs. `place` is where the key landed: \"shielded\" (on the 다음 step's real element),\n * \"input\" (in the composer step's textarea), \"row\" (on an element the tour made focusable for its click) or \"other\".\n * \"skip\" (Esc), \"tab\" (move inside the focus cycle), \"block\" (an activation the step must not let through), \"activate\"\n * (Enter or Space does the row's click), null (left to the page).\n */\nexport function keyAction(mode, key, place, shift = false) {\n\tif (key === \"Escape\") return \"skip\";\n\tif (key === \"Tab\") return \"tab\";\n\tconst activation = key === \"Enter\" || key === \" \" || key === \"Spacebar\";\n\tif (!activation) return null;\n\tif (mode === \"next\" && place === \"shielded\") return \"block\";\n\tif (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";\n\tif (mode === \"click\" && place === \"row\") return \"activate\";\n\treturn null;\n}\n\n/** The next position in the focus cycle: Tab moves forward, Shift+Tab backward, a focus outside the cycle enters at an end. */\nexport function cycleIndex(length, at, shift) {\n\tif (at < 0) return shift ? length - 1 : 0;\n\treturn (at + (shift ? length - 1 : 1)) % length;\n}\n\n/** The Korean subject form of the agent's name: 이 after a final consonant, 가 otherwise (and for any other script). */\nexport function subjectName(name, lang = getLanguage()) {\n\tif (lang !== \"ko\") return name;\n\tconst last = name.codePointAt(name.length - 1);\n\tconst hangul = last >= 0xac00 && last <= 0xd7a3;\n\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;\n}\n\n/** The padded union of the target boxes, clamped to the view; null when no target has a size. */\nexport function holeBox(rects, view, pad = HOLE_PAD) {\n\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);\n\tif (boxes.length === 0) return null;\n\treturn {\n\t\tleft: Math.max(0, Math.min(...boxes.map((box) => box.left)) - pad),\n\t\ttop: Math.max(0, Math.min(...boxes.map((box) => box.top)) - pad),\n\t\tright: Math.min(view.width, Math.max(...boxes.map((box) => box.right)) + pad),\n\t\tbottom: Math.min(view.height, Math.max(...boxes.map((box) => box.bottom)) + pad),\n\t};\n}\n\n/** The four shade panels around the hole; clicks land only inside the hole. */\nexport function shadeRects(hole, view) {\n\treturn {\n\t\ttop: { left: 0, top: 0, right: view.width, bottom: hole.top },\n\t\tbottom: { left: 0, top: hole.bottom, right: view.width, bottom: view.height },\n\t\tleft: { left: 0, top: hole.top, right: hole.left, bottom: hole.bottom },\n\t\tright: { left: hole.right, top: hole.top, right: view.width, bottom: hole.bottom },\n\t};\n}\n\n/** The bubble sits below the hole, centred and clamped to the view; above when below does not fit. */\nexport function placeBubble(hole, size, view) {\n\tconst left = Math.max(BUBBLE_MARGIN, Math.min((hole.left + hole.right) / 2 - size.width / 2, view.width - size.width - BUBBLE_MARGIN));\n\tconst below = hole.bottom + BUBBLE_GAP;\n\tconst above = hole.top - BUBBLE_GAP - size.height;\n\tif (below + size.height <= view.height - BUBBLE_MARGIN) return { left, top: below, side: \"below\" };\n\tif (above >= BUBBLE_MARGIN) return { left, top: above, side: \"above\" };\n\treturn { left, top: Math.max(BUBBLE_MARGIN, Math.min(below, view.height - size.height - BUBBLE_MARGIN)), side: \"below\" };\n}\n\nfunction setBox(el, box) {\n\tel.style.left = `${Math.round(box.left)}px`;\n\tel.style.top = `${Math.round(box.top)}px`;\n\tel.style.width = `${Math.max(0, Math.round(box.right - box.left))}px`;\n\tel.style.height = `${Math.max(0, Math.round(box.bottom - box.top))}px`;\n}\n\nfunction firstSelector(step) {\n\treturn step.target.split(\",\")[0].trim();\n}\n\nfunction visibleBoxes(doc, selector) {\n\treturn [...doc.querySelectorAll(selector)].map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);\n}\n\nconst FOCUSABLE = \"button, textarea, input, select, a[href], [tabindex]\";\n\nexport function installTour(doc, win, storage) {\n\tconst root = doc.createElement(\"div\");\n\troot.id = TOUR_ID;\n\troot.className = \"tour\";\n\troot.setAttribute(\"role\", \"dialog\");\n\troot.setAttribute(\"aria-modal\", \"true\");\n\troot.hidden = true;\n\tconst shades = {};\n\tfor (const side of [\"top\", \"right\", \"bottom\", \"left\"]) {\n\t\tconst shade = doc.createElement(\"div\");\n\t\tshade.className = \"tour-shade\";\n\t\tshade.dataset.side = side;\n\t\tshades[side] = shade;\n\t\troot.append(shade);\n\t}\n\tconst shield = doc.createElement(\"div\");\n\tshield.className = \"tour-shield\";\n\tconst ring = doc.createElement(\"div\");\n\tring.className = \"tour-ring\";\n\tconst bubble = doc.createElement(\"div\");\n\tbubble.className = \"tour-bubble\";\n\tbubble.tabIndex = -1;\n\tconst text = doc.createElement(\"p\");\n\ttext.className = \"tour-text\";\n\ttext.id = `${TOUR_ID}-text`;\n\tconst hint = doc.createElement(\"p\");\n\thint.className = \"tour-hint\";\n\tconst foot = doc.createElement(\"div\");\n\tfoot.className = \"tour-foot\";\n\tconst count = doc.createElement(\"span\");\n\tcount.className = \"tour-count\";\n\tconst next = doc.createElement(\"button\");\n\tnext.type = \"button\";\n\tnext.className = \"text-btn tour-next\";\n\tconst skip = doc.createElement(\"button\");\n\tskip.type = \"button\";\n\tskip.className = \"text-btn tour-skip\";\n\tfoot.append(count, next, skip);\n\tbubble.append(text, hint, foot);\n\troot.setAttribute(\"aria-labelledby\", text.id);\n\troot.append(shield, ring, bubble);\n\tdoc.body.append(root);\n\n\tlet state = null;\n\tlet mode = \"click\";\n\tlet step = null;\n\tlet returnFocus = null;\n\tlet frame = 0;\n\n\tconst app = () => doc.querySelector(\".app\");\n\tconst view = () => ({ width: win.innerWidth, height: win.innerHeight });\n\tconst agentName = () => doc.querySelector(\".agent-name\")?.textContent?.trim() || \"Zig\";\n\n\tconst covered = (selector) => {\n\t\tconst el = doc.querySelector(selector);\n\t\tif (!el) return true;\n\t\tconst box = el.getBoundingClientRect();\n\t\tif (box.width === 0 || box.height === 0) return true;\n\t\tconst hit = doc.elementFromPoint(Math.min(win.innerWidth - 1, box.left + box.width / 2), Math.min(win.innerHeight - 1, box.top + box.height / 2));\n\t\treturn !(hit && (hit === el || el.contains(hit)));\n\t};\n\n\tconst closeCovers = (keep, selector) => {\n\t\tfor (const cover of COVERS) {\n\t\t\tif (cover.id === keep || !covered(selector) || !doc.querySelector(cover.open)) continue;\n\t\t\tdoc.querySelector(cover.close)?.click();\n\t\t}\n\t};\n\n\t/** Brings the step's target on screen: opens the dialog it needs, closes the ones over it, opens the phone's sidebar drawer. */\n\tconst reveal = (current) => {\n\t\troot.hidden = true;\n\t\tif (current.opens === \"agents\") {\n\t\t\tif (!doc.querySelector(\"#agents:not([hidden])\")) doc.querySelector(\"#toggle-agents\")?.click();\n\t\t\tif (!doc.querySelector(current.target)) doc.querySelector(\"#agents-nav-list\")?.click();\n\t\t}\n\t\tconst first = firstSelector(current);\n\t\tcloseCovers(current.opens, first);\n\t\tif (current.drawer && covered(first)) app()?.classList.add(\"tour-drawer\");\n\t\tdoc.querySelector(first)?.scrollIntoView?.({ block: \"nearest\", inline: \"nearest\" });\n\t\treturn !covered(first);\n\t};\n\n\tconst hits = () => (step ? [...doc.querySelectorAll(step.hit ?? step.target)] : []);\n\tconst shown = (el) => {\n\t\tconst box = el.getBoundingClientRect();\n\t\treturn box.width > 0 && box.height > 0;\n\t};\n\n\t/** A click step's rows get a tab stop for the tour's keyboard path; a 다음 step's real element is made inert. */\n\tconst prepareHits = () => {\n\t\tif (mode === \"click\") {\n\t\t\tfor (const el of hits()) {\n\t\t\t\tif (el.disabled || el.matches(FOCUSABLE)) continue;\n\t\t\t\tel.setAttribute(\"tabindex\", \"0\");\n\t\t\t\tel.setAttribute(\"data-tour-focus\", \"\");\n\t\t\t}\n\t\t}\n\t\tif (mode === \"next\") {\n\t\t\tfor (const el of doc.querySelectorAll(step.target)) {\n\t\t\t\tif (el.hasAttribute(\"data-tour-inert\")) continue;\n\t\t\t\tel.setAttribute(\"inert\", \"\");\n\t\t\t\tel.setAttribute(\"data-tour-inert\", \"\");\n\t\t\t}\n\t\t}\n\t};\n\tconst releaseHits = () => {\n\t\tfor (const el of doc.querySelectorAll(\"[data-tour-focus]\")) {\n\t\t\tel.removeAttribute(\"tabindex\");\n\t\t\tel.removeAttribute(\"data-tour-focus\");\n\t\t}\n\t\tfor (const el of doc.querySelectorAll(\"[data-tour-inert]\")) {\n\t\t\tel.removeAttribute(\"inert\");\n\t\t\tel.removeAttribute(\"data-tour-inert\");\n\t\t}\n\t};\n\n\tconst restore = () => {\n\t\tapp()?.classList.remove(\"tour-drawer\");\n\t\treleaseHits();\n\t};\n\n\t/** The step's real elements the keyboard can act on, then 다음 (when shown), then 건너뛰기; a shielded element is never in it. */\n\tconst focusCycle = () => {\n\t\tconst list = mode === \"next\" ? [] : hits().filter((el) => !el.disabled && el.matches(FOCUSABLE) && shown(el));\n\t\tif (!next.hidden) list.push(next);\n\t\tlist.push(skip);\n\t\treturn list;\n\t};\n\tconst placeOf = (el) => {\n\t\tif (!el) return \"other\";\n\t\treturn mode === \"next\" && el.closest(step.target) ? \"shielded\"\n\t\t\t: mode === \"input\" && el.matches(step.target) ? \"input\"\n\t\t\t: mode === \"click\" && el.closest(\"[data-tour-focus]\") ? \"row\"\n\t\t\t: \"other\";\n\t};\n\n\tconst hitMode = () => advanceMode(step, [...doc.querySelectorAll(step.hit ?? step.target)].some((el) => !el.disabled));\n\tconst sentence = () => t(`tour.step.${step.id}`, { name: subjectName(agentName()) });\n\n\t/** A step whose element became usable or unusable changes mode: every mark of the old mode goes before the new one is drawn. */\n\tconst switchMode = (wanted) => {\n\t\treleaseHits();\n\t\tmode = wanted;\n\t\trender();\n\t\tif (!focusCycle().includes(doc.activeElement)) focusCycle()[0].focus({ preventScroll: true });\n\t};\n\n\tconst paint = () => {\n\t\tframe = 0;\n\t\tconst wanted = hitMode();\n\t\tif (wanted !== mode) return switchMode(wanted);\n\t\tif (text.textContent !== sentence()) text.textContent = sentence();\n\t\tprepareHits();\n\t\tconst hole = holeBox(visibleBoxes(doc, step.target), view());\n\t\tif (!hole) return;\n\t\tconst panels = shadeRects(hole, view());\n\t\tfor (const side of Object.keys(panels)) setBox(shades[side], panels[side]);\n\t\tsetBox(ring, hole);\n\t\tsetBox(shield, hole);\n\t\tshield.hidden = mode !== \"next\";\n\t\tconst place = placeBubble(hole, bubble.getBoundingClientRect(), view());\n\t\tbubble.style.left = `${Math.round(place.left)}px`;\n\t\tbubble.style.top = `${Math.round(place.top)}px`;\n\t\tbubble.dataset.side = place.side;\n\t};\n\tconst schedulePaint = () => {\n\t\tif (!step || frame) return;\n\t\tframe = win.requestAnimationFrame(paint);\n\t};\n\n\tconst render = () => {\n\t\tif (!step) return;\n\t\ttext.textContent = sentence();\n\t\thint.textContent = t(hintKey(mode));\n\t\tcount.textContent = stepLabel(state.at);\n\t\tnext.textContent = t(\"tour.next\");\n\t\tskip.textContent = t(\"tour.skip\");\n\t\troot.setAttribute(\"aria-label\", t(\"tour.label\"));\n\t\tnext.hidden = mode !== \"next\";\n\t\tpaint();\n\t};\n\n\tconst finish = () => {\n\t\tif (!state) return;\n\t\twriteTourDone(storage);\n\t\troot.hidden = true;\n\t\tstep = null;\n\t\tstate = null;\n\t\tif (frame) win.cancelAnimationFrame(frame);\n\t\tframe = 0;\n\t\tconst back = returnFocus;\n\t\treturnFocus = null;\n\t\tif (back && back !== doc.body && doc.contains(back) && !doc.activeElement?.closest(\".settings\")) back.focus({ preventScroll: true });\n\t};\n\n\tconst show = () => {\n\t\tfor (;;) {\n\t\t\tif (state.done) return finish();\n\t\t\tstep = TOUR_STEPS[state.at];\n\t\t\tif (reveal(step)) break;\n\t\t\trestore();\n\t\t\tstate = tourTransition(state, \"advance\");\n\t\t}\n\t\tmode = hitMode();\n\t\troot.hidden = false;\n\t\trender();\n\t\tfocusCycle()[0].focus({ preventScroll: true });\n\t};\n\n\tconst advance = () => {\n\t\tif (!state || state.done) return;\n\t\trestore();\n\t\tstate = tourTransition(state, \"advance\");\n\t\tshow();\n\t};\n\n\tconst start = () => {\n\t\tif (!state) returnFocus = doc.activeElement;\n\t\trestore();\n\t\tstate = startState();\n\t\tshow();\n\t};\n\n\tconst skipTour = () => {\n\t\tif (!state) return;\n\t\tstate = tourTransition(state, \"skip\");\n\t\trestore();\n\t\tfinish();\n\t};\n\n\tnext.addEventListener(\"click\", () => {\n\t\tif (mode === \"next\") advance();\n\t});\n\tskip.addEventListener(\"click\", skipTour);\n\n\tdoc.addEventListener(\"click\", (event) => {\n\t\tif (!state || mode !== \"click\" || !(event.target instanceof win.Element)) return;\n\t\tif (!event.target.closest(step.hit ?? step.target)) return;\n\t\twin.setTimeout(advance, 0);\n\t}, true);\n\tdoc.addEventListener(\"input\", (event) => {\n\t\tif (!state || mode !== \"input\" || !(event.target instanceof win.Element) || !event.target.matches(step.target)) return;\n\t\tif (String(event.target.value ?? \"\").length === 0) return;\n\t\twin.setTimeout(advance, 0);\n\t}, true);\n\tdoc.addEventListener(\"keydown\", (event) => {\n\t\tif (!state) return;\n\t\tconst el = event.target instanceof win.Element ? event.target : null;\n\t\tconst action = keyAction(mode, event.key, placeOf(el), event.shiftKey);\n\t\tif (action === null) return;\n\t\tevent.preventDefault();\n\t\tevent.stopPropagation();\n\t\tif (action === \"skip\") skipTour();\n\t\telse if (action === \"activate\") el.closest(\"[data-tour-focus]\").click();\n\t\telse if (action === \"tab\") {\n\t\t\tconst cycle = focusCycle();\n\t\t\tcycle[cycleIndex(cycle.length, cycle.indexOf(doc.activeElement), event.shiftKey)].focus({ preventScroll: true });\n\t\t}\n\t}, true);\n\tdoc.addEventListener(\"keyup\", (event) => {\n\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;\n\t\tif (event.key === \"Enter\" || event.key === \" \" || event.key === \"Spacebar\") {\n\t\t\tevent.preventDefault();\n\t\t\tevent.stopPropagation();\n\t\t}\n\t}, true);\n\tdoc.addEventListener(\"focusin\", (event) => {\n\t\tif (!state || mode !== \"next\" || !(event.target instanceof win.Element) || !event.target.closest(step.target)) return;\n\t\tnext.focus({ preventScroll: true });\n\t}, true);\n\twin.addEventListener(\"resize\", schedulePaint);\n\twin.addEventListener(\"scroll\", schedulePaint, true);\n\tnew win.MutationObserver((records) => {\n\t\tif (records.some((record) => !root.contains(record.target))) schedulePaint();\n\t}).observe(doc.body, { subtree: true, childList: true, attributes: true });\n\tonLanguageChange(render);\n\n\treturn { start, skip: skipTour, active: () => state !== null, step: () => (state ? state.at : -1) };\n}\n"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/test/unit/tour-web.test.ts:119:15)
+(fail) F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there [3.28ms]
+(pass) web/tour.d.ts declares every export of web/tour.js [1.77ms]
+(pass) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [15.39ms]
+
+test/unit/tooltip-web.test.ts:
+(pass) tooltip-web guard: a tooltip sits below its anchor, centered, with the gap [0.10ms]
+(pass) tooltip-web guard: a tooltip that does not fit below goes above, and stays below when neither side fits [0.05ms]
+(pass) tooltip-web guard: a tooltip is clamped inside the screen edges with the margin [0.03ms]
+(pass) tooltip-web guard: a kept element's title moves to data-tip so the browser's own tooltip never doubles [0.21ms]
+(pass) tooltip-web guard: any other title leaves no tip at all and stays only as aria-description (bug 161) [0.06ms]
+(pass) tooltip-web guard: only a kept element shows its tip text [0.03ms]
+(pass) tooltip-web guard: aria-describedby gains and loses only the tooltip id [0.12ms]
+70 | 	{ name: "aria-describedby gains and loses only the tooltip id", run: (m) => {
+71 | 		deepStrictEqual([m.addId(null, "zgw-tip"), m.addId("a", "zgw-tip"), m.addId("a zgw-tip", "zgw-tip")], ["zgw-tip", "a zgw-tip", "a zgw-tip"]);
+72 | 		deepStrictEqual([m.removeId("a zgw-tip", "zgw-tip"), m.removeId("zgw-tip", "zgw-tip"), m.removeId(null, "zgw-tip")], ["a", "", ""]);
+73 | 	} },
+74 | 	{ name: "F3 V2: the mark the first-run tour writes on the page silences every tip, whatever the element carries", run: (m) => {
+75 | 		strictEqual(m.TIP_QUIET_ATTR, "data-tip-quiet");
+       ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- 'data-tip-quiet'
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/test/unit/tooltip-web.guards.ts:75:3)
+(fail) tooltip-web guard: F3 V2: the mark the first-run tour writes on the page silences every tip, whatever the element carries [5.99ms]
+(pass) app.js installs the page tooltip once at start [5.64ms]
+(pass) only 새 세션, the voice buttons, 확인함, 이벤트 and the settings info icons are marked to keep a tooltip, each with its text [0.62ms]
+(pass) the 정리 list has no tooltip: no overflow mark, the full path stays as a title for aria-description [1.27ms]
+71 | 	};
+72 | 	hover(page.toggleInbox);
+73 | 	expect([tip().hidden, tip().textContent, page.toggleInbox.getAttribute("aria-describedby")]).toEqual([false, "toggle-inbox tip", web.TIP_ID]);
+74 | 	page.doc.body.setAttribute(web.TIP_QUIET_ATTR, "");
+75 | 	hover(page.toggleAgents);
+76 | 	expect([tip().hidden, page.toggleAgents.getAttribute("aria-describedby"), page.toggleInbox.getAttribute("aria-describedby")]).toEqual([true, null, null]);
+                                                                                                                                    ^
+error: expect(received).toEqual(expected)
+
+  [
+-   true,
+-   null,
++   false,
++   "zgw-tip",
+    null,
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-f3fix/test/unit/tooltip-web.test.ts:76:128)
+(fail) F3 V2: while the page carries the tour's quiet mark no tip is drawn, and hovering draws one again once the mark is gone [2.70ms]
+(pass) web/tooltip.d.ts declares every export of web/tooltip.js [0.43ms]
+(pass) the stylesheet draws the tooltip above every layer and hides it until shown [0.29ms]
+
+5 tests failed:
+(fail) F3 V1: on a phone a knowledge file row gives the whole first line to the name, so even a short name stays whole, and the time, size and buttons wrap under it [1.60ms]
+(fail) tour-web guard: F3 V2: a running tour marks the page quiet, so the highlighted button's own tip is never drawn over the bubble, and the mark goes when the tour ends or is skipped [9.14ms]
+(fail) F3 V2: the tour marks the page quiet and the stylesheet keeps every page tooltip out of sight while that mark is there [3.28ms]
+(fail) tooltip-web guard: F3 V2: the mark the first-run tour writes on the page silences every tip, whatever the element carries [5.99ms]
+(fail) F3 V2: while the page carries the tour's quiet mark no tip is drawn, and hovering draws one again once the mark is gone [2.70ms]
+
+ 130 pass
+ 5 fail
+ 1329 expect() calls
+Ran 135 tests across 3 files. [522.00ms]

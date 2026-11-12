@@ -1,0 +1,22 @@
+{
+  "kind": "Attachment293StoreIndependentRoute",
+  "command": 10,
+  "date": "2026-11-06",
+  "PI_PROVIDER": "chatgpt-subscription",
+  "PI_MODEL": "gpt-6-astra",
+  "observation": "functions.eval: print({PI_PROVIDER: env('PI_PROVIDER'), PI_MODEL: env('PI_MODEL')})",
+  "accountSelection": "미확인. login-2를 주장하지 않습니다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "existingVerification": {
+    "store.json": "ENOENT",
+    "storeArtifacts": "verification 디렉터리의 **/store* 검색 결과 없음"
+  },
+  "boundaries": {
+    "delegation": false,
+    "productionAccess": false,
+    "producerEdits": false,
+    "accountOrSettingsChanges": false,
+    "paidCalls": false,
+    "modelRetryAfterQuota": false
+  }
+}

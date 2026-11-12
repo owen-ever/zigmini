@@ -1,0 +1,54 @@
+{
+  "task": "ANDROID-F1: 선택을 취소한 뒤 응답 전에 선택 창을 다시 열어도 취소한 선택을 폐기합니다.",
+  "provider": "anthropic-subscription / claude-opus-5-5 (CONFIRMED: eval의 PI_PROVIDER, PI_MODEL)",
+  "changed_files": [
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt", "sha256": "333c810046dd44f6e794412befba3e5bc9f6f06467ce3fab1360b0c8f8aeb712" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentAsyncTest.kt", "sha256": "20e8a38757623803da43d9fb813ca53a34aa65e762adf7de46095e72f5d522e0" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentMutationTest.kt", "sha256": "9dcaa5deec49ee1a07601925987a03d0a92f04f4c535eb5f8e70822076eb384b" }
+  ],
+  "fix": [
+    "CONFIRMED AppModel.kt:295, 1422, 1474, 1490: closeHostFiles가 응답 전 작업 ID를 기록하고, 늦은 응답은 그 ID로 폐기를 판정합니다. 현재 창의 열림 상태에 의존하지 않습니다.",
+    "CONFIRMED AppModel.kt:1474: 같은 파일을 사용자가 다시 선택하면 취소 기록을 지웁니다.",
+    "CONFIRMED 연결이 바뀐 경우 영수증을 유지하는 기존 동작은 그대로입니다(shouldDiscard의 sameConnection 조건).",
+    "CONFIRMED 폐기 경로에서 busy=false를 뺐습니다. 다시 연 창의 목록 조회 표시를 늦은 폐기가 끝내지 않게 하기 위함입니다. 닫기 동작이 이미 busy를 false로 만듭니다."
+  ],
+  "tests": [
+    {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 900 bash test/fixtures/attachments/android/check.sh app",
+      "stage": "red, AppModel 수정 전",
+      "exit": 1,
+      "result": "CONFIRMED 19개 중 1개 실패: reopeningBeforeTheLateReceiptStillDiscardsTheCancelledSelection, HostDocumentAsyncTest.kt:110 AssertionError(폐기 호출 없음)",
+      "log": ".omo/evidence/attachments-293/takeover/t8-fix-f1/red-app.log"
+    },
+    {
+      "command": "위와 같은 명령, 인수 app",
+      "stage": "green, 수정 후",
+      "exit": 0,
+      "result": "CONFIRMED BUILD SUCCESSFUL, dev.zigmini.app.HostDocument* 전체",
+      "log": ".omo/evidence/attachments-293/takeover/t8-fix-f1/green-app.log"
+    },
+    {
+      "command": "위와 같은 명령, 인수 mutation 42225135750",
+      "stage": "mutation",
+      "exit": 0,
+      "result": "CONFIRMED 새 시드 42225135750. HostSelectionCancels 후보 6개, 선택 6개, 생존 0개, 동등 변이 0개. 기존 HostDocument 후보 20개, 선택 12개, 생존 0개.",
+      "log": ".omo/evidence/attachments-293/takeover/t8-fix-f1/mutation.log",
+      "mutants": ".omo/evidence/attachments-293/takeover/t8-fix-f1/mutation-output.txt"
+    }
+  ],
+  "new_test_cases": {
+    "regular": 2,
+    "mutation_surveillance": 1,
+    "ratio": "1/3, 기준 20% 이상 충족"
+  },
+  "manual_qa": {
+    "artifact": null,
+    "note": "지시에 따라 에뮬레이터를 띄우지 않았습니다. 증거는 Robolectric의 실제 AppModel 시험까지입니다. 실제 서버 권한, 에뮬레이터 흐름은 확인하지 않았습니다. 전체 빌드도 지시에 따라 실행하지 않았습니다."
+  },
+  "cleanup": "CONFIRMED 각 실행 로그의 T8_CLEANED에서 컨테이너와 Gradle 잠금 해제를 확인했습니다. 실행 뒤 zgw-t8 컨테이너와 /tmp/zigmini-android-gradle.lock은 남아 있지 않습니다. 임시 폴더는 만들지 않았습니다.",
+  "risks": [
+    "GUESS 세션이 바뀌어 응답이 버려지면 취소 ID가 집합에 남을 수 있습니다. UUID라 충돌하지 않고 양도 작습니다.",
+    "CONFIRMED 쓰기 범위 안의 파일만 수정했습니다. kotlin-lsp가 없어 LSP 진단은 실행하지 못했고, Gradle 컴파일로 대신 확인했습니다.",
+    "CONFIRMED 스왑 사용률은 실행 중 최대 약 91.5%로 95% 미만이었고, 디스크 여유는 84GiB 이상이었습니다."
+  ]
+}

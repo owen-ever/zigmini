@@ -1,0 +1,110 @@
+{
+  "scenario": "Q-10",
+  "gateway": "bun src/main.ts (real process)",
+  "rows": [
+    {
+      "boundary": "collaboration.admission.before-commit",
+      "killedBy": "SIGKILL",
+      "requests": [],
+      "activations": [],
+      "results": 0,
+      "deliveryUnknownEvents": 0,
+      "openTurns": {
+        "A": false,
+        "B": false
+      },
+      "modelCalls": [
+        "A:owner:0:copies=1",
+        "A:owner:1:copies=1",
+        "A:ping:0:copies=1"
+      ],
+      "waitFailures": [],
+      "expected": "no admitted request; nothing reaches B"
+    },
+    {
+      "boundary": "collaboration.admission.after-commit",
+      "killedBy": "SIGKILL",
+      "requests": [
+        "completed"
+      ],
+      "activations": [
+        "reply:consumed:quiesced",
+        "request:consumed:quiesced"
+      ],
+      "results": 1,
+      "deliveryUnknownEvents": 0,
+      "openTurns": {
+        "A": false,
+        "B": false
+      },
+      "modelCalls": [
+        "A:owner:0:copies=1",
+        "A:owner:1:copies=1",
+        "B:request:0:copies=1",
+        "B:request:1:copies=1",
+        "A:reply:0:copies=1",
+        "A:ping:0:copies=1"
+      ],
+      "waitFailures": [],
+      "expected": "the committed request is dispatched by the restarted gateway and answered once"
+    },
+    {
+      "boundary": "collaboration.input.rpc-written",
+      "killedBy": "SIGKILL",
+      "requests": [
+        "interrupted"
+      ],
+      "activations": [
+        "request:consumed:quiesced"
+      ],
+      "results": 0,
+      "deliveryUnknownEvents": 1,
+      "openTurns": {
+        "A": false,
+        "B": false
+      },
+      "modelCalls": [
+        "A:owner:0:copies=1",
+        "A:owner:1:copies=1",
+        "B:request:0:copies=1",
+        "B:request:1:copies=1",
+        "A:ping:0:copies=1"
+      ],
+      "waitFailures": [],
+      "expected": "unknown/unresolved_delivery at restart; the input is never sent again",
+      "requestStates": [
+        "running",
+        "unresolved_delivery",
+        "running",
+        "interrupted"
+      ]
+    },
+    {
+      "boundary": "collaboration.result.committed",
+      "killedBy": "SIGKILL",
+      "requests": [
+        "completed"
+      ],
+      "activations": [
+        "reply:consumed:quiesced",
+        "request:consumed:quiesced"
+      ],
+      "results": 1,
+      "deliveryUnknownEvents": 0,
+      "openTurns": {
+        "A": false,
+        "B": false
+      },
+      "modelCalls": [
+        "A:owner:0:copies=1",
+        "A:owner:1:copies=1",
+        "B:request:0:copies=1",
+        "B:request:1:copies=1",
+        "A:reply:0:copies=1",
+        "A:ping:0:copies=1"
+      ],
+      "waitFailures": [],
+      "expected": "the committed result reaches A once, from the restarted gateway"
+    }
+  ]
+}

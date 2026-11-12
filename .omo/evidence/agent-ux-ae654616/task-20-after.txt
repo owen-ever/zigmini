@@ -1,0 +1,87 @@
+# agent-ux-ae654616 todo 20 (bug 283) - AFTER the fix
+# worktree: ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t20 (base 60034430 + todo 20 changes)
+# clean env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8
+
+## 1. The new test and guard (failing before, see task-20-before.txt)
+# bun test test/unit/agent-web.test.ts -t "todo 20|stale-definition|header-view-names|header status and new-session"
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+(pass) app.js draws the screens from web/agents.js: sidebar group, header status and new-session button, dialog, events and the per-conversation slash list [2.33ms]
+(pass) agent-ux todo 20 (bug 283): the header's definition notice is a status text with a visible explanation, and the new-session button carries the action while the definition changed [1.58ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.16ms]
+(pass) agent web guard: stale-definition-is-a-status-text-and-the-new-session-button-applies-it [0.10ms]
+
+ 4 pass
+ 54 filtered out
+ 0 fail
+ 66 expect() calls
+Ran 4 tests across 1 file. [36.00ms]
+
+## 2. ALL web unit tests (brief-common.md): bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts (pass lines omitted)
+
+bun test v1.4.2 (744846f84)
+test/unit/web-i18n-c.test.ts:
+test/unit/app-download-web.test.ts:
+test/unit/profile-web.test.ts:
+test/unit/work-id-copy-web.test.ts:
+test/unit/settings-i18n-web.test.ts:
+test/unit/voice-web.test.ts:
+test/unit/diagram-web.test.ts:
+test/unit/shortcuts-web.test.ts:
+test/unit/chat-order-web.test.ts:
+test/unit/recall-web.test.ts:
+test/unit/security-web.test.ts:
+test/unit/inbox-chat-question-web.test.ts:
+test/unit/reference-upload-web.test.ts:
+test/unit/decisions-web.test.ts:
+test/unit/notification-web.test.ts:
+test/unit/activity-web.test.ts:
+test/unit/chat-labels-web.test.ts:
+test/unit/update-web.test.ts:
+test/unit/card-bind-web.test.ts:
+test/unit/lastsent-web.test.ts:
+test/unit/message-reference-web.test.ts:
+test/unit/agent-web.test.ts:
+test/unit/tour-web.test.ts:
+test/unit/autocopy-web.test.ts:
+test/unit/chat-overflow-web.test.ts:
+test/unit/work-status-web.test.ts:
+test/unit/enroll-web.test.ts:
+test/unit/turn-stats-web.test.ts:
+test/unit/read-receipt-web.test.ts:
+test/unit/gc-web.test.ts:
+test/unit/tooltip-web.test.ts:
+ 512 pass
+ 0 fail
+ 3648 expect() calls
+Ran 512 tests across 31 files. [496.00ms]
+
+## 3. Typecheck: bunx tsc --noEmit -p .
+
+tsc exit=0
+
+## 4. Mutation pair agent-web (heavy mutation slot, fresh random seed): bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 700 bun run test:mutation agent-web
+# evidence json moved beside this file: 2026-11-05T113224.991Z-agent-web-seed831175944.json (24/24 killed, 0 survivors, 0 EQUIVALENT; 2 of the 24 sampled mutants sit in the todo 20 regions - headerView's staleReason literal and staleNotice's unknown branch - both killed by the new guard stale-definition-is-a-status-text-and-the-new-session-button-applies-it)
+
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "700" bun run test:mutation agent-web
+$ bun scripts/mutation-run.ts agent-web
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=40811
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-web.test.ts:
+MUTATION_SEED seed=831175944 sample=24 candidates=358 excluded=0
+MUTATION_CONTROL ms=118 limit=10000
+MUTATION_RESULT seed=831175944 killed=24/24 ms=1780
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-t20/.omo/evidence/mutation/2026-11-05T113224.991Z-agent-web-seed831175944.json
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1790.37ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.81s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+
+
+## 5. Screen QA: see task-20-qa.txt / task-20-qa.json (PASS, 6 steps, 17 checks, 7 captures task-20-*.png)

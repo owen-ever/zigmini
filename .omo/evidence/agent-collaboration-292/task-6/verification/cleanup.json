@@ -1,0 +1,42 @@
+{
+  "level": "CONFIRMED",
+  "sourceFrozen": true,
+  "sourceSnapshotFiles": 1177,
+  "changedSourceFiles": [],
+  "changedSupportInputs": [],
+  "parentNodeModulesSymlinkPreserved": true,
+  "ownedMonitors": [
+    {"id": "mon_VPAJDGP8642RNSPG", "state": "completed", "exitCode": 0},
+    {"id": "mon_BJN0R7FEP7GMC4DC", "state": "completed", "exitCode": 0}
+  ],
+  "ownedRootMoves": [
+    {"path": "/tmp/t6verify-pending.2EzqOx", "destination": "Trash", "exitCode": 0},
+    {"path": "/tmp/t6verify-routing.Pzdwtn", "destination": "Trash", "exitCode": 0}
+  ],
+  "processAudit": {
+    "commands": [
+      "perl -e 'alarm shift; exec @ARGV' 30 lsof -a -u <actual-process-uid> -d cwd -Fpn",
+      "ps -axo pid=,ppid=,command="
+    ],
+    "exitCodes": [0, 0],
+    "stderrPresent": false,
+    "remainingOwnedCwds": [],
+    "remainingOwnedProcesses": [],
+    "ownershipSelectors": [
+      "t6verify-pending.2EzqOx",
+      "t6verify-routing.Pzdwtn",
+      "exact wrapper PIDs 9724 and 9786"
+    ]
+  },
+  "ownedQueuesOrListenersCreatedOutsideFixtures": 0,
+  "harnessTeardown": {
+    "basis": "Unmodified harness.stop awaits session close, process exits and descendant drains, then checks fixture-owned processes; teardown errors fail the suite.",
+    "source": "test/contract/harness.ts:225-284",
+    "newContractSuiteExitCode": 0,
+    "limitation": "The unchanged legacy work-routing harness removes its own internal fixture roots with rmSync. The verifier-created outer roots were moved to Trash. No test or harness was changed."
+  },
+  "producerCleanup": "../cleanup.json",
+  "preserved": ["all product files", "all tests", "all original task-6 evidence", "parent workspace", "parent-owned node_modules symlink"],
+  "noCommitMergePushDeployment": true,
+  "noProductionDatabaseOrMutatingApi": true
+}

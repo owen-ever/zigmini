@@ -1,0 +1,38 @@
+# todo 4 after the fix
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-control.test.ts
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-control.test.ts:
+(pass) agent guard: tool allowlist is exact with web disabled and enabled [6.14ms]
+(pass) agent guard: new daily files are allowed but traversal and symlink escapes are blocked [3.50ms]
+(pass) agent guard: source and lock files cannot be changed through direct paths or aliases [4.03ms]
+(pass) agent guard: MEMORY writes enforce UTF-8 bytes including the exact cap [3.42ms]
+(pass) agent guard: MEMORY edits measure the native multi-edit result not replacement size [2.82ms]
+(pass) agent guard: only the live lock owner writes and shutdown never releases another owner [4.23ms]
+(pass) agent guard: file listing keeps 200 entries and counts the rest on one line [41.66ms]
+(pass) agent guard: file listing leaves out links, hidden names and folders deeper than three levels [4.14ms]
+(pass) agent guard: a waiting session acquires knowledge when the previous owner releases it [2.97ms]
+(pass) warning RPC reports the definition captured by session_start, not a later save [3.25ms]
+(pass) each turn lists uploaded files and outputs with sizes, after the role prompt and before the names [2.62ms]
+(pass) a file uploaded between turns is listed in the next turn of the same session [2.97ms]
+(pass) empty and missing areas are listed as (none) [2.42ms]
+(pass) a linked source folder drops the block with a warning and the turn continues [2.63ms]
+(pass) file names cannot add lines to the listing block [2.37ms]
+(pass) extension is inert for main, work, missing agent id and non-interactive agents [0.05ms]
+(pass) definition behavior and MEMORY remain snapshotted while identity refreshes each turn [2.69ms]
+(pass) an over-cap starting MEMORY emits a warning and omits the snapshot [2.19ms]
+(pass) rules toggles select shipped gateway=false and installation=false sources [2.22ms]
+(pass) rules toggles select shipped gateway=false and installation=true sources [2.29ms]
+(pass) rules toggles select shipped gateway=true and installation=false sources [2.41ms]
+(pass) rules toggles select shipped gateway=true and installation=true sources [2.54ms]
+(pass) only allowlisted skill bodies are available and explicit disallowed skills are intercepted [3.03ms]
+(pass) request rules use the shared provider request transformation [2.22ms]
+(pass) failed reload leaves all tools denied rather than reusing an old definition [2.60ms]
+(pass) concurrent MEMORY mutations cannot both reserve the same size budget [2.94ms]
+(pass) dangling escape links fail closed and execution-time policies recheck paths [2.22ms]
+
+ 27 pass
+ 0 fail
+ 69 expect() calls
+Ran 27 tests across 1 file. [128.00ms]

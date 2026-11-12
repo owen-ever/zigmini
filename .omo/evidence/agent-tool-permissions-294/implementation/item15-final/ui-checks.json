@@ -1,0 +1,2222 @@
+{
+  "task": "294 item 15: inbox grant card and agent tool permissions editor (C8, Q17/Q19)",
+  "browser": {
+    "rank": 1,
+    "engine": "Aside official CLI (aside repl)",
+    "reason": "rank 1 reachable; no lower rank used"
+  },
+  "preflight": {
+    "asideBin": "~/.local/bin/aside",
+    "account": "u0",
+    "userTabs": 16,
+    "activeTabs": 1,
+    "lanOrigin": "<lan-host>:<port> (non-loopback fixture page server)"
+  },
+  "engine": {
+    "stock": {
+      "omo": "5.1.51",
+      "senpi": "2026.10.27-1"
+    },
+    "built": "5.1.51-zgw.6",
+    "manifestRevision": 6,
+    "patches": 9,
+    "files": 74,
+    "manifestSha256": "d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c",
+    "omoBin": "/private/tmp/zgw294-engine-gZlZbC/home/omo/5.1.51-zgw.6/node_modules/omo-ai/bin/omo.js",
+    "buildMs": 8835,
+    "home": "<engine-temp>/home (temp, trashed at the end)"
+  },
+  "asideLink": {
+    "bridgeHome": "<harness-temp>/home",
+    "link": ".local/bin/aside -> ~/.local/bin/aside"
+  },
+  "liveSend": {
+    "snapshotBeforeHello": false,
+    "echoed": true,
+    "errorFrame": null,
+    "wsEventTypes": [
+      "state.snapshot",
+      "device.list",
+      "device.pairing",
+      "message.user"
+    ]
+  },
+  "engineProbe": {
+    "requests": 19,
+    "toolsOfferedToAgentSession": [
+      "ask_user_question",
+      "edit",
+      "read",
+      "record_agreement",
+      "record_fact",
+      "write",
+      "zgw_agent_history_search",
+      "zgw_aside",
+      "zgw_attachment_read"
+    ],
+    "zgwAsideOffered": true,
+    "kinds": [
+      "open",
+      "held",
+      "continuation:read",
+      "held",
+      "other",
+      "continuation:answer",
+      "open",
+      "tool_result",
+      "reread",
+      "click",
+      "held",
+      "continuation:held",
+      "continuation:reread",
+      "fill",
+      "held",
+      "continuation:held",
+      "reread",
+      "tool_result",
+      "continuation:answer"
+    ],
+    "continuations": 6,
+    "nonceReachedModel": true,
+    "decisionsAfterProbe": 3
+  },
+  "live": {
+    "nonce": "<nonce>",
+    "page": "<lan-host>:<port>/tab/<nonce>",
+    "grants": {
+      "status": 200,
+      "items": [
+        {
+          "id": "91693e9d-f135-436d-b772-c8c004cbb1b9",
+          "state": "active",
+          "revision": 1,
+          "tool": "zgw_aside",
+          "operations": [
+            "open_owned"
+          ]
+        },
+        {
+          "id": "0b18ff83-5875-4bca-b130-f5a57d9563f1",
+          "state": "active",
+          "revision": 1,
+          "tool": "zgw_aside",
+          "operations": [
+            "read"
+          ]
+        },
+        {
+          "id": "2293bdfd-5c14-4e78-b8c2-6201377b4871",
+          "state": "active",
+          "revision": 1,
+          "tool": "zgw_aside",
+          "operations": [
+            "click"
+          ]
+        },
+        {
+          "id": "daddd2a8-2db6-4428-9fae-0d3585cc8ef1",
+          "state": "active",
+          "revision": 1,
+          "tool": "zgw_aside",
+          "operations": [
+            "fill"
+          ]
+        }
+      ],
+      "policy": {
+        "agentId": "f7c53e7e",
+        "lifecycleEpoch": 1,
+        "accessState": "open",
+        "authorityEpoch": 1,
+        "policyRevision": 4
+      },
+      "pending": 0
+    },
+    "grantedOperations": [
+      "click",
+      "fill",
+      "open_owned",
+      "read"
+    ],
+    "nonceInAnswer": true,
+    "nonceReachedModel": true,
+    "replies": 18,
+    "webAllowed": {
+      "read": true,
+      "clickAction": true
+    },
+    "cards": {
+      "open": {
+        "purpose": "agent_tool_grant",
+        "operation": "open_owned",
+        "scope": null
+      },
+      "read": {
+        "purpose": "agent_tool_grant",
+        "operation": "read",
+        "scope": {
+          "kind": "owned_target",
+          "targetHandle": "<handle>",
+          "targetLabel": "http://<lan-host>:58220"
+        }
+      },
+      "clickGrant": {
+        "purpose": "agent_tool_grant",
+        "operation": "click",
+        "scope": {
+          "kind": "owned_target",
+          "targetHandle": "<handle>",
+          "targetLabel": "http://<lan-host>:58220"
+        }
+      },
+      "clickAction": {
+        "purpose": "agent_tool_action",
+        "operation": "click",
+        "scope": {
+          "kind": "owned_target",
+          "targetHandle": "<handle>",
+          "targetLabel": "http://<lan-host>:58220",
+          "element": "button \"좋아요\""
+        }
+      },
+      "fillGrant": {
+        "purpose": "agent_tool_grant",
+        "operation": "fill",
+        "scope": {
+          "kind": "owned_target",
+          "targetHandle": "<handle>",
+          "targetLabel": "http://<lan-host>:58220"
+        }
+      },
+      "fillAction": {
+        "purpose": "agent_tool_action",
+        "operation": "fill",
+        "scope": {
+          "kind": "owned_target",
+          "targetHandle": "<handle>",
+          "targetLabel": "http://<lan-host>:58220",
+          "element": "textarea \"새 스레드 작성\"",
+          "value": "ZGW-FILL-TEST"
+        }
+      }
+    },
+    "ownedFixtureTabsOpen": 1,
+    "pageGets": 1,
+    "pageEvents": {
+      "click": 1,
+      "input": 1,
+      "load": 1
+    },
+    "likeClicks": 1,
+    "draftInputs": 1,
+    "tabs": {
+      "baseline": 16,
+      "now": 17,
+      "activeTabChanged": false
+    }
+  },
+  "seeded": [
+    {
+      "name": "allow",
+      "state": "pending"
+    },
+    {
+      "name": "deny",
+      "state": "pending"
+    },
+    {
+      "name": "picker",
+      "state": "pending"
+    },
+    {
+      "name": "picker2",
+      "state": "pending"
+    }
+  ],
+  "d4Tab": {
+    "opened": true,
+    "url": "<lan-host>:<port>/tab/<d4-nonce>"
+  },
+  "d4": {
+    "listStatus": 400,
+    "listBody": "{\"error\":\"not_aside_target_card\"}",
+    "picker2": "absent"
+  },
+  "grantAfterAllow": {
+    "status": 200,
+    "items": [
+      {
+        "id": "ed85a3fa-1b31-4824-93b5-37814db2074b",
+        "state": "active",
+        "revision": 1,
+        "tool": "zgw_aside",
+        "operations": [
+          "read"
+        ]
+      }
+    ],
+    "policy": {
+      "agentId": "6210008c",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 1
+    },
+    "pending": 1
+  },
+  "liveAfterRevokeAll": {
+    "status": 200,
+    "items": [],
+    "policy": {
+      "agentId": "f7c53e7e",
+      "lifecycleEpoch": 1,
+      "accessState": "blocked",
+      "authorityEpoch": 2,
+      "policyRevision": 6
+    },
+    "pending": 0
+  },
+  "designTokens": {
+    "newRules": 40,
+    "tokens": [
+      "var(--muted)",
+      "var(--text)",
+      "var(--ok-soft)",
+      "var(--ok)",
+      "var(--bg-input)",
+      "var(--warn-soft)",
+      "var(--warn)"
+    ],
+    "literals": [
+      {
+        "literal": "#4e5058",
+        "alsoInExistingRules": true
+      },
+      {
+        "literal": "#1e1f22",
+        "alsoInExistingRules": true
+      },
+      {
+        "literal": "#a3acff",
+        "alsoInExistingRules": true
+      },
+      {
+        "literal": "#f38b8d",
+        "alsoInExistingRules": true
+      },
+      {
+        "literal": "rgba(88, 101, 242, 0.22)",
+        "alsoInExistingRules": true
+      }
+    ]
+  },
+  "checks": [
+    {
+      "step": "engine",
+      "name": "manifest revision 6 built into the temp home",
+      "pass": true,
+      "detail": {
+        "stock": {
+          "omo": "5.1.51",
+          "senpi": "2026.10.27-1"
+        },
+        "built": "5.1.51-zgw.6",
+        "manifestRevision": 6,
+        "patches": 9,
+        "files": 74,
+        "manifestSha256": "d784900aa8573978b1228ba252a1e78d144e7f656427ea14d7a3eb6dc258352c",
+        "omoBin": "/private/tmp/zgw294-engine-gZlZbC/home/omo/5.1.51-zgw.6/node_modules/omo-ai/bin/omo.js",
+        "buildMs": 8835,
+        "home": "<engine-temp>/home (temp, trashed at the end)"
+      }
+    },
+    {
+      "step": "gateway",
+      "name": "isolated gateway up with the rev-6 engine and the scripted model",
+      "pass": true,
+      "detail": {
+        "web": "127.0.0.1:<port>",
+        "language": 200
+      }
+    },
+    {
+      "step": "agent",
+      "name": "agent created through the real API (managed, zero grants)",
+      "pass": true,
+      "detail": {
+        "status": 201,
+        "agentId": "<id>"
+      }
+    },
+    {
+      "step": "agent",
+      "name": "live agent created through the real API (managed, zero grants)",
+      "pass": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "step": "live",
+      "name": "the live agent prompt over the trusted web websocket is accepted and starts a turn (no error frame)",
+      "pass": true,
+      "detail": {
+        "snapshotBeforeHello": false,
+        "echoed": true,
+        "errorFrame": null,
+        "wsEventTypes": [
+          "state.snapshot",
+          "device.list",
+          "device.pairing",
+          "message.user"
+        ]
+      }
+    },
+    {
+      "step": "live",
+      "name": "the live agent's ungranted zgw_aside open_owned call is held as one real inbox card (D1/D2), not refused, with no grant yet",
+      "pass": true,
+      "detail": {
+        "grantsBefore": 0,
+        "held": "open_owned",
+        "pendingLiveCards": 1
+      }
+    },
+    {
+      "step": "live",
+      "name": "the owner allow of the open_owned card is accepted by the real answer route (POST /api/decisions/:id/answer)",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "step": "live",
+      "name": "the owner allow created exactly one active zgw_aside open_owned grant for the live agent (D2)",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "items": [
+          {
+            "id": "91693e9d-f135-436d-b772-c8c004cbb1b9",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "open_owned"
+            ]
+          }
+        ],
+        "policy": {
+          "agentId": "f7c53e7e",
+          "lifecycleEpoch": 1,
+          "accessState": "open",
+          "authorityEpoch": 1,
+          "policyRevision": 1
+        },
+        "pending": 0
+      }
+    },
+    {
+      "step": "live",
+      "name": "B1: after the owner allow the stored open_owned call ran exactly once in the real browser (one page load, one work tab) and the work continued to the read",
+      "pass": true,
+      "detail": {
+        "pageGets": 1,
+        "workTabs": 1,
+        "loads": 1
+      }
+    },
+    {
+      "step": "live",
+      "name": "C7: the read of the opened work tab (a second, different operation after the grant) is held as exactly one NEW grant card with the owned-target scope; the open_owned grant is unchanged",
+      "pass": true,
+      "detail": {
+        "card": {
+          "purpose": "agent_tool_grant",
+          "operation": "read",
+          "scope": {
+            "kind": "owned_target",
+            "targetHandle": "<handle>",
+            "targetLabel": "http://<lan-host>:58220"
+          }
+        },
+        "pendingLiveCards": 1,
+        "grants": [
+          [
+            "open_owned"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "viewport live-read-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "color scheme emulated live-read-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "the live read card is listed on the real inbox screen",
+      "pass": true,
+      "detail": {
+        "toolCards": 1
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card rows: the live agent, 직접 요청, Aside - 탭 읽기, the work tab as target, 페이지 본문과 이미지 읽기, 권한을 회수할 때까지",
+      "pass": true,
+      "detail": {
+        "labels": [
+          "에이전트",
+          "요청 경로",
+          "도구",
+          "대상",
+          "동작",
+          "유지 기간"
+        ],
+        "values": [
+          "탭 읽기 에이전트",
+          "직접 요청",
+          "Aside - 탭 읽기",
+          "http://<lan-host>:<port>",
+          "페이지 본문과 이미지 읽기",
+          "권한을 회수할 때까지"
+        ]
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card title, note and restriction",
+      "pass": true,
+      "detail": {
+        "title": "도구 사용 허가",
+        "note": "허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다.",
+        "restriction": "게시, 입력, 다른 탭의 조작은 허용하지 않습니다."
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "read card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)",
+      "pass": true,
+      "detail": [
+        [
+          "allow",
+          "이 범위 허용",
+          false
+        ],
+        [
+          "deny",
+          "허용하지 않음",
+          false
+        ]
+      ]
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "the real allow button answers the live read card (it leaves the open list or shows 권한을 허용했습니다)",
+      "pass": true,
+      "detail": {
+        "notes": "",
+        "cardStillListed": false
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "viewport restored live-read-card-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "live-read-card-ko",
+      "name": "Aside step live-read-card-ko completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "live",
+      "name": "the read card was answered on the real inbox screen (not through the API)",
+      "pass": true,
+      "detail": {
+        "status": "absent"
+      }
+    },
+    {
+      "step": "live",
+      "name": "after the read allow the live agent holds exactly the open_owned and read grants (one per card) and the page was still loaded once (the read ran without a reload)",
+      "pass": true,
+      "detail": {
+        "grants": [
+          [
+            "open_owned"
+          ],
+          [
+            "read"
+          ]
+        ],
+        "pageGets": 1
+      }
+    },
+    {
+      "step": "live",
+      "name": "C7: the click (outside the open_owned and read grants) is held as one new grant card after the fresh read ran under the read grant; nothing clicked yet",
+      "pass": true,
+      "detail": {
+        "card": {
+          "purpose": "agent_tool_grant",
+          "operation": "click",
+          "scope": {
+            "kind": "owned_target",
+            "targetHandle": "<handle>",
+            "targetLabel": "http://<lan-host>:58220"
+          }
+        },
+        "likeClicks": 0
+      }
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: after the click grant the stored click is not run; it opens exactly one agent_tool_action card naming the work tab and the element, with no click on the page",
+      "pass": true,
+      "detail": {
+        "card": {
+          "purpose": "agent_tool_action",
+          "operation": "click",
+          "scope": {
+            "kind": "owned_target",
+            "targetHandle": "<handle>",
+            "targetLabel": "http://<lan-host>:58220",
+            "element": "button \"좋아요\""
+          }
+        },
+        "likeClicks": 0
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "viewport live-action-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "color scheme emulated live-action-card-ko",
+      "pass": true
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "the live click action card is listed on the real inbox screen",
+      "pass": true,
+      "detail": {
+        "toolCards": 1
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card rows: the live agent, 직접 요청, Aside - 클릭, the work tab as target, 선택한 요소 클릭, 이 동작 한 번만",
+      "pass": true,
+      "detail": {
+        "labels": [
+          "에이전트",
+          "요청 경로",
+          "도구",
+          "대상",
+          "동작",
+          "유지 기간"
+        ],
+        "values": [
+          "탭 읽기 에이전트",
+          "직접 요청",
+          "Aside - 클릭",
+          "http://<lan-host>:<port> (button \"좋아요\")",
+          "선택한 요소 클릭",
+          "이 동작 한 번만"
+        ]
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card title, note and restriction",
+      "pass": true,
+      "detail": {
+        "title": "동작 한 번 확인",
+        "note": "허용하면 이 요소에 이 동작을 정확히 한 번 실행합니다. 요소나 값이 바뀌면 다시 묻습니다.",
+        "restriction": "다른 클릭, 입력, 게시는 하지 않습니다."
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "click action card choices 이 범위 허용 / 허용하지 않음, both enabled, no tab picker (an owned work tab needs none)",
+      "pass": true,
+      "detail": [
+        [
+          "allow",
+          "이 범위 허용",
+          false
+        ],
+        [
+          "deny",
+          "허용하지 않음",
+          false
+        ]
+      ]
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "the real allow button answers the live click action card (it leaves the open list or shows 권한을 허용했습니다)",
+      "pass": true,
+      "detail": {
+        "notes": "",
+        "cardStillListed": false
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "viewport restored live-action-card-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "live-action-card-ko",
+      "name": "Aside step live-action-card-ko completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "live",
+      "name": "the click action card was answered on the real inbox screen (not through the API)",
+      "pass": true,
+      "detail": {
+        "status": "absent"
+      }
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: after the action allow the gateway delivers the click once with its consumed ticket and the real page sees exactly one 좋아요 click",
+      "pass": true,
+      "detail": {
+        "likeClicks": 1,
+        "apiAllowStatus": null,
+        "lastGatewayDelivery": "agent tool delivery: {\"state\":\"resumed\",\"continuationId\":\"565f5d81-3ef2-4454-b493-52ecb4832a69\"}",
+        "status": "absent"
+      }
+    },
+    {
+      "step": "live",
+      "name": "C8: after the click the fresh read ran under the read grant and the fill is held as one new grant card",
+      "pass": true,
+      "detail": {
+        "likeClicks": 1,
+        "card": {
+          "purpose": "agent_tool_grant",
+          "operation": "fill",
+          "scope": {
+            "kind": "owned_target",
+            "targetHandle": "<handle>",
+            "targetLabel": "http://<lan-host>:58220"
+          }
+        }
+      }
+    },
+    {
+      "step": "live",
+      "name": "B2/C8: the fill opens one action card that names the textarea and shows the exact value; nothing typed yet",
+      "pass": true,
+      "detail": {
+        "card": {
+          "purpose": "agent_tool_action",
+          "operation": "fill",
+          "scope": {
+            "kind": "owned_target",
+            "targetHandle": "<handle>",
+            "targetLabel": "http://<lan-host>:58220",
+            "element": "textarea \"새 스레드 작성\"",
+            "value": "ZGW-FILL-TEST"
+          }
+        },
+        "inputs": 0
+      }
+    },
+    {
+      "step": "live",
+      "name": "C8: the ticketed fill ran once after the real-route allow (page input on the composer), no submit or post happened, the like click count is still one, and the agent's final answer reports the fill",
+      "pass": true,
+      "detail": {
+        "inputs": 1,
+        "submits": 0,
+        "likeClicks": 1,
+        "answerPreview": "2d-fb0b86269301\nASIDE_HELD permission_pending agent-op:call_aside_5_fill\nASIDE_HELD action_confirmation_pending agent-action:codemode-9e2d61e7-991a-4f9d-9a1d-653b6a8395f6\nASIDE_RESULT: acted fill done"
+      }
+    },
+    {
+      "step": "live",
+      "name": "one-shot: no live card stays pending after the chain (every grant and action card answered once) and no second click followed",
+      "pass": true,
+      "detail": {
+        "pendingLiveCards": 0,
+        "cards": {
+          "open": {
+            "purpose": "agent_tool_grant",
+            "operation": "open_owned",
+            "scope": null
+          },
+          "read": {
+            "purpose": "agent_tool_grant",
+            "operation": "read",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "clickGrant": {
+            "purpose": "agent_tool_grant",
+            "operation": "click",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "clickAction": {
+            "purpose": "agent_tool_action",
+            "operation": "click",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220",
+              "element": "button \"좋아요\""
+            }
+          },
+          "fillGrant": {
+            "purpose": "agent_tool_grant",
+            "operation": "fill",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "fillAction": {
+            "purpose": "agent_tool_action",
+            "operation": "fill",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220",
+              "element": "textarea \"새 스레드 작성\"",
+              "value": "ZGW-FILL-TEST"
+            }
+          }
+        }
+      }
+    },
+    {
+      "step": "engine-probe",
+      "name": "zgw_aside is offered to the live agent session (plan C7, D1)",
+      "pass": true,
+      "detail": {
+        "offered": [
+          "ask_user_question",
+          "edit",
+          "read",
+          "record_agreement",
+          "record_fact",
+          "write",
+          "zgw_agent_history_search",
+          "zgw_aside",
+          "zgw_attachment_read"
+        ]
+      }
+    },
+    {
+      "step": "live",
+      "name": "after the chain the live agent holds one active grant per allowed grant card (open_owned, read, click, fill) and exactly one managed continuation ran per delivery (six)",
+      "pass": true,
+      "detail": {
+        "grants": [
+          {
+            "id": "91693e9d-f135-436d-b772-c8c004cbb1b9",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "open_owned"
+            ]
+          },
+          {
+            "id": "0b18ff83-5875-4bca-b130-f5a57d9563f1",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "read"
+            ]
+          },
+          {
+            "id": "2293bdfd-5c14-4e78-b8c2-6201377b4871",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "click"
+            ]
+          },
+          {
+            "id": "daddd2a8-2db6-4428-9fae-0d3585cc8ef1",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "fill"
+            ]
+          }
+        ],
+        "grantedOperations": [
+          "click",
+          "fill",
+          "open_owned",
+          "read"
+        ],
+        "continuations": 6,
+        "kinds": [
+          "open",
+          "held",
+          "continuation:read",
+          "held",
+          "other",
+          "continuation:answer",
+          "open",
+          "tool_result",
+          "reread",
+          "click",
+          "held",
+          "continuation:held",
+          "continuation:reread",
+          "fill",
+          "held",
+          "continuation:held",
+          "reread",
+          "tool_result",
+          "continuation:answer"
+        ]
+      }
+    },
+    {
+      "step": "live",
+      "name": "the live agent's final answer (read from the conversation history) carries the nonce read from the real browser through zgw_aside (D1/D2 end to end)",
+      "pass": true,
+      "detail": {
+        "nonceInAnswer": true,
+        "nonceReachedModel": true,
+        "answerPreview": "ASIDE_HELD permission_pending agent-op:call_aside_open\nASIDE_HELD permission_pending agent-op:call_aside_1_read\nHello from the fake model. Done.\nASIDE_RESULT: Threads 시험 ZGWN-LIVE-343de3 / Threads 형태 시험 페이지\n@qa_fixture\n\n오늘의 식별자 ZGWN-LIVE-343de3\n\n좋아요\n게시"
+      }
+    },
+    {
+      "step": "live",
+      "name": "D5: the work tab the production adapter opened is still open after the chain, was loaded once, and saw exactly the allowed actions (one click, the fill input, no submit)",
+      "pass": true,
+      "detail": {
+        "nonce": "<nonce>",
+        "page": "<lan-host>:<port>/tab/<nonce>",
+        "grants": {
+          "status": 200,
+          "items": [
+            {
+              "id": "91693e9d-f135-436d-b772-c8c004cbb1b9",
+              "state": "active",
+              "revision": 1,
+              "tool": "zgw_aside",
+              "operations": [
+                "open_owned"
+              ]
+            },
+            {
+              "id": "0b18ff83-5875-4bca-b130-f5a57d9563f1",
+              "state": "active",
+              "revision": 1,
+              "tool": "zgw_aside",
+              "operations": [
+                "read"
+              ]
+            },
+            {
+              "id": "2293bdfd-5c14-4e78-b8c2-6201377b4871",
+              "state": "active",
+              "revision": 1,
+              "tool": "zgw_aside",
+              "operations": [
+                "click"
+              ]
+            },
+            {
+              "id": "daddd2a8-2db6-4428-9fae-0d3585cc8ef1",
+              "state": "active",
+              "revision": 1,
+              "tool": "zgw_aside",
+              "operations": [
+                "fill"
+              ]
+            }
+          ],
+          "policy": {
+            "agentId": "f7c53e7e",
+            "lifecycleEpoch": 1,
+            "accessState": "open",
+            "authorityEpoch": 1,
+            "policyRevision": 4
+          },
+          "pending": 0
+        },
+        "grantedOperations": [
+          "click",
+          "fill",
+          "open_owned",
+          "read"
+        ],
+        "nonceInAnswer": true,
+        "nonceReachedModel": true,
+        "replies": 18,
+        "webAllowed": {
+          "read": true,
+          "clickAction": true
+        },
+        "cards": {
+          "open": {
+            "purpose": "agent_tool_grant",
+            "operation": "open_owned",
+            "scope": null
+          },
+          "read": {
+            "purpose": "agent_tool_grant",
+            "operation": "read",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "clickGrant": {
+            "purpose": "agent_tool_grant",
+            "operation": "click",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "clickAction": {
+            "purpose": "agent_tool_action",
+            "operation": "click",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220",
+              "element": "button \"좋아요\""
+            }
+          },
+          "fillGrant": {
+            "purpose": "agent_tool_grant",
+            "operation": "fill",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220"
+            }
+          },
+          "fillAction": {
+            "purpose": "agent_tool_action",
+            "operation": "fill",
+            "scope": {
+              "kind": "owned_target",
+              "targetHandle": "<handle>",
+              "targetLabel": "http://<lan-host>:58220",
+              "element": "textarea \"새 스레드 작성\"",
+              "value": "ZGW-FILL-TEST"
+            }
+          }
+        },
+        "ownedFixtureTabsOpen": 1,
+        "pageGets": 1,
+        "pageEvents": {
+          "click": 1,
+          "input": 1,
+          "load": 1
+        },
+        "likeClicks": 1,
+        "draftInputs": 1,
+        "tabs": {
+          "baseline": 16,
+          "now": 17,
+          "activeTabChanged": false
+        }
+      }
+    },
+    {
+      "step": "seed",
+      "name": "four grant requests seeded through the real Store while the gateway was stopped",
+      "pass": true,
+      "detail": [
+        {
+          "name": "allow",
+          "state": "pending"
+        },
+        {
+          "name": "deny",
+          "state": "pending"
+        },
+        {
+          "name": "picker",
+          "state": "pending"
+        },
+        {
+          "name": "picker2",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "viewport inbox-desktop-ko",
+      "pass": true
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "four tool grant cards listed",
+      "pass": true,
+      "detail": {
+        "tool": 4,
+        "all": 7
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "card rows in Korean (에이전트/요청 경로/도구/대상/동작/유지 기간)",
+      "pass": true,
+      "detail": [
+        "에이전트",
+        "요청 경로",
+        "도구",
+        "대상",
+        "동작",
+        "유지 기간"
+      ]
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "card values name the agent, Aside - 탭 읽기, the chosen tab label and 권한을 회수할 때까지",
+      "pass": true,
+      "detail": [
+        "조사 에이전트",
+        "직접 요청",
+        "Aside - 탭 읽기",
+        "Threads 시험 탭 (https://www.threads.net, https://threads.net)",
+        "페이지 본문과 이미지 읽기",
+        "권한을 회수할 때까지"
+      ]
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "card title and notes",
+      "pass": true
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "choices are 이 범위 허용 / 허용하지 않음, both enabled for a designated tab",
+      "pass": true,
+      "detail": [
+        [
+          "allow",
+          "이 범위 허용",
+          false
+        ],
+        [
+          "deny",
+          "허용하지 않음",
+          false
+        ]
+      ]
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "allow stays disabled until a tab is chosen; deny never needs one",
+      "pass": true,
+      "detail": [
+        [
+          "allow",
+          true
+        ],
+        [
+          "deny",
+          false
+        ]
+      ]
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "picker target reads 선택한 탭",
+      "pass": true
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "grant card uses the same card tokens as an ordinary inbox card in the same window",
+      "pass": true,
+      "detail": {
+        "reference": {
+          "fontFamily": "Pretendard, \"Noto Sans KR\", system-ui, sans-serif",
+          "fontSize": "16px",
+          "borderRadius": "6px",
+          "backgroundColor": "rgb(43, 45, 49)",
+          "borderColor": "rgb(78, 80, 88)",
+          "color": "rgb(219, 222, 225)",
+          "padding": "12px"
+        },
+        "grantCard": {
+          "fontFamily": "Pretendard, \"Noto Sans KR\", system-ui, sans-serif",
+          "fontSize": "16px",
+          "borderRadius": "6px",
+          "backgroundColor": "rgb(43, 45, 49)",
+          "borderColor": "rgb(78, 80, 88)",
+          "color": "rgb(219, 222, 225)",
+          "padding": "12px"
+        }
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "allow/deny buttons share the font and radius of ordinary inbox buttons",
+      "pass": true,
+      "detail": {
+        "reference": {
+          "fontFamily": "Pretendard, \"Noto Sans KR\", system-ui, sans-serif",
+          "fontSize": "14px",
+          "borderRadius": "4px",
+          "paddingTop": "6px",
+          "paddingLeft": "14px"
+        },
+        "allow": {
+          "fontFamily": "Pretendard, \"Noto Sans KR\", system-ui, sans-serif",
+          "fontSize": "14px",
+          "borderRadius": "4px",
+          "paddingTop": "6px",
+          "paddingLeft": "14px",
+          "backgroundColor": "rgb(35, 165, 90)",
+          "color": "rgb(255, 255, 255)"
+        }
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "Tab reaches the allow button of the first grant card with a visible focus ring",
+      "pass": true,
+      "detail": {
+        "presses": 14,
+        "ring": {
+          "tag": "BUTTON",
+          "id": "",
+          "text": "이 범위 허용",
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(163, 172, 255)",
+          "boxShadow": "none"
+        }
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "Enter on the focused allow button answers the card (it leaves the open inbox list or shows the allowed outcome; the grant itself is checked on the server below)",
+      "pass": true,
+      "detail": {
+        "allowNotes": "",
+        "cardStillListed": false
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "deny answers the card (it leaves the open inbox list or shows the design text)",
+      "pass": true,
+      "detail": {
+        "denyNotes": "",
+        "cardStillListed": false
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "tab picker reports the server answer (GET /api/decisions/:id/aside-targets): a status text or the candidate list",
+      "pass": true,
+      "detail": {
+        "pickerStatus": "",
+        "candidates": 17
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "D4: the picker lists the open tabs as candidates (GET /api/decisions/:id/aside-targets answers 200)",
+      "pass": true,
+      "detail": {
+        "picker2Status": "",
+        "candidates": 17
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "D4: designating the fixture tab rebinds the card (target label shown, allow enabled)",
+      "pass": true,
+      "detail": {
+        "designated": [
+          "탭 읽기 에이전트",
+          "직접 요청",
+          "Aside - 탭 읽기",
+          "Threads 시험 ZGWN-LIVE-343de3 (http://<lan-host>:58220)",
+          "페이지 본문과 이미지 읽기",
+          "권한을 회수할 때까지"
+        ]
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "D4: allow after designation answers the card",
+      "pass": true,
+      "detail": {
+        "note": ""
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "open decision list after the answers: allow and deny left it, the picker card stays pending",
+      "pass": true,
+      "detail": {
+        "c3c2a87a-b003-40e1-a2ad-a662589221ee": null,
+        "6d272ebb-2867-41f8-98fb-f362fb517298": null,
+        "2210af69-f6ac-4905-a419-9acb1b4345bd": {
+          "status": "pending",
+          "answer": null
+        },
+        "98cb5275-8330-4216-9ff6-9462936d88ee": null
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "viewport restored inbox-desktop-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "inbox-desktop-ko",
+      "name": "Aside step inbox-desktop-ko completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "D4",
+      "name": "the owner tab-picker route (GET /api/decisions/:id/aside-targets) is mounted and owner-served by the gateway (D4 routes wired in src/main.ts); the in-browser picker verified the 200 candidate list and the designate+allow",
+      "pass": true,
+      "detail": {
+        "listStatus": 400,
+        "listBody": "{\"error\":\"not_aside_target_card\"}",
+        "picker2": "absent"
+      }
+    },
+    {
+      "step": "server",
+      "name": "the allow recorded exactly one active zgw_aside grant on the first agent and the deny recorded none (owner list with Origin, cookie and page nonce)",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "items": [
+          {
+            "id": "ed85a3fa-1b31-4824-93b5-37814db2074b",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "policy": {
+          "agentId": "6210008c",
+          "lifecycleEpoch": 1,
+          "accessState": "open",
+          "authorityEpoch": 1,
+          "policyRevision": 1
+        },
+        "pending": 1
+      }
+    },
+    {
+      "step": "phone-ko",
+      "name": "viewport phone-ko",
+      "pass": true
+    },
+    {
+      "step": "phone-ko",
+      "name": "color scheme emulated phone-ko",
+      "pass": true
+    },
+    {
+      "step": "phone-ko",
+      "name": "the pending grant card is listed on the phone width",
+      "pass": true,
+      "detail": {
+        "toolCards": 1,
+        "answered": {
+          "c3c2a87a-b003-40e1-a2ad-a662589221ee": null,
+          "6d272ebb-2867-41f8-98fb-f362fb517298": null
+        }
+      }
+    },
+    {
+      "step": "phone-ko",
+      "name": "grant card fits the phone width",
+      "pass": true
+    },
+    {
+      "step": "phone-ko",
+      "name": "choice buttons stay inside the phone width with a tappable height",
+      "pass": true,
+      "detail": [
+        [
+          25,
+          191,
+          44
+        ],
+        [
+          199,
+          365,
+          44
+        ]
+      ]
+    },
+    {
+      "step": "phone-ko",
+      "name": "editor lists the allowed Aside grant with a role=switch phone (D8: the GET list is refused with forbidden_origin on the real web screen)",
+      "pass": true,
+      "detail": {
+        "rows": [
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)",
+            "switch": {
+              "role": "switch",
+              "checked": "true",
+              "label": "Aside 권한"
+            },
+            "actions": [
+              "범위 편집",
+              "권한 회수"
+            ]
+          }
+        ],
+        "editorStatus": "",
+        "browserListCall": {
+          "status": 403,
+          "body": "{\"error\":\"page_nonce_invalid\"}"
+        }
+      }
+    },
+    {
+      "step": "phone-ko",
+      "name": "editor section heading present phone",
+      "pass": true,
+      "detail": {
+        "title": "도구 권한",
+        "status": ""
+      }
+    },
+    {
+      "step": "phone-ko",
+      "name": "editor does not overflow the viewport phone",
+      "pass": true
+    },
+    {
+      "step": "phone-ko",
+      "name": "viewport restored phone-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "phone-ko",
+      "name": "Aside step phone-ko completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "viewport desktop-dark",
+      "pass": true
+    },
+    {
+      "step": "desktop-dark",
+      "name": "color scheme emulated desktop-dark",
+      "pass": true
+    },
+    {
+      "step": "desktop-dark",
+      "name": "the pending grant card is listed under the dark preference",
+      "pass": true,
+      "detail": {
+        "toolCards": 1
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "single app theme: body palette under dark preference",
+      "pass": true,
+      "detail": {
+        "palette": [
+          "rgb(49, 51, 56)",
+          "rgb(219, 222, 225)"
+        ]
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "editor lists the allowed Aside grant with a role=switch desktop dark (D8: the GET list is refused with forbidden_origin on the real web screen)",
+      "pass": true,
+      "detail": {
+        "rows": [
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)",
+            "switch": {
+              "role": "switch",
+              "checked": "true",
+              "label": "Aside 권한"
+            },
+            "actions": [
+              "범위 편집",
+              "권한 회수"
+            ]
+          }
+        ],
+        "editorStatus": "",
+        "browserListCall": {
+          "status": 403,
+          "body": "{\"error\":\"page_nonce_invalid\"}"
+        }
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "editor section heading present desktop dark",
+      "pass": true,
+      "detail": {
+        "title": "도구 권한",
+        "status": ""
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "editor does not overflow the viewport desktop dark",
+      "pass": true
+    },
+    {
+      "step": "desktop-dark",
+      "name": "viewport restored desktop-dark",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "desktop-dark",
+      "name": "Aside step desktop-dark completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "desktop-light-palette",
+      "name": "viewport desktop-light-palette",
+      "pass": true
+    },
+    {
+      "step": "desktop-light-palette",
+      "name": "color scheme emulated desktop-light-palette",
+      "pass": true
+    },
+    {
+      "step": "desktop-light-palette",
+      "name": "body palette under light preference",
+      "pass": true,
+      "detail": {
+        "palette": [
+          "rgb(49, 51, 56)",
+          "rgb(219, 222, 225)"
+        ]
+      }
+    },
+    {
+      "step": "desktop-light-palette",
+      "name": "viewport restored desktop-light-palette",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "desktop-light-palette",
+      "name": "Aside step desktop-light-palette completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "language",
+      "name": "UI language switched to English for the English captures",
+      "pass": true
+    },
+    {
+      "step": "desktop-en",
+      "name": "viewport desktop-en",
+      "pass": true
+    },
+    {
+      "step": "desktop-en",
+      "name": "color scheme emulated desktop-en",
+      "pass": true
+    },
+    {
+      "step": "desktop-en",
+      "name": "the pending grant card is listed in English",
+      "pass": true,
+      "detail": {
+        "toolCards": 1
+      }
+    },
+    {
+      "step": "desktop-en",
+      "name": "English rows (Agent/Request source/Tool/Target/Operation/Until revoked label)",
+      "pass": true,
+      "detail": [
+        "Agent",
+        "Request source",
+        "Tool",
+        "Target",
+        "Operation",
+        "Duration"
+      ]
+    },
+    {
+      "step": "desktop-en",
+      "name": "English values (Aside - Read tab, The tab you select, Until revoked)",
+      "pass": true,
+      "detail": [
+        "조사 에이전트",
+        "Direct request",
+        "Aside - Read tab",
+        "The tab you select",
+        "Read the page text and images",
+        "Until revoked"
+      ]
+    },
+    {
+      "step": "desktop-en",
+      "name": "English choices",
+      "pass": true,
+      "detail": [
+        "Allow this scope",
+        "Do not allow"
+      ]
+    },
+    {
+      "step": "desktop-en",
+      "name": "English title",
+      "pass": true,
+      "detail": {
+        "deniedCardListed": false,
+        "denyNote": "",
+        "allowNote": ""
+      }
+    },
+    {
+      "step": "desktop-en",
+      "name": "editor lists the allowed Aside grant with a role=switch desktop en (D8: the GET list is refused with forbidden_origin on the real web screen)",
+      "pass": true,
+      "detail": {
+        "rows": [
+          {
+            "tool": "Aside",
+            "chip": "Allowed",
+            "sub": "Read tab · Threads 시험 탭 (https://www.threads.net, https://threads.net)",
+            "switch": {
+              "role": "switch",
+              "checked": "true",
+              "label": "Aside access"
+            },
+            "actions": [
+              "Edit scope",
+              "Revoke access"
+            ]
+          }
+        ],
+        "editorStatus": "",
+        "browserListCall": {
+          "status": 403,
+          "body": "{\"error\":\"page_nonce_invalid\"}"
+        }
+      }
+    },
+    {
+      "step": "desktop-en",
+      "name": "editor section heading present desktop en",
+      "pass": true,
+      "detail": {
+        "title": "Tool permissions",
+        "status": ""
+      }
+    },
+    {
+      "step": "desktop-en",
+      "name": "editor does not overflow the viewport desktop en",
+      "pass": true
+    },
+    {
+      "step": "desktop-en",
+      "name": "English editor labels (state chip, Edit scope, Revoke access, Revoke all tool access)",
+      "pass": true,
+      "detail": [
+        "Allowed",
+        "Edit scope",
+        "Revoke access",
+        "Revoke all tool access"
+      ]
+    },
+    {
+      "step": "desktop-en",
+      "name": "viewport restored desktop-en",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "desktop-en",
+      "name": "Aside step desktop-en completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "language",
+      "name": "UI language back to Korean",
+      "pass": true
+    },
+    {
+      "step": "restart",
+      "name": "gateway restarted with the same data: the grant persists with the same id, state and revision (owner list)",
+      "pass": true,
+      "detail": {
+        "before": [
+          {
+            "id": "ed85a3fa-1b31-4824-93b5-37814db2074b",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "read"
+            ]
+          }
+        ],
+        "after": [
+          {
+            "id": "ed85a3fa-1b31-4824-93b5-37814db2074b",
+            "state": "active",
+            "revision": 1,
+            "tool": "zgw_aside",
+            "operations": [
+              "read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "viewport editor-actions-ko",
+      "pass": true
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "color scheme emulated editor-actions-ko",
+      "pass": true
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "editor lists the allowed Aside grant with a role=switch after restart (D8: the GET list is refused with forbidden_origin on the real web screen)",
+      "pass": true,
+      "detail": {
+        "rows": [
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "탭 읽기 · Threads 시험 탭 (https://www.threads.net, https://threads.net)",
+            "switch": {
+              "role": "switch",
+              "checked": "true",
+              "label": "Aside 권한"
+            },
+            "actions": [
+              "범위 편집",
+              "권한 회수"
+            ]
+          }
+        ],
+        "editorStatus": "",
+        "browserListCall": {
+          "status": 403,
+          "body": "{\"error\":\"page_nonce_invalid\"}"
+        }
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "editor section heading present after restart",
+      "pass": true,
+      "detail": {
+        "title": "도구 권한",
+        "status": ""
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "editor does not overflow the viewport after restart",
+      "pass": true
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "the allowed grant survived the gateway restart (editor row; blocked by D8 while the list GET is refused)",
+      "pass": true,
+      "detail": {
+        "grantId": "<id>",
+        "meta": "원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 1",
+        "status": ""
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "Tab reaches the permission switch with a visible focus ring",
+      "pass": true,
+      "detail": {
+        "presses": 61,
+        "ring": {
+          "tag": "BUTTON",
+          "id": "pe-tool-switch-ed85a3fa-1b31-4824-93b5-37814db2074b",
+          "text": "",
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(163, 172, 255)",
+          "boxShadow": "none"
+        }
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "scope editor opens as a labelled group with the read operation switch and the origins field",
+      "pass": true,
+      "detail": {
+        "role": "group",
+        "label": "범위 편집",
+        "expanded": "true",
+        "ops": [
+          [
+            "read",
+            "true"
+          ]
+        ],
+        "fields": [
+          [
+            "origins",
+            "https://www.threads.net, https://threads.net"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "removing a value shows the narrow line",
+      "pass": true,
+      "detail": {
+        "narrowLine": "범위를 줄입니다. 저장하면 바로 적용됩니다. 빼는 범위: origins https://threads.net"
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "narrowing saved: status line and grant revision",
+      "pass": true,
+      "detail": {
+        "narrowStatus": "범위를 줄였습니다. 바로 적용됩니다.",
+        "meta": "원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 2",
+        "chip": "허가됨"
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "adding a value shows the widen line (추가 범위를 확인합니다)",
+      "pass": true,
+      "detail": {
+        "widenLine": "추가 범위를 확인합니다. 확인 전까지는 기존 범위만 유효합니다. 추가 범위: origins https://www.instagram.com",
+        "widenClass": "pe-note pe-tool-diff widen"
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "widening asks for confirmation instead of applying",
+      "pass": true,
+      "detail": {
+        "widenStatus": "추가 범위 확인 요청을 확인함에 보냈습니다. 확인 전까지는 기존 범위만 유효합니다.",
+        "chip": "허가됨",
+        "meta": "원래 확인 c3c2a87a-b003-40e1-a2ad-a662589221ee · 개정 2"
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "a new inbox card exists for the added scope (one more tool card than before the edit, naming the added origin)",
+      "pass": true,
+      "detail": {
+        "before": 1,
+        "cards": [
+          {
+            "id": "c534ee63-f864-40bd-b6f3-2933825dd02d",
+            "status": "확인 필요",
+            "target": "Threads 시험 탭 (https://www.threads.net, https://www.instagram.com)"
+          },
+          {
+            "id": "2210af69-f6ac-4905-a419-9acb1b4345bd",
+            "status": "확인 필요",
+            "target": "선택한 탭"
+          }
+        ]
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "Space on the switch revokes at once: 회수됨 chip, switch off and disabled, re-allow note, status line",
+      "pass": true,
+      "detail": {
+        "chip": "회수됨",
+        "checked": "false",
+        "disabled": true,
+        "reallow": "",
+        "status": "권한을 회수했습니다. 이 에이전트는 이 도구를 더 쓰지 못합니다.",
+        "removed": true
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "revoke-all button state after the only grant is revoked",
+      "pass": true,
+      "detail": {
+        "allDisabled": true
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "inbox after revoke keeps the cards readable",
+      "pass": true,
+      "detail": [
+        {
+          "status": "확인 필요",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "live agent editor lists the real grant the held call created",
+      "pass": true,
+      "detail": {
+        "liveRows": [
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "작업 탭 열기 · 더 좁힌 범위 없음"
+          },
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "탭 읽기 · http://<lan-host>:58220"
+          },
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "클릭 · http://<lan-host>:58220"
+          },
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "입력 · http://<lan-host>:58220"
+          },
+          {
+            "tool": "Aside",
+            "chip": "허가됨",
+            "sub": "탭 읽기 · Threads 시험 ZGWN-LIVE-343de3 (http://<lan-host>:58220)"
+          }
+        ],
+        "status": ""
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "revoke-all: inline confirmation, then access is blocked - the button is disabled, the status line reports the block and the summary shows blocked access (grant rows are replaced by the blocked summary)",
+      "pass": true,
+      "detail": {
+        "confirmText": "이 에이전트의 모든 도구 권한을 회수하고 새 요청도 막습니다. 실행 중인 작업은 중단을 요청합니다. 다시 쓰려면 확인함에서 새로 허용해야 합니다.",
+        "status": "모든 도구 권한을 회수했습니다. 새 요청은 확인함에서 다시 허용할 때까지 막힙니다.",
+        "chips": [],
+        "allDisabled": true,
+        "summary": "전체 도구 접근 차단됨 · 정책 개정 6"
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "viewport restored editor-actions-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "editor-actions-ko",
+      "name": "Aside step editor-actions-ko completed, tabs closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "errored": false,
+        "restored": true,
+        "error": null
+      }
+    },
+    {
+      "step": "revoke-all",
+      "name": "owner list after revoke-all: access blocked and no active grant remains for the live agent",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "items": [],
+        "policy": {
+          "agentId": "f7c53e7e",
+          "lifecycleEpoch": 1,
+          "accessState": "blocked",
+          "authorityEpoch": 2,
+          "policyRevision": 6
+        },
+        "pending": 0
+      }
+    },
+    {
+      "step": "design-system",
+      "name": "new rules use theme tokens; every literal color also appears in pre-existing rules (D7 when not)",
+      "pass": true,
+      "detail": {
+        "newRules": 40,
+        "tokens": [
+          "var(--muted)",
+          "var(--text)",
+          "var(--ok-soft)",
+          "var(--ok)",
+          "var(--bg-input)",
+          "var(--warn-soft)",
+          "var(--warn)"
+        ],
+        "literals": [
+          {
+            "literal": "#4e5058",
+            "alsoInExistingRules": true
+          },
+          {
+            "literal": "#1e1f22",
+            "alsoInExistingRules": true
+          },
+          {
+            "literal": "#a3acff",
+            "alsoInExistingRules": true
+          },
+          {
+            "literal": "#f38b8d",
+            "alsoInExistingRules": true
+          },
+          {
+            "literal": "rgba(88, 101, 242, 0.22)",
+            "alsoInExistingRules": true
+          }
+        ]
+      }
+    }
+  ],
+  "screenshots": [
+    "ui-inbox-live-read-card-desktop-ko.png",
+    "ui-inbox-live-action-card-desktop-ko.png",
+    "ui-inbox-grant-card-desktop-ko.png",
+    "ui-inbox-grant-card-focus-desktop-ko.png",
+    "ui-inbox-grant-allowed-desktop-ko.png",
+    "ui-inbox-grant-outcomes-desktop-ko.png",
+    "ui-inbox-picker-designated-desktop-ko.png",
+    "ui-inbox-grant-card-phone-ko.png",
+    "ui-editor-tool-permissions-phone-ko.png",
+    "ui-inbox-grant-card-desktop-dark.png",
+    "ui-editor-tool-permissions-desktop-dark.png",
+    "ui-inbox-grant-card-desktop-en.png",
+    "ui-editor-tool-permissions-desktop-en.png",
+    "ui-editor-tool-permissions-desktop-ko.png",
+    "ui-editor-switch-focus-desktop-ko.png",
+    "ui-editor-scope-edit-desktop-ko.png",
+    "ui-editor-scope-widen-desktop-ko.png",
+    "ui-inbox-widen-card-desktop-ko.png",
+    "ui-editor-revoked-desktop-ko.png",
+    "ui-inbox-after-revoke-desktop-ko.png",
+    "ui-editor-live-agent-desktop-ko.png",
+    "ui-editor-revoke-all-confirm-desktop-ko.png",
+    "ui-editor-revoked-all-desktop-ko.png"
+  ],
+  "cleanup": {
+    "steps": [
+      {
+        "gateway": "stopped (gateway, bridge, engine, scripted model)"
+      },
+      {
+        "asideTabs": {
+          "baseline": 16,
+          "afterStop": 17,
+          "fixtureTabsOpenAfterStop": 1,
+          "closedByFixture": [
+            {
+              "target": "tid:D55A8B",
+              "closed": true,
+              "how": "window.close"
+            }
+          ],
+          "after": 16,
+          "fixtureTabsLeft": 0,
+          "countRestored": true,
+          "activeTabRestored": true
+        }
+      }
+    ],
+    "trash": [
+      {
+        "source": "$TMPDIR/zgw-contract-nInXgX",
+        "destination": "~/.Trash/zgw-contract-nInXgX-b3edae4f-bdfa-4d95-93a5-68b119856b87",
+        "action": "move_to_trash"
+      },
+      {
+        "source": "$TMPDIR/zgw-inbox-server-Tf0m93",
+        "destination": "~/.Trash/zgw-inbox-server-Tf0m93-6ce27d16-a0ac-4986-ac5e-78f502038001",
+        "action": "move_to_trash"
+      },
+      {
+        "source": "/tmp/zgw294-engine-gZlZbC",
+        "destination": "~/.Trash/zgw294-engine-gZlZbC-4e2ff2fa-26e3-4326-9779-9482afb09bc2",
+        "action": "move_to_trash"
+      }
+    ]
+  },
+  "failed": [],
+  "pass": true,
+  "at": "2026-11-11T16:54:11.630Z"
+}

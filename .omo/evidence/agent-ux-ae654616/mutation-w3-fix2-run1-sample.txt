@@ -1,0 +1,11 @@
+# wave 3 fix 2 (todo 12 fix 2) - run 1: fresh-seed samples of the agent-web and agent-api pairs (heavy mutation slot, clean env -i)
+# command: bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web agent-api -> exit 0
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=33961
+MUTATION_SEED seed=650332904 sample=16 candidates=77 excluded=0
+MUTATION_SEED seed=1509221553 sample=24 candidates=337 excluded=0
+MUTATION_RESULT seed=1509221553 killed=24/24 ms=1448
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3/.omo/evidence/mutation/2026-11-05T064240.589Z-agent-web-seed1509221553.json
+MUTATION_RUN files=2 passed=2 failed=0 timedOut=0 notRun=0 seconds=5
+(pass) agent API guards kill a fresh seeded sample of boundary mutants [3010.86ms]
+(pass) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1455.12ms]
+agent-api: seed=650332904 killed=16 survived=0 sample=16

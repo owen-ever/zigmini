@@ -1,0 +1,41 @@
+{
+  "task": "plan item 3, descriptor-safe host picker and sealing (node t3-finish)",
+  "changed_files": [
+    { "path": "src/attachments/host-selector.ts", "sha256": "f405a10f4c193aecc9f60f01a3727f941df57e47fd2c893701d810a0b08aaf2d", "changed_this_takeover": true },
+    { "path": "host/document-reader/HostSelector.swift", "sha256": "f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b", "changed_this_takeover": true },
+    { "path": "test/unit/host-selector.guards.ts", "sha256": "a6d37f9273c9ed11568aa4d38d907630b6f066770cf792514ebe62809ebe9bac", "changed_this_takeover": true },
+    { "path": "test/native/host-selector.test.ts", "sha256": "0a811c688d37256436c4370e966a30f37643255aac505362df824c7c1fa9546b", "changed_this_takeover": true },
+    { "path": "test/mutation/host-selector.test.ts", "sha256": "2df81004eab59a0f9ce954c97a724d4f8c7885202cc81d42b16cd9546fdeed37", "changed_this_takeover": true },
+    { "path": "host/document-reader/main.swift", "sha256": "08341b93462002bc752ecdf0f2ddbaea7e40051c6e674cf52bf1ab60eb51285e", "changed_this_takeover": false },
+    { "path": "test/unit/host-selector.test.ts", "sha256": "ae74cba9b3755f95b3c1fe5ccad158de8fdb69b4e532f999b4ca329a737edbc3", "changed_this_takeover": false },
+    { "path": "test/fixtures/attachments/host-selector/harness.ts", "sha256": "9f8ec5d1c01723a21fb06397462bddeb303c62034648b9d6d8fe5d81691222ad", "changed_this_takeover": false },
+    { "path": "test/fixtures/attachments/host-selector/shipping.ts", "sha256": "e644ccb6ffd6b1139be1b2d839f1120e9eda84b5d9dad86465e03cfdbe4b1804", "changed_this_takeover": false }
+  ],
+  "frozen_input": { "path": "host/document-reader/Protocol.swift", "sha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5", "edited": false },
+  "tests": [
+    { "phase": "red", "command": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts", "exit": 1, "result": "14 pass, 2 fail", "log": "red-unit.log" },
+    { "phase": "red", "command": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts", "exit": 1, "result": "12 pass, 1 fail", "log": "red-native.log" },
+    { "phase": "green", "command": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/host-selector.test.ts", "exit": 0, "result": "16 pass, 0 fail", "log": "green-unit.log" },
+    { "phase": "green", "command": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/native/host-selector.test.ts", "exit": 0, "result": "13 pass, 0 fail", "log": "green-native.log" },
+    { "phase": "green", "command": "bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 120 bun test/fixtures/attachments/host-selector/shipping.ts", "exit": 0, "result": "출하 빌드 성공, 문서 작업 4종 거부", "log": "shipping.log" },
+    { "phase": "mutation", "command": "bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1500 env ZGW_MUTATION_FILE_S=1400 bun run test:mutation host-selector", "exit": 0, "result": "seed 2344537357, 변이 10개, 잡힘 10개, 생존 0개", "log": "mutation.log" }
+  ],
+  "test_environment": "모든 명령은 env -i로 HOME, PATH, USER, LOGNAME, SHELL, TMPDIR, LANG만 전달해 트리 안에서 실행했습니다.",
+  "manual_qa": {
+    "artifact": ".omo/evidence/attachments-293/takeover/t3-finish/task-3-native.json",
+    "surface": "실제 컴파일한 Swift 도우미와 실제 파일 시스템입니다. 웹과 앱 화면은 T6 범위이므로 시험하지 않았습니다."
+  },
+  "cleanup": {
+    "temporary_roots": "CONFIRMED: 하네스가 host-selector-* 임시 폴더를 폴더 단위로 ~/.Trash로 옮겼습니다. 로그의 SELECTOR_TRASH 줄이 84건입니다.",
+    "remaining_temp_roots": "CONFIRMED: /tmp와 TMPDIR에 host-selector-* 항목이 없습니다.",
+    "remaining_processes": "CONFIRMED: host-selector 또는 selector 프로세스가 없습니다.",
+    "production_home": "운영 홈을 열지 않았고, 운영 홈과의 동일성은 관측하거나 주장하지 않습니다."
+  },
+  "risks": [
+    "CONFIRMED: 독립 검증은 아직 수행되지 않았습니다.",
+    "CONFIRMED: Q01과 Q02는 선택기 수준까지만 증명했습니다. HTTP 인증과 @ 입력, 앱 연동은 T6 범위입니다.",
+    "CONFIRMED: rootEntries에 Downloads가 포함됩니다. C1 문구는 Home과 Computer만 명시합니다. T6 UI 연결 때 확인이 필요합니다.",
+    "CONFIRMED: TypeScript LSP는 이 트리의 TypeScript 7에 tsserver.js가 없어 시작하지 못했습니다. 타입 진단은 얻지 못했고, TS 파일은 Bun 실행으로만 확인했습니다. Swift는 -warnings-as-errors 컴파일이 통과했습니다."
+  ],
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" }
+}

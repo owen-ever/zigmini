@@ -1,0 +1,48 @@
+{
+  "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 900 bash test/fixtures/attachments/android/check.sh mutation 1242492555",
+  "monitor": "mon_2BR7C30QNS6FDQKX",
+  "exit": 0,
+  "gradle": "BUILD SUCCESSFUL in 24s",
+  "seed": 1242492555,
+  "candidates": 20,
+  "chosen": 12,
+  "equivalents": [],
+  "survivors": [],
+  "target": {
+    "class": "dev.zigmini.core.HostDocumentsKt",
+    "sha256": "34a6f3ac29847b6a57a5300fba48ae42430e7043bb00dc3442de54e600eaf571",
+    "matchesFinalAndroidGate": true,
+    "methods": ["hostDocumentsSupported", "hostUpdateMatches"]
+  },
+  "mutants": [
+    {"id": "hostUpdateMatches@IFLE#0:boundary", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFNULL#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#1:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFNONNULL#1:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFNULL#2:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFLE#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFNE#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostUpdateMatches@IFEQ#2:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#0:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFEQ#4:negate", "result": "killed:AssertionError"},
+    {"id": "hostDocumentsSupported@IFNONNULL#0:negate", "result": "killed:AssertionError"}
+  ],
+  "mechanism": "The existing ASM CodeMutator changes actual compiled Kotlin conditional instructions. Six behavioral guards invoke the loaded mutated implementation. Every selected mutant failed an assertion, not a compile check or an input-only simulation.",
+  "coverage": "6 surveillance cases / (29 new normal cases + 1 separate mutation case) = 20%",
+  "sourceOfResults": "TEST-dev.zigmini.app.HostDocumentMutationTest.xml; timestamp 2026-11-06T05:42:26.236Z; tests=1 skipped=0 failures=0 errors=0; system-out seed=1242492555 survivors=0",
+  "previousAttempt": "mutation.json retains the earlier successful seed and its intermediate target. This new run, not the earlier one, supplies final proof after the class hash changed.",
+  "cleanup": {
+    "receipt": "T8_CLEANED container=zgw-t8-android-37708 lock=released exit=0",
+    "remainingTask8Containers": 0,
+    "sharedGradleLock": "absent",
+    "ownedHostTempRoots": [],
+    "trashRequired": []
+  },
+  "pressure": {
+    "swapUsedMiBBefore": 5906.62,
+    "swapUsedMiBAfter": 5906.62,
+    "swapFreeMiBAfter": 1261.38,
+    "diskAvailableGiBAfter": 96
+  }
+}

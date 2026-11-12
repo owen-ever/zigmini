@@ -71,10 +71,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([m.addId(null, "zgw-tip"), m.addId("a", "zgw-tip"), m.addId("a zgw-tip", "zgw-tip")], ["zgw-tip", "a zgw-tip", "a zgw-tip"]);
 		deepStrictEqual([m.removeId("a zgw-tip", "zgw-tip"), m.removeId("zgw-tip", "zgw-tip"), m.removeId(null, "zgw-tip")], ["a", "", ""]);
 	} },
+	{ name: "F3 V2: the mark the first-run tour writes on the page silences every tip, whatever the element carries", run: (m) => {
+		strictEqual(m.TIP_QUIET_ATTR, "data-tip-quiet");
+		strictEqual(m.tipQuiet(new FakeEl({ "data-tip-quiet": "" })), true);
+		strictEqual(m.tipQuiet(new FakeEl()), false);
+		strictEqual(m.tipQuiet(new FakeEl({ "data-tip": "설명", "data-tip-keep": "" })), false);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tooltip.js", anchor: "export const TIP_GAP", lines: 2 },
+	{ file: "web/tooltip.js", anchor: "export function tipQuiet(" },
 	{ file: "web/tooltip.js", anchor: "export function placeTip(" },
 	{ file: "web/tooltip.js", anchor: "export function adoptTitle(" },
 	{ file: "web/tooltip.js", anchor: "export function tipText(" },

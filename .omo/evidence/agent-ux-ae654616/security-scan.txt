@@ -1,0 +1,8 @@
+CONFIRMED: initial and final sanitized staged-evidence security scans exited 0.
+Final staged-evidence scan: total=0, baseline revision=4, freshness=verified, exit=0.
+The first scan after staging the raw full-suite evidence exited 1: private-term=65, private-list=65, total=130, all in test-all.txt. All 65 shortened home-path lines were then rewritten to ~. No scanner rule or exclusion changed.
+Command: PATH="$PWD/bin:$PATH" zigmini scan ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-int
+The shell PATH did not contain zigmini; the repository bin wrapper supplied the same scan CLI.
+An initial invocation was killed at the 45-second tool deadline; the completed invocation used a 600-second bound.
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":4,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}

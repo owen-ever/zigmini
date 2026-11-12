@@ -1,0 +1,231 @@
+{
+  "target": "294 item 11 agent migration (src/agent/definition.ts legacyToolScopes, src/agent/tool-permissions.ts migration, src/store.ts createAgentToolMigration)",
+  "seed": 329960272,
+  "count": 20,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 3321,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!row) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 527,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row) return null;",
+      "after": "\t\tif (row) return null;",
+      "killedBy": "Q18: one card per agent and lifecycle; creating it writes no grant and keeps legacy mode: null is not an object (evaluating 'row.decision_id')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === \"allow\" || choices[item.id] === \"deny\")) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 569,
+      "operator": "negation-removal",
+      "before": "\t\tif (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === \"allow\" || choices[item.id] === \"deny\")) {",
+      "after": "\t\tif (Object.keys(choices).length !== items.length || items.every((item) => choices[item.id] === \"allow\" || choices[item.id] === \"deny\")) {",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/agent/definition.ts#equality-flip#0#if (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "file": "src/agent/definition.ts",
+      "line": 197,
+      "operator": "equality-flip",
+      "before": "\tif (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "after": "\tif (at(merged.fields, \"tools.web\") !== true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "killedBy": "Q20: the legacy list separates explicit web (with its source) from implicit knowledge read, write and history search: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#literal-swap#0#if (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 558,
+      "operator": "literal-swap",
+      "before": "\t\tif (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "after": "\t\tif (row.state !== \"needs_review\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: tool_request_conflict",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/agent/definition.ts#equality-flip#1#if (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "file": "src/agent/definition.ts",
+      "line": 197,
+      "operator": "equality-flip",
+      "before": "\tif (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "after": "\tif (at(merged.fields, \"tools.web\") === true && (origin !== \"defaults\" || origin === \"agent\")) {",
+      "killedBy": "Q20: the legacy list separates explicit web (with its source) from implicit knowledge read, write and history search: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#boolean-flip#0#return true;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 602,
+      "operator": "boolean-flip",
+      "before": "\t\t\treturn true;",
+      "after": "\t\t\treturn false;",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/agent/definition.ts#logical-flip#1#if (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "file": "src/agent/definition.ts",
+      "line": 197,
+      "operator": "logical-flip",
+      "before": "\tif (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "after": "\tif (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" && origin === \"agent\")) {",
+      "killedBy": "Q20: the legacy list separates explicit web (with its source) from implicit knowledge read, write and history search: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#if (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === \"allow\" || choices[item.id] === \"deny\")) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 569,
+      "operator": "logical-flip",
+      "before": "\t\tif (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === \"allow\" || choices[item.id] === \"deny\")) {",
+      "after": "\t\tif (Object.keys(choices).length !== items.length || !items.every((item) => choices[item.id] === \"allow\" && choices[item.id] === \"deny\")) {",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#this.epochs(agentId);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 516,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.epochs(agentId);",
+      "after": "",
+      "killedBy": "new agents and clones start managed with zero grants: no migration card, defaults web true included: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 221
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (\"toolGrant\" in response) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 560,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"toolGrant\" in response) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "after": "",
+      "killedBy": "Q19: a plain confirm or free text on the migration card stays pending; grant and migration bodies cannot cross cards: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (response.toolMigration.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 566,
+      "operator": "statement-deletion",
+      "before": "\t\tif (response.toolMigration.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");",
+      "after": "",
+      "killedBy": "an answer that skips, adds or garbles an item, or carries another digest, writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 190
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (response.toolMigration.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 566,
+      "operator": "equality-flip",
+      "before": "\t\tif (response.toolMigration.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");",
+      "after": "\t\tif (response.toolMigration.proposalDigest === row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: proposal_digest_mismatch",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (allowed.length > 0 && lifecycleEpoch(this.db, row.agent_id) !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 573,
+      "operator": "equality-flip",
+      "before": "\t\tif (allowed.length > 0 && lifecycleEpoch(this.db, row.agent_id) !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "after": "\t\tif (allowed.length > 0 && lifecycleEpoch(this.db, row.agent_id) === row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: lifecycle_epoch_mismatch",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (current && current.state !== \"applied\") return current;",
+      "file": "src/store.ts",
+      "line": 1930,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (current && current.state !== \"applied\") return current;",
+      "after": "\t\t\tif (current || current.state !== \"applied\") return current;",
+      "killedBy": "Q18: one card per agent and lifecycle; creating it writes no grant and keeps legacy mode: null is not an object (evaluating 'current.state')",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#boolean-flip#0#if (!row) return false;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 598,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!row) return false;",
+      "after": "\t\t\tif (!row) return true;",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!row) return false;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 598,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!row) return false;",
+      "after": "\t\t\tif (row) return false;",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!(\"toolMigration\" in response)) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 562,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(\"toolMigration\" in response)) {",
+      "after": "\t\tif ((\"toolMigration\" in response)) {",
+      "killedBy": "each scope is confirmed individually: only allowed items become grants with their exact resources; managed only at idle: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/agent/definition.ts#statement-deletion#0#return items;",
+      "file": "src/agent/definition.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\treturn items;",
+      "after": "",
+      "killedBy": "Q20: the legacy list separates explicit web (with its source) from implicit knowledge read, write and history search: undefined is not an object (evaluating 'list.map')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/agent/definition.ts#boolean-flip#0#if (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "file": "src/agent/definition.ts",
+      "line": 197,
+      "operator": "boolean-flip",
+      "before": "\tif (at(merged.fields, \"tools.web\") === true && (origin === \"defaults\" || origin === \"agent\")) {",
+      "after": "\tif (at(merged.fields, \"tools.web\") === false && (origin === \"defaults\" || origin === \"agent\")) {",
+      "killedBy": "Q20: the legacy list separates explicit web (with its source) from implicit knowledge read, write and history search: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#if (!row) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 527,
+      "operator": "return-change",
+      "before": "\t\tif (!row) return null;",
+      "after": "\t\tif (!row) return \"context_changed\";",
+      "killedBy": "Q18: one card per agent and lifecycle; creating it writes no grant and keeps legacy mode: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    }
+  ],
+  "survivors": []
+}

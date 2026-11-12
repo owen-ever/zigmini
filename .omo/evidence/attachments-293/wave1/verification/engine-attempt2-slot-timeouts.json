@@ -1,0 +1,13 @@
+{
+  "watchers": {
+    "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts",
+    "initial": "status: running\n$ bun host/heavy-slot.ts run test -- perl -e \"alarm shift; exec @ARGV\" \"90\" bun test/fixtures/attachments/engine/run.ts bun test test/unit/attachment-engine.test.ts\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37167, 37805)\n슬롯 대기: test (사용 중: 37805, 38397)\n슬롯 대기: test (사용 중: 37805, 38397)\n슬롯 대기: test (사용 중: 37805, 38397)",
+    "completion": "status: timed_out exit_code: 1\n슬롯 대기: test (사용 중: 37805, 38397)\n슬롯 대기: test (사용 중: 37805, 38397)\n슬롯 대기: test (사용 중: 37805, 38397)"
+  },
+  "mutation": {
+    "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+    "initial": "status: running\n$ bun host/heavy-slot.ts run mutation -- perl -e \"alarm shift; exec @ARGV\" \"90\" bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts\n슬롯 대기: mutation (사용 중: 37167, 37805)\n슬롯 대기: mutation (사용 중: 37167, 37805)\n슬롯 대기: mutation (사용 중: 37167, 37805)\n슬롯 대기: mutation (사용 중: 37167, 37805)\n슬롯 대기: mutation (사용 중: 37167, 37805)\n슬롯 대기: mutation (사용 중: 37805, 38397)\n슬롯 대기: mutation (사용 중: 37805, 38397)\n슬롯 대기: mutation (사용 중: 37805, 38397)",
+    "completion": "status: timed_out exit_code: 1\n슬롯 대기: mutation (사용 중: 37805, 38397)\n슬롯 대기: mutation (사용 중: 37805, 38397)\n슬롯 대기: mutation (사용 중: 37805, 38397)\n슬롯 대기: mutation (사용 중: 37805, 38397)"
+  },
+  "classification": "Both attempts ended while waiting for a shared heavy slot, before test launch. No test pass inferred."
+}

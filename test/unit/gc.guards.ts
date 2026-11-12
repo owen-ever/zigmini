@@ -1,10 +1,11 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import type * as GcModule from "../../src/gc.ts";
 import type { GcDeps, GcEntry, GcRoots, RpcUnit } from "../../src/gc.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { Trash } from "../../src/housekeeping/trash.ts";
 import { AgentFileStore, agentTrashEntry } from "../../src/agent/files.ts";
 import { BASE } from "./agent-files.guards.ts";
 
@@ -14,14 +15,19 @@ import { BASE } from "./agent-files.guards.ts";
 export type Modules = typeof GcModule;
 
 const FILE = "src/gc.ts";
+const COLLECTORS = "src/housekeeping/collectors";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: FILE, anchor: "export const DAY_MS", lines: 5 },
+	{ file: `${COLLECTORS}/shared.ts`, anchor: "export const DAY_MS", lines: 5 },
 	{ file: "src/agent/files.ts", anchor: "export function agentTrashTimestamp" },
-	...["export function inside", "function guarded", "export function linkTarget", "export function backupCandidates",
-		"export async function omoCandidates", "export function updateCandidates", "export function agentTrashCandidates", "export async function tempCandidates",
-		"export async function daemonCandidates", "export async function findCandidates", "export async function report",
-		"export function parseSelection", "export async function clean", "export function parseRpcUnits",
-	].map((anchor) => ({ file: FILE, anchor })),
+	...["export function inside", "function guarded", "export function linkTarget"].map((anchor) => ({ file: `${COLLECTORS}/shared.ts`, anchor })),
+	{ file: `${COLLECTORS}/db-backup.ts`, anchor: "export function backupCandidates" },
+	{ file: `${COLLECTORS}/omo-version.ts`, anchor: "export async function omoCandidates" },
+	{ file: `${COLLECTORS}/update-file.ts`, anchor: "export function updateCandidates" },
+	{ file: `${COLLECTORS}/agent-trash.ts`, anchor: "export function agentTrashCandidates" },
+	{ file: `${COLLECTORS}/temp-dir.ts`, anchor: "export async function tempCandidates" },
+	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export async function daemonCandidates" },
+	...["export async function findCandidates", "export async function report", "export function parseSelection", "export async function clean"].map((anchor) => ({ file: FILE, anchor })),
+	{ file: `${COLLECTORS}/rpc-daemon.ts`, anchor: "export function parseRpcUnits" },
 ];
 
 const DAY = 86_400_000;
@@ -51,6 +57,16 @@ export function fakeDeps(world: {
 		rpcUnits: () => world.units === undefined ? [] : world.units,
 		remove: (path) => { if (path === world.failRemove) throw new Error("busy"); removed.push(path); },
 		terminate: (pid) => { terminated.push(pid); },
+	};
+}
+
+/** Stands in for the macOS Trash: moves into `bin` inside the test's temp root, so no test touches ~/.Trash. */
+export function fakeTrash(bin: string): Trash {
+	let moved = 0;
+	return async (path) => {
+		mkdirSync(bin, { recursive: true });
+		renameSync(path, join(bin, `${moved++}-${basename(path)}`));
+		return { ok: true, method: "trash" };
 	};
 }
 
@@ -86,7 +102,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const entry = store.trash(id);
 				const deletedAt = Date.parse(entry.slice(id.length + 1));
 				ok(Number.isFinite(deletedAt));
-				const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+				const real = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(home, "Trash")));
 				// When GC observes the real writer's name at each retention boundary.
 				const found = m.agentTrashCandidates({ ...ROOTS, agents: store.root }, {
 					...real, now: () => deletedAt + elapsed,
@@ -204,11 +220,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			units: [{ version: "5.1.10-zgw", verdict: "stop", pids: [700], ageMs: DAY, rssKb: 1 }] };
 		const checkout = fakeDeps(world);
 		const listed = await m.report({ ...ROOTS, kind: "checkout" }, checkout);
-		deepStrictEqual(listed.counts, { "db-backup": 2, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 0, "agent-trash": 0 });
+		deepStrictEqual(listed.counts, { "db-backup": 2, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 0, "agent-trash": 0, "agent-file-trash": 0, "agent-drafts": 0 });
 		strictEqual(checkout.calls.commands, 0);
 		const npm = fakeDeps(world);
 		const all = await m.report(ROOTS, npm);
-		deepStrictEqual(all.counts, { "db-backup": 2, "omo-version": 0, "update-file": 1, "temp-dir": 1, "rpc-daemon": 1, "agent-trash": 0 });
+		deepStrictEqual(all.counts, { "db-backup": 2, "omo-version": 0, "update-file": 1, "temp-dir": 1, "rpc-daemon": 1, "agent-trash": 0, "agent-file-trash": 0, "agent-drafts": 0 });
 		strictEqual(all.total, 5);
 		strictEqual(all.kind, "npm");
 		strictEqual(all.bytes, 4 * 4096 + 1024);
@@ -287,7 +303,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			symlinkSync(parent, join(roots.tmp, "zgw-link"));
 			writeFileSync(join(roots.update, "prev-engine"), "5.1.19-zgw\n");
 			for (const path of [join(roots.omo, "5.0.1"), join(roots.omo, "5.1.19-zgw"), join(roots.tmp, "zgw-old"), join(parent, "zgw-outside")]) old(path, 30);
-			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {}, fakeTrash(join(parent, "Trash")));
 			const touched: string[] = [];
 			const watch = <A extends unknown[], R>(fn: (path: string, ...rest: A) => R) => (path: string, ...rest: A): R => { touched.push(path); return fn(path, ...rest); };
 			const deps: GcDeps = { ...real, list: watch(real.list), size: watch(real.size), readlink: watch(real.readlink), readText: watch(real.readText),

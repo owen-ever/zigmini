@@ -1,0 +1,59 @@
+seed=986461602 mutants=65 excluded=14 chosen=12
+excluded toolGrantProposal@ARETURN#0:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#1:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$digest$1, never read
+excluded toolGrantProposal@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$digest$1, never read
+excluded toolGrantProposal@ARETURN#2:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$agentId$1, never read
+excluded toolGrantProposal@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$agentId$1, never read
+excluded toolGrantProposal@ARETURN#3:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$tool$1, never read
+excluded toolGrantProposal@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$tool$1, never read
+excluded toolGrantProposal@ARETURN#4:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ICONST_0#5:0to1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$operation$1, never read
+excluded toolGrantProposal@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-takeIf-DecisionsKt$toolGrantProposal$operation$1, never read
+excluded toolGrantProposal@ARETURN#5:returnNull: existing literal null return remains null
+toolAnswerAllowed@ICONST_0#2:0to-1 killed: AssertionError: plain confirm expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_0#2:0to1 killed: AssertionError: plain confirm expected:<false> but was:<true>
+toolGrantProposal@ICONST_1#1:1to2 SURVIVED
+toolGrantProposal@IFNE#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#0:0to1 killed: AssertionError: grant for an ordinary decision expected:<false> but was:<true>
+toolGrantProposal@IFNONNULL#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@ICONST_1#0:1to2 SURVIVED
+toolGrantProposal@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@ICONST_1#1:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@ARETURN#6:returnNull killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNULL#3:negate killed: AssertionError: expected:<true> but was:<false>
+seed=986461602 mutants=55 excluded=19 chosen=12
+excluded toolGrantRevokeOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded toolGrantRevokeOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+toolGrantRevokeOf@IFNULL#3:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@SIPUSH#1:300to299 killed: ClassCastException: class dev.zigmini.core.ToolGrantRevokeResult$Refused cannot be cast to class dev.zigmini.core.ToolGrantRevokeResult$Revoked (dev.zigmini.core.ToolGrantRevokeResult$Refused and dev.zigmini.core.ToolGrantRevokeResult$Revoked are in unnamed module of loader 'app')
+toolGrantRevokeOf@IFNONNULL#0:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@ICONST_0#0:0to1 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@IF_ICMPNE#1:negate killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>
+toolGrantRevokeOf@IFEQ#2:negate killed: AssertionError: null
+toolGrantRevokeOf@IFEQ#4:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IFNULL#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IFNONNULL#1:negate killed: AssertionError: expected:<Refused(status=200, error=invalid_body)> but was:<Refused(status=200, error=null)>
+toolGrantRevokeOf@IFNULL#2:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@SIPUSH#3:404to403 killed: AssertionError: expected:<Gone(error=grant_not_found)> but was:<Refused(status=404, error=grant_not_found)>
+toolGrantRevokeOf@SIPUSH#4:410to411 killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>

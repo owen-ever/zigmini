@@ -1,0 +1,138 @@
+{
+  "status": "R1_FIXED_READY_FOR_REVIEW",
+  "sourceManifestSha256": "6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93",
+  "red": {
+    "log": "red.raw.log",
+    "exit": 1,
+    "observed": {
+      "activationId": "3d178d38-d30a-4e0a-9585-a4ced46cedb9",
+      "inputId": "07e8f89f-dfff-45d3-b208-eec131ff4f59",
+      "state": "queued",
+      "peerInputs": [
+        "9128cf64-9a87-485e-b0aa-3c87a7f92b7b",
+        "4547d430-ab9c-425f-8fad-beefa70e1048"
+      ],
+      "blocks": [
+        {
+          "code": "native_binding_unavailable"
+        },
+        {
+          "code": "dispatch_unknown"
+        }
+      ]
+    }
+  },
+  "green": {
+    "log": "green.raw.log",
+    "passed": 32,
+    "failed": 0,
+    "reserved": {
+      "activationId": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+      "inputId": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+      "state": "queued",
+      "peerPrompts": 0,
+      "ownerInputId": "a6e6dd2e-f7b7-464d-865f-3dbcf5262fbd"
+    },
+    "reclaim": {
+      "activationId": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+      "inputId": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+      "state": "acknowledged",
+      "peerInputs": [
+        "00e6b08b-fc0d-4817-bbd3-dd069264c33b",
+        "81addd78-3c98-439c-a9b8-9d37f67f9492",
+        "d62dc137-ea10-4e72-a520-3e9ce9cda582"
+      ],
+      "blocks": [
+        {
+          "code": "native_binding_unavailable"
+        }
+      ]
+    },
+    "settled": {
+      "activation": {
+        "id": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+        "requestId": "c50bb953-9d87-475d-9456-1b5a8f23d22e",
+        "direction": "request",
+        "ordinal": 1,
+        "inputId": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+        "inputSeq": 95,
+        "targetConv": "cmw88qh9p2",
+        "binding": {
+          "convId": "cmw88qh9p2",
+          "agentId": "0a98197d",
+          "lifecycleEpoch": 1,
+          "inputId": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+          "activationId": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+          "sessionPath": "<fixture>/omo-agent/sessions/zgw-cmw88qh9p2.jsonl",
+          "durableSessionId": "01a1bcb0-81f0-73ee-96ca-0d9aa404a9c8",
+          "gatewayGeneration": "4ab467d6-a04d-4017-b2ab-043a1b3a4297:0",
+          "definitionSha": "5860cf9b7f5e2998633a338747317c51b7393d67ed3f0830b73781e64ee6595d",
+          "ownerInputRevision": 81
+        },
+        "state": "consumed",
+        "revision": 6,
+        "consumedEntry": "118fe3a0",
+        "quiesced": true
+      },
+      "consumption": [
+        {
+          "seq": 100,
+          "conv": "cmw88qh9p2",
+          "type": "main.input.consumed",
+          "data": {
+            "input_seq": 95,
+            "input_id": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+            "entry_id": "118fe3a0",
+            "session_path": "<fixture>/omo-agent/sessions/zgw-cmw88qh9p2.jsonl",
+            "durable_session_id": "01a1bcb0-81f0-73ee-96ca-0d9aa404a9c8",
+            "source": {
+              "origin": "agent_collaboration",
+              "input_ref": {
+                "request_id": "c50bb953-9d87-475d-9456-1b5a8f23d22e",
+                "activation_id": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+                "direction": "request",
+                "message_seq": 77
+              }
+            }
+          },
+          "ts": "2026-11-08T19:44:08.816Z"
+        }
+      ]
+    }
+  },
+  "mutation": {
+    "seed": 1502641645,
+    "controls": 15,
+    "kills": 15,
+    "survivors": 0,
+    "watchers": 15,
+    "newCases": 39,
+    "log": "mutation-frozen.raw.log",
+    "allControlsZero": true,
+    "allRawAssertionKills": true
+  },
+  "typecheck": {
+    "exit": 0,
+    "log": "api-target-type.raw.log"
+  },
+  "api": {
+    "initialPasses": 31,
+    "initialFailures": 1,
+    "repairedTargetPasses": 1,
+    "repairedTargetFailures": 0,
+    "unaffected31Reused": true,
+    "logs": [
+      "api-initial.raw.log",
+      "api-target-type.raw.log"
+    ]
+  },
+  "originalIncompleteMutation": {
+    "log": "mutation.raw.log",
+    "exit": 0,
+    "rawComplete": false,
+    "missingPre": true,
+    "notUsedAsFinalResourceEvidence": true
+  },
+  "remainingOwnedResources": [],
+  "fullJointAcceptance": "OPEN"
+}

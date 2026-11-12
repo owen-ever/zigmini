@@ -66,7 +66,9 @@ const fill = async (selector, value) => page.locator(selector).first().fill(valu
 const blur = async () => page.evaluate("(() => { document.activeElement?.blur(); return true; })()");
 let tab = null;
 try {
-	tab = await openTab(WEB);
+	tab = await openTab(WEB + "/api/health");
+	await page.evaluate("localStorage.setItem('zgw.tour.done', '1')");
+	await page.goto(WEB);
 	let viewport = "unsupported";
 	try { await page.setViewportSize({ width: ${width}, height: ${height} }); viewport = "set"; } catch (error) { viewport = "unsupported: " + (error?.message ?? error); }
 	const size = await page.evaluate("[innerWidth, innerHeight]").catch(() => null);
@@ -94,14 +96,19 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await click("#pe-new");
 	await visible("#pe-form");
 	check("new editor shows name, description, toggles and body", (await count("#pe-field-name")) === 1 && (await count("#pe-field-description")) === 1 && (await count("#pe-field-tools-web")) === 1 && (await count("#pe-body")) === 1);
-	check("forbidden tools are not offered", (await count("#pe-field-tools-bash")) === 0 && (await count("#pe-field-tools-eval")) === 0);
+	// agent-ux todo 8: the prohibited tools are read-only switch rows with a visible reason; the schema row is not drawn.
+	const forbiddenRows = await page.evaluate("['pe-field-tools-bash', 'pe-field-tools-eval'].map((id) => { const el = document.getElementById(id); const help = el && document.getElementById(el.getAttribute('aria-describedby') ?? ''); return el ? { count: document.querySelectorAll('#' + id).length, role: el.getAttribute('role'), checked: el.getAttribute('aria-checked'), ariaDisabled: el.getAttribute('aria-disabled'), disabled: el.disabled, helpShown: Boolean(help) && help.getClientRects().length > 0 && help.textContent.includes('금지 이유') } : null; })");
+	check("forbidden tools are offered as one read-only switch each that cannot be turned on, with the visible reason", forbiddenRows.every((row) => row && row.count === 1 && row.role === "switch" && row.checked === "false" && row.ariaDisabled === "true" && row.disabled && row.helpShown), forbiddenRows);
+	check("schema row is not drawn", (await count("#pe-field-schema")) === 0 && (await count("[data-field='schema']")) === 0);
 	await fill("#pe-field-name", "면접관");
 	await fill("#pe-field-description", "공고 회사의 면접관 역할로 내 이력서 기반 모의 면접을 진행");
 	await blur();
 	await visible("#pe-field-tools-web");
-	await page.locator("#pe-field-tools-web").first().check();
-	await visible("#pe-field-skills");
-	await fill("#pe-field-skills", "ulw-research");
+	await click("#pe-field-tools-web");
+	check("web research switch turns on (role=switch, aria-checked)", (await page.evaluate("(() => { const el = document.getElementById('pe-field-tools-web'); return el.getAttribute('role') + ':' + el.getAttribute('aria-checked'); })()")) === "switch:true");
+	// agent-ux todo 10: the allowed skills are a check list of the installed skills (one checkbox per skill, no text input).
+	await visible("#pe-field-skills .pe-skill input[value='ulw-research']:not(:disabled)", 60000);
+	await page.locator("#pe-field-skills .pe-skill input[value='ulw-research']").first().check();
 	await fill("#pe-body", "너는 지원 회사의 면접관이다. 질문 주제에 따라 CTO, 개발팀장 등 역할을 바꾸고, 매 질문 앞에 현재 역할을 적는다.");
 	await blur();
 	const originTexts = await page.evaluate("[...document.querySelectorAll('.pe-origin')].map((el) => el.textContent)");
@@ -111,6 +118,8 @@ const desktopCreateAndChat = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#agent-head");
 	await visible("#agent-head-name");
 	check("header names the agent", (await text("#agent-head-name")) === "면접관" && (await page.evaluate("document.getElementById('agent-head-name').getBoundingClientRect().width")) > 20);
+	const savedSource = await page.evaluate("fetch('/api/agents').then((res) => res.json()).then((list) => fetch('/api/agents/' + encodeURIComponent(list[0].id)).then((res) => res.json())).then((detail) => detail.source)");
+	check("saved source carries the web switch and no bash or eval value", typeof savedSource === "string" && savedSource.includes("web: true") && !/\\b(bash|eval)\\b/.test(savedSource), savedSource);
 	check("sidebar lists the agent", (await count("#agent-list li[data-conv]")) === 1 && (await text("#agent-list .agent-conv-name")) === "면접관");
 	check("conversation list no longer shows the agent", !(await text("#conv-list")).includes("면접관"));
 	await shot("03-desktop-agent-conversation");
@@ -138,23 +147,32 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	await visible("#pe-save");
 	await click("#pe-save");
 	await visible("#agents-status.ok");
-	check("save reports the next-session rule", (await text("#agents-status")).includes("새 세션부터"));
+	// agent-ux todo 13: the save line says the open session keeps the previous definition (this agent has an open session).
+	check("save reports that the open session keeps the previous definition", (await text("#agents-status")).includes("열린 세션은 이전 정의를"));
 	await shot("05-desktop-editor-saved");
 	await click("#agents-close");
 	await visible("#agent-stale");
-	check("stale badge after editing an agent with an open session", (await text("#agent-stale")).includes("새 세션부터 적용"));
-	await shot("06-desktop-stale-badge");
+	// agent-ux todo 20 (bug 283): the notice is a status text (not a button) with an explanation visible without a mouse;
+	// the new-session button is highlighted, says it applies the change, and asks before rotating.
+	const notice = await page.evaluate("(() => { const el = document.getElementById('agent-stale'); const hint = document.querySelector('.agent-stale-hint:not(.short)'); const button = document.getElementById('rotate-session'); return { tag: el.tagName, role: el.getAttribute('role'), text: document.getElementById('agent-stale-text').textContent, hintShown: Boolean(hint) && hint.getClientRects().length > 0, hint: hint?.textContent ?? '', attention: button.classList.contains('attention'), label: button.textContent, ariaLabel: button.getAttribute('aria-label') }; })()");
+	check("definition status after editing an agent with an open session: a status text, its visible explanation and the highlighted new-session button",
+		notice.tag === "SPAN" && notice.role === "status" && notice.text === "정의가 바뀌었습니다" && notice.hintShown && notice.hint === "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다" && notice.attention && notice.label === "새 세션으로 적용" && notice.ariaLabel === "새 세션으로 적용", notice);
+	await shot("06-desktop-stale-status");
 	const threadBefore = await text("#conv-thread");
-	await click("#agent-stale");
+	// The button asks first; the step answers yes and keeps the question it was asked.
+	await page.evaluate("(() => { window.__zgwConfirm = null; window.confirm = (message) => { window.__zgwConfirm = message; return true; }; return true; })()");
+	await click("#rotate-session");
+	const confirmText = await page.evaluate("window.__zgwConfirm");
+	check("new-session button asks to apply the changed definition", confirmText === "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다.", confirmText);
 	await hidden("#session-transition", 60000);
-	// The badge sends conversation.rotate. Plan todo 7 (same wave) teaches the agent-role extension zgw.continuity_readiness;
+	// The button sends conversation.rotate. Plan todo 7 (same wave) teaches the agent-role extension zgw.continuity_readiness;
 	// on a tree without it the gateway refuses the rotation and says so in the chat. Either outcome proves the request
 	// reached the gateway; only a successful rotation can go on to the new session and the cleared badge.
 	const refusal = "[...document.querySelectorAll('.system.error')].some((el) => el.textContent.includes('zgw.continuity_readiness'))";
 	await until("rotation outcome", "(document.querySelector('#conv-thread')?.textContent ?? '') !== " + q(threadBefore) + " || " + refusal, 30000);
 	const rotated = (await text("#conv-thread")) !== threadBefore;
 	const refused = await page.evaluate(refusal);
-	check("새 세션 badge sent conversation.rotate to the gateway", rotated || refused, { rotated, refused });
+	check("새 세션으로 적용 sent conversation.rotate to the gateway", rotated || refused, { rotated, refused });
 	if (rotated) {
 		await fill("#input", "새 세션 확인");
 		await click("#send");
@@ -164,8 +182,9 @@ const desktopEditStaleRotate = (webUrl: string) => `${common(webUrl, 1280, 900)}
 	}
 	const serverView = await page.evaluate("fetch('/api/agents').then((res) => res.json()).then((rows) => rows.map((row) => ({ name: row.name, stale: row.stale, sha: String(row.definitionSha).slice(0, 12) })))");
 	const badgeHidden = await isHidden("#agent-stale");
-	check("server and badge agree on stale after the rotation attempt", Array.isArray(serverView) && serverView.length === 1 && serverView[0].stale === !rotated && badgeHidden === rotated,
-		{ serverView, badgeHidden, rotated, refused, note: rotated ? "the new session applied the edited definition and the badge cleared" : "rotation refused on this tree: the agent-role readiness RPC arrives with plan todo 7" });
+	const buttonNormal = await page.evaluate("(() => { const button = document.getElementById('rotate-session'); return !button.classList.contains('attention') && button.textContent === '새 세션'; })()");
+	check("server, status and new-session button agree on stale after the rotation attempt", Array.isArray(serverView) && serverView.length === 1 && serverView[0].stale === !rotated && badgeHidden === rotated && buttonNormal === rotated,
+		{ serverView, badgeHidden, buttonNormal, rotated, refused, note: rotated ? "the new session applied the edited definition; the status cleared and the button is plain again" : "rotation refused on this tree: the agent-role readiness RPC arrives with plan todo 7" });
 	await shot(rotated ? "07-desktop-stale-cleared" : "07-desktop-rotate-refused-before-todo7");
 	// Manual compaction needs history outside the default keepRecentTokens suffix. The fake model's short
 	// replies alone never reach that boundary. Send real turns; do not inject a compaction event or edit the session.
@@ -257,7 +276,9 @@ const mobile = (webUrl: string) => `${common(webUrl, 390, 844)}
 ${finish}`;
 
 const server = await startInboxServer({});
-console.log(`AGENT_QA_READY ${JSON.stringify({ webUrl: server.webUrl })}`);
+// The checks compare the Korean texts; since improvement 251 a fresh home comes up in English, so the UI language is set first.
+const language = await fetch(`${server.webUrl}/api/settings/language`, { method: "PUT", body: JSON.stringify({ language: "ko" }), headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000) });
+console.log(`AGENT_QA_READY ${JSON.stringify({ webUrl: server.webUrl, language: language.status })}`);
 const results: StepResult[] = [];
 try {
 	results.push(await runStep("desktop-create-chat", desktopCreateAndChat(server.webUrl)));

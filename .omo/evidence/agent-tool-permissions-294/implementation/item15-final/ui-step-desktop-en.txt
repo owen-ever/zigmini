@@ -1,0 +1,26 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:58490/api/health)
+CHECK {"name":"viewport desktop-en","pass":true}
+CHECK {"name":"color scheme emulated desktop-en","pass":true}
+CHECK {"name":"the pending grant card is listed in English","pass":true,"detail":{"toolCards":1}}
+CHECK {"name":"English rows (Agent/Request source/Tool/Target/Operation/Until revoked label)","pass":true,"detail":["Agent","Request source","Tool","Target","Operation","Duration"]}
+CHECK {"name":"English values (Aside - Read tab, The tab you select, Until revoked)","pass":true,"detail":["조사 에이전트","Direct request","Aside - Read tab","The tab you select","Read the page text and images","Until revoked"]}
+CHECK {"name":"English choices","pass":true,"detail":["Allow this scope","Do not allow"]}
+CHECK {"name":"English title","pass":true,"detail":{"deniedCardListed":false,"denyNote":"","allowNote":""}}
+SHOT ui-inbox-grant-card-desktop-en 2880x1800 -> 1440x900
+MASKED ui-inbox-grant-card-desktop-en 0
+CHECK {"name":"editor lists the allowed Aside grant with a role=switch desktop en (D8: the GET list is refused with forbidden_origin on the real web screen)","pass":true,"detail":{"rows":[{"tool":"Aside","chip":"Allowed","sub":"Read tab · Threads 시험 탭 (https://www.threads.net, https://threads.net)","switch":{"role":"switch","checked":"true","label":"Aside access"},"actions":["Edit scope","Revoke access"]}],"editorStatus":"","browserListCall":{"status":403,"body":"{\"error\":\"page_nonce_invalid\"}"}}}
+CHECK {"name":"editor section heading present desktop en","pass":true,"detail":{"title":"Tool permissions","status":""}}
+CHECK {"name":"editor does not overflow the viewport desktop en","pass":true}
+CHECK {"name":"English editor labels (state chip, Edit scope, Revoke access, Revoke all tool access)","pass":true,"detail":["Allowed","Edit scope","Revoke access","Revoke all tool access"]}
+SHOT ui-editor-tool-permissions-desktop-en 2880x1800 -> 1440x900
+MASKED ui-editor-tool-permissions-desktop-en 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored desktop-en","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:58490/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:58490 (http://127.0.0.1:58490/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED E77C68B4ACD88767971F3612380BF4D1
+[2m[ok | 8364ms][0m
+

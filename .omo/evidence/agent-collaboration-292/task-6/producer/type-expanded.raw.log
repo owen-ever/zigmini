@@ -1,0 +1,98 @@
+Monitor registration: Monitor started with ID: mon_JGQFDA04N7674ZPP
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" bash -c "R=\$(mktemp -d /tmp/t6.XXXXXX); mkdir -p \"\$R/home\" \"\$R/runtime\" \"\$R/cache\"; env HOME=\"\$R/home\" TMPDIR=\"\$R\" ZIGMINI_HOME=\"\$R/runtime\" ZGW_HOME=\"\$R/runtime\" NODE_COMPILE_CACHE=\"\$R/cache/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"\$R/cache/bun\" ZGW_OMO_BIN='~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo' perl -e 'alarm shift; exec @ARGV' 210 bun run typecheck; rc=\$?; printf 'OWNED_ROOT_TO_TRASH=%s\\n' \"\$R\"; /usr/bin/trash \"\$R\"; cleanup=\$?; printf 'T6_RESULT label=type-expanded exit=%s cleanup=%s\\n' \"\$rc\" \"\$cleanup\"; [ \"\$cleanup\" -eq 0 ] || exit \"\$cleanup\"; exit \"\$rc\""
+
+RESOURCE_PRE
+2026-11-08T19:03:40Z
+SHELL_PID=6893 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 424546552  14790000    97% 7344979 147900000    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 424546552  14790000    97% 7344979 147900000    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+ 5847  5838 479104   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1038304  54.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 710896   5.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2897040  25.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 180544   0.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10320   2.7 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+test/fixtures/agent-collaboration-admission-model.ts:1:6 - error TS2300: Duplicate identifier 'Step'.
+
+1 type Step = { readonly id: string; readonly tool?: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> } };
+       ~~~~
+
+  test/fixtures/agent-collaboration-api-model.ts:1:6 - 'Step' was also declared here.
+    1 type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> };
+           ~~~~
+
+test/fixtures/agent-collaboration-admission-model.ts:5:7 - error TS2451: Cannot redeclare block-scoped variable 'record'.
+
+5 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+        ~~~~~~
+
+  test/fixtures/agent-collaboration-api-model.ts:7:10 - 'record' was also declared here.
+    7 function record(value: unknown): value is Record<string, unknown> {
+               ~~~~~~
+
+test/fixtures/agent-collaboration-api-model.ts:1:6 - error TS2300: Duplicate identifier 'Step'.
+
+1 type Step = { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> };
+       ~~~~
+
+  test/fixtures/agent-collaboration-admission-model.ts:1:6 - 'Step' was also declared here.
+    1 type Step = { readonly id: string; readonly tool?: { readonly name: string; readonly arguments: Readonly<Record<string, unknown>> } };
+           ~~~~
+
+test/fixtures/agent-collaboration-api-model.ts:7:10 - error TS2451: Cannot redeclare block-scoped variable 'record'.
+
+7 function record(value: unknown): value is Record<string, unknown> {
+           ~~~~~~
+
+  test/fixtures/agent-collaboration-admission-model.ts:5:7 - 'record' was also declared here.
+    5 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+            ~~~~~~
+
+test/fixtures/agent-collaboration-api-model.ts:32:20 - error TS2339: Property 'arguments' does not exist on type 'Step'.
+
+32   let args = step?.arguments;
+                      ~~~~~~~~~
+
+test/fixtures/agent-collaboration-api-model.ts:47:45 - error TS2339: Property 'name' does not exist on type 'Step'.
+
+47    type: "function", function: { name: step.name, arguments: JSON.stringify(args) } }] } :
+                                               ~~~~
+
+
+Found 6 errors in 2 files.
+
+Errors  Files
+     2  test/fixtures/agent-collaboration-admission-model.ts:1
+     4  test/fixtures/agent-collaboration-api-model.ts:1
+
+error: script "typecheck" exited with code 1
+OWNED_ROOT_TO_TRASH=/tmp/t6.T85925
+T6_RESULT label=type-expanded exit=1 cleanup=0
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-08T19:03:40Z
+SHELL_PID=6893 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 63%
+vm.swapusage: total = 3072.00M  used = 1978.56M  free = 1093.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 424554256  14782296    97% 7345075 147822960    5%   /System/Volumes/Data
+/dev/disk3s5   482797652 424554256  14782296    97% 7345075 147822960    5%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+ 5847  5838 479104   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+17451 17448 1038992  15.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 710896   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2895056  10.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 180544   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  10400   1.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

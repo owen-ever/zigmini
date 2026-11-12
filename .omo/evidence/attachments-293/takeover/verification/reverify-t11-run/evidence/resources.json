@@ -1,0 +1,295 @@
+{
+ "resources": [
+  {
+   "kind": "gateway",
+   "pid": 72396,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1WEGIm",
+   "state": "trashed:~/.Trash/zgw-contract-1WEGIm-1794160157660"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-RegMmk",
+   "state": "trashed:~/.Trash/zgw-inbox-server-RegMmk-1794160157661"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 72533,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-t0USXf",
+   "state": "trashed:~/.Trash/zgw-contract-t0USXf-1794160179670"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-NGE8T4",
+   "state": "trashed:~/.Trash/zgw-inbox-server-NGE8T4-1794160179670"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-51f8ea76bc75d801",
+   "state": "created"
+  },
+  {
+   "kind": "gateway",
+   "pid": 72935,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-HVnn8J",
+   "state": "trashed:~/.Trash/zgw-contract-HVnn8J-1794160236116"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-WLW96U",
+   "state": "trashed:~/.Trash/zgw-inbox-server-WLW96U-1794160236117"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 73254,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-KWsCth",
+   "state": "trashed:~/.Trash/zgw-contract-KWsCth-1794160259429"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-1qYAoM",
+   "state": "trashed:~/.Trash/zgw-inbox-server-1qYAoM-1794160259429"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 73535,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-pt4Av7",
+   "state": "trashed:~/.Trash/zgw-contract-pt4Av7-1794160281608"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-2JdZdT",
+   "state": "trashed:~/.Trash/zgw-inbox-server-2JdZdT-1794160281608"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 73668,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-bPF4NN",
+   "state": "trashed:~/.Trash/zgw-contract-bPF4NN-1794160304292"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-v4n456",
+   "state": "trashed:~/.Trash/zgw-inbox-server-v4n456-1794160304292"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 73940,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-lFLPBU",
+   "state": "trashed:~/.Trash/zgw-contract-lFLPBU-1794160329447"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-FBtU1q",
+   "state": "trashed:~/.Trash/zgw-inbox-server-FBtU1q-1794160329447"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 74254,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-HwfJhh",
+   "state": "trashed:~/.Trash/zgw-contract-HwfJhh-1794160350949"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-C1NiK7",
+   "state": "trashed:~/.Trash/zgw-inbox-server-C1NiK7-1794160350949"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 74442,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-iiYH3n",
+   "state": "trashed:~/.Trash/zgw-contract-iiYH3n-1794160372196"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-BPXn1S",
+   "state": "trashed:~/.Trash/zgw-inbox-server-BPXn1S-1794160372196"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 74675,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-n3LJVT",
+   "state": "trashed:~/.Trash/zgw-contract-n3LJVT-1794160394137"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-WbCPB4",
+   "state": "trashed:~/.Trash/zgw-inbox-server-WbCPB4-1794160394137"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 74818,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rKTUwC",
+   "state": "trashed:~/.Trash/zgw-contract-rKTUwC-1794160417930"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-cD1l3d",
+   "state": "trashed:~/.Trash/zgw-inbox-server-cD1l3d-1794160417930"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75135,
+   "state": "started"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75172,
+   "state": "restarted-after-crash"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75179,
+   "state": "restarted-after-crash"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75197,
+   "state": "restarted"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-Tr2F5v",
+   "state": "trashed:~/.Trash/zgw-contract-Tr2F5v-1794160439018"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-dWiCWj",
+   "state": "trashed:~/.Trash/zgw-inbox-server-dWiCWj-1794160439019"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75418,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-VPSYO9",
+   "state": "trashed:~/.Trash/zgw-contract-VPSYO9-1794160461049"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-izWm4d",
+   "state": "trashed:~/.Trash/zgw-inbox-server-izWm4d-1794160461049"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 75559,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-cgjehf",
+   "state": "trashed:~/.Trash/zgw-contract-cgjehf-1794160485992"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-8YqNH4",
+   "state": "trashed:~/.Trash/zgw-inbox-server-8YqNH4-1794160485992"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-51f8ea76bc75d801",
+   "state": "trashed:~/.Trash/attachment-corpus-51f8ea76bc75d801-1794160485993"
+  }
+ ]
+}

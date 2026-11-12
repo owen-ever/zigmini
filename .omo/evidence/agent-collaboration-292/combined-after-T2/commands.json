@@ -1,0 +1,48 @@
+{
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol"
+  },
+  "inputs": {
+    "head": "2d2afe7982f4a0330c55122601ca2008baeae889",
+    "merge_head": "81416c5b95443ec17cdfd0f981e6b9312c04757b",
+    "branch": "feat/agent-collaboration-292-5b22e7fc"
+  },
+  "unit": {
+    "command": "cd '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-combined-t2.TiFRMc' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-combined-t2.TiFRMc/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-combined-t2.TiFRMc/bun' XDG_CACHE_HOME='/tmp/zgw-combined-t2.TiFRMc/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- /bin/bash -c 'export ZIGMINI_HOME='\\''/tmp/zgw-combined-t2.TiFRMc/unit-home'\\'' ZGW_HOME='\\''/tmp/zgw-combined-t2.TiFRMc/unit-home'\\''; printf '\\''RESOURCE_PRE\\n'\\''; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; perl -e '\\''alarm shift; exec @ARGV'\\'' 300 bun test test/unit/agent-collaboration-store.test.ts test/unit/agent-draft-reopen.test.ts test/unit/agent-web.test.ts test/unit/agent-api.test.ts; code=$?; printf '\\''COMMAND_EXIT=%s\\nRESOURCE_POST\\n'\\'' \"$code\"; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; exit \"$code\"'",
+    "monitor": "mon_CCZVRZG9SRKDNBY9",
+    "bash_id": "bash_7",
+    "exit_code": 0,
+    "pass": 197,
+    "fail": 0,
+    "expect_calls": 1355,
+    "files": 4,
+    "raw": "unit.log"
+  },
+  "typecheck": {
+    "command": "cd '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-combined-t2.TiFRMc' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-combined-t2.TiFRMc/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-combined-t2.TiFRMc/bun' XDG_CACHE_HOME='/tmp/zgw-combined-t2.TiFRMc/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- /bin/bash -c 'export ZIGMINI_HOME='\\''/tmp/zgw-combined-t2.TiFRMc/type-home'\\'' ZGW_HOME='\\''/tmp/zgw-combined-t2.TiFRMc/type-home'\\''; printf '\\''RESOURCE_PRE\\n'\\''; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; perl -e '\\''alarm shift; exec @ARGV'\\'' 300 bun run typecheck; code=$?; printf '\\''COMMAND_EXIT=%s\\nRESOURCE_POST\\n'\\'' \"$code\"; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '\\''{rss+=$1; cpu+=$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'\\''; exit \"$code\"'",
+    "monitor": "mon_FK1SH29DZWP17YTP",
+    "bash_id": "bash_8",
+    "exit_code": 0,
+    "raw": "typecheck.log"
+  },
+  "procedure": {
+    "clean_env": true,
+    "heavy": "shared total 2 / test 2; real HOME for slot manager, isolated runtime homes inside slot",
+    "command_bound_seconds": 300,
+    "monitor_deadline_seconds": 360,
+    "resource": "memory_pressure -Q, sysctl vm.swapusage, vm_stat, aggregate process RSS/CPU, observed after slot acquisition immediately before/after each executed test/type command"
+  },
+  "reuse": {
+    "T2": ".omo/evidence/agent-collaboration-292/task-2/attempt-6-procedure/mutation.json; seed 2403944928, 40 killed, 0 survivors",
+    "bug295": ".omo/evidence/bug295-be54878e/verification.md; mutation-2.txt seed 2044971743, 13 killed; mutation-agent-web.txt seed 686014485, 24 killed; browser-final/report.json, cleanup.json and outer-cleanup receipts"
+  },
+  "limits": [
+    "No new product, test, config or version edits.",
+    "No full test:all or final mutation run; assigned to T14/final integration.",
+    "No new browser run; unchanged product blobs retain accepted evidence.",
+    "Production home equality scan not performed; no production data file opened.",
+    "JSON LSP unavailable: biome not installed; no dependency installation authorized."
+  ],
+  "invocation_failure": "invocation-failure.json preserves initial exit126; tests did not start; corrected quoting only"
+}

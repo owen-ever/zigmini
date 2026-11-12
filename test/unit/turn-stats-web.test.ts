@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import { setLanguage } from "../../web/i18n.js";
 import * as turnStats from "../../web/turn-stats.js";
 import { referenceSource } from "../../web/reference.js";
+import { emptyCards } from "../../web/collaboration.js";
 import { Body, final, GUARDS, stats } from "./turn-stats-web.guards.ts";
 
 // The guards compare the Korean statistics line.
@@ -30,7 +31,7 @@ test("the actual final and stats renderer keeps answer and reference payloads un
 		{
 			turnStats: tracker, renderSeq: null, hist: { newest: 0 }, sink: null, agentName: "Agent",
 			state: { liveItems: new Map() },
-			messageRow: () => { const body = new Body(); bodies.push(body); return body; },
+			botRow: () => { const body = new Body(); bodies.push(body); return body; },
 			textBlock: (_body: Body, text: string) => texts.push(text),
 			referenceSource,
 			markReferenceable: (_row: unknown, source: unknown) => references.push(source),
@@ -55,7 +56,7 @@ test("the actual renderer binds statistics received before an older final page",
 		`${appFunction("renderEvent")}; renderEvent`,
 		{
 			turnStats: tracker, renderSeq: null, hist: { newest: 99 }, sink: {}, agentName: "Agent",
-			state: { liveItems: new Map() }, messageRow: () => body, textBlock: () => {},
+			state: { liveItems: new Map() }, botRow: () => body, textBlock: () => {},
 			referenceSource: () => null,
 		},
 	);
@@ -71,8 +72,10 @@ test("the actual transcript reset discards pending stats even when reopening the
 	tracker.accept(stats());
 	let securityRenders = 0;
 	const clear: (conv: string) => void = runInNewContext(
-		`${appFunction("clearMessages")}; clearMessages`,
+		// clearMessages also resets the open conversation's collaboration cards (292 task 11); the real reset runs here.
+		`${appFunction("resetCollaboration")}; ${appFunction("clearMessages")}; clearMessages`,
 		{
+			collab: { conv: null, cards: emptyCards(), lines: new Map(), listing: 0 }, emptyCards,
 			turnStats: tracker, els: { messages: { innerHTML: "old" } }, setLastSent: () => {},
 			recall: { sent: [], rec: {} }, resetRecall: () => {}, scroll: {},
 			state: { liveItems: new Map() }, progressEls: new Map(), resolvedSeen: new Map(), hist: {},

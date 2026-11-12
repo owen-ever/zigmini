@@ -28,9 +28,9 @@ export type AgentRow = {
 	querySelector(selectors: ".bot-avatar"): AvatarElement | null;
 	querySelector(selectors: string): unknown;
 };
-export function renderAgentAvatar(avatar: AvatarElement, iconUrl: string | null | undefined): void;
+export function renderAgentAvatar(avatar: AvatarElement, iconUrl: string | null | undefined, iconText?: string | null): void;
 export function nameAgentRows(rows: Iterable<AgentRow>, agentName: string): void;
-export function iconAgentRows(rows: Iterable<AgentRow>, iconUrl: string | null | undefined): void;
+export function iconAgentRows(rows: Iterable<AgentRow>, iconUrl: string | null | undefined, iconText?: string | null): void;
 export function editNickname(
 	nameEl: HTMLElement,
 	current: string,

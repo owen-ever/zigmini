@@ -1,0 +1,150 @@
+status: completed exit_code: 0
+OWNED_ROOT=/tmp/t3-platform-linux-after-txM00P
+$ bun host/heavy-slot.ts run test -- env "HOME=/tmp/t3-platform-linux-after-txM00P/home" "XDG_CACHE_HOME=/tmp/t3-platform-linux-after-txM00P/cache" "ZIGMINI_HOME=/tmp/t3-platform-linux-after-txM00P/runtime" "ZGW_HOME=/tmp/t3-platform-linux-after-txM00P/runtime" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" docker run --rm --name "t3-platform-linux-after-01" --network none --cap-drop ALL --security-opt no-new-privileges --memory "2g" --pids-limit "128" --read-only --tmpfs "/tmp:rw,size=1g" --mount "type=bind,src=/tmp/t3-platform-linux-before-eVP5tP/bin,dst=/runtime,readonly" --mount "type=bind,src=~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc,dst=/work,readonly" -w /work --entrypoint /usr/bin/env "ubuntu:24.04" -i "HOME=/tmp/home" "PATH=/runtime:/usr/bin:/bin" "TMPDIR=/tmp/tests" "XDG_CACHE_HOME=/tmp/cache" "ZIGMINI_HOME=/tmp/zgw" "ZGW_HOME=/tmp/zgw" "LANG=C.UTF-8" /bin/bash -c "mkdir -p /tmp/home /tmp/tests /tmp/cache; uname -sm; getconf GNU_LIBC_VERSION; bun --version; sha256sum src/agent/file-core.ts; bun test test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-api.test.ts test/unit/agent-files.test.ts"
+
+RESOURCE_PRE
+2026-11-06T04:53:01Z
+SHELL_PID=16511 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327140196 109050272    75% 5787895 1090502720    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327140196 109050272    75% 5787895 1090502720    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 862208  22.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1948736   7.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 132368   1.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   8992  62.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 789856   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+Linux aarch64
+glibc 2.39
+1.4.3
+c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57  src/agent/file-core.ts
+bun test v1.4.3 (c6da4a4d3)
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [77.15ms]
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [11.01ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [4.15ms]
+(pass) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [3.94ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [5.10ms]
+(pass) agent API guard: file-archive-round-trips-control-character-names [6.82ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [8.27ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [3.80ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [2.88ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [2.72ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [2.88ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [2.81ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [2.39ms]
+(pass) agent API guard: delete-requires-exact-current-name [3.09ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [3.53ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [91.97ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [3.50ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [3.21ms]
+(pass) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [9.02ms]
+(pass) agent API guard: defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies [3.26ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [3.07ms]
+(pass) agent detail names the newest dated daily note as lastDaily [4.17ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [3.66ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [3.27ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [3.83ms]
+(pass) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [3.01ms]
+(pass) the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [4.99ms]
+(pass) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [7.37ms]
+(pass) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [4.74ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [4.44ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [3.80ms]
+(pass) the file list names the area of every entry [3.92ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [3.47ms]
+(pass) a deleted file whose name holds a newline or another control character is listed and restored exactly [4.87ms]
+(pass) an archive entry with an impossible UTC time is neither listed nor restored [3.00ms]
+(pass) an uploaded name with control characters is stored with each one replaced by an underscore [2.86ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [2.73ms]
+
+test/unit/agent-collaboration-artifacts.test.ts:
+(pass) sealed bytes survive caller mutation and exclusive name collisions [0.45ms]
+(pass) artifact file core refuses linked files and linked ancestors [0.38ms]
+(pass) artifact file core enforces ten MiB and rejects traversal [15.22ms]
+T3_MANIFEST {"artifact":{"id":"594661b8-9cc3-4f07-b7e7-8ffbd61d8c0e","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"94df133f-6225-4b85-bb0c-9eccab46aaa1","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"3e7c4f5f-be6b-45d7-bddd-42a895f98fe1","stagePayloadSha":"7f2691073ab31a8e927e49437d49198ac2b9fde0cf74f043f8c00d661a89e870","provenance":{"transferId":"abceab66-5679-4569-9e14-3a398c025e7b","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"594661b8-9cc3-4f07-b7e7-8ffbd61d8c0e","requestId":"3aa8de83-6533-45af-8cbf-7ad71bbed940","path":"source/3aa8de83--보고서.txt","name":"3aa8de83--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"594661b8-9cc3-4f07-b7e7-8ffbd61d8c0e","requestId":"3aa8de83-6533-45af-8cbf-7ad71bbed940","path":"source/3aa8de83--보고서 (2).txt","name":"3aa8de83--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-e0MHdQ","connections":1}
+(pass) stage seals real bytes and copies only after the request grant commits [9.58ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-mtvRUL","connections":1}
+(pass) stage digest mismatch leaves no accepted artifact and is not replayed [4.51ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-cDOWfu","connections":1}
+(pass) stage rechecks the binding after its exact provider barrier [4.43ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-9ZuMm8","connections":1}
+(pass) read rejects another request and a revoked exact grant [5.86ms]
+(pass) result sealing derives producedBy and preserves immutable output bytes [5.72ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-URraHM","connections":1}
+(pass) source filenames preserve Unicode boundaries and exclusive immutable names [3.72ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-uxBgjm","connections":1}
+(pass) external growth during descriptor read is rejected without mixed bytes [3.70ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-1P0qmp","connections":1}
+(pass) result publication failure does not accept a partial manifest [4.17ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-taQzeY","connections":1}
+(pass) authority epoch changes fence the final bytes release [4.78ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-hhQE5H","connections":1}
+(pass) scoped stage waits for authority and never creates a source copy [5.73ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-rTf8lv","connections":1}
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-p3SwZS","connections":1}
+(pass) artifact release fences revocation after real readback [5.21ms]
+(pass) result rejects operation limits before publishing any file [4.51ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-r9FYR0","connections":1}
+(pass) result accepts ten ten-MiB files with one coherent manifest [282.11ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-a4RjvW","connections":1}
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-J0wNiz","connections":1}
+(pass) special files fail before a blocking read and stale epochs release no bytes [7.79ms]
+(pass) tampered sealed bytes fail digest readback before release [4.92ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-mTUWnm","connections":1}
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-7Aa7Am","connections":1}
+(pass) managed path restaging is rejected before its provider runs [3.71ms]
+(pass) an ancestor rename is detected using directory descriptor identity [3.62ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-zGTNXe","connections":1}
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-tW1Odd","connections":1}
+(pass) interrupted writes leave only unreferenced pending bytes [3.50ms]
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-jDrQaa","connections":1}
+(pass) trash protects live grants and preserves tombstones after explicit revoke [5.76ms]
+(pass) file origin follows copy identity across upload reuse and restore [6.14ms]
+
+test/unit/agent-files.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/tests/collaboration-store-ezs692","connections":1}
+(pass) agent files guard: missing-schema-is-written-as-1 [0.68ms]
+(pass) agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [0.37ms]
+(pass) agent files guard: history-retains-exactly-newest-twenty [1.71ms]
+(pass) agent files guard: clone-copies-only-definition-source-and-memory [0.86ms]
+(pass) agent files guard: trash-restores-original-folder-and-refuses-conflicts [0.31ms]
+(pass) agent files guard: symlink-escape-and-traversal-are-rejected [0.27ms]
+(pass) agent files guard: defaults-history-and-hidden-directories-stay-separate [0.93ms]
+(pass) creates a short stable id and empty knowledge layout in the configured home [0.17ms]
+(pass) a save without a schema is recorded as schema 1, and other versions are still refused [0.51ms]
+(pass) listing omits missing and invalid definitions while preserving healthy agents [0.29ms]
+(pass) rejects malformed definitions before creating or updating files [0.26ms]
+(pass) rejects symlinked history before modifying outside content [0.34ms]
+(pass) rejects nested source symlinks before allocating a clone [0.30ms]
+(pass) rejects dangling definition links and linked agent directories [0.23ms]
+(pass) preserves unrelated history files while pruning only timestamp snapshots [1.06ms]
+(pass) history names remain unique after reopening the store [0.23ms]
+
+ 76 pass
+ 0 fail
+ 204 expect() calls
+Ran 76 tests across 3 files. [794.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:53:02Z
+SHELL_PID=16511 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 46%
+vm.swapusage: total = 6144.00M  used = 4832.19M  free = 1311.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 327165808 109024660    76% 5791870 1090246600    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 327165808 109024656    76% 5791870 1090246560    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 711744   6.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1497344  11.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7552  63.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 544592   4.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

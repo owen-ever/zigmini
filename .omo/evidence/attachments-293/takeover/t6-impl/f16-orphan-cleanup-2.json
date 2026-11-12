@@ -1,0 +1,18 @@
+{
+ "requested": [
+  22480,
+  22919,
+  23681
+ ],
+ "killed_parents": [
+  22480,
+  22919,
+  23681
+ ],
+ "killed_children_of_parents": [
+  22491,
+  22932,
+  23685
+ ],
+ "remaining_after": 0
+}

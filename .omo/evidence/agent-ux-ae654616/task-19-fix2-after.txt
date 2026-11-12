@@ -1,0 +1,17 @@
+# agent-ux todo 19 fix 2 (bug 284) - after extending the decisions-web harness with botRow
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts (run in the worktree)
+# exit code: 0
+# decisions-web alone:
+[exit 0]
+ 40 pass
+ 0 fail
+Ran 40 tests across 1 file. [23.00ms]
+
+# typecheck: bunx tsc --noEmit -p .
+[exit 0]
+TSC_EXIT=0
+
+# summary of the full web run:
+ 464 pass
+ 0 fail
+Ran 464 tests across 30 files. [203.00ms]

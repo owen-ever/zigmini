@@ -1,0 +1,1834 @@
+{
+  "task": "agent-collaboration-292 owner gap hold UI (takeover 56c69b17): the artifact review hold card in the web inbox, Allow resumes the read once through the owner route, Deny releases nothing, honest refusals (owner, network, conflict)",
+  "engine": "Aside CLI repl (browser order 1); own tabs only, each closed in its step; the outcome step blocks the issue call, drops one hold call and rewrites one expectedRevision inside the page so the gateway's own 403 and 409 reach the real card",
+  "browser": {
+    "url": "http://localhost:59655",
+    "host": "localhost",
+    "why": "the agent-tool client cookie is host-scoped; 127.0.0.1 would share it with the operator's gateway at 127.0.0.1:8700 in the same browser"
+  },
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "colorSchemes": [
+    "dark",
+    "light"
+  ],
+  "palette": "the web UI ships one dark palette; light is the prefers-color-scheme emulation of the same page",
+  "seed": {
+    "path": "Store methods before the gateway opened the database (acceptAgentRequest, claim, consume, prepare/commit result, beginAgentArtifactRead, createArtifactSecurityHold, settleAgentActivation, settleArtifactRead); the summaries are seeded, the scan itself is proved by the read guards",
+    "holds": {
+      "allow": {
+        "id": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+        "revision": 2,
+        "conv": "main",
+        "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+        "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4"
+      },
+      "outcomes": {
+        "id": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+        "revision": 2,
+        "conv": "main",
+        "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+        "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4"
+      },
+      "deny": {
+        "id": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+        "revision": 2,
+        "conv": "choldaaaa",
+        "artifactId": "e85b9f28-9bbe-4c43-b9d7-edbe3fef8f14",
+        "requestId": "d5b008a5-b33d-4d47-88b2-d0dfc7c2ccd1"
+      }
+    },
+    "agents": {
+      "a": "365abf5f",
+      "b": "d4161270"
+    }
+  },
+  "ownerProof": "web/app.js collaborationFetch: POST /api/agent-tool-client (HttpOnly SameSite=Strict cookie + page nonce) before the first owner call, one renewal after a 403; every click sends the revision on screen and a fresh submissionId",
+  "resumeProof": "read while the gateway was stopped: one agent.collaboration.input (origin collaboration_artifact_read) per allowed hold, at most one dispatch, no release event anywhere. The seed's bindings carry a synthetic session identity, so the gateway's dispatch of the queued continuation is refused (chat notice artifact_review_stale) and the hold stays queued; the engine-side dispatch and files.read continuation with a real session are test/contract/agent-collaboration-read-engine.contract.test.ts (F3)",
+  "environment": {
+    "scrubbed": [],
+    "engine": {
+      "bin": "~/.zigmini-gateway/omo/current/node_modules/.bin/omo",
+      "omo": "5.1.51",
+      "senpi": "2026.10.27-1",
+      "pin": "5.1.51",
+      "pinned": true
+    }
+  },
+  "pass": true,
+  "viewportReset": {
+    "pass": true,
+    "before": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2,
+      "dark": false,
+      "secure": true,
+      "host": "localhost:59655"
+    },
+    "after": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2,
+      "dark": false,
+      "secure": true,
+      "host": "localhost:59655"
+    }
+  },
+  "store": {
+    "pass": true,
+    "facts": {
+      "allow": {
+        "state": "allowed",
+        "revision": 4,
+        "answered": true,
+        "choice": "allow",
+        "resumeState": "queued",
+        "resumeRequested": true,
+        "released": false,
+        "resumeInputs": 1,
+        "dispatches": 0,
+        "decisionStatus": "delivered"
+      },
+      "outcomes": {
+        "state": "allowed",
+        "revision": 4,
+        "answered": true,
+        "choice": "allow",
+        "resumeState": "queued",
+        "resumeRequested": true,
+        "released": false,
+        "resumeInputs": 1,
+        "dispatches": 0,
+        "decisionStatus": "delivered"
+      },
+      "deny": {
+        "state": "denied",
+        "revision": 3,
+        "answered": true,
+        "choice": "deny",
+        "resumeState": "unrequested",
+        "resumeRequested": false,
+        "released": false,
+        "resumeInputs": 0,
+        "dispatches": 0,
+        "decisionStatus": "closed"
+      },
+      "releases": 0
+    }
+  },
+  "restart": {
+    "ok": true,
+    "ms": 84,
+    "gatewayPid": 65433
+  },
+  "steps": [
+    {
+      "name": "reference-viewport",
+      "ok": true,
+      "checks": [
+        {
+          "name": "reference viewport before any override",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "dark": false,
+            "secure": true,
+            "host": "localhost:59655"
+          }
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 1726
+    },
+    {
+      "name": "desktop-1440-dark-cards",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "three pending review cards, one per seeded hold, titled as a file read review",
+          "pass": true,
+          "detail": [
+            [
+              "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ]
+          ]
+        },
+        {
+          "name": "main's page hold names main as the reader, the report file, page 2 and the findings as kinds and counts",
+          "pass": true,
+          "detail": {
+            "id": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "2쪽",
+              "findings": "토큰·API 키 1건, 이메일 주소 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분2쪽보안검사토큰·API 키 1건, 이메일 주소 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "요약가's raster hold names the agent, the scan file, page 1, no finding and the unscanned warning",
+          "pass": true,
+          "detail": {
+            "id": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "요약가",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "요약가",
+              "file": "scan.pdf",
+              "part": "1쪽",
+              "findings": "검출된 값 없음"
+            },
+            "warning": "1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.",
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "요약가확인 필요파일 읽기 검토읽는 에이전트요약가파일scan.pdf요청한 부분1쪽보안검사검출된 값 없음1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "main's text hold names the text part and the home path finding",
+          "pass": true,
+          "detail": {
+            "id": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "텍스트",
+              "findings": "홈 폴더 경로 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분텍스트보안검사홈 폴더 경로 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "every card offers exactly Allow and Deny, enabled, and no flagged value, digest or id text",
+          "pass": true,
+          "detail": [
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ]
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width and the buttons keep their targets",
+          "pass": true,
+          "detail": [
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ],
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ],
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "the inbox badge counts the three pending holds with the inbox fixture's own pending decisions",
+          "pass": true,
+          "detail": {
+            "badge": "6",
+            "pendingBefore": 6
+          }
+        }
+      ],
+      "shots": [
+        "desktop-dark-cards.png"
+      ],
+      "error": null,
+      "ms": 2222
+    },
+    {
+      "name": "desktop-1440-light-cards",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 light",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": false,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "light:set"
+          }
+        },
+        {
+          "name": "three pending review cards, one per seeded hold, titled as a file read review",
+          "pass": true,
+          "detail": [
+            [
+              "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ]
+          ]
+        },
+        {
+          "name": "main's page hold names main as the reader, the report file, page 2 and the findings as kinds and counts",
+          "pass": true,
+          "detail": {
+            "id": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "2쪽",
+              "findings": "토큰·API 키 1건, 이메일 주소 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분2쪽보안검사토큰·API 키 1건, 이메일 주소 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "요약가's raster hold names the agent, the scan file, page 1, no finding and the unscanned warning",
+          "pass": true,
+          "detail": {
+            "id": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "요약가",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "요약가",
+              "file": "scan.pdf",
+              "part": "1쪽",
+              "findings": "검출된 값 없음"
+            },
+            "warning": "1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.",
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "요약가확인 필요파일 읽기 검토읽는 에이전트요약가파일scan.pdf요청한 부분1쪽보안검사검출된 값 없음1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "main's text hold names the text part and the home path finding",
+          "pass": true,
+          "detail": {
+            "id": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "텍스트",
+              "findings": "홈 폴더 경로 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 30,
+                "width": 161
+              }
+            ],
+            "hide": 0,
+            "left": 1073,
+            "right": 1428,
+            "viewport": 1440,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분텍스트보안검사홈 폴더 경로 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "every card offers exactly Allow and Deny, enabled, and no flagged value, digest or id text",
+          "pass": true,
+          "detail": [
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 30,
+                  "width": 161
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ]
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width and the buttons keep their targets",
+          "pass": true,
+          "detail": [
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ],
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ],
+            [
+              1073,
+              1428,
+              1440,
+              false,
+              [
+                30,
+                30
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "the inbox badge counts the three pending holds with the inbox fixture's own pending decisions",
+          "pass": true,
+          "detail": {
+            "badge": "6",
+            "pendingBefore": 6
+          }
+        }
+      ],
+      "shots": [
+        "desktop-light-cards.png"
+      ],
+      "error": null,
+      "ms": 2093
+    },
+    {
+      "name": "mobile-390-dark-cards",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "three pending review cards, one per seeded hold, titled as a file read review",
+          "pass": true,
+          "detail": [
+            [
+              "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ]
+          ]
+        },
+        {
+          "name": "main's page hold names main as the reader, the report file, page 2 and the findings as kinds and counts",
+          "pass": true,
+          "detail": {
+            "id": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "2쪽",
+              "findings": "토큰·API 키 1건, 이메일 주소 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분2쪽보안검사토큰·API 키 1건, 이메일 주소 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "요약가's raster hold names the agent, the scan file, page 1, no finding and the unscanned warning",
+          "pass": true,
+          "detail": {
+            "id": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "요약가",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "요약가",
+              "file": "scan.pdf",
+              "part": "1쪽",
+              "findings": "검출된 값 없음"
+            },
+            "warning": "1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.",
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "요약가확인 필요파일 읽기 검토읽는 에이전트요약가파일scan.pdf요청한 부분1쪽보안검사검출된 값 없음1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "main's text hold names the text part and the home path finding",
+          "pass": true,
+          "detail": {
+            "id": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "텍스트",
+              "findings": "홈 폴더 경로 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분텍스트보안검사홈 폴더 경로 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "every card offers exactly Allow and Deny, enabled, and no flagged value, digest or id text",
+          "pass": true,
+          "detail": [
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ]
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width and the buttons keep their targets",
+          "pass": true,
+          "detail": [
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ],
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ],
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "the inbox badge counts the three pending holds with the inbox fixture's own pending decisions",
+          "pass": true,
+          "detail": {
+            "badge": "6",
+            "pendingBefore": 6
+          }
+        }
+      ],
+      "shots": [
+        "mobile-dark-cards.png"
+      ],
+      "error": null,
+      "ms": 1966
+    },
+    {
+      "name": "mobile-390-light-cards",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 390x844 light",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2,
+              "dark": false,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "light:set"
+          }
+        },
+        {
+          "name": "three pending review cards, one per seeded hold, titled as a file read review",
+          "pass": true,
+          "detail": [
+            [
+              "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ],
+            [
+              "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+              "파일 읽기 검토",
+              "pending",
+              "확인 필요"
+            ]
+          ]
+        },
+        {
+          "name": "main's page hold names main as the reader, the report file, page 2 and the findings as kinds and counts",
+          "pass": true,
+          "detail": {
+            "id": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "2쪽",
+              "findings": "토큰·API 키 1건, 이메일 주소 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분2쪽보안검사토큰·API 키 1건, 이메일 주소 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "요약가's raster hold names the agent, the scan file, page 1, no finding and the unscanned warning",
+          "pass": true,
+          "detail": {
+            "id": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "요약가",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "요약가",
+              "file": "scan.pdf",
+              "part": "1쪽",
+              "findings": "검출된 값 없음"
+            },
+            "warning": "1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.",
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "요약가확인 필요파일 읽기 검토읽는 에이전트요약가파일scan.pdf요청한 부분1쪽보안검사검출된 값 없음1쪽은 글자 층이 없어 자동으로 검사하지 못했습니다. 허용하기 전에 직접 확인해 주세요.허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "main's text hold names the text part and the home path finding",
+          "pass": true,
+          "detail": {
+            "id": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+            "state": "pending",
+            "chip": "확인 필요",
+            "conv": "메인 대화",
+            "title": "파일 읽기 검토",
+            "rows": {
+              "agent": "Zig (메인 대화)",
+              "file": "report.pdf",
+              "part": "텍스트",
+              "findings": "홈 폴더 경로 1건"
+            },
+            "warning": null,
+            "question": "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.",
+            "outcome": null,
+            "line": "",
+            "buttons": [
+              {
+                "choice": "allow",
+                "label": "이 읽기 허용",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              },
+              {
+                "choice": "deny",
+                "label": "허용하지 않음",
+                "disabled": false,
+                "height": 44,
+                "width": 166
+              }
+            ],
+            "hide": 0,
+            "left": 12,
+            "right": 378,
+            "viewport": 390,
+            "overflow": false,
+            "text": "메인 대화확인 필요파일 읽기 검토읽는 에이전트Zig (메인 대화)파일report.pdf요청한 부분텍스트보안검사홈 폴더 경로 1건허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다.생성03:20이 읽기 허용허용하지 않음"
+          }
+        },
+        {
+          "name": "every card offers exactly Allow and Deny, enabled, and no flagged value, digest or id text",
+          "pass": true,
+          "detail": [
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ],
+            [
+              [
+                {
+                  "choice": "allow",
+                  "label": "이 읽기 허용",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                },
+                {
+                  "choice": "deny",
+                  "label": "허용하지 않음",
+                  "disabled": false,
+                  "height": 44,
+                  "width": 166
+                }
+              ],
+              "허용하면 파일의 이 부분이 에이전트에게 전달됩니다. 허용하지 않으면 전달하지 않습니다. 검출된 값 자체는 여기에 보이지 않습니다."
+            ]
+          ]
+        },
+        {
+          "name": "no card clips or overflows at this width and the buttons keep their targets",
+          "pass": true,
+          "detail": [
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ],
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ],
+            [
+              12,
+              378,
+              390,
+              false,
+              [
+                44,
+                44
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "the inbox badge counts the three pending holds with the inbox fixture's own pending decisions",
+          "pass": true,
+          "detail": {
+            "badge": "6",
+            "pendingBefore": 6
+          }
+        }
+      ],
+      "shots": [
+        "mobile-light-cards.png"
+      ],
+      "error": null,
+      "ms": 1965
+    },
+    {
+      "name": "desktop-1440-dark-allow-deny",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the observation hooks are installed",
+          "pass": true
+        },
+        {
+          "name": "Allow: the page took its client (POST /api/agent-tool-client 200) before one hold call the gateway accepted (200); the card says once that the read continues and keeps the outcome with a delete button and no answer buttons",
+          "pass": true,
+          "detail": {
+            "line": "",
+            "state": "allowed",
+            "chip": "허용함",
+            "outcome": "허용했습니다. 에이전트가 읽기를 이어서 진행하고 있습니다.",
+            "buttons": [],
+            "hide": 1,
+            "calls": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              },
+              {
+                "url": "/api/agent-collaboration/holds/fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "the gateway's decision of the allowed hold is delivered with no action left and the resume queued or dispatched",
+          "pass": true,
+          "detail": {
+            "status": "delivered",
+            "allowedActions": [],
+            "review": {
+              "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+              "revision": 4,
+              "state": "allowed",
+              "resumeState": "queued",
+              "agentId": null,
+              "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4",
+              "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+              "fileName": "report.pdf",
+              "view": "pages",
+              "range": {
+                "start": 2,
+                "end": 2
+              },
+              "summary": {
+                "findings": [
+                  {
+                    "kind": "token",
+                    "count": 1
+                  },
+                  {
+                    "kind": "email",
+                    "count": 1
+                  }
+                ],
+                "unscannedPages": []
+              }
+            }
+          }
+        },
+        {
+          "name": "Deny: one hold call accepted (200) with the client reused (no second issue call); the card says once that nothing was sent",
+          "pass": true,
+          "detail": {
+            "line": "",
+            "outcome": "허용하지 않았습니다. 파일 내용은 전달하지 않았습니다.",
+            "state": "denied",
+            "chip": "허용 안 함",
+            "issues": 1,
+            "calls": [
+              {
+                "url": "/api/agent-collaboration/holds/47a32b53-38af-4a64-be6c-ed6b722a1753",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "the gateway's decision of the denied hold is closed, denied, never resumed",
+          "pass": true,
+          "detail": {
+            "status": "closed",
+            "allowedActions": [],
+            "review": {
+              "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "revision": 3,
+              "state": "denied",
+              "resumeState": "unrequested",
+              "agentId": "365abf5f",
+              "requestId": "d5b008a5-b33d-4d47-88b2-d0dfc7c2ccd1",
+              "artifactId": "e85b9f28-9bbe-4c43-b9d7-edbe3fef8f14",
+              "fileName": "scan.pdf",
+              "view": "pages",
+              "range": {
+                "start": 1,
+                "end": 1
+              },
+              "summary": {
+                "findings": [],
+                "unscannedPages": [
+                  1
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "the badge dropped by the two reviewed holds",
+          "pass": true,
+          "detail": {
+            "badge": "4",
+            "expected": "4"
+          }
+        },
+        {
+          "name": "delete removes the reviewed card from this screen only; the pending card and the denied outcome stay",
+          "pass": true,
+          "detail": [
+            [
+              "47a32b53-38af-4a64-be6c-ed6b722a1753",
+              "denied"
+            ],
+            [
+              "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+              "pending"
+            ]
+          ]
+        }
+      ],
+      "shots": [
+        "desktop-dark-after-allow-deny.png"
+      ],
+      "error": null,
+      "ms": 3109
+    },
+    {
+      "name": "desktop-1440-dark-outcomes",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "the observation hooks are installed",
+          "pass": true
+        },
+        {
+          "name": "owner not accepted: the issue call failed, every hold call was refused 403 by the gateway (no client, or a cookie without this page's nonce), the card says the browser was not accepted and keeps both buttons",
+          "pass": true,
+          "detail": {
+            "line": "게이트웨이가 이 브라우저를 소유자로 인정하지 않아 처리하지 않았습니다.",
+            "state": "pending",
+            "buttons": 2,
+            "calls": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 0,
+                "code": "qa_helper_blocked"
+              },
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              },
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 0,
+                "code": "qa_helper_blocked"
+              },
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": 403,
+                "code": "page_nonce_invalid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "network: the hold call never reached the gateway, the card says the result is unknown, reloads the decision and keeps both buttons",
+          "pass": true,
+          "detail": {
+            "line": "게이트웨이에 연결하지 못했습니다. 처리 여부를 알 수 없으니 최신 상태를 확인해 주세요.",
+            "calls": [
+              {
+                "url": "/api/agent-tool-client",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              },
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": 0,
+                "code": "qa_offline"
+              },
+              {
+                "url": "/api/decisions/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "GET",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "conflict: a stale revision got the gateway's 409 artifact_review_conflict, the card says so, reloads the decision and keeps both buttons",
+          "pass": true,
+          "detail": {
+            "line": "그사이 보류 상태가 바뀌었습니다. 최신 상태를 다시 불러왔으니 확인한 뒤 다시 답해 주세요.",
+            "calls": [
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": -1,
+                "code": "qa_stale_revision"
+              },
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": 409,
+                "code": "artifact_review_conflict"
+              },
+              {
+                "url": "/api/decisions/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "GET",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "allowed after the refusals: one accepted hold call with the current revision, the card reads allowed once (the earlier refusal line is gone), the gateway's decision is delivered with the resume queued or dispatched",
+          "pass": true,
+          "detail": {
+            "line": "",
+            "outcome": "허용했습니다. 에이전트가 읽기를 이어서 진행하고 있습니다.",
+            "state": "allowed",
+            "final": {
+              "status": "delivered",
+              "allowedActions": [],
+              "review": {
+                "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "revision": 4,
+                "state": "allowed",
+                "resumeState": "queued",
+                "agentId": null,
+                "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4",
+                "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+                "fileName": "report.pdf",
+                "view": "text",
+                "range": {
+                  "start": 0,
+                  "end": 120
+                },
+                "summary": {
+                  "findings": [
+                    {
+                      "kind": "home-path",
+                      "count": 1
+                    }
+                  ],
+                  "unscannedPages": []
+                }
+              }
+            },
+            "calls": [
+              {
+                "url": "/api/agent-collaboration/holds/e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                "method": "POST",
+                "status": 200,
+                "code": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "the badge dropped by all three reviewed holds",
+          "pass": true,
+          "detail": {
+            "badge": "3",
+            "expected": "3"
+          }
+        }
+      ],
+      "shots": [
+        "desktop-dark-outcome-owner-refused.png",
+        "desktop-dark-outcome-network.png",
+        "desktop-dark-outcome-conflict.png",
+        "desktop-dark-outcome-allowed.png"
+      ],
+      "error": null,
+      "ms": 4025
+    },
+    {
+      "name": "desktop-1440-dark-after-restart",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": {
+              "width": 1440,
+              "height": 900,
+              "dpr": 2,
+              "dark": true,
+              "secure": true,
+              "host": "localhost:59655"
+            },
+            "scheme": "dark:set"
+          }
+        },
+        {
+          "name": "after the restart no review card is pending and the three decisions keep allowed / denied / allowed with no action left",
+          "pass": true,
+          "detail": {
+            "cards": 0,
+            "states": {
+              "allow": {
+                "status": "delivered",
+                "allowedActions": [],
+                "review": {
+                  "holdId": "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7",
+                  "revision": 4,
+                  "state": "allowed",
+                  "resumeState": "queued",
+                  "agentId": null,
+                  "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4",
+                  "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+                  "fileName": "report.pdf",
+                  "view": "pages",
+                  "range": {
+                    "start": 2,
+                    "end": 2
+                  },
+                  "summary": {
+                    "findings": [
+                      {
+                        "kind": "token",
+                        "count": 1
+                      },
+                      {
+                        "kind": "email",
+                        "count": 1
+                      }
+                    ],
+                    "unscannedPages": []
+                  }
+                }
+              },
+              "deny": {
+                "status": "closed",
+                "allowedActions": [],
+                "review": {
+                  "holdId": "47a32b53-38af-4a64-be6c-ed6b722a1753",
+                  "revision": 3,
+                  "state": "denied",
+                  "resumeState": "unrequested",
+                  "agentId": "365abf5f",
+                  "requestId": "d5b008a5-b33d-4d47-88b2-d0dfc7c2ccd1",
+                  "artifactId": "e85b9f28-9bbe-4c43-b9d7-edbe3fef8f14",
+                  "fileName": "scan.pdf",
+                  "view": "pages",
+                  "range": {
+                    "start": 1,
+                    "end": 1
+                  },
+                  "summary": {
+                    "findings": [],
+                    "unscannedPages": [
+                      1
+                    ]
+                  }
+                }
+              },
+              "outcomes": {
+                "status": "delivered",
+                "allowedActions": [],
+                "review": {
+                  "holdId": "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+                  "revision": 4,
+                  "state": "allowed",
+                  "resumeState": "queued",
+                  "agentId": null,
+                  "requestId": "42e1247d-2ecb-44f4-87ee-58be4e6f3ae4",
+                  "artifactId": "c0c93a2f-14a8-463c-b774-1e2a099f77c5",
+                  "fileName": "report.pdf",
+                  "view": "text",
+                  "range": {
+                    "start": 0,
+                    "end": 120
+                  },
+                  "summary": {
+                    "findings": [
+                      {
+                        "kind": "home-path",
+                        "count": 1
+                      }
+                    ],
+                    "unscannedPages": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "shots": [
+        "desktop-dark-after-restart.png"
+      ],
+      "error": null,
+      "ms": 2194
+    },
+    {
+      "name": "viewport-reset",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fresh tab after every override was released",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dpr": 2,
+            "dark": false,
+            "secure": true,
+            "host": "localhost:59655"
+          }
+        }
+      ],
+      "shots": [],
+      "error": null,
+      "ms": 1479
+    }
+  ],
+  "pendingBefore": {
+    "badge": 6,
+    "holds": [
+      "47a32b53-38af-4a64-be6c-ed6b722a1753",
+      "e325feab-1f67-4c2e-8c07-a90bdbf58743",
+      "fc5d8dfc-ef09-489b-9cce-6e0e318efbc7"
+    ]
+  },
+  "at": "2026-11-11T18:21:04.546Z"
+}

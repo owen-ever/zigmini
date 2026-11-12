@@ -1,0 +1,64 @@
+agent-tool-permissions-294 item 10 (Android) evidence
+work tree: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33 (base d029d252, uncommitted)
+server contract read: git show d029d252 -- src/protocol.ts src/decisions.ts, src/agent/tool-permissions.ts
+
+command: env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 1800 bun run heavy android -- ./android/build.sh test
+free disk before: 52 GiB
+
+RED (tests written, implementation absent): EXIT=1
+  :core:compileTestKotlin failed: Unresolved reference 'toolGrantProposal', 'toolPurpose', 'ToolGrant' (AgentToolPermissionTest.kt)
+intermediate run: EXIT=1, 2 of 174 core tests failed (allowAndDenyBuildTheStructuredGrantAnswer, anOldRevisionProposalIsBlocked):
+  requestFor applied the generic accepts() to the grant body; fixed in Decisions.kt.
+GREEN: EXIT=0, BUILD SUCCESSFUL in 4m 20s (:core:test, :app:testDebugUnitTest, :app:assembleDebug)
+  <testsuite name="dev.zigmini.core.AgentToolPermissionTest" tests="11" skipped="0" failures="0" errors="0" time="0.457">
+  <testsuite name="dev.zigmini.core.DecisionStateTest" tests="26" skipped="0" failures="0" errors="0" time="0.08">
+
+Q19 normal answer: allowAndDenyBuildTheStructuredGrantAnswer, answersCarryTheFeatureMarkerAndRefusalsAreResults
+Q19 old client / plain answer blocked: plainAnswersAreNeverSentForAToolPurpose, aGrantAnswerIsNeverSentForAnOrdinaryDecision,
+  theChatCardNeverAnswersAToolPurposeOverTheSocket, aMalformedProposalIsReviewedOnTheWebOnly
+Q17 / old revision: anOldRevisionProposalIsBlocked (lost reply, then a newer proposal), revokeSendsTheShownRevisionAndReportsConflicts (409 grant_conflict)
+reconnect: anOldRevisionProposalIsBlocked uses settle(null) (NoReply) then applyDecision(newer) as after a reconnect snapshot
+mutation-watch tests (marked in source): 3 of 12 new tests (25%); a seeded mutation run for Kotlin was NOT executed (see risks)
+
+--- follow-up (same rules, uncommitted) ---
+1. App wiring: AppModel.toolPermissions / AppModel.revokeToolGrant (GatewayApi via remote{}, AppModelTestHooks seam),
+   MainActivity AppActions.toolPermissions = model::toolPermissions, revokeToolGrant = model::revokeToolGrant.
+   Test: AppModelTest.toolAccessIsListedAndRevokedThroughTheGatewayAtTheShownRevision
+   RED: build test EXIT=1, AppModelTest.kt:809 "No parameter with name 'toolPermissions' found" (hooks absent)
+   GREEN: build test EXIT=0, BUILD SUCCESSFUL in 1m 52s; AppModelTest tests=41 failures=0,
+   AgentToolPermissionGuardTest tests=3 failures=0, AgentToolPermissionTest tests=11 failures=0, DecisionStateTest tests=26 failures=0
+
+2. Mutation: existing in-house Kotlin runner = CodeMutator (android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt)
+   + ./android/build.sh mutation <seed> <class> (Gradle -PzgwMutation runs *MutationTest only).
+   Registered: android/app/src/test/kotlin/dev/zigmini/app/AgentToolPermissionMutationTest.kt
+   guards = the 3 core watch tests' assertions (guardToolAnswer, guardOldProposal, guardRevoke) against
+   DecisionsKt.toolAnswerAllowed + DecisionsKt.toolGrantProposal and ProtocolKt.toolGrantRevokeOf; 12 random mutants per target.
+   Source change for this: requestFor's tool rule extracted to toolAnswerAllowed() (same behavior).
+   command: env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 1800 bun run heavy mutation -- ./android/build.sh mutation <seed> dev.zigmini.app.AgentToolPermissionMutationTest
+   run 1 seed=340392146: never started (heavy-slot.ts EPERM removing a slot dir while another worker's test:mutation held the slot)
+   run 2 seed=340392146 (same seed, retry): 1 survivor toolGrantProposal@ARETURN#4:returnNull
+     -> excluded structurally like NotificationMutator.reason: the ARETURN follows ACONST_NULL (existing literal null return)
+   run 3 seed=986461602: 2 survivors toolGrantProposal@ICONST_1#0:1to2, #1:1to2 (takeIf/isNotBlank boolean temporaries)
+     -> toolGrantProposal rewritten with plain `if (x.isBlank()) return null` (same behavior); constants gone
+   run 4 seed=1707538545: 24/24 killed, 0 survived (evidence file name had a newline: two `seed=` lines; log format fixed, file renamed)
+   run 5 seed=1302974071: EXIT=0, ToolAnswerMutator mutants=42 excluded=10 chosen=12, ToolRevokeMutator mutants=55 excluded=19 chosen=12,
+     24/24 killed, 0 survived. Evidence: .omo/evidence/mutation/android-agent-tool-permissions-20261111-172313-seed1302974071.txt
+   Failed-run evidence kept: ...-161916-seed340392146.txt, ...-162840-seed986461602.txt, ...-165826-seed1707538545.txt
+
+3. Build test after the last main-source change: EXIT=0 (above). After that only the mutation test log format changed
+   (AgentToolPermissionMutationTest.kt); it compiled in mutation run 5 (BUILD SUCCESSFUL). A final build test on that exact tree
+   was NOT run: disk free fell to 12 GiB (< 15 GiB stop rule).
+
+--- final build test on the final tree (resumed, disk free 29 GiB) ---
+command: env -u ZIGMINI_HOME -u ZGW_HOME perl -e 'alarm shift; exec @ARGV' 1800 bun run heavy android -- ./android/build.sh test
+result: EXIT=0
+  > Task :core:testClasses UP-TO-DATE
+  > Task :core:test UP-TO-DATE
+  > Task :app:testDebugUnitTest
+  > Task :app:assembleDebug UP-TO-DATE
+  BUILD SUCCESSFUL in 1m 44s
+  <testsuite name="dev.zigmini.core.AgentToolPermissionTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-11T07:59:34.114Z"
+  <testsuite name="dev.zigmini.core.DecisionStateTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-11-11T07:59:34.891Z"
+  <testsuite name="dev.zigmini.app.AgentToolPermissionGuardTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-11T08:26:37.336Z"
+  <testsuite name="dev.zigmini.app.AppModelTest" tests="41" skipped="0" failures="0" errors="0" timestamp="2026-11-11T08:26:37.488Z"
+The gap noted in item 3 above is closed.

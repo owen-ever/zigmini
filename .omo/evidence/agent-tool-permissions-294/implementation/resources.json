@@ -1,0 +1,65 @@
+{
+  "plan": "agent-tool-permissions-294 C2/C8/C10 ScopedGrant resources",
+  "worktree": "~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33",
+  "base": "8e55b823 (uncommitted work on top)",
+  "date": "2026-11-11",
+  "unit": {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-definition.test.ts test/unit/agent-tool-resume.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-api.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-production.test.ts",
+    "result": "201 pass / 0 fail across 7 files (agent-tool-migration.test.ts later re-run after added guards: 16 pass / 0 fail)"
+  },
+  "contract": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+    "result": "9 pass / 0 fail (resume 6, migration 3); temp dirs moved to ~/.Trash"
+  },
+  "typecheck": {
+    "command": "bun run typecheck",
+    "result": "exit 0, 0 errors"
+  },
+  "acceptance": [
+    {
+      "claim": "allow stores the exact approved scope.resources (sorted, unique) in agent_tool_grants.resources_json in the same INSERT/transaction as answer, grant, policy revision and execution",
+      "code": "src/agent/tool-permissions.ts approvedResources/resourcesJson/answer",
+      "tests": [
+        "guard \"resources: allow stores the exact approved resources...\""
+      ]
+    },
+    {
+      "claim": "malformed resources are refused before any write; a scope without resources stores null",
+      "tests": [
+        "guard \"resources: a scope without resources stores a legacy null...\""
+      ]
+    },
+    {
+      "claim": "upgrade adds the column idempotently; existing grants stay null (no widening)",
+      "tests": [
+        "guard \"resources: an upgraded ledger keeps existing grants without resources...\""
+      ]
+    },
+    {
+      "claim": "adapters consume real ledger grants (policyGrants -> ledgerGrants); a legacy grant without resources denies every scoped class; engine policy carries resources",
+      "code": "host/omo-bridge/agent-tool-adapters.ts ledgerGrants; host/omo-bridge/agent-tool-permissions.ts enginePolicy",
+      "tests": [
+        "test/unit/agent-tool-permissions.test.ts \"resources: the adapters consume the real ledger grants...\"",
+        "adapters guard \"ledger grants: stored resources limit the call...\"",
+        "contract migration Q18 policy grants with resources"
+      ]
+    }
+  ],
+  "mutation": {
+    "runs": [
+      {
+        "suite": "agent-tool-permissions-ledger",
+        "seed": 762095157,
+        "result": "16/16 killed, 0 survivors (2 pre-existing type-only equivalents)",
+        "file": ".omo/evidence/mutation/2026-11-11T090145.305Z-agent-tool-permissions-ledger-seed762095157.json"
+      },
+      {
+        "suite": "agent-tool-adapters",
+        "seed": 521361855,
+        "result": "20/20 killed, 0 survivors",
+        "file": ".omo/evidence/mutation/2026-11-11T090135.386Z-agent-tool-adapters-seed521361855.json"
+      }
+    ]
+  },
+  "note": "AgentToolAdapters is not instantiated by a production engine path in this tree (pre-existing; outside these units); ledgerGrants is the mapping that path must use."
+}

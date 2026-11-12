@@ -1,0 +1,47 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-managed-call.sKEmCo/home" "ZGW_HOME=/tmp/zgw-managed-call.sKEmCo/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+
+RESOURCE_PRE
+2026-11-06T03:04:37Z
+SHELL_PID=69222 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321279520 114909944    74% 5566190 1149099440    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321279520 114909944    74% 5566190 1149099440    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 849120  15.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2129840  10.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 199616   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9536   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+src/agent/managed-call.ts(142,2): error TS2322: Type 'Readonly<{ role: "agent" | "main"; agentId: string | null; convId: string; convEpoch: number; lifecycleEpoch: number; sessionPath: string; durableSessionId: string; sessionIncarnation: string; ... 11 more ...; [verified]: boolean; }>' is not assignable to type 'VerifiedManagedCall'.
+  Types of property '[verified]' are incompatible.
+    Type 'boolean' is not assignable to type 'true'.
+test/fixtures/managed-call-native.ts(145,52): error TS2322: Type 'ManagedNativeContext | undefined' is not assignable to type 'ManagedNativeContext'.
+  Type 'undefined' is not assignable to type 'ManagedNativeContext'.
+test/fixtures/managed-call-native.ts(147,41): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+error: script "typecheck" exited with code 1
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:04:38Z
+SHELL_PID=69222 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321279612 114909852    74% 5566194 1149098520    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321279612 114909852    74% 5566194 1149098520    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 810576  16.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2036912  11.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 179984   3.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   9424   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+error: script "heavy" exited with code 1

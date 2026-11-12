@@ -1,0 +1,174 @@
+COMMAND21 recovery; actual provider=chatgpt-subscription model=gpt-6-astra account=unknown.
+Baseline 06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7 tree e8b2859fbdeeab0cd8f6e48d22e00e9ebbf04ca2.
+Every command below used clean env, isolated TMP/cache, shared heavy slot, parent's resource-observed.sh, bounded perl alarm and completion subscription.
+Raw full terminal output is preserved in this session's bash_6 through bash_20 receipts.
+Commands did not use production DB/data/services or paid/scripted real model inference.
+
+2026-11-08T11:58:34Z bash_6 PRE typecheck:
+memoryFree=49% pressure=1 swapUsedMiB=2838.94 diskAvailableKiB=97278908
+individualBun(pid,rssKiB,cpu): 18457,461232,0.3;25353,348400,10.5;39337,1494112,10.9;39486,122976,1.9
+fseventsd(pid,rssKiB,cpu):56958,4880,0.9
+command: bun run typecheck; exit=0
+2026-11-08T11:58:35Z POST memoryFree=47% pressure=1 swapUsedMiB=2838.94 diskAvailableKiB=97275964
+individualBun:18457,394080,1.8;25353,319360,2.1;39337,1299232,3.4;39486,104672,1.0
+fseventsd:56958,4672,0.6
+ROOT_TO_TRASH=/tmp/zgw-extension.BIRQAB TRASH_EXIT=0.
+
+2026-11-08T12:00:05Z bash_7 PRE:
+memoryFree=48% pressure=1 swapUsedMiB=2822.94 diskAvailableKiB=96924796
+individualBun:18457,399136,1.2;25353,328048,19.2;39337,1297920,5.4;39486,130816,1.7
+fseventsd:56958,4272,0.8
+command: bun test test/unit/agent-collaboration-extension.test.ts -t 'retired peer'
+RED:0 pass/1 fail. agent-collaboration-extension.guards.ts:172 false !== true after revoke.
+2026-11-08T12:00:05Z POST memoryFree=48% pressure=1 swapUsedMiB=2822.94 diskAvailableKiB=96923768
+individualBun:18457,399136,1.2;25353,329280,19.2;39337,1298256,5.4;39486,130816,1.7
+fseventsd:56958,4288,0.8
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.XGo3Qd TRASH_EXIT=0.
+
+2026-11-08T12:00:38Z bash_8 PRE:
+memoryFree=50% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=96888184
+individualBun:18457,518960,1.7;25353,483168,21.8;39337,1749088,8.7;39486,131328,1.2
+fseventsd:56958,4464,1.0
+command: bun test test/unit/agent-collaboration-extension.test.ts -t snapshot
+RED:0 pass/2 fail. TypeError undefined is not a constructor: m.CollaborationSnapshots.
+2026-11-08T12:00:38Z POST memoryFree=50% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=96881212
+individualBun:18457,518432,1.3;25353,483696,22.9;39337,1745888,8.7;39486,131520,1.2
+fseventsd:56958,4464,1.8
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.fzl14t TRASH_EXIT=0.
+Owned nested snapshot roots extension-snapshot-n95XrH and extension-snapshot-aw2P8c also Trash exit0.
+
+2026-11-08T12:02:25Z bash_9 PRE:
+memoryFree=49% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95955608
+individualBun:18457,482848,2.6;25353,365936,0.9;39337,1736992,3.2;39486,126608,0.2
+fseventsd:56958,5856,0.4
+command: bun test test/unit/agent-collaboration-extension.test.ts && bun run typecheck
+unit=15 pass/0 fail. TYPE FAIL TS2322: Buffer<ArrayBufferLike> not assignable to BlobPart at agent-collaboration-files.ts:137.
+Fixed by reusing existing byte-based sniffImage; no type assertion or suppression.
+2026-11-08T12:02:26Z POST memoryFree=49% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95861884
+individualBun:18457,486736,1.2;25353,366112,1.8;39337,1738368,5.5;39486,126672,0.7
+fseventsd:56958,5904,0.6
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.lPa3RM TRASH_EXIT=0.
+Owned nested snapshot roots extension-snapshot-layUOs and extension-snapshot-KT3YxK also Trash exit0.
+
+2026-11-08T12:03:33Z bash_10 PRE:
+memoryFree=51% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95756128
+individualBun:18457,653552,0.9;25353,557008,12.4;39337,1899808,5.1;39486,131344,0.2
+fseventsd:56958,6112,1.6
+command: bun test test/unit/agent-collaboration-extension.test.ts test/unit/agent-control.test.ts test/unit/agent-list-tool.test.ts && bun run typecheck
+60 pass/0 fail; typecheck exit0.
+2026-11-08T12:03:34Z POST memoryFree=51% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95754904
+individualBun:18457,653584,0.8;25353,557712,2.9;39337,1901200,8.2;39486,131344,0.1
+fseventsd:56958,6320,5.5
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.N5xlTm TRASH_EXIT=0.
+Owned nested snapshot roots extension-snapshot-aKULtB and extension-snapshot-5Q8nBK also Trash exit0.
+
+2026-11-08T12:04:20Z bash_12 PRE:
+memoryFree=51% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95621160
+individualBun:18457,692960,1.1;25353,385584,3.6;39337,2278400,5.2;39486,145040,0.1
+fseventsd:56958,5840,2.4
+command: bun test test/contract/agent-collaboration-extension.contract.test.ts
+native=1 pass/0 fail; two actual SDK sessions, seven scripted provider phases, networkAttempts0.
+Actual registered result execute consumed actual T3 read/publish and public SDK queue.
+Input was fixture core.publish, NOT native registered write/edit. That acceptance remains NOT_READY.
+2026-11-08T12:04:23Z POST memoryFree=52% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95649076
+individualBun:18457,696736,1.5;25353,386336,2.3;39337,2282704,7.8;39486,145040,0.9
+fseventsd:56958,7920,58.1
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.kdxECN TRASH_EXIT=0.
+Native nested root /private/tmp/zgw-extension.kdxECN/tmp/zgw-extension-native.17Ppnt Trash exit0.
+Both sessions disposed, tool children closed, fixture server stopped.
+
+LSP unavailable: existing TypeScript7.0.2 provides no tsserver.js. No install or configuration changes.
+Shared managed-call source hashes unchanged. T3 file-core hash remains c7cda9f2ec12bad827ed0fd63a634fb8b87fd26b9e9af3dd571aa8a7e1533d57.
+git diff --check exit0. No commit, merge, push or production action.
+
+2026-11-08T12:04:38Z bash_13 PRE:
+memoryFree=52% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95643860
+individualBun:18457,711504,12.6;25353,416768,1.4;39337,2303408,4.5;39486,147632,0.7
+fseventsd:56958,8048,0.9
+command: bun run test:mutation agent-collaboration-extension
+seed3033379623 created8 killed8 survivors0; exit0.
+2026-11-08T12:04:39Z POST memoryFree=52% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95641392
+individualBun:18457,711504,1.2;25353,416896,0.8;39337,2303648,6.1;39486,147632,0.8
+fseventsd:56958,8064,7.2
+ROOT_TO_TRASH=/tmp/zgw-extension.lQydM9 TRASH_EXIT=0.
+
+2026-11-08T12:06:03Z bash_14 PRE:
+memoryFree=54% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95318308
+individualBun:18457,668592,2.9;25353,639776,9.0;39337,1905536,3.9;39486,160432,0.2
+fseventsd:56958,7376,0.7
+command: bun test test/unit/agent-collaboration-extension.test.ts -t 'snapshot freezes admission'
+RED 0 pass/1 fail: Missing expected rejection, expected /request_blocked/.
+2026-11-08T12:06:04Z POST memoryFree=54% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=95317824
+individualBun:18457,668592,3.0;25353,640544,25.4;39337,1905648,4.6;39486,160432,0.2
+fseventsd:56958,7408,1.8
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.6teiMl TRASH_EXIT=0.
+Owned snapshot root extension-snapshot-Poi3a8 also Trash exit0.
+
+2026-11-08T12:06:53Z bash_15 PRE:
+memoryFree=55% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=94576112
+individualBun:18457,606096,14.2;25353,386256,0.6;39337,1733952,5.1;39486,119456,0.2
+fseventsd:56958,8128,8.3
+command: bun test test/unit/agent-collaboration-extension.test.ts && bun run typecheck
+16 pass/0 fail; typecheck exit0.
+2026-11-08T12:06:54Z POST memoryFree=54% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=94565660
+individualBun:18457,606096,2.2;25353,386256,1.0;39337,1734000,7.5;39486,119456,0.0
+fseventsd:56958,9056,11.0
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.wURCV0 TRASH_EXIT=0.
+Owned snapshot roots extension-snapshot-S4olin, extension-snapshot-uN2sm8, extension-snapshot-97k4vo also Trash exit0.
+
+2026-11-08T12:06:53Z bash_16 PRE:
+memoryFree=55% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=94581116
+individualBun:18457,599184,1.3;25353,386224,0.6;39337,1733392,7.2;39486,119072,0.3
+fseventsd:56958,8048,1.2
+command: bun test test/contract/agent-collaboration-extension.contract.test.ts
+1 pass/0 fail. Actual SDK queue holder prevents snapshot completion until release signal.
+Actual registered result context/proof and sealed18 bytes, digest in recovery-native.json.
+2026-11-08T12:06:55Z POST memoryFree=55% pressure=1 swapUsedMiB=2814.94 diskAvailableKiB=94513748
+individualBun:18457,607040,1.7;25353,387440,0.5;39337,1734608,5.6;39486,119456,0.0
+fseventsd:56958,9536,55.5
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.mxMz63 TRASH_EXIT=0.
+Native root /private/tmp/zgw-extension.mxMz63/tmp/zgw-extension-native.TITgIA Trash exit0.
+Both sessions disposed; tool children closed; queue holder released; server stopped.
+
+2026-11-08T12:07:14Z bash_17 PRE:
+memoryFree=55% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94512852
+individualBun:18457,627488,2.2;25353,426560,20.2;39337,1756512,4.5;39486,126720,0.1
+fseventsd:56958,9568,0.6
+command: bun run test:mutation agent-collaboration-extension
+FAIL seed2250542320 created9 killed8 survivors1.
+Survivor: files.ts line92 allSettled([...this.operations]) -> allSettled([Promise.resolve()]).
+Not equivalent. Test released the owned promise too early; exact subscription signal added.
+2026-11-08T12:07:15Z POST memoryFree=55% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94509968
+individualBun:18457,628880,6.1;25353,427296,2.0;39337,1758672,6.9;39486,126720,0.0
+fseventsd:56958,9616,8.6
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.Pj1NeC TRASH_EXIT=0.
+
+2026-11-08T12:08:37Z bash_19 PRE:
+memoryFree=56% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94507268
+individualBun:18457,886496,2.6;25353,494624,5.4;39337,2272528,103.2;39486,143280,0.1
+fseventsd:56958,9936,11.1
+command: bun test test/unit/agent-collaboration-extension.test.ts && bun run typecheck
+16 pass/0 fail; typecheck exit0. Exact pending Promise subscription and queue-admission signals; no timed wait.
+2026-11-08T12:08:38Z POST memoryFree=56% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94506716
+individualBun:18457,887824,3.1;25353,494800,4.3;39337,2282368,89.6;39486,143280,0.4
+fseventsd:56958,9936,11.0
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.gES0aB TRASH_EXIT=0.
+Owned snapshot roots extension-snapshot-Tcn7rV, extension-snapshot-JdtaEV, extension-snapshot-wT4Wod also Trash exit0.
+
+2026-11-08T12:09:34Z bash_20 PRE:
+memoryFree=56% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94510028
+individualBun:18457,896544,3.1;25353,649920,3.0;39337,2352384,11.5;39486,151616,1.3
+fseventsd:56958,9952,0.3
+command: bun run test:mutation agent-collaboration-extension
+seed4289951382 created9 killed9 survivors0; watcher9/newCases21; control126ms; timeout10000ms.
+The exact previous surviving operator extension-8-1 is killed. All results and before/after in recovery-mutation.json.
+2026-11-08T12:09:35Z POST memoryFree=57% pressure=1 swapUsedMiB=2806.94 diskAvailableKiB=94507380
+individualBun:18457,898016,2.9;25353,650832,1.3;39337,2356256,8.4;39486,151616,1.6
+fseventsd:56958,9984,11.2
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.679mrN TRASH_EXIT=0.
+
+2026-11-08T12:12:06Z read-only freeze receipt:
+HEAD=06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7 tree=e8b2859fbdeeab0cd8f6e48d22e00e9ebbf04ca2.
+Parent confirmed missing mutable core and assigned a separate provider/verifier.
+No test/server/native/filesystem gate is running. No background provider monitor is retained.
+After final handoff, no edits or tests until parent's explicit same-producer resume.

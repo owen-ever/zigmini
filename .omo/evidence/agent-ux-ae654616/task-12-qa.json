@@ -1,0 +1,313 @@
+{
+  "task": "agent-ux-ae654616 todo 12 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t12-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "new editor: the box sits under the note and above the first row, two columns, with the fresh agent's can/cannot lines",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web",
+              "skills"
+            ]
+          }
+        },
+        {
+          "name": "no allowed skills reads 스킬 사용 (허용 스킬 없음) under cannot",
+          "pass": true
+        },
+        {
+          "name": "every line carries its detail as the page tooltip (data-tip, focusable)",
+          "pass": true,
+          "detail": {
+            "key": "write",
+            "text": "outputs/·notes/·MEMORY.md 쓰기",
+            "tip": "결과 파일은 outputs/, 기록은 notes/, 장기 메모는 MEMORY.md(크기 상한)에 씁니다. 다른 경로 쓰기는 거절됩니다.",
+            "focusable": true
+          }
+        },
+        {
+          "name": "turning web research on moves 웹 조사 to 할 수 있는 일 at once",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "skills"
+            ]
+          }
+        },
+        {
+          "name": "turning the notification on adds 답이 끝나면 앱 알림 to 할 수 있는 일",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "skills"
+            ]
+          }
+        },
+        {
+          "name": "checking a skill turns the line into 허용 스킬 1개: <name> under 할 수 있는 일",
+          "pass": true,
+          "detail": {
+            "key": "skills",
+            "text": "허용 스킬 1개: ast-grep",
+            "tip": "체크한 스킬만 이 에이전트의 / 메뉴에 보입니다.",
+            "focusable": true
+          }
+        },
+        {
+          "name": "turning web research off again moves it back to 할 수 없는 일 at once",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web"
+            ]
+          }
+        },
+        {
+          "name": "an existing agent's editor shows the box from its saved values (web off, notify on, one skill)",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "skills",
+              "notify"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "web"
+            ]
+          }
+        },
+        {
+          "name": "in the existing editor the box also follows a toggle at once",
+          "pass": true
+        },
+        {
+          "name": "the shared defaults editor has no can/cannot box",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-12-desktop-1440-new-editor-before-toggle.png",
+        "task-12-desktop-1440-new-editor-after-toggle.png",
+        "task-12-desktop-1440-edit-editor.png"
+      ],
+      "error": null,
+      "ms": 5049
+    },
+    {
+      "name": "t12-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English headings and lines",
+          "pass": true,
+          "detail": {
+            "titles": [
+              "Can",
+              "Cannot"
+            ],
+            "cannot": [
+              "Shell or code execution",
+              "Change files in source/",
+              "Files outside its knowledge folder",
+              "Manage gateway work",
+              "See other agents' or main's conversations",
+              "Web research (web_search, webfetch)",
+              "Skills (no allowed skills)"
+            ]
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-12-desktop-1440-new-editor-en.png"
+      ],
+      "error": null,
+      "ms": 1801
+    },
+    {
+      "name": "t12-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone: the box is one column inside the viewport",
+          "pass": true,
+          "detail": {
+            "columns": 1,
+            "right": 374,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "phone: no horizontal overflow",
+          "pass": true
+        },
+        {
+          "name": "phone: the toggle moves 웹 조사 to 할 수 있는 일",
+          "pass": true,
+          "detail": {
+            "can": [
+              "read",
+              "write",
+              "history",
+              "ask",
+              "web"
+            ],
+            "cannot": [
+              "shell",
+              "source",
+              "outside",
+              "works",
+              "others",
+              "skills"
+            ]
+          }
+        }
+      ],
+      "shots": [
+        "task-12-mobile-390-new-editor-before-toggle.png",
+        "task-12-mobile-390-new-editor-after-toggle.png"
+      ],
+      "error": null,
+      "ms": 1950
+    }
+  ],
+  "at": "2026-11-05T05:16:34.602Z"
+}

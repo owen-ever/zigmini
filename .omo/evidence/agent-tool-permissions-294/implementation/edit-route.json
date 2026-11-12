@@ -1,0 +1,123 @@
+{
+  "item": "294 server grant scope edit route (plan C2, C3 edit, C5, C8)",
+  "worktree": "~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33",
+  "baseCommit": "b91d6551a9ea8582460b6e7799e011bc65fce5f9",
+  "committed": false,
+  "files": {
+    "changed": [
+      "src/agent/tool-permissions.ts",
+      "src/store.ts",
+      "src/main.ts"
+    ],
+    "added": [
+      "test/unit/agent-tool-edit.test.ts",
+      "test/unit/agent-tool-edit.guards.ts",
+      "test/mutation/agent-tool-edit.test.ts"
+    ]
+  },
+  "contract": [
+    {
+      "route": "POST /api/agents/:agentId/tool-permissions/:grantId/edit",
+      "provider": "src/agent/tool-permissions.ts agentToolHttp + AgentToolPermissionStore.editGrant (Store.editAgentToolGrant transaction)",
+      "consumer": "web/agents.js editRequest/interpretPermissionResponse, web/app.js submitScopeEdit",
+      "compatible": true,
+      "cases": "agent-tool-edit.test.ts HTTP tests; guards classify/parse/narrow/widen/conflicts/replay"
+    },
+    {
+      "path": "200 narrow",
+      "body": "{grant (list-item AgentToolGrantRow), policyRevision, cancelled, running}",
+      "note": "grant revision +1, policy bump, out-of-scope ready/reserved cancelled, in-scope unstarted rebound to new revision, started not cut (out-of-scope started listed in running); no change -> 200 without new revision"
+    },
+    {
+      "path": "202 widen",
+      "body": "{decisionId, proposalDigest (64 hex), oldGrant}",
+      "note": "inbox decision purpose agent_tool_grant, payload {purpose, agentId, toolKey, operation (first of new list), operations, scope, proposalDigest, originKind:user, edit{grantId, baseRevision, operations, scope}}; owner conv = conv of the grant's origin decision; old grant unchanged until answered"
+    },
+    {
+      "path": "widening answer",
+      "provider": "AgentToolPermissionStore.answerToolDecision -> answerEdit via existing /api/decisions/:id/answer",
+      "note": "allow replaces grant atomically with stored operations/scope/resources if grant revision/state/access/authority epoch/lifecycle unchanged, else 409 grant_conflict; deny/cancel change nothing; a narrowing, second widening, revoke or revoke-all supersedes a pending widening card (closed, reason agent_tool_edit_superseded)"
+    },
+    {
+      "event": "agent.tool_permissions.updated {agentId, policyRevision, authorityEpoch, accessState}",
+      "provider": "src/main.ts publishToolPolicy",
+      "note": "after a 200 edit (policyChanged dep) and after a decision.updated for an answered widening card (answeredEditPolicy)"
+    },
+    {
+      "data": "table agent_tool_grant_edits (migrate step 4, in AgentToolPermissionStore.migrate)",
+      "note": "no store.ts migration; Store only adds editAgentToolGrant"
+    },
+    {
+      "errors": "{error} no-store: 400 tool_request_invalid (opaque key change, bad body, >16 KiB actual bytes), 404 grant_not_found, 409 grant_conflict, 409 policy_conflict (grant from older authority epoch or lifecycle), 409 operation_conflict, 409 agent_access_blocked (edit route only; shared STATUS map unchanged), 401/403 caller helper codes, 405 method_not_allowed"
+    }
+  ],
+  "tests": {
+    "failingFirst": "agent-tool-edit.test.ts before implementation: 18 fail / 1 pass (the 1 is the 404-without-dependency regression guard); cause: missing table agent_tool_grant_edits and methods",
+    "unit": {
+      "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-tool-edit.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-web.test.ts test/unit/decisions.test.ts test/unit/decisions-web.test.ts test/unit/decision-store.test.ts test/unit/decision-reconcile.test.ts",
+      "result": "290 pass, 0 fail, 8 files"
+    },
+    "typecheck": {
+      "command": "bun run typecheck (clean env)",
+      "exit": 0
+    },
+    "newCases": {
+      "total": 19,
+      "mutationGuards": 14,
+      "httpOnly": 5,
+      "guardRatio": "14/19 = 73.7%"
+    }
+  },
+  "mutation": {
+    "operators": "default fixture operators + edit-literal-flip",
+    "runs": [
+      {
+        "target": "agent-tool-edit",
+        "seed": 1134811427,
+        "killed": "19/20",
+        "result": "FAIL (preserved)",
+        "survivor": "answerEdit `!grant &&` (unreachable null check)",
+        "fix": "removed the unreachable check; grants are never deleted",
+        "evidence": ".omo/evidence/mutation/2026-11-11T092507.343Z-agent-tool-edit-seed1134811427.json"
+      },
+      {
+        "target": "agent-tool-edit (exploratory full sweep, temp evidence dir, not kept)",
+        "seed": 558376170,
+        "killed": "87/92",
+        "survivors": [
+          "store.ts editAgentToolGrant permission:false->true",
+          "required:true->false",
+          "answerEdit blocked ||->&&",
+          "answerEdit authority epoch ||->&&",
+          "answerEdit toolMigration check deletion"
+        ],
+        "fix": "guards strengthened (card flags, outside-change cases, toolMigration answer)"
+      },
+      {
+        "target": "agent-tool-edit (confirmation full sweep, temp evidence dir)",
+        "seed": 726334869,
+        "killed": "92/92"
+      },
+      {
+        "target": "agent-tool-edit (official, fresh seed)",
+        "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- <clean env> bun run test:mutation agent-tool-edit",
+        "seed": 62259954,
+        "killed": "20/20",
+        "survivors": 0,
+        "evidence": ".omo/evidence/mutation/2026-11-11T092646.319Z-agent-tool-edit-seed62259954.json"
+      },
+      {
+        "target": "agent-tool-permissions-ledger (official, fresh seed)",
+        "seed": 1628686235,
+        "killed": "16/16",
+        "survivors": 0,
+        "evidence": ".omo/evidence/mutation/2026-11-11T092649.684Z-agent-tool-permissions-ledger-seed1628686235.json"
+      }
+    ],
+    "equivalentExclusions": {}
+  },
+  "followUps": [
+    "Revoke and revoke-all routes do not publish agent.tool_permissions.updated yet (out of this item's scope).",
+    "The widening card shows one operation in payload.operation (the existing card renders a single operation); payload.operations carries the full list for a client that shows it."
+  ]
+}

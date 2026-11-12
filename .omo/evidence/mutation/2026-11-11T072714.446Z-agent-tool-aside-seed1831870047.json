@@ -1,0 +1,236 @@
+{
+  "target": "agent tool aside (src/agent/aside-targets.ts, host/omo-bridge/agent-aside.ts)",
+  "seed": 1831870047,
+  "count": 20,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 1576,
+  "results": [
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#if (gatewayOrigins.includes(origin)) return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\tif (gatewayOrigins.includes(origin)) return true;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 45
+    },
+    {
+      "id": "src/agent/aside-targets.ts#boolean-flip#0#return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 197,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 191,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "after": "",
+      "killedBy": "Q15: borrowed tabs cannot be navigated or closed; gateway UI is never opened: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#logical-flip#1#if ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 191,
+      "operator": "logical-flip",
+      "before": "\t\tif ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") && target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "after": "\t\tif ((request.operation === \"navigate_owned\" || request.operation === \"close_owned\") || target.kind !== \"owned\") return refuse(\"borrowed_target\", target.handle);",
+      "killedBy": "Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#if (target.state === \"closed\") return { refused: \"target_closed\" };",
+      "file": "src/agent/aside-targets.ts",
+      "line": 159,
+      "operator": "statement-deletion",
+      "before": "\t\tif (target.state === \"closed\") return { refused: \"target_closed\" };",
+      "after": "",
+      "killedBy": "Q16: owned tab open/close, cleanup closes only owned tabs and keeps receipts: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/agent/aside-targets.ts#number-shift#0#if (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2048) return { refused: \"invalid_input\" };",
+      "file": "src/agent/aside-targets.ts",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\t\tif (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2048) return { refused: \"invalid_input\" };",
+      "after": "\t\tif (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2049) return { refused: \"invalid_input\" };",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 38
+    },
+    {
+      "id": "src/agent/aside-targets.ts#logical-flip#1#if (!target || target.agentId !== agentId || target.incarnation !== incarnation) return { refused: \"unknown_target\" };",
+      "file": "src/agent/aside-targets.ts",
+      "line": 158,
+      "operator": "logical-flip",
+      "before": "\t\tif (!target || target.agentId !== agentId || target.incarnation !== incarnation) return { refused: \"unknown_target\" };",
+      "after": "\t\tif (!target || target.agentId !== agentId && target.incarnation !== incarnation) return { refused: \"unknown_target\" };",
+      "killedBy": "Q13: another agent or incarnation cannot use the handle: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (check !== \"ok\") {",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 177,
+      "operator": "equality-flip",
+      "before": "\t\tif (check !== \"ok\") {",
+      "after": "\t\tif (check === \"ok\") {",
+      "killedBy": "Q14: origin navigation away refuses with origin_changed; same-origin move is allowed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/agent/aside-targets.ts#boolean-flip#0#if (gatewayOrigins.includes(origin)) return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 96,
+      "operator": "boolean-flip",
+      "before": "\tif (gatewayOrigins.includes(origin)) return true;",
+      "after": "\tif (gatewayOrigins.includes(origin)) return false;",
+      "killedBy": "protected URLs: gateway origin, loopback, non-http and credential pages: http://127.0.0.1:8700/",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (!s || typeof s.targetId !== \"string\") {",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 171,
+      "operator": "equality-flip",
+      "before": "\t\tif (!s || typeof s.targetId !== \"string\") {",
+      "after": "\t\tif (!s || typeof s.targetId === \"string\") {",
+      "killedBy": "Q13: a designated tab is read by handle; no other tab is touched and the list is not returned: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 173,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.snapshots.delete(target.handle);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 38
+    },
+    {
+      "id": "src/agent/aside-targets.ts#logical-flip#1#if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tif (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "after": "\tif (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) && host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "killedBy": "protected URLs: gateway origin, loopback, non-http and credential pages: https://host.docker.internal/",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/agent/aside-targets.ts#logical-flip#0#if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tif (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "after": "\tif (LOOPBACK.has(host) && LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "killedBy": "protected URLs: gateway origin, loopback, non-http and credential pages: http://localhost:3000/",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/agent/aside-targets.ts#boolean-flip#0#if (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 98,
+      "operator": "boolean-flip",
+      "before": "\tif (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return true;",
+      "after": "\tif (LOOPBACK.has(host) || LOOPBACK.has(`[${host}]`) || host.endsWith(\".local\") || host.endsWith(\".internal\")) return false;",
+      "killedBy": "protected URLs: gateway origin, loopback, non-http and credential pages: http://localhost:3000/",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/agent/aside-targets.ts#equality-flip#0#if (typeof value !== \"string\" || value.length === 0) return { refused: \"invalid_input\" };",
+      "file": "src/agent/aside-targets.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof value !== \"string\" || value.length === 0) return { refused: \"invalid_input\" };",
+      "after": "\t\tif (typeof value === \"string\" || value.length === 0) return { refused: \"invalid_input\" };",
+      "killedBy": "input union refuses code, selector, account, host, evaluate and unknown operations: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#negation-removal#0#if (!this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 275,
+      "operator": "negation-removal",
+      "before": "\t\tif (!this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {",
+      "after": "\t\tif (this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {",
+      "killedBy": "Q14: stale revision, unknown ref and frame refs never act: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/agent/aside-targets.ts#number-shift#1#if (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";",
+      "file": "src/agent/aside-targets.ts",
+      "line": 105,
+      "operator": "number-shift",
+      "before": "\tif (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";",
+      "after": "\tif (/^f\\d{1,6}e\\d{1,5}$/.test(ref)) return \"frame\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#equality-flip#0#if (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "\t\tif (kind !== \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "after": "\t\tif (kind === \"main\" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse(\"stale_ref\", target.handle);",
+      "killedBy": "Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-aside.ts#boolean-flip#0#return { ok: true, targetHandle: target.handle, acted: request.operation };",
+      "file": "host/omo-bridge/agent-aside.ts",
+      "line": 287,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: true, targetHandle: target.handle, acted: request.operation };",
+      "after": "\t\treturn { ok: false, targetHandle: target.handle, acted: request.operation };",
+      "killedBy": "Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/agent/aside-targets.ts#statement-deletion#0#if (!ticket || this.open.get(ticket) !== digest) return false;",
+      "file": "src/agent/aside-targets.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!ticket || this.open.get(ticket) !== digest) return false;",
+      "after": "",
+      "killedBy": "Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": [
+    "src/agent/aside-targets.ts#statement-deletion#0#if (gatewayOrigins.includes(origin)) return true;",
+    "src/agent/aside-targets.ts#number-shift#0#if (key === \"text\" ? value.length > TEXT_LIMIT : value.length > 2048) return { refused: \"invalid_input\" };",
+    "host/omo-bridge/agent-aside.ts#statement-deletion#0#this.snapshots.delete(target.handle);",
+    "src/agent/aside-targets.ts#number-shift#1#if (/^f\\d{1,5}e\\d{1,5}$/.test(ref)) return \"frame\";"
+  ]
+}

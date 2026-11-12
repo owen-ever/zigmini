@@ -1,0 +1,573 @@
+{
+  "task": "agent-ux-ae654616 todo 20 (bug 283) screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "setup": {
+    "language": 200,
+    "openA": 200,
+    "changeA": 200,
+    "openB": 200,
+    "agentsBefore": [
+      {
+        "name": "분석가",
+        "stale": true,
+        "staleReason": "unknown",
+        "applied": false
+      },
+      {
+        "name": "면접관",
+        "stale": true,
+        "staleReason": null,
+        "applied": true
+      }
+    ],
+    "changeA2": 200,
+    "turnStart": "agent_start emitted after the prompt",
+    "agentsAfter": [
+      {
+        "name": "분석가",
+        "stale": true,
+        "staleReason": "unknown"
+      },
+      {
+        "name": "면접관",
+        "stale": true,
+        "staleReason": null
+      }
+    ],
+    "rpcCalls": [
+      "zgw_transport_info",
+      "get_protocol_info",
+      "set_client_info",
+      "list_sessions",
+      "zgw_transport_resume",
+      "open_session",
+      "extension_request",
+      "get_commands",
+      "open_session",
+      "extension_request",
+      "get_commands",
+      "open_session",
+      "get_available_models",
+      "get_state",
+      "get_available_models",
+      "get_state",
+      "get_available_models",
+      "get_state",
+      "get_available_models",
+      "get_state",
+      "extension_request",
+      "get_state",
+      "close_session",
+      "list_sessions",
+      "open_session",
+      "extension_request",
+      "get_commands",
+      "get_available_models",
+      "get_state",
+      "get_available_models",
+      "get_state",
+      "prompt"
+    ]
+  },
+  "steps": [
+    {
+      "name": "t20-desktop-1440-stale",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "desktop: status text (span role=status, ⚠ + 정의가 바뀌었습니다), long explanation visible without hover, short form hidden, new-session button highlighted and labeled 새 세션으로 적용",
+          "pass": true,
+          "detail": {
+            "tag": "SPAN",
+            "role": "status",
+            "statusShown": true,
+            "text": "정의가 바뀌었습니다",
+            "icon": "⚠",
+            "hintShown": true,
+            "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+            "shortShown": false,
+            "short": "새 세션 버튼으로 적용됩니다",
+            "hovered": false,
+            "attention": true,
+            "label": "새 세션으로 적용",
+            "ariaLabel": "새 세션으로 적용",
+            "before": "\"↻\"",
+            "boxShadow": "rgb(240, 178, 50) 0px 0px 0px 1px inset",
+            "background": "rgba(240, 178, 50, 0.16)",
+            "color": "rgb(240, 178, 50)",
+            "button": {
+              "left": 936,
+              "right": 1056,
+              "top": 8,
+              "bottom": 33
+            },
+            "status": {
+              "left": 656,
+              "right": 855,
+              "top": 22,
+              "bottom": 52
+            },
+            "viewport": [
+              1440,
+              900
+            ],
+            "overflow": false
+          }
+        },
+        {
+          "name": "desktop: the button carries the ↻ icon and the warning border and fill",
+          "pass": true,
+          "detail": {
+            "before": "\"↻\"",
+            "boxShadow": "rgb(240, 178, 50) 0px 0px 0px 1px inset",
+            "background": "rgba(240, 178, 50, 0.16)",
+            "color": "rgb(240, 178, 50)"
+          }
+        }
+      ],
+      "shots": [
+        "task-20-desktop-1440-stale.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [
+        "\"- title: \\\"zigmini gateway\\\" [url=http://127.0.0.1:58282/]\\n- banner:\\n  - button \\\"작업 상태 보기\\\" [ref=e1]\\n  - text: \\\"면접관\\\"\\n  - status: \\\"정의가 바뀌었습니다\\\\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다\\\"\\n  - combobox [ref=e2] [disabled]:\\n  - button \\\"새 세션으로 적용\\\" [ref=e3]: \\\"↻새 세션으로 적용\\\"\\n  - button \\\"음성 켜짐\\\" [ref=e4]\\n  - button \\\"박수 감지 꺼짐\\\" [ref=e5]\\n  - button \\\"호출어 꺼짐\\\" [ref=e6]\\n  - button \\\"음성 답변 꺼짐\\\" [ref=e7]\\n  - button \\\"확인함\\\" [ref=e8]\\n  - button \\\"이벤트\\\" [ref=e9]\\n  - button \\\"에이전트\\\" [ref=e10]\\n  - button \\\"설정\\\" [ref=e11]\""
+      ],
+      "error": null,
+      "ms": 3679
+    },
+    {
+      "name": "t20-desktop-1440-unknown",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "desktop: staleReason unknown shows 정의 적용 여부를 확인할 수 없습니다 with the explanation and the highlighted button",
+          "pass": true,
+          "detail": {
+            "tag": "SPAN",
+            "role": "status",
+            "statusShown": true,
+            "text": "정의 적용 여부를 확인할 수 없습니다",
+            "icon": "⚠",
+            "hintShown": true,
+            "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+            "shortShown": false,
+            "short": "새 세션 버튼으로 적용됩니다",
+            "hovered": false,
+            "attention": true,
+            "label": "새 세션으로 적용",
+            "ariaLabel": "새 세션으로 적용",
+            "before": "\"↻\"",
+            "boxShadow": "rgb(240, 178, 50) 0px 0px 0px 1px inset",
+            "background": "rgba(240, 178, 50, 0.16)",
+            "color": "rgb(240, 178, 50)",
+            "button": {
+              "left": 936,
+              "right": 1056,
+              "top": 8,
+              "bottom": 33
+            },
+            "status": {
+              "left": 656,
+              "right": 855,
+              "top": 22,
+              "bottom": 52
+            },
+            "viewport": [
+              1440,
+              900
+            ],
+            "overflow": false
+          }
+        }
+      ],
+      "shots": [
+        "task-20-desktop-1440-unknown.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 1293
+    },
+    {
+      "name": "t20-mobile-390-stale-unknown",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "phone: sidebar hidden",
+          "pass": true
+        },
+        {
+          "name": "phone: status text with the short explanation on the same line, long form hidden, highlighted button, no horizontal overflow",
+          "pass": true,
+          "detail": {
+            "tag": "SPAN",
+            "role": "status",
+            "statusShown": true,
+            "text": "정의가 바뀌었습니다",
+            "icon": "⚠",
+            "hintShown": false,
+            "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+            "shortShown": true,
+            "short": "새 세션 버튼으로 적용됩니다",
+            "hovered": false,
+            "attention": true,
+            "label": "새 세션으로 적용",
+            "ariaLabel": "새 세션으로 적용",
+            "before": "\"↻\"",
+            "boxShadow": "rgb(240, 178, 50) 0px 0px 0px 1px inset",
+            "background": "rgba(240, 178, 50, 0.16)",
+            "color": "rgb(240, 178, 50)",
+            "button": {
+              "left": 76,
+              "right": 196,
+              "top": 66,
+              "bottom": 91
+            },
+            "status": {
+              "left": 60,
+              "right": 302,
+              "top": 42,
+              "bottom": 58
+            },
+            "viewport": [
+              390,
+              844
+            ],
+            "overflow": false
+          }
+        },
+        {
+          "name": "phone: the agent block stays above the action buttons",
+          "pass": true,
+          "detail": {
+            "headBottom": 58,
+            "actionsTop": 66
+          }
+        },
+        {
+          "name": "phone: unknown state text with the short explanation",
+          "pass": true,
+          "detail": {
+            "tag": "SPAN",
+            "role": "status",
+            "statusShown": true,
+            "text": "정의 적용 여부를 확인할 수 없습니다",
+            "icon": "⚠",
+            "hintShown": false,
+            "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+            "shortShown": true,
+            "short": "새 세션 버튼으로 적용됩니다",
+            "hovered": false,
+            "attention": true,
+            "label": "새 세션으로 적용",
+            "ariaLabel": "새 세션으로 적용",
+            "before": "\"↻\"",
+            "boxShadow": "rgb(240, 178, 50) 0px 0px 0px 1px inset",
+            "background": "rgba(240, 178, 50, 0.16)",
+            "color": "rgb(240, 178, 50)",
+            "button": {
+              "left": 76,
+              "right": 196,
+              "top": 80,
+              "bottom": 105
+            },
+            "status": {
+              "left": 60,
+              "right": 374,
+              "top": 42,
+              "bottom": 72
+            },
+            "viewport": [
+              390,
+              844
+            ],
+            "overflow": false
+          }
+        }
+      ],
+      "shots": [
+        "task-20-mobile-390-stale.png",
+        "task-20-mobile-390-unknown.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 2132
+    },
+    {
+      "name": "t20-desktop-1440-rotate-applied",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "cancel: the question is the apply wording and nothing changes after 취소",
+          "pass": true,
+          "detail": {
+            "asked": [
+              "새 세션을 열어 바뀐 정의를 적용할까요? 화면 기록은 남습니다."
+            ],
+            "statusShown": true,
+            "attention": true
+          }
+        },
+        {
+          "name": "applied: status hidden, button plain 새 세션 with aria-label 새 세션, server stale false for the rotated agent",
+          "pass": true,
+          "detail": {
+            "opened": 200,
+            "header": {
+              "tag": "SPAN",
+              "role": "status",
+              "statusShown": false,
+              "text": "정의가 바뀌었습니다",
+              "icon": "⚠",
+              "hintShown": false,
+              "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+              "shortShown": false,
+              "short": "새 세션 버튼으로 적용됩니다",
+              "hovered": true,
+              "attention": false,
+              "label": "새 세션",
+              "ariaLabel": "새 세션",
+              "before": "none",
+              "boxShadow": "none",
+              "background": "rgb(78, 80, 88)",
+              "color": "rgb(219, 222, 225)",
+              "button": {
+                "left": 752,
+                "right": 809,
+                "top": 11,
+                "bottom": 36
+              },
+              "status": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0
+              },
+              "viewport": [
+                1440,
+                900
+              ],
+              "overflow": false
+            },
+            "server": [
+              {
+                "name": "분석가",
+                "stale": true,
+                "staleReason": "unknown"
+              },
+              {
+                "name": "면접관",
+                "stale": false,
+                "staleReason": null
+              }
+            ]
+          }
+        }
+      ],
+      "shots": [
+        "task-20-desktop-1440-applied.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 1852
+    },
+    {
+      "name": "t20-mobile-390-applied",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "phone: after the new session applied the definition, no status and a plain 새 세션 button",
+          "pass": true,
+          "detail": {
+            "tag": "SPAN",
+            "role": "status",
+            "statusShown": false,
+            "text": "정의가 바뀌었습니다",
+            "icon": "⚠",
+            "hintShown": false,
+            "hint": "새 세션 버튼을 누르면 바뀐 정의가 적용됩니다",
+            "shortShown": false,
+            "short": "새 세션 버튼으로 적용됩니다",
+            "hovered": false,
+            "attention": false,
+            "label": "새 세션",
+            "ariaLabel": "새 세션",
+            "before": "none",
+            "boxShadow": "none",
+            "background": "rgb(56, 58, 64)",
+            "color": "rgb(219, 222, 225)",
+            "button": {
+              "left": 139,
+              "right": 196,
+              "top": 46,
+              "bottom": 71
+            },
+            "status": {
+              "left": 0,
+              "right": 0,
+              "top": 0,
+              "bottom": 0
+            },
+            "viewport": [
+              390,
+              844
+            ],
+            "overflow": false
+          }
+        }
+      ],
+      "shots": [
+        "task-20-mobile-390-applied.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 1540
+    },
+    {
+      "name": "t20-desktop-1440-turn-running",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "failure: rotate during a running turn shows the existing turn_running notice; the status and the highlighted button stay",
+          "pass": true,
+          "detail": {
+            "notices": [
+              "오류: 진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다."
+            ],
+            "statusShown": true,
+            "attention": true,
+            "running": {
+              "busyAvatar": true,
+              "runningRow": true,
+              "interrupt": false
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task-20-desktop-1440-turn-running.png"
+      ],
+      "tabs": [
+        "http://127.0.0.1:58282"
+      ],
+      "trees": [],
+      "error": null,
+      "ms": 1930
+    }
+  ],
+  "at": "2026-11-05T11:30:56.116Z"
+}

@@ -1,0 +1,48 @@
+{
+	"task": "B1-R 웹: 서버가 message.user data.attachments[]에 넣는 grant별 `grantRevoked`로 보낸 파일 칩을 그려, 새로고침 뒤에도 회수된 grant는 '사용 불가'에 회수 동작이 없고, 같은 파일의 다른 메시지 칩은 영향받지 않으며, 필드가 없으면(구버전 서버) 기존 동작을 유지",
+	"node": "f-fix-web (round r1-b1r)",
+	"previous_claim": "done-claim.json (f-fix-web 1차: D1·D2·D3·B1·F3)",
+	"tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3 (head 9975f987, 작업 트리 미커밋 변경)",
+	"provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-fable-5-1", "observedBy": "이 노드 첫 동작의 eval 출력 (CONFIRMED)" },
+	"status": "done-and-verified-in-isolated-gateway; no commit",
+	"complete": true,
+	"contract": {
+		"source": ".omo/evidence/attachments-293/takeover/f-fix-documents/done-claim-r1-b1r.json의 client_contract",
+		"used": "data.attachments[].grantRevoked: boolean (grant별; 없으면 구버전 서버). 이 트리의 서버가 실제로 넣습니다(src/attachments/store.ts:299-307, types.ts:44; CONFIRMED: 격리 게이트웨이 새로고침에서 렌더링으로 확인).",
+		"not_used": "data.references[].attachments[].grantRevoked — 웹은 참조 블록(web/reference.js)에서 파일 칩을 그리지 않아 해당 없음(CONFIRMED: sentDocumentBlock 호출처는 web/app.js:1100 하나). attachment.updated의 revokedGrantIds(연결 중인 다른 클라이언트의 이미 그려진 메시지 갱신)는 이번 지시 범위 밖이라 쓰지 않았습니다. 그 클라이언트는 새로고침 전까지 회수 버튼을 보이고, 누르면 상태 조회로 '사용 불가'가 됩니다(1차 claim의 known_limits와 같음). 후속으로 attachments.js api.event()에서 revokedGrantIds를 받아 그려진 칩을 settle하는 작은 변경이 가능합니다(GUESS: 30줄 이내)."
+	},
+	"changed_files": {
+		"web/attachments.js": { "sha256": "dad1351201807a120d89f2c48d495ca059f21efc154d56d78bb9db21061f5b99", "change": "166-168행: sentDocumentRow 끝에서 `if (d.grantRevoked === true) unavailable(null);` — 메시지 자신의 grant가 회수됐다고 서버가 알리면 링크·회수 버튼 없이 '사용 불가'와 주의 문구로 바로 그립니다(요청 없음). 엄격한 === true 비교라 필드가 없거나 boolean이 아니면 기존 동작입니다. 다른 변경 없음." },
+		"web/attachments.d.ts": { "sha256": "fc22e486a4cf4cd062f32a7ad5404507f60fbe1b22b99a55620c87949214aeb5", "change": "OwnerDocument에 선택 필드 grantRevoked?: boolean (16행)." },
+		"test/unit/attachment-compose.machine.ts": { "sha256": "40c93722f03529d7fde03e83721e4a8e91c32132ff90d7ff74db6c16072cc016", "change": "새 감시 2개(936-957행): '새로고침 뒤 회수된 grant는 즉시 사용 불가: 링크·회수 동작·요청 없음', '같은 파일의 grant는 독립 렌더링: 회수됨·활성·미보고(구버전) 나란히, 활성 grant 회수는 자기 칩만 바꿈'; 변이 영역 1곳(989행: grantRevoked 비교)." }
+	},
+	"unchanged": { "web/i18n/attachments.js": "11dd440de85fcb9b97180b05ef6d0659c763a45ddd04693ac993be7349cf7501 (문구 변경 없음 → 문서 변경 없음; 기존 문서의 '사용 불가' 설명이 새로고침 뒤에도 그대로 맞음)", "web/style.css": "bebf8d271c5906733a44698a0f293ddf498d7d76166464bceded33a3c91c43ba", "web/app.js, src/attachments, android": "손대지 않음" },
+	"tests": [
+		{ "name": "red (failing first)", "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 bun test test/unit/attachment-compose.test.ts test/unit/slash.test.ts test/unit/reference-upload-web.test.ts", "exit": 1, "result": "67 pass, 2 fail (새로고침 사례, 두 grant 사례)", "log": "r1-b1r-01-red.log" },
+		{ "name": "green", "command": "같은 명령", "exit": 0, "result": "69 pass", "log": "r1-b1r-02-green.log" },
+		{ "name": "full mutant enumeration (scratch)", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun test ./.omo/evidence/attachments-293/takeover/f-fix-web/scratch/machine-mutants-all.test.ts", "exit": 0, "result": "후보 62개 전부 killed(새 168행 변이 2개: equality-flip killedBy 5, boolean-flip killedBy 2), 생존 0", "log": "r1-b1r-03-machine-mutants-all.log" },
+		{ "name": "mutation runner (fresh seed)", "command": "env -i … bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 280 bun run test:mutation attachment-compose", "exit": 0, "result": "seed 1075965694, 4/4 + 8/8 killed, 생존 0", "log": "r1-b1r-04-mutation-runner.log" },
+		{ "name": "typecheck", "command": "env -i … bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 280 bun run typecheck", "exit": 0, "result": "통과", "log": "r1-b1r-05-typecheck.log" },
+		{ "name": "compose command (final sources)", "command": "red와 같은 명령", "exit": 0, "result": "69 pass", "log": "r1-b1r-06-unit-final.log" }
+	],
+	"mutation": { "new_cases": { "total": 2, "mutation_watchers": 2, "watcher_share": "100%" }, "regions_added": ["web/attachments.js:168 grantRevoked 비교"], "excluded_equivalent": [], "reproduce": "ZGW_MUTATION_SEED=1075965694" },
+	"manual_qa": {
+		"gateway": "test/fixtures/attachments/runtime/browser-world.ts(이 트리의 서버 코드 = grantRevoked 포함)를 heavy test 슬롯에서 clean env로 한 번 띄움(r1-b1r-00-browser-world.log: READY → STOPPED, 픽스처 임시 폴더 SELECTOR_TRASH). stop 파일로 종료, pid 종료와 STOPPED 확인.",
+		"browser": "1순위 Aside CLI(aside repl one-shot). 제 배경 탭만 열고 닫음(steps.jsonl r1-b1r-reload-1440-dark: tabs before 14/after 14, 활성 탭 변화 없음, 제 탭 잔여 0; 닫기 전 테마·뷰포트 복원).",
+		"procedure": "1440×1000 dark: 보고서.txt를 골라 'first message' 전송 → 같은 파일을 다시 골라 'second message' 전송(새 grant) → 첫 메시지 칩을 confirm 뒤 회수 → 페이지 새로고침 → 기록이 다시 그려진 뒤 두 메시지의 칩 상태를 읽고 캡처.",
+		"facts": { "beforeRevoke": "두 칩 모두 링크 + Revoke", "afterRevoke": "첫 칩 링크·버튼 없음 + Unavailable + 전달 결과 + 주의 문구, 둘째 칩 그대로", "afterReload": "메시지 블록 2개; 첫 칩 hasLink=false, button=null, 'TXT · 22 B · Text · Unavailable' + 주의 문구(요청 없이 서버 필드로 그림), 둘째 칩 hasLink=true, button='Revoke' (CONFIRMED; aside/steps.jsonl 마지막 기록)" },
+		"screenshots": ["aside/r1-b1r-1440-dark-reload.png"],
+		"looked_at": "새로고침 뒤 첫 메시지의 보고서.txt 칩은 링크 없는 이름 + 'TXT · 22 B · Text · Unavailable' + 'Revoked. Not taken back: …', 둘째 메시지의 같은 파일 칩은 밑줄 링크 + Revoke 버튼. 겹침·잘림 없음, 칩 모양은 1차와 같음."
+	},
+	"behavior_notes": [
+		"새로고침 뒤 회수된 칩에는 전달 결과 문장(예: '에이전트가 이미 파일을 받았습니다')이 없습니다. 그 정보는 회수 영수증에만 있고 메시지 필드에는 없기 때문이며, 회수 세션의 표시와 주의 문구는 같습니다.",
+		"grantRevoked가 boolean이 아닌 값이면(계약 위반) 회수되지 않은 것으로 보고 기존 동작을 유지합니다(감시 2에서 필드 없는 경우로 확인; 비boolean 값은 시험하지 않음, GUESS: === true 비교로 동일하게 동작).",
+		"1차 claim의 재확인 항목(Q04 검색어 치환 시점, 선택 중 칩 제거 사례)은 이번 변경과 무관하며 그대로입니다. IME 가드·메뉴 모양 변경 없음."
+	],
+	"cleanup": { "gateway": "T11_BROWSER_GATEWAY_STOPPED 확인, bash 세션 종료 코드 0, 프로세스 없음", "aside_tabs": "제 탭 잔여 0", "temp": "/tmp/f-fix-web-world-1794215117925 → ~/.Trash/f-fix-web-world-1794215117925 (이동, 삭제 없음); 픽스처 임시(host-selector-9UK7nB)는 픽스처가 휴지통으로 옮김", "locks_slots": "/tmp/zgw-heavy.lock 없음, slot 점유 없음", "privacy_scan": "증거 폴더에서 홈 절대경로·로컬 사용자 이름·개인 이메일·Aside 계정 줄 패턴 없음(CONFIRMED)", "disk": "66 GiB 여유(15 GiB 한계 미달 없음)" },
+	"risks": [
+		"revokedGrantIds(실시간 갱신)는 미구현이라 다른 열린 클라이언트는 새로고침 전까지 회수 버튼을 보입니다(누르면 상태 조회 경로로 '사용 불가'). 후속 항목으로 제안합니다.",
+		"서버가 grantRevoked를 보내지 않는 구버전과 섞이면 그 메시지들은 1차 동작(버튼 표시 → 누르면 상태 조회)으로 돌아갑니다(의도된 호환)."
+	],
+	"no_commit": "커밋·머지·push 없음. 위임 없음. 운영 게이트웨이·~/.zigmini/data 접근 없음. src/attachments·android·web/app.js 수정 없음."
+}

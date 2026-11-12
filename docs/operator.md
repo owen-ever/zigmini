@@ -112,6 +112,12 @@ Development engine `5.1.51-zgw.4` adds `chatgpt-subscription/gpt-6.1-terra`
 It keeps the summary behavior below and does not change defaults, profiles or
 category assignments. It is installed by a future gateway update, not by a `dev` push.
 
+Development engine `5.1.51-zgw.5` keeps everything in `5.1.51-zgw.4` and fixes the
+system memory size estimate (bug 300). The estimate no longer counts the
+`<!-- agreement-event: ... -->` receipt lines in `system/agreements.md`, because the
+prompt never includes them. The 30000-token warning and the 80% memory-pressure
+dream request keep their thresholds. It is installed by a future gateway update.
+
 1.0.0-beta.1 selects OMO `5.1.51`, senpi `2026.10.27-1` and patched
 engine `5.1.51-zgw` revision 3 (immutable build `5.1.51-zgw.3`; 0.9.0-beta.3
 shipped `5.1.48-zgw.3`), which supports thread schema 10. The candidate preserves
@@ -172,7 +178,7 @@ The bridge manages two types of packaged rules for main and work sessions. Insta
 | File | Content | When it changes |
 | --- | --- | --- |
 | `assets/agent/gateway-rules.md` in the package | Base common rules, including the detailed writing principles. The extension reads them at initialization and appends them after the role instructions. They remain part of the system-instruction base on later requests, not just the first request. | zigmini update; new extension instance |
-| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. The ASD-STE100 instruction for all answers and explanations, and one conditional sentence requesting supported diagrams when useful for flow/structure explanations. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
+| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. The ASD-STE100 instruction for all answers and explanations, and an instruction to add a supported `zigmini-diagram` diagram whenever a reply explains a flow, a structure, or a cause and its result, and to use a table when a reply compares or summarizes several items by the same criteria. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
 | `~/.zigmini/rules.md` (relative to `ZIGMINI_HOME`) | Rules only for this installation (form of address, language, accounts, paths and so on). Not in the package or the repository. When the two files conflict, this file wins. | The user edits it |
 
 - `zigmini setup` creates an empty file with only an explanatory comment, and only when `rules.md` does not exist. It does not touch an existing file.
@@ -181,7 +187,7 @@ The bridge manages two types of packaged rules for main and work sessions. Insta
 - `<!-- -->` comments are not appended. A file with only comments, a missing file, a file larger than 32 KB and an unreadable file are skipped.
 - The bridge log (`~/.zigmini/logs/bridge.log`) gets one line per session. Example: `agent rules: package=used(<경로>) install=missing` (`<경로>`: path). The rule content is not written to the log.
 
-The package rule applies ASD-STE100 clear technical-writing principles to all user-facing text: main replies, work reports, precomments and inbox questions (improvement 181). Agents use the user's requested or configured language. They use short active sentences, one fact or action per sentence, explicit actors and objects, consistent names and explanations of necessary jargon and abbreviations. They put steps and prerequisites in execution order. Status reports distinguish completed work, unfinished work, blockers and next actions. They distinguish facts from assumptions and name who authorized, checked or changed what. This guidance does not claim formal ASD-STE100 certification or apply the English controlled vocabulary to other languages.
+The package rule applies ASD-STE100 clear technical-writing principles to all user-facing text: main replies, work reports, precomments and inbox questions (improvement 181). Agents use the user's requested or configured language. They use short active sentences, one fact or action per sentence, explicit actors and objects with the subject never omitted, consistent names and explanations of necessary jargon and abbreviations. They put steps and prerequisites in execution order. Status reports distinguish completed work, unfinished work, blockers and next actions. They distinguish facts from assumptions and name who authorized, checked or changed what. This guidance does not claim formal ASD-STE100 certification or apply the English controlled vocabulary to other languages.
 
 Request rules are temporary instructions, not user messages or session-history entries. They apply to response-production requests, including tool continuations, steering and retries. Streamed output chunks do not trigger another insertion. Compaction and other auxiliary calls receive no request-rule addition. The existing base rules and installation rules keep their current loading and history behavior.
 
@@ -206,6 +212,20 @@ Agents live in `~/.zigmini/agents/`. The gateway owns this folder; edit agents o
 
 Cleanup (정리) in 설정 lists trash folders older than 30 days as `agent-trash` candidates. Nothing is removed until you select and clean them. Deleted agents' conversations stay hidden in the DB.
 
+### Agent tool permissions
+
+Registered agents use tools only with a permission you gave in the inbox (improvement 294). Main, work sessions and ordinary CLI sessions keep their existing permission behavior. The user-facing flow is in the [user manual](manual.md#tool-permissions).
+
+- **Where permissions live.** Grants are rows in the gateway's own database, tied to the agent ID, its current lifetime, the tool identity, the operation and the target. They aren't in `agent.md` or `defaults.md`, so editing those files can't create one. The engine's own "Allow always" file isn't read or written for registered agents.
+- **How long they last.** A grant stays until you narrow or revoke it, the agent is deleted, or the tool's registration changes (it then waits as **Target needs confirmation**). A restart, a reconnect or a rename keeps it. Restoring a deleted agent or duplicating one starts with no grants.
+- **Editing and revoking.** Use **Tool permissions** in the agent editor: the switch or **Revoke access** revokes one grant, **Edit scope** narrows at once or asks again in the inbox to widen, and **Revoke all tool access** revokes everything and blocks new requests until you allow one again. Revocation reaches open sessions without a new session. A running operation gets a stop request; the screen doesn't claim it stopped until the engine confirms.
+- **External actions.** Posting, sending, buying, deleting or changing settings needs a one-time confirmation of the exact content and destination, separate from the tool grant.
+- **Existing agents.** Agents created before this release keep their old scope and get one inbox card each to confirm it. Confirming records grants; declining switches the agent to no access. The switch happens at the next idle point, never in the middle of a turn, and nothing changes without an answer.
+- **Aside.** Agents reach Aside only through the gateway's `zgw_aside` tool, which runs the official CLI (`~/.local/bin/aside repl`) with fixed arguments. Reading a tab you already opened needs you to pick that tab on the request card. Agents can't run raw `aside repl` code, `aside exec` or a shell to reach the browser. A missing CLI returns `aside_cli_unavailable`; the gateway doesn't install Aside.
+- **Code and commands.** Code runs in the engine's QuickJS isolate, and shell commands run under a deny-by-default macOS sandbox profile with no network, no browser profiles, no gateway token and only the agent's work folder as home. Files are copied in and out through the same permission checks.
+- **Where answers are accepted.** Tool requests, edits and revocations are accepted only from the web screen opened directly at the gateway address and from a registered Android device. Other clients get `tool_grant_response_required` or 403, and an older app shows "Review this access request on the web".
+- **Engine requirement.** This needs patch manifest revision 6 (`5.1.51-zgw.6`). `src/engine/compat.json` requires the `agent_tool_authority` capability, and `zigmini setup` and `zigmini update` prove it on the candidate engine before switching `~/.zigmini/omo/current`. An engine without it fails with `engine_capability_missing` before activation, and the update keeps the previous engine.
+
 ### Update procedure
 
 | Target | Files | How to apply | Effect on sessions |
@@ -223,6 +243,7 @@ Code goes up in three stages. `main` changes only by merging a dev→main PR on 
 1. Unit branch → `dev`: do not wait for CI. A PR for the unit branch is not necessary.
    1. Merge the latest `dev` into the unit branch.
    2. Run `bun run test:all` in the resulting tree. If you changed Android, also run `./android/build.sh test`. This command runs the same Gradle tasks as the CI `android` job (`:core:test :app:testDebugUnitTest :app:assembleDebug`). There must be 0 failures.
+      `test:all` runs the files listed in `test/timing-sensitive.json` apart from the rest (bug 270, `scripts/test-split.ts`). These tests have fixed time limits that fail when other work loads the Mac. First one `bun test` run covers every other file, then each listed file runs alone, one after another. Every file runs once; there is no retry, so a listed file that also fails alone fails `test:all`. When you find another test that fails on its time limit under load, add its file with the bug number and the reason. Do not raise a designed time limit or remove the test to make it pass. A heavy check test that only hits the bun default limit (5 s) gets the same explicit limit as the similar tests in its file (operator decision, 2026-11-04).
       `test:all` includes the private data check (bug 163, `test/unit/private-strings.test.ts`). It fails when any file git tracks (`.omo/evidence` included), or any commit, tag, file or ref name reachable from the in-scope roots (HEAD, `dev`, `origin/dev` and tags), holds a home folder path (`/Users/<name>/…`, `/home/<name>/…`), the user name of this Mac or a value of the private string list. Write the home folder as `~` in committed files, evidence and logs (for example `~/.zigmini`). To check another git folder (for example a mirror before a push), run `ZGW_PRIVATE_SCAN_GIT_DIR=<folder> bun test test/unit/private-strings.test.ts`.
       The Git object check reads only the work branch and `dev`: its roots are the current HEAD, the local `dev`, `origin/dev` (each when it exists) and every tag. Other local branches, other remote-tracking branches, PR refs and all other refs belong to other work and are not read, so a finding there doesn't block this merge. An object shared with such a ref is still checked when an in-scope root reaches it. Detectors, hashes, the private list and allow entries don't change. The earlier historical failure record (14922 findings) stays as evidence; refs are not deleted or rewritten, and the GitHub support request is ON HOLD. In a minimal environment (`env -i`), keep the real `USER`/`LOGNAME` and the real private-list path, so the check keeps the operator-specific inputs and does not derive a placeholder user name. Before a dev merge, check every proposed file, evidence included. Details: [security check](security-check.md#git-객체-검사-범위). This check is separate from the runtime exact-value allow list (improvement 204), which the repository gate never reads.
       The check reads one security baseline (improvement 232). The gateway owns it and exports it to `~/.zigmini/secrets/security-baseline.json` (mode 600). Read order: `ZGW_SECURITY_BASELINE_FILE`, the exported file, `ZIGMINI_PRIVATE_STRINGS`, `~/.zigmini-release/private-strings`. With no source and no CI declaration (`ZGW_SECURITY_BASELINE=hash-only`), the check fails. A gate run must use the real source through this default lookup, not a synthetic file. The same check runs on any repository with `zigmini scan <repo>` (exit 0 clean, 1 findings, 2 input or run error, 3 baseline unusable). Details: [security check](security-check.md#보안-기준과-zigmini-scan).
@@ -230,7 +251,7 @@ Code goes up in three stages. `main` changes only by merging a dev→main PR on 
       If the change has mutation guard tests, also run `bun run test:mutation` with a new random seed in the same tree. There must be 0 surviving mutants, and the result files stay in `.omo/evidence/mutation/` (`ZGW_MUTATION_SEED` reproduces the same run).
       Time limits and verdicts of `bun run test:mutation` (bug 121):
       - The command is `scripts/mutation-run.ts`. This script takes the shared lock `/tmp/zgw-heavy.lock` when it starts. It removes the lock on success, failure, timeout and interruption (SIGINT, SIGTERM, SIGHUP). If a parent process already holds the lock, it uses that lock and does not remove it.
-      - It starts a separate `bun test` process for each test file in `test/mutation`. The limit for one file is 300 seconds (`ZGW_MUTATION_FILE_S`), and the total limit is 1800 seconds (`ZGW_MUTATION_TOTAL_S`). A file that hits the limit is ended with SIGKILL on its whole process group, and the script prints `MUTATION_FILE_TIMEOUT file=<파일> limit=<초>s seed=<시드>` (file, seconds, seed). When the total limit passes, it prints the remaining files as `MUTATION_TOTAL_TIMEOUT` and ends the run as failed. With an argument, it runs only the files whose names contain that text.
+      - It starts a separate `bun test` process for each test file in `test/mutation`. The limit for one file is 300 seconds (`ZGW_MUTATION_FILE_S`), and the total limit is 3600 seconds (`ZGW_MUTATION_TOTAL_S`). A file that hits the limit is ended with SIGKILL on its whole process group, and the script prints `MUTATION_FILE_TIMEOUT file=<파일> limit=<초>s seed=<시드>` (file, seconds, seed). When the total limit passes, it prints the remaining files as `MUTATION_TOTAL_TIMEOUT` and ends the run as failed. With an argument, it runs only the files whose names contain that text.
       - The guard tests of one mutant run in a child process (`test/fixtures/mutation-child.ts`). The limit for one mutant is 10 seconds by default; a suite changes it with `timeoutMs`, and `ZGW_MUTATION_MUTANT_MS` overrides it. If there is no verdict within the limit, the child process group is ended with SIGKILL, and the mutant counts as killed. The evidence JSON records it separately with `verdict: "timeout"` and `killedBy: "timeout: ..."`.
       - Every child (a test file, a mutant's guard child) runs under a small perl supervisor (bug 133). When the child ends, the supervisor ends the child's process group. When the parent dies (the supervisor's stdin pipe closes) or the supervisor gets SIGINT, SIGTERM or SIGHUP, it stops and ends the child's whole tree. Then it removes the child's temporary folders. A child's `TMPDIR` points to such a folder (`zgw-mutant-run-*` for a test file, `zgw-mutant-tmp-*` for a guard child), so a killed run leaves no process and no temporary folder.
       - Removal is limited (bug 137): the supervisor (`test/fixtures/mutation-supervisor.pl`) and `removeTemp` (`test/fixtures/mutation-safe.ts`) remove a path only when its real path is a folder named `zgw-mutant-*` under `/tmp` or `/var/folders`, and refuse any other path. After each mutant and each test file, `reapTree` in the same file also ends every process whose command line names that temporary folder (an orphan whose parent was killed). These two files are never mutated. The runner's own mutation suite (`test/mutation/mutation-runner.test.ts`) runs with a temporary HOME, BUN_INSTALL and PATH and starts bun only through a link in that temporary folder (`ZGW_MUTATION_BUN`).
@@ -328,6 +349,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
 - The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
 - The engine version is tied to the package (engine 5.1.51 in 1.0.0-beta.1; installed releases keep their own pin). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
+- Engine capabilities: `compat.json` can list required capabilities (now `agent_tool_authority` for agent tool permissions). Setup and update check each one on the candidate before activation and refuse the candidate when a check fails.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 
@@ -354,6 +376,21 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - Right event panel: the raw messages exchanged with the gateway. The "이벤트" (Events) button hides it.
 - Inbox: the badge count of undecided items and the list follow the server state. Items do not disappear when you close the window. Submitting an answer is not completion of the run, and it is kept separate from the real receipt confirmation. An expired permission request needs a new request and a new user approval; the earlier approval value is not reused. Of answers submitted at the same time, a revision check accepts only one.
 
+### Mac file attachments
+
+`@` or **Mac files** on the web and on a registered Android app browses files on the gateway Mac, using the access of the macOS account that runs the gateway. It never reads files from the browser's computer or the phone. It adds no folder or device setup. The user manual's "Files on this Mac" section describes the user flow.
+
+- **Limits:** `.html`, `.htm`, `.md`, `.markdown`, `.txt` and `.pdf`; 10 MiB per file; 300 PDF pages; 4 documents per message. Each web or phone client can hold 16 unsent records and 64 MiB. Past that, selection fails with `staging_quota_exceeded`, and nothing is deleted to make room.
+- **Storage:** selecting a file seals an immutable copy under `<gateway home>/attachments/`. Source edits after selection have no effect, and the source file is never moved or changed.
+- **Access:** Send grants read access to the receiving conversation only. Agents read through `zgw_attachment_read`, which takes no host path and returns bounded text or at most 2 page images per read. Agent knowledge, source and memory folders aren't touched.
+- **PDF routes:** chosen from the active session's provider and model, with no model switch or paid fallback. Public `openai-responses` and `anthropic-messages` routes with PDF input get the PDF inline. `chatgpt-subscription` and `anthropic-subscription` routes get PDFKit page text plus page images. Text-only models get page text plus local Vision OCR of every page.
+- **Revocation:** the owner presses **Revoke** on the file in the sent message and confirms; future reads and downloads are then denied. Bytes a model already read, its session context, downloaded copies and derivative output can't be erased. Registered-device revocation stops that client at once, and committed grants stay until they're revoked.
+- **Cleanup:** explicit only. Once no live grant, active read, preparation or uncertain reference remains, cleanup moves the original and derived files to the macOS Trash and keeps a small record of the removal. There's no automatic time-based deletion.
+- **`host_access_denied`:** macOS privacy protection (TCC) refused that file or folder, often Downloads, Documents or Desktop when the gateway runs from launchd. Other locations keep working. The remedy is to allow access in System Settings > Privacy & Security. The product never changes System Settings.
+- **Mixed versions:** a client that talks to an older gateway disables the action and says it's unsupported. A document-only message is stored with `[Attached: name]` text, so older clients show that text.
+
+The native helpers ship prebuilt in `assets/document-reader/` with `manifest.json`, which records their target, compiler, SDK and hashes. Install runs no compiler or install script. `document-reader --self-test` checks PDFKit and Vision OCR support on this Mac, including Korean and English recognition. `bun run test:documents:native` is the repository's native check, and it runs locally on macOS rather than in Ubuntu CI.
+
 ### Completed-turn statistics
 
 The engine sends structured `zgw.turn_started` and `zgw.turn_stats` RPC extension
@@ -379,6 +416,66 @@ Clients render only the available values, separately from text, references,
 copies and reply notifications. Existing answers without measurements remain
 unchanged. Use the updated gateway, engine and Android app together; no manual
 data migration or additional settings are required.
+
+## Housekeeping
+
+Housekeeping finds leftover work state and unused resources and shows them in one place: the "Cleanup" section of the web settings. It has two roles.
+
+- **Reconcile** closes unfinished works that can no longer finish, but only on recorded evidence. There's no time limit. A work closes as `failed` with the reason `reconcile_session_closed` (its session closed and no report came) or `reconcile_cancel_unreachable` (a cancel can't reach a work that no longer runs). When the evidence is ambiguous, nothing closes. Main gets an alert (`reconcile_confirm_undelivered`, `reconcile_confirm_no_report` or `reconcile_confirm_unreachable`) and asks the operator to cancel the work or send it a new instruction. The status board and the app show the reason as a note. A closed work reopens when main sends it a new instruction.
+- **GC** lists files, folders, processes and Docker images that nothing uses any more.
+
+### When it runs
+
+Housekeeping runs on events, never on a timer:
+
+1. The gateway starts.
+2. An update ends (the new or restored gateway announces the update result).
+3. Someone opens "Cleanup" in the web settings.
+4. `zigmini doctor` runs.
+5. A work event happens (reconcile only).
+
+Each run finds candidates without changing anything and then judges each one. GC never sends a chat notification; it only writes the audit file and the counts.
+
+### What it looks at
+
+| Collector | Role | What it lists | Who confirms | Undo |
+| --- | --- | --- | --- | --- |
+| `db-backup` | GC | DB backups beyond the newest 10 that are older than 30 days | Operator | Trash (checkout install: deleted, see below) |
+| `omo-version` | GC | Engine folders other than the current and the previous one | Operator | Trash |
+| `update-file` | GC | Update logs and request files older than 7 days | Operator | Trash |
+| `temp-dir` | GC | `zgw-*` and `zigmini-*` temp folders older than 7 days that no process uses | Operator | Trash |
+| `agent-trash` | GC | Archived agent folders older than 30 days | Operator | Trash |
+| `rpc-daemon` | GC | Old-version RPC host daemons (not `omo/current`, parent PID 1, no clients) | Automatic | SIGTERM only, nothing to restore |
+| `orphan-test-process` | GC | Test processes with parent PID 1 whose `zgw-`/`zigmini-` temp path is gone | Automatic | SIGTERM only, nothing to restore |
+| `worktree` | GC | Worktrees merged into `dev`, with no changes, no process or unfinished work inside, no files under `.omo/evidence` or `secrets`, older than 7 days | Operator | Trash, then `git worktree prune`; the branch stays |
+| `docker-image` | GC | `zigmini-gateway` images whose tag isn't `dev` or `previous` and that no container uses | Operator | Cannot be undone |
+| `docker-build-cache` | GC | The size of the shared Docker build cache | Nobody: shown only | Never touched |
+| `reconcile-work` | Reconcile | Works closed by reconcile and works that need a decision | Operator, through main | A new instruction reopens the work |
+
+A checkout install (the Docker gateway) lists DB backups only. The engine folder, update file, temp folder, archived agent folder, process, worktree and Docker collectors run on npm installs.
+
+Only two collectors act on their own, and only with SIGTERM: old RPC daemons and orphaned test processes. Everything else waits for the operator to tick it in "Cleanup". Right before acting, the gateway checks each picked item again. If a rule now keeps a picked item, `POST /api/housekeeping/clean` returns it in a separate `kept` list (`{id, why}`), and the web screen counts it as "kept by a rule". Only the old alias `POST /api/gc/clean` reports such an item as failed with `kept:<why>`.
+
+Housekeeping never touches running or streaming works, open decisions, child tasks, processes that use a path, the current or previous engine, unmerged branches, uncommitted changes, `.omo/evidence`, `secrets` or the production DB. It never sends SIGKILL and never signals the current gateway, bridge or OMO process.
+
+### Where removed files go
+
+Files and folders go to the macOS Trash (`/usr/bin/trash`, or Finder when that command is missing). You can put them back from the Trash. Three cases are permanent:
+
+- In a checkout container there's no Trash, so DB backups are deleted directly. The audit line says `method: "deleted"` and `why: "no_macos_trash"`.
+- Docker images are removed with `docker image rm` (no `-f`). The screen marks them "Cannot be undone" before you pick them.
+- After a worktree folder goes to the Trash, `git worktree prune` removes its entry under `.git/worktrees/`. Its local branch stays.
+
+### Audit log
+
+Every action and every failure adds one JSON line to `<home>/logs/housekeeping.jsonl`, next to `gateway.log` (`~/.zigmini/logs/` on a default install). A line has `at`, `trigger`, `actor` (`auto`, `operator` or `reconcile`), `collector`, `id`, `target`, `verdict`, `evidence`, `method`, `ok` and, on failure, `error`. `GET /api/housekeeping/audit?limit=N` returns the last N lines (default 100, at most 1000). The file isn't rotated yet.
+
+### Web screen, API and doctor
+
+- **Web settings "Cleanup":** two groups with their counts, "Work state" and "Reclaim". Work state rows are read only. A row that needs a decision shows the note "Main will ask you to confirm", and a row the gateway closed shows "Closed from evidence". GC rows have checkboxes. "Select all" ticks only the rows you can pick. Information rows, such as the build cache size, are disabled. Docker image rows carry a "Cannot be undone" badge. "View log" shows the last 20 audit lines. "Clean the selected items" runs the cleanup.
+- **API (web port only):** `GET /api/housekeeping` returns both roles and runs a scan; `?trigger=doctor` runs the doctor scan, and any other value gets 400 `bad_trigger`. `POST /api/housekeeping/clean` takes `{ids?, collectors?}`; an empty selection gets 400 `selection_required` and an unknown name gets 400 `unknown_collector`. A reconcile id comes back failed with `confirm_through_main`.
+- **Old API:** `GET /api/gc` and `POST /api/gc/clean` (`{ids, kinds}`) still work with their old shapes for one more released version. They cover the six old kinds only, and a call to `GET /api/gc` counts as opening "Cleanup". Move scripts to `/api/housekeeping` before then.
+- **`zigmini doctor`:** shows one cleanup-candidate count line per role (GC and reconcile). Both lines are information only.
 
 ## Configuration (environment variables)
 
@@ -409,8 +506,8 @@ bun test test/unit
 
 senpi/omo contract tests (they start the real bridge and engine in a temporary folder with a fake model and no authentication, about 40 seconds):
 ```sh
-bun run test:contract      # test/contract/*.contract.test.ts
-bun run test:all           # type check + unit + contract
+bun run test:contract      # test/contract/*.contract.test.ts; listed timing-sensitive files run alone
+bun run test:all           # type check + unit + contract (both with the timing split)
 ```
 
 When several workers run on the same Mac, run heavy commands through the host slots (improvement 40, `host/heavy-slot.ts`). The slots keep a limit per kind (`android` 1, `test` 2, `mutation` 1, `omo-check` 1) and a total limit of 2. If the slots are full, it waits and prints "슬롯 대기: <종류> (사용 중: <PID 목록>)" (waiting for a slot: kind (in use: PID list)) every 10 seconds.

@@ -1,0 +1,132 @@
+{
+  "seed": 3984861582,
+  "sourceSha256": "d6aa88d9bdaca5eeb3f9ed7dc570f5a65408a7db8ec974b5bd9ab604cfb27758",
+  "results": [
+    {
+      "guard": "grant_identity",
+      "before": "metadata.grantId !== source.grantId",
+      "after": "metadata.grantId === source.grantId",
+      "sourceSha256": "1551a79876a14446a82b4168cd43d2be4a6466480fa945aa6057eac9718748ed",
+      "killed": true
+    },
+    {
+      "guard": "sealed_digest",
+      "before": "createHash(\"sha256\").update(bytes).digest(\"hex\") !== document.provenance.originalSha256",
+      "after": "false",
+      "sourceSha256": "b4610bf1a61878dee11aea7d83f2aa42a14fbd077357e1e34d78f54781334825",
+      "killed": true
+    },
+    {
+      "guard": "provider_capability",
+      "before": "if ((model.provider === \"openai\" && model.api === \"openai-responses\") ||",
+      "after": "if ((model.provider !== \"openai\" && model.api === \"openai-responses\") ||",
+      "sourceSha256": "165093094354041d658d26b06bfbeee3fe0d8c9995ee3c49d6d1c85b72f388a7",
+      "killed": true
+    },
+    {
+      "guard": "serialized_budget",
+      "before": "if (bytes > documentRequestLimit(model))",
+      "after": "if (false)",
+      "sourceSha256": "22599634ae33e15e441824411207773cf59c497694a740e67bf8e0a7df0252e9",
+      "killed": true
+    }
+  ],
+  "survivors": 0,
+  "equivalents": [],
+  "targetPath": "node_modules/@earendil-works/pi-ai/dist/types.js",
+  "guardSourceSha256": "82ee16fe75c2f80844f55ce93b768cfeee30129b1405dafb74a234f6bfb8e7dd",
+  "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 90 bun test/fixtures/attachments/engine/run.ts bun test test/mutation/attachment-engine.test.ts",
+  "exitCode": 0,
+  "normalCases": 18,
+  "watcherCases": 4,
+  "ratio": 0.2222222222222222,
+  "includingMutationRunnerRatio": 0.21052631578947367,
+  "reusedForFinalCandidate": true,
+  "reuseReason": "The final replay patch changes rpc-input-validation.js only. The mutation target, guard source and inputs are unchanged; its exact target SHA matches the final manifest.",
+  "resourceReceipt": [
+    {
+      "phase": "pre",
+      "at": "2026-11-06T05:20:08.060Z",
+      "processes": [
+        {
+          "pid": 31014,
+          "ppid": 31010,
+          "rssKiB": 802928,
+          "name": "bun"
+        },
+        {
+          "pid": 39337,
+          "ppid": 39336,
+          "rssKiB": 1994992,
+          "name": "bun"
+        },
+        {
+          "pid": 39486,
+          "ppid": 1,
+          "rssKiB": 148496,
+          "name": "bun"
+        },
+        {
+          "pid": 56958,
+          "ppid": 1,
+          "rssKiB": 4320,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 71432,
+          "ppid": 71429,
+          "rssKiB": 1759168,
+          "name": "bun"
+        }
+      ],
+      "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    12187.\nPages active:                                 407890.\nPages inactive:                               403806.\nPages speculative:                              2521.\nPages throttled:                                   0.\nPages wired down:                             322617.\nPages purgeable:                               14971.\n\"Translation faults\":                    39956923148.\nPages copy-on-write:                      2563057483.\nPages zero filled:                       34000469223.\nPages reactivated:                       11437447784.\nPages purged:                              425859080.\nFile-backed pages:                            139742.\nAnonymous pages:                              674475.\nPages stored in compressor:                   762190.\nPages occupied by compressor:                 380838.\nDecompressions:                           9494862636.\nCompressions:                             9881684320.\nPageins:                                   864231539.\nPageouts:                                     597059.\nSwapins:                                   142686409.\nSwapouts:                                  149330841.",
+      "swap": "vm.swapusage: total = 7168.00M  used = 6375.69M  free = 792.31M  (encrypted)",
+      "disk": "Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482797652 329704440 105437452    76% 6025853 1054374520    1%   /System/Volumes/Data"
+    },
+    {
+      "phase": "post",
+      "at": "2026-11-06T05:20:08.165Z",
+      "processes": [
+        {
+          "pid": 31014,
+          "ppid": 31010,
+          "rssKiB": 803456,
+          "name": "bun"
+        },
+        {
+          "pid": 39337,
+          "ppid": 39336,
+          "rssKiB": 1988992,
+          "name": "bun"
+        },
+        {
+          "pid": 39486,
+          "ppid": 1,
+          "rssKiB": 146464,
+          "name": "bun"
+        },
+        {
+          "pid": 56958,
+          "ppid": 1,
+          "rssKiB": 4288,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 71432,
+          "ppid": 71429,
+          "rssKiB": 1750240,
+          "name": "bun"
+        },
+        {
+          "pid": 25509,
+          "ppid": 25502,
+          "rssKiB": 133120,
+          "name": "bun"
+        }
+      ],
+      "memory": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    11209.\nPages active:                                 408146.\nPages inactive:                               406238.\nPages speculative:                               499.\nPages throttled:                                   0.\nPages wired down:                             322636.\nPages purgeable:                               14841.\n\"Translation faults\":                    39956942815.\nPages copy-on-write:                      2563057608.\nPages zero filled:                       34000486908.\nPages reactivated:                       11437453834.\nPages purged:                              425859082.\nFile-backed pages:                            138006.\nAnonymous pages:                              676877.\nPages stored in compressor:                   763063.\nPages occupied by compressor:                 381131.\nDecompressions:                           9494862685.\nCompressions:                             9881685408.\nPageins:                                   864231614.\nPageouts:                                     597066.\nSwapins:                                   142686409.\nSwapouts:                                  149330841.",
+      "swap": "vm.swapusage: total = 7168.00M  used = 6375.69M  free = 792.31M  (encrypted)",
+      "disk": "Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on\n/dev/disk3s5   482797652 329704624 105437268    76% 6025863 1054372680    1%   /System/Volumes/Data"
+    }
+  ]
+}

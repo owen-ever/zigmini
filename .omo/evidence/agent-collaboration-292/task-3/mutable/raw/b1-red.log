@@ -1,0 +1,57 @@
+test/unit/agent-collaboration-mutable-core.test.ts:
+B1_ACCOUNTING {"boundary":"root fstat failure","acquired":1,"closed":0,"openAfterDispose":1,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+67 | 			strictEqual(admissionCalls, boundary.failAt ? 0 : 1);
+68 | 			ok(acquired.length >= boundary.expectedAcquired);
+69 | 			strictEqual(unchanged, true);
+70 | 			deepStrictEqual([readdirSync(root), readdirSync(join(root, "dir")), readdirSync(join(root, "dir/child"))],
+71 | 				[["dir"], ["child"], ["file"]]);
+72 | 			strictEqual(live.size, 0, "Expected all acquired descriptors closed after disposal");
+        ^
+AssertionError: Expected all acquired descriptors closed after disposal
+
+1 !== 0
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc/test/unit/agent-collaboration-mutable-core.guards.ts:72:4)
+✗ mutable B1 closes acquired descriptors after root fstat failure [3.50ms]
+B1_ACCOUNTING {"boundary":"first ancestor fstat failure","acquired":2,"closed":1,"openAfterDispose":1,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+67 | 			strictEqual(admissionCalls, boundary.failAt ? 0 : 1);
+68 | 			ok(acquired.length >= boundary.expectedAcquired);
+69 | 			strictEqual(unchanged, true);
+70 | 			deepStrictEqual([readdirSync(root), readdirSync(join(root, "dir")), readdirSync(join(root, "dir/child"))],
+71 | 				[["dir"], ["child"], ["file"]]);
+72 | 			strictEqual(live.size, 0, "Expected all acquired descriptors closed after disposal");
+        ^
+AssertionError: Expected all acquired descriptors closed after disposal
+
+1 !== 0
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc/test/unit/agent-collaboration-mutable-core.guards.ts:72:4)
+✗ mutable B1 closes acquired descriptors after first ancestor fstat failure [0.73ms]
+B1_ACCOUNTING {"boundary":"second ancestor fstat failure","acquired":3,"closed":2,"openAfterDispose":1,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+67 | 			strictEqual(admissionCalls, boundary.failAt ? 0 : 1);
+68 | 			ok(acquired.length >= boundary.expectedAcquired);
+69 | 			strictEqual(unchanged, true);
+70 | 			deepStrictEqual([readdirSync(root), readdirSync(join(root, "dir")), readdirSync(join(root, "dir/child"))],
+71 | 				[["dir"], ["child"], ["file"]]);
+72 | 			strictEqual(live.size, 0, "Expected all acquired descriptors closed after disposal");
+        ^
+AssertionError: Expected all acquired descriptors closed after disposal
+
+1 !== 0
+
+      at innerFail (node:assert:50:32)
+      at strictEqual (node:assert:181:14)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc/test/unit/agent-collaboration-mutable-core.guards.ts:72:4)
+✗ mutable B1 closes acquired descriptors after second ancestor fstat failure [0.78ms]
+B1_ACCOUNTING {"boundary":"rejected admission","acquired":11,"closed":11,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":1,"unchanged":true}
+✓ mutable B1 closes acquired descriptors after rejected admission [1.25ms]
+
+ 1 pass
+ 31 filtered out
+ 3 fail
+Ran 4 tests across 1 file. [17.00ms]
+WORK_EXIT=1

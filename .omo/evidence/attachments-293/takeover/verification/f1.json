@@ -1,0 +1,53 @@
+{
+  "task": "F1 plan compliance second re-audit, attachments 293",
+  "head_sha": "9975f987463f22419c863fde89b8de4274734f24",
+  "tree_state": "uncommitted fixes over head; verdict applies to the source hashes below",
+  "origin_dev_sha": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+  "verdict": "confirmed",
+  "recommendation": "APPROVE",
+  "report": ".omo/evidence/attachments-293/takeover/final/compliance.md",
+  "originalIntent": "Select a gateway Mac file with @ from existing web or enrolled Android with no setup; the recipient agent reads only that sealed copy, with exact per-file and per-conversation lifecycle.",
+  "desiredOutcome": "The owner can select, send, read, download, revoke and clean up an attachment through the product, with no wider agent access.",
+  "userOutcomeReview": "Owner revoke works on both clients, and a revoked grant stays an unavailable chip after a web reload and an Android restart, per grant. J rows are proven, precisely blocked, or unmet on 292/294.",
+  "blockers": [],
+  "resolved": {
+    "B1-R": "grantRevoked per grant in history, live and retry frames; web and Android render from it; real web reload and emulator restart captured",
+    "B2-R": "J01 summary now matches its clauses"
+  },
+  "rulings": {
+    "C5": "met",
+    "C9-1": "met; both clients revoke through the 293 grant route",
+    "C9-4": "met; caveat names collaboration copies and claims no erasure",
+    "Q16": "met; caveat persists; cleanup is web housekeeping",
+    "C9-5": "met; J01 answered path is a precise blocked clause, J02-J07 unmet on 292/294",
+    "android_several_grants_unit_only": "accepted; C5 and Q16 require no emulator for it, and HostGrantRevokedTest renders two grants of one file",
+    "references_attachments_no_android_test": "not applicable to C5; Android renders references as tags and shows no revoke chip from them; server side tested",
+    "other_open_web_clients": "note, not a blocker; chip corrects on next render, server refuses reads; a multi-grant press there shows the conflict message until reload",
+    "earlier_294_request_on_j01_summary": "withdrawn; J01's definition has no 294 term and generic-read bypass is J02"
+  },
+  "conditions_before_merge": [
+    "Run the full test:all, test:mutation, android, native and runtime gates once on the committed tree; final/gates.json covers 9975f987 only",
+    "Owner or root ruling on test:all exit 1 without explicit ZGW_OMO_BIN and test:mutation exit 1 on files reproduced on origin/dev"
+  ],
+  "notes": [
+    "D3 has no entry in docs/patch-notes-next.md or CHANGELOG.md and affects every agent permission prompt",
+    "Inferred from code, not run: after D3 is fixed, an owner Allow on an attachment path could release the original through generic read until the 294 protected-path rule exists",
+    "Q03 real provider not run; web touch is emulation only; owner has not seen the Android look"
+  ],
+  "commands_run": "read-only inspection only; no gate, test, model or service",
+  "source_sha256": {
+    "web/attachments.js": "dad1351201807a120d89f2c48d495ca059f21efc154d56d78bb9db21061f5b99",
+    "web/attachments.d.ts": "fc22e486a4cf4cd062f32a7ad5404507f60fbe1b22b99a55620c87949214aeb5",
+    "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt": "2bf34841450e88b4af081dc253439068dfd2e9e867e7941a8c19a50e792f4db5",
+    "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt": "0ebc0ffeb7d2072f9faef38be92e963c213c474efe16546b9e15de74ac086132",
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "8834d00563fa2cec6a9ebe8cdb81af4e869c1a358a2f9a89471a10d60bffc5f8",
+    "src/attachments/store.ts": "17b68688f7747f97fd9d47fa1edd12aa9814c1c7b9ae4ecfbcda6c23525aa56c",
+    "src/attachments/service.ts": "e96e3bcae46fea12395ab2808597d7d7dade29ec8e53c396658c0309d44e7df8",
+    "src/attachments/types.ts": "3bd048b2f5ee811c6fcd9f702231474b0c7dc070ac53fccb432a4f32a0dd333f",
+    "src/attachments/api.ts": "66337255244c4165a831dd153e13b7f7233c7d4454fee2d67c85594320398918",
+    "src/hub.ts": "002d9160b374be0f95117ba11b0aebe5c067b120405bcf9b8bd87f133fe64079",
+    "host/omo-bridge/task-control.ts": "35d9125ac63fcaa692a5d5ba73f9ded78a7e147b53451284baf8ead366b2150e",
+    ".omo/evidence/attachments-293/takeover/t11-channels/joint-cases.json": "ee60a62c5b2114238b2a4e8941f2eaf55897dba500b76df48a044be5874e3436",
+    ".omo/evidence/attachments-293/takeover/t11-channels/product-defects.md": "65b94fb825ff2f067492945f8b75e22729617b2d6b34818e1830e83e99c463bc"
+  }
+}

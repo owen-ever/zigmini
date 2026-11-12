@@ -1,0 +1,195 @@
+{
+ "task": "T4 documents",
+ "plan_lines": "395-404",
+ "contract": "C3 lines 124-176",
+ "provider": {
+  "PI_PROVIDER": "anthropic-subscription",
+  "PI_MODEL": "claude-opus-5-5",
+  "observedThrough": "eval process.env"
+ },
+ "framework": {
+  "claim": "CONFIRMED",
+  "macOS": "27.0 (26A428)",
+  "sdk": "27.0 (26A425)",
+  "swift": "6.4",
+  "target": "arm64-apple-macosx27.0",
+  "visionRecognizeTextRevision": 3,
+  "languages": [
+   "ko-KR",
+   "en-US"
+  ],
+  "evidence": "final-native.log의 ocr-config 행, sw_vers, xcrun"
+ },
+ "helper": {
+  "sourceSha256": "c3036c07f7998f4e1af41f2f43567dc9f75842f21fc872984d96c3af3167af27",
+  "buildSha256": "16315bad38ed4d24d30f52002615fa17f7b0b11de71fa42d7a18e8d769c47174",
+  "protocolSha256": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+  "target": "arm64-apple-macosx27.0"
+ },
+ "page_coverage": {
+  "originalSha256": "be6cf10a01cea845232ccbc6f6602a6cbc1068310dfcc5602e5ce90deef34c68",
+  "coverage": {
+   "pages": [
+    {
+     "representation": "ocr-text",
+     "page": 1
+    },
+    {
+     "representation": "ocr-text",
+     "page": 2
+    },
+    {
+     "representation": "ocr-text",
+     "page": 3
+    },
+    {
+     "representation": "ocr-text",
+     "page": 4
+    }
+   ],
+   "totalPages": 4
+  }
+ },
+ "raster_digest": {
+  "originalSha256": "be6cf10a01cea845232ccbc6f6602a6cbc1068310dfcc5602e5ce90deef34c68",
+  "representationSha256": "ea083d52b55566704ffa3a6b551395cc2c6973e969a37b44eee84ea426e85ac0",
+  "imageBytes": 57424
+ },
+ "vision_pages": {
+  "originalSha256": "be6cf10a01cea845232ccbc6f6602a6cbc1068310dfcc5602e5ce90deef34c68",
+  "representationSha256": "ea083d52b55566704ffa3a6b551395cc2c6973e969a37b44eee84ea426e85ac0",
+  "optionsSha256": "4c0872d68cad48a288dd03b98e73a62dae02101c93bd75abb194e466e3ad6514",
+  "representationKey": "77ae4ac14720a4cd55ab3b0f87730381ad6a79309cb1b2358c8c05541ebaf509",
+  "helperSourceSha256": "c3036c07f7998f4e1af41f2f43567dc9f75842f21fc872984d96c3af3167af27",
+  "helperBuildSha256": "16315bad38ed4d24d30f52002615fa17f7b0b11de71fa42d7a18e8d769c47174",
+  "coverage": {
+   "totalPages": 4,
+   "pages": [
+    {
+     "page": 2,
+     "representation": "rendered-image"
+    },
+    {
+     "page": 3,
+     "representation": "rendered-image"
+    }
+   ]
+  },
+  "documentOCR": 0,
+  "resources": {
+   "peakRss": 15679488,
+   "rssSamples": 2,
+   "reaped": true
+  }
+ },
+ "supervisor": {
+  "originalSha256": "ccd3e5bfd674c8f2b0e6fbb752e53112f8b14a070d14f0921e2a26fed6d727ac",
+  "representationSha256": "e496ab089eef7af266c5f64f0145efd86052e572dcb4f4fca37228efc152597b",
+  "helperSourceSha256": "c3036c07f7998f4e1af41f2f43567dc9f75842f21fc872984d96c3af3167af27",
+  "helperBuildSha256": "16315bad38ed4d24d30f52002615fa17f7b0b11de71fa42d7a18e8d769c47174",
+  "resources": {
+   "peakRss": 11649024,
+   "rssSamples": 1,
+   "reaped": true
+  }
+ },
+ "resource_injection": {
+  "production": {
+   "rssBytes": 1073741824,
+   "pageMs": 60000,
+   "totalMs": 600000
+  },
+  "testThresholds": {
+   "rssBytes": 1048576,
+   "pageMs": 50,
+   "totalMs": 50
+  },
+  "actualNativePDFChild": true,
+  "successMock": false,
+  "results": [
+   {
+    "limit": "rss",
+    "exactSupervisorSourceSha256": "f1068084e9d0daa7d754f8d5baab11f311c4cc4b9f1f81e8a6d6cef3ec1dd04c",
+    "helperSourceSha256": "c3036c07f7998f4e1af41f2f43567dc9f75842f21fc872984d96c3af3167af27",
+    "helperBuildSha256": "16315bad38ed4d24d30f52002615fa17f7b0b11de71fa42d7a18e8d769c47174",
+    "originalSha256": "ccd3e5bfd674c8f2b0e6fbb752e53112f8b14a070d14f0921e2a26fed6d727ac",
+    "pageObserved": false,
+    "code": "processing_limit",
+    "observedLimit": "rss",
+    "reapedBeforeRejection": true,
+    "productionBudgetUnchanged": true
+   },
+   {
+    "limit": "page_time",
+    "exactSupervisorSourceSha256": "10517c6c95fad7dfcf60c015a9398c4c48df3005510db30326257465e0215092",
+    "helperSourceSha256": "865fceb482827f49db23864337158491c70fdde25814371c22591ddb4ce2a12f",
+    "helperBuildSha256": "9488aa2f6b24ec1e44966056305dc2bd3a42aa38116d80d796a2753c851c146b",
+    "originalSha256": "ccd3e5bfd674c8f2b0e6fbb752e53112f8b14a070d14f0921e2a26fed6d727ac",
+    "pageObserved": true,
+    "code": "processing_limit",
+    "observedLimit": "page_time",
+    "reapedBeforeRejection": true,
+    "productionBudgetUnchanged": true
+   },
+   {
+    "limit": "total_time",
+    "exactSupervisorSourceSha256": "80e9fddecf22559fb5d4d40988b7b455cba0f23facdbfd9e848e6aa380a8aecb",
+    "helperSourceSha256": "865fceb482827f49db23864337158491c70fdde25814371c22591ddb4ce2a12f",
+    "helperBuildSha256": "9488aa2f6b24ec1e44966056305dc2bd3a42aa38116d80d796a2753c851c146b",
+    "originalSha256": "ccd3e5bfd674c8f2b0e6fbb752e53112f8b14a070d14f0921e2a26fed6d727ac",
+    "pageObserved": true,
+    "code": "processing_limit",
+    "observedLimit": "total_time",
+    "reapedBeforeRejection": true,
+    "productionBudgetUnchanged": true
+   }
+  ]
+ },
+ "ocr_cancel": {
+  "code": "cancelled",
+  "reaped": true
+ },
+ "noise_image": {
+  "exit": 0,
+  "type": "document.complete",
+  "base64": 3396080
+ },
+ "earlier_findings": [
+  {
+   "id": "DOCUMENTS-F1",
+   "status": "CONFIRMED 해소",
+   "basis": "네이티브 모듈과 시험이 있으며 final-native.log에서 26개 통과합니다."
+  },
+  {
+   "id": "DOCUMENTS-F2",
+   "status": "CONFIRMED 해소",
+   "basis": "test/native/document-reader.test.ts의 iconv CP949/EUC-KR 왕복과 CP949 전용 음절 시험이 통과합니다."
+  }
+ ],
+ "defect_found": {
+  "claim": "CONFIRMED",
+  "symptom": "격리 뒤 실제 스캔 OCR 3건이 ocr_failed로 실패했습니다(run1-native.log).",
+  "cause": "Vision의 e5rt 런타임이 격리 뒤 실행 파일별 모델 캐시 읽기와 H11ANEInDirectPathClient 열기를 요구하는데 프로필이 막았습니다.",
+  "fix": "host/document-reader/DocumentRead.swift의 ocrRules를 --ocr 경로에만 추가했습니다. 그 경로의 격리 시험은 저장소의 실제 파일과 네트워크 거부를 확인합니다."
+ },
+ "scenarios": {
+  "Q03_native": "final-native.log: 스캔, 혼합, 회전 PDF의 한영 표지 문자열 통과",
+  "Q09": "final-unit.log, final-native.log: 잘못된 UTF-8, 잠긴 PDF, 손상 PDF, 악성 HTML 통과",
+  "Q13": "final-native.log: 301쪽, 12MP, 1568px, 20MiB, 4MiB, 16MiB 출력, RSS, 쪽/전체 시간 통과",
+  "Q14": "final-native.log: 샌드박스의 파일/네트워크 거부와 OCR 작업자 회수 통과"
+ },
+ "limits": [
+  {
+   "claim": "CONFIRMED",
+   "text": "실제 잡음 쪽의 JPEG는 약 2.5MiB로 4MiB에 닿지 않습니다. 4MiB 초과 거부는 실제 렌더러가 아니라 규격 위반 도우미로 감독자에서 시험했습니다."
+  },
+  {
+   "claim": "CONFIRMED",
+   "text": "processing_limit 시험의 RSS와 시간 한도는 시험에서만 낮춘 값을 씁니다. 운영 값은 1GiB, 60초, 600초로 그대로입니다."
+  },
+  {
+   "claim": "GUESS",
+   "text": "H11ANEInDirectPathClient와 캐시 경로 이름은 macOS 27.0 관찰값이므로 다른 OS 버전에서는 다를 수 있습니다."
+  }
+ ]
+}

@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 30 zigmini migrate (src/cli/migrate.ts)",
+  "seed": 718011474,
+  "slice": null,
+  "count": 20,
+  "candidates": 212,
+  "excluded": {},
+  "ms": 6277,
+  "results": [
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (typeof options === \"string\") return options;",
+      "file": "src/cli/migrate.ts",
+      "line": 123,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof options === \"string\") return options;",
+      "after": "",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "file": "src/cli/migrate.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "after": "",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#1#state.steps.push({ name, ok: problem === null, ms: Math.round(deps.clock() - started), ...(problem === null ? {} : { detail: problem }) });",
+      "file": "src/cli/migrate.ts",
+      "line": 491,
+      "operator": "equality-flip",
+      "before": "\t\tstate.steps.push({ name, ok: problem === null, ms: Math.round(deps.clock() - started), ...(problem === null ? {} : { detail: problem }) });",
+      "after": "\t\tstate.steps.push({ name, ok: problem === null, ms: Math.round(deps.clock() - started), ...(problem !== null ? {} : { detail: problem }) });",
+      "killedBy": "migrate-run that never sees idle stops with not_idle and touches nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 393
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (!(flag in values)) return `알 수 없는 옵션: ${flag}`;",
+      "file": "src/cli/migrate.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(flag in values)) return `알 수 없는 옵션: ${flag}`;",
+      "after": "",
+      "killedBy": "migrate arguments: defaults, flags, and refusals: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (deps.clock() + pollMs > deadline) return false;",
+      "file": "src/cli/migrate.ts",
+      "line": 400,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.clock() + pollMs > deadline) return false;",
+      "after": "",
+      "killedBy": "the idle wait polls on the interval until busy:false or the limit: the idle wait did not stop at its limit",
+      "verdict": "killed",
+      "ms": 373
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return finish(rolledBack ? \"rolled_back\" : \"rollback_failed\", EXIT_FAILED);",
+      "file": "src/cli/migrate.ts",
+      "line": 530,
+      "operator": "statement-deletion",
+      "before": "\t\treturn finish(rolledBack ? \"rolled_back\" : \"rollback_failed\", EXIT_FAILED);",
+      "after": "",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 420
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#[\"enroll_ping\", async () => options.domain === undefined || await deps.enrollPing(options.domain) ? null : `${options.domain}/api/enroll/ping 응답 없음`],",
+      "file": "src/cli/migrate.ts",
+      "line": 515,
+      "operator": "logical-flip",
+      "before": "\t\t[\"enroll_ping\", async () => options.domain === undefined || await deps.enrollPing(options.domain) ? null : `${options.domain}/api/enroll/ping 응답 없음`],",
+      "after": "\t\t[\"enroll_ping\", async () => options.domain === undefined && await deps.enrollPing(options.domain) ? null : `${options.domain}/api/enroll/ping 응답 없음`],",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 367
+    },
+    {
+      "id": "src/cli/migrate.ts#return-change#0#if (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") !== pinned) return null;",
+      "file": "src/cli/migrate.ts",
+      "line": 250,
+      "operator": "return-change",
+      "before": "\tif (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") !== pinned) return null;",
+      "after": "\tif (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") !== pinned) return \"context_changed\";",
+      "killedBy": "the old engine is reused only at the pinned version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return await runOnce(options, deps);",
+      "file": "src/cli/migrate.ts",
+      "line": 457,
+      "operator": "statement-deletion",
+      "before": "\t\treturn await runOnce(options, deps);",
+      "after": "",
+      "killedBy": "an unfinished state file blocks a second migrate-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 356
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#0#if (deps.clock() + pollMs > deadline) return false;",
+      "file": "src/cli/migrate.ts",
+      "line": 400,
+      "operator": "boolean-flip",
+      "before": "\t\tif (deps.clock() + pollMs > deadline) return false;",
+      "after": "\t\tif (deps.clock() + pollMs > deadline) return true;",
+      "killedBy": "the idle wait polls on the interval until busy:false or the limit: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 336
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#if (health !== null && health.status === 200 && health.omo === \"ready\") return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 410,
+      "operator": "logical-flip",
+      "before": "\t\tif (health !== null && health.status === 200 && health.omo === \"ready\") return true;",
+      "after": "\t\tif (health !== null || health.status === 200 && health.omo === \"ready\") return true;",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 542
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (!await step(\"idle\", async () => await waitIdle(deps, deps.idlePollMs, deps.idleMaxMs) ? null : \"not_idle\")) return finish(\"not_idle\", EXIT_FAILED);",
+      "file": "src/cli/migrate.ts",
+      "line": 500,
+      "operator": "statement-deletion",
+      "before": "\tif (!await step(\"idle\", async () => await waitIdle(deps, deps.idlePollMs, deps.idleMaxMs) ? null : \"not_idle\")) return finish(\"not_idle\", EXIT_FAILED);",
+      "after": "",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 398
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (uv === null) throw new Error(\"uv 를 PATH 에서 찾지 못했습니다(음성 서버 넘겨받기에 필요)\");",
+      "file": "src/cli/migrate.ts",
+      "line": 378,
+      "operator": "statement-deletion",
+      "before": "\t\tif (uv === null) throw new Error(\"uv 를 PATH 에서 찾지 못했습니다(음성 서버 넘겨받기에 필요)\");",
+      "after": "",
+      "killedBy": "a failing step removes what migrate created and restores config.env: {\"uv\":null}",
+      "verdict": "killed",
+      "ms": 266
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#0#return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 425,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "an unfinished state file blocks a second migrate-run: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 387
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#3#if (entry !== null) result[entry[1]!] = entry[2]!.replace(/^([\"'])(.*)\\1$/, \"$2\");",
+      "file": "src/cli/migrate.ts",
+      "line": 171,
+      "operator": "number-shift",
+      "before": "\t\tif (entry !== null) result[entry[1]!] = entry[2]!.replace(/^([\"'])(.*)\\1$/, \"$2\");",
+      "after": "\t\tif (entry !== null) result[entry[1]!] = entry[2]!.replace(/^([\"'])(.*)\\1$/, \"$3\");",
+      "killedBy": "compose parsing reads services.gateway.environment only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/cli/migrate.ts#negation-removal#0#if (engineTarget === null && !options.acceptLicense) {",
+      "file": "src/cli/migrate.ts",
+      "line": 335,
+      "operator": "negation-removal",
+      "before": "\tif (engineTarget === null && !options.acceptLicense) {",
+      "after": "\tif (engineTarget === null && options.acceptLicense) {",
+      "killedBy": "a different old engine needs --accept-license and then the installer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 188
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#1#if (under(options.from, paths.home) !== null || under(paths.home, options.from) !== null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "file": "src/cli/migrate.ts",
+      "line": 270,
+      "operator": "equality-flip",
+      "before": "\tif (under(options.from, paths.home) !== null || under(paths.home, options.from) !== null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "after": "\tif (under(options.from, paths.home) !== null || under(paths.home, options.from) === null) problems.push(`새 홈(${paths.home})이 옛 홈과 겹칩니다. ZIGMINI_HOME 을 옛 홈 밖으로 정하세요`);",
+      "killedBy": "preflight passes a stopped old install and names each problem: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/cli/migrate.ts#boolean-flip#0#state.done = true;",
+      "file": "src/cli/migrate.ts",
+      "line": 476,
+      "operator": "boolean-flip",
+      "before": "\t\tstate.done = true;",
+      "after": "\t\tstate.done = false;",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 334
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#for (let match = VARIABLE.exec(result); match !== null; match = VARIABLE.exec(result)) {",
+      "file": "src/cli/migrate.ts",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "\tfor (let match = VARIABLE.exec(result); match !== null; match = VARIABLE.exec(result)) {",
+      "after": "\tfor (let match = VARIABLE.exec(result); match === null; match = VARIABLE.exec(result)) {",
+      "killedBy": "compose interpolation: nested defaults, set values, empty as unset: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#2#result = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[0].length);",
+      "file": "src/cli/migrate.ts",
+      "line": 149,
+      "operator": "number-shift",
+      "before": "\t\tresult = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[0].length);",
+      "after": "\t\tresult = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[1].length);",
+      "killedBy": "compose interpolation: nested defaults, set values, empty as unset: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

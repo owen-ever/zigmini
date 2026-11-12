@@ -1,0 +1,110 @@
+# task 23 screen QA: agent-ux todo 23 first-run tour browser QA
+# engine: Aside CLI repl (browser order 1); isolated gateway http://127.0.0.1:51780 (temp home, fake model) started by test/fixtures/tour-web-qa.ts
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616
+# result: pass=true at 2026-11-05T06:42:15.735Z
+
+## captures (png files beside this file; .omo/**/*.png is git-ignored, so they stay on disk only)
+- task-23-desktop-1-input.png (desktop-1440)
+- task-23-desktop-2-sidebar.png (desktop-1440)
+- task-23-desktop-3-new-session.png (desktop-1440)
+- task-23-desktop-4-inbox.png (desktop-1440)
+- task-23-desktop-5-agents.png (desktop-1440)
+- task-23-desktop-6-agent-create.png (desktop-1440)
+- task-23-desktop-7-settings.png (desktop-1440)
+- task-23-desktop-8-done-settings.png (desktop-1440)
+- task-23-desktop-9-replay.png (desktop-1440)
+- task-23-desktop-10-no-autostart.png (desktop-1440)
+- task-23-desktop-light-1-input.png (desktop-light-scheme)
+- task-23-mobile-1-input.png (mobile-390)
+- task-23-mobile-2-sidebar.png (mobile-390)
+- task-23-mobile-3-new-session.png (mobile-390)
+- task-23-mobile-4-inbox.png (mobile-390)
+- task-23-mobile-5-agents.png (mobile-390)
+- task-23-mobile-6-agent-create.png (mobile-390)
+- task-23-mobile-7-settings.png (mobile-390)
+- task-23-mobile-8-done-settings.png (mobile-390)
+- task-23-desktop-11-missing-target-skipped.png (desktop-missing-target)
+
+## checks
+### desktop-1440: ok=true ms=6731
+- [pass] viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [pass] tour starts by itself on the first visit {"flagAtOpen":null,"count":"1/7"}
+- [pass] step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language) {"lang":"ko","text":"여기에 말을 쓰면 Zig가 답합니다.","hint":"글자를 하나 쓰면 다음으로 넘어갑니다. 보내지는 않습니다."}
+- [pass] step 1 shows 건너뛰기 and no 다음, and the composer has the focus {"skip":"건너뛰기"}
+- [pass] the bubble stays inside the screen
+- [pass] typing one character goes on to step 2 and sends nothing: the draft stays, no new message row {"rows":0}
+- [pass] desktop: the sidebar step needs no drawer
+- [pass] step 2 frames the main list and the agent group together {"hint":"강조된 곳을 누르면 다음으로 넘어갑니다."}
+- [pass] the bubble stays inside the screen at step 2
+- [pass] step 3 frames 새 세션 with a 다음 button and a shield over the real button {"next":"다음","hint":"다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다."}
+- [pass] a click on the shielded 새 세션 button does nothing: still step 3, no session switch
+- [pass] step 4 frames the inbox button
+- [pass] desktop: the inbox the click opened stays open beside the chat and the agents button is framed
+- [pass] step 6 opens the agents window and frames + 에이전트 {"button":"+ 에이전트"}
+- [pass] the bubble stays inside the screen at step 6
+- [pass] step 7 closes the agents window and frames the settings button
+- [pass] the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기 {"flag":"1","replay":"안내 투어 다시 보기"}
+- [pass] 안내 투어 다시 보기 closes the settings and starts the tour again at 1/7
+- [pass] Tab cycles between the composer and 건너뛰기 only (focus trap) {"afterTab":"text-btn tour-skip","afterTab2":"input"}
+- [pass] Esc skips the tour; the done flag stays
+- [pass] with zgw.tour.done=1 a reload does not start the tour {"rows":0,"rowsBeforeReload":0}
+### desktop-light-scheme: ok=true ms=1042
+- [pass] viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [pass] under prefers-color-scheme: light the app keeps its single dark theme and the bubble uses the --bg-side token {"emulated":"set","prefersLight":true,"colors":{"body":"rgb(49, 51, 56)","bubble":"rgb(43, 45, 49)","side":"#2b2d31","chat":"#313338"}}
+### mobile-390: ok=true ms=3064
+- [pass] viewport {"requested":[390,844],"viewport":"set","size":[390,844]}
+- [pass] sidebar hidden on the phone width before the tour touches it
+- [pass] tour starts by itself on the first visit {"flagAtOpen":"1","count":"1/7"}
+- [pass] step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language) {"lang":"ko","text":"여기에 말을 쓰면 Zig가 답합니다.","hint":"글자를 하나 쓰면 다음으로 넘어갑니다. 보내지는 않습니다."}
+- [pass] step 1 shows 건너뛰기 and no 다음, and the composer has the focus {"skip":"건너뛰기"}
+- [pass] the bubble stays inside the screen
+- [pass] typing one character goes on to step 2 and sends nothing: the draft stays, no new message row {"rows":0}
+- [pass] phone: the hidden sidebar opens as a drawer for the sidebar step
+- [pass] step 2 frames the main list and the agent group together {"hint":"강조된 곳을 누르면 다음으로 넘어갑니다."}
+- [pass] the bubble stays inside the screen at step 2
+- [pass] phone: the drawer is put back after the sidebar step
+- [pass] step 3 frames 새 세션 with a 다음 button and a shield over the real button {"next":"다음","hint":"다음을 누르세요. 실제 버튼은 지금 눌리지 않습니다."}
+- [pass] a click on the shielded 새 세션 button does nothing: still step 3, no session switch
+- [pass] step 4 frames the inbox button
+- [pass] phone: the full-screen inbox the click opened is closed again so the agents button is reachable
+- [pass] step 6 opens the agents window and frames + 에이전트 {"button":"+ 에이전트"}
+- [pass] the bubble stays inside the screen at step 6
+- [pass] step 7 closes the agents window and frames the settings button
+- [pass] the last click opens the settings, ends the tour and writes the done flag; the settings show 안내 투어 다시 보기 {"flag":"1","replay":"안내 투어 다시 보기"}
+- [pass] the phone page does not overflow sideways after the tour
+### desktop-missing-target: ok=true ms=3250
+- [pass] viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [pass] the done flag from the earlier runs keeps the tour off at open
+- [pass] a step whose target is missing (the inbox button hidden) is skipped: 3/7 goes straight to 5/7
+- [pass] the tour can be skipped and replayed repeatedly; each replay starts at 1/7
+
+## fix pass (gate review T23-B1, T23-B2): keyboard-only walk, desktop 1440x900, page.keyboard only (no click)
+# engine: Aside CLI repl (browser order 1); isolated gateway http://127.0.0.1:52867 (temp home, fake model); language ko
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- bun test/fixtures/tour-web-qa.ts .omo/evidence/agent-ux-ae654616 keyboard
+# result: pass=true at 2026-11-05T07:12:25.374Z
+### desktop-keyboard-only: ok=true ms=2553
+- capture task-23-fix-1-input-focus.png
+- capture task-23-fix-2-row-focus.png
+- capture task-23-fix-3-shield-focus.png
+- capture task-23-fix-5-agents-focus.png
+- capture task-23-fix-6-agent-create-focus.png
+- capture task-23-fix-7-done.png
+- capture task-23-fix-8-after-escape.png
+- [pass] viewport {"requested":[1440,900],"viewport":"set","size":[1440,900]}
+- [pass] keyboard: the tour starts with the focus in the composer {"active":"input"}
+- [pass] keyboard: step 1 cycle is the composer and 건너뛰기 only {"ring":["text-btn tour-skip","input"]}
+- [pass] keyboard: Enter in the composer sends nothing and stays on step 1
+- [pass] keyboard: step 2 focuses the first sidebar row and every row has a tab stop {"active":"active","rows":["0"]}
+- [pass] keyboard: step 2 cycle holds the rows before 건너뛰기 and comes back to the row {"ring":["text-btn tour-skip","active"]}
+- [pass] keyboard: Enter on the row does the row's click and goes on; the tab stops are gone {"rows":[null]}
+- [pass] keyboard: step 3 focuses 다음 and makes the real 새 세션 button inert {"active":"text-btn tour-next","inert":true}
+- [pass] keyboard: Shift+Tab from 다음 lands on 건너뛰기, never on the real button (T23-B1) {"afterShiftTab":"text-btn tour-skip","afterShiftTab2":"text-btn tour-next"}
+- [pass] keyboard: a script focus on the real button does not take the focus from 다음 {"active":"text-btn tour-next"}
+- [pass] keyboard: Enter on 다음 goes on without a session switch; the inert mark is gone {"active":"toggle-inbox"}
+- [pass] keyboard: Enter on the inbox button opens the inbox and goes on; the agents button has the focus {"active":"toggle-agents"}
+- [pass] keyboard: Enter on the agents button opens the window; + 에이전트 has the focus and the cycle is it and 건너뛰기 {"active":"pe-new"}
+- [pass] keyboard: Enter on + 에이전트 goes on; the settings button has the focus {"active":"toggle-settings"}
+- [pass] keyboard: the last Enter opens the settings, ends the tour, writes the flag and leaves no tour attribute behind {"flag":"1"}
+- [pass] keyboard: Tab inside the settings reaches 안내 투어 다시 보기
+- [pass] keyboard: Enter on the replay button starts the tour again at 1/7 with the composer focused {"active":"input"}
+- [pass] keyboard: Escape skips; the page is clean and the real 새 세션 button is a normal tab stop again {"rotated":true}

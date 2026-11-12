@@ -1,0 +1,336 @@
+{
+  "task": "agent-ux-ae654616 todo 18 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t18-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "network spy installed in this tab",
+          "pass": true
+        },
+        {
+          "name": "the create screen has its own 올린 자료 zone with the after-creation note and no native file control",
+          "pass": true,
+          "detail": {
+            "title": "올린 자료",
+            "note": "여기서 고른 파일은 에이전트를 만든 뒤 바로 올립니다. 임시 저장에는 파일 이름만 남습니다.",
+            "pick": "파일 고르기",
+            "nativeVisible": false
+          }
+        },
+        {
+          "name": "three dropped files wait as queued rows reading 만들기 뒤 올립니다 and nothing was sent",
+          "pass": true,
+          "detail": [
+            {
+              "name": "resume.pdf",
+              "status": "queued",
+              "state": "만들기 뒤 올립니다",
+              "retry": false
+            },
+            {
+              "name": "notes.md",
+              "status": "queued",
+              "state": "만들기 뒤 올립니다",
+              "retry": false
+            },
+            {
+              "name": "data.csv",
+              "status": "queued",
+              "state": "만들기 뒤 올립니다",
+              "retry": false
+            }
+          ]
+        },
+        {
+          "name": "the draft keeps only the files' names and sizes",
+          "pass": true,
+          "detail": {
+            "id": "b2ql08agupm3",
+            "name": "면접관",
+            "source": "---\nname: 면접관\ndescription: 모의 면접 진행\n---\n",
+            "kind": "new",
+            "files": [
+              {
+                "name": "resume.pdf",
+                "size": 3000
+              },
+              {
+                "name": "notes.md",
+                "size": 120
+              },
+              {
+                "name": "data.csv",
+                "size": 2048
+              }
+            ],
+            "updatedAt": "2026-11-05T10:42:42.981Z"
+          }
+        },
+        {
+          "name": "a 400 create keeps the three queued rows, sends no upload and stays on the create screen",
+          "pass": true,
+          "detail": {
+            "status": {
+              "text": "이름 값이 올바르지 않습니다.",
+              "cls": "agents-status error"
+            },
+            "rows": [
+              {
+                "name": "resume.pdf",
+                "status": "queued",
+                "state": "만들기 뒤 올립니다",
+                "retry": false
+              },
+              {
+                "name": "notes.md",
+                "status": "queued",
+                "state": "만들기 뒤 올립니다",
+                "retry": false
+              },
+              {
+                "name": "data.csv",
+                "status": "queued",
+                "state": "만들기 뒤 올립니다",
+                "retry": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "after the POST the dialog shows the new agent's editor with the three rows: two done, the broken one failed with 다시 시도",
+          "pass": true,
+          "detail": [
+            {
+              "name": "resume.pdf",
+              "size": "2.9KB",
+              "status": "failed",
+              "state": "실패: 에이전트를 찾지 못했습니다",
+              "bar": "0",
+              "retry": true
+            },
+            {
+              "name": "notes.md",
+              "size": "120B",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            },
+            {
+              "name": "data.csv",
+              "size": "2.0KB",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            }
+          ]
+        },
+        {
+          "name": "every upload request came after the successful create request (zero before it), to the new agent's source/",
+          "pass": true,
+          "detail": {
+            "createAt": 3,
+            "uploads": [
+              {
+                "kind": "xhr",
+                "method": "POST",
+                "url": "/api/agents/00000000/source",
+                "i": 8
+              },
+              {
+                "kind": "xhr",
+                "method": "POST",
+                "url": "/api/agents/829b6c66/source",
+                "i": 9
+              },
+              {
+                "kind": "xhr",
+                "method": "POST",
+                "url": "/api/agents/829b6c66/source",
+                "i": 10
+              }
+            ]
+          }
+        },
+        {
+          "name": "the dialog stayed open and the chat got the created line",
+          "pass": true
+        },
+        {
+          "name": "다시 시도 completes the failed one and the file list shows all three under source/",
+          "pass": true,
+          "detail": [
+            "source/data.csv",
+            "source/notes.md",
+            "source/resume.pdf",
+            "MEMORY.md",
+            "notes/daily"
+          ]
+        },
+        {
+          "name": "the draft was closed by the create",
+          "pass": true,
+          "detail": []
+        }
+      ],
+      "shots": [
+        "task-18-desktop-1440-queued.png",
+        "task-18-desktop-1440-create-refused.png",
+        "task-18-desktop-1440-created-uploading.png",
+        "task-18-desktop-1440-created-done.png"
+      ],
+      "error": null,
+      "ms": 5721
+    },
+    {
+      "name": "t18-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "English note and queued state",
+          "pass": true,
+          "detail": {
+            "note": {
+              "title": "Uploaded material",
+              "note": "Files picked here are uploaded right after the agent is created. The draft keeps only their names."
+            },
+            "queued": [
+              {
+                "name": "brief.txt",
+                "status": "queued",
+                "state": "Uploads after creation",
+                "retry": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "English created line then the upload line",
+          "pass": true,
+          "detail": {
+            "text": "Uploaded: brief.txt. The agent uses it right away (no new session needed).",
+            "cls": "agents-status ok"
+          }
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-18-desktop-1440-en-queued.png"
+      ],
+      "error": null,
+      "ms": 2121
+    },
+    {
+      "name": "t18-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "phone: the create zone shows the big 파일 고르기 button without the hint and no overflow",
+          "pass": true,
+          "detail": {
+            "height": 44,
+            "hintShown": false,
+            "overflow": false
+          }
+        },
+        {
+          "name": "phone: after 만들기 the editor shows the uploaded row done",
+          "pass": true,
+          "detail": [
+            {
+              "name": "phone.txt",
+              "size": "12B",
+              "status": "done",
+              "state": "완료",
+              "bar": "100",
+              "retry": false
+            }
+          ]
+        }
+      ],
+      "shots": [
+        "task-18-mobile-390-queued.png",
+        "task-18-mobile-390-created.png"
+      ],
+      "error": null,
+      "ms": 1917
+    }
+  ],
+  "at": "2026-11-05T10:42:48.554Z"
+}

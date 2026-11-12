@@ -1,0 +1,235 @@
+{
+  "target": "294 item 5 granted operation delivery (src/agent/tool-delivery.ts)",
+  "seed": 876490486,
+  "count": 20,
+  "candidates": 79,
+  "excluded": {
+    "src/agent/tool-permissions.ts#number-shift#0#VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,": "write-only column value: executor_generation in agent_tool_session_policy is never read"
+  },
+  "ms": 12247,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 188,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "after": "",
+      "killedBy": "delivery: ACK, start, one execute, one stored result, one resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1007,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {",
+      "after": "\t\t\tif (ack || this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: policy_conflict",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#boolean-flip#2#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 200,
+      "operator": "boolean-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: true };",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.accepted === false) return { accepted: false, duplicate: false };",
+      "after": "",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 75,
+      "operator": "statement-deletion",
+      "before": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "after": "",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.authorityEpoch !== call.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 96,
+      "operator": "statement-deletion",
+      "before": "\tif (view.authorityEpoch !== call.authorityEpoch) return { decision: \"deny\", reason: \"authority_epoch_mismatch\" };",
+      "after": "",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#delivery-literal-flip#0#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 95,
+      "operator": "delivery-literal-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "\tif (view.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "after": "",
+      "killedBy": "blocked access pushes no grant and refuses instead of holding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (policy.missing === \"deny\") return policy;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\tif (policy.missing === \"deny\") return policy;",
+      "after": "\tif (policy.missing !== \"deny\") return policy;",
+      "killedBy": "D2: the session baseline adds ask and attachment read to a holding policy, never to a blocked one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.agentId !== call.recipientAgentId) return { decision: \"deny\", reason: \"agent_mismatch\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\tif (view.agentId !== call.recipientAgentId) return { decision: \"deny\", reason: \"agent_mismatch\" };",
+      "after": "",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#delivery-literal-flip#0#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 67,
+      "operator": "delivery-literal-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "after": "\tif (view.accessState === \"open\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1007,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (ack && this.appliedRevision(ack.durableSessionId, current.agentId) !== this.currentRevision(current.agentId)) {",
+      "after": "\t\t\tif (ack && this.appliedRevision(ack.durableSessionId, current.agentId) === this.currentRevision(current.agentId)) {",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 733,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "after": "\t\t\tif (!durableSessionId && revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 95,
+      "operator": "statement-deletion",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (flying.has(invocationId)) return { state: \"in_flight\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 268,
+      "operator": "statement-deletion",
+      "before": "\t\tif (flying.has(invocationId)) return { state: \"in_flight\" };",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10040
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 198,
+      "operator": "equality-flip",
+      "before": "\tif (value?.duplicate === true) return { accepted: false, duplicate: true };",
+      "after": "\tif (value?.duplicate !== true) return { accepted: false, duplicate: true };",
+      "killedBy": "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "\tif (value?.accepted === true || typeof value?.disposition !== \"string\") return { accepted: true, duplicate: false };",
+      "killedBy": "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\tif (value?.accepted === true || typeof value?.disposition === \"string\") return { accepted: true, duplicate: false };",
+      "after": "",
+      "killedBy": "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session: agent_tool_resume_answer_invalid",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#const value = answer !== null && typeof answer === \"object\" ? answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown } : null;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 197,
+      "operator": "logical-flip",
+      "before": "\tconst value = answer !== null && typeof answer === \"object\" ? answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown } : null;",
+      "after": "\tconst value = answer !== null || typeof answer === \"object\" ? answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown } : null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 139
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { ...policy, grants: [...policy.grants, ...SESSION_BASELINE_TOOLS.map((toolName) => ({ toolName, resources: [] }))] };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...policy, grants: [...policy.grants, ...SESSION_BASELINE_TOOLS.map((toolName) => ({ toolName, resources: [] }))] };",
+      "after": "",
+      "killedBy": "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session: undefined is not an object (evaluating 'params.policy.revision')",
+      "verdict": "killed",
+      "ms": 50
+    }
+  ],
+  "survivors": [
+    "src/agent/tool-delivery.ts#logical-flip#0#const value = answer !== null && typeof answer === \"object\" ? answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown } : null;"
+  ]
+}

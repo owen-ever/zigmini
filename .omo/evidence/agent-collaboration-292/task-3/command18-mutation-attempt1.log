@@ -1,0 +1,59 @@
+Monitor mon_JX1WS1MEVVQF392G exited_1, exit_code=1.
+Command: bun run test:mutation agent-collaboration-lineage
+Bounds: command300s, file270s, total290s.
+OWNED_ROOT=/tmp/zgw-t3-c18mutation.HpiSLi
+
+RESOURCE_PRE
+2026-11-06T04:27:08Z
+SHELL_PID=94654 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 46%
+vm.swapusage: total = 6144.00M  used = 4928.19M  free = 1215.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325583436 110606028    75% 5688417 1106060280    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325583436 110606028    75% 5688417 1106060280    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 589968   4.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1804736  50.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 134944   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4416   0.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 420992   7.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ bun scripts/mutation-run.ts agent-collaboration-lineage
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=94663
+bun test v1.4.2 (744846f84)
+
+TypeError: mutation_anchor_missing:direct-input
+at test/mutation/agent-collaboration-lineage.test.ts:28:72
+(fail) lineage guards kill bounded seeded changes to actual Store source [0.97ms]
+0 pass
+1 fail
+Ran 1 test across 1 file. [11.00ms]
+MUTATION_FILE_FAILED file=agent-collaboration-lineage.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=0
+error: script "test:mutation" exited with code 1
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T04:27:08Z
+SHELL_PID=94654 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 46%
+vm.swapusage: total = 6144.00M  used = 4928.19M  free = 1215.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325583872 110605592    75% 5688441 1106055920    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325583872 110605592    75% 5688441 1106055920    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 590800  22.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1806176  93.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 137040   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4464   2.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 420992   3.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1
+
+Diagnosis: the anchor matched the pre-existing claimAgentActivation input loop rather than the new lineage loop.
+No source mutant was executed. This is not a survived mutant or a passing gate.
+Only the anchor was narrowed; candidates and pass criteria were not weakened.
+Seed was generated but not printed before this failure; its value is unknown.
+The next run prints the new seed before candidate construction.

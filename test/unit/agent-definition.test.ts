@@ -5,6 +5,14 @@ import { BASE, GUARDS } from "./agent-definition.guards.ts";
 
 for (const guard of GUARDS) test(`agent definition guard: ${guard.name}`, () => guard.run({ ...definition, ...fields }));
 
+test("the registry hides schema and raw-only collaboration configuration from generic widgets", () => {
+	// Given the field registry; when the API builds its metadata rows.
+	const rows = fields.registryMetadata();
+	// Then agent targets cannot be rendered as the unrelated skill picker.
+	expect(rows.filter((row) => row.hidden === true).map((row) => row.name)).toEqual(["schema", "collaboration", "collaboration.targets"]);
+	expect(rows.filter((row) => Object.hasOwn(row, "hidden")).map((row) => row.name)).toEqual(["schema", "collaboration", "collaboration.targets"]);
+});
+
 test("parses the design definition and body without file IO", () => {
 	const source = "---\nschema: 1\nname: Interviewer\ndescription: Practice\nicon: target\nmodel: { provider: fake, modelId: test }\nthinking: medium\nskills: [research]\ntools: { web: true }\nnotify: true\nrules: { gateway: true, install: false }\nmemory: { maxBytes: 16384 }\n---\nRole\n";
 	const parsed = definition.parseAgentDefinition(source);

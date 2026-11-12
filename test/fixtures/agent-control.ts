@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { engine } from "../../src/engine/index.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
 import { mergeAgentDefinition, parseAgentDefinition } from "../../src/agent/definition.ts";
@@ -13,7 +13,16 @@ export async function loadNativeSdk(): Promise<Control.AgentSdk & {
 }> { return import(Bun.resolveSync("@code-yeongyu/senpi", realpathSync(engine.binPath(runtimeHome())))); }
 // Unit CI has no OMO installation. This in-memory SDK fake implements exact, disjoint replacements;
 // the separate native contract checks BOM/CRLF/fuzzy semantics against the actual pinned editor.
-const fakeSdk: Control.AgentSdk = {
+export const fakeSdk: Control.AgentSdk = {
+	// These metadata-only unit fixtures never execute native file definitions. Real execution is covered by the SDK contract.
+	createReadToolDefinition: () => ({ name: "read", label: "read", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	createWriteToolDefinition: () => ({ name: "write", label: "write", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	createEditToolDefinition: () => ({ name: "edit", label: "edit", description: "native fixture", parameters: {},
+		async execute() { throw new Error("native_file_contract_required"); } }),
+	async withFileMutationQueue() { throw new Error("native_queue_contract_required"); },
+	createReadOnlyTools: (cwd, options) => [fakeSdk.createReadToolDefinition(cwd, options?.read)],
 	createEditTool(_cwd, { operations }) {
 		return { async execute(_id, { path, edits }) {
 			const original = (await operations.readFile(path)).toString("utf8");
@@ -39,10 +48,13 @@ export class FakeExtension implements Api {
 	readonly entries: { name: string; data: unknown }[] = [];
 	readonly emitted: { name: string; data: unknown }[] = [];
 	readonly notices: { message: string; level: string }[] = [];
-	readonly rpcHandlers = new Map<string, () => unknown>();
+	/** ui.select calls (the owner prompts), in order; selectAnswer decides what the owner answers. */
+	readonly selects: { title: string; options: string[]; toolCallId: string | undefined }[] = [];
+	selectAnswer: () => Promise<string | undefined> = async () => "Deny";
+	readonly rpcHandlers = new Map<string, (data?: unknown) => unknown>();
 	readonly rpc = {
 		emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); },
-		handle: (name: string, handler: () => unknown) => { this.rpcHandlers.set(name, handler); },
+		handle: (name: string, handler: (data: unknown) => unknown) => { this.rpcHandlers.set(name, handler); },
 	};
 	active: string[] = [];
 	policy: Parameters<Api["registerFilesystemPolicy"]>[0] | undefined;
@@ -59,7 +71,13 @@ export class FakeExtension implements Api {
 	async emit(name: string, data: unknown = {}): Promise<unknown> {
 		const fn = this.handlers.get(name);
 		if (typeof fn !== "function") return undefined;
-		return fn(data, { ...this.context, ui: { notify: (message: string, level: string) => { this.notices.push({ message, level }); } } });
+		return fn(data, { ...this.context, ui: {
+			notify: (message: string, level: string) => { this.notices.push({ message, level }); },
+			select: (title: string, options: string[], opts?: { toolCallId?: string }) => {
+				this.selects.push({ title, options, toolCallId: opts?.toolCallId });
+				return this.selectAnswer();
+			},
+		} });
 	}
 }
 export async function withAgent<T>(m: typeof Control, run: (fixture: {
@@ -67,7 +85,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 	settings: { definition: unknown; status: number };
 	start(sessionId?: string): Promise<FakeExtension>;
 	call(api: FakeExtension, name: string, input: Record<string, unknown>): Promise<unknown>;
-}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk> } = {}): Promise<T> {
+}) => Promise<T>, options: { extra?: string; defaults?: string; memory?: string; loadSdk?: () => Promise<Control.AgentSdk>; now?: () => number; context?: Record<string, string> } = {}): Promise<T> {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-control-")));
 	const saved = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_WORK_URL: process.env.ZGW_WORK_URL, ZGW_OMO_TOKEN_FILE: process.env.ZGW_OMO_TOKEN_FILE };
 	const knowledge = join(home, "agents/fixture/knowledge");
@@ -93,8 +111,9 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		process.env.ZGW_OMO_TOKEN_FILE = join(home, "secrets/omo-ws-token");
 		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
 		const start = async (sessionId = "session-a") => {
-			const api = new FakeExtension({ cwd: knowledge, sessionManager: { getSessionId: () => sessionId } });
-			m.default(api, options.loadSdk ?? (async () => fakeSdk));
+			const manager = { getSessionId: () => sessionId, getSessionFile: () => join(home, `${sessionId}.jsonl`), getEntries: () => [] };
+			const api = new FakeExtension({ cwd: knowledge, sessionManager: manager }, "interactive", options.context);
+			m.default(api, options.loadSdk ?? (async () => fakeSdk), options.now);
 			sessions.push(api);
 			await api.emit("session_start");
 			return api;
@@ -103,7 +122,7 @@ export async function withAgent<T>(m: typeof Control, run: (fixture: {
 		const call = async (api: FakeExtension, toolName: string, input: Record<string, unknown>) => {
 			const toolCallId = `call-${++sequence}`;
 			const result = await api.emit("tool_call", { toolName, input, toolCallId });
-			await api.emit("tool_result", { toolCallId });
+			await api.emit("tool_result", { toolCallId, isError: false });
 			return result;
 		};
 		return await run({ home, knowledge, api: await start(), requests, settings, start, call });
@@ -124,6 +143,26 @@ export function promptOf(value: unknown): string {
 }
 export function isBlocked(value: unknown): boolean {
 	return typeof value === "object" && value !== null && "block" in value && value.block === true;
+}
+let turnCall = 0;
+/**
+ * One user turn as the engine runs it: input, prompt, the given writes, then agent_end. Returns the prompt.
+ * Each admitted write is really written to the path the extension admitted before its successful tool_result.
+ */
+export async function userTurn(api: FakeExtension, writes: readonly string[] = [], input = true): Promise<string> {
+	if (input) await api.emit("input", { text: "hello" });
+	const prompt = promptOf(await api.emit("before_agent_start", promptEvent()));
+	for (const path of writes) {
+		const toolCallId = `turn-${++turnCall}`;
+		const args: Record<string, unknown> = { path, content: "FACT" };
+		if (isBlocked(await api.emit("tool_call", { toolName: "write", toolCallId, input: args }))) throw new Error(`fixture_write_blocked:${path}`);
+		if (typeof args.path !== "string") throw new Error("fixture_write_path_missing");
+		mkdirSync(dirname(args.path), { recursive: true });
+		writeFileSync(args.path, "FACT");
+		await api.emit("tool_result", { toolCallId, isError: false });
+	}
+	await api.emit("agent_end");
+	return prompt;
 }
 export const promptEvent = (skills: { name: string; filePath: string }[] = []) => ({ systemPrompt: "BASE_FIXTURE", systemPromptOptions: { skills } });
 export const memoryText = (knowledge: string) => readFileSync(join(knowledge, "MEMORY.md"), "utf8");

@@ -1,0 +1,189 @@
+{
+  "target": "agent-ux todo 23 web/tour.js first-run tour",
+  "seed": 258556152,
+  "count": 16,
+  "candidates": 153,
+  "excluded": {
+    "web/tour.js#relational-flip#0#const hangul = last >= 0xac00 && last <= 0xd7a3;": "U+AC00 (가) is the only code point the flip moves out of the Hangul range, and it has no final consonant, so it takes 가 either way"
+  },
+  "ms": 3225,
+  "results": [
+    {
+      "id": "web/tour.js#number-shift#0#frame = 0;",
+      "file": "web/tour.js",
+      "line": 315,
+      "operator": "number-shift",
+      "before": "\t\tframe = 0;",
+      "after": "\t\tframe = 1;",
+      "killedBy": "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/tour.js#equality-flip#1#if (mode === \"click\" && place === \"row\") return \"activate\";",
+      "file": "web/tour.js",
+      "line": 99,
+      "operator": "equality-flip",
+      "before": "\tif (mode === \"click\" && place === \"row\") return \"activate\";",
+      "after": "\tif (mode === \"click\" && place !== \"row\") return \"activate\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#return mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "file": "web/tour.js",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\treturn mode === \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "after": "\treturn mode !== \"input\" ? \"tour.hint.input\" : mode === \"next\" ? \"tour.hint.next\" : \"tour.hint.click\";",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (action === \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "file": "web/tour.js",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (action === \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "after": "\tif (action !== \"skip\") return { at: state.at, done: true, reason: \"skipped\" };",
+      "killedBy": "advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#number-shift#0#top: Math.max(0, Math.min(...boxes.map((box) => box.top)) - pad),",
+      "file": "web/tour.js",
+      "line": 123,
+      "operator": "number-shift",
+      "before": "\t\ttop: Math.max(0, Math.min(...boxes.map((box) => box.top)) - pad),",
+      "after": "\t\ttop: Math.max(1, Math.min(...boxes.map((box) => box.top)) - pad),",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (wanted !== mode) return switchMode(wanted);",
+      "file": "web/tour.js",
+      "line": 317,
+      "operator": "equality-flip",
+      "before": "\t\tif (wanted !== mode) return switchMode(wanted);",
+      "after": "\t\tif (wanted === mode) return switchMode(wanted);",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Maximum call stack size exceeded.",
+      "verdict": "killed",
+      "ms": 2094
+    },
+    {
+      "id": "web/tour.js#number-shift#0#return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "file": "web/tour.js",
+      "line": 114,
+      "operator": "number-shift",
+      "before": "\treturn `${name}${hangul && (last - 0xac00) % 28 !== 0 ? \"이\" : \"가\"}`;",
+      "after": "\treturn `${name}${hangul && (last - 0xac00) % 29 !== 0 ? \"이\" : \"가\"}`;",
+      "killedBy": "the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#return step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "file": "web/tour.js",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\treturn step.advance !== \"next\" && !hasHit ? \"next\" : step.advance;",
+      "after": "\treturn step.advance !== \"next\" || !hasHit ? \"next\" : step.advance;",
+      "killedBy": "a click or input step without a usable element falls back to 다음; a 다음 step stays 다음: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (mode === \"next\" && place === \"shielded\") return \"block\";",
+      "after": "\tif (mode !== \"next\" && place === \"shielded\") return \"block\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#return-change#0#if (boxes.length === 0) return null;",
+      "file": "web/tour.js",
+      "line": 120,
+      "operator": "return-change",
+      "before": "\tif (boxes.length === 0) return null;",
+      "after": "\tif (boxes.length === 0) return \"context_changed\";",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "web/tour.js#equality-flip#0#if (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "after": "\tif (mode !== \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/tour.js#negation-removal#0#if (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 98,
+      "operator": "negation-removal",
+      "before": "\tif (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "after": "\tif (mode === \"input\" && key === \"Enter\" && shift && place === \"input\") return \"block\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/tour.js#number-shift#0#left: { left: 0, top: hole.top, right: hole.left, bottom: hole.bottom },",
+      "file": "web/tour.js",
+      "line": 134,
+      "operator": "number-shift",
+      "before": "\t\tleft: { left: 0, top: hole.top, right: hole.left, bottom: hole.bottom },",
+      "after": "\t\tleft: { left: 1, top: hole.top, right: hole.left, bottom: hole.bottom },",
+      "killedBy": "the four shades leave only the hole open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/tour.js#statement-deletion#0#return t(\"tour.count\", { n: at + 1, total: count });",
+      "file": "web/tour.js",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn t(\"tour.count\", { n: at + 1, total: count });",
+      "after": "",
+      "killedBy": "the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/tour.js#relational-flip#1#const boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "file": "web/tour.js",
+      "line": 119,
+      "operator": "relational-flip",
+      "before": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom > box.top);",
+      "after": "\tconst boxes = rects.filter((box) => box.right > box.left && box.bottom >= box.top);",
+      "killedBy": "the hole is the padded union of the sized target boxes, clamped to the screen: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "web/tour.js#logical-flip#0#if (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "file": "web/tour.js",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tif (mode === \"input\" && key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "after": "\tif (mode === \"input\" || key === \"Enter\" && !shift && place === \"input\") return \"block\";",
+      "killedBy": "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

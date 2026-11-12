@@ -1,0 +1,31 @@
+{
+  "status": "READY_FOR_INDEPENDENT_REVIEW",
+  "baseHead": "ed56c7e86f5fd23caf3a66d9e2d7b9821052652a",
+  "baseTree": "9e706638342e63aa0c5bf970277cf463651b3fa2",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-extension-5b22e7fc",
+  "manifest": {
+    "path": ".omo/evidence/agent-collaboration-292/task-4/extension/source-final-r2.json",
+    "sha256": "4a745ad7317a4963cfb0ef832393025a7251cb6b602b496e55ee3a726b2de677",
+    "sourceFiles": 19
+  },
+  "doneClaim": {
+    "path": ".omo/evidence/agent-collaboration-292/task-4/extension/DoneClaim.md",
+    "sha256": "87b25e6e7755d740cfc175e5bbefc6f27ed37ca3e89db63422b15c5d1523e178"
+  },
+  "actualProvider": "chatgpt-subscription",
+  "actualModel": "gpt-6-astra",
+  "accountLabel": "unknown",
+  "ownedExecutions": 0,
+  "ownedExecutionState": {
+    "commands": 0,
+    "nativeSessions": 0,
+    "helpers": 0,
+    "servers": 0,
+    "filesystemGates": 0,
+    "monitors": 0
+  },
+  "noMoreSourceOrTestEdits": true,
+  "lastAuthoredArtifact": true,
+  "independentAcceptance": "not claimed; parent continues the same reviewer",
+  "blockers": []
+}

@@ -1,0 +1,37 @@
+{
+ "runs": {
+  "f16-final-contract.log": {
+   "exit": 0,
+   "orphans_after": 0
+  },
+  "f16-mutation-api.log": {
+   "exit": 0,
+   "orphans_after": 0
+  },
+  "f16-mutation-admission.log": {
+   "exit": 0,
+   "orphans_after": 0
+  },
+  "f16-mutation-engine.log": {
+   "exit": 0,
+   "orphans_after": 0
+  },
+  "f16-final-unit.log": {
+   "exit": 0,
+   "orphans_after": 0
+  },
+  "f16-final-tsc.log": {
+   "exit": 0,
+   "orphans_after": 0
+  }
+ },
+ "killed_before_final_contract_run": [
+  68443,
+  68448,
+  71894,
+  71908,
+  75835,
+  75839
+ ],
+ "measure": "ps command lines containing candidate path, after each heavy command exits"
+}

@@ -1,0 +1,99 @@
+{
+  "target": "settings-panel texts (formal verification, voice install, cleanup, work watcher)",
+  "seed": 1075360710,
+  "count": 8,
+  "candidates": 26,
+  "excluded": {},
+  "ms": 1338,
+  "results": [
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "file": "src/voice/agents.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\t\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "after": "\t\tif (ownership(deps.readAgent(path), ctx, name) !== \"foreign\") {",
+      "killedBy": "voice-agent-errors-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 193
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 220,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "\tif (code === 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Downloading the voice models failed (exit code 0)",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "file": "src/formal-verification.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (error instanceof InstallError) return `${errorText(error.code)}${error.detail ? ` (${error.detail})` : \"\"}`;",
+      "after": "",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "file": "src/voice/install.ts",
+      "line": 217,
+      "operator": "equality-flip",
+      "before": "\t\tif (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "after": "\t\tif (message === null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 207,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model === \"string\") return null;",
+      "killedBy": "voice-install-step-labels-progress-and-done-message-follow-the-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "file": "src/voice/install.ts",
+      "line": 220,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", say(MODELS_FAILED, { code }));",
+      "after": "",
+      "killedBy": "voice-install-failures-carry-english-or-korean-messages-and-stable-codes: expected a rejection",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "src/housekeeping/collectors/rpc-daemon.ts#equality-flip#0#return units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "file": "src/housekeeping/collectors/rpc-daemon.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn units.filter((unit) => unit.verdict === \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "after": "\treturn units.filter((unit) => unit.verdict !== \"stop\" && unit.pids.length > 0).map((unit) => ({",
+      "killedBy": "cleanup-reasons-follow-the-language-and-keep-the-rule-numbers: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 187
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return text === undefined ? code : say(text);",
+      "file": "src/formal-verification.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\treturn text === undefined ? code : say(text);",
+      "after": "",
+      "killedBy": "formal-verification-error-and-tool-description-follow-the-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

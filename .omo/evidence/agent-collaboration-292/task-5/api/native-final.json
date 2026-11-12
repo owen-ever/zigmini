@@ -1,0 +1,51 @@
+{
+  "monitor": "mon_Y66T1YQWXC4ED709",
+  "pre": "2026-11-08T16:06:36Z",
+  "post": "2026-11-08T16:06:45Z",
+  "command": "bun test test/unit/agent-collaboration-api.test.ts test/contract/agent-collaboration-api.contract.test.ts",
+  "sourceManifest": "source-final.json",
+  "passed": 32,
+  "failed": 0,
+  "exit": 0,
+  "trashExit": 0,
+  "rawNativeReceipt": {
+    "http": [
+      {"method":"POST","route":"/internal/agent-collaboration","status":401},
+      {"method":"POST","route":"/internal/agent-collaboration","status":403},
+      {"method":"POST","route":"/internal/agent-collaboration","status":403},
+      {"method":"POST","route":"/internal/agent-collaboration","status":404,"listener":"untrusted"},
+      {"method":"GET","route":"/api/profile","status":404},
+      {"method":"POST","route":"/internal/agent-collaboration/files","status":202},
+      {"method":"POST","route":"/internal/agent-collaboration","status":202},
+      {"method":"GET","route":"/internal/agent/6598f816","status":200},
+      {"method":"GET","route":"/api/profile","status":404},
+      {"method":"GET","route":"/internal/agent/6598f816","status":200},
+      {"method":"GET","route":"/internal/agent-collaboration/artifacts/08a58f08-0fb2-466b-a406-3fcaf4e813b8","status":200},
+      {"method":"POST","route":"/internal/agent-collaboration","status":202},
+      {"method":"POST","route":"/internal/agent-collaboration","status":403}
+    ],
+    "requestId":"f7b1f044-37b4-4050-b883-387496a181f3",
+    "queued":1,
+    "dispatched":0,
+    "artifactId":"08a58f08-0fb2-466b-a406-3fcaf4e813b8",
+    "inputSha":"53bb6d333ecdaae43ad7e95bd94006d85942a4fc388d55d33243794f3ca8e8a7",
+    "clientInputId":"28ef0b77-137a-4936-a301-9c3ec50acff7",
+    "inputEntryId":"5af288b2",
+    "mainRetired":true,
+    "recipientRead":true,
+    "peerRequestId":"70c4fb72-7ef1-486a-98f6-061fa4bbc355",
+    "peerTaskRejected":true,
+    "interleavedOldQuery":403,
+    "queuedCapabilityConsumed":false,
+    "abortRetired":true,
+    "lateBindRejected":true
+  },
+  "fixtureBoundaries": {
+    "inference": "localhost scripted provider",
+    "native": "actual installed SDK and registered production main/agent extensions",
+    "gateway": "actual isolated HTTP controllers, Hub and Store",
+    "peerPathStage": "actual SDK reader, rejecting policy fixture, descriptor core and multipart HTTP; not T6 dispatch acceptance",
+    "ownerWebDownload": "not accepted; actual owner principal port absent",
+    "typedDispatch": "not claimed"
+  }
+}

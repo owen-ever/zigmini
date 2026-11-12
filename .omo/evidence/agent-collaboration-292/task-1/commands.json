@@ -1,0 +1,132 @@
+{
+  "status": "CONFIRMED",
+  "cwd": "~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "runtime": "Bun 1.4.2 (744846f84)",
+  "commands": [
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-red.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-fixture.test.ts test/contract/agent-collaboration-fixture.contract.test.ts",
+      "exit": 1,
+      "evidence": "red.log",
+      "phase": "before implementation; missing fixture modules"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-green.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-fixture.test.ts test/contract/agent-collaboration-fixture.contract.test.ts",
+      "exit": 0,
+      "phase": "first implementation; 8 pass; superseded by later source edits"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-type.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" perl -e 'alarm shift; exec @ARGV' 120 bun run typecheck",
+      "exit": 1,
+      "evidence": "typecheck-red.log",
+      "phase": "overloaded registration adapter error; corrected"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-contract.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-fixture.contract.test.ts",
+      "exit": 0,
+      "evidence": "contract-intermediate.log",
+      "phase": "real manifest and owned-process teardown"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-final.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 sh -c 'bun test test/contract/agent-collaboration-fixture.contract.test.ts && bun test test/unit/agent-collaboration-fixture.test.ts && bun run typecheck'",
+      "exit": 0,
+      "evidence": "focused-intermediate.log",
+      "phase": "verified ancestor gate; before actor/key seam"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-mutation.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 180 bun run test:mutation agent-collaboration-fixture",
+      "exit": 1,
+      "evidence": "mutation-red.log",
+      "phase": "new region span exceeded source bounds; corrected with balanced function region"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-mutation2.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 180 bun run test:mutation agent-collaboration-fixture",
+      "exit": 1,
+      "evidence": "mutation-red-survivors.log",
+      "seed": 1824535008,
+      "survivors": 3,
+      "phase": "coverage gaps; strengthened required-capability and malformed-SHA guards"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-mutation3.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 180 bun run test:mutation agent-collaboration-fixture",
+      "exit": 0,
+      "evidence": "mutation.log",
+      "seed": 944819237,
+      "killed": 12,
+      "survivors": 0,
+      "excluded": 0,
+      "phase": "final fresh-seed guards"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && RUN_TMP=$(mktemp -d /tmp/zgw-collab-t1-final2.XXXXXX) && printf 'OWNED_CACHE_ROOT=%s\n' \"$RUN_TMP\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 sh -c 'bun test test/contract/agent-collaboration-fixture.contract.test.ts && bun test test/unit/agent-collaboration-fixture.test.ts && bun run typecheck'",
+      "exit": 0,
+      "evidence": "fixture.log",
+      "phase": "final source; contract3/unit5/typecheck all clean"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && osascript -e 'tell application \"Finder\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-red.crKMNX\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-green.g2BnRf\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-type.lfTcld\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-contract.ngHyjA\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-final.8XwnDg\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-mutation.PX9KkA\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-mutation2.uKUNQV\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-mutation3.4g8MGF\"' -e 'delete POSIX file \"/tmp/zgw-collab-t1-final2.AOOVcE\"' -e 'end tell' -e 'return \"TRASHED_OWNED_CACHE_ROOTS=9\"'",
+      "exit": 0,
+      "output": "TRASHED_OWNED_CACHE_ROOTS=9",
+      "phase": "own outer caches moved to macOS Trash"
+    }
+  ],
+  "watchers": {
+    "guardCases": 5,
+    "contractCases": 3,
+    "mutationDriverCases": 1,
+    "newCasesTotal": 9,
+    "ratio": "5/9 = 55.56%",
+    "threshold": ">=20%"
+  },
+  "resourceBefore": {
+    "memoryFreePercent": 69,
+    "pressureLevel": 1,
+    "swapUsedMiB": 7530.75,
+    "diskAvailableGiB": 108,
+    "source": "pre-run memory_pressure, sysctl vm.swapusage, df -h; subsequent pre-red pressure probe returned level1"
+  },
+  "resourceAfter": {
+    "memoryFreePercent": 70,
+    "pressureLevel": 1,
+    "swapUsedMiB": 7522.75,
+    "diskAvailableGiB": 108,
+    "fseventsdPid": 56958,
+    "evidence": "resource-after.log"
+  },
+  "fullGate": "No test:all or existing whole mutation gates rerun. baseline.json references accepted upstream receipt.",
+  "normalization": "Home paths changed to ~; ANSI SGR removed; no output line omitted from captured final logs.",
+  "inputs": {
+    "baselineManifest": "baseline.json",
+    "hello": {
+      "type": "hello",
+      "data": {
+        "client": "web-dev",
+        "version": "T1"
+      }
+    },
+    "agentCreate": {
+      "method": "POST",
+      "path": "/api/agents",
+      "body": {
+        "source": "---\nname: Collaboration fixture\ndescription: T1 isolated agent\nmodel: { provider: fake, modelId: fake-1 }\nrules: { gateway: false, install: false }\n---\nROLE_292\n"
+      }
+    },
+    "registeredExecute": {
+      "actor": {
+        "role": "main",
+        "convId": "main"
+      },
+      "tool": "zgw_agent_list",
+      "args": {},
+      "key": "t1-list"
+    },
+    "engineControl": "startSessionRpc.rejectOpen(): subsequent open_session success:false error:fixture_open_failed",
+    "rotation": {
+      "type": "conversation.rotate",
+      "conv": "cmw3nr6m14",
+      "open": true
+    },
+    "cleanupFailure": "Close owned WS first, then throw TypeError fixture_close_rejected; AggregateError must propagate after later teardown phases"
+  }
+}

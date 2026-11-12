@@ -1,5 +1,125 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 6: registered-agent tool authority (294 items 3 and 13)
+
+Manifest revision 6 builds `5.1.51-zgw.6` from the same pins (OMO `5.1.51`, senpi
+`2026.10.27-1`, thread schema 10). Ten patches bind 75 files: revision 5's nine patches
+(ending with memory receipts, bug 300, below) and then `omo-5.1.51-agent-tool-authority.patch`.
+Manifest SHA-256: `9599397d70814c79797d9763d53cbfdd536e001436b6157a16300bf5924e0e3a`.
+Revision 5 was taken on `dev` first (`5.1.51-zgw.5`, bug 300), so this is the next unused
+number; `5.1.51-zgw.4` and `5.1.51-zgw.5` keep their bytes. Revision 6 includes the
+memory-receipts change, so installing `5.1.51-zgw.6` carries both fixes.
+
+Dev merge: the memory-receipts patch and this patch change disjoint files
+(`omo-ai/plugin/extensions/omo.js` against the six files below). The merged manifest
+binds the union of the two file lists. Every original and patched hash was recomputed from
+a stock `omo-ai@5.1.51` install with the gateway's applier (`installStock`, `applyPatch`)
+and matched the listed values; `buildPatched` then built `5.1.51-zgw.6` with both hash sets
+verified. Evidence: `.omo/evidence/agent-tool-permissions-294/implementation/devmerge-prep.md`.
+
+`omo-5.1.51-agent-tool-authority.patch` changes six files. Three were already listed,
+so only their patched hashes change: `core/agent-session.js`,
+`core/extensions/types.d.ts` and `modes/rpc/connection-handler.js`. Three are new to
+the manifest: `permission-system/dispatch.js`, `core/cursor-exec-bridge.js` and
+codemode `src/tool/eval-tool.ts`.
+
+Activation check (item 13): `src/engine/compat.json` lists
+`"capabilities": ["agent_tool_authority"]`. Before `omo/current` moves, the installer's
+smoke opens a session and sends `zgw.agent_tool_policy`
+`{revision: 1, grants: [], missing: "deny"}`. It also checks that
+`node_modules/quickjs-wasi` is present. The engine must answer exactly
+`{revision: 1, grants: 0, missing: "deny"}`. Any other answer, a failed command or
+missing QuickJS fails the install with `engine_capability_missing:agent_tool_authority`.
+`current` keeps its old target, and engines that are already running are not
+stopped. An unknown capability name fails with `engine_capability_unknown:<name>`.
+The package check (`readEnginePackageFiles`, `findEnginePackViolations` in
+`scripts/package-shape.ts`) requires this manifest, every patch it lists, the sandbox
+profile `host/omo-bridge/agent-execution.sb` and the agent tool runtime files.
+Guards: `test/unit/agent-tool-packaging.guards.ts`; mutation sentinel:
+`test/mutation/agent-tool-packaging.test.ts`. Isolated install evidence:
+`.omo/evidence/agent-tool-permissions-294/implementation/package.json`.
+
+What the patch adds:
+
+- One authority per session (`registerExternalPermissionAuthority`, keyed by the
+  session manager in a process-wide registry). It has four operations:
+  `describe`, `request`, `checkStart` and `settle`. `checkStart` is synchronous,
+  and a thrown error or an unknown answer refuses the call. A retired authority
+  keeps refusing.
+- `AgentSession.preflightToolCall` asks the authority before any extension hook.
+  Direct calls, nested `ctx.executeTool` calls, `executeTool` (codemode, extensions)
+  and the Cursor bridge all pass through it. A native preset (`full-access`,
+  `auto`), the internal-tool exemption and extension answers can't start a call
+  the authority hasn't allowed. The Cursor bridge now refuses a call when it has
+  no preflight hook.
+- `authorizeToolDispatch` checks the inner MCP identity (`owner`, `operation`)
+  before the native policy. Its last fence checks again, so a revocation
+  before dispatch closes it.
+- Raw RPC `bash` from a governed session must pass the same authority.
+- A held call ends its native tool call with one result,
+  `{"state":"permission_pending","requestId","operationId"}`. It's stored once as an
+  `agent_tool_operation` session entry. The native tool call isn't kept open.
+- Host-only RPC commands: `zgw.agent_tool_policy` applies a revisioned grant list
+  and returns `{revision, grants, missing}`. `zgw.agent_tool_execute` runs a
+  stored operation through `executeTool`, and it does so once: a stored result
+  comes back with `executed: false`, and a start with no result reports
+  `outcome_unknown`. `zgw.agent_tool_resume` accepts one managed continuation per
+  operation, deduplicated by continuation id, as a follow-up prompt tagged
+  `[agent_tool_permission]`. Results and continuations are session entries, so
+  the guarantees hold across restarts. The capability is `agent_tool_authority`.
+- Codemode `eval` in a governed session always runs JavaScript in the QuickJS
+  isolate (`isolate: true` is set by the server). Other languages fail with
+  `agent_eval_language_unavailable`. The isolate's `tools` proxy calls
+  `executeTool`, so each nested call meets the authority.
+
+Unchanged: sessions without a registered authority (CLI, main and work sessions)
+keep the native permission path exactly as before. Native hard denies still apply
+after the authority allows a call.
+
+Contract test: `test/contract/agent-tool-engine.contract.test.ts` clones the
+installed engine into a temp folder, applies this patch with the gateway's patch
+applier, verifies every manifest patched hash and runs a real session against a
+local scripted model (Q05, Q10, Q11, Q12). Evidence:
+`.omo/evidence/agent-tool-permissions-294/implementation/engine-contract.json`.
+
+Not done by this patch: the OS-confined executor for bash and powershell is item 6.
+Until it lands, a governed session gets bash only through an explicit grant. The
+MCP proxy path is checked at `authorizeToolDispatch`; the test calls it directly
+rather than through a live MCP server.
+
+## OMO 5.1.51 revision 5: memory estimate without agreement receipts (bug 300)
+
+Manifest revision 5 builds `5.1.51-zgw.5` from the same pins. Nine patches bind 72 files.
+The new `omo-5.1.51-memory-receipts.patch` changes only function `L1` in
+`omo-ai/plugin/extensions/omo.js` (a file the earlier patches leave pristine).
+
+That file is one 853 KB minified line. A line diff would copy the whole stock line
+twice, and the stock line holds sample values that the repository security check
+reports. So `src/engine/apply-patch.ts` gains a replace block (user decision,
+2026-11-11): after the file headers, `@@ replace @@`, then `-<old text>` and
+`+<new text>`. The old text must occur exactly once in the file, otherwise the build
+fails (`patch_replace_match`). Blocks of one file section apply in order; a section
+uses either replace blocks or line hunks. The manifest's whole-file original and
+patched hashes still bind the result. Earlier patches keep their line hunks.
+
+CONFIRMED: the prompt builds `<agreements>` from the items that `zF` parses; `zF`
+sets `<!-- agreement-event: <64 hex> -->` receipt lines aside with `$F` after trimming.
+`L1` counted the raw bytes of every `system/*.md` file, so receipts inflated both the
+"system memory exceeds advisory" warning and the per-request memory-pressure note.
+The patched `L1` drops, from `system/agreements.md` only, the lines that `$F`
+accepts after trimming. Other files, the 30000-token default, the 80% pressure dream
+ratio, receipt writing and the memory tool's receipt protection are byte-equal.
+
+GUESS: an estimate cached under `system-token-estimate` for an unchanged memory
+revision may show the old value until the memory changes.
+
+Guards: `test/unit/engine-5151-memory-receipts.guards.ts`; fixture:
+`test/fixtures/engine-5151-memory-receipts-pristine.json`, and the installer guard
+"replace-blocks-change-exactly-one-occurrence-and-chain-in-order". Two of the six new
+tests (33%) are seeded mutation sentinels: `test/mutation/engine-5151-memory-receipts.test.ts`
+(mutates the patched estimate) and `test/mutation/engine-apply-replace.test.ts`
+(mutates the replace-block branch of the applier).
+
 ## OMO 5.1.51 revision 4: GPT-6.1 Terra for ChatGPT subscriptions
 
 Manifest revision 4 builds `5.1.51-zgw.4` from the same OMO `5.1.51`, senpi

@@ -1,0 +1,409 @@
+{
+  "node": "reverify-t6",
+  "round": 3,
+  "date": "2026-11-08",
+  "note": "2026-11-08 3차 델타 재검증입니다. B3는 충족을 확인했고, 제품 파일은 2차 검토 뒤 바뀌지 않았습니다. B4는 지시자의 원장 결정에 따라 차단 사유에서 제외하고 아래 기록으로 남깁니다. 이전 판정 전문은 history에 있습니다.",
+  "verdict": "confirmed",
+  "recommendation": "APPROVE",
+  "failure_class": "none",
+  "confidence": "high",
+  "provider": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "blockers": [],
+  "resolved": {
+    "B3": "해결. CONFIRMED: done-claim.json의 open_dependencies_for_item_11에 '실제 PDF의 게이트웨이 전 구간 시험'과 '텍스트 전용 모델의 게이트웨이 전체 경로 시험'이 status 미실행, claimed_passing false로 적혀 있습니다. 통과로 적은 곳은 없습니다."
+  },
+  "recorded_limitations": {
+    "B4": "CONFIRMED: 외부 Origin과 null Origin 거절은 실제 라우트에 대한 Request 수준에서 증명됐고, 실제 브라우저에서는 증명되지 않았습니다. browser-wire.json의 브라우저 요청 6건은 모두 same-origin입니다. 계획 423행의 실제 브라우저 요구를 정상 GET 상태와 다운로드 경로로 읽는다는 결정은 지시자의 원장 기록이며, 제가 원장을 직접 열어 확인하지는 않았습니다.",
+    "item_11_open": "CONFIRMED: 실제 PDF와 전체 텍스트 전용 게이트웨이 경로는 미실행입니다. B1의 근거는 서비스와 허브 단위 시험, 실제 PDFKit 도우미 시험, 실제 엔진의 model.input 형식 확인입니다."
+  },
+  "repro": [
+    {
+      "check": "open_dependencies_for_item_11 내용 확인",
+      "result": "항목 2건, 모두 claimed_passing false"
+    },
+    {
+      "check": "reverify-t6b-sha-after.txt의 29개 파일 재해시",
+      "result": "변경 0건, DoneClaim 해시와 불일치 0건, DoneClaim에 새 파일 0건"
+    },
+    {
+      "check": "시험과 변이 재실행",
+      "result": "이번 차수에는 다시 돌리지 않았습니다. 파일이 같으므로 history의 2차 결과(단위 47 통과, 계약 20 통과, PDF 10 통과, 변이 seed 1162667760 23/23과 seed 1850203812 4/4, 생존 0)를 그대로 씁니다."
+    }
+  ],
+  "probes": {
+    "stale_state": "CONFIRMED: 29개 파일 해시가 2차 검토 종료 시점과 같습니다.",
+    "dirty_worktree": "CONFIRMED: 제품 변경은 커밋되지 않은 상태입니다. 같은 트리에 항목 10 형제 작업의 변경(host/document-reader/DocumentRead.swift의 --self-test, 패키지 스크립트)이 있으며 DoneClaim 목록 밖입니다. DocumentRead.swift 해시는 2차 변이 재실행 시점과 같습니다.",
+    "misleading_success_output": "CONFIRMED: 미실행 경로가 통과로 표시된 곳은 없습니다."
+  },
+  "notes": [
+    "CONFIRMED: 2차 첫 API 변이 실행은 항목 10 형제 작업이 빌드 중 DocumentRead.swift를 고쳐 swiftc 오류로 중단됐고, 다른 시드로 다시 실행해 통과했습니다(reverify-t6b-mutation-api.log, reverify-t6b-mutation-api2.log). 제품 결함이 아닙니다.",
+    "CONFIRMED: 참조로만 다시 보낸 문서는 Send 전 OCR 재준비 대상이 아닙니다(service.ts의 prepareForTextOnly는 request.attachments만 처리). 그 뒤의 text 읽기는 늦은 OCR과 가드 경로를 탑니다. C4의 이후 모델 변경 문구 범위라 차단 사유로 두지 않았습니다.",
+    "CONFIRMED: documentTextOnly는 파일 선택 준비 때도 ensureSession을 호출하며 모든 형식에서 실행됩니다. 계약 위반은 아니고, 능력을 모르면 OCR 쪽으로 닫힙니다.",
+    "test:all과 zigmini scan은 이 항목 범위에서 실행하지 않았습니다. dev 머지 전 단계입니다."
+  ],
+  "source_sha256_file": ".omo/evidence/attachments-293/takeover/verification/reverify-t6b-sha-after.txt",
+  "source_sha256": {
+    "src/main.ts": "d5929e2cc5837af3269637dedae906c1a3ead3eb0e103925510ee7194de89379",
+    "src/protocol.ts": "f967dc2c655ef234917009a71efa7cf4b1eaa438b6421d495f047befbb82198b",
+    "src/hub.ts": "977048cec3744302aefa9dd8538a477bd7a20b17350b44bf69f324a1adc0cdf2",
+    "src/message-references.ts": "488e055c497e9fcbfc7032c8c64830afc79b8caa6ad8e533943fb4e698a4228e",
+    "src/store.ts": "90007234a2543d01c2aaab396f34dbc1b31adcf17c91dcba768829437e6d2817",
+    "src/attachments/store.ts": "e81ceb894a84fcf2ba887d71bd7f806bd925597bbd4cfc07acc88a021eec7c29",
+    "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+    "src/attachments/api.ts": "bf1c618c509a9dd2fa28d524d370176821b7ffec63059b50b3f207f514461edb",
+    "src/attachments/service.ts": "c42ce9a36a373f047cf0917aecf63ae971d41e617246eb65c41633f668879213",
+    "src/attachments/managed-binding.ts": "aa0b5ad2f2110f6e6cd6d6f61e4dccd6ea3c888f42fcd190f8896a133d8ed9a2",
+    "src/attachments/selector-port.ts": "4707940882c964ae95288301757d2a6813741fb47a61938430757d915f34319c",
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "host/omo-bridge/agent-control.ts": "983df70c7252d5fc9bc4f41141c260259cdaf5551899317e5aeea04e586e703d",
+    "host/omo-bridge/attachment-read.ts": "48e5ace8fea6a00acb156c462feced6a90c52ff96997e023e75e30547c393820",
+    "test/unit/attachment-api.test.ts": "1de284083ba28efd4132d82c2040ab99c3f1c0b43b9b5aa59bbbf65d2c0e5151",
+    "test/unit/attachment-api.guards.ts": "b22d29d8f31cac4d1e7d2a803dc49f565a508fd27834abc7a6a9fa5f9167b783",
+    "test/unit/attachment-api-pdf.test.ts": "a94d4caba6f9451ab49429301fc20e34ebed375d815821a39361838eaab60a71",
+    "test/unit/attachment-api-pdf.guards.ts": "aa9bcf5d8bff2545fcc5bb75c30930fe8841c426eec9698d7a0255e65b041ebc",
+    "test/unit/attachment-admission.test.ts": "faaaf29731e7b5fdd01d04080c486bc0ea2cc765169801790a2a6aa05c0e054e",
+    "test/unit/attachment-admission.guards.ts": "3d70267afb03b853e9a965ad9a38f9614243a7c51e9c8f0fa81750f1a8554ebd",
+    "test/mutation/attachment-api.test.ts": "383b168be0fff9c78b2565254c2fa0404fce59bef742398e63e6f49f58f037ed",
+    "test/mutation/attachment-admission.test.ts": "e1c2a6fb7c813fc8bc74475a9c8ddbc7f6ef4529599b1ea2e1c24067faeea30c",
+    "test/contract/attachment-engine.contract.test.ts": "33fab71ed46d084a950700ae40513d3a4597a974f7ccbf76d0f627d68a7f2559",
+    "test/fixtures/attachments/api/world.ts": "b8964a0f791c2def3bda0d0fe9d667b2bf06ccd7035e5972719b43cf6362e47a",
+    "test/fixtures/attachments/api/mutant.ts": "f113b4a9ec59f5453a141ef270e829c2db5550eb3827cd1d84ba2d4b8a168cad",
+    "test/fixtures/attachments/api/mutation-run.ts": "79e67836860c4e2602c3a83f4ec0ba85eb02552bf972a2869ac0c2887a9e1fff",
+    "test/fixtures/attachments/api/read-model.ts": "b3d9888a99669c921ec59644d281ab3aee5e0bd09981fd4d8d745863983cb90c",
+    ".omo/evidence/attachments-293/takeover/t6-impl/browser-gateway.ts": "8a5ba2cefc0d0c34c06ad00cfe75bd52ef6d755427f19a6a29eca83c104ebd15"
+  },
+  "history": [
+    {
+      "date": "2026-11-08",
+      "round": 1,
+      "text": {
+        "node": "reverify-t6",
+        "verdict": "needs-fix",
+        "recommendation": "REJECT",
+        "failure_class": "product",
+        "confidence": "high",
+        "provider": {
+          "PI_PROVIDER": "anthropic-subscription",
+          "PI_MODEL": "claude-opus-5-5"
+        },
+        "originalIntent": "계획 항목 6: 인증된 선택, 메시지 승인, 수신 에이전트 읽기를 C1, C2, C4, C5, C9 계약대로 연결합니다.",
+        "desiredOutcome": "사용자가 고른 파일이 해당 대화의 수신자에게만 읽히고, 현재 모델에 필요한 준비(OCR 포함)가 Send 전에 끝나 있으며, 위조와 회수와 경합은 내용 없이 거절됩니다.",
+        "userOutcomeReview": "권한과 승인 경계는 제가 직접 재현한 범위에서 모두 맞았습니다. 그러나 텍스트 전용 모델을 쓰는 대화는 OCR이 Send 전에 준비되지 않아 C4를 충족하지 못하고, 항목 6 QA가 요구한 실제 브라우저 GET 확인도 없습니다.",
+        "blockers": [
+          {
+            "id": "B1",
+            "violatedCriterion": "C4 (계획 186행 'when the currently selected model needs OCR, prepare that OCR before Send too')",
+            "claim": "CONFIRMED",
+            "observation": "AttachmentService의 textOnlyRoute 선택지가 운영 연결에 전달되지 않아, 텍스트 전용 모델에서도 준비가 항상 vision 경로(readMode pages)로 진행됩니다. Send 전 OCR과 그 OCR 본문의 메시지 가드 검사가 일어나지 않습니다. 늦은 OCR은 C4에서 '이후 모델 변경이나 명시적 text 보기' 경우에만 쓰는 경로라 대체가 되지 않습니다.",
+            "evidencePointer": "src/attachments/service.ts:43, src/attachments/service.ts:218 (유일한 사용처); src/main.ts의 AttachmentService 생성부에 textOnlyRoute 없음(grep main.ts, hub.ts 결과 0건, exit 1); done-claim.json unmet_dependencies '텍스트 전용 모델 경로'",
+            "ownership": "CONFIRMED: 계획 항목 7, 8, 10의 작업과 수락 기준, 그리고 420~499행 전체의 OCR/text-only/model 검색에서 이 일을 맡은 항목이 없습니다. 항목 4(399행)는 OCR 렌더러만 맡고, 모델 경로 연결은 항목 6의 C4 범위입니다.",
+            "fix": "현재 선택 모델의 입력 능력을 main.ts에서 textOnlyRoute로 넘기고, 텍스트 전용 경로에서 Send 전 OCR 완료와 OCR 본문 가드 적중을 검증하는 시험을 추가해야 합니다."
+          },
+          {
+            "id": "B2",
+            "violatedCriterion": "계획 항목 6 QA (423행 'including a real browser GET status with no Origin and same-origin Referer plus cookie/header, then normal download navigation')",
+            "claim": "CONFIRMED",
+            "observation": "실제 브라우저 시험이 실행되지 않았습니다. 제출자는 웹 작업(T7)으로 넘겼다고 적었지만, 항목 7의 수락 기준과 QA에는 이 GET과 다운로드 이동이 없습니다.",
+            "evidencePointer": ".omo/evidence/attachments-293/takeover/t6-impl/task-6-auth.json 'browser-style GET' limit; done-claim.json risks '실제 브라우저 시험과 test:all... 실행하지 않았습니다'; 계획 425~434행",
+            "fix": "격리 게이트웨이에서 실제 브라우저로 쿠키 없는 첫 선택, Origin 없는 같은 출처 GET 상태 조회, 일반 다운로드 이동을 확인해 task-6-auth.json에 기록해야 합니다."
+          }
+        ],
+        "producer_unmet_judgement": {
+          "a_294_permission": "허용. CONFIRMED: C9-1(계획 256행 부근)이 '294가 없으면 동일 293 검증으로 단독 실행한다'고 정합니다. 단독 어댑터 service.ts current()와 managedRead의 grant 검사가 있고, AgentAccessView와 recipientAuthorityEpoch는 C9가 294 결합 범위로 둔 항목입니다.",
+          "b_292_collaboration": "허용. CONFIRMED: readAuthorizedDocument의 collaboration_artifact는 501 typed 오류이고 exportSelectedAttachment 제공자가 있습니다. C9-5가 stage union과 request 트랜잭션을 292 소유로 둡니다. epoch 1 고정은 restoreAs가 새 id를 만드는 코드(src/agent/files.ts:257-264)로 확인했습니다.",
+          "c_package_manifest": "허용. CONFIRMED: 항목 10(계획 455~462행)이 manifest와 build 스크립트를 소유합니다. assets/document-reader는 아직 없습니다. helper가 없으면 selector는 503 host_selector_unavailable(service.ts selector getter), PDF 준비는 native_reader_unavailable로 닫힙니다. 제 프로브에서 helper 없는 PDF는 Send가 거절됐습니다. main.ts의 manifest 키 이름(sourceSha256, buildSha256)은 항목 10이 맞춰야 하는 NOTE입니다.",
+          "d_text_only_ocr": "미충족. B1을 보십시오."
+        },
+        "carried_requirements": {
+          "R5-T6-01": "해결. CONFIRMED: service.ts readAuthorizedDocument가 파생 텍스트를 재해시하고 releaseRead가 grant를 재확인합니다. 해당 단위 시험과 변이가 이번 실행에서 통과하고 처치됐습니다.",
+          "R5-T6-02": "해결. CONFIRMED: decodeCursor가 grant, attachment, 표현, view를 비교하며 변이가 처치됐습니다.",
+          "R5-T6-03": "해결. CONFIRMED: pages 보기는 렌더 이미지 수를 검사합니다. 실제 PDFKit 시험 4건을 다시 실행해 통과했습니다.",
+          "R5-T6-04": "해결. CONFIRMED: VISIBLE 판정이 페이지별로 적용되어 내용 없는 쪽은 rendered-image로 남습니다.",
+          "reverify_t3_notes": "모두 처리됐습니다. CONFIRMED: openPicker가 rootEntries에서 Downloads를 뺍니다. 폴더 identity와 상위 폴더 fsync는 차단 사유가 아닌 NOTE로 유지합니다. GUESS: picker 수 제한(주체별 8개, handle 20000개)은 제출자 설명이며 제가 따로 시험하지 않았습니다.",
+          "verify_t4_notes": "해결 또는 유지. CONFIRMED: document.text의 native-text 표시를 신뢰하지 않고 본문으로 판정합니다. verified-blank는 만들지 않습니다."
+        },
+        "repro": [
+          {
+            "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts",
+            "exit": 0,
+            "result": "43 pass, 0 fail",
+            "log": "reverify-t6-unit.log"
+          },
+          {
+            "command": "heavy test: bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+            "exit": 0,
+            "result": "20 pass, 0 fail, T5_COMMAND_EXIT 0",
+            "log": "reverify-t6-contract.log"
+          },
+          {
+            "command": "heavy test: bun test test/unit/attachment-api-pdf.test.ts",
+            "exit": 0,
+            "result": "4 pass, 0 fail",
+            "log": "reverify-t6-pdf.log"
+          },
+          {
+            "command": "heavy test: bunx tsc --noEmit",
+            "exit": 0,
+            "log": "reverify-t6-tsc.log"
+          },
+          {
+            "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts",
+            "exit": 0,
+            "result": "seed 4286050724, 변이 15, 처치 15, 생존 0, 시간초과 0",
+            "log": "reverify-t6-mutation-api.log"
+          },
+          {
+            "command": "heavy mutation: bun test test/mutation/attachment-admission.test.ts",
+            "exit": 0,
+            "result": "seed 2831310716, 변이 4, 처치 4, 생존 0, 시간초과 0",
+            "log": "reverify-t6-mutation-admission.log"
+          },
+          {
+            "command": "heavy test: bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t6-probe.test.ts",
+            "exit": 1,
+            "result": "6 pass, 1 fail. 실패 1건은 제 프로브 오류입니다. revoke에 attachment revision을 넘겨 409가 났고 회수가 일어나지 않았습니다. grant revision 1로 고친 probe2로 다시 확인했습니다.",
+            "log": "reverify-t6-probe.log"
+          },
+          {
+            "command": "heavy test: bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t6-probe2.test.ts",
+            "exit": 0,
+            "result": "1 pass",
+            "log": "reverify-t6-probe2.log"
+          }
+        ],
+        "evidence": {
+          "origin_matrix": "CONFIRMED: 외부와 null Origin은 같은 출처 Referer가 있어도 403, 둘 다 없음 403, 외부 Referer 403, GET 상태에 Origin 없고 같은 출처 Referer면 200, 사용자 헤더나 쿠키 없음 403, 외부 Host 403, 다운로드는 Referer로 200이고 null Origin은 403입니다. 단 Request 수준이며 실제 브라우저는 B2입니다.",
+          "forged_identity": "CONFIRMED: convId, role, sessionIncarnation, inputId, gatewayGeneration, lifecycleEpoch 위조 모두 403, 잘못된 secret 403, 잘못된 bearer와 Origin 포함과 비신뢰 리스너 거절, 증명 없는 bearer 단독 403입니다.",
+          "nonce_reuse": "CONFIRMED: 같은 nonce 재사용 403입니다.",
+          "unready_revoked": "CONFIRMED: 준비 실패 파일과 없는 id와 다른 주체의 Send는 거절됐습니다. 회수 뒤 읽기 410, 회수된 파일 재전송 거절입니다.",
+          "cross_scope": "CONFIRMED: 다른 대화 Send 거절, 다른 대화와 다른 수신자의 읽기 410입니다.",
+          "submission": "CONFIRMED: 같은 submission 재전송은 같은 messageSeq에 fresh false, 다른 첨부나 다른 본문은 409입니다. 중복 id 5개는 invalid_attachment_input으로 거절됐습니다.",
+          "late_release": "CONFIRMED: 해제 직전 회수가 이기면 410, 내용 없음, read lease 0건입니다.",
+          "held_digest_swap": "CONFIRMED: 보류 뒤 재준비하면 commit이 attachment_manifest_conflict로 거절됩니다.",
+          "generic_read_denied": "CONFIRMED: 실제 엔진 계약 시험에서 다른 grant와 knowledge 밖 일반 read가 오류이고 읽기 응답은 [200,410]입니다.",
+          "no_host_path": "CONFIRMED: 프로브의 모든 응답 본문과 console 출력에 임시 루트와 홈 경로가 없었습니다. 프로브에서 잡은 표면에 한정되며, 실제 selector의 relativeDisplay는 사람에게만 보이는 표시값입니다.",
+          "managed_call": "CONFIRMED: 두 모듈의 sha256이 provider-command13.json 기댓값과 같습니다(8e04d1f1..., a79e3637...). createHmac은 src/agent/managed-call.ts:117 한 곳뿐입니다.",
+          "mutation": "CONFIRMED: 새 시드 두 번으로 19개 변이가 모두 지정된 시험에 처치됐습니다. 감시 대상 시험은 서로 다른 17개입니다. 제출자의 새 시험 48개 기준 35%로 20% 이상입니다. 48개라는 분모는 제가 43+4+계약 1로 대조했습니다.",
+          "bun_write_files": "CONFIRMED: 계약 시험과 변이 규칙 파일은 해시가 DoneClaim과 같고, 홈 절대경로와 사용자 이름이 없으며, tsc와 시험과 변이가 통과합니다. 도구 사용 절차 위반 외의 문제는 찾지 못했습니다."
+        },
+        "probes": {
+          "stale_state": "CONFIRMED: DoneClaim의 27개 해시가 시작 시점과 모두 일치하고 검토 전후 해시가 같습니다(reverify-t6-sha-before.txt, reverify-t6-sha-after.txt). DoneClaim의 255 통과 실행은 제출자도 적었듯 시험 추가 전 값이라 인용하지 않았습니다.",
+          "dirty_worktree": "CONFIRMED: 제품 변경은 모두 커밋되지 않은 상태이며 git status의 소스와 시험 항목은 DoneClaim 목록 안에 있습니다. 목록 밖 항목은 증거 파일뿐입니다.",
+          "misleading_success_output": "CONFIRMED: DoneClaim의 계약 시험은 -t로 1건만 돌렸습니다. 저는 전체 20건을 돌려 통과를 확인했습니다. 'Q01 CONFIRMED'와 'browser-style GET CONFIRMED' 표시는 Request 수준 증거이며 항목 6의 실제 브라우저 요구를 충족하지 않습니다(B2)."
+        },
+        "findings": [
+          {
+            "severity": "blocker",
+            "id": "B1",
+            "claim": "CONFIRMED",
+            "text": "C4 Send 전 OCR 미구현입니다."
+          },
+          {
+            "severity": "blocker",
+            "id": "B2",
+            "claim": "CONFIRMED",
+            "text": "항목 6 실제 브라우저 QA가 없습니다."
+          },
+          {
+            "severity": "note",
+            "claim": "CONFIRMED",
+            "text": "webSocketPrincipal은 등록된 쿠키가 있으면 Origin과 Host를 보지 않습니다(src/attachments/api.ts:52-53). SameSite=Strict 덕분에 브라우저 교차 사이트 경로는 막히며, C1은 HTTP 엔드포인트 기준이라 차단 사유로 두지 않았습니다."
+          },
+          {
+            "severity": "note",
+            "claim": "CONFIRMED",
+            "text": "쿠키 없는 WS 연결마다 settings 행을 하나 만들며 만료가 없습니다(api.ts:43-46, 54). 신뢰 리스너에서만 일어납니다."
+          },
+          {
+            "severity": "note",
+            "claim": "CONFIRMED",
+            "text": "늦은 OCR 파일은 자기 안의 digest로만 검사하고 원장의 digest와 묶이지 않습니다(service.ts readLateOcr). 같은 OS 사용자 수준의 변조에 해당하며 C4의 해제 전 재검사 문구와 함께 B1 수정 때 보는 것을 권합니다."
+          },
+          {
+            "severity": "note",
+            "claim": "GUESS",
+            "text": "다른 기기에서 웹으로 고른 첨부를 참조하면 주체 불일치로 attachment_reference_unavailable가 날 것으로 보입니다(service.ts plan의 attachments.manifest(id, request.principal)). 실행으로 확인하지 않았습니다."
+          },
+          {
+            "severity": "note",
+            "claim": "CONFIRMED",
+            "text": "AI 슬롭과 과적합 점검: 삭제 전용 시험이나 동어반복 시험은 찾지 못했습니다. 시험은 실제 Store와 HTTP 라우트를 쓰고 Darwin openat 도우미만 대체합니다. 코드 검토 보고서는 입력에 없어 그 범위 대조는 하지 못했습니다."
+          }
+        ],
+        "evidence_gaps": [
+          "실제 브라우저 GET과 다운로드 이동 증거가 없습니다(B2).",
+          "별도 코드 검토 보고서가 제공되지 않아 스킬 관점 대조를 하지 못했습니다.",
+          "이 항목 범위에서 test:all과 zigmini scan은 실행하지 않았습니다. dev 머지 전 단계입니다."
+        ],
+        "checked_artifacts": [
+          ".omo/evidence/attachments-293/takeover/t6-impl/done-claim.json",
+          ".omo/evidence/attachments-293/takeover/t6-impl/task-6-auth.json",
+          ".omo/evidence/attachments-293/takeover/verification/reverify-t5.json",
+          ".omo/evidence/attachments-293/takeover/verification/reverify-t3.json",
+          ".omo/evidence/attachments-293/takeover/verification/verify-t4.json",
+          "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/provider-command13.json",
+          "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md"
+        ],
+        "source_sha256": {
+          "src/main.ts": "dc774c47ec7326056ec1baefd3b9685bdcce47b31c47f9d48815b9e321f29b47",
+          "src/protocol.ts": "f967dc2c655ef234917009a71efa7cf4b1eaa438b6421d495f047befbb82198b",
+          "src/hub.ts": "93e7059e4035724d993d599b36a0313d4b25efc4babf26347b934dec4def4b54",
+          "src/message-references.ts": "488e055c497e9fcbfc7032c8c64830afc79b8caa6ad8e533943fb4e698a4228e",
+          "src/store.ts": "90007234a2543d01c2aaab396f34dbc1b31adcf17c91dcba768829437e6d2817",
+          "src/attachments/store.ts": "b484db01cfab5a5e99a0840df2d5d9a25d29bd59bc77d7c257b9323430d9104e",
+          "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+          "src/attachments/api.ts": "21c094c64b9436570a318491c20845ea97bedd130f9ff75e7afc346d94055cd5",
+          "src/attachments/service.ts": "e645a0d13a41b347bdc42de67e87075e5c56958051e6062463324b0490c7a745",
+          "src/attachments/managed-binding.ts": "aa0b5ad2f2110f6e6cd6d6f61e4dccd6ea3c888f42fcd190f8896a133d8ed9a2",
+          "src/attachments/selector-port.ts": "4707940882c964ae95288301757d2a6813741fb47a61938430757d915f34319c",
+          "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+          "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+          "host/omo-bridge/agent-control.ts": "983df70c7252d5fc9bc4f41141c260259cdaf5551899317e5aeea04e586e703d",
+          "host/omo-bridge/attachment-read.ts": "48e5ace8fea6a00acb156c462feced6a90c52ff96997e023e75e30547c393820",
+          "all_27_files": ".omo/evidence/attachments-293/takeover/verification/reverify-t6-sha-before.txt (cmp 결과 after와 동일)"
+        },
+        "cleanup": "CONFIRMED: 프로브 임시 폴더는 시험 픽스처가 ~/.Trash로 옮겼습니다. 제품 파일은 고치지 않았고 커밋하지 않았습니다. reverify-t6-probe.log의 홈 경로 1건은 ~로 치환했습니다."
+      }
+    },
+    {
+      "node": "reverify-t6",
+      "round": 2,
+      "date": "2026-11-08",
+      "note": "2026-11-08 델타 재검증입니다. B1과 B2의 제품 동작은 재현했고 코드 결함은 새로 찾지 못했습니다. 다만 이번 지시가 정한 확인 조건 두 가지가 산출물에서 충족되지 않아 confirmed로 올리지 못했습니다. 아래 history에 1차 판정 전문을 보존했습니다.",
+      "verdict": "needs-fix",
+      "recommendation": "REJECT",
+      "failure_class": "product",
+      "failure_class_note": "남은 항목은 제품 코드 결함이 아니라 DoneClaim과 브라우저 증거의 누락입니다. 분류값에 증거 누락 항목이 없어 product로 적었습니다.",
+      "confidence": "high",
+      "provider": {
+        "PI_PROVIDER": "anthropic-subscription",
+        "PI_MODEL": "claude-opus-5-5"
+      },
+      "blockers": [
+        {
+          "id": "B3",
+          "violatedCriterion": "이번 재검증 지시의 조건: 실제 PDF와 전체 텍스트 전용 게이트웨이 경로 미실행은 항목 11의 열린 의존성으로 적혀 있을 때만 허용",
+          "claim": "CONFIRMED",
+          "observation": "done-claim.json의 unmet_dependencies에 이 미실행 경로가 없고, '항목 11', 'item 11', 'T11', '작업 11'은 done-claim.json과 task-6-auth.json 어디에도 없습니다. 내용은 risks와 B1 capability source의 limit에만 있고, 그 limit은 항목 10 몫이라고만 적습니다.",
+          "evidencePointer": ".omo/evidence/attachments-293/takeover/t6-impl/done-claim.json unmet_dependencies 4개 항목과 risks '실제 PDF와 실제 텍스트 전용 모델을 게이트웨이 전 구간으로 돌린 시험은 없습니다'; 해당 두 파일의 항목 11 검색 결과 0건",
+          "passing_claim_check": "CONFIRMED: 이 경로를 통과했다고 적은 곳은 찾지 못했습니다. 조건의 후반부는 충족합니다.",
+          "fix": "unmet_dependencies에 '실제 패키지 도우미로 실제 PDF와 텍스트 전용 모델을 게이트웨이 전 구간 실행: 항목 10 산출물 필요, 항목 11이 검증'을 추가해야 합니다."
+        },
+        {
+          "id": "B4",
+          "violatedCriterion": "이번 재검증 지시의 브라우저 확인 목록: 외부 Origin과 null Origin 거절",
+          "claim": "CONFIRMED",
+          "observation": "browser-wire.json의 브라우저 요청 6건은 모두 same-origin(POST 3건, GET 상태 2건, 다운로드 이동 1건)이고 외부 또는 null Origin 요청이 없습니다. task-6-auth.json의 limit도 거절 사례는 Request 수준이라고 밝힙니다.",
+          "evidencePointer": ".omo/evidence/attachments-293/takeover/t6-impl/browser-wire.json; task-6-auth.json real_browser.limit",
+          "judgement_note": "계획 423행의 '실제 브라우저' 문구는 정상 경로에 붙어 있고 Failure 목록에는 브라우저를 명시하지 않습니다. 따라서 계획만 기준이면 차단 사유가 아니며, 지시자가 Request 수준 증거로 충분하다고 정하면 해제할 수 있습니다. 서버 거절 동작 자체는 Request 수준에서 통과하고 관련 변이도 처치됐습니다.",
+          "fix": "다른 포트의 localhost 페이지(외부 Origin)와 sandbox iframe(null Origin)에서 실제 브라우저로 요청해 403을 기록하거나, 지시자가 이 항목을 면제해야 합니다."
+        }
+      ],
+      "resolved_from_round1": {
+        "B1": "제품 동작 해결. CONFIRMED: src/main.ts:247이 hub.documentTextOnly를 textOnlyRoute로 넘깁니다. src/hub.ts:1148-1156은 convId만 받아 세션의 get_state model.input을 읽으며, SendRequest에 모델 관련 필드가 없어 클라이언트 값이 들어갈 경로가 없습니다. 능력을 모르면 예외가 나고 service.ts:208-212가 OCR 쪽(true)으로 닫습니다. 계약 시험이 실제 엔진 get_state의 model.input이 배열임을 확인합니다(attachment-engine.contract.test.ts:360-361).",
+        "B1_guard": "해결. CONFIRMED: service.ts plan에서 prepareForTextOnly(334행)가 texts 읽기와 guard.check보다 먼저 실행되어 OCR 본문이 검사 대상에 포함되고, 그 digest가 승인 기록에 묶입니다. 실제 PDFKit 시험 10건이 이번 실행에서 통과했고, 'return !input.includes(\"image\")'와 'model_capability_unknown' 변이가 처치됐습니다.",
+        "B2": "정상 경로 해결. CONFIRMED: browser-wire.json에서 실제 Chromium 154 요청을 확인했습니다. 첫 POST는 Cookie 없음, 응답 Set-Cookie는 HttpOnly와 SameSite=Strict입니다. GET 상태 2건은 Origin 없음, Referer 같은 출처, Cookie, x-zigmini-host-files: 1이고 응답 200입니다. 다운로드는 Sec-Fetch-Mode: navigate, Origin 없음, 사용자 헤더 없음, Cookie 있음이고 응답 200, attachment, nosniff, CSP sandbox입니다. 기록은 격리 게이트웨이 앞의 바이트 중계이며 쿠키 값만 가렸습니다. 거절 사례는 B4입니다.",
+        "note_ws_origin": "해결. CONFIRMED: webSocketPrincipal이 쿠키 판정 전에 Origin과 Host를 확인합니다(src/attachments/api.ts:49-55).",
+        "note_ws_rows": "해결. CONFIRMED: attachment_selectors 표에서 최근 256개만 유지합니다(src/attachments/store.ts:79, 326-331).",
+        "note_late_ocr": "제출자 설명과 시험 통과로 확인했습니다. CONFIRMED: 해당 단위 시험이 이번 실행에서 통과했습니다. 코드는 이번에 줄 단위로 다시 읽지 않았습니다.",
+        "note_other_device_reference": "의도된 거절로 시험에 고정됐다는 제출자 설명을 받아들입니다. GUESS: 이번에 별도 프로브는 하지 않았습니다."
+      },
+      "open_notes": [
+        "CONFIRMED: 참조로만 다시 보낸 문서는 Send 전 OCR 재준비 대상이 아닙니다(service.ts:334는 request.attachments만 순회, prepareForTextOnly는 state ready만 처리). C4의 '이후 모델 변경' 경로인 늦은 OCR과 가드가 이어받으므로 차단 사유로 두지 않았습니다.",
+        "CONFIRMED: textOnly 판정은 형식과 무관하게 준비마다 ensureSession을 호출합니다(service.ts:234, hub.ts:1151). 텍스트 파일 선택만으로 네이티브 세션이 열릴 수 있습니다. 계약 위반은 아닙니다.",
+        "CONFIRMED: main.ts의 manifest 키 이름은 항목 10이 맞춰야 합니다."
+      ],
+      "repro": [
+        {
+          "command": "heavy test: bun test test/unit/attachment-api.test.ts test/unit/attachment-admission.test.ts",
+          "exit": 0,
+          "result": "47 pass, 0 fail",
+          "log": "reverify-t6b-unit.log"
+        },
+        {
+          "command": "heavy test: bun test/fixtures/attachments/engine/run.ts bun test test/contract/attachment-engine.contract.test.ts",
+          "exit": 0,
+          "result": "20 pass, 0 fail, T5_COMMAND_EXIT 0",
+          "log": "reverify-t6b-contract.log"
+        },
+        {
+          "command": "heavy test: bun test test/unit/attachment-api-pdf.test.ts",
+          "exit": 0,
+          "result": "10 pass, 0 fail",
+          "log": "reverify-t6b-pdf.log"
+        },
+        {
+          "command": "heavy test: bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t6-probe2.test.ts",
+          "exit": 0,
+          "result": "1 pass (회수 경합과 회수 뒤 재전송 거절)",
+          "log": "reverify-t6b-probe2.log"
+        },
+        {
+          "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts (1차)",
+          "exit": 1,
+          "result": "변이 판정 전 실패. 항목 10 작업이 22:15:06에 host/document-reader/DocumentRead.swift를 고쳐 swiftc가 'modified during the build'로 멈췄습니다. 생존 변이가 아닙니다.",
+          "log": "reverify-t6b-mutation-api.log"
+        },
+        {
+          "command": "heavy mutation: bun test test/mutation/attachment-api.test.ts (원인 확인 뒤 1회 재실행)",
+          "exit": 0,
+          "result": "seed 1162667760, control passed, 변이 23, 처치 23, 생존 0, 시간초과 0, 제외 0",
+          "log": "reverify-t6b-mutation-api2.log"
+        },
+        {
+          "command": "heavy mutation: bun test test/mutation/attachment-admission.test.ts",
+          "exit": 0,
+          "result": "seed 1850203812, control passed, 변이 4, 처치 4, 생존 0, 시간초과 0, 제외 0",
+          "log": "reverify-t6b-mutation-admission.log"
+        }
+      ],
+      "probes": {
+        "stale_state": "CONFIRMED: DoneClaim 해시 29개가 시작 시점과 일치하고 검토 전후가 같습니다(reverify-t6b-sha-before.txt, reverify-t6b-sha-after.txt).",
+        "dirty_worktree": "CONFIRMED: 검토 중 형제 작업(항목 10, t10a-package)이 DocumentRead.swift, package.json, scripts 쪽을 바꿨습니다. 해시한 29개 파일 밖이고 규칙 6이 예상한 형제 활동입니다. 재실행 변이는 DocumentRead.swift sha256 374c72c2... 상태에서 돌았고 끝난 뒤에도 같았습니다.",
+        "misleading_success_output": "CONFIRMED: 제출자의 '거절도 확인' 인상을 주는 B2 표기는 limit에서 Request 수준이라고 밝히고 있어 거짓은 아니나, 브라우저 증거에는 거절 사례가 없습니다(B4). 감시 시험 비율 24/58은 이번에 다시 세지 않았고, 분모 58은 47+10+1로 맞습니다."
+      },
+      "evidence_gaps": [
+        "실제 패키지 도우미로 실제 PDF와 텍스트 전용 모델을 게이트웨이 전 구간 실행한 증거가 없습니다. 항목 10 이후 몫이며 열린 의존성 기재가 필요합니다(B3).",
+        "외부 및 null Origin 거절의 실제 브라우저 증거가 없습니다(B4).",
+        "test:all과 zigmini scan은 이 항목 범위에서 실행하지 않았습니다."
+      ],
+      "source_sha256_file": ".omo/evidence/attachments-293/takeover/verification/reverify-t6b-sha-after.txt",
+      "cleanup": "CONFIRMED: 제품 파일을 고치지 않았고 커밋하지 않았습니다. 이번 라운드의 로그는 홈 경로를 ~로 치환했습니다.",
+      "source_sha256": {
+        "src/main.ts": "d5929e2cc5837af3269637dedae906c1a3ead3eb0e103925510ee7194de89379",
+        "src/protocol.ts": "f967dc2c655ef234917009a71efa7cf4b1eaa438b6421d495f047befbb82198b",
+        "src/hub.ts": "977048cec3744302aefa9dd8538a477bd7a20b17350b44bf69f324a1adc0cdf2",
+        "src/message-references.ts": "488e055c497e9fcbfc7032c8c64830afc79b8caa6ad8e533943fb4e698a4228e",
+        "src/store.ts": "90007234a2543d01c2aaab396f34dbc1b31adcf17c91dcba768829437e6d2817",
+        "src/attachments/store.ts": "e81ceb894a84fcf2ba887d71bd7f806bd925597bbd4cfc07acc88a021eec7c29",
+        "src/attachments/host-selector.ts": "53c5c78feca3d351925207cb5aea5549d86bdcbd1924bd1c74ad888bdd79659b",
+        "src/attachments/api.ts": "bf1c618c509a9dd2fa28d524d370176821b7ffec63059b50b3f207f514461edb",
+        "src/attachments/service.ts": "c42ce9a36a373f047cf0917aecf63ae971d41e617246eb65c41633f668879213",
+        "src/attachments/managed-binding.ts": "aa0b5ad2f2110f6e6cd6d6f61e4dccd6ea3c888f42fcd190f8896a133d8ed9a2",
+        "src/attachments/selector-port.ts": "4707940882c964ae95288301757d2a6813741fb47a61938430757d915f34319c",
+        "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+        "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+        "host/omo-bridge/agent-control.ts": "983df70c7252d5fc9bc4f41141c260259cdaf5551899317e5aeea04e586e703d",
+        "host/omo-bridge/attachment-read.ts": "48e5ace8fea6a00acb156c462feced6a90c52ff96997e023e75e30547c393820",
+        "test/unit/attachment-api.test.ts": "1de284083ba28efd4132d82c2040ab99c3f1c0b43b9b5aa59bbbf65d2c0e5151",
+        "test/unit/attachment-api.guards.ts": "b22d29d8f31cac4d1e7d2a803dc49f565a508fd27834abc7a6a9fa5f9167b783",
+        "test/unit/attachment-api-pdf.test.ts": "a94d4caba6f9451ab49429301fc20e34ebed375d815821a39361838eaab60a71",
+        "test/unit/attachment-api-pdf.guards.ts": "aa9bcf5d8bff2545fcc5bb75c30930fe8841c426eec9698d7a0255e65b041ebc",
+        "test/unit/attachment-admission.test.ts": "faaaf29731e7b5fdd01d04080c486bc0ea2cc765169801790a2a6aa05c0e054e",
+        "test/unit/attachment-admission.guards.ts": "3d70267afb03b853e9a965ad9a38f9614243a7c51e9c8f0fa81750f1a8554ebd",
+        "test/mutation/attachment-api.test.ts": "383b168be0fff9c78b2565254c2fa0404fce59bef742398e63e6f49f58f037ed",
+        "test/mutation/attachment-admission.test.ts": "e1c2a6fb7c813fc8bc74475a9c8ddbc7f6ef4529599b1ea2e1c24067faeea30c",
+        "test/contract/attachment-engine.contract.test.ts": "33fab71ed46d084a950700ae40513d3a4597a974f7ccbf76d0f627d68a7f2559",
+        "test/fixtures/attachments/api/world.ts": "b8964a0f791c2def3bda0d0fe9d667b2bf06ccd7035e5972719b43cf6362e47a",
+        "test/fixtures/attachments/api/mutant.ts": "f113b4a9ec59f5453a141ef270e829c2db5550eb3827cd1d84ba2d4b8a168cad",
+        "test/fixtures/attachments/api/mutation-run.ts": "79e67836860c4e2602c3a83f4ec0ba85eb02552bf972a2869ac0c2887a9e1fff",
+        "test/fixtures/attachments/api/read-model.ts": "b3d9888a99669c921ec59644d281ab3aee5e0bd09981fd4d8d745863983cb90c",
+        ".omo/evidence/attachments-293/takeover/t6-impl/browser-gateway.ts": "8a5ba2cefc0d0c34c06ad00cfe75bd52ef6d755427f19a6a29eca83c104ebd15"
+      }
+    }
+  ]
+}

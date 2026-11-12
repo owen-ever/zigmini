@@ -1,0 +1,390 @@
+{
+  "task": "agent-ux-ae654616 todo 10 screen QA",
+  "engine": "Aside CLI repl (browser order 1)",
+  "theme": "dark (the web app's only theme)",
+  "widths": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "t10-desktop-1440-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "the isolated engine lists installed skills through GET /api/commands?conv=main",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "count": 29,
+            "first": [
+              "ast-grep",
+              "browser",
+              "bun-1-4",
+              "coding-agent-sessions",
+              "computer-use"
+            ]
+          }
+        },
+        {
+          "name": "new editor: the skills row is a check list (role group, labelled by the row label), one checkbox per installed skill, sorted, no free-text input",
+          "pass": true,
+          "detail": {
+            "rows": 29,
+            "search": true,
+            "first": [
+              {
+                "name": "ast-grep",
+                "checked": false,
+                "disabled": false,
+                "missing": false,
+                "tag": null,
+                "hidden": false,
+                "title": ""
+              },
+              {
+                "name": "browser",
+                "checked": false,
+                "disabled": false,
+                "missing": false,
+                "tag": null,
+                "hidden": false,
+                "title": ""
+              },
+              {
+                "name": "bun-1-4",
+                "checked": false,
+                "disabled": false,
+                "missing": false,
+                "tag": null,
+                "hidden": false,
+                "title": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "a search box appears exactly when more than ten skills are listed",
+          "pass": true,
+          "detail": {
+            "rows": 29,
+            "search": true
+          }
+        },
+        {
+          "name": "the list scrolls inside a bounded height instead of growing the form",
+          "pass": true,
+          "detail": 240
+        },
+        {
+          "name": "checking a skill marks the row as this agent's own value (origin 에이전트) and keeps the list in place",
+          "pass": true,
+          "detail": {
+            "origin": "에이전트"
+          }
+        },
+        {
+          "name": "the search box filters the rows by name",
+          "pass": true,
+          "detail": {
+            "shown": 2
+          }
+        },
+        {
+          "name": "the saved source carries the checked skill as skills: [name]",
+          "pass": true,
+          "detail": "---\nschema: 1\nname: 면접관\ndescription: 모의 면접 진행\nskills: [ast-grep]\n---\n"
+        },
+        {
+          "name": "definition with a not-installed skill saved through the API",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "skills": [
+              "zzz-removed",
+              "ast-grep"
+            ]
+          }
+        },
+        {
+          "name": "the not-installed name stays first, checked, tagged 설치되지 않음 with a tooltip; the installed pick is checked below",
+          "pass": true,
+          "detail": [
+            {
+              "name": "zzz-removed",
+              "checked": true,
+              "disabled": false,
+              "missing": true,
+              "tag": "설치되지 않음",
+              "hidden": false,
+              "title": ""
+            },
+            {
+              "name": "ast-grep",
+              "checked": true,
+              "disabled": false,
+              "missing": false,
+              "tag": null,
+              "hidden": false,
+              "title": ""
+            },
+            {
+              "name": "browser",
+              "checked": false,
+              "disabled": false,
+              "missing": false,
+              "tag": null,
+              "hidden": false,
+              "title": ""
+            }
+          ]
+        },
+        {
+          "name": "saving without touching the list keeps the not-installed name",
+          "pass": true,
+          "detail": [
+            "zzz-removed",
+            "ast-grep"
+          ]
+        },
+        {
+          "name": "unchecking the not-installed name removes it on save; the installed pick stays",
+          "pass": true,
+          "detail": [
+            "ast-grep"
+          ]
+        },
+        {
+          "name": "the shared defaults editor draws the same check list",
+          "pass": true,
+          "detail": 29
+        }
+      ],
+      "shots": [
+        "task-10-desktop-1440-new-editor-skills.png",
+        "task-10-desktop-1440-new-editor-skill-checked.png",
+        "task-10-desktop-1440-edit-editor-not-installed.png",
+        "task-10-desktop-1440-defaults-skills.png"
+      ],
+      "error": null,
+      "ms": 5256
+    },
+    {
+      "name": "t10-desktop-1440-ko-503",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "fetch of /api/commands patched to 503 in this tab",
+          "pass": true
+        },
+        {
+          "name": "503: the status line says the list could not be loaded, offers 다시 시도, and shows the saved value read-only (checked, disabled)",
+          "pass": true,
+          "detail": {
+            "role": "group",
+            "labelledBy": "pe-field-skills-label",
+            "rows": [
+              {
+                "name": "ast-grep",
+                "checked": true,
+                "disabled": true,
+                "missing": false,
+                "tag": null,
+                "hidden": false,
+                "title": ""
+              }
+            ],
+            "search": false,
+            "status": "스킬 목록을 불러오지 못했습니다.다시 시도아래의 저장된 값은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "textareas": 0,
+            "origin": "에이전트",
+            "height": 34
+          }
+        },
+        {
+          "name": "saving while the list is unavailable keeps the skills value as it was",
+          "pass": true,
+          "detail": [
+            "ast-grep"
+          ]
+        },
+        {
+          "name": "fetch restored in this tab",
+          "pass": true
+        },
+        {
+          "name": "다시 시도 loads the list: checkboxes enabled, the saved skill still checked, no retry button",
+          "pass": true,
+          "detail": {
+            "rows": 29,
+            "checked": [
+              "ast-grep"
+            ]
+          }
+        }
+      ],
+      "shots": [
+        "task-10-desktop-1440-edit-editor-skills-503.png",
+        "task-10-desktop-1440-edit-editor-skills-retried.png"
+      ],
+      "error": null,
+      "ms": 2502
+    },
+    {
+      "name": "t10-desktop-1440-en",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1440,
+              900
+            ],
+            "viewport": "set",
+            "size": [
+              1440,
+              900
+            ]
+          }
+        },
+        {
+          "name": "ui language set to English",
+          "pass": true
+        },
+        {
+          "name": "fetch of /api/commands patched to 503 in this tab",
+          "pass": true
+        },
+        {
+          "name": "English 503 texts: The skill list could not be loaded / Try again / kept as they are",
+          "pass": true,
+          "detail": "The skill list could not be loaded.Try againThe saved values below are kept as they are when you save."
+        },
+        {
+          "name": "English help under the row label",
+          "pass": true,
+          "detail": "Check the skills this agent may use. Skills outside this list are hidden from its / menu."
+        },
+        {
+          "name": "fetch restored in this tab",
+          "pass": true
+        },
+        {
+          "name": "ui language switched back to Korean",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-10-desktop-1440-edit-editor-skills-en.png"
+      ],
+      "error": null,
+      "ms": 1909
+    },
+    {
+      "name": "t10-mobile-390-ko",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844
+            ],
+            "viewport": "set",
+            "size": [
+              390,
+              844
+            ]
+          }
+        },
+        {
+          "name": "ui language set to Korean",
+          "pass": true
+        },
+        {
+          "name": "sidebar hidden on the phone width",
+          "pass": true
+        },
+        {
+          "name": "phone: the check list loads with every installed skill",
+          "pass": true,
+          "detail": 29
+        },
+        {
+          "name": "phone: no horizontal overflow",
+          "pass": true
+        },
+        {
+          "name": "phone: a skill row is at least 44px tall and inside the viewport",
+          "pass": true,
+          "detail": {
+            "height": 44,
+            "right": 369,
+            "viewport": 390
+          }
+        },
+        {
+          "name": "phone: tapping a row checks it",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "task-10-mobile-390-new-editor-skills.png",
+        "task-10-mobile-390-new-editor-skill-checked.png"
+      ],
+      "error": null,
+      "ms": 1843
+    }
+  ],
+  "at": "2026-11-05T04:58:20.416Z"
+}

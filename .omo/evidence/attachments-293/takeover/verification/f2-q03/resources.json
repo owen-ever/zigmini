@@ -1,0 +1,76 @@
+{
+ "resources": [
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-0e0001f6e5b62e16",
+   "state": "created"
+  },
+  {
+   "kind": "selector-cache",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-selector-8f62efc88a961917",
+   "state": "created"
+  },
+  {
+   "kind": "gateway",
+   "pid": 95249,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-tOKcao",
+   "state": "trashed:~/.Trash/zgw-contract-tOKcao-1794213745404"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-MhPMrQ",
+   "state": "trashed:~/.Trash/zgw-inbox-server-MhPMrQ-1794213745405"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 95412,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-br5IsY",
+   "state": "trashed:~/.Trash/zgw-contract-br5IsY-1794213749189"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-Bdocio",
+   "state": "trashed:~/.Trash/zgw-inbox-server-Bdocio-1794213749189"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "gateway",
+   "pid": 95551,
+   "state": "started"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-i6gy2s",
+   "state": "trashed:~/.Trash/zgw-contract-i6gy2s-1794213752518"
+  },
+  {
+   "kind": "gateway-root",
+   "path": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-inbox-server-OBp5eo",
+   "state": "trashed:~/.Trash/zgw-inbox-server-OBp5eo-1794213752518"
+  },
+  {
+   "kind": "gateway",
+   "state": "stopped"
+  },
+  {
+   "kind": "pdf-corpus",
+   "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-corpus-0e0001f6e5b62e16",
+   "state": "trashed:~/.Trash/attachment-corpus-0e0001f6e5b62e16-1794213752519"
+  }
+ ]
+}

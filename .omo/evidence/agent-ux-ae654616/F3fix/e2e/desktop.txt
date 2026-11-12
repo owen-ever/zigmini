@@ -1,0 +1,1390 @@
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:51537/api/health)
+TAB {"id":"E79C1E759E77E5580AC007B0B631104B","url":"http://127.0.0.1:51537"}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e1]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "아직 에이전트가 없습니다" [ref=e3]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e6]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - text: "Zig\n           기본 에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "thread /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-1WOwzJ/gateway/omo-agent/sessions/zgw-main.jsonl"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+CHECK {"name":"viewport desktop","pass":true}
+CHECK {"name":"tour suppressed desktop","pass":true}
+SNAPSHOT @@ -43,0 +43,13 @@
++- dialog "에이전트":
++  - banner:
++    - heading "에이전트" [level=2] [focused]
++    - navigation "에이전트 화면" [ref=e26]:
++      - button "목록" [ref=e27]
++      - button "공통 기본값" [ref=e28]
++      - button "보관함" [ref=e29]
++    - button "에이전트 닫기" [ref=e30]: "×"
++  - region:
++    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
++    - button "+ 에이전트" [ref=e31]
++    - list:
++      - listitem "아직 에이전트가 없습니다" [ref=e32]
+
+SNAPSHOT @@ -51,5 +51,178 @@
+-  - region:
+-    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+-    - button "+ 에이전트" [ref=e31]
+-    - list:
+-      - listitem "아직 에이전트가 없습니다" [ref=e32]
++  - generic [ref=e33] [scrollable]:
++    - form:
++      - region:
++        - text: "새 에이전트 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다.쓰는 동안 게이트웨이에 임시 저장됩니다. 목록에서 다시 불러올 수 있고, 다른 기기에서도 됩니다."
++        - group "할 수 있는 일과 없는 일":
++          - region:
++            - heading "할 수 있는 일" [level=4]
++            - list:
++              - listitem "✓지식 폴더의 파일 읽기" [ref=e34]
++              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e35]
++              - listitem "✓자기 대화 기록 검색" [ref=e36]
++              - listitem "✓확인 질문" [ref=e37]
++          - region:
++            - heading "할 수 없는 일" [level=4]
++            - list:
++              - listitem "✕셸·코드 실행" [ref=e38]
++              - listitem "✕source/ 수정" [ref=e39]
++              - listitem "✕지식 폴더 밖 파일" [ref=e40]
++              - listitem "✕게이트웨이 작업 관리" [ref=e41]
++              - listitem "✕다른 에이전트·main 대화 보기" [ref=e42]
++              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e43]
++              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e44]
++        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
++        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e45]
++        - text: "값 없음"
++        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
++        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e46]
++        - text: "값 없음"
++        - label: "아이콘 이모지 하나입니다."
++        - textbox "아이콘이모지 하나입니다." [ref=e47]
++        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
++        - label: "제공자"
++        - textbox "제공자" [ref=e48]
++        - text: "값 없음"
++        - label: "모델 ID"
++        - textbox "모델 ID" [ref=e49]
++        - text: "값 없음"
++        - label: "사고 수준"
++        - combobox "사고 수준" [ref=e50]:
++          - option "(상속)" (selected)
++          - option "off"
++          - option "minimal"
++          - option "low"
++          - option "medium"
++          - option "high"
++          - option "xhigh"
++          - option "max"
++        - text: "값 없음"
++        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
++        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
++          - textbox "스킬 검색" [ref=e51] [placeholder="스킬 검색"]
++          - generic [ref=e52] [scrollable]:
++            - label [ref=e53]:
++              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e54]
++              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
++            - label [ref=e55]:
++              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e56]
++              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
++            - label [ref=e57]:
++              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e58]
++              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
++            - label [ref=e59]:
++              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e60]
++              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
++            - label [ref=e61]:
++              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e62]
++              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
++            - label [ref=e63]:
++              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e64]
++              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
++            - label [ref=e65]:
++              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e66]
++              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
++            - label [ref=e67]:
++              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e68]
++              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
++            - label [ref=e69]:
++              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e70]
++              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
++            - label [ref=e71]:
++              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e72]
++              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
++            - label [ref=e73]:
++              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e74]
++              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
++            - label [ref=e75]:
++              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e76]
++              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
++            - label [ref=e77]:
++              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e78]
++              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
++            - label [ref=e79]:
++              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e80]
++              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
++            - label [ref=e81]:
++              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e82]
++              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
++            - label [ref=e83]:
++              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e84]
++              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
++            - label [ref=e85]:
++              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e86]
++              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
++            - label [ref=e87]:
++              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e88]
++              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
++            - label [ref=e89]:
++              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e90]
++              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
++            - label [ref=e91]:
++              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e92]
++              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
++            - label [ref=e93]:
++              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e94]
++              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
++            - label [ref=e95]:
++              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e96]
++              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
++            - label [ref=e97]:
++              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e98]
++              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
++            - label [ref=e99]:
++              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e100]
++              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
++            - label [ref=e101]:
++              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e102]
++              - text: "ulw-loop A goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use when the user wants a goal loop or durable, checkpointed execution."
++            - label [ref=e103]:
++              - checkbox "ulw-planExplore-first planning consultant that writes one decision-complete work plan before coding." [ref=e104]
++              - text: "ulw-plan Explore-first planning consultant that writes one decision-complete work plan before coding. Use only on an explicit user request for the ulw-plan work…[+80 chars]"
++            - label [ref=e105]:
++              - checkbox "ulw-researchRuns maximum-saturation research with a cooperating team, claim-graph gating, and a cite" [ref=e106]
++              - text: "ulw-research Runs maximum-saturation research with a cooperating team, claim-graph gating, and a cited, QA'd deliverable. Use when the user explicitly asks for …[+71 chars]"
++            - label [ref=e107]:
++              - checkbox "visual-qaRuns rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based ch" [ref=e108]
++              - text: "visual-qa Runs rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based checklist, paired light/dark captures at phone and desktop wi…[+197 chars]"
++            - label [ref=e109]:
++              - checkbox "visualizeBuilds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a th" [ref=e110]
++              - text: "visualize Builds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a thread. Use before calling show_html_page, html_preview or ht…[+70 chars]"
++        - text: "패키지 기본값 도구"
++        - label: "웹 리서치 (web_search, webfetch)"
++        - switch [ref=e111]
++        - text: "끔 패키지 기본값"
++        - label: "셸 (금지)"
++        - switch [ref=e112] [disabled]
++        - text: "끔"
++        - label: "코드 실행 (금지)"
++        - switch [ref=e113] [disabled]
++        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
++        - label: "답변이 끝나면 앱 알림"
++        - switch [ref=e114]
++        - text: "끔 패키지 기본값 규칙"
++        - label: "공통 규칙"
++        - switch [ref=e115] [checked]
++        - text: "켬 패키지 기본값"
++        - label: "오버라이드 규칙"
++        - switch [ref=e116] [checked]
++        - text: "켬 패키지 기본값 장기 메모"
++        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
++        - textbox "MEMORY.md 상한 (바이트)0부터 32768까지입니다." [ref=e117]: "8192"
++        - text: "패키지 기본값"
++      - region:
++        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
++        - generic [ref=e118]:
++          - generic "역할 지시문 쓰는 법" [ref=e119]
++          - list:
++            - listitem ": 이 에이전트가 맡는 일" [ref=e120]: "담당 범위: 이 에이전트가 맡는 일"
++            - listitem ": 순서·형식·결과물 위치(outputs/)" [ref=e121]: "할 일: 순서·형식·결과물 위치(outputs/)"
++            - listitem ": 금지 사항" [ref=e122]: "하지 않을 일: 금지 사항"
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"three files queued desktop","pass":true}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e128]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop" [ref=e129]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e130]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e26]:
+      - button "목록" [ref=e27]
+      - button "공통 기본값" [ref=e28]
+      - button "보관함" [ref=e29]
+    - button "에이전트 닫기" [ref=e30]: "×"
+  - status: "3개 파일을 올렸습니다. 에이전트가 바로 씁니다(새 세션 필요 없음)."
+  - generic [ref=e33] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · 자료 정리 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e131]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e132]
+              - listitem "✓자기 대화 기록 검색" [ref=e133]
+              - listitem "✓확인 질문" [ref=e134]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e135]
+              - listitem "✕source/ 수정" [ref=e136]
+              - listitem "✕지식 폴더 밖 파일" [ref=e137]
+              - listitem "✕게이트웨이 작업 관리" [ref=e138]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e139]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e140]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e141]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e142]: "자료 정리 desktop"
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e143]: "합성 자료 정리 시험"
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e144]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e145]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e146]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e147]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e148] [placeholder="스킬 검색"]
+          - generic [ref=e149] [scrollable]:
+            - label [ref=e150]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e151]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e152]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e153]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e154]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e155]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e156]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e157]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e158]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e159]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e160]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e161]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e162]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e163]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e164]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e165]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e166]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e167]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e168]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e169]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e170]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e171]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e172]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e173]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e174]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e175]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e176]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e177]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e178]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e179]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e180]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e181]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e182]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e183]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e184]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e185]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e186]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e187]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e188]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e189]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e190]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e191]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e192]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e193]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e194]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e195]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e196]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e197]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e198]:
+              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e199]
+              - text: "ulw-loop A goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use when the user wants a goal loop or durable, checkpointed execution."
+            - label [ref=e200]:
+              - checkbox "ulw-planExplore-first planning consultant that writes one decision-complete work plan before coding." [ref=e201]
+              - text: "ulw-plan Explore-first planning consultant that writes one decision-complete work plan before coding. Use only on an explicit user request for the ulw-plan work…[+80 chars]"
+            - label [ref=e202]:
+              - checkbox "ulw-researchRuns maximum-saturation research with a cooperating team, claim-graph gating, and a cite" [ref=e203]
+              - text: "ulw-research Runs maximum-saturation research with a cooperating team, claim-graph gating, and a cited, QA'd deliverable. Use when the user explicitly asks for …[+71 chars]"
+            - label [ref=e204]:
+              - checkbox "visual-qaRuns rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based ch" [ref=e205]
+              - text: "visual-qa Runs rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based checklist, paired light/dark captures at phone and desktop wi…[+197 chars]"
+            - label [ref=e206]:
+              - checkbox "visualizeBuilds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a th" [ref=e207]
+              - text: "visualize Builds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a thread. Use before calling show_html_page, html_preview or ht…[+70 chars]"
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e208]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"agent created desktop","pass":true}
+CHECK {"name":"three uploads saved desktop","pass":true}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e128]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop" [ref=e129]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e130]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e10]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17] [focused]
+    - button "설정" [ref=e18]
+  - region: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+CHECK {"name":"created conversation selected desktop","pass":true}
+SNAPSHOT @@ -8 +8 @@
+-    - listitem "자 자료 정리 desktop" [ref=e129]
++    - listitem "자 자료 정리 desktop" [ref=e242]
+@@ -12 +12 @@
+-    - status: "지금 하고 있는 작업이 없습니다."
++    - status: "자료 정리 desktop · 진행 중 · 방금"
+@@ -14 +14 @@
+-      - listitem "세션 main: 쉬는 중, 방금" [ref=e130]
++      - listitem "세션 main: 쉬는 중, 방금" [ref=e243]
+@@ -33 +33 @@
+-    - button "에이전트" [ref=e17] [focused]
++    - button "에이전트" [ref=e17]
+@@ -35 +35,2 @@
+-  - region: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다."
++  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
++  - region: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다."
+@@ -43 +44,2 @@
+-    - button "전송" [ref=e25]
++    - button "전송" [ref=e25] [focused]
++    - button "중단" [ref=e245]
+
+CHECK {"name":"scripted tools completed desktop","pass":true}
+CHECK {"name":"bubble names agent desktop","pass":true}
+SNAPSHOT @@ -8 +8 @@
+-    - listitem "자 자료 정리 desktop" [ref=e242]
++    - listitem "자 자료 정리 desktop" [ref=e246]
+@@ -12 +12 @@
+-    - status: "자료 정리 desktop · 진행 중 · 방금"
++    - status: "지금 하고 있는 작업이 없습니다."
+@@ -14 +14 @@
+-      - listitem "세션 main: 쉬는 중, 방금" [ref=e243]
++      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+@@ -36 +36,3 @@
+-  - region: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다."
++  - region:
++    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
++    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+@@ -44,2 +46,17 @@
+-    - button "전송" [ref=e25] [focused]
+-    - button "중단" [ref=e245]
++    - button "전송" [ref=e25]
++- dialog "에이전트":
++  - banner:
++    - heading "에이전트" [level=2] [focused]
++    - navigation "에이전트 화면" [ref=e26]:
++      - button "목록" [ref=e27]
++      - button "공통 기본값" [ref=e28]
++      - button "보관함" [ref=e29]
++    - button "에이전트 닫기" [ref=e30]: "×"
++  - region:
++    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
++    - button "+ 에이전트" [ref=e248]
++    - list:
++      - listitem:
++        - text: "자 자료 정리 desktop 합성 자료 정리 시험"
++        - button "대화 열기" [ref=e249]
++        - button "편집" [ref=e250]
+
+SNAPSHOT @@ -55,8 +55,205 @@
+-  - region:
+-    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
+-    - button "+ 에이전트" [ref=e248]
+-    - list:
+-      - listitem:
+-        - text: "자 자료 정리 desktop 합성 자료 정리 시험"
+-        - button "대화 열기" [ref=e249]
+-        - button "편집" [ref=e250]
++  - generic [ref=e33] [scrollable]:
++    - form:
++      - region:
++        - text: "설정 · 자료 정리 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
++        - group "할 수 있는 일과 없는 일":
++          - region:
++            - heading "할 수 있는 일" [level=4]
++            - list:
++              - listitem "✓지식 폴더의 파일 읽기" [ref=e251]
++              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e252]
++              - listitem "✓자기 대화 기록 검색" [ref=e253]
++              - listitem "✓확인 질문" [ref=e254]
++          - region:
++            - heading "할 수 없는 일" [level=4]
++            - list:
++              - listitem "✕셸·코드 실행" [ref=e255]
++              - listitem "✕source/ 수정" [ref=e256]
++              - listitem "✕지식 폴더 밖 파일" [ref=e257]
++              - listitem "✕게이트웨이 작업 관리" [ref=e258]
++              - listitem "✕다른 에이전트·main 대화 보기" [ref=e259]
++              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e260]
++              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e261]
++        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
++        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e262]: "자료 정리 desktop"
++        - text: "에이전트"
++        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
++        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e263]: "합성 자료 정리 시험"
++        - text: "에이전트"
++        - label: "아이콘 이모지 하나입니다."
++        - textbox "아이콘이모지 하나입니다." [ref=e264]
++        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
++        - label: "제공자"
++        - textbox "제공자" [ref=e265]
++        - text: "값 없음"
++        - label: "모델 ID"
++        - textbox "모델 ID" [ref=e266]
++        - text: "값 없음"
++        - label: "사고 수준"
++        - combobox "사고 수준" [ref=e267]:
++          - option "(상속)" (selected)
++          - option "off"
++          - option "minimal"
++          - option "low"
++          - option "medium"
++          - option "high"
++          - option "xhigh"
++          - option "max"
++        - text: "값 없음"
++        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
++        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
++          - textbox "스킬 검색" [ref=e268] [placeholder="스킬 검색"]
++          - generic [ref=e269] [scrollable]:
++            - label [ref=e270]:
++              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e271]
++              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
++            - label [ref=e272]:
++              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e273]
++              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
++            - label [ref=e274]:
++              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e275]
++              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
++            - label [ref=e276]:
++              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e277]
++              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
++            - label [ref=e278]:
++              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e279]
++              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
++            - label [ref=e280]:
++              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e281]
++              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
++            - label [ref=e282]:
++              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e283]
++              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
++            - label [ref=e284]:
++              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e285]
++              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
++            - label [ref=e286]:
++              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e287]
++              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
++            - label [ref=e288]:
++              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e289]
++              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
++            - label [ref=e290]:
++              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e291]
++              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
++            - label [ref=e292]:
++              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e293]
++              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
++            - label [ref=e294]:
++              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e295]
++              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
++            - label [ref=e296]:
++              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e297]
++              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
++            - label [ref=e298]:
++              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e299]
++              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
++            - label [ref=e300]:
++              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e301]
++              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
++            - label [ref=e302]:
++              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e303]
++              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
++            - label [ref=e304]:
++              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e305]
++              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
++            - label [ref=e306]:
++              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e307]
++              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
++            - label [ref=e308]:
++              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e309]
++              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
++            - label [ref=e310]:
++              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e311]
++              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
++            - label [ref=e312]:
++              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e313]
++              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
++            - label [ref=e314]:
++              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e315]
++              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
++            - label [ref=e316]:
++              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e317]
++              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
++            - label [ref=e318]:
++              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e319]
++              - text: "ulw-loop A goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use when the user wants a goal loop or durable, checkpointed execution."
++            - label [ref=e320]:
++              - checkbox "ulw-planExplore-first planning consultant that writes one decision-complete work plan before coding." [ref=e321]
++              - text: "ulw-plan Explore-first planning consultant that writes one decision-complete work plan before coding. Use only on an explicit user request for the ulw-plan work…[+80 chars]"
++            - label [ref=e322]:
++              - checkbox "ulw-researchRuns maximum-saturation research with a cooperating team, claim-graph gating, and a cite" [ref=e323]
++              - text: "ulw-research Runs maximum-saturation research with a cooperating team, claim-graph gating, and a cited, QA'd deliverable. Use when the user explicitly asks for …[+71 chars]"
++            - label [ref=e324]:
++              - checkbox "visual-qaRuns rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based ch" [ref=e325]
++              - text: "visual-qa Runs rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based checklist, paired light/dark captures at phone and desktop wi…[+197 chars]"
++            - label [ref=e326]:
++              - checkbox "visualizeBuilds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a th" [ref=e327]
++              - text: "visualize Builds a self-contained HTML page (chart, table, diagram, dashboard) to show inline in a thread. Use before calling show_html_page, html_preview or ht…[+70 chars]"
++        - text: "패키지 기본값 도구"
++        - label: "웹 리서치 (web_search, webfetch)"
++        - switch [ref=e328]
++        - text: "끔 패키지 기본값"
++        - label: "셸 (금지)"
++        - switch [ref=e329] [disabled]
++        - text: "끔"
++        - label: "코드 실행 (금지)"
++        - switch [ref=e330] [disabled]
++        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
++        - label: "답변이 끝나면 앱 알림"
++        - switch [ref=e331]
++        - text: "끔 패키지 기본값 규칙"
++        - label: "공통 규칙"
++        - switch [ref=e332] [checked]
++        - text: "켬 패키지 기본값"
++        - label: "오버라이드 규칙"
++        - switch [ref=e333] [checked]
++        - text: "켬 패키지 기본값 장기 메모"
++        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
++        - textbox "MEMORY.md 상한 (바이트)0부터 32768까지입니다." [ref=e334]: "8192"
++        - text: "패키지 기본값"
++      - region:
++        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
++        - generic "역할 지시문 쓰는 법" [ref=e336]
++        - textbox "역할 지시문" [ref=e337] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "올린 자료를 읽고 결과를 outputs/summary.md에 저장합니다."
++      - region:
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+CHECK {"name":"outputs lists summary desktop","pass":true}
+CHECK {"name":"download 200 and matching body desktop","pass":true,"detail":{"status":200,"body":"# Summary\n\nAlpha: 11\nBeta: 22\nGamma: 33\n","disposition":"attachment; filename*=UTF-8''summary.md"}}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e361]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop 정의 바뀜" [ref=e362]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션으로 적용" [ref=e363]: "↻새 세션으로 적용"
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
+  - region:
+    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
+    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e26]:
+      - button "목록" [ref=e27]
+      - button "공통 기본값" [ref=e28]
+      - button "보관함" [ref=e29]
+    - button "에이전트 닫기" [ref=e30]: "×"
+  - status: "저장했습니다. 열린 세션은 이전 정의를 씁니다."
+  - button "↻지금 적용" [ref=e364]
+  - generic [ref=e33] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · 자료 정리 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e365]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e366]
+              - listitem "✓자기 대화 기록 검색" [ref=e367]
+              - listitem "✓확인 질문" [ref=e368]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e369]
+              - listitem "✕source/ 수정" [ref=e370]
+              - listitem "✕지식 폴더 밖 파일" [ref=e371]
+              - listitem "✕게이트웨이 작업 관리" [ref=e372]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e373]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e374]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e375]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e376]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e377] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e378] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e379]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e380] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e381] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e383]
+        - textbox "역할 지시문" [ref=e384] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "올린 자료를 읽고 결과를 outputs/summary.md에 저장합니다. 변경한 정의입니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e385]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e386]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e387]
+        - list:
+          - listitem "alpha.txt 내려받기alpha.txt 삭제" [ref=e388]:
+            - text: "alpha.txt 26. 11. 5. 오후 10:32 10B"
+            - link "alpha.txt 내려받기" [ref=e389]: "내려받기"
+            - button "alpha.txt 삭제" [ref=e390]: "삭제"
+          - listitem "beta.md 내려받기beta.md 삭제" [ref=e391]:
+            - text: "beta.md 26. 11. 5. 오후 10:32 9B"
+            - link "beta.md 내려받기" [ref=e392]: "내려받기"
+            - button "beta.md 삭제" [ref=e393]: "삭제"
+          - listitem "gamma.csv 내려받기gamma.csv 삭제" [ref=e394]:
+            - text: "gamma.csv 26. 11. 5. 오후 10:32 9B"
+            - link "gamma.csv 내려받기" [ref=e395]: "내려받기"
+            - button "gamma.csv 삭제" [ref=e396]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e397]: "i"
+        - list:
+          - listitem "summary.md 내려받기summary.md 삭제" [ref=e398]:
+            - text: "summary.md 26. 11. 5. 오후 10:32 40B"
+            - link "summary.md 내려받기" [ref=e399]: "내려받기"
+            - button "summary.md 삭제" [ref=e400]: "삭제"
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e401]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:32 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e402]: "i"
+        - generic "삭제한 파일 (0)" [ref=e404]
+      - button "저장" [ref=e405]
+      - button "복제" [ref=e406]
+      - button "삭제" [ref=e407]
+- iframe:
+  - button "Open selection tools" [ref=f1e1]
+CHECK {"name":"saved definition stale desktop","pass":true}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e361]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop 정의 바뀜" [ref=e362]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션으로 적용" [ref=e363]: "↻새 세션으로 적용"
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17] [focused]
+    - button "설정" [ref=e18]
+  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
+  - region:
+    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
+    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- iframe:
+  - button "Open selection tools" [ref=f1e1]
+CHECK {"name":"status and highlighted new-session desktop","pass":true}
+SNAPSHOT @@ -34 +34 @@
+-    - button "에이전트" [ref=e17] [focused]
++    - button "에이전트" [ref=e17]
+@@ -48,0 +48,16 @@
++- dialog "에이전트":
++  - banner:
++    - heading "에이전트" [level=2] [focused]
++    - navigation "에이전트 화면" [ref=e26]:
++      - button "목록" [ref=e27]
++      - button "공통 기본값" [ref=e28]
++      - button "보관함" [ref=e29]
++    - button "에이전트 닫기" [ref=e30]: "×"
++  - region:
++    - text: "목록 에이전트는 목적이 하나인 대화 상대입니다. 각 에이전트는 대화 하나와 전용 지식 폴더를 가집니다."
++    - button "+ 에이전트" [ref=e408]
++    - list:
++      - listitem:
++        - text: "자 자료 정리 desktop 정의 바뀜 합성 자료 정리 시험"
++        - button "대화 열기" [ref=e409]
++        - button "편집" [ref=e410]
+
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e361]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop 정의 바뀜" [ref=e362]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션으로 적용" [ref=e363]: "↻새 세션으로 적용"
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
+  - region:
+    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
+    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2] [focused]
+    - navigation "에이전트 화면" [ref=e26]:
+      - button "목록" [ref=e27]
+      - button "공통 기본값" [ref=e28]
+      - button "보관함" [ref=e29]
+    - button "에이전트 닫기" [ref=e30]: "×"
+  - generic [ref=e33] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · 자료 정리 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e411]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e412]
+              - listitem "✓자기 대화 기록 검색" [ref=e413]
+              - listitem "✓확인 질문" [ref=e414]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e415]
+              - listitem "✕source/ 수정" [ref=e416]
+              - listitem "✕지식 폴더 밖 파일" [ref=e417]
+              - listitem "✕게이트웨이 작업 관리" [ref=e418]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e419]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e420]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e421]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - textbox "이름사이드바와 대화 머리줄에 표시됩니다." [ref=e422]: "자료 정리 desktop"
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - textbox "목적 한 줄120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다." [ref=e423]: "합성 자료 정리 시험"
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - textbox "아이콘이모지 하나입니다." [ref=e424]
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - textbox "제공자" [ref=e425]
+        - text: "값 없음"
+        - label: "모델 ID"
+        - textbox "모델 ID" [ref=e426]
+        - text: "값 없음"
+        - label: "사고 수준"
+        - combobox "사고 수준" [ref=e427]:
+          - option "(상속)" (selected)
+          - option "off"
+          - option "minimal"
+          - option "low"
+          - option "medium"
+          - option "high"
+          - option "xhigh"
+          - option "max"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다.":
+          - textbox "스킬 검색" [ref=e428] [placeholder="스킬 검색"]
+          - generic [ref=e429] [scrollable]:
+            - label [ref=e430]:
+              - checkbox "ast-grepSearches and rewrites code by AST shape across 25 languages. Use when the target is a syntax" [ref=e431]
+              - text: "ast-grep Searches and rewrites code by AST shape across 25 languages. Use when the target is a syntax pattern (every call/class/import shaped like X, a codemod,…[+90 chars]"
+            - label [ref=e432]:
+              - checkbox "browserDrives a real browser through the omowright library from the js eval kernel: sites the user i" [ref=e433]
+              - text: "browser Drives a real browser through the omowright library from the js eval kernel: sites the user is already signed into, forms and clicks, JS-rendered pages,…[+260 chars]"
+            - label [ref=e434]:
+              - checkbox "bun-1-4Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long " [ref=e435]
+              - text: "bun-1-4 Read before a js eval cell that installs a package, spawns a server or PTY, or starts a long run, and before any bun -e, script, server, CLI, test, bund…[+476 chars]"
+            - label [ref=e436]:
+              - checkbox "coding-agent-sessionsFinds, reads, and reconstructs coding-agent sessions across Codex, Claude, Open" [ref=e437]
+              - text: "coding-agent-sessions Finds, reads, and reconstructs coding-agent sessions across Codex, Claude, OpenCode, OMO/Senpi, and other local agent logs. Use when asked…[+107 chars]"
+            - label [ref=e438]:
+              - checkbox "computer-useExperimental computer use. MUST read before driving the desktop with the computer tool: " [ref=e439]
+              - text: "computer-use Experimental computer use. MUST read before driving the desktop with the computer tool: every helper, coordinate frames, accessibility refs, backgr…[+103 chars]"
+            - label [ref=e440]:
+              - checkbox "dag-libraryStores a DAG definition once and re-runs it by name, instead of pasting the definition in" [ref=e441]
+              - text: "dag-library Stores a DAG definition once and re-runs it by name, instead of pasting the definition into every run. Use when the user wants to save a DAG, run a …[+61 chars]"
+            - label [ref=e442]:
+              - checkbox "data-scientistProcesses and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot" [ref=e443]
+              - text: "data-scientist Processes and analyzes data with resident-kernel engines (DuckDB, Polars) and one-shot tools. Use for CSV/parquet/JSON analysis, group-by/join/ag…[+71 chars]"
+            - label [ref=e444]:
+              - checkbox "debuggingRuns a hypothesis-driven debugging loop across any language or binary, escalating to orthog" [ref=e445]
+              - text: "debugging Runs a hypothesis-driven debugging loop across any language or binary, escalating to orthogonal oracle angles and locking the fix with a failing test.…[+115 chars]"
+            - label [ref=e446]:
+              - checkbox "frontendBuilds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, component" [ref=e447]
+              - text: "frontend Builds, styles, and polishes anything drawn with HTML, CSS, or SVG: web UI, pages, components, HTML reports rendered to PDF or print, figures, PNG/SVG …[+173 chars]"
+            - label [ref=e448]:
+              - checkbox "git-masterMUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (" [ref=e449]
+              - text: "git-master MUST USE for ANY git operations: atomic commits, rebase/squash/fixup, and history search (blame, bisect, log -S, reflog). Load it before running git …[+167 chars]"
+            - label [ref=e450]:
+              - checkbox "give-me-tipsExplains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks" [ref=e451]
+              - text: "give-me-tips Explains any senpi tip in depth, including Tip: lines in the TUI. Use when the user asks about a tip, what a tipped feature does, or which tips they can see."
+            - label [ref=e452]:
+              - checkbox "gpt-image-genMUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering to" [ref=e453]
+              - text: "gpt-image-gen MUST read before generating images. Prompt-crafting guide for gpt-image-2.5 covering tool routing (native image_generation server tool vs the gene…[+174 chars]"
+            - label [ref=e454]:
+              - checkbox "hyperplanAdversarial multi-agent planning: a hostile team cross-critiques a plan before it is formal" [ref=e455]
+              - text: "hyperplan Adversarial multi-agent planning: a hostile team cross-critiques a plan before it is formalized. Use when planning needs maximum rigor or the user ask…[+55 chars]"
+            - label [ref=e456]:
+              - checkbox "init-deepInitializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs it" [ref=e457]
+              - text: "init-deep Initializes a hierarchical AGENTS.md knowledge base for a project. Use when a repo needs its structure, commands, and conventions documented for agents."
+            - label [ref=e458]:
+              - checkbox "lsp-setupConfigures a language server so editor/agent tooling (diagnostics, go-to-definition, refere" [ref=e459]
+              - text: "lsp-setup Configures a language server so editor/agent tooling (diagnostics, go-to-definition, references, rename) works. Use when a project needs an LSP instal…[+60 chars]"
+            - label [ref=e460]:
+              - checkbox "mass-ulwDrives dependency-ordered child work through the native workflow tool, each phase's stages d" [ref=e461]
+              - text: "mass-ulw Drives dependency-ordered child work through the native workflow tool, each phase's stages defined up front in one run, with retry/amend/send recovery.…[+107 chars]"
+            - label [ref=e462]:
+              - checkbox "onboardingGuides a first-time omo user through setup and the core workflow. Use when a new user asks" [ref=e463]
+              - text: "onboarding Guides a first-time omo user through setup and the core workflow. Use when a new user asks to get started with omo."
+            - label [ref=e464]:
+              - checkbox "programmingApplies strict, modern language practice (typed errors, exhaustive match, tests that can " [ref=e465]
+              - text: "programming Applies strict, modern language practice (typed errors, exhaustive match, tests that can fail) for Python, Rust, TypeScript, JavaScript, and Go. Use…[+46 chars]"
+            - label [ref=e466]:
+              - checkbox "refactorGuides a refactor, cleanup, or restructure with the right decomposition. Use when the user a" [ref=e467]
+              - text: "refactor Guides a refactor, cleanup, or restructure with the right decomposition. Use when the user asks to refactor, simplify, extract, or modernize code."
+            - label [ref=e468]:
+              - checkbox "remove-ai-slopsRemoves AI-generated code smells from branch changes or an explicit file list behind " [ref=e469]
+              - text: "remove-ai-slops Removes AI-generated code smells from branch changes or an explicit file list behind regression tests. Use when the user asks to clean up, deslo…[+50 chars]"
+            - label [ref=e470]:
+              - checkbox "review-workPost-implementation gate review: run manual QA on the real surface yourself, then launch " [ref=e471]
+              - text: "review-work Post-implementation gate review: run manual QA on the real surface yourself, then launch ONE gate reviewer (never a panel) to audit goal, constraint…[+142 chars]"
+            - label [ref=e472]:
+              - checkbox "ultimate-browsingReaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts," [ref=e473]
+              - text: "ultimate-browsing Reaches web pages the user's browser cannot open: WAF-blocked and bot-scored hosts, platform-native readers (Chinese and social platforms), ar…[+177 chars]"
+            - label [ref=e474]:
+              - checkbox "ultraworkThe binding ultrawork-mode directive. This file IS the directive; read it only when ultrawo" [ref=e475]
+              - text: "ultrawork The binding ultrawork-mode directive. This file IS the directive; read it only when ultrawork mode is requested and the directive is not already in the conversation."
+            - label [ref=e476]:
+              - checkbox "ulw-executeExecutes a written ulw-plan work plan with Boulder state, evidence ledger, worktree disci" [ref=e477]
+              - text: "ulw-execute Executes a written ulw-plan work plan with Boulder state, evidence ledger, worktree discipline, and parallel subagents. Use when the user says ulw-execute or asks to run a .omo/plans plan."
+            - label [ref=e478]:
+              - checkbox "ulw-loopA goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use w" [ref=e479]
+              - text: "ulw-loop A goal-like loop that decomposes work into systematic, evidence-bound ultrawork steps. Use when the user wants a goal loop or durable, checkpointed execution."
+            - label [ref=e480]:
+              - checkbox "ulw-planExplore-first planning consultant that writes one decision-complete work plan before coding." [ref=e481]
+              - text: "ulw-plan Explore-first planning consultant that writes one decision-complete work plan before coding. Use only on an explicit user request for the ulw-plan work…[+80 chars]"
+            - label [ref=e482]:
+              - checkbox "ulw-researchRuns maximum-saturation research with a cooperating team, claim-graph gating, and a cite" [ref=e483]
+              - text: "ulw-research Runs maximum-saturation research with a cooperating team, claim-graph gating, and a cited, QA'd deliverable. Use when the user explicitly asks for …[+71 chars]"
+            - label [ref=e484]:
+              - checkbox "visual-qaRuns rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based ch" [ref=e485]
+              - text: "visual-qa Runs rigorous visual QA across web, terminal, and paginated surfaces: an Apple HIG-based checklist, paired light/dark captures at phone and desktop wi…[+197 chars]"
+            - label [ref=e486]:
+... [snapshot truncated at 16 KiB; narrow it with { interactive: true }, selector or ref]
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e521]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop 정의 바뀜" [ref=e522]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션으로 적용" [ref=e363]: "↻새 세션으로 적용"
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17]
+    - button "설정" [ref=e18]
+  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
+  - region:
+    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
+    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- dialog "에이전트":
+  - banner:
+    - heading "에이전트" [level=2]
+    - navigation "에이전트 화면" [ref=e26]:
+      - button "목록" [ref=e27]
+      - button "공통 기본값" [ref=e28]
+      - button "보관함" [ref=e29]
+    - button "에이전트 닫기" [ref=e30]: "×"
+  - status: "저장했습니다. 열린 세션은 이전 정의를 씁니다."
+  - button "↻지금 적용" [ref=e364]
+  - generic [ref=e33] [scrollable]:
+    - form:
+      - region:
+        - text: "설정 · 자료 정리 desktop 각 값 옆의 표시는 값의 출처입니다: 패키지 기본값, 공통(defaults.md), 에이전트(이 정의). 값을 바꾸면 이 에이전트의 값이 됩니다. 저장해도 열린 세션은 이전 정의를 쓰고 새 세션부터 적용됩니다."
+        - group "할 수 있는 일과 없는 일":
+          - region:
+            - heading "할 수 있는 일" [level=4]
+            - list:
+              - listitem "✓지식 폴더의 파일 읽기" [ref=e523]
+              - listitem "✓outputs/·notes/·MEMORY.md 쓰기" [ref=e524]
+              - listitem "✓자기 대화 기록 검색" [ref=e525]
+              - listitem "✓확인 질문" [ref=e526]
+          - region:
+            - heading "할 수 없는 일" [level=4]
+            - list:
+              - listitem "✕셸·코드 실행" [ref=e527]
+              - listitem "✕source/ 수정" [ref=e528]
+              - listitem "✕지식 폴더 밖 파일" [ref=e529]
+              - listitem "✕게이트웨이 작업 관리" [ref=e530]
+              - listitem "✕다른 에이전트·main 대화 보기" [ref=e531]
+              - listitem "✕웹 조사 (web_search, webfetch)" [ref=e532]
+              - listitem "✕스킬 사용 (허용 스킬 없음)" [ref=e533]
+        - label: "이름 사이드바와 대화 머리줄에 표시됩니다."
+        - text: "에이전트"
+        - label: "목적 한 줄 120자 이하입니다. 목록과 main의 에이전트 목록 도구에 표시됩니다."
+        - text: "에이전트"
+        - label: "아이콘 이모지 하나입니다."
+        - text: "값 없음 모델 비우면 게이트웨이의 현재 모델을 씁니다. 두 항목을 모두 채우거나 모두 비우세요."
+        - label: "제공자"
+        - text: "값 없음"
+        - label: "모델 ID"
+        - text: "값 없음"
+        - label: "사고 수준"
+        - text: "값 없음"
+        - label: "허용할 스킬 이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - group "허용할 스킬이 에이전트가 쓸 수 있는 스킬을 체크합니다. 목록에 없는 스킬은 이 에이전트의 / 메뉴에 표시되지 않습니다."
+        - text: "패키지 기본값 도구"
+        - label: "웹 리서치 (web_search, webfetch)"
+        - switch [ref=e534]
+        - text: "끔 패키지 기본값"
+        - label: "셸 (금지)"
+        - switch [ref=e535] [disabled]
+        - text: "끔"
+        - label: "코드 실행 (금지)"
+        - switch [ref=e536] [disabled]
+        - text: "끔 금지 이유: 셸과 코드 실행은 지식 폴더 경로 검사를 우회합니다. 이 에이전트는 명령 실행, 프로그램 설치, 지식 폴더 밖 파일 읽기·쓰기를 할 수 없습니다."
+        - label: "답변이 끝나면 앱 알림"
+        - switch [ref=e537]
+        - text: "끔 패키지 기본값 규칙"
+        - label: "공통 규칙"
+        - switch [ref=e538] [checked]
+        - text: "켬 패키지 기본값"
+        - label: "오버라이드 규칙"
+        - switch [ref=e539] [checked]
+        - text: "켬 패키지 기본값 장기 메모"
+        - label: "MEMORY.md 상한 (바이트)0부터 32768까지입니다."
+        - text: "패키지 기본값"
+      - region:
+        - text: "역할 지시문 시스템 프롬프트 끝에 붙습니다. 역할, 말투, 해야 할 일과 하지 말아야 할 일을 적습니다."
+        - generic "역할 지시문 쓰는 법" [ref=e541]
+        - textbox "역할 지시문" [ref=e542] [placeholder="담당 범위: 지원 회사의 면접관 역할로 모의 면접을 진행합니다.\n할 일: 질문 하나 → 답변 평가 → 결과를 outputs/면접-결과.md에 저장합니다.\n하지 않을 일: 이력서에 없는 사실을 지어내지 않습니다.\n호칭: 사용자를 지원자님이라고 부르세요."]: "올린 자료를 읽고 결과를 outputs/summary.md에 저장합니다. 지금 적용할 정의입니다."
+      - region:
+        - text: "기타 설정 (원문 YAML)등록표에 없는 항목은 여기에 원문 그대로 보이고, 저장할 때도 그대로 둡니다."
+        - textbox "기타 설정 원문 YAML" [ref=e543]
+      - region:
+        - text: "지식 파일 올리면 바로 저장되고 에이전트가 바로 씁니다. 새 세션은 필요 없습니다.올린 자료 knowledge/source/"
+        - button "자세히" [ref=e544]: "i"
+        - text: "파일을 여기에 끌어다 놓거나"
+        - button "파일 고르기" [ref=e545]
+        - list:
+          - listitem "alpha.txt 내려받기alpha.txt 삭제" [ref=e546]:
+            - text: "alpha.txt 26. 11. 5. 오후 10:32 10B"
+            - link "alpha.txt 내려받기" [ref=e547]: "내려받기"
+            - button "alpha.txt 삭제" [ref=e548]: "삭제"
+          - listitem "beta.md 내려받기beta.md 삭제" [ref=e549]:
+            - text: "beta.md 26. 11. 5. 오후 10:32 9B"
+            - link "beta.md 내려받기" [ref=e550]: "내려받기"
+            - button "beta.md 삭제" [ref=e551]: "삭제"
+          - listitem "gamma.csv 내려받기gamma.csv 삭제" [ref=e552]:
+            - text: "gamma.csv 26. 11. 5. 오후 10:32 9B"
+            - link "gamma.csv 내려받기" [ref=e553]: "내려받기"
+            - button "gamma.csv 삭제" [ref=e554]: "삭제"
+        - text: "결과물 knowledge/outputs/"
+        - button "자세히" [ref=e555]: "i"
+        - list:
+          - listitem "summary.md 내려받기summary.md 삭제" [ref=e556]:
+            - text: "summary.md 26. 11. 5. 오후 10:32 40B"
+            - link "summary.md 내려받기" [ref=e557]: "내려받기"
+            - button "summary.md 삭제" [ref=e558]: "삭제"
+        - text: "기록 notes/, MEMORY.md"
+        - button "자세히" [ref=e559]: "i"
+        - list:
+          - listitem: "MEMORY.md 26. 11. 5. 오후 10:32 0B"
+          - listitem: "daily/폴더"
+        - paragraph:
+          - text: "마지막 일일 기록: 아직 없음"
+          - button "자세히" [ref=e560]: "i"
+        - generic "삭제한 파일 (0)" [ref=e562]
+      - button "저장" [ref=e563]
+      - button "복제" [ref=e564]
+      - button "삭제" [ref=e565]
+- iframe:
+  - button "Open selection tools" [ref=f1e1]
+SNAPSHOT @@ -8 +8 @@
+-    - listitem "자 자료 정리 desktop 정의 바뀜" [ref=e522]
++    - listitem "자 자료 정리 desktop" [ref=e566]
+@@ -23 +23,0 @@
+-    - status: "정의가 바뀌었습니다\n           새 세션 버튼을 누르면 바뀐 정의가 적용됩니다"
+@@ -27 +26 @@
+-    - button "새 세션으로 적용" [ref=e363]: "↻새 세션으로 적용"
++    - button "새 세션" [ref=e567]
+@@ -40,0 +39 @@
++    - text: "알림: 새 엔진 세션으로 교체했습니다 (직접 요청). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다."
+@@ -56,2 +56 @@
+-  - status: "저장했습니다. 열린 세션은 이전 정의를 씁니다."
+-  - button "↻지금 적용" [ref=e364]
++  - status: "새 세션에 적용했습니다"
+
+CHECK {"name":"exactly one open_session without extra prompt desktop","pass":true,"detail":{"before":{"opens":2,"prompts":1},"after":{"opens":3,"prompts":1}}}
+CHECK {"name":"matching agent.applied sha desktop","pass":true,"detail":{"saved":"7cca9d20639142d27828e66f666cf28f4715f0622fb01bb69301a173e2a4a8ef","applied":"7cca9d20639142d27828e66f666cf28f4715f0622fb01bb69301a173e2a4a8ef"}}
+CHECK {"name":"no extra user message desktop","pass":true}
+SNAPSHOT - title: "zigmini gateway" [url=http://127.0.0.1:51537/]
+- complementary:
+  - banner: "zigmini\n       엔진 연결됨"
+  - list:
+    - listitem "#main" [ref=e521]
+  - text: "에이전트"
+  - button "⋯" [ref=e2]
+  - list "에이전트 대화":
+    - listitem "자 자료 정리 desktop" [ref=e566]
+  - region "작업 상태" [ref=e4]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e5]
+    - status: "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 쉬는 중, 방금" [ref=e247]
+  - contentinfo:
+    - text: "나\n        \n           나\n           게이트웨이 연결됨"
+    - generic "자" [ref=e7]
+    - text: "자료 정리 desktop\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e8]
+    - text: "자료 정리 desktop"
+    - combobox "fake-1" [ref=e9]:
+      - option "fake-1" (selected) value="fake/fake-1"
+      - option "fake-2" value="fake/fake-2"
+    - button "새 세션" [ref=e567]
+    - button "음성 켜짐" [ref=e11]
+    - button "박수 감지 꺼짐" [ref=e12]
+    - button "호출어 꺼짐" [ref=e13]
+    - button "음성 답변 꺼짐" [ref=e14]
+    - button "확인함, 확인 필요 3건" [ref=e15]: "확인함 3"
+    - button "이벤트" [ref=e16]
+    - button "에이전트" [ref=e17] [focused]
+    - button "설정" [ref=e18]
+  - button "마지막으로 보낸 메시지" [ref=e244]: "마지막 보냄 · 올린 자료 정리해 줘"
+  - region:
+    - text: "에이전트 \"자료 정리 desktop\"을(를) 만들었습니다. 첫 메시지를 보내면 세션이 열립니다.나 나 22:32 읽음 올린 자료 정리해 줘\n zigmini가 작업을 시작했습니다.자 자료 정리 desktop 22:32 QA_SUMMARY_DONE: 올린 자료를 정리했습니다."
+    - note "모델 처리 0.0초 · 캐시 적중 0.0%"
+    - text: "알림: 새 엔진 세션으로 교체했습니다 (직접 요청). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다."
+  - button "이전 내 메시지로" [ref=e19] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e20] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e21]
+    - button "이미지" [ref=e22]
+    - button "마이크" [ref=e23]
+    - textbox "메시지 보내기" [ref=e24] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e25]
+- iframe:
+  - button "Open selection tools" [ref=f1e1]
+CHECK {"name":"light preference emulated","pass":true}
+CHECK {"name":"single app theme unchanged","pass":true}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+TAB {"id":"BBF089239C380CD0D4E6F3A9D3703BCC","url":"about:blank","cleanupReference":true}
+CHECK {"name":"viewport restored desktop","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:51537/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) zigmini gateway (http://127.0.0.1:51537/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED E79C1E759E77E5580AC007B0B631104B
+[2m[ok | 13151ms][0m
+

@@ -1,0 +1,79 @@
+{
+  "test": "test/contract/agent-tool-resume.contract.test.ts",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, agent-tool-authority patch applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "scenarios": [
+    {
+      "id": "Q02/Q05/Q07",
+      "operationId": "agent-op:call_probe_1|fc_probe_1",
+      "first": {
+        "state": "resumed",
+        "continuationId": "89f10e1f-d375-4813-a391-bc2f4fa20a16"
+      },
+      "again": {
+        "state": "duplicate",
+        "continuationId": "89f10e1f-d375-4813-a391-bc2f4fa20a16"
+      },
+      "toolRuns": 1,
+      "resumes": 1,
+      "finals": 1,
+      "counter": "seed-run"
+    },
+    {
+      "id": "Q06",
+      "operationId": "agent-op:call_probe_4|fc_probe_4",
+      "outcome": {
+        "state": "not_deliverable",
+        "reason": "cancelled"
+      },
+      "toolRuns": 0,
+      "counter": "seed-run"
+    },
+    {
+      "id": "Q08",
+      "operationId": "agent-op:call_probe_6|fc_probe_6",
+      "outcome": {
+        "state": "outcome_unknown",
+        "reason": "started_without_result"
+      },
+      "toolRuns": 0,
+      "resumes": 0
+    },
+    {
+      "id": "292-N6",
+      "operationId": "agent-op:call_probe_8|fc_probe_8",
+      "outcome": {
+        "state": "stored",
+        "continuationId": "a9ff1869-25f7-41dd-b8e1-a979dbd23bf4"
+      },
+      "toolRuns": 1,
+      "resumes": 0,
+      "storedOutcome": "allowed"
+    },
+    {
+      "id": "production-owner-answer",
+      "operationId": "agent-op:call_probe_10|fc_probe_10",
+      "outcome": {
+        "state": "resumed",
+        "continuationId": "5fc353d6-0850-491f-b772-18864765f5fd"
+      },
+      "toolRuns": 1,
+      "resumes": 1,
+      "finalsAdded": 1,
+      "ackPersisted": true
+    },
+    {
+      "id": "production-Q05-session-open",
+      "operationId": "agent-op:call_probe_13|fc_probe_13",
+      "first": "engine_unavailable",
+      "onOpen": [
+        {
+          "state": "resumed",
+          "continuationId": "83b9dc02-a12c-4196-aedb-740ad97fd2f9"
+        }
+      ],
+      "toolRuns": 1,
+      "resumes": 1
+    }
+  ]
+}

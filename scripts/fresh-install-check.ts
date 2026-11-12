@@ -14,7 +14,7 @@ import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
 import { parseVersion } from "../src/update/check.ts";
-import { findPackViolations } from "./package-shape.ts";
+import { DOCUMENT_ASSET_DIR, findDocumentPackViolations, findEnginePackViolations, findPackViolations, probeDocumentDir, readEnginePackageFiles } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { gradleVersion } from "./release-pack.ts";
 
@@ -562,7 +562,8 @@ async function packOne(state: RunState, stage: string, version: string): Promise
 	expectCode(list, 0, "tar -tzf");
 	const files = list.stdout.split("\n").filter((line) => line.startsWith("package/") && !line.endsWith("/")).map((line) => line.slice("package/".length));
 	const bytes = readFileSync(file);
-	const violations = findPackViolations({ files, size: bytes.length });
+	const violations = [...findPackViolations({ files, size: bytes.length }), ...findDocumentPackViolations({ files, size: bytes.length }),
+		...findEnginePackViolations({ files, size: bytes.length }, readEnginePackageFiles(stage))];
 	if (violations.length > 0) fail(`패키지 모양 검사 실패(${version}): ${violations.join("; ")}`);
 	const apk = execSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]);
 	if (apk.code !== 0 || sha256(Bun.spawnSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]).stdout) !== state.apk?.sha256) {
@@ -672,6 +673,14 @@ async function addStep(state: RunState): Promise<string> {
 
 const SETUP = "zigmini setup --non-interactive --accept-license --access lan";
 
+async function documentHelperStep(state: RunState): Promise<string> {
+	// The installed copy, started directly with no compiler on PATH: both helpers must launch from the package as shipped.
+	const dir = join(state.l.bunInstall, "install/global/node_modules/zigmini", DOCUMENT_ASSET_DIR);
+	const { problems, report } = probeDocumentDir(dir);
+	if (problems.length > 0 || report === null) fail(`문서 도우미 검사 실패: ${problems.join("; ")}`);
+	return `문서 도우미 실행 확인, OCR ${report.ocrLanguages.join("·")} (revision ${report.ocrRevision})`;
+}
+
 async function declineStep(state: RunState): Promise<string> {
 	const out = await zsh(state, SETUP, { stdin: "아니요\n", timeoutMs: 2 * MINUTE });
 	expectCode(out, EXIT_DECLINED, "동의 거부 setup");
@@ -691,7 +700,7 @@ async function setupStep(state: RunState): Promise<string> {
 		const home = execSync(["plutil", "-extract", "EnvironmentVariables.HOME", "raw", "-o", "-", join(state.l.launchAgents, `${state.l.labelPrefix}.${name}.plist`)]);
 		if (home.stdout.trim() !== state.l.home) fail(`${name} plist의 HOME이 임시 홈이 아닙니다: ${home.stdout.trim()}`);
 	}
-	const engine = out.stdout.split("\n").find((line) => line.startsWith("엔진:"));
+	const engine = out.stdout.split("\n").find((line) => /^(?:엔진|Engine):/.test(line));
 	if (engine === undefined) fail("setup 출력에 엔진 설치 줄이 없습니다");
 	return `setup 종료 코드 0, ${engine.trim()}, 라벨 ${labels.join(", ")} (plist HOME=임시 홈)`;
 }
@@ -891,6 +900,7 @@ export async function runCheck(options: Extract<Options, { mode: "run" }>, now: 
 		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
 		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
 		await step(state, "readme-3-bun-add", ["pack", "readme-2-new-terminal"], () => addStep(state));
+		await step(state, "document-helpers", ["readme-3-bun-add"], () => documentHelperStep(state));
 		await step(state, "consent-decline", ["readme-3-bun-add", "fake-model"], () => declineStep(state));
 		await step(state, "readme-4-setup", ["consent-decline"], () => setupStep(state));
 		await step(state, "health", ["readme-4-setup"], () => healthStep(state));

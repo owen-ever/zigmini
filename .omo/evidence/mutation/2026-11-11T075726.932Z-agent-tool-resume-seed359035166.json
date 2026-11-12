@@ -1,0 +1,231 @@
+{
+  "target": "294 item 5 granted operation delivery (host/omo-bridge/agent-tool-permissions.ts)",
+  "seed": 359035166,
+  "count": 20,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 11995,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#delivery-literal-flip#1#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 52,
+      "operator": "delivery-literal-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\" };",
+      "after": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"hold\" };",
+      "killedBy": "blocked access pushes no grant and refuses instead of holding: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#equality-flip#0#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "\tif (view.accessState !== \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 492,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "after": "",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#if (flying.has(invocationId)) return { state: \"in_flight\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 244,
+      "operator": "statement-deletion",
+      "before": "\t\tif (flying.has(invocationId)) return { state: \"in_flight\" };",
+      "after": "",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10042
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#return { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "after": "",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#delivery-literal-flip#1#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 79,
+      "operator": "delivery-literal-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "\tif (view.accessState === \"blocked\") return { decision: \"hold\", reason: \"agent_access_blocked\" };",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 492,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "after": "\t\t\tif (!durableSessionId || revision === current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 492,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "after": "\t\t\tif (durableSessionId || revision !== current) throw new AgentToolPermissionError(\"policy_conflict\");",
+      "killedBy": "ledger: an ACK must equal the current revision and persists; start with the ACK requirement refuses otherwise: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#boolean-flip#0#}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 258,
+      "operator": "boolean-flip",
+      "before": "\t\t\t}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });",
+      "after": "\t\t\t}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: true });",
+      "killedBy": "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#equality-flip#0#g.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\tg.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "after": "\t\tg.toolKey.originalName !== call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#delivery-literal-flip#0#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 79,
+      "operator": "delivery-literal-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "\tif (view.accessState === \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#logical-flip#1#g.toolKey.ownerId === call.toolKey.ownerId && g.toolKey.sourceKind === call.toolKey.sourceKind && g.operations.includes(call.operation));",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\tg.toolKey.ownerId === call.toolKey.ownerId && g.toolKey.sourceKind === call.toolKey.sourceKind && g.operations.includes(call.operation));",
+      "after": "\t\tg.toolKey.ownerId === call.toolKey.ownerId && g.toolKey.sourceKind === call.toolKey.sourceKind || g.operations.includes(call.operation));",
+      "killedBy": "recipient check: a sender grant never transfers and the exact tool identity is required: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#negation-removal#0#if (!usable(view, grant, view.agentId)) continue;",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\t\tif (!usable(view, grant, view.agentId)) continue;",
+      "after": "\t\tif (usable(view, grant, view.agentId)) continue;",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#return { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\treturn { state: resumed.accepted ? \"resumed\" : \"duplicate\", continuationId };",
+      "after": "",
+      "killedBy": "delivery: ACK, start, one execute, one stored result, one resume: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#logical-flip#0#g.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 82,
+      "operator": "logical-flip",
+      "before": "\t\tg.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "after": "\t\tg.toolKey.originalName === call.toolKey.originalName || g.toolKey.registrationDigest === call.toolKey.registrationDigest &&",
+      "killedBy": "recipient check: a sender grant never transfers and the exact tool identity is required: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#if (target.collaboration) return { state: \"collaboration_owned\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 241,
+      "operator": "statement-deletion",
+      "before": "\t\tif (target.collaboration) return { state: \"collaboration_owned\" };",
+      "after": "",
+      "killedBy": "production deliverer: a collaboration target is never run and touches no engine or ledger: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#delivery-literal-flip#0#return { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 59,
+      "operator": "delivery-literal-flip",
+      "before": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "after": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"deny\" };",
+      "killedBy": "policy pushes only the agent's active grants of the current epoch and incarnation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#number-shift#0#return { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\treturn { revision: Math.max(view.policyRevision, 1), grants: out, missing: \"hold\" };",
+      "after": "\treturn { revision: Math.max(view.policyRevision, 2), grants: out, missing: \"hold\" };",
+      "killedBy": "blocked access pushes no grant and refuses instead of holding: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#statement-deletion#0#if (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\tif (view.accessState === \"blocked\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "",
+      "killedBy": "recipient check: blocked and stale epoch deny before any grant is read: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-permissions.ts#negation-removal#0#if (!command) return { state: \"engine_unavailable\" };",
+      "file": "host/omo-bridge/agent-tool-permissions.ts",
+      "line": 243,
+      "operator": "negation-removal",
+      "before": "\t\tif (!command) return { state: \"engine_unavailable\" };",
+      "after": "\t\tif (command) return { state: \"engine_unavailable\" };",
+      "killedBy": "production deliverer: no live session keeps the execution ready; a live one persists the ACK for the target session: command is not a function. (In 'command(\"zgw.agent_tool_policy\", { policy })', 'command' is null)",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

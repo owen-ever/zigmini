@@ -10,7 +10,7 @@ import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, ownerAnswerRequired, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey, canDismiss, dismissMode,
 } from "../../web/decisions.js";
 
@@ -122,7 +122,8 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 			};
 			for (const control of controls) control.disabled = true;
 		},
-		messageRow: () => body,
+		// renderApproval draws its row through botRow (the speaker-named bot row, bug 284), not messageRow directly.
+		botRow: () => body,
 		renderCardBody: () => {},
 		renderLegacyBody: () => {},
 	};
@@ -264,6 +265,7 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		syncCard: () => {},
 		submitKey,
 		systemLine: () => {},
+		ownerAnswerRequired,
 	};
 	const factory = new Function(...Object.keys(context), `${await submissionHooks()}; return {answer, submitDecision, settleSubmit};`);
 	const functions = factory(...Object.values(context));
@@ -405,6 +407,7 @@ async function sharedControlsHarness({ inbox = createInbox(), online = true, res
 		syncDecisionSurfaces: (decision: DecisionInfo) => {
 			synced.push(decision.id);
 		},
+		ownerAnswerRequired,
 	};
 	const names = ["submitDecisionForm", "reviewLatest", "formFor", "submitDecision", "settleSubmit"];
 	const factory = new Function(...Object.keys(context), `${await appHooks(SHARED_HOOKS)}; return {${names.join(",")}};`);
@@ -623,6 +626,7 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 		forms: new Map(ids.map((id) => [id, { key: "k", value: "A", confirmed: undefined, answers: {}, comment: "" }])),
 		notes: new Map(ids.map((id) => [id, { text: "note", error: true }])),
 		dismissing: new Set(ids),
+		reviewed: new Map(),
 		list: { querySelector: () => null, append: () => {}, children: [], insertBefore: () => {} },
 		foot: { hidden: false },
 	};

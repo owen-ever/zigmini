@@ -1,0 +1,64 @@
+{
+  "task": "t10a-package",
+  "status": "BLOCKED",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "changed_product_files": [],
+  "source_sha256": {
+    "host/document-reader/DocumentRead.swift": "28e4d8216d87f8452679420e34f66f4f526ffe5eef0eb44270c742968c01074e",
+    "host/document-reader/HostSelector.swift": "f07970527ac6a4438312396f3a9296b18d418a0213cd7a5a19c5c7171ec90c9b",
+    "host/document-reader/Protocol.swift": "b3147a71f3e8748f19a93ffeeb06f1e982cdd7686b1cf1a0ec3f272c0a0b18a5",
+    "host/document-reader/main.swift": "08341b93462002bc752ecdf0f2ddbaea7e40051c6e674cf52bf1ab60eb51285e",
+    "src/main.ts": "d5929e2cc5837af3269637dedae906c1a3ead3eb0e103925510ee7194de89379"
+  },
+  "probe": {
+    "command": "env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 240 /bin/sh <임시 probe.sh>",
+    "exit": 0,
+    "results": {
+      "doc_build_exit": 0,
+      "doc_self_test_exit": 64,
+      "doc_given_selector_exit": 70,
+      "doc_given_selector_stdout_bytes": 0,
+      "single_binary_build_exit": 1,
+      "single_binary_error": "'main' attribute cannot be used in a module that contains top-level code"
+    }
+  },
+  "blockers": [
+    {
+      "id": "B1-self-test-missing",
+      "claim": "문서 도우미에 --self-test가 없습니다. 출하 빌드는 이 인자를 받으면 종료 코드 64로 끝납니다. 추가하려면 host/document-reader/DocumentRead.swift를 고쳐야 하며, 이 경로는 이 작업의 쓰기 범위 밖입니다.",
+      "status": "CONFIRMED",
+      "citations": ["host/document-reader/DocumentRead.swift:266-267", "probe doc_self_test_exit=64"]
+    },
+    {
+      "id": "B2-one-path-two-executables",
+      "claim": "게이트웨이는 selector와 PDF 처리에 같은 파일 assets/document-reader/document-reader를 넘깁니다. 그러나 소스는 서로 다른 두 실행 파일입니다. main.swift는 selector 전용이고 DocumentRead.swift는 문서 전용입니다. 두 진입점을 한 실행 파일로 묶으면 컴파일이 실패합니다.",
+      "status": "CONFIRMED",
+      "citations": ["src/main.ts:220-227", "src/main.ts:231-232", "src/attachments/selector-port.ts:9", "src/attachments/host-selector.ts:134", "src/attachments/document-reader.ts:227", "host/document-reader/main.swift:7-8", "host/document-reader/DocumentRead.swift:304-305", "probe single_binary_build_exit=1"]
+    },
+    {
+      "id": "B2-consequence",
+      "claim": "문서 빌드를 document-reader로 넣으면 selector 요청은 종료 코드 70, 표준 출력 0바이트로 실패합니다. 코드상 원인은 문서 권한 경로의 wrong_privilege 거부입니다. 이번 시험 요청의 형식이 완전히 유효했는지는 따로 확인하지 않았으므로, 종료 코드 70의 직접 원인은 추정입니다.",
+      "status": "GUESS",
+      "citations": ["host/document-reader/Protocol.swift:419-421", "probe doc_given_selector_exit=70"]
+    }
+  ],
+  "verified_lookup_contract": {
+    "status": "CONFIRMED",
+    "directory": "ZGW_DOCUMENT_READER_DIR(격리 시험 전용) 또는 src/main.ts 기준 ../assets/document-reader",
+    "manifest": "manifest.json, 키 sourceSha256과 buildSha256 필요. 파일이 없거나 darwin이 아니면 selector와 PDF 도우미 모두 null",
+    "executable": "같은 폴더의 document-reader 한 파일을 selector와 PDF 처리에 함께 사용",
+    "runtime_check": "PDF 경로는 O_NOFOLLOW로 열어 실행 비트와 buildSha256을 확인합니다(src/attachments/document-reader.ts:216-219)",
+    "conclusion": "이 계약에서 manifest는 찾을 수 있지만, 현재 소스로는 selector와 PDF를 모두 처리하는 파일 하나를 만들 수 없습니다."
+  },
+  "decision_needed": {
+    "recommendation": "실행 파일을 둘로 출하합니다(document-reader, host-selector). selector에 PDFKit과 Vision을 링크하지 않는 기존 시험(test/fixtures/attachments/host-selector/shipping.ts)과 맞습니다.",
+    "owner_changes": [
+      "host/document-reader/DocumentRead.swift: --self-test 추가",
+      "src/main.ts: selector 실행 파일 경로를 host-selector로 분리하고 manifest에 두 파일의 해시를 반영",
+      "계획 C7: assets/document-reader 파일 목록 갱신"
+    ]
+  },
+  "not_done": ["재현 빌드 스크립트", "test:documents:native", "release-pack, fresh-install-check, package-shape 게이트", "Q17 tarball 실행 시험", "실패 사례 시험", "뮤테이션 감시"],
+  "reason_not_done": "manifest 형식, 필수 파일 목록, 빌드 대상, tarball 실행 시험이 모두 위 결정과 --self-test에 달려 있습니다. 지금 게이트를 만들면 selector가 동작하지 않는 패키지가 통과합니다.",
+  "cleanup": "시험용 임시 폴더는 macOS 휴지통으로 옮겼습니다. 제품 파일은 변경하지 않았습니다."
+}

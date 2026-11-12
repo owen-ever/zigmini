@@ -1,0 +1,75 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-managed-call.sH6j36/home" "ZGW_HOME=/tmp/zgw-managed-call.sH6j36/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/managed-call.test.ts
+
+RESOURCE_PRE
+2026-11-06T03:06:46Z
+SHELL_PID=69588 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321481792 114707672    74% 5575701 1147076720    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321481792 114707672    74% 5575701 1147076720    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 920064  15.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2389744  27.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 205472   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11152   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/managed-call.test.ts:
+(pass) accepts trusted agent call without exposing secret or granting authority [0.77ms]
+(pass) accepts main identity with no agent [0.09ms]
+(pass) rejects tampered method [0.14ms]
+(pass) rejects tampered route [0.03ms]
+(pass) rejects tampered operation [0.03ms]
+(pass) rejects tampered bytes including JSON whitespace [0.05ms]
+(pass) rejects another session secret [0.04ms]
+(pass) rejects modified proof nonce without consuming a nonce [0.04ms]
+(pass) rejects modified proof mac without consuming a nonce [0.05ms]
+(pass) rejects consumed nonce while fresh retry preserves logical operation [0.09ms]
+(pass) rejects retired gateway binding [0.02ms]
+(pass) rejects changed trusted agentId [0.03ms]
+(pass) rejects changed trusted convId [0.01ms]
+(pass) rejects changed trusted convEpoch [0.01ms]
+(pass) rejects changed trusted lifecycleEpoch
+(pass) rejects changed trusted sessionPath
+(pass) rejects changed trusted durableSessionId
+(pass) rejects changed trusted sessionIncarnation
+(pass) rejects changed trusted gatewayGeneration
+(pass) rejects changed trusted inputId
+(pass) rejects changed trusted toolCallId [0.01ms]
+(pass) rejects changed trusted logicalCallId [0.01ms]
+(pass) rejects changed trusted activationId
+(pass) rejects forged proof identity even when resolver now matches it [0.03ms]
+(pass) rejects role substitution and unsupported native roles [0.05ms]
+(pass) rejects bearer alone malformed proof and unknown identity fields [0.07ms]
+(pass) rejects foreign native instance with matching persisted IDs [0.03ms]
+(pass) rejects native session path and durable ID changes [0.03ms]
+(pass) rejects aborted native invocation [0.05ms]
+(pass) rejects retired bridge identity even with live native manager [0.02ms]
+(pass) preserves guarded native retirement errors [0.02ms]
+(pass) claims one nonce under concurrent delivery [0.17ms]
+
+ 32 pass
+ 0 fail
+ 69 expect() calls
+Ran 32 tests across 1 file. [16.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T03:06:46Z
+SHELL_PID=69588 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 6144.00M  used = 5136.19M  free = 1007.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321481956 114707508    74% 5575713 1147075080    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321481956 114707508    74% 5575713 1147075080    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 920080  37.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2389744  17.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 205472   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1  11152   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

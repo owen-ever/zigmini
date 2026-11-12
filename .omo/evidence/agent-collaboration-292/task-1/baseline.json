@@ -1,0 +1,91 @@
+{
+  "sha": "1bffaf35f943a911d27ce7fc2e18887b58bd4f55",
+  "capabilities": [
+    "agent.files.list",
+    "agent.files.download",
+    "agent.turn.files",
+    "agent.definition.applied",
+    "agent.documentation.extension"
+  ],
+  "knownGaps": [295],
+  "status": "CONFIRMED",
+  "command": 6,
+  "observedDate": "2026-11-05",
+  "sourceBranch": "feat/collaboration292-wave1-5b22e7fc",
+  "head": "1bffaf35f943a911d27ce7fc2e18887b58bd4f55",
+  "localDev": "1bffaf35f943a911d27ce7fc2e18887b58bd4f55",
+  "originDev": "1bffaf35f943a911d27ce7fc2e18887b58bd4f55",
+  "remoteDevLsRemote": "1bffaf35f943a911d27ce7fc2e18887b58bd4f55",
+  "upstreamReceipt": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/task-1/upstream-receipt.json",
+  "planSha256": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+  "interfaceTableImplementationSha": "d2c143631a0d3ec6a7e632320d535606ce01b727",
+  "interfaceDiff": [],
+  "productDiff": [],
+  "comparison": [
+    {
+      "capability": "agent.files.list",
+      "provider": "UX registered-agent file API",
+      "consumer": "292 C-2/C-7 selected source/outputs",
+      "path": "src/agent/api.ts:335-349,452-464",
+      "contract": "GET /api/agents/<id>/files -> path,type,size,area,modifiedAt",
+      "compatible": true,
+      "conflictOwner": null,
+      "verification": "Existing interface matrix I01; unchanged implementation since table; no artifactId/grant interface consumed"
+    },
+    {
+      "capability": "agent.files.download",
+      "provider": "UX registered-agent file API",
+      "consumer": "292 C-2/C-7 future artifact publication",
+      "path": "src/agent/api.ts:230-239",
+      "contract": "GET /api/agents/<id>/files/download?path=source/... or outputs/... -> raw attachment bytes",
+      "compatible": true,
+      "conflictOwner": "292 owns future artifactId route; not implemented or consumed by T1",
+      "verification": "Existing interface matrix I02; unchanged implementation since table"
+    },
+    {
+      "capability": "agent.turn.files",
+      "provider": "UX agent extension",
+      "consumer": "292 C-6/C-7 future activation policy",
+      "path": "host/omo-bridge/agent-control.ts:104-117,288-307,320-379",
+      "contract": "Per-turn source/outputs listing; user writes outputs/notes/MEMORY; source read-only",
+      "compatible": true,
+      "conflictOwner": "292 X1 must restrict collaboration writes to outputs and suppress daily reminders; T1 preserves user policy",
+      "verification": "Existing interface matrix I07/X1; unchanged implementation since table; no collaboration write capability claimed"
+    },
+    {
+      "capability": "agent.definition.applied",
+      "provider": "UX API/Hub/agent extension",
+      "consumer": "292 C-8 existing applied/stale semantics",
+      "path": "src/agent/api.ts:96-143; src/hub.ts:3008-3077; host/omo-bridge/agent-control.ts:196,281",
+      "contract": "definitionSha/appliedSha/stale plus agent.applied and conversation.rotate open:true",
+      "compatible": true,
+      "conflictOwner": null,
+      "verification": "T1 happy observes real agent.applied; reject observes agent_open_failed; matrix I08/I09 unchanged"
+    },
+    {
+      "capability": "agent.documentation.extension",
+      "provider": "UX task24 design document",
+      "consumer": "292 C-1/C-2 future main-to-agent tools",
+      "path": "docs/agent-sessions-design.md:296-325",
+      "contract": "Existing main list, source upload and shared conversation extension points; collaboration remains unimplemented",
+      "compatible": true,
+      "conflictOwner": "292 owns new tools/identity/Store/router; 293 and 294 retain their own authority contracts",
+      "verification": "Document extension section read; unchanged since interface-table implementation"
+    }
+  ],
+  "knownGap": {
+    "id": 295,
+    "state": "blocked-unfixed",
+    "consumed": false,
+    "reason": "New-agent draft rejection/reopen is not used by registered-agent files, definitions, sessions or T1."
+  },
+  "counterpartPlans": {
+    "293": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+    "294": "9c9f264c45f6337d98af19a852164b9a2d15bd1ab847133064d6dbaba66b06aa"
+  },
+  "reusedEvidence": {
+    "testAll": "upstream-receipt.json direct_evidence.test_all and matching_committed_blobs.final-gate-test-all.txt",
+    "security": "upstream-receipt.json direct_evidence.security and matching_committed_blobs.security-scan.txt",
+    "rerun": false
+  }
+}

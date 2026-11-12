@@ -1,0 +1,231 @@
+{
+  "target": "294 delivery fixes (src/agent/tool-permissions.ts reserve/readyInvocations/start cancelled-first/revoke route events, src/agent/tool-delivery.ts deliverGrantedOperation ACK race)",
+  "seed": 485869617,
+  "count": 20,
+  "candidates": 45,
+  "excluded": {},
+  "ms": 2494,
+  "results": [
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#1#AND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 814,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tAND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "after": "\t\t\tAND (i.state IN ('ready','started') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.filter((row) => row.state !== \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 815,
+      "operator": "equality-flip",
+      "before": "\t\t\t.filter((row) => row.state !== \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state === \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#recovery-literal-flip#2#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 167,
+      "operator": "recovery-literal-flip",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"ready\" };",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1054,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "after": "\t\t\tif (current.state !== \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: invocation_conflict",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1052,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "\t\t\tif (!Number.isSafeInteger(executorGeneration) && executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#live-set-flip#0#this.liveGenerations.add(executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1055,
+      "operator": "live-set-flip",
+      "before": "\t\t\t\tthis.liveGenerations.add(executorGeneration);",
+      "after": "\t\t\t\tthis.liveGenerations.has(executorGeneration);",
+      "killedBy": "C5: the dead generation that re-reserves its own row after the restart (a reconnecting session) is live again and keeps it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return this.invocation(invocationId)!;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1063,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn this.invocation(invocationId)!;",
+      "after": "",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: undefined is not an object (evaluating 'taken.state')",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#recovery-literal-flip#1#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 167,
+      "operator": "recovery-literal-flip",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"ready\", reason: \"cancelled\" };",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#1#if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1076,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };",
+      "after": "\t\t\tif (current.state === \"cancelled\") return { state: \"ready\" as const, reason: \"cancelled\" };",
+      "killedBy": "a revoke after the reserve wins over a stale session ACK: start returns cancelled, never policy_conflict: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (current.state !== \"ready\" && !takeover) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1059,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (current.state !== \"ready\" && !takeover) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1054,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "after": "\t\t\tif (current.state === \"reserved\" || current.executorGeneration === executorGeneration) {",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#this.db.query(\"UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = ? AND executor_generation = ?\")",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1060,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tthis.db.query(\"UPDATE agent_tool_invocations SET state = 'reserved', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = ? AND executor_generation = ?\")",
+      "after": "\t\t\tthis.db.query(\"UPDATE agent_tool_invocations SET state = 'started', executor_generation = ?, revision = revision + 1 WHERE id = ? AND state = ? AND executor_generation = ?\")",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#recovery-literal-flip#0#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 167,
+      "operator": "recovery-literal-flip",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"ready\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: policy_conflict",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#const takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1058,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst takeover = current.state === \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "after": "\t\t\tconst takeover = current.state !== \"reserved\" && !this.liveGenerations.has(current.executorGeneration);",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: invocation_conflict",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#AND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 814,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tAND (i.state IN ('ready','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "after": "\t\t\tAND (i.state IN ('reserved','reserved') OR (i.state IN ('succeeded','failed') AND c.state = 'queued')) ORDER BY i.rowid`).all(convId)",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#recovery-literal-flip#0#if (current.state !== \"ready\" && !takeover) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1059,
+      "operator": "recovery-literal-flip",
+      "before": "\t\t\tif (current.state !== \"ready\" && !takeover) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "\t\t\tif (current.state !== \"reserved\" && !takeover) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: invocation_conflict",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\t\tif ((await ledger.invocation(input.invocationId))?.state === \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "after": "\t\tif ((await ledger.invocation(input.invocationId))?.state !== \"cancelled\") return { state: \"cancelled\", reason: \"cancelled\" };",
+      "killedBy": "the production deliverer returns cancelled when a revoke lands between the engine ACK and its record; other ACK errors propagate: policy_conflict",
+      "verdict": "killed",
+      "ms": 123
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1054,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration === executorGeneration) {",
+      "after": "\t\t\tif (current.state === \"reserved\" && current.executorGeneration !== executorGeneration) {",
+      "killedBy": "C5: a reservation of a generation that is not live in this gateway process and never started is taken over once by the new generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return current;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1056,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn current;",
+      "after": "",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: invocation_conflict",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1052,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!Number.isSafeInteger(executorGeneration) || executorGeneration < 1) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "",
+      "killedBy": "C5: a reservation of a generation live in this process is never taken over and is not offered as ready: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    }
+  ],
+  "survivors": []
+}

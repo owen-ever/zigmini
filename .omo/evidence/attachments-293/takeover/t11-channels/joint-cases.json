@@ -1,0 +1,308 @@
+{
+ "generated": "2026-11-09",
+ "definitions": {
+  "joint": "~/Developer/zigmini-gateway-wt/plan-local-file-57e12875/.omo/evidence/attachments-293/interoperability-command3.md:53-59",
+  "c9_5": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/plans/local-file-attachment-57e12875.md:297-298",
+  "interfaceMatrix": "~/Developer/zigmini-gateway-wt/exec-attachments-441e6fd3/.omo/evidence/attachments-293/preparation/interface-matrix.md:7-12"
+ },
+ "absenceChecks": {
+  "originDev": "2183330ae32fd661ea8442e79a2a79f2d629317f",
+  "head": "9975f987463f22419c863fde89b8de4274734f24",
+  "method": "git grep -I -i -E '<symbol>' <ref> -- src host | wc -l, and git cat-file -e <ref>:<path>",
+  "symbols": {
+   "AgentAccessView": {
+    "originDev": 0,
+    "head": 0
+   },
+   "authorityEpoch": {
+    "originDev": 0,
+    "head": 0
+   },
+   "agent_lifecycle": {
+    "originDev": 0,
+    "head": 0
+   },
+   "singleAuthorizer": {
+    "originDev": 0,
+    "head": 0
+   },
+   "exportSelectedAttachment": {
+    "originDev": 0,
+    "head": 1
+   },
+   "readAuthorizedDocument": {
+    "originDev": 0,
+    "head": 2
+   },
+   "assertSelectedExportEligible": {
+    "originDev": 0,
+    "head": 8
+   },
+   "collaboration_artifact": {
+    "originDev": 0,
+    "head": 2
+   },
+   "scoped_document": {
+    "originDev": 0,
+    "head": 0
+   },
+   "DocumentContent": {
+    "originDev": 0,
+    "head": 23
+   },
+   "buildManagedCallProof": {
+    "originDev": 0,
+    "head": 4
+   }
+  },
+  "paths": {
+   "src/agent/managed-call.ts": {
+    "originDev": "absent",
+    "head": "present"
+   },
+   "host/omo-bridge/managed-call.ts": {
+    "originDev": "absent",
+    "head": "present"
+   },
+   "src/attachments/service.ts": {
+    "originDev": "absent",
+    "head": "present"
+   },
+   "host/omo-check/patches/attachments-293/omo-5.1.51-documents.patch": {
+    "originDev": "absent",
+    "head": "present"
+   }
+  },
+  "note": "A count of 0 on origin/dev is the evidence of absence. 292 and 294 file names are not fixed by the frozen contracts, so the checks use contract symbols."
+ },
+ "rules": "No clause is marked proven by a scenario that does not test it. Nothing was run for this correction; no product or test file changed. 292 and 294 behavior is described only as written in the definitions above.",
+ "J01": {
+  "summary": "Two of the three clauses are proven and one is proven only in part. Proven: \"UX source and outputs list, download and Trash stay intact\" (J01-ux) and \"A 293 revoke does not delete a UX source\" (J01-revoke), both in runtime/j01-20261109/coverage.json. Proven in part: \"Another conversation of the same agent cannot get a 293 attachment through the list or knowledge.read\" (J01-isolation and J01-traversal, same file) covers the agent files list, a clone's list, the files API by name, and a read outside knowledge stopping at an unanswered owner prompt. The answered prompt path of that clause is blocked by product defect D3 at host/omo-bridge/task-control.ts:137-139, and a second conversation of the same agent cannot be created (src/store.ts:1256). This row has no 292 or 294 dependency.",
+  "run": {
+   "date": "2026-11-09",
+   "head": "9975f987463f22419c863fde89b8de4274734f24",
+   "note": "Working tree with other workers’ uncommitted edits; the scenario files are uncommitted.",
+   "command": "heavy test: bun scripts/check-attachments.ts --scenario J01-ux,J01-isolation,J01-traversal,J01-revoke --provider fixture",
+   "exit": 0,
+   "scenarioLog": "takeover/t11-channels/j01-final.log",
+   "contract": {
+    "command": "heavy test: bun test test/contract/attachment-flow.contract.test.ts --timeout 300000",
+    "exit": 0,
+    "result": "9 pass, 0 fail",
+    "log": "takeover/t11-channels/j01-contract.log"
+   },
+   "mutation": {
+    "exit": 0,
+    "seed": 1542363681,
+    "mutants": 2,
+    "killed": 2,
+    "survivors": 0,
+    "artifact": "takeover/t11-channels/mutation-seed1542363681.json",
+    "newCases": 4
+   }
+  },
+  "clauses": {
+   "UX source and outputs list, download and Trash stay intact": {
+    "status": "proven",
+    "scenario": "J01-ux",
+    "evidence": "runtime/j01-20261109/coverage.json J01-ux",
+    "proves": "With a selected attachment sent and read in the agent conversation, GET /files keeps the source and outputs list unchanged, both files download with exact bytes, and delete, Trash listing and restore work through the real API.",
+    "mutation": "ux-source-trash killed"
+   },
+   "Another conversation of the same agent cannot get a 293 attachment through the list or knowledge.read": {
+    "status": "proven-with-stated-limits",
+    "scenario": "J01-isolation and J01-traversal",
+    "evidence": "runtime/j01-20261109/coverage.json J01-isolation, J01-traversal",
+    "proves": "The agent files list and a clone’s list do not carry the attachment; the files API returns 404 for its name; a read tool call with the absolute attachment path or a ../ traversal stops at an external_directory owner prompt, and no result reaches the model before an answer. A control read of a knowledge source succeeds in the same turn.",
+    "limits": [
+     "CONFIRMED: createConversation refuses a second conversation for an agent id (src/store.ts:1256, error agent_conversation_exists). This makes one precondition impossible through that route: creating a different conversation of the same agent. It does not make the list or knowledge read checks impossible; those run in J01-isolation and J01-traversal against the agent and its clone. A rotated session is the same conversation, and its grant still applies by design (Q06). Record this premise gap against J01 (interoperability-command3.md:53; C9-5 at the plan:297; interface-matrix.md:7), not against 292 or 294.",
+     "knowledge.read is exercised through the native read tool, the file tool an agent has for knowledge.",
+     "Proven up to the owner prompt. The answered path is blocked by product defect D3 below."
+    ],
+    "answeredPath": {
+     "status": "blocked-product-defect",
+     "defect": "D3 in takeover/t11-channels/product-defects.md",
+     "cause": "host/omo-bridge/task-control.ts:137-139 returns before the listeners at :147-154 for role agent, set at src/hub.ts:3074, so zgw.native_permission_asked is never recorded; src/decisions.ts:347-348 then stores bindingState unknown, and the answer becomes needs_review with reason binding_unknown; no extension_ui_response is sent",
+     "evidence": "takeover/t11-channels/j01-probe/coverage.json"
+    }
+   },
+   "A 293 revoke does not delete a UX source": {
+    "status": "proven",
+    "scenario": "J01-revoke",
+    "evidence": "runtime/j01-20261109/coverage.json J01-revoke",
+    "proves": "After a real revoke and a real cleanup of the attachment, the source and outputs list and bytes are unchanged, and the attachment no longer downloads.",
+    "mutation": "attachment-dir killed"
+   }
+  }
+ },
+ "J02": {
+  "summary": "All clauses wait on the 294 authorizer.",
+  "clauses": {
+   "Selected read succeeds with zero general read grants and no new inbox item": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "AgentAccessView access fence and authorizer, interface-matrix.md:11",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds AgentAccessView 0 times (absenceChecks)"
+   },
+   "Unselected file, host path and list are refused under the authorizer": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "294 authorizer fixture",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds AgentAccessView 0 times (absenceChecks)"
+   },
+   "General read grant and revoke leave the selected grant unchanged": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "policyRevision and general grants",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds authorityEpoch 0 times (absenceChecks)"
+   },
+   "After attachment revoke, a general read grant is no bypass": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "294 authorizer fixture with 293 native read",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds singleAuthorizer 0 times (absenceChecks)"
+   },
+   "Explicit revoke-all, stale epoch refused, new Send does not lift it, only a new explicit scope succeeds (C9-5 line 298)": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "explicit revoke-all and authorityEpoch, interface-matrix.md:11",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds authorityEpoch 0 times (absenceChecks)"
+   }
+  }
+ },
+ "J03": {
+  "summary": "The 293 provider exists on HEAD and is not exercised by a consumer; everything else waits on 292.",
+  "clauses": {
+   "Allowed transfer creates a new artifact and target grant, keeps digest and origin, makes no source copy": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "stage and admission consumer of exportSelectedAttachment, interface-matrix.md:9",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds exportSelectedAttachment 0 times (absenceChecks); present on HEAD at src/attachments/service.ts exportSelectedAttachment, with no consumer"
+   },
+   "No source authority, target denied, revoke before commit, duplicate stage": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "stage/admission with assertSelectedExportEligible, interface-matrix.md:9",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds assertSelectedExportEligible 0 times (absenceChecks)"
+   },
+   "No transfer authority, existing grant, added-scope confirmation (C9-5 line 298)": {
+    "status": "unmet-dependency",
+    "owner": "292 and 294",
+    "contract": "292 transfer authority and 294 collaboration tool grant cases",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds authorityEpoch 0 times (absenceChecks)"
+   }
+  }
+ },
+ "J04": {
+  "summary": "Waits on the 292 artifact read.",
+  "clauses": {
+   "B seals a PDF result and the requester rereads it as original, text, pages and OCR": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "readAuthorizedDocument collaboration_artifact branch with 292 grants and storage, interface-matrix.md:10",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds collaboration_artifact 0 times (absenceChecks); on HEAD the branch returns 501 at src/attachments/service.ts readAuthorizedDocument"
+   },
+   "Scan sentinel, page attribution and digest on that artifact": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "as above",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds scoped_document 0 times (absenceChecks)"
+   },
+   "No fake owner event and no generic reader expansion": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "one hold-resume dispatcher, interface-matrix.md:10",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds scoped_document 0 times (absenceChecks)"
+   }
+  },
+  "note": "Q03 proves these representations only for owner attachments, not for a 292 artifact."
+ },
+ "J05": {
+  "summary": "Waits on 292 and 294.",
+  "clauses": {
+   "Selected revoke against transfer commit has one winner": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "commit transaction with assertSelectedExportEligible",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds assertSelectedExportEligible 0 times (absenceChecks)"
+   },
+   "A committed independent copy is not falsely revoked": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "artifact storage",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds scoped_document 0 times (absenceChecks)"
+   },
+   "Request cancel is exact-activation, pending snapshot cannot be cleaned, explicit Trash after completion": {
+    "status": "unmet-dependency",
+    "owner": "292 and 294",
+    "contract": "292 Q10/Q19/Q20 and 294 Q05/Q09",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds collaboration_artifact 0 times (absenceChecks)"
+   },
+   "Revoke-all and new explicit scope (C9-5 line 298)": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "explicit revoke-all",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds authorityEpoch 0 times (absenceChecks)"
+   }
+  },
+  "note": "Q10-barrier proves a single winner only for a read against a revoke, not for a transfer commit."
+ },
+ "J06": {
+  "summary": "Waits on 292 and 294.",
+  "clauses": {
+   "An unrelated required question does not block collaboration": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "collaboration dispatcher",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds collaboration_artifact 0 times (absenceChecks)"
+   },
+   "After restart or rotation the real binding is rechecked and authority, origin and owner conversation hold": {
+    "status": "unmet-dependency",
+    "owner": "292 and 294",
+    "contract": "agent_lifecycle.epoch and typed origin (interface-matrix.md:12); AgentAccessView (interface-matrix.md:11)",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds agent_lifecycle 0 times (absenceChecks)"
+   },
+   "No unknown re-execution and no duplicate grant from a late reply": {
+    "status": "unmet-dependency",
+    "owner": "292",
+    "contract": "operation ledger and grant binding",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds agent_lifecycle 0 times (absenceChecks)"
+   },
+   "Revoke-all and new explicit scope (C9-5 line 298)": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "explicit revoke-all",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds authorityEpoch 0 times (absenceChecks)"
+   }
+  },
+  "note": "Q06 and Q11 prove rebinding and no replay only for 293 owner attachments."
+ },
+ "J07": {
+  "summary": "Waits on 292 and 294 in one engine patch.",
+  "clauses": {
+   "One integrated engine patch holds DocumentContent and the 294 single authorizer": {
+    "status": "unmet-dependency",
+    "owner": "294",
+    "contract": "294 single-authorizer in the same engine patch, interoperability-command3.md:59",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds singleAuthorizer 0 times (absenceChecks); origin/dev 2183330a: git grep over src and host finds DocumentContent 0 times (absenceChecks); the 293 document patch is on HEAD only (absenceChecks.paths)"
+   },
+   "Helper, native tool and replay tests on the same SDK and manifest SHA": {
+    "status": "unmet-dependency",
+    "owner": "292 and 294",
+    "contract": "292 T13 and 294 package and engine check, interoperability-command3.md:59",
+    "missingOnOriginDev": "origin/dev 2183330a: git grep over src and host finds singleAuthorizer 0 times (absenceChecks)"
+   },
+   "Shared managed-call and origin union verified in one patch SHA (C9-5 line 298)": {
+    "status": "unmet-dependency",
+    "owner": "292 and 294",
+    "contract": "src/agent/managed-call.ts and typed origin, interface-matrix.md:8,12",
+    "missingOnOriginDev": "origin/dev 2183330a: src/agent/managed-call.ts and host/omo-bridge/managed-call.ts absent (absenceChecks.paths); origin/dev 2183330a: git grep over src and host finds agent_lifecycle 0 times (absenceChecks)"
+   },
+   "Public document input and subscription page images are not confused": {
+    "status": "proven-for-293-alone",
+    "evidence": "runtime/coverage.json Q03 (native route sends the original PDF; pages route sends images and no PDF bytes)",
+    "limit": "Not proven in the joint patch, which needs the two rows above."
+   }
+  }
+ }
+}

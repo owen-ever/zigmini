@@ -1,0 +1,55 @@
+{
+  "command": "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy android -- perl -e 'alarm shift; exec @ARGV' 1800 bash -c 'printf \"T8_FULL_BUILD_PID=%s\\n\" \"$$\"; exec ./android/build.sh test'",
+  "monitor": "mon_5KHV3X9HSXWGD0PJ",
+  "exit": 0,
+  "gradle": "BUILD SUCCESSFUL in 5m 44s",
+  "tasks": [":core:test", ":app:testDebugUnitTest", ":app:assembleDebug"],
+  "core": {"tests": 162, "passed": 161, "skipped": 1, "failures": 0, "errors": 0},
+  "app": {"tests": 534, "passed": 534, "skipped": 0, "failures": 0, "errors": 0},
+  "newConsumerCases": {
+    "core": 12,
+    "app": 17,
+    "passed": 29,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "existingSkip": {
+    "suite": "dev.zigmini.core.GatewayLiveTest",
+    "case": "realGatewayAuthInboxCasNativePermissionRestartAndRegressions",
+    "reason": "Existing assumption: run ./android/build.sh test-live",
+    "source": "android/core/src/test/kotlin/dev/zigmini/core/GatewayLiveTest.kt:81",
+    "scope": "The ordinary build.sh test gate does not configure the separate live fixture. This skip is disclosed, not claimed as live authorization or host-file proof."
+  },
+  "apk": {
+    "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+    "bytes": 13159548,
+    "sha256": "892756ab8a9101f58c21aeaa3de79d76e2c964ed1216628b32616c9157fe6ff2",
+    "installed": false
+  },
+  "mutationTarget": {
+    "class": "android/core/build/classes/kotlin/main/dev/zigmini/core/HostDocumentsKt.class",
+    "finalSha256": "34a6f3ac29847b6a57a5300fba48ae42430e7043bb00dc3442de54e600eaf571",
+    "previousMutationClassSha256": "0890c3ebef2979e6164731b553d1e99ad8ed488a72abe86a4d3be4dc32e738c2",
+    "decision": "Hashes differ after final compilation. Preserve the previous passing mutation history but do not reuse it as final proof. Run the same scoped mutation command with a fresh seed against this final class."
+  },
+  "pressure": {
+    "swapUsedMiBBefore": 6226.62,
+    "swapUsedMiBAfter": 5906.62,
+    "swapFreeMiBAfter": 1261.38,
+    "fseventsdRssKiBAfter": 4544,
+    "diskAvailableGiBAfter": 96,
+    "containerMemoryLimitMiB": 3584
+  },
+  "cleanup": {
+    "fullBuildPid": 34131,
+    "fullBuildPidReaped": true,
+    "fullBuildLabelledContainersRemaining": 0,
+    "task8NamedFixtureContainersRemaining": 0,
+    "sharedGradleLock": "absent",
+    "ownedHostTempRoots": [],
+    "trashRequired": [],
+    "productionHomeEqualityClaimed": false
+  },
+  "proofBoundary": "Consumer Kotlin/Compose/HTTP formation and APK compilation only. No actual emulator, enrolled backend approval, native host-file I/O/parser, agent dispatch or model comprehension is inferred."
+}

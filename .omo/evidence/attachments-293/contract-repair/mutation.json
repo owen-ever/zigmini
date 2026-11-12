@@ -1,0 +1,97 @@
+{
+  "seed": 1417773439,
+  "exit": 0,
+  "cases": {
+    "newBehavioral": 14,
+    "newMutationRunnerCases": 2,
+    "newWatchers": 7,
+    "minimumPercent": 20,
+    "inclusivePercent": 43.75
+  },
+  "control": "passed",
+  "generated": 7,
+  "killed": 7,
+  "survived": 0,
+  "timeouts": 0,
+  "equivalents": [],
+  "mutants": [
+    {
+      "name": "scalar-position-overrun",
+      "source": "host/document-reader/Protocol.swift",
+      "before": "end += 1",
+      "after": "end += 3",
+      "beforeSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "afterSha256": "e21890ed5257bc4d7716996144eb0a55e33f8eb781edc6831bf60ae011ea6c27",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-0kocbH/Protocol.swift",
+      "killed": true
+    },
+    {
+      "name": "text-byte-overrun",
+      "source": "host/document-reader/Protocol.swift",
+      "before": "static let textBytes = 48 * 1024",
+      "after": "static let textBytes = 50 * 1024",
+      "beforeSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "afterSha256": "67742e6478fdf5daae36985453453c1608498f19b4547cb45fbc5421c96b6b3b",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-rVVnMd/Protocol.swift",
+      "killed": true
+    },
+    {
+      "name": "line-overrun",
+      "source": "host/document-reader/Protocol.swift",
+      "before": "lines < (request.options.lineLimit ?? 2000)",
+      "after": "lines < ((request.options.lineLimit ?? 2000) + 2)",
+      "beforeSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "afterSha256": "ed37f15d267a4f3d9115b4d02007c6fee3ba6c9d8a1df869d0d507e340a24d56",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-4K8SXm/Protocol.swift",
+      "killed": true
+    },
+    {
+      "name": "prepared-byte-overrun",
+      "source": "host/document-reader/Protocol.swift",
+      "before": "static let preparedTextBytes = 20 * 1024 * 1024",
+      "after": "static let preparedTextBytes = 22 * 1024 * 1024",
+      "beforeSha256": "a91b50b0ceb077fc6e18aa00b9744da9c02dfbe69b58e1d4431d2aa02d52d8b3",
+      "afterSha256": "dde998e21f408bec4f8449418c55fadc448ab398e4891cdf7e5b588f36be891f",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-protocol-mutant-HE32zy/Protocol.swift",
+      "killed": true
+    },
+    {
+      "name": "boolean-flip",
+      "source": "test/fixtures/attachments/contracts/schema.ts",
+      "before": "\treturn { type: \"object\", properties, required, additionalProperties: false };",
+      "after": "\treturn { type: \"object\", properties, required, additionalProperties: true };",
+      "beforeSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "afterSha256": "8c263bca71e4df0b5def2abcaa9dbc40667bbcfbdb258ea6dac794e6b244e039",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-contract-mutant-GqZFKO/test/fixtures/attachments/contracts/schema.ts",
+      "killed": true
+    },
+    {
+      "name": "allow-zero-ready-revision",
+      "source": "test/fixtures/attachments/contracts/schema.ts",
+      "before": "minimum: 1, maximum: Number.MAX_SAFE_INTEGER",
+      "after": "minimum: -1, maximum: Number.MAX_SAFE_INTEGER",
+      "beforeSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "afterSha256": "7215c74f44e52d5cd39e6674ca2f588d8ed32942ae10472d2925a2ae1d23fef9",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-contract-mutant-mbhDJC/test/fixtures/attachments/contracts/schema.ts",
+      "killed": true
+    },
+    {
+      "name": "reject-truthful-null",
+      "source": "test/fixtures/attachments/contracts/schema.ts",
+      "before": "case \"null\": return value === null;",
+      "after": "case \"null\": return false;",
+      "beforeSha256": "225bc8b2c77cf98220ce5e6063d87634efa8055ce84198c5ec44990183c7647e",
+      "afterSha256": "024be094675367070f1bf7dfffef91be4186e294b5a6dc582056060f9a688f44",
+      "matchesRecordedMutation": true,
+      "retainedSource": "~/.Trash/attachment-contract-mutant-WXwS0c/test/fixtures/attachments/contracts/schema.ts",
+      "killed": true
+    }
+  ],
+  "rawLog": "mutation.log"
+}

@@ -1,0 +1,127 @@
+{
+  "task": "agent-collaboration-292 owner gap hold UI (takeover 56c69b17), branch gap/hold-ui-56c69b17 on base e02041fe",
+  "typecheck": {
+    "command": "bun run typecheck (tsc --noEmit)",
+    "result": "clean",
+    "lastRun": "2026-11-11T18:15Z, after the last test edit (tests/typecheck-hold-web-after-message-hold-guard.log, *.log ignored by git)"
+  },
+  "unit": {
+    "holdWeb": {
+      "command": "bun test test/unit/agent-collaboration-hold-web.test.ts",
+      "result": "10 pass / 0 fail (18:15Z, final tree)"
+    },
+    "failBefore": {
+      "file": "fail-before.txt",
+      "result": "base tree e02041fe + the new tests: 9 pass / 14 fail across 2 files; the same files pass on this branch"
+    },
+    "fullSplit": {
+      "command": "bun run typecheck && bun scripts/test-split.ts unit",
+      "result": "4908 pass, no named test failure, 1 error: test/unit/attachment-engine.test.ts cannot load (needs a gitignored node_modules under .omo/evidence/attachments-293/task-5/attempt-4/<sha>/omo/5.1.51-zgw.4/ that this worktree does not have; 293-owned, untouched on this branch)",
+      "lastRun": "18:13Z; every src/ and web/ edit predates it, the only later edit is the guard file re-run above"
+    }
+  },
+  "contract": {
+    "command": "bun test test/contract (named set)",
+    "result": "22 pass / 0 fail across 10 files (17:39Z; all src/ edits predate it; no contract test reads web/app.js, web/decisions.js, web/style.css or web/i18n/decisions.js)"
+  },
+  "mutation": {
+    "rule": "new cases 25 (read 15, hold-web 10); mutation watchers 20 (read 14, hold-web 6 guards) = 80%; fresh random seed per run, real code mutants, 0 survivors required",
+    "read": {
+      "seed": 1400231340,
+      "created": 14,
+      "killed": 14,
+      "survivors": 0,
+      "file": "mutation/2026-11-11T163800Z-agent-collaboration-read-seed1400231340.json"
+    },
+    "holdWeb": [
+      {
+        "seed": 728615682,
+        "killed": "23/24",
+        "survivor": "reviewOutcomeText allowed/unknown wording; guard extended",
+        "file": "mutation/2026-11-11T163701.557Z-agent-collaboration-hold-web-seed728615682.json"
+      },
+      {
+        "seed": 253611702,
+        "killed": "23/24",
+        "survivor": "artifactReviewRequest choice guard; guard extended",
+        "file": "mutation/2026-11-11T165415.684Z-agent-collaboration-hold-web-seed253611702.json"
+      },
+      {
+        "seed": 624226349,
+        "killed": "24/24",
+        "file": "mutation/2026-11-11T173015.973Z-agent-collaboration-hold-web-seed624226349.json"
+      },
+      {
+        "seed": 1560125793,
+        "killed": "22/24",
+        "survivor": "presentation() message-hold line (statement deletion, recheck flip) was in the sampled region but unpinned; a guard now asserts the message-hold presentation verbatim",
+        "file": "mutation/2026-11-11T181329.841Z-agent-collaboration-hold-web-seed1560125793.json"
+      },
+      {
+        "seed": 1560125793,
+        "replay": true,
+        "killed": "24/24",
+        "file": "mutation/2026-11-11T181559.750Z-agent-collaboration-hold-web-seed1560125793.json"
+      },
+      {
+        "seed": 1754805877,
+        "killed": "24/24",
+        "file": "mutation/2026-11-11T181600.915Z-agent-collaboration-hold-web-seed1754805877.json"
+      }
+    ],
+    "equivalent": []
+  },
+  "browserQa": {
+    "engine": "Aside CLI repl (browser order 1), own tabs only, each closed in its step, viewport measured against a fresh tab afterwards",
+    "fixture": "test/fixtures/agent-collaboration-hold-web-qa.ts inside the heavy test slot",
+    "runs": [
+      {
+        "at": "17:49Z",
+        "result": "9/9 steps pass (web tree before the i18n-key, chip-in-decisions.js and 44px edits)"
+      },
+      {
+        "at": "18:20Z",
+        "result": "9/9 steps pass on the final tree; this run's checks.json, cleanup.json and screenshots are the ones kept"
+      }
+    ],
+    "viewports": [
+      "1440x900 dark",
+      "1440x900 light",
+      "390x844 dark",
+      "390x844 light"
+    ],
+    "screenshots": [
+      "desktop-dark-cards.png",
+      "desktop-light-cards.png",
+      "mobile-dark-cards.png",
+      "mobile-light-cards.png",
+      "desktop-dark-after-allow-deny.png",
+      "desktop-dark-outcome-owner-refused.png",
+      "desktop-dark-outcome-network.png",
+      "desktop-dark-outcome-conflict.png",
+      "desktop-dark-outcome-allowed.png",
+      "desktop-dark-after-restart.png"
+    ],
+    "screenshotsNote": "*.png under .omo is gitignored; the files stay in the worktree folder",
+    "storeFacts": "allow: state allowed, resumeState queued, 1 agent.collaboration.input, 0 dispatches, released false; deny: state denied, 0 inputs; releases 0 (checks.json store)"
+  },
+  "scan": {
+    "command": "zigmini scan <worktree> --scope all",
+    "exit": 0,
+    "findings": {
+      "total": 0,
+      "byRule": {}
+    },
+    "at": "after the last edit (scan-final.log, ignored)"
+  },
+  "cleanup": {
+    "processes": "none left (ps for the worktree, the QA port, the fixture)",
+    "tempRoots": "the fixture's inbox server removed its own root on stop; no zgw-mutant-agent-collaboration-hold-web-* root left; four zgw-inbox-server-* roots in $TMPDIR date from Oct 19, Oct 21, Nov 9 and Nov 11 15:44Z (before this session) and belong to other runs, left untouched",
+    "zigminiHome": "no file created or modified under ~/.zigmini (outside data/, never opened) during the final QA run"
+  },
+  "notCommitted": [
+    ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (appended by the contract run; another gap's evidence, left as is for the orchestrator)",
+    "node_modules",
+    "*.log and *.png under the evidence folder (gitignored)"
+  ]
+}

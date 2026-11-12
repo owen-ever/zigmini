@@ -1,0 +1,1 @@
+const lst=await listBrowserTabs(); console.log('OWNED_TABS '+lst.filter(t=>/localhost:(5[0-9]{4})|127\.0\.0\.1:(5[0-9]{4})/.test(t.url||'')).length)

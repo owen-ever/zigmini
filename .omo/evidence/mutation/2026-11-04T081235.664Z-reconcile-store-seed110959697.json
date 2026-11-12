@@ -1,0 +1,233 @@
+{
+  "target": "bug 282 Store.closeByReconcile",
+  "seed": 110959697,
+  "count": 20,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 3154,
+  "results": [
+    {
+      "id": "src/store.ts#relational-flip#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) >= 0) return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "file": "src/store.ts",
+      "line": 1562,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "after": "",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: report_conflict",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"live\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/store.ts#number-shift#0#const latest = commands.at(-1);",
+      "file": "src/store.ts",
+      "line": 1564,
+      "operator": "number-shift",
+      "before": "\t\t\tconst latest = commands.at(-1);",
+      "after": "\t\t\tconst latest = commands.at(-2);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return this.getWork(workId);",
+      "file": "src/store.ts",
+      "line": 1577,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn this.getWork(workId);",
+      "after": "",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "\t\t\tif (latest?.seq !== expectedSeq && this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "killedBy": "a-stale-expected-seq-changes-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "file": "src/store.ts",
+      "line": 1562,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "after": "\t\t\tif (work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery !== \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "\t\t\tif (latest?.seq === expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "file": "src/store.ts",
+      "line": 1562,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "after": "\t\t\tif (!work && terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: report_conflict",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" && c.delivery === \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "return-change",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return \"context_changed\";",
+      "killedBy": "a-stale-expected-seq-changes-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/store.ts#number-shift#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "number-shift",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 1) return null;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 138
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" && c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "file": "src/store.ts",
+      "line": 1562,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "after": "\t\t\tif (!work || terminalWork(work.status) || work.status !== \"waiting_input\") return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: false == true",
+      "verdict": "killed",
+      "ms": 128
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery !== \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "file": "src/store.ts",
+      "line": 1565,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;",
+      "after": "",
+      "killedBy": "a-stale-expected-seq-changes-nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 191
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"needs_review\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "file": "src/store.ts",
+      "line": 1562,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!work || terminalWork(work.status) || work.status === \"waiting_input\") return null;",
+      "after": "\t\t\tif (!work || terminalWork(work.status) && work.status === \"waiting_input\") return null;",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: report_conflict",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#const settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "file": "src/store.ts",
+      "line": 1566,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery === \"unknown\").map((c) => c.id);",
+      "after": "\t\t\tconst settled = commands.filter((c) => c.delivery === \"pending\" || c.delivery === \"sending\" || c.delivery !== \"unknown\").map((c) => c.id);",
+      "killedBy": "unreachable-cancel-closes-settles-every-unsettled-command-and-records-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    }
+  ],
+  "survivors": [
+    "src/store.ts#number-shift#0#if (latest?.seq !== expectedSeq || this.unresolvedWorkDecisions(workId) > 0) return null;"
+  ]
+}

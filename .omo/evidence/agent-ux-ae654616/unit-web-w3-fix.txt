@@ -1,0 +1,5 @@
+# agent-ux-ae654616 wave 3 fix - final checks on the committed lane (HEAD 13ad03c8)
+# commands (from the worktree): env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bunx tsc --noEmit -p . (exit 0); same env, bun test test/unit/*-web.test.ts test/unit/web-i18n-c.test.ts test/unit/agent-api.test.ts (exit 0)
+ 510 pass
+ 0 fail
+Ran 510 tests across 31 files. [437.00ms]

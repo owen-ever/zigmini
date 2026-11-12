@@ -1,0 +1,77 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"29901da5-a918-407d-9a59-ee5fb35471f5","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","target_agent":"B","state":"waiting_peer"},{"id":"4db79249-ce34-45d6-a7ad-f3765cda0355","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":"29901da5-a918-407d-9a59-ee5fb35471f5","target_agent":"C","state":"waiting_peer"},{"id":"1ba9b75c-eefb-4751-9b85-1abb60cccce4","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":"4db79249-ce34-45d6-a7ad-f3765cda0355","target_agent":"D","state":"waiting_peer"},{"id":"beb2ec59-4b81-4d77-be3e-f744b12be9d0","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":"1ba9b75c-eefb-4751-9b85-1abb60cccce4","target_agent":"E","state":"waiting_peer"},{"id":"0bddb6d8-7ccf-418c-b4ab-4e07629a66be","root_id":"9c6f0ac3-1150-416e-9900-c03e98e3fe53","parent_id":"beb2ec59-4b81-4d77-be3e-f744b12be9d0","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-xOaoei","connections":1}
+✓ Q-09 parent ancestry has no depth cap and one unfinished child [15.74ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-f8P7jp","connections":2}
+✓ Q-04 consumed evidence cannot regress after late ACK or reopen [8.48ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-NV0NK1","connections":2}
+✓ Q-10 uncertain dispatch is durable and cannot be claimed again [7.95ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-c0xm7G","connections":1}
+✓ Q-06 unresolved exact decision blocks terminal result [7.78ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-hvb6ZB","connections":1}
+✓ Q-11 cancel CAS fences results and waits for exact quiescence [7.88ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-PwRlL0","connections":1}
+✓ Q-03 admission rolls back receipts and rows on a late write fault [7.05ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-ck5sFr","connections":1}
+✓ J03 pending stage has no fake artifact and owner answer cannot be generic [8.35ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-0ogFpn","connections":1}
+✓ J05 completed result grant revoke leaves result immutable and blocks new reads [7.93ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-YFDDYW","connections":1}
+✓ J04 review alone cannot resume before exact settle and never creates user input [9.33ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-dlE4Db","connections":2}
+✓ J04 exact settle review resume dispatch release use one durable fresh binding [9.11ms]
+T2_MIGRATION_DB_CLOSED /tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-migration-VXQ0MK
+✓ migration rollback preserves legacy data and original decision CHECK [8.50ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-paCBVv","connections":2}
+✓ artifact hold survives legacy MessageGuard restart without failed or unconfirmed mutation [8.45ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-mOwqJc","connections":1}
+✓ J04 deny remains terminal review without automatic new questions [8.21ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-qriFTU","connections":1}
+✓ J04 cancel remains terminal review without automatic new questions [7.75ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-uueegr","connections":1}
+✓ J05 revoke fences late helper release and preserves completed producer [8.04ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-VKpE77","connections":1}
+88 | 			throws(() => w.store.trashAgentArtifact(p.artifact.id));
+89 | 			w.store.revokeAgentArtifactGrant({ requestId: p.requestId, artifactId: p.artifact.id, grantId: p.grant.grantId, expectedRevision: 1, operationId: crypto.randomUUID(), ownerPrincipalRef: "owner:fixture", granteeConv: "main" });
+90 | 			// When the active reader still exists, then settles its helper and lease.
+91 | 			throws(() => w.store.trashAgentArtifact(p.artifact.id));
+92 | 			w.store.settleAgentArtifactReader(reader.readId, { helperStopped: true, leaseReleased: true });
+93 | 			w.store.trashAgentArtifact(p.artifact.id);
+                ^
+TypeError: w.store.trashAgentArtifact is not a function. (In 'w.store.trashAgentArtifact(p.artifact.id)', 'w.store.trashAgentArtifact' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-adversarial.ts:93:12)
+✗ J05 live grant and readers prevent Trash while tombstone preserves identity [10.61ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-ZmP8TI","connections":1}
+108 | 			const submitted = w.store.submitDecision(decision.id, { expectedRevision: 1, submissionId: crypto.randomUUID(), mode: "answer", response: { value: "Allow" }, liveBinding: { sourceSessionPath: binding.sessionPath, sourceRequestId: "permission" } });
+109 | 			const answered = w.store.transitionDecision(decision.id, submitted.revision, { status: "delivered", reason: "permission_receipt" });
+110 | 			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "operation:1", continuationId: "continuation:1", collaborationRequestId: accepted.requestId, blockedActivationId: activation.id, originInputSeq: activation.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+111 | 			const gate = { ...w.gate, mode: "authority" as const, access: (_tx: Database, agentId: string) => ({ agentId, convId: agentId, lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 4, policyRevision: 2 }) };
+112 | 			// When the real outcome is consumed twice.
+113 | 			const first = w.store.acceptCollaborationPermissionOutcome(outcome, binding, gate);
+                               ^
+TypeError: w.store.acceptCollaborationPermissionOutcome is not a function. (In 'w.store.acceptCollaborationPermissionOutcome(outcome, binding, gate)', 'w.store.acceptCollaborationPermissionOutcome' is undefined)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-adversarial.ts:113:26)
+✗ J06 permission outcome consumes exact stored decision and continuation only once [8.89ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-SDu7b3","connections":2}
+✓ Q-03 exact operation survives reopen and rejects changed payload [7.37ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-pEG5XR","connections":1}
+✓ Q-15 stale binding and self invocation cannot admit [6.58ms]
+T2_Q03_DB {"requests":[{"id":"b8387959-9c46-4094-8469-e86eadae58ec","root_id":"b8387959-9c46-4094-8469-e86eadae58ec","parent_id":null,"submission_key":"[\"durable:main\",\"call:1\",\"request\"]"}],"activations":[{"id":"c2c157c3-1781-4919-99a3-95101d1dd918","request_id":"b8387959-9c46-4094-8469-e86eadae58ec","input_id":"4cae7504-8787-455f-a285-351462138b0b","input_seq":11}],"cards":[{"seq":9,"conv":"main","request_id":"b8387959-9c46-4094-8469-e86eadae58ec"},{"seq":10,"conv":"A","request_id":"b8387959-9c46-4094-8469-e86eadae58ec"}],"grants":[],"writerPids":[1323,1325],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"b8387959-9c46-4094-8469-e86eadae58ec\",\"state\":\"queued\",\"revision\":1}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":true,\"value\":{\"requestId\":\"b8387959-9c46-4094-8469-e86eadae58ec\",\"state\":\"queued\",\"revision\":1}}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-nbUkzw","connections":1}
+✓ Q-03 independent writer processes share one atomic admission [25.73ms]
+T2_CAS_RACE {"winner":"result","first":{"ok":true,"value":{"id":"190f0f7e-15f9-48c1-9a57-d0b7cd23fc1c","requestId":"8855c628-79a3-4daf-a9db-178051e4542c","activationId":"14407086-6f2d-41d4-aa6d-4a1c6bb54a57","submissionKey":"[\"durable:A\",\"result-race\",\"result\"]","payloadSha":"b9dce16d02ec701defcadd6945041b440c39ba9296838175f1b708742d41abb2","text":"DONE","outcome":"completed","manifest":[],"committedAt":"2026-11-05T16:02:12.241Z"}},"second":{"ok":false,"error":"request_revision_conflict"},"writerPids":[1329,1330],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"id\":\"190f0f7e-15f9-48c1-9a57-d0b7cd23fc1c\",\"requestId\":\"8855c628-79a3-4daf-a9db-178051e4542c\",\"activationId\":\"14407086-6f2d-41d4-aa6d-4a1c6bb54a57\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"payloadSha\":\"b9dce16d02ec701defcadd6945041b440c39ba9296838175f1b708742d41abb2\",\"text\":\"DONE\",\"outcome\":\"completed\",\"manifest\":[],\"committedAt\":\"2026-11-05T16:02:12.241Z\"}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"request_revision_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-5Oz3Wi","connections":1}
+✓ Q-11 independent writers serialize result before its competitor [25.40ms]
+T2_CAS_RACE {"winner":"cancel","first":{"ok":true,"value":{"requestId":"e2676ace-e4ef-4cfa-8504-3d276ccc5ecb","state":"cancelled","revision":3}},"second":{"ok":false,"error":"result_conflict"},"writerPids":[1331,1332],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"e2676ace-e4ef-4cfa-8504-3d276ccc5ecb\",\"state\":\"cancelled\",\"revision\":3}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"result_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-gypCNN","connections":1}
+✓ Q-11 independent writers serialize cancel before its competitor [23.56ms]
+
+ 20 pass
+ 2 fail
+Ran 22 tests across 1 file. [262.00ms]
+error: script "heavy" exited with code 1
+T2_ADVERSARIAL_RED_EXIT=1

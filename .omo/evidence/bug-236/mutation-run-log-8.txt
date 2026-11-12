@@ -1,0 +1,29 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation work-question-release
+$ bun scripts/mutation-run.ts work-question-release
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=8337
+bun test v1.4.2 (744846f84)
+
+test/mutation/work-question-release.test.ts:
+MUTATION_SEED seed=359431843 sample=12 candidates=36 excluded=0
+MUTATION_CONTROL ms=88 limit=10000
+MUTANT {"file":"src/store.ts","line":1927,"operator":"logical-flip","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;","after":"if (blockedQuestion(decision) && releasedWorkQuestion(decision)) return null;","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":1927,"operator":"statement-deletion","before":"if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;","after":"","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":372,"operator":"logical-flip","before":"return decision.workId !== null && decision.method === \"question\" && !decision.permission &&","after":"return decision.workId !== null && decision.method === \"question\" || !decision.permission &&","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"logical-flip","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" && decision.submissionId !== null) return false;","killedBy":"an optional work question, a main question, an answered question and a stopped service release nothing: a question under review without a submission is not released"}
+MUTANT {"file":"src/decisions.ts","line":396,"operator":"boolean-flip","before":"if (this.stopped) return false;","after":"if (this.stopped) return true;","killedBy":"an optional work question, a main question, an answered question and a stopped service release nothing: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"boolean-flip","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return true;","killedBy":"a live required work question is released into an open inbox item, once: a released question is not released again"}
+MUTANT {"file":"src/decisions.ts","line":314,"operator":"logical-flip","before":"const released = (decision.bindingState === \"closed\" && decision.reason === \"main_released\") || releasedWorkQuestion(decision);","after":"const released = (decision.bindingState === \"closed\" || decision.reason === \"main_released\") || releasedWorkQuestion(decision);","killedBy":"a work question whose native wait closed for another reason is not resumed by a chat-card answer: Missing expected exception: a chat-card answer to a closed native wait is refused, not resumed"}
+MUTANT {"file":"src/store.ts","line":373,"operator":"equality-flip","before":"decision.bindingState === \"closed\" && decision.reason === INSTRUCTION_RELEASED;","after":"decision.bindingState !== \"closed\" && decision.reason === INSTRUCTION_RELEASED;","killedBy":"a newer instruction leaves a released work question answerable, while it makes an optional one stale: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/decisions.ts","line":399,"operator":"literal-swap","before":"this.store.setDecisionBinding(decision.id, decision.revision, { state: \"closed\", reason: INSTRUCTION_RELEASED });","after":"this.store.setDecisionBinding(decision.id, decision.revision, { state: \"pending\", reason: INSTRUCTION_RELEASED });","killedBy":"a live required work question is released into an open inbox item, once: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')"}
+MUTANT {"file":"src/decisions.ts","line":401,"operator":"statement-deletion","before":"return true;","after":"","killedBy":"a live required work question is released into an open inbox item, once: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":396,"operator":"statement-deletion","before":"if (this.stopped) return false;","after":"","killedBy":"an optional work question, a main question, an answered question and a stopped service release nothing: Expected values to be strictly equal:"}
+MUTANT {"file":"src/decisions.ts","line":398,"operator":"logical-flip","before":"if (decision.workId === null || !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","after":"if (decision.workId === null && !blockedQuestion(decision) || decision.status !== \"pending\" || decision.submissionId !== null) return false;","killedBy":"a live required work question is released into an open inbox item, once: a released question is not released again"}
+MUTATION_RESULT seed=359431843 killed=12/12 ms=1260
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/bug-236-7a3c99fa/.omo/evidence/bug-236/2026-11-05T002814.632Z-work-question-release-seed359431843.json
+(pass) work question release guards (bug 236) kill a seeded sample of code mutants of the release code [1261.57ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1269.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1

@@ -184,16 +184,23 @@ test("agent (f): gateway restart during compaction recovers the same native thre
 test("agent (g): rotation releases the old writer lock and the replacement acquires it", async () => {
 	const t = await agentRig({ model: "default" });
 	try {
-		await t.open();
+		const sessionId = await t.open();
 		const old = t.lock();
+		const refused = t.wait("turn.completed");
+		await t.send("write a note");
+		await refused;
+		expect(existsSync(join(t.knowledge, "zgw-note.txt"))).toBe(false);
+		const rootWrite = t.h.events.find(event => event.sessionId === sessionId && event.type === "tool_execution_end" && event.toolName === "write");
+		expect(rootWrite?.isError).toBe(true);
+		expect(text(data(rootWrite?.result).content)).toContain("agent_write_outside_outputs");
 		const other = await t.command<{ sessionId: string }>("open_session", {
 			sessionPath: join(t.h.sessionDir, "agent-contender.jsonl"), cwd: t.knowledge, kind: "interactive",
 			permissionPreset: "full-access", context: { zgw_role: "agent", zgw_agent: t.id, zgw_conv: t.conv },
 		});
 		const idle = t.h.waitForEvent("contender settled", event => event.sessionId === other.sessionId && event.type === "agent_settled");
-		await t.command("prompt", { sessionId: other.sessionId, message: "write a note" });
+		await t.command("prompt", { sessionId: other.sessionId, message: "write a note under notes/" });
 		await idle;
-		expect(existsSync(join(t.knowledge, "zgw-note.txt"))).toBe(false);
+		expect(existsSync(join(t.knowledge, "notes", "zgw-note.txt"))).toBe(false);
 		expect(t.h.events).toContainEqual(expect.objectContaining({ sessionId: other.sessionId, type: "tool_execution_end", isError: true }));
 		await t.command("close_session", { sessionId: other.sessionId });
 		expect(t.lock()).toEqual(old);
@@ -201,10 +208,10 @@ test("agent (g): rotation releases the old writer lock and the replacement acqui
 		await t.hub.rotateSession(t.conv, "manual");
 		expect(existsSync(join(t.knowledge, ".lock"))).toBe(false);
 		const done = t.wait("turn.completed");
-		await t.send("write a note");
+		await t.send("write a note under notes/");
 		await done;
 		expect(t.lock().sessionId).not.toBe(old.sessionId);
-		expect(readFileSync(join(t.knowledge, "zgw-note.txt"), "utf8")).toBe("written through the gateway\n");
+		expect(readFileSync(join(t.knowledge, "notes", "zgw-note.txt"), "utf8")).toBe("written through the gateway\n");
 	} finally { await t.stop(); }
 }, 180_000);
 

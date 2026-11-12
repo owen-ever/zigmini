@@ -1,0 +1,122 @@
+# agent-ux-ae654616 todo 13 - tests on the unchanged code (before the fix)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# new: agent-web.test.ts (1 test: unchangedSource, saveOutcome, saveErrorLine sentences, app.js save flow keeping the editor on failure), agent-web.guards.ts (1 guard: an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed)
+
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.79ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [2.00ms]
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.74ms]
+(pass) agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only [1.43ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [1.86ms]
+(pass) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [0.93ms]
+325 | });
+326 | 
+327 | test("agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state", () => {
+328 | 	const detail = { id: "abcdef01", name: "면접관", source: "---\nname: 면접관\ndescription: d\n---\nbody\n", registry: REGISTRY, fields: { name: "면접관", description: "d" }, origins: {}, definitionSha: "sha-1", sha: "sha-1", stale: false };
+329 | 	const state = agents.editorState(detail, "agent");
+330 | 	expect([state.definitionSha, state.serverSource]).toEqual(["sha-1", detail.source]);
+                                                         ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "sha-1",
+-   
+- "---
+- name: 면접관
+- description: d
+- ---
+- body
+- "
+- ,
++   undefined,
++   undefined,
+  ]
+
+- Expected  - 9
++ Received  + 2
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:330:52)
+(fail) agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state [0.62ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [0.59ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.25ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.12ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.33ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.17ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.07ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.12ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.16ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.23ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header badge rotating the session, dialog, events and the per-conversation slash list [0.88ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.08ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.04ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [1.51ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.29ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.06ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.17ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.05ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.04ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.09ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.02ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.05ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.33ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.32ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.32ms]
+(pass) agent web guard: saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values [0.12ms]
+(pass) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [0.17ms]
+(pass) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.17ms]
+320 | 		strictEqual("name" in m.mergedFields(m.editorState({ source: "---\n---\n", registry: REGISTRY }, "defaults")), false);
+321 | 	} },
+322 | 	{ name: "an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed", run: ({ agents: m }) => {
+323 | 		// agent-ux todo 13 (bug 285): no request when the composed text equals the server text; the sha pair decides the message.
+324 | 		const state = m.editorState({ ...DETAIL, definitionSha: "sha-1" }, "agent");
+325 | 		strictEqual(state.serverSource, SOURCE);
+        ^
+AssertionError: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- '---\n' +
+-   '# note\n' +
+-   'name: 면접관\n' +
+-   'description: 모의 면접\n' +
+-   'tools:\n' +
+-   '  web: true\n' +
+-   'custom: kept\n' +
+-   '---\n' +
+-   '너는 면접관이다.\n'
+
+ generatedMessage: true,
+     actual: undefined,
+   expected: "---\n# note\nname: 면접관\ndescription: 모의 면접\ntools:\n  web: true\ncustom: kept\n---\n너는 면접관이다.\n",
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at run (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.guards.ts:325:3)
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w2/test/unit/agent-web.test.ts:649:92
+(fail) agent web guard: an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed [2.56ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.09ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.24ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.17ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.05ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.02ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.02ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.03ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.02ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.06ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.03ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.06ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.22ms]
+
+2 tests failed:
+(fail) agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state [0.62ms]
+(fail) agent web guard: an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed [2.56ms]
+
+ 46 pass
+ 2 fail
+ 414 expect() calls
+Ran 48 tests across 1 file. [48.00ms]
+EXIT=1

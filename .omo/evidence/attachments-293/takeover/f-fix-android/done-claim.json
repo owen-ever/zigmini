@@ -1,0 +1,82 @@
+{
+  "task": "Final review blocker B1, Android: owner-visible revoke and caveat on the sent document block (plan C5, C9-1, Q16)",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "9975f987, with uncommitted changes; no commit, merge or push was made",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "delivered": {
+    "place": "Sent document block in the chat message (SentHostDocument, android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt). It is separate from discard, which applies only to unsent chips.",
+    "action": "Revoke opens an inline confirmation in the app's existing dismiss-confirmation style with the caveat, Revoke access and Keep.",
+    "api": "POST /api/attachments/:id/revoke with grantId and expectedRevision (Gateway.revokeHostDocument).",
+    "revision": "CONFIRMED: expectedRevision is the grant's revision. Grants are created at 1 and the only update is in retireGrant (src/attachments/store.ts:546), so a live grant is always at revision 1. The app sends HOST_GRANT_FIRST_REVISION because neither message metadata nor status exposes the grant revision.",
+    "state_after": "Revoked or Unavailable label, the precise delivery state from the receipt, the caveat, Save original disabled, Revoke removed. State is reloaded from the gateway after an app restart and follows live attachment.updated events.",
+    "caveat": "Covers all four REVOCATION_LIMITS: model context, downloaded copies, derived outputs and collaboration copies. It is shown before and after revoke.",
+    "errors": {
+      "already_revoked": "attachment_cas_conflict and attachment_revoked show Revoked.",
+      "gone": "attachment_tombstoned, attachment_reference_unavailable, attachment_not_found and attachment_original_unavailable show Unavailable with a message.",
+      "blocked": "attachment_owner_inactive, agent_access_blocked, attachment_scope_mismatch, authority_epoch_mismatch and device_not_approved keep the block with a message.",
+      "retry": "attachment_provider_invalid, invalid_input, connection failures and any other code keep Revoke available with a message."
+    },
+    "other_device": "A document whose status this device can't read shows no Revoke; Save original stays as before."
+  },
+  "picker_look": "The file picker rows and surface were not changed; 48dp file rows remain.",
+  "tests": [
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.Host*Revoke*", "phase": "red against stubs", "exit": 1, "result": "7 of 8 failed. The eighth, no Revoke on another device's document, passes on a stub because the stub shows no action. An earlier run of the same command stopped on a test compile error. red.log holds the 7-failure run." },
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.Host*", "phase": "green", "exit": 0, "result": "BUILD SUCCESSFUL. green.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh test", "phase": "final", "exit": 0, "result": "BUILD SUCCESSFUL, 713 test cases in result XML, 0 failures or errors. final-android-test.log" },
+    { "command": "CLEAN UI_AFFECTED=4 bun run heavy android -- perl alarm 1000 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py", "phase": "emulator, one run", "exit": 0, "result": "q15-result.json step revoke_flow" }
+  ],
+  "emulator_proof": {
+    "method": "Real taps on the installed app against the isolated fixture gateway, with the HOST_SELECTOR_TESTING selector build and a scripted model.",
+    "observed": [
+      "Keep closed the confirmation and sent no revoke request.",
+      "Revoke access sent exactly one POST /revoke, status 200.",
+      "The attachment state became revoked and a download with the device's credentials returned 410.",
+      "Revoked and the caveat stayed after force-stopping and relaunching the app."
+    ],
+    "captures": ["40-active-sent-block.png", "41-confirm-with-caveat.png", "42-revoked.png", "43-revoked-after-restart.png"],
+    "reviewed": "Captures 41, 42 and 43 were looked at."
+  },
+  "mutation": {
+    "seed": 1975737679,
+    "runs": [
+      { "target": "hostRevokeFailure", "candidates": 11, "killed": 11, "survivors": 0 },
+      { "target": "sentDocumentStatus", "candidates": 2, "killed": 2, "survivors": 0 }
+    ],
+    "equivalents": 0,
+    "artifact": "mutation-seed-1975737679.txt",
+    "share": { "new_cases": 10, "mutation_surveillance": 2, "percent": 20 },
+    "limit": "All candidates were run, so the seed did not reduce the sets. The AppModel and Compose paths have no seeded mutants; regular tests cover them."
+  },
+  "changed_files": [
+    { "path": "android/core/src/main/kotlin/dev/zigmini/core/HostDocuments.kt", "sha256": "09f09e40fd2eec8ddb221b4951130ac0b3d9cbb64e818bde627aea11efff4150" },
+    { "path": "android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt", "sha256": "d1b93f2bc814de5b09720b04a0416bbf5ba361d50074ece9949bfca15a057710" },
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt", "sha256": "4b7485a5cf5c8ac9e07c8c7dda820397d64380102af182f10bf96b69c56426a4" },
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt", "sha256": "245c39cde3e6a164ecc4a273b4411c4d1be0019331514e4cad54e887e2c5e876" },
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt", "sha256": "97314618cb5af8ecbba31c3163fa32d716115df81b00deff2b386114e3002056" },
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt", "sha256": "64aa3021fdcea0b6c0555b29768ef7a0a79c58595c6042ff2dc8232cc4ae8d3e" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostDocumentRevokeTest.kt", "sha256": "1c1cb74c0627e45ef3b9c23bb67e6f47b6c730d9cc07916fb9fffbadf6e9a8c6" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostRevokeScreenTest.kt", "sha256": "cc06e23de96f73febe4af8625143f3a118b00e026debce38a9010c3566fbb597" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostRevokeMutationTest.kt", "sha256": "7a6fed18120758f9ea173196edbace226cc91d411934c8625bb3ca9630d7cf20" },
+    { "path": "test/fixtures/attachments/android/ui_runner.py", "sha256": "be1d24cc180ff11b5d19d0de4516bba97b5b87f0115136f66e3a2ab02b4f6f1a", "note": "added the revoke scenario" }
+  ],
+  "not_covered": [
+    "Explicit cleanup and the busy 409 and tombstone retry parts of Q16 were not built on Android. The blocker named the revoke action and caveat; the plan puts cleanup in housekeeping.",
+    "CONFIRMED by code: status is per attachment. If one file is granted in several messages and only one grant is revoked, after an app restart that block shows as active. Tapping Revoke then returns the conflict and shows Revoked.",
+    "The receipt's delivery line is shown only in the session that revoked; it is not available after a restart (43-revoked-after-restart.png)."
+  ],
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": "all stopped; recorded in q15-result.json",
+    "owned_processes_left": 0,
+    "ports_15037_5680_5681_listeners": 0,
+    "android_toolchain_containers_left": 0,
+    "owned_zgw_android_temp_left": 0,
+    "temp_folders": "Test temp roots were moved to macOS Trash by the fixtures. Nothing was deleted directly.",
+    "disk_free_gib_at_end": 73.57,
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched",
+    "gateway_data": "nothing under ~/.zigmini/data was opened"
+  },
+  "risks": [
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task."
+  ]
+}

@@ -1,0 +1,43 @@
+status: completed exit_code: 0
+OWNED_ROOT=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "210" env "HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz" "ZIGMINI_HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz/runtime" "ZGW_HOME=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz/runtime" "ZGW_OMO_BIN=~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo" bun run typecheck
+
+RESOURCE_PRE
+2026-11-08T16:50:09Z
+SHELL_PID=39686 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 57%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 412264052  27072504    94% 7152665 270725040    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 412264052  27072504    94% 7152665 270725040    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 498960  11.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 639744   2.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2456320   4.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 161712   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39647 39646 653760  15.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7152   1.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+$ tsc --noEmit
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-08T16:50:10Z
+SHELL_PID=39686 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 58%
+vm.swapusage: total = 3072.00M  used = 1986.56M  free = 1085.44M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on
+/dev/disk3s5   482797652 412264128  27072428    94% 7152669 270724280    3%   /System/Volumes/Data
+/dev/disk3s5   482797652 412264128  27072428    94% 7152669 270724280    3%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+17451 17448 500192   4.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+18457 18454 640080   1.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2456320   5.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 161968   1.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39647 39646 653872   1.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   7152   0.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+OWNED_ROOT_TO_TRASH=/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz
+TRASH_EXIT=0 TEST_EXIT=0

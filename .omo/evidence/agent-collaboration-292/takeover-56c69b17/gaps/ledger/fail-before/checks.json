@@ -1,0 +1,95 @@
+{
+  "gap": "T11-A4",
+  "engine": "Aside CLI repl (browser order 1), own tab closed in its step",
+  "viewport": [
+    1440,
+    900
+  ],
+  "colorScheme": "dark",
+  "pass": false,
+  "steps": [
+    {
+      "name": "desktop-1440-dark-revoke",
+      "ok": false,
+      "checks": [
+        {
+          "name": "viewport 1440x900 dark",
+          "pass": true,
+          "detail": {
+            "width": 1440,
+            "height": 900,
+            "dark": true
+          }
+        },
+        {
+          "name": "the open editor shows 검토자 as a checked target before the change",
+          "pass": true,
+          "detail": [
+            {
+              "id": "deadbeef",
+              "checked": true,
+              "missing": true
+            },
+            {
+              "id": "63c7b7b3",
+              "checked": true,
+              "missing": false
+            },
+            {
+              "id": "d2d84fbf",
+              "checked": false,
+              "missing": false
+            }
+          ]
+        },
+        {
+          "name": "the revoke elsewhere was saved by the gateway",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "removed": true,
+            "error": null
+          }
+        },
+        {
+          "name": "after agent.updated the open editor no longer shows the revoked 검토자 as a target",
+          "pass": false,
+          "detail": {
+            "after": [
+              {
+                "id": "deadbeef",
+                "checked": true,
+                "missing": true
+              },
+              {
+                "id": "63c7b7b3",
+                "checked": true,
+                "missing": false
+              },
+              {
+                "id": "d2d84fbf",
+                "checked": false,
+                "missing": false
+              }
+            ],
+            "status": ""
+          }
+        },
+        {
+          "name": "the editor says it reloaded the saved definition",
+          "pass": false,
+          "detail": ""
+        },
+        {
+          "name": "nothing overflows at 1440 after the reload",
+          "pass": true
+        }
+      ],
+      "shots": [
+        "desktop-1440-dark-editor-after-revoke.png"
+      ],
+      "error": null
+    }
+  ],
+  "at": "2026-11-11T18:55:46.063Z"
+}

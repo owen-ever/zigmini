@@ -1,0 +1,4 @@
+540c540
+< 			attachments.releaseRead(lease, this.gate);
+---
+> 			attachments.abandonRead(lease);

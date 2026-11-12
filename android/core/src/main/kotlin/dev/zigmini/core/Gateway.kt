@@ -205,6 +205,61 @@ class GatewayApi(
             ?: throw GatewayException(200, "missing_name")
     }
 
+    fun createHostPicker(conv: String, draft: String): HostPicker =
+        GatewayJson.decodeFromJsonElement(HostPicker.serializer(), hostPost("api/host-file-pickers", buildJsonObject {
+            put("convId", conv); put("draftId", draft)
+        }))
+
+    fun listHostFiles(picker: String, directory: String, query: String, hidden: Boolean, cursor: String? = null): HostListing =
+        GatewayJson.decodeFromJsonElement(HostListing.serializer(), hostPost(hostPath("api/host-file-pickers", picker, "list"), buildJsonObject {
+            put("directoryToken", directory); put("query", query); put("showHidden", hidden)
+            cursor?.let { put("cursor", it) }
+        }))
+
+    fun selectHostFile(picker: String, entry: String, operationId: String): HostSelection =
+        GatewayJson.decodeFromJsonElement(HostSelection.serializer(), hostPost(hostPath("api/host-file-pickers", picker, "select"), buildJsonObject {
+            put("entryToken", entry); put("operationId", operationId)
+        }))
+
+    fun hostDocument(id: String): HostDocument =
+        GatewayJson.decodeFromJsonElement(HostDocument.serializer(), ok(request(hostPath("api/attachments", id))
+            .header("X-Zigmini-Host-Files", "1").get()))
+
+    fun prepareHostDocument(id: String, revision: Long, operationId: String, encoding: String): JsonObject =
+        hostPost(hostPath("api/attachments", id, "prepare"), buildJsonObject {
+            put("expectedRevision", revision); put("operationId", operationId); put("encoding", encoding)
+        })
+
+    fun discardHostDocument(id: String, revision: Long): JsonObject =
+        hostPost(hostPath("api/attachments", id, "discard"), buildJsonObject { put("expectedRevision", revision) })
+
+    fun revokeHostDocument(id: String, grantId: String, revision: Long): HostRevocation =
+        GatewayJson.decodeFromJsonElement(HostRevocation.serializer(), hostPost(hostPath("api/attachments", id, "revoke"), buildJsonObject {
+            put("grantId", grantId); put("expectedRevision", revision)
+        }))
+
+    /** Download stays on this authenticated gateway, never a browser or document-provided URL. */
+    fun downloadHostDocument(id: String, expectedSha256: String): ByteArray =
+        call(request(hostPath("api/attachments", id, "download")).header("X-Zigmini-Host-Files", "1").get()).use { res ->
+            if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+            val bytes = res.body?.source()?.let { source ->
+                source.request(10485761)
+                source.readByteArray(minOf(source.buffer.size, 10485761L))
+            } ?: ByteArray(0)
+            if (bytes.size > 10485760) throw GatewayException(413, "attachment_too_large")
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            if (digest != expectedSha256) throw GatewayException(409, "attachment_digest_mismatch")
+            bytes
+        }
+
+    private fun hostPath(prefix: String, id: String, action: String? = null): String {
+        require(id.matches(Regex("[A-Za-z0-9_-]+"))) { "invalid_attachment_handle" }
+        return "$prefix/$id" + (action?.let { "/$it" } ?: "")
+    }
+
+    private fun hostPost(path: String, payload: JsonObject): JsonObject =
+        ok(request(path).header("X-Zigmini-Host-Files", "1").post(payload.toString().toRequestBody(JSON_TYPE)))
+
     /** `GET /api/decisions`: one keyset page of unresolved decisions and the server-wide counters. */
     fun decisions(limit: Int, cursor: String? = null): DecisionsPage {
         val query = listOfNotNull("limit" to limit.toString(), cursor?.let { "cursor" to it })
@@ -228,6 +283,21 @@ class GatewayApi(
         val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).addPathSegment("dismiss").build()
         val body = buildJsonObject { put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
         return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
+    }
+
+    /** `GET /api/agents/:id/tool-permissions`: the agent's grants; the device credential is the owner principal. */
+    fun toolPermissions(agentId: String, cursor: String? = null): AgentToolPermissions {
+        val url = base.newBuilder().addPathSegments("api/agents").addPathSegment(agentId).addPathSegment("tool-permissions")
+            .apply { cursor?.let { addQueryParameter("cursor", it) } }.build()
+        return GatewayJson.decodeFromJsonElement(AgentToolPermissions.serializer(), ok(withAuth(Request.Builder().url(url)).get()))
+    }
+
+    /** `POST /api/agents/:id/tool-permissions/:grantId/revoke` at the revision on screen; refusals come back as results. */
+    fun revokeToolGrant(agentId: String, grantId: String, operationId: String, expectedRevision: Int): ToolGrantRevokeResult {
+        val url = base.newBuilder().addPathSegments("api/agents").addPathSegment(agentId).addPathSegment("tool-permissions")
+            .addPathSegment(grantId).addPathSegment("revoke").build()
+        val body = buildJsonObject { put("operationId", operationId); put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { toolGrantRevokeOf(it.code, bodyJson(it)) }
     }
 
     /** Older gateways only expose the enabled setting. Successful allowed-values discovery proves remembering support. */
@@ -311,6 +381,7 @@ class GatewayApi(
 
     private fun withAuth(b: Request.Builder): Request.Builder {
         b.header("User-Agent", userAgent)
+        b.header("X-Zigmini-Features", AGENT_TOOL_FEATURE)
         credential()?.let {
             b.header("Authorization", "Bearer $it")
             if (legacyCookie()) b.header("Cookie", "$DEVICE_COOKIE=$it")
@@ -422,7 +493,7 @@ class GatewaySocket(
                 }
                 retryMs = 1_000L
                 listener.onState(State.OPEN)
-                webSocket.send(ClientMessages.hello(version))
+                webSocket.send(ClientMessages.hello(version, notifyOnly))
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {

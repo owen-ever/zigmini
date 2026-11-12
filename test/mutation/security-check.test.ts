@@ -10,6 +10,12 @@ const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/security-check.
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
+	"src/security-check.ts#statement-deletion#0#this.alarms.delete(id);":
+		"Bug 299: the line before already cleared this alarm's timer; alarms is read only to clear timers (here and in stop()) and a new alarm for the id overwrites the entry, so a stale entry for a cleared timer changes nothing observable",
+	"src/security-check.ts#statement-deletion#0#this.alarms.clear();":
+		"Bug 299: stop() clears every alarm timer on the line before and empties held; a later reader of alarms (line 326) only calls clearTimeout on an already cleared handle and deletes it, and a new alarm for the same id overwrites the entry, so leaving the entries in the map changes nothing observable",
+	"src/security-allow.ts#number-shift#0#const finish = at < 0 ? text.length : at + closing.length;":
+		"Bug 303: at is indexOf(closing, begin + match[0].length), so it is -1 or at least the length of the BEGIN line (> 0). at < 1 and at < 0 agree on every reachable value.",
 	"src/security-check.ts#relational-flip#0#if (found.length > 0 && found.every((occurrence) => allowed.has(occurrence.canonicalValue ?? occurrence.value))) return null;":
 		"The earlier found.length === 0 branch returned already, and found is unchanged. Both > 0 and >= 0 are true before the same every predicate here.",
 	"src/store.ts#number-shift#0#...record.state, revision: record.state.revision + 1,":

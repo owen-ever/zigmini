@@ -1,0 +1,68 @@
+{
+  "attempt": 4,
+  "status": "completed",
+  "owned_root": "/tmp/zgw-t2-a4.EoNlGT",
+  "canonical_root": "/private/tmp/zgw-t2-a4.EoNlGT",
+  "inode": 333617287,
+  "open_handles": {
+    "exit_code": 1,
+    "output": [],
+    "evidence": "lsof -nP +D owned_root"
+  },
+  "recorded_pids": [
+    69870,
+    69871,
+    69872,
+    69873,
+    69874,
+    69875,
+    71064,
+    71065,
+    71066,
+    71067,
+    71068,
+    71069,
+    72621,
+    72622,
+    72623,
+    72624,
+    72625,
+    72626,
+    73445,
+    73446,
+    73447,
+    73448,
+    73449,
+    73450,
+    73432,
+    73865,
+    71109,
+    72616
+  ],
+  "pid_query": {
+    "exit_code": 1,
+    "output": []
+  },
+  "db_close_receipts": 63,
+  "migration_close_receipts": 1,
+  "writer_closed_receipts": 6,
+  "trash": {
+    "method": "Finder delete of exact owned folder alias",
+    "tool_status": "completed",
+    "destination": "~/.Trash/zgw-t2-a4.EoNlGT",
+    "repeated": false
+  },
+  "services_started": [],
+  "browsers_started": [],
+  "production_db_opened": false,
+  "production_home_equality_scan_performed": false,
+  "heavy_slots": "Existing shared runner; no bypass. Completed monitors released their slots.",
+  "supervisor_cleanup": "Existing mutation supervisor removes its internal generated copies; no cleanup framework changes. The remaining owned root was moved whole to Trash.",
+  "resource_observation": {
+    "disk_before_available": "109 GiB",
+    "disk_after_available": "108 GiB",
+    "fseventsd_pid_before": 56958,
+    "fseventsd_pid_after": 56958
+  },
+  "prior_attempt_resources_touched": false
+}

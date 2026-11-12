@@ -1,0 +1,14 @@
+# agent-ux-ae654616 - agent-web mutation pair after the todo 18 fix 2 (draft saver and preview requester split; regions createDraftSaver and createPreviewRequester replace createDraftAutosave)
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 1200 bun run test:mutation agent-web
+
+Run 1 (new random seed): seed=1723176833 sample=24 candidates=457 killed=22/24 ms=1599
+  survivors (both the `source` flag of fileRows, outside this fix):
+  - web/agents.js#equality-flip#0#source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
+  - web/agents.js#logical-flip#0#source: e.path === "source" || e.path.startsWith("source/"), area: knowledgeArea(e.path, e.area),
+  closed by: test/unit/agent-web.guards.ts todo 15 area guard now asserts the rows whose source flag is set (the source folder and what is under it, not a sibling whose name starts the same). No EQUIVALENT entry added.
+  evidence: .omo/evidence/mutation/2026-11-05T115156.195Z-agent-web-seed1723176833.json
+Run 2 (replay, ZGW_MUTATION_SEED=1723176833, same sample): killed=24/24 ms=1613 survivors=0
+  evidence: .omo/evidence/mutation/2026-11-05T115218.944Z-agent-web-seed1723176833.json
+Run 3 (another new random seed): seed=1145785999 sample=24 candidates=457 killed=24/24 ms=1583 survivors=0
+  evidence: .omo/evidence/mutation/2026-11-05T115231.173Z-agent-web-seed1145785999.json
+Excluded (equivalent) mutants: none.

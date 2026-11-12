@@ -1,0 +1,759 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/unit/agent-collaboration-admission.test.ts test/unit/agent-collaboration-api.test.ts test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-collaboration-cancel.test.ts test/unit/agent-collaboration-cleanup.test.ts test/unit/agent-collaboration-extension.test.ts test/unit/agent-collaboration-fixture.test.ts test/unit/agent-collaboration-gaps-http.test.ts test/unit/agent-collaboration-lineage-files.test.ts test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-mutable-core.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-questions.test.ts test/unit/agent-collaboration-read.test.ts test/unit/agent-collaboration-recovery.test.ts test/unit/agent-collaboration-results.test.ts test/unit/agent-collaboration-store.test.ts test/unit/agent-collaboration-terminal.test.ts test/unit/agent-collaboration-web.test.ts test/unit/hub.test.ts test/unit/security-check.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-read.test.ts:
+omo history read {"conv":"main","kind":"full","entries":3}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-YFh1Op
+(pass) clean text view comes from the native document reader, honors cursor/limit and is released [86.45ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-sUNdbQ
+(pass) flagged text read is held with an owner inbox decision and nothing is released [38.60ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-9mW6yY
+(pass) flagged raw download is held with a JSON receipt instead of bytes [22.53ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":5}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-EOiaEv
+(pass) a denied hold releases nothing and never resumes [41.75ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-mSGy7B
+(pass) an allowed hold resumes the stored read once after the exact settle and delivers it once [74.61ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":5}
+omo history read {"conv":"main","kind":"since","entries":6}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-76O1od
+(pass) an owner allow after the exact settle resumes the read through the owner route [61.90ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-47hPtK
+(pass) pages view renders through the native reader and a finding in those pages' text layer holds it [120.45ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-NjoMbo
+(pass) an absent native reader answers native_reader_unavailable and releases nothing [25.20ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-xExSTq
+(pass) a flagged read in the owner's own turn is refused without a hold [21.08ms]
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"84455337-1008-46a1-89d9-9b8728db2e10","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"f2faef58-033f-4c5b-a0ca-9aad2b134a54","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":"84455337-1008-46a1-89d9-9b8728db2e10","target_agent":"B","state":"waiting_peer"},{"id":"3f2bbc2d-657f-4843-bcd6-1cf7338fa89d","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":"f2faef58-033f-4c5b-a0ca-9aad2b134a54","target_agent":"C","state":"waiting_peer"},{"id":"d997a827-e4e8-4489-a4a2-caa7a3f52c23","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":"3f2bbc2d-657f-4843-bcd6-1cf7338fa89d","target_agent":"D","state":"waiting_peer"},{"id":"b4bcf597-596d-4c0c-81e3-d54ddff3420c","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":"d997a827-e4e8-4489-a4a2-caa7a3f52c23","target_agent":"E","state":"waiting_peer"},{"id":"70872e62-4fd2-4d5a-b43e-28e11fc93956","root_id":"84455337-1008-46a1-89d9-9b8728db2e10","parent_id":"b4bcf597-596d-4c0c-81e3-d54ddff3420c","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-VivI08","connections":1}
+(pass) Q-09 parent ancestry has no depth cap and one unfinished child [19.40ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-p1cm2w","connections":2}
+(pass) Q-04 consumed evidence cannot regress after late ACK or reopen [15.64ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-JwwGou","connections":2}
+(pass) Q-10 uncertain dispatch is durable and cannot be claimed again [15.69ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-rDudM4","connections":1}
+(pass) Q-06 unresolved exact decision blocks terminal result [14.68ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-2fzS3J","connections":1}
+(pass) Q-11 cancel CAS fences results and waits for exact quiescence [14.47ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-xEISQK","connections":1}
+(pass) Q-03 admission rolls back receipts and rows on a late write fault [13.83ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-O8JkQ9","connections":1}
+(pass) J03 pending stage has no fake artifact and owner answer cannot be generic [17.18ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-LHRhnl","connections":1}
+(pass) J05 completed result grant revoke leaves result immutable and blocks new reads [15.98ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-dvA613","connections":1}
+(pass) J04 review alone cannot resume before exact settle and never creates user input [17.84ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Wt9I8A","connections":2}
+(pass) J04 exact settle review resume dispatch release use one durable fresh binding [18.05ms]
+T2_MIGRATION_DB_CLOSED /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-migration-aggYQP
+(pass) migration rollback preserves legacy data and original decision CHECK [18.64ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-QTIGpv","connections":2}
+(pass) artifact hold survives legacy MessageGuard restart without failed or unconfirmed mutation [16.98ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-tSd5cN","connections":1}
+(pass) J04 deny remains terminal review without automatic new questions [14.80ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-UmDkQ7","connections":1}
+(pass) J04 cancel remains terminal review without automatic new questions [15.79ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-HboOhn","connections":1}
+(pass) J05 revoke fences late helper release and preserves completed producer [15.18ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-a2JbVn","connections":1}
+(pass) J05 live grant and readers prevent Trash while tombstone preserves identity [14.62ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-zfeeYY","connections":1}
+(pass) J06 permission outcome consumes exact stored decision and continuation only once [16.79ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-mFjlth","connections":1}
+(pass) J03 downstream copy independence when commitFirst=true [16.33ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Jn0zr6","connections":1}
+(pass) J03 downstream copy independence when commitFirst=false [16.89ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Y0dH7J","connections":2}
+(pass) J03 export unknown cannot be replayed through claim or reopen [16.91ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-YHePcc","connections":1}
+(pass) J04 owner steer and changed representation fence old review [15.84ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-LalWmK","connections":2}
+(pass) J04 lost content receipt is unknown and late acknowledgement is monotonic [17.44ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-l7pgjY","connections":1}
+(pass) Q-12 lifecycle change fences old grants without inventing authority epoch [15.61ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-dMEKRL","connections":1}
+(pass) Q-12 queued request without files cannot cross target restore epoch [14.44ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-9j0CK9","connections":1}
+(pass) J03 source eligibility participates in the same transaction and cannot fallback [14.38ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-7uk41e","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=true [18.10ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-p8mEQG","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=false [14.53ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-jNF7fW","connections":1}
+(pass) Q-09 completed child permits another child through the exact parent reply binding [13.12ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-QQ1rOG","connections":1}
+(pass) Q-15 malformed request and forged parent never create rows [13.25ms]
+T2_B1_BEFORE {"cancelled":{"requestId":"957a4e3e-e4c6-495b-a013-b6c0f20b0dd1","state":"cancelled","revision":4},"readId":"cancel-read","releases":0}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-9TWMew","connections":1}
+(pass) B1 cancelled request rejects late content release after exact reader settlement [19.88ms]
+T2_B2_BEFORE {"parentId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","parentState":"running","activationRequestId":"30b40674-55a8-42df-a453-5e35ad6da14e"}
+T2_B2_COMMITTED {"result":{"id":"f11cf2f0-df17-448d-a284-72fbbab1616a","requestId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","activationId":"8dccc504-bf37-4e00-a387-300e2d07394a","submissionKey":"[\"durable:A\",\"parent-result\",\"result\"]","payloadSha":"32ef89aa9d7efdbd7dc2c6f270bd8c760620c376071b2ff8b1cde6ba1d38c0a4","text":"Answer","outcome":"completed","manifest":[{"id":"aaa8d302-a01e-41a6-a92d-4cc8286a4a57","producerConv":"A","requestId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","bytes":10,"mediaType":"text/plain","originalName":"answer.txt","sealedName":"parent-result","state":"committed","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"[\"result\",\"8dccc504-bf37-4e00-a387-300e2d07394a\",0]","stagePayloadSha":"bc968425207e91ebf3e1d96b04a7cf0a23a4032579139726bdd8c66f2cf2eda1","provenance":{"transferId":null,"transferAuthorityRef":null,"targetAgentId":"main","targetConvId":"main","targetLifecycleEpoch":1,"sourceInputId":"ad070c9f-5e2a-4751-8139-e941156e4c38","sourceActivationId":"8dccc504-bf37-4e00-a387-300e2d07394a","requestId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","rootId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","producedBy":{"requestId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","activationId":"8dccc504-bf37-4e00-a387-300e2d07394a","producerConv":"A"},"inputArtifactIds":[]},"resultId":"f11cf2f0-df17-448d-a284-72fbbab1616a"}],"committedAt":"2026-11-11T15:27:16.041Z"},"grant":{"grantId":"1d8bf9b5-b7c7-4681-b3ef-7bd8275a67e6","artifactId":"aaa8d302-a01e-41a6-a92d-4cc8286a4a57","requestId":"4a096c90-79d3-40cf-ba30-c2a1d3322138","granteeConv":"main","permission":"read","revoked":false,"revision":1,"granteeLifecycleEpoch":1}}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-eu79lF","connections":1}
+(pass) B2 exact consumed child reply prepares and commits the parent result manifest [16.42ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-8gEwjX","connections":1}
+(pass) B2 unrelated running request cannot borrow another parents reply [16.51ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-37fArP","connections":1}
+(pass) B2 parent result preparation rejects revision continuation [15.16ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-5KcxHJ","connections":1}
+(pass) B2 parent result preparation rejects old_binding continuation [16.71ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-9bwotK","connections":1}
+(pass) B2 parent result preparation rejects changed_binding continuation [14.69ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-DX0EA1","connections":1}
+(pass) B2 parent result preparation rejects epoch continuation [14.30ms]
+T2_B3 {"receipt":{"requestId":"4633ad14-90a5-44a1-b769-7814801a1f26","state":"cancel_requested","revision":5},"reply":{"id":"d1dda319-5d8a-4304-8a8d-75813d1c7ae3","requestId":"936d9a7b-a51a-4ebb-848d-65e729b9df4a","direction":"reply","ordinal":1,"inputId":"0ba94f17-3281-4d20-bf04-bead61db7689","inputSeq":28,"targetConv":"A","binding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"0ba94f17-3281-4d20-bf04-bead61db7689","activationId":"d1dda319-5d8a-4304-8a8d-75813d1c7ae3","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"state":"consumed","revision":3,"consumedEntry":"parent-reply-entry","quiesced":false},"child":{"id":"936d9a7b-a51a-4ebb-848d-65e729b9df4a","rootId":"4633ad14-90a5-44a1-b769-7814801a1f26","parentId":"4633ad14-90a5-44a1-b769-7814801a1f26","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"3b372ab18501ede266844802f6c9ced039be55de22b3e19753531200ab3ca877","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"c36bfe61b9501c565aee957810e8572aad422ed45f253be8b5cda86ebd18c594","state":"completed","revision":4,"createdAt":"2026-11-11T15:27:16.133Z","resultId":"f47296a1-cab2-4820-9498-b25d0f42befe","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-1lIhLL","connections":1}
+(pass) B3 parent cancellation waits for its consumed child reply settlement [15.83ms]
+T2_B4 {"link":{"request_id":"6c5bc158-00db-4540-9b57-e54ea3f30c11","activation_id":"9bf9ceb5-dbb0-417d-b875-d6712bff4794"},"parent":{"id":"6c5bc158-00db-4540-9b57-e54ea3f30c11","rootId":"6c5bc158-00db-4540-9b57-e54ea3f30c11","parentId":null,"requesterConv":"main","requesterAgent":null,"targetConv":"A","targetAgent":"A","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"call:1","targetAgentId":"A","kind":"question","text":"Question","files":[]},"payloadSha":"dfeadf61b4d6eb86fa0fa1670ede300e7c8433d4b9009f3e658e23bf51045305","submissionKey":"[\"durable:main\",\"call:1\",\"request\"]","fingerprint":"6e50a39aa5145dc5971e9fb4393605f9b475ff16027b2cb708b61b59043cc2cb","state":"waiting_owner","revision":5,"createdAt":"2026-11-11T15:27:16.148Z","resultId":null,"cancelReason":null},"child":{"id":"3911f9d0-739c-44d2-9b1e-db3950b78cac","rootId":"6c5bc158-00db-4540-9b57-e54ea3f30c11","parentId":"6c5bc158-00db-4540-9b57-e54ea3f30c11","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"89361b7f38898e339017b1f105674d3b335646d48a0f3ad896e4778ce73c7fe5","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"abe1b5fabf4b5f1390d2e0c4d39fa7c8e349bc28d4ac10d0b6822953a06e2f99","state":"completed","revision":4,"createdAt":"2026-11-11T15:27:16.149Z","resultId":"5af3d66c-7383-48b2-b66c-86bd1dede502","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-13zXNN","connections":1}
+(pass) B4 reply decision blocks the parent while preserving the completed child [16.15ms]
+T2_B5 {"stage":{"operationKey":"parent-stage","source":{"kind":"agent_path","path":"outputs/answer.txt","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"target":{"agentId":"C","convId":"C","lifecycleEpoch":1},"ownerPrincipalRef":"owner:fixture","authority":null,"transferId":"830aa64c-c298-4fed-9a6a-967421c87932","payloadSha":"4dbc7a66c3ceb1fbf3cad716a365734cbdeb1c0cfee0505c8a94078fd6cdf8be","scopeDigest":"d11d00477a9d2ec42cc066e469f328bb9def4ad7ee91407ee2682d8af0902d83","sourceBinding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"7dfcedf4-32c9-4eb8-a91e-def6860af57d","activationId":"4e4faff7-e6a5-4790-b837-cfcd5fd5e26e","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"originRequestId":"40b5e837-cd2c-426d-bffe-d3eb4979b6a9","decisionId":null,"decisionRevision":null,"continuationId":"6c4c8ba4-457e-4539-b84f-de13f59ba1b6","state":"ready","revision":1,"artifactId":null,"exportReceipt":null,"errorCode":null},"next":{"requestId":"bd036e9c-642a-4af1-a2e7-d215b713a21f","state":"queued","revision":1},"resultId":"d10293fd-89fa-4bca-bec7-8384fe598f31"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-NkjQ55","connections":1}
+(pass) B5 reply stage seals and admits the next child with the parent origin [15.95ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-lhPBxP","connections":1}
+(pass) ownership unknown reply updates only its current parent and exact evidence resumes it [15.08ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-lLRcuw","connections":1}
+(pass) ownership reply decision rejects steer without reopening any request [21.41ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-gqWhEu","connections":1}
+(pass) ownership reply decision rejects cancel without reopening any request [21.10ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-qsdySY","connections":1}
+(pass) ownership reply decision rejects epoch without reopening any request [26.77ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-7rPoUI","connections":1}
+(pass) ownership reply decision rejects session without reopening any request [23.48ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-jNjJW1","connections":1}
+(pass) ownership pending transfer links the parent and blocks admission until its exact answer [19.33ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-BgY8Yy","connections":1}
+(pass) ownership parent stage remains active through cancellation and rejects late sealing [14.16ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-W4Ewxn","connections":1}
+(pass) ownership replaced reply binding invalidates its stage before claim [13.11ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-FC0Kzy","connections":1}
+(pass) ownership permission answer queues exactly the parent continuation and keeps its child terminal [14.64ms]
+T2_B6 {"settledBeforeCancel":false,"delivery":"released","settlements":0,"state":"cancel_requested"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-EhCT5D","connections":1}
+(pass) B6 released read waits for exact fresh settlement when settledBeforeCancel=false [16.82ms]
+T2_B6 {"settledBeforeCancel":true,"delivery":"released","settlements":1,"state":"cancelled"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-H3asWd","connections":1}
+(pass) B6 released read waits for exact fresh settlement when settledBeforeCancel=true [16.07ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-5QaUEJ","connections":1}
+(pass) B1 grant cancellation remains enforced in a new owner turn when settled=false [11.85ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Rowe6d","connections":1}
+(pass) B1 grant cancellation remains enforced in a new owner turn when settled=true [11.06ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Qh2ovA","connections":1}
+(pass) ownership reader on a child grant keeps its cancelled parent unsettled and cannot release [14.31ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-WgcMXL","connections":1}
+(pass) ownership raw read release cannot bypass a parent question with a completed child grant [14.95ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Kq0sr7","connections":1}
+(pass) ownership hold links only the parent and completes one read-only release [16.12ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-RST2Hd","connections":1}
+(pass) ownership held release fences parent cancellation even after read-only binding dispatch [16.16ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-XMshb3","connections":1}
+(pass) ownership cancelled parent prevents queued read-only dispatch despite the completed grant [15.09ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-fRVq65","connections":1}
+(pass) ownership read-only release cannot bypass a different pending parent decision [15.55ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-KXnGCd","connections":1}
+(pass) ownership parentless main reply handles a result without reopening it or creating a root [14.18ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-OuZD2A","connections":1}
+(pass) ownership steered read-only execution still needs its own exact settlement [15.21ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-KpWavx","connections":1}
+(pass) ownership allowed queued hold still blocks a parent stage before read delivery [14.81ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-NoVHzQ","connections":2}
+(pass) Q-03 exact operation survives reopen and rejects changed payload [12.78ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Ee8ZdV","connections":1}
+(pass) Q-15 stale binding and self invocation cannot admit [12.21ms]
+T2_Q03_DB {"requests":[{"id":"3c153ab7-5095-40dd-b997-164fd23bfa49","root_id":"3c153ab7-5095-40dd-b997-164fd23bfa49","parent_id":null,"submission_key":"[\"durable:main\",\"call:1\",\"request\"]"}],"activations":[{"id":"df1cd456-29ad-4ea2-84be-071262af55ed","request_id":"3c153ab7-5095-40dd-b997-164fd23bfa49","input_id":"887a59c0-1972-424d-9111-00f110aeb163","input_seq":11}],"cards":[{"seq":9,"conv":"main","request_id":"3c153ab7-5095-40dd-b997-164fd23bfa49"},{"seq":10,"conv":"A","request_id":"3c153ab7-5095-40dd-b997-164fd23bfa49"}],"grants":[{"grant_id":"852d5bce-38cf-4861-971d-55680582fbec","artifact_id":"aff1630b-758e-4158-b331-c70ba017a604","request_id":"3c153ab7-5095-40dd-b997-164fd23bfa49","grantee_conv":"A"}],"writerPids":[70793,70794],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"3c153ab7-5095-40dd-b997-164fd23bfa49\",\"state\":\"queued\",\"revision\":1}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":true,\"value\":{\"requestId\":\"3c153ab7-5095-40dd-b997-164fd23bfa49\",\"state\":\"queued\",\"revision\":1}}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-HnYFGp","connections":1}
+(pass) Q-03 independent writer processes share one atomic admission [38.91ms]
+T2_CAS_RACE {"winner":"result","first":{"ok":true,"value":{"id":"06739f87-add9-4e81-9f62-fe1f646bfd0a","requestId":"d4c0f8a6-8ee0-4422-ab23-7a580a3016f4","activationId":"191bca8b-7b9c-4ea4-b97d-6b960f66afb1","submissionKey":"[\"durable:A\",\"result-race\",\"result\"]","payloadSha":"53fc66311d211386c01e44c551e209cf627d380b73d6ac705f53cbf49d5f9483","text":"DONE","outcome":"completed","manifest":[],"committedAt":"2026-11-11T15:27:16.626Z"}},"second":{"ok":false,"error":"request_revision_conflict"},"writerPids":[70803,70804],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"id\":\"06739f87-add9-4e81-9f62-fe1f646bfd0a\",\"requestId\":\"d4c0f8a6-8ee0-4422-ab23-7a580a3016f4\",\"activationId\":\"191bca8b-7b9c-4ea4-b97d-6b960f66afb1\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"payloadSha\":\"53fc66311d211386c01e44c551e209cf627d380b73d6ac705f53cbf49d5f9483\",\"text\":\"DONE\",\"outcome\":\"completed\",\"manifest\":[],\"committedAt\":\"2026-11-11T15:27:16.626Z\"}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"request_revision_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-rSA8B6","connections":1}
+(pass) Q-11 independent writers serialize result before its competitor [34.43ms]
+T2_CAS_RACE {"winner":"cancel","first":{"ok":true,"value":{"requestId":"35c5678a-8a1d-4a8f-9fee-892b4fb5250a","state":"cancelled","revision":3}},"second":{"ok":false,"error":"result_conflict"},"writerPids":[70805,70806],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"35c5678a-8a1d-4a8f-9fee-892b4fb5250a\",\"state\":\"cancelled\",\"revision\":3}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"result_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Su8gyg","connections":1}
+(pass) Q-11 independent writers serialize cancel before its competitor [36.73ms]
+
+test/unit/agent-collaboration-admission.test.ts:
+(pass) artifact admission binds one read-only native identity without an owner message [15.57ms]
+(pass) artifact admission rejects an unapproved binding transition [13.14ms]
+(pass) typed agent_tool_permission ACK is not owner input or consumption [10.42ms]
+(pass) typed collaboration_artifact_read ACK is not owner input or consumption [9.88ms]
+(pass) permission denied continues the operation without terminating its request [12.94ms]
+(pass) permission cancelled continues the operation without terminating its request [12.21ms]
+(pass) definitely rejected head preserves independent FIFO work [12.20ms]
+(pass) authored source remains delegated through turn and consumption [9.77ms]
+(pass) FIFO rejects a later activation without changing its journal [10.63ms]
+(pass) cancelled head leaves the next eligible request runnable [11.19ms]
+(pass) binding CAS rejects an observed generation replacement [11.63ms]
+(pass) owner admission wins before peer claim [11.17ms]
+(pass) stale request revision cannot allocate an input [11.90ms]
+(pass) equal text with another native input cannot prove consumption [12.50ms]
+(pass) consumption requires the actual persisted native entry [12.10ms]
+(pass) consumed before ACK retains exact journal source and monotonic evidence [12.03ms]
+(pass) a second peer cannot claim an unquiesced conversation [12.93ms]
+(pass) owner replacement interrupts only the bound collaboration request [13.28ms]
+(pass) permission dispatcher allocates one exact continuation [14.54ms]
+(pass) permission outcome rejects every changed provenance field [13.37ms]
+(pass) permission changed policy after queue cannot cross admission [13.36ms]
+(pass) combined capability absence cannot fall back to standalone [10.87ms]
+(pass) R1 exact unsent release preserves owner and permits only a fresh reservation [0.39ms]
+(pass) R1 armed but unconsumed or unknown input cannot be released or rebound [0.07ms]
+(pass) R1 persisted input cannot be released even without a dispatch arm [0.07ms]
+(pass) R1 foreign identity cannot release a reservation or alter current owner [0.11ms]
+(pass) R1 released peer identity cannot be repurposed as owner [0.05ms]
+(pass) R1 reservation grants no tool capability before arm [0.10ms]
+(pass) R1 gateway release follows durable claim evidence when committed=false [12.18ms]
+(pass) R1 gateway release follows durable claim evidence when committed=true [11.36ms]
+
+test/unit/agent-collaboration-owner-api.test.ts:
+(pass) T11 owner collaboration routes list over the trusted port and refuse owner actions without owner authentication [52.74ms]
+(pass) T11 owner actions require the injected owner principal and report unknown resources [54.21ms]
+(pass) T11/294 joint: owner actions accept only the 294 caller helper proof (client cookie and page nonce) [55.09ms]
+
+test/unit/agent-collaboration-gaps-http.test.ts:
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-SHYfmD
+(pass) Q-12 HTTP rename keeps the agent ID, its conversation and an earlier request target [19.80ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-d7XQVw
+(pass) Q-12 HTTP clone creates a new agent ID with no requests [17.37ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-gsnnZO
+(pass) Q-12 HTTP delete with an open collaboration request answers 409 agent_collaboration_busy [18.12ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-fbjrB5
+(pass) Q-12 HTTP restore keeps the agent ID and starts a new lifecycle epoch [14.50ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-0PHhF7
+(pass) Q-12 a late frame from the old binding after rotation answers HTTP 403 binding_mismatch [16.26ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-PnycNs
+(pass) Q-20 cleanup of a snapshot that a live grant keeps refuses with 409 artifact_busy and moves nothing [464.25ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-OGTqsb
+(pass) Q-20 after release and Trash every artifact read answers HTTP 410 and the tombstone keeps its digest [22.90ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-dYqAis
+(pass) Q-20 re-sending the old submission after Trash returns its receipt and starts no new execution [23.25ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-tj98Gd
+(pass) Q-20 the source copy the recipient already received survives Trash [22.09ms]
+
+test/unit/agent-collaboration-terminal.test.ts:
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-HHpRuI","connections":1}
+(pass) TERM-1 a parent starts a new child after its child ended interrupted [14.41ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-5N6Uyl","connections":1}
+(pass) TERM-2 a parent commits its result after its child ended version_conflict [14.98ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-3O6kUC","connections":1}
+(pass) TERM-3 main retries a version_conflict or interrupted original only with explicit retryOf [13.95ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-u7jZWu","connections":1}
+(pass) TERM-4 an agent cannot retry a version_conflict or interrupted original [13.57ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-yfoteE","connections":1}
+(pass) TERM-5 a child with unresolved delivery is not final and still blocks a new child [12.90ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-ChyWYe","connections":3}
+(pass) TERM-6 an old agent_requests_child index is rebuilt with every final state on open [15.93ms]
+
+test/unit/agent-collaboration-lineage-files.test.ts:
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-hdQMK6","connections":1}
+(pass) lineage publication keeps actual sealed bytes scoped after external release [23.06ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-nuF9US","connections":1}
+(pass) lineage provider barrier rejects newly scoped output before recipient grant [17.98ms]
+
+test/unit/agent-collaboration-web.test.ts:
+(pass) C-10 editor: the gateway's hidden collaboration rows are drawn as a group and a directional targets check list, and the value is saved as ids [1.21ms]
+(pass) C-10 files: the gateway's origin rides on the file rows and app.js draws it as a tag with the copy delete text [1.43ms]
+(pass) C-10 dictionaries: every collaboration key exists in English and Korean, the Korean is polite speech and the English carries no Korean [0.57ms]
+(pass) C-10 app.js: one card per request with the QA selectors, actions through the owner routes, the listing after the first page and on reconnect, and a reset per conversation [1.95ms]
+(pass) C-10 style.css: the card aligns with message text, states are a dot plus a word, and phone widths keep 44px targets without a side stripe [0.23ms]
+(pass) agent collaboration web guard: terminal-states-are-the-five-final-ones-and-the-tone-never-shows-done-for-anything-else [0.18ms]
+(pass) agent collaboration web guard: a-request-event-creates-one-card-at-its-seq-and-its-replay-changes-nothing [0.15ms]
+(pass) agent collaboration web guard: status-events-move-the-card-forward-by-revision-only-and-a-stub-is-not-drawn [0.09ms]
+(pass) agent collaboration web guard: a-reply-attaches-the-result-once-on-the-asking-side-and-marks-the-answering-side-as-replied [0.15ms]
+(pass) agent collaboration web guard: blocked-waiting-owner-and-delivery-unknown-mark-their-card-or-become-one-notice-line [0.10ms]
+(pass) agent collaboration web guard: the-owner-listing-fills-kind-state-and-revision-and-names-only-the-drawn-cards-that-changed [0.14ms]
+(pass) agent collaboration web guard: the-card-view-names-who-asked-whom-on-both-sides-and-shows-kind-state-text-files-and-notes [0.25ms]
+(pass) agent collaboration web guard: cancel-listing-and-download-requests-name-the-owner-routes-and-a-card-without-a-revision-cannot-cancel [0.05ms]
+(pass) agent collaboration web guard: a-cancel-answer-is-a-receipt-or-a-refusal-sentence-and-the-missing-owner-helper-is-never-a-success [0.09ms]
+(pass) agent collaboration web guard: a-download-is-saved-only-when-the-digests-agree-and-every-refusal-names-its-reason [0.13ms]
+(pass) agent collaboration web guard: target-options-list-every-other-agent-by-name-never-the-agent-itself-and-keep-a-deleted-id-as-missing [0.13ms]
+(pass) agent collaboration web guard: source-file-origin-tags-and-the-copy-delete-text-follow-the-gateway-origin [0.06ms]
+(pass) the guards cover every exported decision of web/collaboration.js (the mutation run samples these regions) [0.23ms]
+
+test/unit/agent-collaboration-cancel.test.ts:
+(pass) T10 a queued request cancelled before dispatch is cancelled and its input never dispatches [11.36ms]
+(pass) T10 an active request becomes cancelled only after its run settles, and a late result wakes nobody [13.29ms]
+(pass) T10 only the requester may cancel, and a finished request cannot be cancelled [11.39ms]
+
+test/unit/security-check.test.ts:
+(pass) improvement 165 guard: clean-text-has-no-findings [0.70ms]
+(pass) improvement 165 guard: each-kind-is-counted-without-values [0.56ms]
+(pass) improvement 165 guard: allow-list-and-entropy-filter [0.21ms]
+(pass) improvement 165 guard: unknown-rule-and-empty-match-are-safe [0.08ms]
+(pass) improvement 165 guard: guard-default-on-off-file-and-persisted-set [0.98ms]
+(pass) improvement 165 guard: occurrences-carry-value-line-and-column [0.07ms]
+(pass) improvement 165 guard: hold-keeps-the-send-until-the-user-decides [0.68ms]
+(pass) improvement 165 guard: held-api-lists-sends-drops-and-refuses [0.53ms]
+(pass) improvement 165 guard: setting-api-get-put-and-errors [0.14ms]
+(pass) the security check setting file defaults to <data dir>/security-check [0.05ms]
+(pass) every omo prompt and decision answer entry goes through the message guard [0.85ms]
+(pass) a decision answer with a finding is held before the store; the 422 body carries the held entry for the user screen [9.98ms]
+
+test/unit/agent-collaboration-mutable-core.test.ts:
+B1_ACCOUNTING {"boundary":"root fstat failure","acquired":1,"closed":1,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after root fstat failure [0.93ms]
+B1_ACCOUNTING {"boundary":"first ancestor fstat failure","acquired":2,"closed":2,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after first ancestor fstat failure [0.56ms]
+B1_ACCOUNTING {"boundary":"second ancestor fstat failure","acquired":3,"closed":3,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after second ancestor fstat failure [0.41ms]
+B1_ACCOUNTING {"boundary":"rejected admission","acquired":11,"closed":11,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":1,"unchanged":true}
+(pass) mutable B1 closes acquired descriptors after rejected admission [0.69ms]
+(pass) mutable read returns exact bytes and descriptor version [0.36ms]
+(pass) mutable overwrite preserves the same name and truncates old tail [0.61ms]
+(pass) mutable nested create admits before making any directory [1.06ms]
+(pass) mutable edit accepts its unchanged read identity [0.69ms]
+(pass) mutable stale size rejects the old edit [0.46ms]
+(pass) mutable stale mtime rejects the old edit [0.40ms]
+(pass) mutable stale ctime rejects the old edit [0.37ms]
+(pass) mutable stale inode rejects the old edit [0.51ms]
+(pass) mutable stale missing rejects the old edit [0.38ms]
+(pass) mutable stale hardlink rejects the old edit [0.97ms]
+(pass) mutable stale ancestor rejects even when the leaf version is unchanged [0.95ms]
+(pass) mutable rejects leaf symlink without touching the target [0.32ms]
+(pass) mutable rejects ancestor symlink without touching the target [0.24ms]
+(pass) mutable rejects hardlink without touching the target [0.57ms]
+(pass) mutable rejects directory leaf without touching the target [0.31ms]
+(pass) mutable refuses a FIFO without blocking or writing [3.43ms]
+(pass) mutable denied callback leaves file and directories untouched [0.38ms]
+(pass) mutable denied callback leaves new and directories untouched [0.30ms]
+(pass) mutable denied callback leaves missing/nested/new and directories untouched [0.24ms]
+(pass) mutable detects leaf replacement inside the admission callback [0.52ms]
+(pass) mutable detects ancestor replacement inside the admission callback [0.71ms]
+(pass) mutable exclusive create preserves a callback-created occupant [0.33ms]
+(pass) mutable detects root replacement before overwriting [0.61ms]
+(pass) mutable exact limit succeeds without byte normalization [5.23ms]
+(pass) mutable oversized input creates no directories [1.91ms]
+(pass) mutable oversized existing file is never truncated [2.95ms]
+(pass) mutable invalid later component creates no earlier directory [0.28ms]
+(pass) mutable cancellation handoff rejects a queued old operation [0.35ms]
+(pass) mutable releases descriptors after success [0.85ms]
+(pass) mutable releases descriptors after denial [0.39ms]
+(pass) mutable releases descriptors after io failure [0.51ms]
+
+test/unit/agent-collaboration-extension.test.ts:
+(pass) read-only context blocks general tools and retired permissions [0.24ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-daF5eg
+(pass) file boundary writes only private outputs and never public fallback [45.32ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-m0ETHe
+(pass) file boundary rejects knowledge and other request paths [42.60ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-IYoNB4
+(pass) file boundary preserves complete edit identity through replacement [44.15ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-3uzRcZ
+(pass) file boundary fences old callback after owner input [40.92ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-kLle7n
+(pass) file boundary readonly continuation cannot execute native files [40.06ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-4cCLd6
+(pass) file boundary keeps aborted native read counted until helper exits [38.97ms]
+FILE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-file-9L57Nh
+(pass) file boundary exposes pending helper count after capability revocation [39.79ms]
+(pass) excludes work CLI speech and duplicate registration [0.13ms]
+(pass) rejects calls without a trusted bind [0.15ms]
+(pass) uses native invocation and trusted sender parent identity [0.28ms]
+(pass) rejects model sender parent activation and authority fields [0.21ms]
+(pass) rejects foreign native manager with same persisted IDs [0.06ms]
+(pass) revokes old input after owner steer interrupt and settle [0.11ms]
+(pass) rejects stale applied SHA before dispatch [0.04ms]
+(pass) read continuation cannot create peers or result writes [0.07ms]
+(pass) sentinel peer input remains peer and cannot answer permission [0.04ms]
+(pass) result freezes captured writes and subsequent peer calls [0.12ms]
+(pass) late transport output cannot escape after revocation [0.21ms]
+(pass) retired peer cannot inherit user file policy before owner input [0.02ms]
+SNAPSHOT_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-snapshot-qR4ikH
+(pass) snapshot reuses sealed bytes and rejects changed revision [44.53ms]
+SNAPSHOT_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-snapshot-Ouucqj
+(pass) snapshot incomplete claim stays unknown after restart [41.02ms]
+SNAPSHOT_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/extension-snapshot-3HZPfa
+(pass) snapshot freezes admission and drains before acquiring file queue [41.89ms]
+(pass) production agent initialization registers the three native file definitions [5.99ms]
+(pass) directed target defaults are empty and explicit IDs never become names [0.25ms]
+
+test/unit/agent-collaboration-artifacts.test.ts:
+(pass) sealed bytes survive caller mutation and exclusive name collisions [1.27ms]
+(pass) artifact file core refuses linked files and linked ancestors [0.88ms]
+(pass) artifact file core enforces ten MiB and rejects traversal [9.49ms]
+T3_MANIFEST {"artifact":{"id":"7d510148-efcd-4f19-a25c-e3f169097efb","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"dcf8740f-f41c-4fbd-8428-66946879fd67","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"8247b961-200e-4936-9a53-31e0a9592560","stagePayloadSha":"c879c674e88986e36f692380bc9b267d59c2041687be643323fd8369c9b2353e","provenance":{"transferId":"ff586d75-0592-4368-a984-dab2af4b285c","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"7d510148-efcd-4f19-a25c-e3f169097efb","requestId":"4fd5014e-37ac-4fc8-b424-b2c497ab196e","path":"source/4fd5014e--보고서.txt","name":"4fd5014e--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"7d510148-efcd-4f19-a25c-e3f169097efb","requestId":"4fd5014e-37ac-4fc8-b424-b2c497ab196e","path":"source/4fd5014e--보고서 (2).txt","name":"4fd5014e--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-f0GMpI","connections":1}
+(pass) stage seals real bytes and copies only after the request grant commits [22.87ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-xFNr2G","connections":1}
+(pass) stage digest mismatch leaves no accepted artifact and is not replayed [12.12ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-j42dSC","connections":1}
+(pass) stage rechecks the binding after its exact provider barrier [11.58ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-IPv59D","connections":1}
+(pass) read rejects another request and a revoked exact grant [12.68ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-GDLoVi","connections":1}
+(pass) result sealing derives producedBy and preserves immutable output bytes [14.03ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-g4vmi7","connections":1}
+(pass) source filenames preserve Unicode boundaries and exclusive immutable names [11.92ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-g5hxkg","connections":1}
+(pass) external growth during descriptor read is rejected without mixed bytes [10.48ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-eYnOIl","connections":1}
+(pass) result publication failure does not accept a partial manifest [12.18ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-vkTJLq","connections":1}
+(pass) authority epoch changes fence the final bytes release [14.42ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-km5cmW","connections":1}
+(pass) scoped stage waits for authority and never creates a source copy [15.03ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-tbrLq2","connections":1}
+(pass) artifact release fences revocation after real readback [12.89ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-RKyDwV","connections":1}
+(pass) result rejects operation limits before publishing any file [12.89ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-OxbUbC","connections":1}
+(pass) result accepts ten ten-MiB files with one coherent manifest [171.78ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-VQNg1f","connections":1}
+(pass) special files fail before a blocking read and stale epochs release no bytes [14.86ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-rE3rvE","connections":1}
+(pass) tampered sealed bytes fail digest readback before release [12.44ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-6WUNtd","connections":1}
+(pass) managed path restaging is rejected before its provider runs [9.43ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-kLCgCX","connections":1}
+(pass) an ancestor rename is detected using directory descriptor identity [9.86ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-1x33NT","connections":1}
+(pass) interrupted writes leave only unreferenced pending bytes [9.43ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-C0latR","connections":1}
+(pass) trash protects live grants and preserves tombstones after explicit revoke [13.88ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-ZYmCAo","connections":1}
+(pass) file origin follows copy identity across upload reuse and restore [15.09ms]
+
+test/unit/agent-collaboration-questions.test.ts:
+(pass) T7 a question inside a collaboration execution holds only that request while an independent request runs [11.20ms]
+(pass) T7 a question in the owner's own turn is not linked to any request [9.34ms]
+(pass) T7 the request cannot finish before the owner answers [10.22ms]
+(pass) T7 the owner's answer resumes the asking request once through its own continuation, not an owner turn [12.90ms]
+(pass) T7 an owner question outside collaboration keeps its owner follow-up route [8.97ms]
+
+test/unit/agent-collaboration-cleanup.test.ts:
+(pass) T10 cleanup lists only finished collaboration files that no live grant keeps [10.54ms]
+(pass) T10 cleanup acts only on a still-listed selection and reports a refused move [0.15ms]
+
+test/unit/agent-collaboration-results.test.ts:
+(pass) T8 an explicit result commits only after its activation settles, once, with one reply to the requester [10.94ms]
+(pass) T8 a repeated submission returns its receipt and a different submission is a conflict [9.56ms]
+(pass) T8 an execution that settles without a result is interrupted as result_missing and is not rerun [9.53ms]
+(pass) T8 a request waiting for the owner is not marked result_missing when its turn settles [9.93ms]
+(pass) T8 a result is refused after its activation settled or from a stale revision [9.06ms]
+
+test/unit/agent-collaboration-lineage.test.ts:
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-PFEUT5","connections":1}
+(pass) lineage preserves sorted direct inputs in every explicit output [11.91ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-A5aNcx","connections":2}
+(pass) lineage exact raw exposure when started [13.63ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-N9XZLC","connections":2}
+(pass) lineage exact raw exposure when prior-owner [14.65ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-OvGmh1","connections":2}
+(pass) lineage exact raw exposure when released [14.56ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-qvlxjI","connections":2}
+(pass) lineage exact raw exposure when revoked-after-release [14.58ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Fz147I","connections":1}
+(pass) lineage consumed child preserves scoped inputs when files=false [12.67ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-Tsz1jg","connections":1}
+(pass) lineage consumed child preserves scoped inputs when files=true [12.33ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-kogOPp","connections":1}
+(pass) lineage excludes an unconsumed child reply from managed output staging [12.84ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-BCw2Kx","connections":1}
+(pass) lineage held release joins its original execution when fresh=false [15.45ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-MN4xXM","connections":1}
+(pass) lineage held release joins its original execution when fresh=true [15.78ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-1i3Jaa","connections":1}
+(pass) lineage managed output rechecks at begin [13.61ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-CWg1gi","connections":1}
+(pass) lineage managed output rechecks at claim [13.36ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-qqy45v","connections":1}
+(pass) lineage managed output rechecks at seal [14.11ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-VP6gTY","connections":1}
+(pass) lineage managed output rechecks at admission [13.03ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-GA8whn","connections":1}
+(pass) lineage scoped execution still admits unrelated ordinary source [13.70ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-A1GxMA","connections":1}
+(pass) lineage later scoped release cannot revoke an already committed independent copy [14.14ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-KkYWNm","connections":1}
+(pass) freeze wins against a previously started raw release [13.12ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-nRjgH2","connections":1}
+(pass) freeze prevents late held content from reopening result preparation [12.86ms]
+T2_DB_CLOSED {"dir":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/collaboration-store-OYUroz","connections":1}
+(pass) open held read prevents prepare before exact release instead of fabricating a race [13.21ms]
+
+test/unit/agent-collaboration-fixture.test.ts:
+(pass) accepts consumed capabilities despite the unrelated draft gap [0.14ms]
+(pass) rejects a different implementation SHA [0.05ms]
+(pass) rejects every missing required consumed capability [0.05ms]
+(pass) rejects consuming an interface absent from the verified manifest [0.01ms]
+(pass) rejects malformed machine manifest fields [0.04ms]
+
+test/unit/agent-collaboration-api.test.ts:
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-GsSfBl
+(pass) fresh nonce reuses native logical request without changing submission key [14.40ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-lyRRxR
+(pass) one use nonce rejects exact replay [12.85ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-QZXAeE
+(pass) wire rejects bearer tampering [11.25ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-mL9uUt
+(pass) wire rejects origin tampering [9.98ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-xrvLEC
+(pass) wire rejects body tampering [9.83ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-WhUUpM
+(pass) wire rejects proof tampering [9.47ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-zh6NAv
+(pass) wire rejects parent tampering [11.13ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-LSzkRh
+(pass) untrusted listener cannot consume a valid proof [12.48ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-bS50O3
+(pass) native retirement prevents proof from becoming authority [12.64ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-JFsN1P
+(pass) native consumed receipt must match the exact client entry [11.90ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-hbxDXu
+(pass) logical operation cannot change payload after a policy denial [14.86ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-tj7F0z
+(pass) native wire key cannot map to a different logical call [12.55ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-uRfxbk
+(pass) owner steer during evidence acquisition fences commit [11.20ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-aWZApi
+(pass) directed target revocation is enforced at admission [15.21ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-plBD1M
+(pass) foreign request is not exposed by participant lookup [12.39ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-kP9Xid
+(pass) existing foreign participant request returns forbidden rather than not found [13.95ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-xjcFkM
+(pass) queued input cannot authenticate without its consumed user entry [12.30ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-tZHJIh
+(pass) handled input cannot authenticate without its consumed user entry [12.62ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-pbNEC8
+(pass) interleaved client entry cannot inherit another input capability [12.15ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-1uf6LS
+(pass) settle rejects late client binding and execute [12.51ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-5jXEPr
+(pass) revoke rejects late client binding and execute [11.85ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-REb2mV
+(pass) native reader uploads exact bytes and admission alone creates recipient grant [18.29ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-JyWmdE
+(pass) native read policy denial prevents upload [14.06ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-GWlRha
+(pass) request participant cannot read another participant grant [17.78ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-7moWiW
+(pass) private peer stage preserves logical policy and foreign lock [16.66ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-zdUMrS
+(pass) raw retry keeps a single stored release operation [18.62ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-rPLjzv
+(pass) agent stage refuses MEMORY.md before filesystem access [14.78ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-g3Eiud
+(pass) agent stage refuses notes/private.md before filesystem access [13.87ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-nT9EIc
+(pass) agent stage refuses ../foreign/source.txt before filesystem access [13.94ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-JgeXaS
+(pass) agent stage refuses .collaboration/artifacts/private before filesystem access [13.47ms]
+API_UNIT_CLOSED /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/api-world-4QaltX
+(pass) absent attachment export is fail closed without fake stage rows [12.29ms]
+
+test/unit/agent-collaboration-recovery.test.ts:
+(pass) T9 an input that crossed the boundary without consumption evidence becomes unknown and is never replayed [12.22ms]
+(pass) T9 consumed and queued deliveries keep their state across a reconnect [10.76ms]
+(pass) T9 delete is refused while the agent conversation owes collaboration work [10.76ms]
+(pass) T9 a restored lifecycle never revives an earlier request [10.24ms]
+
+test/unit/hub.test.ts:
+(pass) agent snapshot guard: snapshot-omits-hidden-conversation-and-activity-but-id-lookup-recovers-it [9.69ms]
+compaction_failed {"failureKind":"invalid_model","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_missing","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_expired","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"org_denied","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"model_unavailable","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"timeout","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"incomplete","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"empty","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"context_budget","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"stale","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"account_blocked","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: all-structured-failures-use-safe-recovery-actions [15.95ms]
+(pass) compaction notice guard: request-dedup-survives-a-new-hub-and-separates-requests [10.56ms]
+(pass) compaction notice guard: warmup-never-emits-chat-or-completion-records [9.44ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: actual-abort-differs-from-failed-extension-and-old-engine [10.87ms]
+(pass) native completed-turn statistics > native stats persist once on the matching final and stay out of answer text [8.49ms]
+(pass) native completed-turn statistics > foreign sessions and timestamps cannot bind statistics to a registered answer [7.35ms]
+(pass) native completed-turn statistics > aborted and failed final answers cannot receive successful statistics [14.40ms]
+(pass) native completed-turn statistics > a gateway publication cannot inherit the preceding native answer's statistics [6.56ms]
+(pass) native completed-turn statistics > a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics [6.50ms]
+(pass) native completed-turn statistics > same-millisecond tool and final replies attach statistics to the final position only [7.47ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) native main reply notifications > live completion reconciles every native message including identical tool-use replies [11.12ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) native main reply notifications > post-persistence entry hook closes message_end identity gap and ignores foreign sessions [7.13ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) native main reply notifications > recovery includes enabled downtime entries once and excludes native failures [8.47ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) native main reply notifications > activation snapshots historical main entries even when the ledger was already populated [8.65ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) native main reply notifications > synthetic work publication and failed chat finals do not create reply notifications [7.82ms]
+(pass) Hub message references > resolves canonical text in the current conversation and deduplicates selected identities [7.04ms]
+(pass) Hub message references > rejects a missing source before accepting a message [7.35ms]
+(pass) Hub message references > rejects a other-conversation source before accepting a message [6.32ms]
+(pass) Hub message references > rejects a delta source before accepting a message [7.54ms]
+(pass) Hub message references > rejects a notice source before accepting a message [7.64ms]
+(pass) Hub message references > rejects a empty source before accepting a message [6.92ms]
+(pass) Hub message references > rejects malformed references null [7.38ms]
+(pass) Hub message references > rejects malformed references "1" [7.04ms]
+(pass) Hub message references > rejects malformed references -1 [7.46ms]
+(pass) Hub message references > rejects malformed references 1.5 [7.40ms]
+(pass) Hub message references > rejects malformed references "1" [7.51ms]
+(pass) Hub message references > rejects malformed references {"seq":1,"text":"forged"} [7.68ms]
+(pass) Hub message references > rejects more than four distinct references [7.33ms]
+(pass) Hub message references > allows reference-only input without recursively expanding older references [8.73ms]
+(pass) Hub message references > treats slash text with references as user input rather than a gateway command [11.13ms]
+(pass) Hub message references > recovers definitely-unsent input with the same canonical reference snapshots [11.56ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub message references > bug 99: recovery sends every definitely-unsent input once, in order, and never an already dispatched one [14.39ms]
+(pass) Hub message references > forwards referenced images once while preserving their original message identity [11.20ms]
+(pass) Hub message references > rejects a reference whose image is unavailable instead of silently dropping context [8.81ms]
+(pass) Hub message references > rejects reference images exceeding the existing attachment bound [9.91ms]
+(pass) Hub conversation activity > publishes initial activity after conversation creation [11.76ms]
+(pass) Hub conversation activity > activity follows main and durable worker state without changing turn authority [14.19ms]
+(pass) Hub conversation activity > activity recovery rejects stale completion and keeps snapshot observation separate from publication [12.81ms]
+(pass) Hub (native omo RPC) > native reload replaces an unanswered question from the same owning tool without losing required intent [16.61ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > native identity binds transformed skill/template messages, not started ACK or equal prose [11.99ms]
+(pass) Hub (native omo RPC) > manual rotation retires an ambiguous input only on a proven-idle engine and never replays it [9.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > bootstrap settle cannot complete an acknowledged user input before native consumption [16.23ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > identical user inputs keep separate identities and carry the unconsumed input [9.94ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub (native omo RPC) > reconnect cannot use an unrelated old final to complete an acknowledged input [8.24ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+(pass) Hub (native omo RPC) > reconnect completes the exact consumed input once without replay [9.94ms]
+(pass) Hub (native omo RPC) > native commands keep their syntax and handled receipts do not claim model consumption [8.13ms]
+(pass) Hub (native omo RPC) > /version is answered by the gateway as a notice and never reaches omo [7.00ms]
+(pass) Hub (native omo RPC) > /usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu [9.46ms]
+(pass) Hub (native omo RPC) > without a usage reporter /usage stays ordinary input [7.54ms]
+(pass) Hub (native omo RPC) > without a version reporter /version stays ordinary input [6.43ms]
+(pass) Hub (native omo RPC) > an absolute path is ordinary user text, not a native command [10.07ms]
+(pass) Hub (native omo RPC) > first message opens a retained read-only session, then prompts; a running turn is steered [7.89ms]
+(pass) Hub (native omo RPC) > a fresh session keeps native effective automatic compaction before the first prompt [6.47ms]
+(pass) Hub (native omo RPC) > interrupt aborts the turn and cancels a pending permission prompt so the turn can end [8.67ms]
+(pass) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [7.10ms]
+(pass) Hub (native omo RPC) > assistant streaming maps to delta/final and settle completes the turn [6.77ms]
+(pass) Hub (native omo RPC) > a legacy app-server thread id is replaced by an absolute session path [6.97ms]
+(pass) Hub (native omo RPC) > thinking streams and finalizes under the same item as the answer [6.82ms]
+(pass) Hub (native omo RPC) > events of unknown sessions are ignored [6.00ms]
+(pass) Hub (native omo RPC) > permission select is relayed and the chosen option goes back as extension_ui_response [9.74ms]
+(pass) Hub (native omo RPC) > confirm and input dialogs map to confirmed / value responses [6.60ms]
+(pass) Hub (native omo RPC) > an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it [6.68ms]
+(pass) Hub (native omo RPC) > native dialog and question cards carry their observed durable decision identities [11.76ms]
+(pass) Hub (native omo RPC) > main and worker questions displayed in one conversation keep independent identities and answer routes [6.59ms]
+(pass) Hub (native omo RPC) > main settle, interrupt, and rotation leave worker-owned UI requests answerable [8.26ms]
+(pass) Hub (native omo RPC) > disconnect rejects stale worker handles, then replay binds the card to the reconnected owner [7.83ms]
+(pass) Hub (native omo RPC) > generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles [7.63ms]
+(pass) Hub (native omo RPC) > a raw alias shared by a generic dialog and grouped question is rejected before dispatch [7.42ms]
+(pass) Hub (native omo RPC) > released stale events and pending sync cannot establish authority before a legitimate reattachment [6.53ms]
+(pass) Hub (native omo RPC) > disconnected events cannot bind an unstarted transport or consume generic cards [9.49ms]
+(pass) Hub (native omo RPC) > connecting with no unfinished turn opens no session [7.12ms]
+(pass) Hub (native omo RPC) > voice input is transcribed and marked with the voice trust tier [6.60ms]
+omo history read {"conv":"main","kind":"full","entries":4}
+(pass) Hub recovery after a gateway restart > a turn still running in omo is reattached, missed answers are filled, and live events finish it [8.73ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) Hub recovery after a gateway restart > a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor [7.85ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub recovery after a gateway restart > a legacy continuation with uncertain consumption is not dispatched again [7.86ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a prompt that never reached omo is sent again as the original instruction [6.77ms]
+(pass) Hub recovery after a gateway restart > failed activity recovery remains unknown instead of claiming idle [6.97ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed [6.95ms]
+(pass) Hub recovery after a gateway restart > an open question card alone reattaches the session after a restart, even with no unfinished turn [6.29ms]
+(pass) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [8.07ms]
+(pass) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [8.78ms]
+(pass) Hub ask_user_question whose card never arrives > a card that arrives normally cancels the recovery [7.59ms]
+(pass) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [13.33ms]
+(pass) Hub session rotation > the hand-off names the agent's lines with the agent name the gateway keeps [9.09ms]
+(pass) Hub session rotation > missing or unknown readiness retains the exact source without closing it [8.41ms]
+(pass) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [9.66ms]
+(pass) Hub session rotation > input admitted after close starts waits and dispatches once on the successor [10.31ms]
+(pass) Hub session rotation > uncertain close pins queued input until inventory confirms retirement [13.14ms]
+(pass) Hub session rotation > uncertain retirement close-error reconciles ownership before input replay [11.55ms]
+(pass) Hub session rotation > uncertain retirement retained-attachment reconciles ownership before input replay [10.58ms]
+(pass) Hub session rotation > uncertain retirement malformed-registry reconciles ownership before input replay [11.85ms]
+(pass) Hub session rotation > gateway reports and pending approvals hold ordinary manual retirement [7.84ms]
+(pass) Hub session rotation > an admitted model change holds retirement until its native mutation finishes [7.92ms]
+(pass) Hub session rotation > rotation is refused while a turn is running [8.27ms]
+(pass) Hub session rotation > a session file over the old size limit stays on the same session [10.59ms]
+(pass) Hub session rotation > the automatic sweep treats six hours as eligibility and rotates only a used quiet session [10.46ms]
+(pass) Hub session rotation > a synchronous overflow failure keeps the session and never replays the prompt [8.08ms]
+(pass) Hub session rotation > an asynchronous overflow failure keeps the session and never replays the prompt [9.03ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > public Android envelopes match notices emitted by the real Hub [9.14ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > blocking compaction deduplicates safe progress and structured failure through reconnect [9.32ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction cancellation and failure are surfaced without replacing the session [8.93ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [9.40ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [9.77ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [9.22ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [8.86ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [8.81ms]
+(pass) Hub image attachments > attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped [7.14ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [7.50ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [7.44ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [7.32ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [7.57ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [7.24ms]
+(pass) Hub model choice > explicit model selection still changes an attached session [6.79ms]
+(pass) Hub model choice > the list is what omo offers, without dated snapshots of an offered alias, and names the current model [7.00ms]
+(pass) Hub model choice > choosing a model switches the open session, tells every client, and survives a restart [9.37ms]
+(pass) Hub model choice > a switch held until compaction is reported as pending, not as the current model, and clears once it applies [7.15ms]
+(pass) Hub model choice > a hold found by reading the model (e.g. after a gateway restart) is announced once it applies [7.29ms]
+(pass) Hub model choice > an immediate switch reports no pending model [7.32ms]
+(pass) Hub model choice > a model omo does not offer is refused and nothing is remembered [7.34ms]
+(pass) Hub security check (improvement 165) > receipt write failure rolls back accepted input before recovery and restart [13.85ms]
+(pass) Hub security check (improvement 165) > a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it [7.41ms]
+(pass) Hub security check (improvement 165) > a dropped held message never reaches omo or the store [7.61ms]
+(pass) Hub security check (improvement 165) > a referenced message with a finding blocks the new message too [6.89ms]
+(pass) Hub security check (improvement 165) > a clean message and a guarded message with the check off reach omo [14.02ms]
+(pass) Hub security check (improvement 165) > held dispatch uses inspected references and never resolves edited reference ids [7.93ms]
+(pass) Hub security check (improvement 165) > same message submission returns its held identity before any second dispatch [7.21ms]
+(pass) Hub security check (improvement 165) > held provider errors never copy sensitive exception text into general events [6.56ms]
+
+ 440 pass
+ 0 fail
+ 1237 expect() calls
+Ran 440 tests across 21 files. [5.81s]

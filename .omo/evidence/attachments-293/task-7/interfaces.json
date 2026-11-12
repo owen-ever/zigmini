@@ -1,0 +1,59 @@
+{
+  "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+  "implementationSha": "uncommitted; final per-file SHA256 belongs in done-claim.json",
+  "rows": [
+    {
+      "provider": "T1 command12 amended contracts",
+      "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": { "web/attachments.js": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78" },
+      "consumer": "T7 web/attachments.js",
+      "surface": "pickerCreate/pickerCreated/pickerList/pickerListed/select/selectionReceipt",
+      "data": "convId+draftId; opaque directory/entry/cursor tokens; operation UUID; at most 50 current-directory entries",
+      "compatibility": "Client-only synthetic API checks; real host/auth integration remains T6/T11",
+      "conflictOwner": "Parent coordinates shared contract amendments; T7 does not edit copied contracts",
+      "cases": "page50, roots/parent, query, hidden toggle, operation retry, text-only filename rendering"
+    },
+    {
+      "provider": "T1 command12 status amendment",
+      "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": { "web/attachments.js": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78" },
+      "consumer": "T7 exact-draft composer",
+      "surface": "attachmentStatus / attachment.updated",
+      "data": "Null SHA/readMode and zero preparation are truthful early states. A ready event has no SHA, so authenticated GET status must confirm the exact original before readiness enables Send.",
+      "compatibility": "Exact conversation+draft+attachment and monotonic revisions; late/removed callbacks cannot create another draft's chip",
+      "conflictOwner": "T6 actual endpoint/event producer; T7 client",
+      "cases": "early variants, strict ready variants, stale/foreign events, selecting/cancel/switch/encoding"
+    },
+    {
+      "provider": "T6 future server, wave2-client-contract.md",
+      "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": {
+        "web/attachments.js": "661bbdff41ac5f2d598a6dc29206b6da7b19d659bcf37344236940a982020f78",
+        "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4"
+      },
+      "consumer": "T7 websocket hello/snapshot and owner message renderer",
+      "surface": "data.capabilities.hostFileAttachments / data.attachmentFallback",
+      "data": "Only numeric 1 enables host actions. Only server marker true plus valid granted documents hides fallback text.",
+      "compatibility": "Unsupported ordinary old gateway stays disabled; images/slash continue. No package-version or health inference.",
+      "conflictOwner": "T6 optional producer schema extension; T7 presentation",
+      "cases": "numeric/absent/malformed/notify-only, reconnect downgrade, marker absent/invalid documents, document-only fallback"
+    },
+    {
+      "provider": "T6 future admission producer",
+      "reviewedPlanSha256": "0e231d6f24dc32451fa357d9c207c85b7701a6fe512e72b8f7a81f868609338f",
+      "implementationSha256": { "web/app.js": "b15e960ab5eb0ee82b4becc1be04dcdf62c6aaaa06aa6c4e818cefb4f98ea9c4" },
+      "consumer": "T7 pending submission lock",
+      "surface": "input.text.data.submissionId -> definitive accepted/rejected receipt",
+      "data": "The client sends only the frozen text/images/references/attachments/submissionId input fields. The client fixture correlates message.user and error through data.submissionId.",
+      "compatibility": "UNCONFIRMED: attachmentAccepted DTO includes submissionId, but the frozen ownerMessage schema and C6 amendment do not define which WS event carries a definitive accepted/rejected submission receipt. No filename/body/seq inference is used.",
+      "conflictOwner": "Parent/T6 must freeze the exact acceptance and rejection event mapping before real integration",
+      "cases": "Same-submission explicit retry and stale callback checks are consumer-only until that producer mapping is supplied"
+    }
+  ],
+  "remainingIndependentChecks": [
+    "Parent-owned independent T7 verification; direct executor is explicitly prohibited from delegation",
+    "Actual host I/O/auth/native parser/model Q01-Q03",
+    "Exact T6 acceptance/rejection correlation contract",
+    "Full combined feature gates and F1-F4"
+  ]
+}

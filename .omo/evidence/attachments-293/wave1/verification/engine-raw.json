@@ -1,0 +1,142 @@
+{
+  "kind": "AttachmentEngineIndependentRawEvidence",
+  "date": "2026-11-06",
+  "actualRuntime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "commands": [
+    {
+      "id": "initial-state",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && git rev-parse HEAD && git status --short && git diff --name-only -- host/omo-check/patches src/engine test/contract && vm_stat && df -h .",
+      "session": "bash_1",
+      "exitCode": 0,
+      "raw": "status: completed exit_code: 0\n\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     7244.\nPages active:                                 373088.\nPages inactive:                               371159.\nPages speculative:                                87.\nPages throttled:                                   0.\nPages wired down:                             325041.\nPages purgeable:                               10831.\n\"Translation faults\":                    39864843833.\nPages copy-on-write:                      2560119230.\nPages zero filled:                       33735016877.\nPages reactivated:                       11410880698.\nPages purged:                              423799434.\nFile-backed pages:                            237885.\nAnonymous pages:                              506449.\nPages stored in compressor:                   972303.\nPages occupied by compressor:                 453240.\nDecompressions:                           9474987667.\nCompressions:                             9859695447.\nPageins:                                   862401387.\nPageouts:                                     596414.\nSwapins:                                   142649690.\nSwapouts:                                  149209529.\nFilesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   307Gi   109Gi    74%    5.6M  1.1G    0%   /System/Volumes/Data",
+      "note": "git pager를 q로 닫은 뒤 명령이 정상 종료했습니다. 소스 변경은 없습니다."
+    },
+    {
+      "id": "incidental-status-watch",
+      "command": "while kill -0 0 2>/dev/null; do break; done; printf 'STATUS_WATCH_NOT_NEEDED\\n'",
+      "session": "bash_2",
+      "exitCode": 0,
+      "raw": "status: completed exit_code: 0\nSTATUS_WATCH_NOT_NEEDED",
+      "note": "불필요한 상태 표시 명령입니다. 검증 근거로 세지 않습니다."
+    },
+    {
+      "id": "required-contract",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"${TMPDIR:-/tmp}\" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 bun test test/contract/attachment-engine.contract.test.ts; result=$?; printf \"ENGINE_CONTRACT_EXIT=%s\\n\" \"$result\"; exit \"$result\"",
+      "session": "bash_3",
+      "monitor": "mon_XE4YH2HZM9J3ED17",
+      "exitCode": 1,
+      "raw": "status: exited_1 exit_code: 1\n$ bun host/heavy-slot.ts run test -- perl -e \"alarm shift; exec @ARGV\" \"600\" bun test test/contract/attachment-engine.contract.test.ts\nbun test v1.4.2 (744846f84)\nThe following filters did not match any test files:\n test/contract/attachment-engine.contract.test.ts\n1654 files were searched [4.00ms]\n\nnote: Tests need \".test\", \"_test_\", \".spec\" or \"_spec_\" in the filename (ex: \"MyApp.test.ts\")\nnote: To treat the \"test/contract/attachment-engine.contract.test.ts\" filter as a path, run \"bun test ./test/contract/attachment-engine.contract.test.ts\"\n\nLearn more about bun test: https://bun.com/docs/cli/test\nerror: script \"heavy\" exited with code 1\nENGINE_CONTRACT_EXIT=1",
+      "timeoutSeconds": 600,
+      "watchDeadlineMs": 660000,
+      "attempts": 1,
+      "testsExecuted": 0,
+      "candidateStarted": false
+    },
+    {
+      "id": "final-state",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3\" && printf \"HEAD\\n\" && git --no-pager rev-parse HEAD && printf \"ENGINE_DIFF\\n\" && git --no-pager diff HEAD --name-only -- host/omo-check/patches src/engine test/contract && printf \"ENGINE_UNTRACKED\\n\" && git --no-pager ls-files --others --exclude-standard -- host/omo-check/patches src/engine test/contract && printf \"WHOLE_TREE_STATUS\\n\" && git --no-pager status --short && printf \"PRESSURE_AFTER\\n\" && vm_stat && df -h . && printf \"ENGINE_AUDIT_INSPECTION_EXIT=0\\n\"",
+      "session": "bash_4",
+      "monitor": "mon_7W8P7VXDRCF3Z7BK",
+      "exitCode": 0,
+      "raw": "status: completed exit_code: 0\nHEAD\n81416c5b95443ec17cdfd0f981e6b9312c04757b\nENGINE_DIFF\nENGINE_UNTRACKED\nWHOLE_TREE_STATUS\n M src/store.ts\n?? .omo/evidence/attachments-293/\n?? host/document-reader/\n?? src/attachments/\n?? test/fixtures/attachments/\n?? test/mutation/attachment-contract.test.ts\n?? test/native/\n?? test/unit/attachment-contract.guards.ts\n?? test/unit/attachment-contract.test.ts\n?? test/unit/attachment-store.guards.ts\n?? test/unit/attachment-store.test.ts\nPRESSURE_AFTER\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    17257.\nPages active:                                 383968.\nPages inactive:                               382721.\nPages speculative:                               654.\nPages throttled:                                   0.\nPages wired down:                             328530.\nPages purgeable:                               18060.\n\"Translation faults\":                    39867142845.\nPages copy-on-write:                      2560155275.\nPages zero filled:                       33740046415.\nPages reactivated:                       11411639894.\nPages purged:                              423826520.\nFile-backed pages:                            248721.\nAnonymous pages:                              518622.\nPages stored in compressor:                   886725.\nPages occupied by compressor:                 416729.\nDecompressions:                           9475709093.\nCompressions:                             9860393324.\nPageins:                                   862436774.\nPageouts:                                     596417.\nSwapins:                                   142653943.\nSwapouts:                                  149209529.\nFilesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   308Gi   108Gi    74%    5.6M  1.1G    0%   /System/Volumes/Data\nENGINE_AUDIT_INSPECTION_EXIT=0"
+    }
+  ],
+  "moduleProbe": {
+    "mode": "read-only eval in Bun kernel; no child process or filesystem write",
+    "module": "src/engine/build-id.ts",
+    "moduleSha256": "5acb1b7a23c36b82f4e2687acdd4edc1471ecbf0e447f328431b03941f041310",
+    "expression": "engineBuildId(\"5.1.51\", revision)",
+    "values": [
+      {
+        "revision": "omitted",
+        "outcome": "returned",
+        "result": "5.1.51-zgw"
+      },
+      {
+        "revision": "1",
+        "outcome": "returned",
+        "result": "5.1.51-zgw"
+      },
+      {
+        "revision": "4",
+        "outcome": "returned",
+        "result": "5.1.51-zgw.4"
+      },
+      {
+        "revision": "0",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "-1",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "1.5",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "NaN",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "Infinity",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "attachments-293-task-5",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "null",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "[object Object]",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      },
+      {
+        "revision": "9007199254740992",
+        "outcome": "rejected",
+        "error": "engine_revision_invalid"
+      }
+    ],
+    "level": "actual build-id function only; not candidate/native/provider proof"
+  },
+  "filesystemObservations": {
+    "task5Files": [
+      "done-claim.json",
+      "blocker.md"
+    ],
+    "contractTestExists": false
+  },
+  "searchLimitation": {
+    "pattern": "DocumentContent|documentReference|documentRpc|documentHistory|application/pdf|input_file",
+    "searched": [
+      "host/omo-check/patches",
+      "test/contract"
+    ],
+    "glob": [
+      "*5.1.51*",
+      "*attachment*"
+    ],
+    "matches": 0,
+    "filesSearched": 9,
+    "partialLargeFiles": 1,
+    "note": "큰 파일 한 개의 앞 4 MiB만 검색됐습니다. 이 검색을 구현 부재의 단독 근거로 사용하지 않습니다."
+  },
+  "incidentalReadFailure": {
+    "error": "ReferenceError: wrapLines is not defined",
+    "resolution": "영속 const 함수로 출력 포맷만 수정했습니다. 실행 시험 재시도나 파일 변경은 없었습니다."
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "target": "294 item 4 tool grant ledger (src/agent/tool-permissions.ts, src/store.ts answerAgentToolDecision, src/decisions.ts answerToolGrant)",
+  "seed": 1960497941,
+  "count": 16,
+  "candidates": 158,
+  "excluded": {
+    "src/agent/tool-permissions.ts#tool-literal-flip#0#start(invocationId: string, executorGeneration: number, ack?: { readonly durableSessionId: string }): { readonly state: \"started\" } | { readonly state: \"cancelled\"; readonly reason: string } {": "type-only literal in a return type annotation (erased at runtime)",
+    "src/agent/tool-permissions.ts#tool-literal-flip#0#const row = tx.query<{ policy_revision: number; authority_epoch: number; access_state: \"open\" | \"blocked\" }, [string]>(": "type-only literal in a generic type argument (erased at runtime)"
+  },
+  "ms": 2908,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#if (!this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError(\"invalid_decision_answer\", decision);",
+      "file": "src/store.ts",
+      "line": 2012,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError(\"invalid_decision_answer\", decision);",
+      "after": "\t\t\tif (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError(\"invalid_decision_answer\", decision);",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 286,
+      "operator": "return-change",
+      "before": "\t\t!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return null;",
+      "after": "\t\t!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return \"context_changed\";",
+      "killedBy": "Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (current.state !== \"reserved\" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 1082,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (current.state !== \"reserved\" || current.executorGeneration !== executorGeneration) throw new AgentToolPermissionError(\"invocation_conflict\");",
+      "after": "",
+      "killedBy": "reserve, start and result repeated by the same executor generation return the same state, never a new transition: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#tool-literal-flip#0#if (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 545,
+      "operator": "tool-literal-flip",
+      "before": "\t\tif (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "after": "\t\tif (row.state !== \"closed\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#!list.every((entry) => typeof entry === \"string\" && entry.length > 0 && !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 169,
+      "operator": "logical-flip",
+      "before": "\t\t!list.every((entry) => typeof entry === \"string\" && entry.length > 0 && !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "after": "\t\t!list.every((entry) => typeof entry === \"string\" && entry.length > 0 || !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "killedBy": "resources: a scope without resources stores a legacy null; a malformed list is refused before any write: entry.includes is not a function. (In 'entry.includes(\"\\x00\")', 'entry.includes' is undefined)",
+      "verdict": "killed",
+      "ms": 207
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#literal-swap#0#const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"answer\" as const };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 275,
+      "operator": "literal-swap",
+      "before": "\tconst common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"answer\" as const };",
+      "after": "\tconst common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId, mode: \"recheck\" as const };",
+      "killedBy": "the tool grant parser accepts only the exact structured body: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 102
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (!request) {",
+      "file": "src/decisions.ts",
+      "line": 180,
+      "operator": "negation-removal",
+      "before": "\t\tif (!request) {",
+      "after": "\t\tif (request) {",
+      "killedBy": "Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#literal-swap#0#if (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 545,
+      "operator": "literal-swap",
+      "before": "\t\tif (row.state !== \"pending\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "after": "\t\tif (row.state !== \"needs_review\") throw new AgentToolPermissionError(\"tool_request_conflict\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (this.purpose(decisionId) === \"agent_tool_migration\") return this.answerMigration(decisionId, answer);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 542,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.purpose(decisionId) === \"agent_tool_migration\") return this.answerMigration(decisionId, answer);",
+      "after": "\t\tif (this.purpose(decisionId) !== \"agent_tool_migration\") return this.answerMigration(decisionId, answer);",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return [...new Set(list as string[])].sort();",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\treturn [...new Set(list as string[])].sort();",
+      "after": "",
+      "killedBy": "resources: allow stores the exact approved resources (sorted, unique) and policyGrants returns them: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 211
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#if (this.purpose(decisionId) === \"agent_tool_migration\") return this.answerMigration(decisionId, answer);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 542,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.purpose(decisionId) === \"agent_tool_migration\") return this.answerMigration(decisionId, answer);",
+      "after": "",
+      "killedBy": "an answer on a migration card goes to the migration path, not the grant request path: tool_request_not_found",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#!list.every((entry) => typeof entry === \"string\" && entry.length > 0 && !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 169,
+      "operator": "logical-flip",
+      "before": "\t\t!list.every((entry) => typeof entry === \"string\" && entry.length > 0 && !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "after": "\t\t!list.every((entry) => typeof entry === \"string\" || entry.length > 0 && !entry.includes(\"\\0\"))) throw new AgentToolPermissionError(\"tool_request_invalid\");",
+      "killedBy": "resources: a scope without resources stores a legacy null; a malformed list is refused before any write: [\"\"]",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#return-change#0#if (!record(scope) || scope.resources === undefined) return null;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 166,
+      "operator": "return-change",
+      "before": "\tif (!record(scope) || scope.resources === undefined) return null;",
+      "after": "\tif (!record(scope) || scope.resources === undefined) return \"context_changed\";",
+      "killedBy": "resources: a scope without resources stores a legacy null; a malformed list is refused before any write: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 213
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#negation-removal#0#if (!row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 544,
+      "operator": "negation-removal",
+      "before": "\t\tif (!row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "after": "\t\tif (row) throw new AgentToolPermissionError(\"tool_request_not_found\");",
+      "killedBy": "Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "file": "src/store.ts",
+      "line": 2018,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision && decision.status !== \"pending\" || decision.submissionId !== null) {",
+      "killedBy": "a stale expected revision on a still-pending tool card is decision_conflict and writes no grant: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#1#if (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 284,
+      "operator": "logical-flip",
+      "before": "\tif (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||",
+      "after": "\tif (Object.keys(response).length !== 1 || !record(grant) && Object.keys(grant).length !== 2 ||",
+      "killedBy": "Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: undefined is not an object (evaluating 'Object.keys(grant)')",
+      "verdict": "killed",
+      "ms": 55
+    }
+  ],
+  "survivors": []
+}

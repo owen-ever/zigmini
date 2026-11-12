@@ -1,6 +1,8 @@
 import { YAML } from "bun";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { AGENT_FIELDS, type AgentField } from "./fields.ts";
+import type { ToolKey } from "./tool-permission-types.ts";
 
 export const AGENT_MAX_BYTES = 32768;
 export const AGENT_SCHEMA = 1;
@@ -84,6 +86,17 @@ export function validateAgentFields(fields: DefinitionFields, kind: DefinitionKi
 	if (typeof maxBytes === "number" && (maxBytes < 0 || maxBytes > 32768)) throw new AgentDefinitionError("memory.maxBytes", "expected 0..32768");
 	const schema = fields.schema;
 	if (schema !== undefined && schema !== AGENT_SCHEMA) throw new AgentDefinitionError("schema", "unsupported version");
+	const targets = at(fields, "collaboration.targets");
+	if (Array.isArray(targets) && (targets.some(id => typeof id !== "string" || !/^[a-f0-9]{8}$/.test(id)) || new Set(targets).size !== targets.length))
+		throw new AgentDefinitionError("collaboration.targets", "expected distinct stable agent IDs");
+}
+
+/** Save/admission callers supply their current catalogue; names never substitute for stable IDs. */
+export function validateCollaborationTargets(input: { readonly agentId: string | null; readonly fields: DefinitionFields; readonly knownIds: ReadonlySet<string> }): void {
+	const targets = at(input.fields, "collaboration.targets");
+	if (!Array.isArray(targets)) return;
+	if (targets.some(id => id === input.agentId || !input.knownIds.has(id)))
+		throw new AgentDefinitionError("collaboration.targets", "self or unknown agent");
 }
 
 /** Read-time migration seam. A missing schema is the original v1 format; never mutates the caller's object. */
@@ -91,7 +104,8 @@ export function migrateAgentFields(fields: DefinitionFields): DefinitionFields {
 	return { ...fields };
 }
 
-export function parseAgentDefinition(source: string, kind: DefinitionKind = "agent"): AgentDefinition {
+/** The frontmatter as YAML reads it and the body, before any field check (the size, the --- block and an object are checked). */
+export function readAgentFrontmatter(source: string): { readonly fields: Record<string, unknown>; readonly body: string } {
 	if (Buffer.byteLength(source, "utf8") > AGENT_MAX_BYTES) throw new AgentDefinitionError("file", "maximum 32768 bytes");
 	const match = /^---\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m.exec(source);
 	if (!match || match.index !== 0) throw new AgentDefinitionError("frontmatter", "expected --- YAML frontmatter");
@@ -103,8 +117,13 @@ export function parseAgentDefinition(source: string, kind: DefinitionKind = "age
 	}
 	if (parsed === null) parsed = {};
 	if (!object(parsed)) throw new AgentDefinitionError("frontmatter", "expected an object");
-	validateAgentFields(parsed, kind);
-	return { fields: migrateAgentFields(parsed), body: source.slice(match[0].length), kind, source };
+	return { fields: parsed, body: source.slice(match[0].length) };
+}
+
+export function parseAgentDefinition(source: string, kind: DefinitionKind = "agent"): AgentDefinition {
+	const { fields, body } = readAgentFrontmatter(source);
+	validateAgentFields(fields, kind);
+	return { fields: migrateAgentFields(fields), body, kind, source };
 }
 
 export function serializeAgentDefinition(definition: AgentDefinition): string {
@@ -147,6 +166,49 @@ function set(fields: Record<string, unknown>, keys: readonly string[], value: un
 	}
 	const last = keys.at(-1);
 	if (last !== undefined) Object.defineProperty(target, last, { value, enumerable: true, writable: true, configurable: true });
+}
+
+export interface LegacyScopeGrant {
+	readonly toolKey: ToolKey;
+	readonly operations: readonly string[];
+	readonly resources: readonly string[];
+}
+
+/** One existing (pre-294) scope the owner confirms or declines on its own. `source` says where it came from. */
+export interface LegacyScopeItem {
+	readonly id: "knowledge_read" | "knowledge_write" | "history_search" | "web";
+	readonly source: "implicit" | "defaults" | "agent";
+	readonly grants: readonly LegacyScopeGrant[];
+}
+
+/**
+ * Legacy grants name the tool, not a registration: the gateway has no engine tool schema to digest. A digest that never
+ * matches a real registration makes the catalog hold such a grant as tool_changed, so its first use asks the owner again
+ * for the exact registration instead of silently binding one.
+ */
+export const LEGACY_REGISTRATION = "legacy:unbound";
+
+const legacyKey = (sourceKind: ToolKey["sourceKind"], ownerId: string, originalName: string): ToolKey =>
+	({ sourceKind, ownerId, originalName, registrationDigest: LEGACY_REGISTRATION });
+
+/**
+ * The scopes an existing agent has today (plan C9), as a list for the migration card. The implicit knowledge read (whole
+ * knowledge/, source/ stays read-only), write (outputs/, notes/, MEMORY.md) and own history search are always listed.
+ * Web is listed only for an explicit boolean `tools.web: true` from defaults.md or agent.md, with that source. Unknown
+ * YAML keys, other values and the package default never add a scope, and skills never widen tools.
+ */
+export function legacyToolScopes(merged: { readonly fields: DefinitionFields; readonly origins: Readonly<Record<string, string>> }, knowledgeRoot: string): LegacyScopeItem[] {
+	const writable = [join(knowledgeRoot, "MEMORY.md"), join(knowledgeRoot, "notes"), join(knowledgeRoot, "outputs")].map((path) => `path:${path}`);
+	const items: LegacyScopeItem[] = [
+		{ id: "knowledge_read", source: "implicit", grants: [{ toolKey: legacyKey("builtin", "engine", "read"), operations: ["read", "list"], resources: [`path:${knowledgeRoot}`] }] },
+		{ id: "knowledge_write", source: "implicit", grants: ["write", "edit"].map((name) => ({ toolKey: legacyKey("builtin", "engine", name), operations: ["write"], resources: writable })) },
+		{ id: "history_search", source: "implicit", grants: [{ toolKey: legacyKey("gateway", "gateway", "zgw_agent_history_search"), operations: ["search"], resources: [] }] },
+	];
+	const origin = merged.origins["tools.web"];
+	if (at(merged.fields, "tools.web") === true && (origin === "defaults" || origin === "agent")) {
+		items.push({ id: "web", source: origin, grants: [{ toolKey: legacyKey("builtin", "engine", "web_search"), operations: ["search"], resources: ["provider:engine/web_search"] }] });
+	}
+	return items;
 }
 
 export function mergeAgentDefinition(agent: AgentDefinition, defaults?: AgentDefinition): MergedAgentDefinition {

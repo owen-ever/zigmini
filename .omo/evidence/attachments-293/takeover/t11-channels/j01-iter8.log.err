@@ -1,0 +1,4 @@
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "400" bun scripts/check-attachments.ts --scenario "J01-isolation,J01-traversal" --provider fixture
+슬롯 대기: test (사용 중: 86963, 87206)
+슬롯 대기: test (사용 중: 87206, 87308)
+슬롯 대기: test (사용 중: 87206, 87361)

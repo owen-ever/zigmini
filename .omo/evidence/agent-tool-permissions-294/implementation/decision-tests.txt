@@ -1,0 +1,68 @@
+294 item 4 decision tests (tree ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33, base HEAD e2a657b0, uncommitted)
+date: 2026-11-11T05:56:57.347Z
+env: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 (values not printed)
+
+## 1. Failing before (HEAD export + new test files only)
+cmd: bun test test/unit/agent-tool-permissions.test.ts  (in a git archive HEAD export, temp dir)
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-tool-permissions.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/agent/tool-permissions.ts' from '/private/tmp/zgw-294-head-gsfS/test/unit/agent-tool-permissions.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [11.00ms]
+
+## 2. Typecheck
+cmd: bun run typecheck
+exit=0
+$ tsc --noEmit
+
+## 3. New unit test + existing decision/store tests (after)
+cmd: bun test test/unit/agent-tool-permissions.test.ts test/unit/store.test.ts test/unit/security-baseline-store.test.ts test/unit/decisions.test.ts test/unit/reconcile-store.test.ts test/unit/decisions-web.test.ts test/unit/work-store.test.ts test/unit/decision-reconcile.test.ts test/unit/memo-store.test.ts test/unit/decision-store.test.ts test/unit/attachment-store.test.ts
+exit=0
+ 291 pass
+ 0 fail
+Ran 291 tests across 11 files. [2.57s]
+note: an earlier run of this set failed 1 existing test (decision-store.test.ts 'NULL source paths dedupe...': positional INSERT INTO decisions broke because a purpose column was added). Fixed by moving purpose to side table decision_purposes; the existing test was not changed.
+
+## 4. Mutation runs (env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- <clean env> bun run test:mutation agent-tool-permissions-ledger), fresh random seed each
+### run 1 FAILED (kept): seed=1647867103 killed 13/16; survivors were real guard gaps (missing decision_not_found code, missing grant row at start, answerToolGrant return value). Guards added, no EQUIVALENT entries.
+evidence: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T055545.439Z-agent-tool-permissions-ledger-seed1647867103.json
+### run 2 FAILED (kept): seed=1673099132 killed 12/16; survivors in parseToolGrantAnswer malformed bodies and lifecycle check on deny. Guards added, no EQUIVALENT entries.
+evidence: ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T055611.587Z-agent-tool-permissions-ledger-seed1673099132.json
+### run 3 PASSED:
+exit=0
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=78044
+MUTATION_SEED seed=2131055402 sample=16 candidates=124 excluded=0
+MUTATION_CONTROL ms=144 limit=10000
+MUTANT {"file":"src/agent/tool-permissions.ts","line":183,"operator":"boolean-flip","before":"if (response.cancelled === true && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };","after":"if (response.cancelled === false && Object.keys(response).length === 1) return { ...common, response: { cancelled: true } };","killedBy":"the tool grant parser accepts only the exact structured body: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/store.ts","line":1929,"operator":"negation-removal","before":"if (!this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError(\"invalid_decision_answer\", decision);","after":"if (this.toolPermissions.isToolPurpose(id)) throw new DecisionStoreError(\"invalid_decision_answer\", decision);","killedBy":"Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":185,"operator":"logical-flip","before":"if (Object.keys(response).length !== 1 || !record(grant) || Object.keys(grant).length !== 2 ||","after":"if (Object.keys(response).length !== 1 || !record(grant) && Object.keys(grant).length !== 2 ||","killedBy":"Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: undefined is not an object (evaluating 'Object.keys(grant)')"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":498,"operator":"statement-deletion","before":"return { cancelled, running: rows.filter((row) => row.state === \"started\").map((row) => row.id) };","after":"","killedBy":"Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":402,"operator":"equality-flip","before":"if (answer.response.toolGrant.proposalDigest !== row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");","after":"if (answer.response.toolGrant.proposalDigest === row.proposal_digest) throw new AgentToolPermissionError(\"proposal_digest_mismatch\");","killedBy":"Q19: a forged proposal digest writes nothing: Expected values to be strictly equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":180,"operator":"return-change","before":"typeof value.submissionId !== \"string\" || !UUID.test(value.submissionId)) return null;","after":"typeof value.submissionId !== \"string\" || !UUID.test(value.submissionId)) return \"context_changed\";","killedBy":"the tool grant parser accepts only the exact structured body: {\"expectedRevision\":0,\"submissionId\":\"30ca9b4f-5bd9-4774-a8d2-9776e538bc9f\",\"mode\":\"answer\",\"response\":{\"toolGrant\":{\"choice\":\"deny\",\"proposalDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":577,"operator":"equality-flip","before":": !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;","after":": !grant || grant.state !== \"active\" || grant.revision === current.grantRevision ? \"grant_not_active\" : null;","killedBy":"Q06: revoke before start runs nothing; start before revoke is reported as running: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":179,"operator":"logical-flip","before":"if (typeof value.expectedRevision !== \"number\" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1 ||","after":"if (typeof value.expectedRevision !== \"number\" && !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1 ||","killedBy":"the tool grant parser accepts only the exact structured body: {\"expectedRevision\":1.5,\"submissionId\":\"98a8db08-1f49-4e16-9d9f-869662ff0cae\",\"mode\":\"answer\",\"response\":{\"toolGrant\":{\"choice\":\"deny\",\"proposalDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":577,"operator":"negation-removal","before":": !grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;","after":": grant || grant.state !== \"active\" || grant.revision !== current.grantRevision ? \"grant_not_active\" : null;","killedBy":"start refuses an execution whose grant row is gone or suspended without a revision change: null is not an object (evaluating 'grant.state')"}
+MUTANT {"file":"src/store.ts","line":1932,"operator":"equality-flip","before":"if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);","after":"if (previous.data.decisionId === id || !isDeepStrictEqual(previous.data.request, request)) throw new DecisionStoreError(\"submission_conflict\", decision);","killedBy":"Q04: the same submission returns the same receipt; another body under it is a conflict: submission_conflict"}
+MUTANT {"file":"src/decisions.ts","line":190,"operator":"statement-deletion","before":"return this.info(this.required(id));","after":"","killedBy":"an unknown decision id is decision_not_found; an owner answer through the service returns the closed card: undefined is not an object (evaluating 'viaService.status')"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":406,"operator":"equality-flip","before":"if (outcome === \"allowed\" && lifecycle !== row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");","after":"if (outcome === \"allowed\" && lifecycle === row.incarnation) throw new AgentToolPermissionError(\"lifecycle_epoch_mismatch\");","killedBy":"allow stores answer, grant, policy revision and the ready execution together: lifecycle_epoch_mismatch"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":576,"operator":"equality-flip","before":": view.lifecycleEpoch !== current.incarnation ? \"lifecycle_epoch_mismatch\"","after":": view.lifecycleEpoch === current.incarnation ? \"lifecycle_epoch_mismatch\"","killedBy":"start refuses an execution whose grant row is gone or suspended without a revision change: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":186,"operator":"equality-flip","before":"(grant.choice !== \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||","after":"(grant.choice === \"allow\" && grant.choice !== \"deny\") || typeof grant.proposalDigest !== \"string\" ||","killedBy":"Q19: a structured grant without a verified owner (WS, legacy action, engine) is refused: Expected values to be strictly equal:"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":570,"operator":"statement-deletion","before":"if (current.state === \"cancelled\") return { state: \"cancelled\" as const, reason: \"cancelled\" };","after":"","killedBy":"Q06: revoke before start runs nothing; start before revoke is reported as running: invocation_conflict"}
+MUTANT {"file":"src/agent/tool-permissions.ts","line":187,"operator":"return-change","before":"!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return null;","after":"!/^[0-9a-f]{64}$/.test(grant.proposalDigest)) return \"context_changed\";","killedBy":"Q03/Q19: a plain confirm, value or free text answer to a tool card stays pending and creates no grant: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=2131055402 killed=16/16 ms=2187
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/exec-agent-tools-83f99d33/.omo/evidence/mutation/2026-11-11T055636.413Z-agent-tool-permissions-ledger-seed2131055402.json
+(pass) 294 item 4 guard tests kill a seeded sample of code mutants of the tool grant ledger [2189.36ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+
+## 5. Ratio
+new test cases: 32 unit (test/unit/agent-tool-permissions.test.ts, of which 15 are guards from agent-tool-permissions.guards.ts) + 1 mutation driver = 33; mutation guard cases 15/33 = 45% (>= 20%).
+no fixed sleeps in the new tests.

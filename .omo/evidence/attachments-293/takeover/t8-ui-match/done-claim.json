@@ -1,0 +1,89 @@
+{
+  "task": "Command 11: Android file picker must look like the skill picker",
+  "status": "DONE",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "head": "eec3bb3b, with uncommitted changes; no commit, merge or push was made",
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "ui1_fix": {
+    "blocker": "reverify-t8-ui UI-1: file rows had lost the approved 48dp minimum height.",
+    "change": "MenuRow has an optional touchTarget parameter, default false. HostFileSheet passes true, so the row itself is 48dp tall. Rows stay adjacent and no overlapping touch area is used. Surface, row family, colors, type, tag and selection look are unchanged.",
+    "row_heights": { "skill_before": "38dp", "skill_after": "38dp", "file_before": "38dp", "file_after": "48dp", "source": "ROW_HEIGHTS line of HostPickerStyleTest in the red and green runs" },
+    "red": { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.HostPickerStyleTest", "exit": 1, "result": "file row height 38.0.dp. red-ui1.log" },
+    "green": { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.Host*", "exit": 0, "result": "BUILD SUCCESSFUL. green-ui1.log" },
+    "final_android_test": { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh test", "exit": 0, "result": "BUILD SUCCESSFUL, 705 test cases in result XML, 0 failures or errors. final-android-test-ui1.log" },
+    "mutation": { "seed": 680126751, "target": "menuRowMinHeightDp in HostDocuments.kt", "candidates": 5, "killed": 5, "survivors": 0, "equivalents": 0, "artifact": "mutation-seed-680126751.txt", "share_this_fix": { "new_cases": 2, "mutation_surveillance": 1, "percent": 50 }, "limit": "All 5 candidates were run, so the seed did not reduce the set." },
+    "emulator": "One run, exit 0. side-by-side-dark.png was refreshed and looked at. Real taps for navigation, hidden files, search and selection passed again (q15-result.json).",
+    "list_usability": { "fully_visible_rows": 2, "total_files_in_fixture": 5, "scrollable": true, "proof": "A real swipe reached q03-text.pdf and q03-scan.pdf (file-scrolled.png, step list_scrolls). The controls were not cut." },
+    "file_hashes": {
+      "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "30204e07f2f0087b1c9051ad116be74b1143b13eefc92ec65d557119ff396a0d",
+      "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt": "ad4f9d9de9da29ae1225974b734c776ac182a40d5113edb6adad428608e031ad",
+      "android/app/src/test/kotlin/dev/zigmini/app/HostPickerStyleTest.kt": "b99c0c369301d7abeff496a27e674cf9eba8d3ab7436605e286cc8956ff81d19",
+      "android/app/src/test/kotlin/dev/zigmini/app/MenuRowHeightMutationTest.kt": "6b65b5d10685fe66152253f61fe458d6cb6c5ebdd9e90b8892eec56e197f9e6e",
+      "test/fixtures/attachments/android/ui_runner.py": "66b5810345afe8bc24bb455dafd519ff7e32254ba250343b1ce41377aa3fdfde"
+    },
+    "note": "The hashes here replace the older changed_files hashes for these paths. Earlier evidence is kept in history-before-ui1/.",
+    "cleanup": "Emulator, private adb and test gateway stopped; 0 processes, 0 toolchain containers, 0 zgw-android temp folders left. Free disk 104.33 GiB."
+  },
+  "comparison_before_change": {
+    "position": "Skill menu floats over the chat above the composer. File sheet sat in the column and shrank the chat (red test: messages bottom 376dp against 696dp).",
+    "surface": "Skill menu is inset 12dp, 8dp rounded, 1dp neutral border, 280dp maximum. File sheet was full width, square, borderless, 320dp maximum.",
+    "rows": "Skill rows are one line with a monospace 13sp name, a muted 12sp detail and an outline tag on a 6dp rounded highlight. File rows were two lines, 64dp tall, with no tag.",
+    "entry_point": "No change needed. Mac files is the same PillButton in the same row as the attach and talk controls (r-side-by-side images).",
+    "themes": "CONFIRMED: the app has one palette, Zig constants with darkColorScheme (android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt:21-37, :59). It does not follow the system theme, so the dark and light captures look the same for both pickers. There is no separate light theme to match."
+  },
+  "change": {
+    "shared_code": "Screens.kt now holds zigMenuSurface (:760), floatAbove (:765), MenuRow (:771) and MenuRowLabels (:782). SlashMenu and SlashRow use them (:728, :754), and HostFileSheet uses the same ones (HostDocuments.kt:90, :130). OutlineTag and fieldColors became internal so the sheet reuses them.",
+    "file_sheet": "Header, root buttons, search and hidden-files control are compact and use the muted 12sp text style. Rows show name, detail and a kind tag (Folder or file extension)."
+  },
+  "behaviors_kept": {
+    "real_taps_on_emulator": "Folder navigation, hidden-files toggle, search, selecting a file and status text on the chip passed with real taps on the floating sheet (q15-result.json step behaviors_after_match, file-folder-navigated.png, file-search.png, file-chip-after-select.png).",
+    "by_unit_tests": "Reopen after reconnect is proved by HostPickerReopenTest. Accessibility labels, selection state and disabled rows are proved by HostDocumentScreenTest. Both passed.",
+    "not_changed": "Status text and Save original code were not touched. Download was not exercised in this round."
+  },
+  "visual_proof": {
+    "side_by_side": ["side-by-side-dark.png", "side-by-side-light.png"],
+    "single": ["skill-dark.png", "file-dark.png", "skill-light.png", "file-light.png"],
+    "reviewed": "Each image was looked at. Frame, border, row shape, highlight, text sizes, tag and neighbors match. The file sheet is taller in its controls because it also carries the title, Close, roots and search, which the skill menu does not have.",
+    "capture_note": "Skill list is the real gateway command list. Files are fixtures from the HOST_SELECTOR_TESTING selector build; the shipping selector was not opened."
+  },
+  "tests": [
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.HostPickerStyleTest", "phase": "red before the change", "exit": 1, "result": "3 of 3 failed. red-style.log" },
+    { "command": "CLEAN bun run heavy android -- perl alarm 700 ./android/build.sh app-test dev.zigmini.app.Host*", "phase": "green", "exit": 0, "result": "BUILD SUCCESSFUL. green-host.log" },
+    { "command": "CLEAN UI_AFFECTED=3 bun run heavy android -- perl alarm 1100 /usr/bin/python3 -B test/fixtures/attachments/android/ui_runner.py", "phase": "emulator", "exit": 0, "result": "Final run passed. Two earlier runs failed on runner bugs in finding the checkbox; kept in attempts/." },
+    { "command": "CLEAN bun run heavy android -- perl alarm 800 ./android/build.sh test", "phase": "final", "exit": 0, "result": "BUILD SUCCESSFUL, 705 test cases in result XML, 0 failures or errors. final-android-test.log" }
+  ],
+  "mutation": {
+    "seed": 1218507651,
+    "target": "hostRowDetail and hostRowKind in HostDocuments.kt",
+    "candidates": 8,
+    "killed": 8,
+    "survivors": 0,
+    "equivalents": 0,
+    "artifact": "mutation-seed-1218507651.txt",
+    "share": { "new_cases": 4, "mutation_surveillance": 1, "percent": 25 },
+    "limit": "All 8 candidates were run, so the seed did not reduce the set. Layout composables have no seeded mutants; HostPickerStyleTest covers them."
+  },
+  "changed_files": [
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt", "sha256": "673b11bdf41920072276c62a78661e67158b484ec79ad9e05f69fa48ba372612" },
+    { "path": "android/app/src/main/kotlin/dev/zigmini/app/ui/HostDocuments.kt", "sha256": "e72ced5f228e48324861121345027a495309f61d4bf1b273cdd203eaa947f0b4" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostPickerStyleTest.kt", "sha256": "80fc7b9660165f51a22b2f44188e5be0c6e051acb0c8602e8d85d5ee8f439f7f" },
+    { "path": "android/app/src/test/kotlin/dev/zigmini/app/HostRowMutationTest.kt", "sha256": "75a286eea01cad7832190dc454f108524bd051af28005941e1a8f66241772f29" },
+    { "path": "test/fixtures/attachments/android/ui_runner.py", "sha256": "37ab9b32bd75b1afe55497148df7a351b976d62eb27bb50e2684b24ad4e9eb8c", "note": "added the capture scenario; selectors changed for the checkbox and floating rows" }
+  ],
+  "cleanup": {
+    "emulator_adb_gateway_exit_codes": "all stopped; final q15-result.json records them",
+    "owned_processes_left": 0,
+    "ports_15037_5680_5681_listeners": 0,
+    "android_toolchain_containers_left": 0,
+    "not_mine": "bun browser-world.ts processes under /tmp/t7-ui-world-* belong to the t7 worker and were not touched.",
+    "temp_folders": "Test temp roots were moved to macOS Trash by the fixtures. No other temp folder was created. Nothing was deleted directly.",
+    "disk_free_gib_at_end": 104.73,
+    "real_phone_default_adb_shared_sdk_production_gateway_shipping_selector": "not touched",
+    "gateway_data": "nothing under ~/.zigmini/data was opened"
+  },
+  "risks": [
+    "With 48dp rows only 2 file rows are fully visible in the 280dp sheet at this screen size, against 7 skill rows. The rest are reached by scrolling.",
+    "A long relative path in the detail text can push the size out of view by ellipsis (file-folder-navigated.png).",
+    "CHANGELOG.md and docs/patch-notes-next.md were not edited in this sub-task."
+  ]
+}

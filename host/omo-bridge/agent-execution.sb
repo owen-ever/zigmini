@@ -1,0 +1,42 @@
+;; 294 item 6: OS profile for a registered agent's bash/powershell/command monitor.
+;; Default deny. Only the interpreter, system libraries and the work root (a copy of approved files) are readable.
+;; Only the work root is writable. Network, sockets, Apple Events and ptrace stay denied.
+;; Parameters: WORK_ROOT (real path of the copy root), INTERPRETER (real path), INTERPRETER_DIR (its folder).
+(version 1)
+(deny default)
+
+(allow process-fork)
+(allow process-exec
+	(literal (param "INTERPRETER"))
+	(subpath "/bin")
+	(subpath "/usr/bin"))
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+
+;; Path lookups (dyld, shells) need stat on parent folders; file contents stay denied below.
+(allow file-read-metadata)
+(allow file-read*
+	(literal "/")
+	(subpath "/usr/lib")
+	(subpath "/usr/share")
+	(subpath "/System")
+	(subpath "/bin")
+	(subpath "/usr/bin")
+	(subpath "/private/var/db/dyld")
+	(subpath "/Library/Apple/System")
+	(literal "/dev/null")
+	(literal "/dev/zero")
+	(literal "/dev/random")
+	(literal "/dev/urandom")
+	(literal "/dev/tty")
+	(subpath (param "INTERPRETER_DIR"))
+	(subpath (param "WORK_ROOT")))
+(allow file-write*
+	(literal "/dev/null")
+	(subpath (param "WORK_ROOT")))
+(allow file-ioctl (literal "/dev/null") (literal "/dev/tty"))
+
+(deny network*)
+(deny appleevent-send)
+(deny process-info* (target others))
+(deny mach-priv-task-port)

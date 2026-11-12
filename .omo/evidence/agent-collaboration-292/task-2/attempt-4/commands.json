@@ -1,0 +1,109 @@
+{
+  "attempt": 4,
+  "command_seq": 10,
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "execution": "Each command ran in a bounded command monitor; output capture used set -o pipefail and tee to the owned temporary root. Log bodies were copied with apply_patch and HOME sanitized to ~.",
+  "commands": [
+    {
+      "name": "ownership red",
+      "monitor": "mon_X0QHEGRYTXEFX1T8",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern 'B3|B4|B5|ownership'",
+      "exit_code": 1,
+      "result": "0 pass / 8 fail",
+      "evidence": "red-ownership-excerpts.log",
+      "evidence_kind": "explicit excerpts; full output was consumed before file capture"
+    },
+    {
+      "name": "read ownership red",
+      "monitor": "mon_4BKJTHDSJPRPJX1G",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern 'ownership (reader|raw|hold|held|cancelled|read-only|parentless)'",
+      "exit_code": 1,
+      "result": "6 product failures and 1 fixture invalid_decision",
+      "evidence": "red-reads.log"
+    },
+    {
+      "name": "initial direct Store",
+      "monitor": "mon_FKY4NT3C8V6D98CR",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts",
+      "exit_code": 0,
+      "result": "59 pass / 0 fail",
+      "evidence": "green-initial.log"
+    },
+    {
+      "name": "initial typecheck",
+      "monitor": "mon_JH21K7DSXJM2VMDJ",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck",
+      "exit_code": 0,
+      "result": "tsc --noEmit",
+      "evidence": "typecheck-initial.log"
+    },
+    {
+      "name": "expanded direct Store",
+      "monitor": "mon_V134XPZT2TE8YMDR",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts",
+      "exit_code": 0,
+      "result": "60 pass / 0 fail",
+      "evidence": "green-before-session.log"
+    },
+    {
+      "name": "first fresh mutation failure",
+      "monitor": "mon_W60XBYXZJT6KV126",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 660 bun run heavy mutation -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_MUTATION_TMP_BASE=\"/tmp/zgw-t2-a4.EoNlGT\" perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store",
+      "exit_code": 1,
+      "result": "seed2415313341: wrong-region queued-hold mutant survived; later mandatory checks not run",
+      "evidence": "mutation-failed-2415313341.log"
+    },
+    {
+      "name": "session replacement red",
+      "monitor": "mon_4DPNG9PCS95MJW5Y",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern 'ownership reply decision rejects session'",
+      "exit_code": 1,
+      "result": "0 pass / 1 fail: missing decision_link_conflict",
+      "evidence": "red-session.log"
+    },
+    {
+      "name": "session-fenced direct Store and types",
+      "monitor": "mon_CQ3NE3SM1A91C1RF",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 sh -c 'bun test test/unit/agent-collaboration-store.test.ts && bun run typecheck'",
+      "exit_code": 0,
+      "result": "62 pass / 0 fail; tsc exit0",
+      "evidence": "green-before-grant-watchers.log"
+    },
+    {
+      "name": "first failed-seed recheck",
+      "monitor": "mon_ERK4CR93DGK84TC4",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 660 bun run heavy mutation -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_MUTATION_TMP_BASE=\"/tmp/zgw-t2-a4.EoNlGT\" ZGW_MUTATION_SEED=2415313341 perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store",
+      "exit_code": 1,
+      "result": "queued-hold killed; grant cancelled fence survived because execution fence masked it",
+      "evidence": "mutation-recheck-failed-2415313341.log"
+    },
+    {
+      "name": "current direct Store and types",
+      "monitor": "mon_QRGBAQP1K1DBES2Z",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" perl -e 'alarm shift; exec @ARGV' 300 sh -c 'bun test test/unit/agent-collaboration-store.test.ts && bun run typecheck'",
+      "exit_code": 0,
+      "result": "64 pass / 0 fail; tsc exit0",
+      "evidence": "green.log"
+    },
+    {
+      "name": "failed-seed closure",
+      "monitor": "mon_BG32CPV7PX5QVK9X",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 660 bun run heavy mutation -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_MUTATION_TMP_BASE=\"/tmp/zgw-t2-a4.EoNlGT\" ZGW_MUTATION_SEED=2415313341 perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store",
+      "exit_code": 0,
+      "result": "seed2415313341: 38 killed / 0 survivors / 0 exclusions",
+      "evidence": "mutation-recheck-2415313341.log"
+    },
+    {
+      "name": "current fresh mutation gate",
+      "monitor": "mon_JPAEH8V3Q489DC7A",
+      "command": "cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a4.EoNlGT\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a4.EoNlGT/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a4.EoNlGT/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a4.EoNlGT/cache\" perl -e 'alarm shift; exec @ARGV' 660 bun run heavy mutation -- env ZIGMINI_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_HOME=\"/tmp/zgw-t2-a4.EoNlGT/home\" ZGW_MUTATION_TMP_BASE=\"/tmp/zgw-t2-a4.EoNlGT\" perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store",
+      "exit_code": 0,
+      "result": "seed3905212148: 38 killed / 0 survivors / 0 exclusions",
+      "evidence": "mutation.log"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "kind": "IndependentCodeMutationEvidence",
+  "seed": 3689923628,
+  "selection": "crypto.getRandomValues(Uint32Array(1)); owner variant=seed&1; job variant=(seed>>>1)&1; variant 0=false, variant 1=empty-string comparison",
+  "originalSourceSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+  "candidates": [
+    {
+      "id": "owner-scope",
+      "test": "P3",
+      "before": "r.owner_principal !== scope.ownerPrincipal",
+      "after": "false",
+      "seed": 3689923628,
+      "sourceSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "candidateSha256": "bfb8edaf513edd39ab3389e1c2adc947da7e4b10a1bdc7eec968d1ecffa65436",
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-mutants/owner-scope.ts",
+      "control": "PASS in store-command10-probes.log",
+      "mutantExitCode": 1,
+      "killed": true,
+      "survived": false,
+      "assertion": "AssertionError: Missing expected exception."
+    },
+    {
+      "id": "job-generation",
+      "test": "P4",
+      "before": "r.job_generation !== cas.jobGeneration",
+      "after": "false",
+      "seed": 3689923628,
+      "sourceSha256": "66330f2f66a87355210bf7196127689f474e9e887954b4338937f3f518f54e82",
+      "candidateSha256": "5c616485cc7cc8f6a5c1ac3482e57a637ab225d74d5dd9bf891ccf576941e013",
+      "path": ".omo/evidence/attachments-293/wave1/verification/store-mutants/job-generation.ts",
+      "control": "PASS in store-command10-probes.log",
+      "mutantExitCode": 1,
+      "killed": true,
+      "survived": false,
+      "assertion": "AssertionError: Missing expected exception."
+    }
+  ],
+  "sourceRelocation": "Only type-only StoredEvent import is relocated; types.ts is an exact copy. No production source changed.",
+  "newIndependentCases": 6,
+  "observedWatchers": 2,
+  "watcherPercent": 33.333333333333336,
+  "killed": 2,
+  "survivors": 0,
+  "timeouts": 0,
+  "excluded": [],
+  "raw": ".omo/evidence/attachments-293/wave1/verification/store-command10-mutation.log",
+  "reusedProducer": {
+    "seed": 3538743566,
+    "killed": 10,
+    "survivors": 0,
+    "watchers": 9,
+    "cases": 30,
+    "raw": ".omo/evidence/attachments-293/task-2/accepted-mutation.log",
+    "sourceHashesMatched": true,
+    "rawMatchesParsed": true
+  },
+  "aggregate": {
+    "cases": 36,
+    "watchers": 11,
+    "watcherPercent": 30.555555555555557
+  },
+  "notClaimed": "P1 status contract failure remains a failure. Mutant-specific filters select previously passing watchers; they do not waive P1."
+}

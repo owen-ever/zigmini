@@ -1,0 +1,13 @@
+{
+  "upstream": {
+    "omo": "5.1.51",
+    "senpi": "2026.10.27-1"
+  },
+  "target": {
+    "path": "omo-ai/plugin/extensions/omo.js",
+    "originalSha256": "443394ed1461a1502d91124667dc6fc94d82c458867b07e5549f8080e061080e",
+    "patchedSha256": "e4823cb98e4c7e17ce1cee865ace6fad97613f349e644344b10669ac7bbe9add",
+    "estimateSha256": "1f8fc5578e32edf1ffd176bb9e3fbd33f6e171d58cb8113f7423558ab3c6e939"
+  },
+  "receiptSource": "var TF=\"\\x3c!-- agreement-event:\",AF=/^<!-- agreement-event: ([0-9a-f]{64}) -->$/;function $F(e){if(e.startsWith(TF))return AF.exec(e)?.[1]}"
+}

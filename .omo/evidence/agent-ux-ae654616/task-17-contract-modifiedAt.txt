@@ -1,0 +1,52 @@
+# agent-ux-ae654616 - API contract: knowledge file rows carry modifiedAt (todo 17, src/agent/api.ts tree())
+# test/contract/agent-api.contract.test.ts: the source/ row of the clone keeps its four fields, has exactly the keys area/modifiedAt/path/size/type, and modifiedAt is an ISO instant between the upload and now; a directory row has modifiedAt null.
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun test test/contract/agent-api.contract.test.ts
+# exit code: 0 (first run)
+
+(pass) trusted HTTP lifecycle creates, edits, clones, closes, hides and restores the same conversation [121.98ms]
+(pass) agent session opens when startup warnings response is rejected [115.85ms]
+(pass) agent session opens when startup warnings response is missing [82.63ms]
+(pass) agent session opens when startup warnings response is non-array [75.71ms]
+(pass) agent session opens when startup warnings response is null [74.52ms]
+(pass) delete with a mismatched current name returns 400 without hiding the conversation [206.56ms]
+(pass) delete during a running turn returns 409 and preserves the agent [88.11ms]
+(pass) delete with an open native question returns 409 even without user input [113.04ms]
+(pass) native close refusal preserves visibility and the source folder [78.86ms]
+(pass) deletion admission rejects concurrent input, mutation and duplicate deletion [110.20ms]
+(pass) upload rejects raw multipart path traversal and the app port denies even an enrolled device [96.95ms]
+(pass) a draft archived by its create request stays closed to a late autosave over HTTP [85.31ms]
+ 12 pass
+ 0 fail
+ 109 expect() calls
+Ran 12 tests across 1 file. [1281.00ms]
+
+# Sweep of the other agent contract files for similar shape pins (one run each through the heavy test slot)
+# command: env -i ... bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 1700 bun test test/contract/agent-compaction.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-control.contract.test.ts test/contract/agent-history.contract.test.ts test/contract/agent-list-tool.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-request-rules.contract.test.ts test/contract/agent-research.contract.test.ts test/contract/agent-rules.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/agent-session.contract.test.ts
+# exit code: 1
+
+test/contract/agent-rules.contract.test.ts:
+test/contract/agent-control-native.contract.test.ts:
+test/contract/agent-compaction.contract.test.ts:
+(fail) agent (g): rotation releases the old writer lock and the replacement acquires it [31777.79ms]
+test/contract/agent-request-rules.contract.test.ts:
+(fail) openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction [0.73ms]
+(fail) openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction [0.05ms]
+(fail) oversized original-user provenance rejects before summary dispatch and preserves records [0.04ms]
+test/contract/agent-session-resume.contract.test.ts:
+test/contract/agent-list-tool.contract.test.ts:
+test/contract/agent-maintenance.contract.test.ts:
+test/contract/agent-history.contract.test.ts:
+test/contract/agent-research.contract.test.ts:
+test/contract/agent-control.contract.test.ts:
+test/contract/agent-session.contract.test.ts:
+(fail) agent (g): rotation releases the old writer lock and the replacement acquires it [31777.79ms]
+(fail) openai-completions main: request-only rules survive tools, next turn, steering, retry and normal compaction [0.73ms]
+(fail) openai-completions work: request-only rules survive tools, next turn, steering, retry and normal compaction [0.05ms]
+(fail) oversized original-user provenance rejects before summary dispatch and preserves records [0.04ms]
+ 33 pass
+ 4 fail
+Ran 37 tests across 11 files. [224.50s]
+
+# Reading: no other file pins the knowledge file-row shape. The 4 failures are outside the API shape:
+# - test/contract/agent-request-rules.contract.test.ts (3): its beforeEach throws "request-rules contract requires an explicit patched ZGW_OMO_BIN candidate" - the clean env of this sweep carries no ZGW_OMO_BIN; a precondition of that file, not a product finding.
+# - test/contract/agent-compaction.contract.test.ts "agent (g): rotation releases the old writer lock and the replacement acquires it" (31.8 s): knowledge/.lock still exists right after hub.rotateSession (line 202). Not reproduced further here; reported to the orchestrator (GUESS: timing of the old writer's shutdown under load, the file is not in test/timing-sensitive.json).

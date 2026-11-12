@@ -1,0 +1,4392 @@
+{
+  "dialect": "https://json-schema.org/draft/2020-12/schema",
+  "contracts": {
+    "pickerCreate": {
+      "type": "object",
+      "properties": {
+        "convId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "draftId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "convId",
+        "draftId"
+      ],
+      "additionalProperties": false
+    },
+    "pickerCreated": {
+      "type": "object",
+      "properties": {
+        "pickerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rootEntries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entryToken": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "directory",
+                  "file",
+                  "disabled"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "relativeDisplay": {
+                "type": "string",
+                "minLength": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "modifiedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "selectable": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "entryToken",
+              "kind",
+              "name",
+              "relativeDisplay",
+              "selectable"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "currentDirectoryToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "pickerId",
+        "rootEntries",
+        "currentDirectoryToken",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "pickerList": {
+      "type": "object",
+      "properties": {
+        "directoryToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "showHidden": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "directoryToken"
+      ],
+      "additionalProperties": false
+    },
+    "pickerListed": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entryToken": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "directory",
+                  "file",
+                  "disabled"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "relativeDisplay": {
+                "type": "string",
+                "minLength": 1
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "modifiedAt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "selectable": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "entryToken",
+              "kind",
+              "name",
+              "relativeDisplay",
+              "selectable"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 50
+        },
+        "parentToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nextCursor": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "select": {
+      "type": "object",
+      "properties": {
+        "entryToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "entryToken",
+        "operationId"
+      ],
+      "additionalProperties": false
+    },
+    "selectionReceipt": {
+      "type": "object",
+      "properties": {
+        "attachmentId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "snapshotting",
+            "sealed",
+            "preparing",
+            "ready",
+            "bound",
+            "discarded",
+            "error",
+            "revoked"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "attachmentId",
+        "state",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "attachmentUpdated": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ts": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conv": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "attachment.updated"
+          ]
+        },
+        "data": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "snapshotting"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 0
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "sealed"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "preparing"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "bound",
+                    "revoked"
+                  ]
+                },
+                "readMode": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "native-document",
+                    "pages",
+                    "ocr"
+                  ]
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 0
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "encoding_required"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation",
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "encoding_required"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation",
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "readMode": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "native-document",
+                    "pages",
+                    "ocr"
+                  ]
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation",
+                "error"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "discarded"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 0
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "error",
+                        "encoding_required"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "discarded"
+                  ]
+                },
+                "readMode": {
+                  "type": "null"
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "error",
+                        "encoding_required"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "draftId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachmentId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "discarded"
+                  ]
+                },
+                "readMode": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "native-document",
+                    "pages",
+                    "ocr"
+                  ]
+                },
+                "preparation": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                "error": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "draftId",
+                "attachmentId",
+                "revision",
+                "state",
+                "readMode",
+                "preparation"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "ts",
+        "conv",
+        "type",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "prepare": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "encoding": {
+          "type": "string",
+          "enum": [
+            "utf-8",
+            "utf-16le",
+            "utf-16be",
+            "euc-kr",
+            "cp949"
+          ]
+        }
+      },
+      "required": [
+        "expectedRevision",
+        "operationId",
+        "encoding"
+      ],
+      "additionalProperties": false
+    },
+    "discard": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "revoke": {
+      "type": "object",
+      "properties": {
+        "grantId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "grantId",
+        "expectedRevision"
+      ],
+      "additionalProperties": false
+    },
+    "attachmentStatus": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "snapshotting"
+              ]
+            },
+            "sha256": {
+              "type": "null"
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 0
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "sealed"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "preparing"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "ready",
+                "bound",
+                "revoked"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "string",
+              "enum": [
+                "text",
+                "native-document",
+                "pages",
+                "ocr"
+              ]
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "error"
+              ]
+            },
+            "sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              ]
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 0
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "encoding_required"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation",
+            "error"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "error"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "encoding_required"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation",
+            "error"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "error"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "string",
+              "enum": [
+                "text",
+                "native-document",
+                "pages",
+                "ocr"
+              ]
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation",
+            "error"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "discarded"
+              ]
+            },
+            "sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              ]
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 0
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "error",
+                    "encoding_required"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "discarded"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "null"
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "error",
+                    "encoding_required"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "html",
+                "md",
+                "txt",
+                "pdf"
+              ]
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "discarded"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "readMode": {
+              "type": "string",
+              "enum": [
+                "text",
+                "native-document",
+                "pages",
+                "ocr"
+              ]
+            },
+            "preparation": {
+              "type": "object",
+              "properties": {
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready"
+                  ]
+                }
+              },
+              "required": [
+                "revision",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "error": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "format",
+            "bytes",
+            "revision",
+            "state",
+            "sha256",
+            "readMode",
+            "preparation"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "input": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "input.text"
+          ]
+        },
+        "conv": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "references": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "submissionId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "references": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "submissionId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "attachments": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "text",
+                "attachments",
+                "submissionId"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "conv",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "ownerDocument": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "grantId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "html",
+            "md",
+            "txt",
+            "pdf"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10485760
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "readMode": {
+          "type": "string",
+          "enum": [
+            "text",
+            "native-document",
+            "pages",
+            "ocr"
+          ]
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      },
+      "required": [
+        "id",
+        "grantId",
+        "name",
+        "format",
+        "bytes",
+        "sha256",
+        "readMode"
+      ],
+      "additionalProperties": false
+    },
+    "ownerMessage": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "owner-attachment"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "grantId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "html",
+                  "md",
+                  "txt",
+                  "pdf"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "readMode": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "native-document",
+                  "pages",
+                  "ocr"
+                ]
+              },
+              "pageCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "id",
+              "grantId",
+              "name",
+              "format",
+              "bytes",
+              "sha256",
+              "readMode"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "origin",
+        "text",
+        "attachments"
+      ],
+      "additionalProperties": false
+    },
+    "attachmentAdmission": {
+      "type": "object",
+      "properties": {
+        "convId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "draftId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "ownerPrincipal": {
+          "type": "string",
+          "minLength": 1
+        },
+        "convEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "recipient": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "main",
+                "agent"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "epoch"
+          ],
+          "additionalProperties": false
+        },
+        "submissionId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "requestDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "inspectedTextSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "text": {
+          "type": "string"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attachmentId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "expectedRevision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "preparationRevision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "originalSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "representationSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "attachmentId",
+              "expectedRevision",
+              "preparationRevision",
+              "originalSha256",
+              "representationSha256"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "convId",
+        "draftId",
+        "ownerPrincipal",
+        "convEpoch",
+        "recipient",
+        "submissionId",
+        "requestDigest",
+        "inspectedTextSha256",
+        "text",
+        "attachments"
+      ],
+      "additionalProperties": false
+    },
+    "attachmentAccepted": {
+      "type": "object",
+      "properties": {
+        "convId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "submissionId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "messageSeq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "pendingDispatchSeq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "grantId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "html",
+                  "md",
+                  "txt",
+                  "pdf"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "readMode": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "native-document",
+                  "pages",
+                  "ocr"
+                ]
+              },
+              "pageCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "id",
+              "grantId",
+              "name",
+              "format",
+              "bytes",
+              "sha256",
+              "readMode"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "convId",
+        "submissionId",
+        "messageSeq",
+        "pendingDispatchSeq",
+        "attachments"
+      ],
+      "additionalProperties": false
+    },
+    "documentContent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "document"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 13981016,
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "grantId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "grantId",
+            "originalSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "mimeType",
+        "name",
+        "data",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "documentReference": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "document"
+          ]
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "attachment"
+              ]
+            },
+            "attachmentId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "grantId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "kind",
+            "attachmentId",
+            "grantId",
+            "originalSha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "mimeType",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "documentRpc": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        },
+        "streamingBehavior": {
+          "type": "string",
+          "enum": [
+            "steer"
+          ]
+        },
+        "clientInputId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "sessionTitlePrompt": {
+          "type": "string"
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "image"
+                ]
+              },
+              "data": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mimeType": {
+                "type": "string",
+                "enum": [
+                  "image/jpeg",
+                  "image/png"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "data",
+              "mimeType"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "document"
+                ]
+              },
+              "mimeType": {
+                "type": "string",
+                "enum": [
+                  "application/pdf"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "data": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 13981016,
+                "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "attachmentId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "grantId": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                  },
+                  "originalSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "attachmentId",
+                  "grantId",
+                  "originalSha256"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "type",
+              "mimeType",
+              "name",
+              "data",
+              "provenance"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "grantId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "html",
+                  "md",
+                  "txt",
+                  "pdf"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "readMode": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "native-document",
+                  "pages",
+                  "ocr"
+                ]
+              },
+              "pageCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "id",
+              "grantId",
+              "name",
+              "format",
+              "bytes",
+              "sha256",
+              "readMode"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "sessionId",
+        "message",
+        "streamingBehavior",
+        "clientInputId",
+        "sessionTitlePrompt",
+        "documents",
+        "attachments"
+      ],
+      "additionalProperties": false
+    },
+    "documentHistory": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "user"
+          ]
+        },
+        "clientInputId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "owner-attachment"
+          ]
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image"
+                        ]
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mimeType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data",
+                      "mimeType"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "document"
+                    ]
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "application/pdf"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "attachment"
+                        ]
+                      },
+                      "attachmentId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                      },
+                      "grantId": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                      },
+                      "originalSha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "attachmentId",
+                      "grantId",
+                      "originalSha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "type",
+                  "mimeType",
+                  "name",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2000
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "grantId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "html",
+                  "md",
+                  "txt",
+                  "pdf"
+                ]
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "readMode": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "native-document",
+                  "pages",
+                  "ocr"
+                ]
+              },
+              "pageCount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "id",
+              "grantId",
+              "name",
+              "format",
+              "bytes",
+              "sha256",
+              "readMode"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "role",
+        "clientInputId",
+        "origin",
+        "content",
+        "attachments"
+      ],
+      "additionalProperties": false
+    },
+    "read": {
+      "type": "object",
+      "properties": {
+        "attachmentId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "text",
+            "pages"
+          ]
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "required": [
+        "attachmentId",
+        "view"
+      ],
+      "additionalProperties": false
+    },
+    "ownerRead": {
+      "type": "object",
+      "properties": {
+        "attachmentId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "originalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "representationSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "text",
+            "pages"
+          ]
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "totalPages": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 300
+                  },
+                  "representation": {
+                    "type": "string",
+                    "enum": [
+                      "native-text",
+                      "rendered-image",
+                      "ocr-text",
+                      "verified-blank"
+                    ]
+                  }
+                },
+                "required": [
+                  "page",
+                  "representation"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 300
+            }
+          },
+          "required": [
+            "totalPages",
+            "pages"
+          ],
+          "additionalProperties": false
+        },
+        "nextCursor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "image"
+                    ]
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "image/png"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "data",
+                  "mimeType"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2000
+        },
+        "truncated": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "attachmentId",
+        "originalSha256",
+        "representationSha256",
+        "view",
+        "coverage",
+        "content",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "artifactRead": {
+      "type": "object",
+      "properties": {
+        "artifactId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "resultId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "supportedViews": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "text",
+              "pages"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "originalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "representationSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "text",
+            "pages"
+          ]
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "totalPages": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 300
+            },
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 300
+                  },
+                  "representation": {
+                    "type": "string",
+                    "enum": [
+                      "native-text",
+                      "rendered-image",
+                      "ocr-text",
+                      "verified-blank"
+                    ]
+                  }
+                },
+                "required": [
+                  "page",
+                  "representation"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 300
+            }
+          },
+          "required": [
+            "totalPages",
+            "pages"
+          ],
+          "additionalProperties": false
+        },
+        "nextCursor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "image"
+                    ]
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "image/png"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "data",
+                  "mimeType"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 2000
+        },
+        "truncated": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "artifactId",
+        "requestId",
+        "supportedViews",
+        "originalSha256",
+        "representationSha256",
+        "view",
+        "coverage",
+        "content",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "stage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "agentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "agentId",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "agentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "attachmentId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            }
+          },
+          "required": [
+            "agentId",
+            "attachmentId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "agentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scopedArtifact": {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                },
+                "artifactId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+                }
+              },
+              "required": [
+                "requestId",
+                "artifactId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "agentId",
+            "scopedArtifact"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "artifactReadRequest": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "artifactId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "text",
+            "pages"
+          ]
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "required": [
+        "requestId",
+        "artifactId"
+      ],
+      "additionalProperties": false
+    },
+    "privateIdentity": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": "string",
+          "pattern": "^(?:0|(?:2147483647|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-6][0-9]{0})|-(?:2147483648|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-7][0-9]{0}))$"
+        },
+        "inode": {
+          "type": "string",
+          "pattern": "^(?:0|(?:18446744073709551615|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0}))$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10485760
+        },
+        "mtimeNs": {
+          "type": "string",
+          "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+        },
+        "ctimeNs": {
+          "type": "string",
+          "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+        },
+        "nlink": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "device",
+        "inode",
+        "size",
+        "mtimeNs",
+        "ctimeNs",
+        "nlink"
+      ],
+      "additionalProperties": false
+    },
+    "exportReceipt": {
+      "type": "object",
+      "properties": {
+        "attachmentId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "sourceGrantId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "sourceGrantRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "originMessageSeq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sourceConvId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceRecipientId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceConvEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sourceRecipientEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "originalSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10485760
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "html",
+            "md",
+            "txt",
+            "pdf"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "attachmentId",
+        "sourceGrantId",
+        "sourceGrantRevision",
+        "originMessageSeq",
+        "sourceConvId",
+        "sourceRecipientId",
+        "sourceConvEpoch",
+        "sourceRecipientEpoch",
+        "originalSha256",
+        "bytes",
+        "format",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "resourceRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "owner_attachment"
+              ]
+            },
+            "attachmentId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "kind",
+            "attachmentId",
+            "originalSha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "collaboration_artifact"
+              ]
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "artifactId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "kind",
+            "requestId",
+            "artifactId",
+            "originalSha256"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "cas": {
+      "type": "object",
+      "properties": {
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "jobGeneration": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "expectedRevision",
+        "jobGeneration"
+      ],
+      "additionalProperties": false
+    },
+    "helperRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "selector.list"
+              ]
+            },
+            "root": {
+              "type": "string",
+              "enum": [
+                "home",
+                "computer",
+                "downloads"
+              ]
+            },
+            "segments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!\\.{1,2}$)[^/\\u0000]+$"
+              },
+              "minItems": 0,
+              "maxItems": 256
+            },
+            "showHidden": {
+              "type": "boolean"
+            },
+            "query": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "afterName": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "version",
+            "requestId",
+            "operation",
+            "root",
+            "segments",
+            "showHidden"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "selector.snapshot"
+              ]
+            },
+            "root": {
+              "type": "string",
+              "enum": [
+                "home",
+                "computer",
+                "downloads"
+              ]
+            },
+            "segments": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!\\.{1,2}$)[^/\\u0000]+$"
+              },
+              "minItems": 0,
+              "maxItems": 256
+            },
+            "expectedIdentity": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:2147483647|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-6][0-9]{0})|-(?:2147483648|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-7][0-9]{0}))$"
+                },
+                "inode": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:18446744073709551615|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0}))$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                },
+                "mtimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "ctimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "nlink": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "device",
+                "inode",
+                "size",
+                "mtimeNs",
+                "ctimeNs",
+                "nlink"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "requestId",
+            "operation",
+            "root",
+            "segments",
+            "expectedIdentity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "document.inspect",
+                "document.pages"
+              ]
+            },
+            "originalBase64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 13981016,
+              "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "html",
+                    "md",
+                    "txt",
+                    "pdf"
+                  ]
+                },
+                "encoding": {
+                  "type": "string",
+                  "enum": [
+                    "utf-8",
+                    "utf-16le",
+                    "utf-16be",
+                    "euc-kr",
+                    "cp949"
+                  ]
+                },
+                "firstPage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300
+                },
+                "pageLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                },
+                "lineLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2000
+                }
+              },
+              "required": [
+                "format"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "requestId",
+            "operation",
+            "originalBase64",
+            "options"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "operation": {
+              "type": "string",
+              "enum": [
+                "document.text",
+                "document.ocr"
+              ]
+            },
+            "originalBase64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 13981016,
+              "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "html",
+                    "md",
+                    "txt",
+                    "pdf"
+                  ]
+                },
+                "encoding": {
+                  "type": "string",
+                  "enum": [
+                    "utf-8",
+                    "utf-16le",
+                    "utf-16be",
+                    "euc-kr",
+                    "cp949"
+                  ]
+                },
+                "firstPage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300
+                },
+                "pageLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                },
+                "lineLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2000
+                },
+                "cursor": {
+                  "type": "object",
+                  "properties": {
+                    "originalSha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "representationSha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20971519
+                    }
+                  },
+                  "required": [
+                    "originalSha256",
+                    "representationSha256",
+                    "offset"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "format"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "requestId",
+            "operation",
+            "originalBase64",
+            "options"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "helperFrame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "selector.listed"
+              ]
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "directory",
+                      "file",
+                      "disabled"
+                    ]
+                  },
+                  "identity": {
+                    "type": "object",
+                    "properties": {
+                      "device": {
+                        "type": "string",
+                        "pattern": "^(?:0|(?:2147483647|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-6][0-9]{0})|-(?:2147483648|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-7][0-9]{0}))$"
+                      },
+                      "inode": {
+                        "type": "string",
+                        "pattern": "^(?:0|(?:18446744073709551615|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0}))$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10485760
+                      },
+                      "mtimeNs": {
+                        "type": "string",
+                        "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                      },
+                      "ctimeNs": {
+                        "type": "string",
+                        "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                      },
+                      "nlink": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "device",
+                      "inode",
+                      "size",
+                      "mtimeNs",
+                      "ctimeNs",
+                      "nlink"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "selectable": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "selectable"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 0,
+              "maxItems": 50
+            },
+            "nextName": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "entries"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "chunk"
+              ]
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10485760
+            },
+            "base64": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "index",
+            "base64"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "snapshot.complete"
+              ]
+            },
+            "before": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:2147483647|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-6][0-9]{0})|-(?:2147483648|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-7][0-9]{0}))$"
+                },
+                "inode": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:18446744073709551615|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0}))$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                },
+                "mtimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "ctimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "nlink": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "device",
+                "inode",
+                "size",
+                "mtimeNs",
+                "ctimeNs",
+                "nlink"
+              ],
+              "additionalProperties": false
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:2147483647|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-6][0-9]{0})|-(?:2147483648|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-1][0-9]{9}|2[0-0][0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]{1}|214748364[0-7][0-9]{0}))$"
+                },
+                "inode": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:18446744073709551615|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0}))$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                },
+                "mtimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "ctimeNs": {
+                  "type": "string",
+                  "pattern": "^(?:0|(?:9223372036854775807999999999|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-6][0-9]{9}|9223372036854775807[0-8][0-9]{8}|92233720368547758079[0-8][0-9]{7}|922337203685477580799[0-8][0-9]{6}|9223372036854775807999[0-8][0-9]{5}|92233720368547758079999[0-8][0-9]{4}|922337203685477580799999[0-8][0-9]{3}|9223372036854775807999999[0-8][0-9]{2}|92233720368547758079999999[0-8][0-9]{1}|922337203685477580799999999[0-8][0-9]{0})|-(?:9223372036854775808000000000|[1-9][0-9]{0}|[1-9][0-9]{1}|[1-9][0-9]{2}|[1-9][0-9]{3}|[1-9][0-9]{4}|[1-9][0-9]{5}|[1-9][0-9]{6}|[1-9][0-9]{7}|[1-9][0-9]{8}|[1-9][0-9]{9}|[1-9][0-9]{10}|[1-9][0-9]{11}|[1-9][0-9]{12}|[1-9][0-9]{13}|[1-9][0-9]{14}|[1-9][0-9]{15}|[1-9][0-9]{16}|[1-9][0-9]{17}|[1-9][0-9]{18}|[1-9][0-9]{19}|[1-9][0-9]{20}|[1-9][0-9]{21}|[1-9][0-9]{22}|[1-9][0-9]{23}|[1-9][0-9]{24}|[1-9][0-9]{25}|[1-9][0-9]{26}|[1-8][0-9]{27}|9[0-1][0-9]{26}|92[0-1][0-9]{25}|922[0-2][0-9]{24}|9223[0-2][0-9]{23}|92233[0-6][0-9]{22}|922337[0-1][0-9]{21}|92233720[0-2][0-9]{19}|922337203[0-5][0-9]{18}|9223372036[0-7][0-9]{17}|92233720368[0-4][0-9]{16}|922337203685[0-3][0-9]{15}|9223372036854[0-6][0-9]{14}|92233720368547[0-6][0-9]{13}|922337203685477[0-4][0-9]{12}|9223372036854775[0-7][0-9]{11}|922337203685477580[0-7][0-9]{9}))$"
+                },
+                "nlink": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "device",
+                "inode",
+                "size",
+                "mtimeNs",
+                "ctimeNs",
+                "nlink"
+              ],
+              "additionalProperties": false
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10485760
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "before",
+            "after",
+            "bytes",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "document.complete"
+              ]
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "representationSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "coverage": {
+              "type": "object",
+              "properties": {
+                "totalPages": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "page": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300
+                      },
+                      "representation": {
+                        "type": "string",
+                        "enum": [
+                          "native-text",
+                          "rendered-image",
+                          "ocr-text",
+                          "verified-blank"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "page",
+                      "representation"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0,
+                  "maxItems": 300
+                }
+              },
+              "required": [
+                "totalPages",
+                "pages"
+              ],
+              "additionalProperties": false
+            },
+            "content": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image"
+                        ]
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mimeType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data",
+                      "mimeType"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 2000
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "originalSha256",
+            "representationSha256",
+            "coverage",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "document.complete"
+              ]
+            },
+            "originalSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "representationSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "coverage": {
+              "type": "object",
+              "properties": {
+                "totalPages": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 300
+                },
+                "pages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "page": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 300
+                      },
+                      "representation": {
+                        "type": "string",
+                        "enum": [
+                          "native-text",
+                          "rendered-image",
+                          "ocr-text",
+                          "verified-blank"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "page",
+                      "representation"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0,
+                  "maxItems": 300
+                }
+              },
+              "required": [
+                "totalPages",
+                "pages"
+              ],
+              "additionalProperties": false
+            },
+            "content": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "text"
+                        ]
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image"
+                        ]
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mimeType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data",
+                      "mimeType"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 2000
+            },
+            "textRange": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20971520
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20971520
+                },
+                "totalScalars": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20971520
+                },
+                "totalBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20971520
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "totalScalars",
+                "totalBytes"
+              ],
+              "additionalProperties": false
+            },
+            "nextCursor": {
+              "type": "object",
+              "properties": {
+                "originalSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "representationSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20971519
+                }
+              },
+              "required": [
+                "originalSha256",
+                "representationSha256",
+                "offset"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "originalSha256",
+            "representationSha256",
+            "coverage",
+            "content",
+            "textRange"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "error"
+              ]
+            },
+            "code": {
+              "type": "string",
+              "enum": [
+                "host_access_denied",
+                "file_changed",
+                "invalid_pdf",
+                "password_required",
+                "encoding_required",
+                "unsupported_encoding",
+                "ocr_failed",
+                "processing_limit"
+              ]
+            }
+          },
+          "required": [
+            "requestId",
+            "type",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

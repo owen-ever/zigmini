@@ -1,0 +1,44 @@
+# Current green evidence: observed B6 lines plus terminal screen
+# This is not a full raw unit log. Terminal wrapping is preserved.
+T2_B6 {"settledBeforeCancel":false,"delivery":"released","settlements":0,"state":"cancel_requested"}
+T2_B6 {"settledBeforeCancel":true,"delivery":"released","settlements":1,"state":"cancelled"}
+status: completed exit_code: 0
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-h6E6eO","connections":1}
+✓ Q-15 stale binding and self invocation cannot admit [6.37ms]
+T2_Q03_DB {"requests":[{"id":"f604453f-ee46-4b45-98a3-d4ddc85e429b","root_id":"f604453f-ee46-4b45-98a3-d4ddc85e429b","pa
+rent_id":null,"submission_key":"[\"durable:main\",\"call:1\",\"request\"]"}],"activations":[{"id":"111ffce0-e709-446c-8e
+30-9a88904f3f3d","request_id":"f604453f-ee46-4b45-98a3-d4ddc85e429b","input_id":"1228e40c-4c67-41ba-bbd7-6bca746b03fe","
+input_seq":11}],"cards":[{"seq":9,"conv":"main","request_id":"f604453f-ee46-4b45-98a3-d4ddc85e429b"},{"seq":10,"conv":"A
+","request_id":"f604453f-ee46-4b45-98a3-d4ddc85e429b"}],"grants":[{"grant_id":"f1fe133d-16b4-48e4-b66b-c5d3ea6dffad","ar
+tifact_id":"f84975de-8d6a-42d3-bb63-ae217e4ba0e6","request_id":"f604453f-ee46-4b45-98a3-d4ddc85e429b","grantee_conv":"A"
+}],"writerPids":[33400,33401],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"f6
+04453f-ee46-4b45-98a3-d4ddc85e429b\",\"state\":\"queued\",\"revision\":1}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\"
+:true,\"value\":{\"requestId\":\"f604453f-ee46-4b45-98a3-d4ddc85e429b\",\"state\":\"queued\",\"revision\":1}}","CLOSED"]
+]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-6KSGDG","connections":1}
+✓ Q-03 independent writer processes share one atomic admission [32.25ms]
+T2_CAS_RACE {"winner":"result","first":{"ok":true,"value":{"id":"11cd5dd8-636d-45a3-a27a-09a1424764fc","requestId":"4d75
+97f0-57ca-47ff-902c-686e0b5e646a","activationId":"a8a14949-020f-47dd-8cb0-2f09db9018bc","submissionKey":"[\"durable:A\",
+\"result-race\",\"result\"]","payloadSha":"070490b1d8c49f78f2c80f579521e00066e2276189baed8a7481129a2bb4cb2d","text":"DON
+E","outcome":"completed","manifest":[],"committedAt":"2026-11-06T00:51:14.435Z"}},"second":{"ok":false,"error":"request_
+revision_conflict"},"writerPids":[33402,33403],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\
+"id\":\"11cd5dd8-636d-45a3-a27a-09a1424764fc\",\"requestId\":\"4d7597f0-57ca-47ff-902c-686e0b5e646a\",\"activationId\":\
+"a8a14949-020f-47dd-8cb0-2f09db9018bc\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"p
+ayloadSha\":\"070490b1d8c49f78f2c80f579521e00066e2276189baed8a7481129a2bb4cb2d\",\"text\":\"DONE\",\"outcome\":\"complet
+ed\",\"manifest\":[],\"committedAt\":\"2026-11-06T00:51:14.435Z\"}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,
+\"error\":\"request_revision_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-WNK7RB","connections":1}
+✓ Q-11 independent writers serialize result before its competitor [25.61ms]
+T2_CAS_RACE {"winner":"cancel","first":{"ok":true,"value":{"requestId":"86233df6-cdde-4440-9efb-042e4e1025d0","state":"c
+ancelled","revision":3}},"second":{"ok":false,"error":"result_conflict"},"writerPids":[33404,33405],"barriers":[["READY"
+,"ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"86233df6-cdde-4440-9efb-042e4e1025d0\",\"state\":\"c
+ancelled\",\"revision\":3}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"result_conflict\"}","CLOSED"
+]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a5.HbUahq/collaboration-store-wTW1Lz","connections":1}
+✓ Q-11 independent writers serialize cancel before its competitor [24.58ms]
+
+ 66 pass
+ 0 fail
+Ran 66 tests across 1 file. [663.00ms]
+$ tsc --noEmit
+B6_GREEN_EXIT=0

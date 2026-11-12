@@ -1,0 +1,16 @@
+type 'help' for usage, 'state' to inspect tool state, 'exit' to quit
+repl > ✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://localhost:53340/)
+TRAY 보고서.txt
+TXT · 22 B · Ready · Text
+Choose encoding
+utf-8
+utf-16le
+utf-16be
+euc-kr
+cp949
+×
+Retry submission DIS true
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+[ok | 6804ms]
+repl > 

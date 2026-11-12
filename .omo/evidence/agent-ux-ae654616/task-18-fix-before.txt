@@ -1,0 +1,84 @@
+# agent-ux-ae654616 todo 18 fix (gate review T18-B1, T18-B2) - failing tests before the change (web/app.js and web/agents.js as of 88f51fbe)
+# New: test/unit/agent-web.test.ts "agent-ux todo 18 fix (gate review T18-B1)" (real saveAgentEditor/closeAgents/showAgentView/queueNewAgentFiles with a held create POST) and "(gate review T18-B2)" (real saveDraft/closeAgents/showAgentView/queueNewAgentFiles over the real createDraftAutosave with an injected scheduler and held PUTs).
+# Updated to the new contract: the todo 11 and todo 18 tests' saveDraft/saveAgentEditor assertions and the todo 18 flow helper (the queue lives on the create screen's editor state); the agent-web guard "autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it" (a flushed state survives a later touch).
+# command: env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 bun test test/unit/agent-web.test.ts
+# exit code: 1
+
+
+278 | 	expect(appFunction(app, "peClearButton")).toContain("commitEditor(clearField(agentView.editor, name));");
+279 | 	expect(appFunction(app, "renderAgentEditor")).toContain('bodyArea.addEventListener("input", () => commitEditor(setBody(agentView.editor, bodyArea.value)));');
+280 | 	expect(appFunction(app, "renderAgentEditor")).toContain('rawArea.addEventListener("input", () => commitEditor(setUnknownRaw(agentView.editor, rawArea.value)));');
+281 | 	expect(app).toContain("const draftAutosave = createDraftAutosave(saveDraft);");
+282 | 	// agent-ux todo 18: the queue's names and sizes go to the draft when files were picked; otherwise the reopened draft's own list.
+283 | 	expect(appFunction(app, "saveDraft")).toContain("const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];");
+                                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "const files = state.pendingUploads?.length ? draftFileList(state.pendingUploads) : state.draftFiles ?? [];"
+Received: "async function saveDraft(state) {\n\tconst current = () => agentView.editor?.draftId === state.draftId;\n\tif (current()) setDraftStatus(t(\"agents.draft.saving\"), \"\");\n\ttry {\n\t\t// The draft lists the queued files by name and size (todo 18); a reopened draft keeps the names it had until new files are picked.\n\t\tconst files = agentView.pendingUploads.length > 0 ? draftFileList(agentView.pendingUploads) : state.draftFiles ?? [];\n\t\tawait agentApi(draftRequest(state, files));\n\t\tif (current()) setDraftStatus(t(\"agents.draft.saved\", { time: new Date().toLocaleTimeString(uiLocale(), { hour: \"numeric\", minute: \"2-digit\" }) }), \"ok\");\n\t} catch (error) {\n\t\tif (!current()) return;\n\t\tif (error.code === \"draft_closed\") {\n\t\t\tagentView.editor = { ...agentView.editor, draftId: null };\n\t\t\tsetDraftStatus(error.message, \"warn\");\n\t\t\treturn;\n\t\t}\n\t\tsetDraftStatus(t(\"agents.draft.failed\", { reason: error.message }), \"warn\");\n\t}\n}"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:283:40)
+(fail) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [1.91ms]
+1141 | 	// app.js: the create screen draws its own zone, the draft carries the queue's names and sizes, and saveAgentEditor moves to the new editor and starts the queue only after the POST answered.
+1142 | 	const app = read("web/app.js");
+1143 | 	expect(appFunction(app, "renderAgentEditor")).toContain('if (editor.kind === "new") form.append(renderNewAgentFiles());');
+1144 | 	expect(appFunction(app, "renderNewAgentFiles")).toContain('renderUploadZone({ id: "pe-new-upload"');
+1145 | 	expect(appFunction(app, "queueNewAgentFiles")).toContain("queuedUploadRows(files)");
+1146 | 	expect(appFunction(app, "saveDraft")).toContain("draftFileList(state.pendingUploads)");
+                                              ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "draftFileList(state.pendingUploads)"
+Received: "async function saveDraft(state) {\n\tconst current = () => agentView.editor?.draftId === state.draftId;\n\tif (current()) setDraftStatus(t(\"agents.draft.saving\"), \"\");\n\ttry {\n\t\t// The draft lists the queued files by name and size (todo 18); a reopened draft keeps the names it had until new files are picked.\n\t\tconst files = agentView.pendingUploads.length > 0 ? draftFileList(agentView.pendingUploads) : state.draftFiles ?? [];\n\t\tawait agentApi(draftRequest(state, files));\n\t\tif (current()) setDraftStatus(t(\"agents.draft.saved\", { time: new Date().toLocaleTimeString(uiLocale(), { hour: \"numeric\", minute: \"2-digit\" }) }), \"ok\");\n\t} catch (error) {\n\t\tif (!current()) return;\n\t\tif (error.code === \"draft_closed\") {\n\t\t\tagentView.editor = { ...agentView.editor, draftId: null };\n\t\t\tsetDraftStatus(error.message, \"warn\");\n\t\t\treturn;\n\t\t}\n\t\tsetDraftStatus(t(\"agents.draft.failed\", { reason: error.message }), \"warn\");\n\t}\n}"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1146:40)
+(fail) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [1.28ms]
+1211 | 	view.open = true;
+1212 | 	await fns.showAgentView("editor", null);
+1213 | 	const idA = screen().draftId;
+1214 | 	view.editor = agents.setField(agents.setField(view.editor as ReturnType<typeof agents.editorState>, "name", "A"), "description", "a");
+1215 | 	fns.queueNewAgentFiles([new File(["aaaaa"], "A-only.txt")]);
+1216 | 	expect(screen().pendingUploads.map((row) => `${row.name}=${row.status}`)).toEqual(["A-only.txt=queued"]);
+                        ^
+TypeError: undefined is not an object (evaluating 'screen().pendingUploads.map')
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1216:18)
+(fail) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [3.81ms]
+1282 | 	// A new create screen opens and gets its own file while A's PUT is still out.
+1283 | 	view.open = true;
+1284 | 	await fns.showAgentView("editor", null);
+1285 | 	const idB = screen().draftId as string;
+1286 | 	expect(idB).not.toBe(idA);
+1287 | 	expect(screen().pendingUploads).toEqual([]);
+                                        ^
+error: expect(received).toEqual(expected)
+
+Expected: []
+Received: undefined
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1287:34)
+(fail) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [2.80ms]
+380 | 		strictEqual(autosave.flush(), true);
+381 | 		autosave.touch("K");
+382 | 		strictEqual(autosave.pending, true);
+383 | 		wire[7]!.resolve();
+384 | 		await autosave.idle;
+385 | 		deepStrictEqual(states(), ["A", "B", "C", "D", "F", "G", "H", "I", "J"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+-   'J'
+
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.guards.ts:385:3
+      at ~/Developer/zigmini-gateway-wt/feat-agent-ux-ae654616-w3b/test/unit/agent-web.test.ts:1765:92
+(fail) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [3.55ms]
+
+(fail) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [1.91ms]
+(fail) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [1.28ms]
+(fail) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [3.81ms]
+(fail) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [2.80ms]
+(fail) agent web guard: autosave-keeps-one-request-on-the-wire-and-sends-the-latest-state-after-it [3.55ms]
+
+ 64 pass
+ 5 fail
+Ran 69 tests across 1 file. [129.00ms]

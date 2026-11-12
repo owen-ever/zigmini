@@ -60,7 +60,11 @@
       <div class="agent-head" id="agent-head" hidden>
         <span class="agent-head-icon" id="agent-head-icon" aria-hidden="true"></span>
         <span class="agent-head-name" id="agent-head-name"></span>
-        <button type="button" class="agent-stale" id="agent-stale" data-i18n="agent.staleBadge" hidden>Definition changed · applies from the next session</button>
+        <span class="agent-stale-status" id="agent-stale" role="status" hidden>
+          <span class="agent-stale-line"><span class="agent-stale-icon" aria-hidden="true">⚠</span><span class="agent-stale-text" id="agent-stale-text" data-i18n="agent.stale.changed">The definition changed</span></span>
+          <span class="agent-stale-hint" data-i18n="agent.stale.hint">Press New session to apply the changed definition</span>
+          <span class="agent-stale-hint short" data-i18n="agent.stale.hint.short">Apply with New session</span>
+        </span>
       </div>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" data-i18n="head.sessionTransition" hidden>Switching session</span>
@@ -104,10 +108,14 @@
       <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
     </div>
     <div class="attach-tray" id="attach-tray" hidden></div>
+    <ul id="document-tray" class="document-list" aria-live="polite"></ul>
+    <div id="document-note" class="host-file-status" role="status" aria-live="polite"></div>
     <form class="composer" id="composer">
+      <section id="host-file-menu" class="host-file-menu" hidden></section>
       <div class="slash-menu" id="slash-menu" role="listbox" data-i18n-attr="aria-label:slash.label" hidden></div>
       <button type="button" class="mic" id="toggle-memo" data-i18n="memo.title" data-i18n-attr="title:memo.toggle.tip" aria-pressed="false">Memo</button>
       <button type="button" class="mic" id="attach" data-i18n="attach.button" data-i18n-attr="title:attach.tip">Image</button>
+      <button type="button" class="mic" id="host-files" disabled>Mac files</button>
       <input type="file" id="attach-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
       <button type="button" class="mic" id="mic" data-tip-keep data-i18n-tip="composer.mic.tip">Mic</button>
       <textarea id="input" rows="1" data-i18n-attr="placeholder:composer.placeholder;title:composer.input.tip"></textarea>
@@ -141,6 +149,11 @@
           <select class="access-input" id="ui-language" aria-describedby="language-description"></select>
         </div>
         <p class="update-note" id="language-description" data-i18n="settings.language.note">Applies to the web UI and the app of this gateway. The manual opens in this language too.</p>
+      </section>
+      <section class="settings-section tour-settings" id="tour-settings" aria-labelledby="tour-title">
+        <div class="section-label"><span id="tour-title" data-i18n="settings.tour.title">Guided tour</span></div>
+        <p class="update-note" data-i18n="settings.tour.note">Walks through the main parts of the app again in seven steps.</p>
+        <div class="update-buttons"><button type="button" class="text-btn" id="tour-replay" data-i18n="settings.tour.replay">Show the tour again</button></div>
       </section>
       <section class="settings-section update" id="update" aria-labelledby="update-title">
         <div class="section-label"><span id="update-title" data-i18n="settings.update.title">Update</span></div>
@@ -255,7 +268,8 @@
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
         <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>
         <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
-        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
+        <div class="gc-actions"><button type="button" class="text-btn" id="gc-audit" aria-expanded="false" aria-controls="gc-audit-list" data-i18n="settings.gc.audit">View log</button><button type="button" class="text-btn" id="gc-clean" disabled data-i18n="settings.gc.clean">Clean the selected items</button></div>
+        <ul class="gc-audit" id="gc-audit-list" data-i18n-attr="aria-label:settings.gc.audit.label" hidden></ul>
       </section>
       </div>
     </div>
@@ -271,7 +285,10 @@
         </nav>
         <button type="button" class="icon-btn settings-close" id="agents-close" data-i18n-attr="aria-label:agents.close;title:common.closeEsc">×</button>
       </header>
-      <p class="agents-status" id="agents-status" role="status" aria-live="polite"></p>
+      <div class="agents-status-row">
+        <p class="agents-status" id="agents-status" role="status" aria-live="polite"></p>
+        <button type="button" class="text-btn attention agents-apply-now" id="agents-apply-now" data-i18n="agents.apply.now" hidden>Apply now</button>
+      </div>
       <div class="settings-body agents-body" id="agents-body"></div>
     </div>
   </aside>

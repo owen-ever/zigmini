@@ -1,0 +1,76 @@
+{
+  "recordedAt": "2026-11-06T05:49:43.541Z",
+  "receipts": [
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-xwq3Gc",
+      "destination": "~/.Trash/attachment-engine-xwq3Gc-bcf292d1-14fc-4758-ab91-47f05bd12e88",
+      "action": "move_to_trash",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-CYsqIj",
+      "destination": "~/.Trash/attachment-engine-CYsqIj-c5a51cff-1993-432d-a411-5e50d0ca070d",
+      "action": "move_to_trash",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-mutants-wtJEEQ",
+      "destination": "~/.Trash/attachment-engine-mutants-wtJEEQ-80512f8d-1297-4842-89f2-9584426ea101",
+      "action": "move_to_trash",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-TyrlM5",
+      "destination": "~/.Trash/attachment-engine-TyrlM5-b71fcd99-d6e5-4430-a904-051835f9058d",
+      "action": "move_to_trash",
+      "sourceAbsent": true,
+      "trashPresent": true
+    },
+    {
+      "source": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/attachment-engine-VPTrXY",
+      "destination": "~/.Trash/attachment-engine-VPTrXY-224c231b-f31a-4c5b-92b9-e39006acef55",
+      "action": "move_to_trash",
+      "sourceAbsent": true,
+      "trashPresent": true
+    }
+  ],
+  "mutantCodeHashes": [
+    {
+      "index": 0,
+      "sha256": "db5eab9fcfbc3a536eeca507054a4f7f6a1ba3302b2d75c46835b11163440cdb",
+      "matches": true,
+      "changedAnchorPresent": true
+    },
+    {
+      "index": 1,
+      "sha256": "8ec055833ad2187c0e5f196fb24fac2dae506a7db50153d634cebfcb32135c8a",
+      "matches": true,
+      "changedAnchorPresent": true
+    },
+    {
+      "index": 2,
+      "sha256": "b3ac1536bc2ac64b06196ac27919a0d5791eebbce1f53cdf9dc3dfa8c687a926",
+      "matches": true,
+      "changedAnchorPresent": true
+    },
+    {
+      "index": 3,
+      "sha256": "07e6ed79c580c2e02fc741f6b5b2f766f1c97430c5038e414afc432e473e02d8",
+      "matches": true,
+      "changedAnchorPresent": true
+    }
+  ],
+  "ownedRunning": [],
+  "ownedProcesses": 0,
+  "serversStopped": true,
+  "permanentDeletion": false,
+  "productionAccess": false,
+  "productionHomeEnumerated": false,
+  "productionHomeEqualityClaimed": false,
+  "containersCreated": 0,
+  "candidatePreserved": true,
+  "preservedGitDiffExit": 0
+}

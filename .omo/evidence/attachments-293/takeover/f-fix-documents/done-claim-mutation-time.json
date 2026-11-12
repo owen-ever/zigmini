@@ -1,0 +1,89 @@
+{
+  "task": "이 기능의 뮤테이션 파일 시간 단축, 그리고 F3 결함 D6 수정",
+  "tree": "~/Developer/zigmini-gateway-wt/attachments293-wave1-441e6fd3",
+  "base_head": "b2429ba7",
+  "committed": false,
+  "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "source": "실행 환경 변수를 eval로 직접 읽었습니다" },
+  "mutation_time": {
+    "cause": "CONFIRMED: PDF 규칙이 있는 뮤테이션 자식 프로세스마다 native-harness의 build()가 리더와 시험 PDF 생성기를 다시 컴파일했습니다 (test/fixtures/attachments/api/mutant.ts:25). pdf-budget과 read-ocr은 변이마다 모든 감시 시험을 실행했습니다.",
+    "changes": [
+      "test/fixtures/attachments/documents/native-harness.ts: sharedBuild()와 DOCUMENT_FIXTURES_PREBUILT 추가. 부모가 한 번 빌드하고, 자식은 소스와 바이너리 SHA 검증을 거쳐 재사용합니다",
+      "test/fixtures/attachments/api/mutation-run.ts: PDF 규칙이 있을 때만 파일당 한 번 빌드합니다",
+      "test/mutation/attachment-pdf-budget.test.ts: TypeScript 변이는 빌드를 재사용합니다. Swift 변이만 리더를 다시 빌드하고 PDF 묶음은 재사용합니다",
+      "test/mutation/attachment-read-ocr.test.ts, documents/pdf-budget-mutant.ts, documents/read-ocr-mutant.ts: 대조 실행은 모든 감시 시험, 각 변이는 지정된 감시 시험만 실행합니다"
+    ],
+    "limit_unchanged": "ZGW_MUTATION_TOTAL_S와 ZGW_MUTATION_FILE_S를 바꾸지 않았고 변이를 빼지 않았습니다",
+    "per_file": [
+      { "file": "test/mutation/attachment-api.test.ts", "before_s": 156.5, "after_s": 39.7, "saved_s": 116.8, "mutants_before": 17, "mutants_after": 17, "survivors_after": 0, "seed_after": 1264898689 },
+      { "file": "test/mutation/attachment-api-b.test.ts", "before_s": 203.4, "after_s": 39.3, "saved_s": 164.1, "mutants_before": 16, "mutants_after": 16, "survivors_after": 0, "seed_after": 1659918820 },
+      { "file": "test/mutation/attachment-admission.test.ts", "before_s": 0.7, "after_s": 0.6, "saved_s": 0.1, "mutants_before": 4, "mutants_after": 4, "survivors_after": 0, "seed_after": 2276739354 },
+      { "file": "test/mutation/attachment-pdf-budget.test.ts", "before_s": 104.4, "after_s": 75.2, "saved_s": 29.2, "mutants_before": 8, "mutants_after": 8, "survivors_after": 0, "seed_after": 3370816132 },
+      { "file": "test/mutation/attachment-read-ocr.test.ts", "before_s": 119.6, "after_s": 73.7, "saved_s": 45.9, "mutants_before": 14, "mutants_after": 14, "survivors_after": 0, "seed_after": 2400795484 }
+    ],
+    "total_before_s": 584.6,
+    "total_after_s": 228.5,
+    "total_saved_s": 356.1,
+    "after_d6_note": "D6가 Swift 변이 1개와 서비스 변이 1개를 더해 pdf-budget은 10개 변이에 114.0초가 되었습니다 (seed 738266354, survivors 0). 이 값을 반영한 순절감은 317.3초입니다. 파일별 before/after 로그는 mutation-time-before-*.log, mutation-time-after-*.log, d6-mutation.log입니다",
+    "broken_guard_proof": [
+      { "file": "test/mutation/attachment-api.test.ts", "broken_guard": "a present foreign or null Origin is never rescued by a same-origin Referer", "guard_file": "test/unit/attachment-api.guards.ts", "exit": 1, "failure": "survived", "restored_sha256_match": true, "log": "mutation-time-broken-guard-attachment-api.test.ts.log" },
+      { "file": "test/mutation/attachment-api-b.test.ts", "broken_guard": "bootstrap refuses foreign host, foreign origin, null origin and a missing custom header", "guard_file": "test/unit/attachment-api.guards.ts", "exit": 1, "failure": "survived", "restored_sha256_match": true, "log": "mutation-time-broken-guard-attachment-api-b.test.ts.log" },
+      { "file": "test/mutation/attachment-admission.test.ts", "broken_guard": "Q07 an exact retry after binding returns the original receipt and changed content conflicts", "guard_file": "test/unit/attachment-admission.guards.ts", "exit": 1, "failure": "survived", "restored_sha256_match": true, "log": "mutation-time-broken-guard-attachment-admission.test.ts.log" },
+      { "file": "test/mutation/attachment-pdf-budget.test.ts", "broken_guard": "ranged text call returns only the requested page", "guard_file": "test/fixtures/attachments/documents/pdf-budget-guards.ts", "exit": 1, "failure": "survived", "restored_sha256_match": true, "log": "mutation-time-broken-guard-attachment-pdf-budget.test.ts.log" },
+      { "file": "test/mutation/attachment-read-ocr.test.ts", "broken_guard": "third tool-read OCR waits for one of the two processing slots", "guard_file": "test/fixtures/attachments/documents/read-ocr-guards.ts", "exit": 1, "failure": "survived", "restored_sha256_match": true, "log": "mutation-time-broken-guard-attachment-read-ocr.test.ts.log" }
+    ],
+    "typecheck": { "command": "bun run heavy test -- perl alarm 300 bun run typecheck", "exit": 0, "log": "mutation-time-typecheck.log" },
+    "disclosures": [
+      "CONFIRMED: read-ocr와 pdf-budget의 각 변이는 이제 지정된 감시 시험 하나만 실행합니다. 변이 수와 생존 0 기준은 같지만, 한 변이를 여러 감시 시험이 함께 잡는지는 더 기록되지 않습니다. 대조 실행은 여전히 모든 감시 시험을 돌립니다.",
+      "CONFIRMED: 깨진 감시 시험 증명을 위해 write scope 밖의 test/unit/attachment-api.guards.ts와 test/unit/attachment-admission.guards.ts를 잠시 수정했고, 지시대로 원복했습니다. 해시 일치를 확인했습니다.",
+      "CONFIRMED: 전체 bun run test:mutation은 실행하지 않았습니다. 172개 파일이 1800초 안에 끝나는지는 확인하지 않았습니다. 이번 파일들의 절감분은 317.3초이고, 미실행 58개 파일에 필요한 시간은 측정하지 않았습니다.",
+      "CONFIRMED: attachment-protocol.test.ts는 변이마다 Swift를 바꾸므로 재빌드가 필요해 수정하지 않았습니다."
+    ]
+  },
+  "d6": {
+    "status": "CONFIRMED, 수정 완료",
+    "cause": "CONFIRMED: OCR 경로에서 같은 문장이 세 번 들어갔습니다. service.ts가 document.text 결과와 document.ocr 결과를 이었고 (수정 전 readPdfPages의 `${text}\\n${ocr}`), 헬퍼의 OCR 결과에 [Page N native] 절과 Vision이 다시 읽은 [Page N OCR] 절이 함께 있었습니다 (DocumentRead.swift).",
+    "fix": [
+      "src/attachments/service.ts:355: document.ocr 결과만 사용합니다. 이 결과에 쪽의 native 절이 이미 있습니다",
+      "host/document-reader/DocumentRead.swift:140 addedLines, :198: OCR 절에는 native 텍스트에 없는 줄만 넣습니다. 공백과 대소문자를 무시하고 줄 전체로 비교합니다"
+    ],
+    "format": "[Page N native]와 [Page N OCR] 표시는 그대로입니다. 기존 test/native의 모든 쪽 OCR 표시 시험을 약화하지 않으려고 추가 내용이 없어도 OCR 표시는 남습니다",
+    "real_fixture": "4쪽 all.pdf(텍스트, 스캔, 혼합, 빈 쪽)를 실제 PDFKit/Vision 헬퍼로 읽었습니다",
+    "changed_test_expectation": "CONFIRMED: 'OCR page longer than one response' 시험의 기준을 2 x 70,000바이트에서 70,000바이트로 바꿨습니다. 옛 기준은 D6의 중복 자체를 전제로 했습니다. 48 KiB에서 잘리는 변이는 여전히 잡습니다",
+    "tests": [
+      { "command": "bun run heavy test -- perl alarm 600 bun test test/unit/attachment-pdf-budget.test.ts (수정 전)", "exit": 1, "result": "12 pass, 3 fail: 새 사례 4건 중 중복 3건 실패, 스캔 보존 대조 1건 통과", "log": "d6-red.log" },
+      { "command": "같은 명령 (수정 뒤)", "exit": 0, "result": "15 pass, 0 fail", "log": "d6-green.log" },
+      { "command": "bun run heavy mutation -- perl alarm 295 bun test test/mutation/attachment-pdf-budget.test.ts", "exit": 0, "result": "1 pass, 변이 10개, 생존 0", "log": "d6-mutation.log" },
+      { "command": "bun run heavy test -- perl alarm 300 bun run typecheck", "exit": 0, "log": "d6-typecheck.log" },
+      { "command": "bun run heavy test -- perl alarm 900 bun run test:documents:native", "exit": 0, "result": "47 pass, 0 fail", "log": "d6-documents-native.log" },
+      { "command": "bun run heavy test -- perl alarm 900 bun test test/native/attachment-protocol.test.ts test/unit/document-prepare.test.ts test/unit/document-package.test.ts test/unit/attachment-api-pdf.test.ts test/unit/attachment-api.test.ts test/unit/attachment-read-ocr.test.ts test/unit/attachment-pdf-budget.test.ts", "exit": 0, "result": "181 pass, 0 fail", "log": "d6-affected.log" }
+    ],
+    "mutation": { "seed": 738266354, "mutants": 10, "new_rules": 2, "survivors": 0, "new_cases": 4, "surveillance_cases": 3, "surveillance_ratio": "3/4 (75%)" },
+    "limits": "CONFIRMED: 비교는 줄 단위입니다. Vision이 native 텍스트와 줄을 다르게 나누거나 글자를 다르게 읽으면 그 줄은 OCR 절에 남습니다. 내용 유실을 피하려고 부분 문자열로 지우지 않았습니다."
+  },
+  "changed_files": [
+    { "path": "host/document-reader/DocumentRead.swift", "sha256": "8bd6af674956dce1037f1883b5d7135c65c6f03607d9dfa6a1f56e35c1fb3b61" },
+    { "path": "src/attachments/service.ts", "sha256": "6a9cecb1b9edfc122c82823789e735f225424f573068b7bd545edc5c4545c7ab" },
+    { "path": "test/fixtures/attachments/documents/native-harness.ts", "sha256": "99df5c470f2e571909a5cc1a8e6bc1349dade5dd83636119b4dd618eb8d0e404" },
+    { "path": "test/fixtures/attachments/documents/pdf-budget-guards.ts", "sha256": "00244c455475915b85370603ae190666ae374f547a8f731686aaa3281e1ad8d2" },
+    { "path": "test/fixtures/attachments/documents/pdf-budget-mutant.ts", "sha256": "b41b7f4033bde55b1ec2c65bcd46912cde1aff7f5153443732fc09a81e5522cb" },
+    { "path": "test/fixtures/attachments/documents/read-ocr-mutant.ts", "sha256": "e42eb95b1cba8991a86128c0d52e2eb5eafa42d6a6632ce1c015dd01f6fc98ec" },
+    { "path": "test/fixtures/attachments/api/mutation-run.ts", "sha256": "4e0390db5b5068c671688cda01444393c26ca9d45d1b7b421fa70fc3fb962cd1" },
+    { "path": "test/mutation/attachment-pdf-budget.test.ts", "sha256": "34a1e1eb0afe101efb2519ca51bf899c9a2a6db246b959d0eddc0d7b0b01e07f" },
+    { "path": "test/mutation/attachment-read-ocr.test.ts", "sha256": "ac0c9e21c28407121500c6eedd4fcfada2df91807b05b86d6298b80abaa5eb5c" }
+  ],
+  "generated_outside_authored_scope": {
+    "reason": "지시된 test:documents:native가 Swift 소스 변경을 감지해 패키지 리더를 다시 빌드했습니다",
+    "files": [
+      { "path": "assets/document-reader/document-reader", "sha256": "39aff6bd0c804b5682ea72688c3c9424d3a0858211625d8fe1898ed6c1ddb1ee" },
+      { "path": "assets/document-reader/manifest.json", "sha256": "9bba097a0ee9c6a6e5bdf41b8e8e8ce43805683f84751563cdc6f81de9d33f70" }
+    ]
+  },
+  "cleanup": {
+    "temp_roots": "CONFIRMED: 이번 실행의 임시 폴더는 TMPDIR에 0개, 관련 프로세스 0개입니다. 시험 임시 폴더는 정확한 경로로 ~/.Trash로 옮겼습니다",
+    "left_untouched": "TMPDIR/attachment-api-mutants-MXjeye (2026-11-08 생성, 이 작업의 폴더가 아닙니다)",
+    "my_mistake": "CONFIRMED: 제가 실수로 작업 트리 밖 ~/Developer/zigmini-gateway-wt/.omo/placeholder-never-written에 빈 파일을 만들었습니다. 이 쓰기로 함께 생긴 빈 상위 폴더 ~/Developer/zigmini-gateway-wt/.omo도 생성 시각이 파일과 같고 비어 있음을 확인한 뒤, 둘 다 정확한 경로로 macOS 휴지통에 옮겼습니다. 다른 파일에는 영향이 없습니다",
+    "deleted_directly": "없음",
+    "disk_free_gib": "54에서 43으로 줄었습니다. 중지선 15 GiB보다 높습니다",
+    "production_data": "~/.zigmini/data를 열지 않았습니다. 유료 또는 실제 모델을 호출하지 않았습니다. web/과 android/는 건드리지 않았습니다"
+  }
+}

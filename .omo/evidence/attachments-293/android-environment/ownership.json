@@ -1,0 +1,18 @@
+{
+  "owner": "attachments293-environment-command14",
+  "date": "2026-11-06",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "authoredRoot": "~/Developer/zigmini-gateway-wt/attachments293-clients-441e6fd3/.omo/evidence/attachments-293/android-environment",
+  "newGeneratedRoot": "~/Developer/zigmini-gateway-wt/attachments293-android-runtime-441e6fd3-env14",
+  "generatedChildren": ["sdk", "downloads", "home", "cache", "tmp"],
+  "avdRoot": "android-environment/user/avd",
+  "retain": ["sdk", "home", "user/avd"],
+  "disposable": ["downloads", "cache", "tmp"],
+  "cleanupOwner": "Environment producer stops its processes and trashes disposable roots. T8/root retains SDK and AVD until independent verification and final T8 consumption, then moves the exact registered roots to macOS Trash.",
+  "privateAdb": "tcp:127.0.0.1:15037",
+  "consolePort": 5680,
+  "emulatorAdbPort": 5681,
+  "defaultAdbForbidden": 5037,
+  "selection": "One AOSP API36 arm64-v8a image matches targetSdk36 without Google Play services. Only native emulator and platform-tools are needed; no Studio, compiler SDK, command-line Java manager or JDK is needed for this boot environment. Existing Docker build toolchain stays unchanged."
+}

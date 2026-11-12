@@ -1,0 +1,99 @@
+{
+ "node": "reverify-t9",
+ "verdict": "confirmed",
+ "failure_class": "none",
+ "recommendation": "APPROVE",
+ "note": "2026-11-08 2차 검증(변경분 한정): F1, F2의 수정을 재현으로 확인했습니다. 이번 판정은 변경분 검증이며, 1차에서 통과한 나머지 항목은 다시 재현하지 않고 회귀 시험 재실행으로만 확인했습니다.",
+ "history": [
+  {
+   "round": 1,
+   "date": "2026-11-08",
+   "verdict": "needs-fix",
+   "failure_class": "product",
+   "recommendation": "REJECT",
+   "blockers": ["F1 정리된 error 기록이 staging 한도를 영구 점유", "F2 src/main.ts에 housekeeping 첨부 범주 미연결"],
+   "process_finding": "F3 검토 중 src/main.ts 해시 변경",
+   "full_record": ".omo/evidence/attachments-293/takeover/verification/reverify-t9.round1.json",
+   "full_record_sha256": "347528f8b19a0abedb3a7f3ab7b54e4fe4d0741b36fa68293e28eee7cd0e55ae"
+  },
+  {
+   "round": 2,
+   "date": "2026-11-08",
+   "verdict": "confirmed",
+   "failure_class": "none",
+   "recommendation": "APPROVE",
+   "full_record": "이 파일"
+  }
+ ],
+ "originalIntent": "1차 차단 사항 F1(정리된 error 기록의 한도 점유)과 F2(housekeeping 첨부 범주와 삭제된 에이전트 첨부 정리 연결)의 수정을 검증합니다.",
+ "desiredOutcome": "휴지통으로 옮겨진 기록은 한도에서 빠지고, 실제 게이트웨이 조립에 첨부 범주가 등록되어 삭제된 에이전트의 첨부도 정리할 수 있어야 합니다.",
+ "userOutcomeReview": "두 결과 모두 재현했습니다(CONFIRMED). 실제 src/main.ts를 격리 홈과 격리 포트로 띄워 GET /api/housekeeping과 POST /api/housekeeping/clean을 호출했습니다.",
+ "blockers": [],
+ "resolved": [
+  {
+   "id": "F1",
+   "status": "fixed",
+   "observation": "오류 기록 16건(건당 4MiB)이 있으면 429이고, 휴지통 이동이 거부되어 묘비만 있는 기록은 계속 한도를 차지합니다. 16건 모두 휴지통 처리 후에는 16건(64MiB)을 다시 선택할 수 있고 17번째는 거부됩니다. 묘비 16건은 남습니다(CONFIRMED).",
+   "evidencePointer": "reverify-t9-delta-probe.log 시험 D1; src/attachments/store.ts:194 (trashed_at IS NOT NULL 묘비 제외)"
+  },
+  {
+   "id": "F2",
+   "status": "fixed",
+   "observation": "실제 게이트웨이에서 attachment-cleanup이 confirmation operator, reversibility trash, error null로 등록됩니다. 삭제된 에이전트 첨부가 후보로 나오고, 선택 정리는 200이며 폴더가 ZGW_TRASH_BIN 대역으로 이동하고 다음 스캔에서 후보에서 사라집니다(CONFIRMED). 지연 호출이라 선언 순서 오류 없이 기동했습니다.",
+   "evidencePointer": "reverify-t9-delta-probe2.log 시험 D2 (OBSERVED D2); src/main.ts:132"
+  }
+ ],
+ "findings": [
+  { "id": "F3", "severity": "process", "class": "harness", "summary": "1차의 검토 중 src/main.ts 변경은 이번 라운드에서 재발하지 않았습니다. 대상 14개 파일의 해시가 라운드 시작과 끝에서 동일합니다.", "confidence": "CONFIRMED" },
+  { "id": "N4", "severity": "note", "class": "product", "summary": "attachment-lifecycle.guards.ts:428-433의 연결 시험은 src/main.ts 소스 문자열을 정규식으로 고정합니다. 동작을 검증하지 않으므로 유지보수 부담이 있습니다. 실제 연결은 D2로 별도 확인했습니다. 계획 기준 위반은 아니어서 차단 사항이 아닙니다.", "confidence": "CONFIRMED" },
+  { "id": "N5", "severity": "note", "class": "harness", "summary": "변이 규칙에 src/main.ts 대상은 없습니다. 위 시험이 변이 복사본이 아니라 실제 트리의 main.ts를 읽으므로 추가해도 검출되지 않습니다. F2는 분기 없는 한 줄 연결이고, 새 분기인 F1의 한도 조건은 변이로 검출됩니다.", "confidence": "CONFIRMED" },
+  { "id": "N6", "severity": "note", "class": "harness", "summary": "D2의 휴지통 단계는 제품의 시험 전용 지점 ZGW_TRASH_BIN으로 격리했습니다. 실제 macOS 휴지통 이동은 1차 P2에서 확인했습니다. D2는 OMO 없이 닫힌 포트로 기동했으므로 OMO 연결 경로는 대상이 아닙니다.", "confidence": "CONFIRMED" },
+  { "id": "N7", "severity": "note", "class": "product", "summary": "DoneClaim이 밝힌 삭제 트랜잭션 전 크래시 틈은 이번에도 재현하지 않았습니다.", "confidence": "GUESS" }
+ ],
+ "evidence": {
+  "route": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+  "unit": { "command": "bun run heavy test -- perl alarm 280 bun test test/unit/attachment-lifecycle.test.ts test/unit/attachment-api.test.ts", "exit": 0, "result": "64 pass, 0 fail", "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-unit.log" },
+  "quota_probe": { "exit": 0, "result": "D1 pass", "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-probe.log", "log_note": "이 로그의 D2 실패는 제 시험 오류입니다. 응답의 collectors 위치를 잘못 읽었고(실제는 roles.gc.collectors), 제품 결함이 아닙니다. 고친 D2는 probe2입니다." },
+  "running_wiring_probe": { "exit": 0, "result": "D2 pass", "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-probe2.log" },
+  "mutation": { "command": "bun run heavy mutation -- perl alarm 280 bun test test/mutation/attachment-lifecycle.test.ts", "exit": 0, "seed": 3201125070, "seed_note": "1차 시드입니다. 이번 라운드 시드는 fresh_seed를 보십시오.", "fresh_seed": 1338520421, "mutants": 19, "killed": 19, "survivors": 0, "timeouts": 0, "excluded": 0, "new_branch_mutant": "src/attachments/store.ts 한도 조회의 trashed_at 조건 변이가 'Q16 a cleaned error record leaves the staging quota only once it is in the Trash'로 검출되었습니다", "log": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-mutation.log" }
+ },
+ "probe_classes": {
+  "stale_state": "시험은 라운드 시작 해시와 같은 파일에 대해 실행했습니다. pending_main_ts_change는 src/main.ts:132에 적용되었습니다.",
+  "dirty_worktree": "대상 파일은 여전히 미커밋 또는 미추적이지만 라운드 중 변경은 없습니다.",
+  "misleading_success_output": "단위 시험의 main.ts 문자열 대조에 의존하지 않고 실제 게이트웨이 실행으로 연결을 확인했습니다."
+ },
+ "repro": "트리 루트에서 env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 200 bun test ./.omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-probe2.test.ts",
+ "evidence_gaps": [
+  "1차 통과 항목은 이번에 프로브를 다시 돌리지 않고 단위 시험과 변이 재실행으로만 회귀를 확인했습니다.",
+  "브라우저 화면과 웹 표시 문구(KIND_LABELS)는 이번 범위가 아니며 확인하지 않았습니다.",
+  "bun run test:all과 scan은 이 검증 범위 밖이어서 실행하지 않았습니다."
+ ],
+ "checked_artifacts": [
+  ".omo/evidence/attachments-293/takeover/t9-lifecycle/done-claim.json",
+  "test/mutation/attachment-lifecycle.test.ts",
+  "test/unit/attachment-lifecycle.guards.ts",
+  "src/main.ts",
+  "src/attachments/store.ts"
+ ],
+ "confidence": "high",
+ "cleanup": "격리 게이트웨이는 종료했고 임시 폴더는 ~/.Trash로 옮겼습니다. 운영 게이트웨이와 운영 DB에는 접근하지 않았고 제품 파일은 수정하지 않았습니다.",
+ "provider": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5" },
+ "source_sha256": {
+  "before": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-sha-before.txt",
+  "after": ".omo/evidence/attachments-293/takeover/verification/reverify-t9-delta-sha-after.txt",
+  "src/attachments/store.ts": "ee1667640a856b7cc93338a089004f0d445a64d7895af1e0ac9c7814962556b8",
+  "src/attachments/service.ts": "2e46bf7fe862b8c5ef65f1a9e2ce8d81f8e0e4a8097b5847775e63b2873df56a",
+  "src/attachments/api.ts": "b65b33990ff4f09851ff4736b48ba5989046b5eee232c52101d63e9b5d6df89a",
+  "src/hub.ts": "6fcc0cc9e7129bfe8290d2212caa66badb0212764028a021e47657c2db0cc39b",
+  "src/main.ts": "dfdec86966f90ccd9bbaf19757636f9594947852245a78a119a5ba34093b5184",
+  "src/housekeeping/registry.ts": "eeca347157ea62b8fb85c4791efc2a2b908d8f980192878b33530bf172dbf65c",
+  "src/housekeeping/collectors/attachment-cleanup.ts": "70e1d990dff6dddb6cde9eb34b3daf803bf496837c6faa0d9ea4b52ecb33c62c",
+  "test/unit/attachment-lifecycle.guards.ts": "ee7394147b4cae216453a147a24f2078cb1ca7cc9a95e08cd35cfe6c1b598f6f",
+  "test/unit/attachment-lifecycle.test.ts": "e7cf2ff3bf6754a56af9e95d2867fd03e4ae0fbb45b9658fc15fc0f32d24ef3d",
+  "test/mutation/attachment-lifecycle.test.ts": "6eb909a6c5183300bd7745745ed8646fb6625d441b7028d805a0727a5a39a6b2",
+  "test/fixtures/attachments/lifecycle/mutant.ts": "18b6b4401f68b9d1426493b707c04affd12e21a1b19ad9dce844bc4cd5917487",
+  "test/fixtures/attachments/lifecycle/mutation-run.ts": "e6ed20c223bf0833f6a23a08a3d894ef88bd57a059b09194724ea57d40b04320",
+  "test/unit/attachment-api.test.ts": "1de284083ba28efd4132d82c2040ab99c3f1c0b43b9b5aa59bbbf65d2c0e5151",
+  "test/unit/attachment-admission.test.ts": "faaaf29731e7b5fdd01d04080c486bc0ea2cc765169801790a2a6aa05c0e054e"
+ }
+}

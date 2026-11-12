@@ -1,0 +1,511 @@
+{
+  "test": "test/contract/agent-tool-races.contract.test.ts",
+  "barrierPoints": [
+    "policy_acked",
+    "before_reserve",
+    "before_start",
+    "after_start",
+    "before_execute",
+    "after_execute",
+    "before_result",
+    "after_result",
+    "before_resume",
+    "after_resume"
+  ],
+  "crash": "throw at the barrier, close and reopen the Store, restart the engine from its transcript, redeliver with a new generation",
+  "scenarios": [
+    {
+      "id": "Q01/Q03",
+      "operationId": "agent-op:call_1|fc_1",
+      "targetIo": 0,
+      "freeText": [
+        "tool_grant_response_required",
+        "tool_grant_response_required"
+      ],
+      "denied": {
+        "outcome": "denied",
+        "grantId": null,
+        "invocationId": null
+      },
+      "cancelled": {
+        "outcome": "cancelled",
+        "grantId": null,
+        "invocationId": null
+      },
+      "reaskSameCard": true,
+      "grantsAdded": 0,
+      "engineCounts": {
+        "started": 0,
+        "results": 0,
+        "resumes": 0
+      }
+    },
+    {
+      "id": "Q04",
+      "operationId": "agent-op:call_5|fc_5",
+      "resentReceipt": {
+        "fresh": false
+      },
+      "changedPayload": "submission_conflict",
+      "sameProcess": {
+        "state": "in_flight"
+      },
+      "otherGeneration": {
+        "rejected": "invocation_conflict"
+      },
+      "winner": {
+        "state": "resumed",
+        "continuationId": "cb844e9d-cf62-4c22-bb67-b82f4b88ce55"
+      },
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1
+    },
+    {
+      "id": "crash:policy_acked",
+      "operationId": "agent-op:call_8|fc_8",
+      "atCrash": {
+        "ledger": "ready",
+        "runs": 0,
+        "engine": {
+          "started": 0,
+          "results": 0,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "resumed",
+          "continuationId": "cced5ad9-6e4a-4370-9251-c70fb4100d50"
+        },
+        {
+          "state": "duplicate",
+          "continuationId": "cced5ad9-6e4a-4370-9251-c70fb4100d50"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1,
+      "ledger": "succeeded",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:before_reserve",
+      "operationId": "agent-op:call_11|fc_11",
+      "atCrash": {
+        "ledger": "ready",
+        "runs": 0,
+        "engine": {
+          "started": 0,
+          "results": 0,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "resumed",
+          "continuationId": "d0a88170-2bfc-47ab-9ed7-c4759c33a900"
+        },
+        {
+          "state": "duplicate",
+          "continuationId": "d0a88170-2bfc-47ab-9ed7-c4759c33a900"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1,
+      "ledger": "succeeded",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:before_start",
+      "operationId": "agent-op:call_14|fc_14",
+      "atCrash": {
+        "ledger": "reserved",
+        "runs": 0,
+        "engine": {
+          "started": 0,
+          "results": 0,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "rejected": "invocation_conflict"
+        },
+        {
+          "rejected": "invocation_conflict"
+        }
+      ],
+      "toolRuns": 0,
+      "engineCounts": {
+        "started": 0,
+        "results": 0,
+        "resumes": 0
+      },
+      "executeCommands": 0,
+      "finalsAdded": 0,
+      "ledger": "reserved",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:after_start",
+      "operationId": "agent-op:call_16|fc_16",
+      "atCrash": {
+        "ledger": "started",
+        "runs": 0,
+        "engine": {
+          "started": 0,
+          "results": 0,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        },
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        }
+      ],
+      "toolRuns": 0,
+      "engineCounts": {
+        "started": 0,
+        "results": 0,
+        "resumes": 0
+      },
+      "executeCommands": 0,
+      "finalsAdded": 0,
+      "ledger": "started",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:before_execute",
+      "operationId": "agent-op:call_18|fc_18",
+      "atCrash": {
+        "ledger": "started",
+        "runs": 0,
+        "engine": {
+          "started": 0,
+          "results": 0,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        },
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        }
+      ],
+      "toolRuns": 0,
+      "engineCounts": {
+        "started": 0,
+        "results": 0,
+        "resumes": 0
+      },
+      "executeCommands": 1,
+      "finalsAdded": 0,
+      "ledger": "started",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:after_execute",
+      "operationId": "agent-op:call_20|fc_20",
+      "atCrash": {
+        "ledger": "started",
+        "runs": 1,
+        "engine": {
+          "started": 1,
+          "results": 1,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        },
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 0
+      },
+      "executeCommands": 1,
+      "finalsAdded": 0,
+      "ledger": "started",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:before_result",
+      "operationId": "agent-op:call_22|fc_22",
+      "atCrash": {
+        "ledger": "started",
+        "runs": 1,
+        "engine": {
+          "started": 1,
+          "results": 1,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        },
+        {
+          "state": "outcome_unknown",
+          "reason": "started_without_result"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 0
+      },
+      "executeCommands": 1,
+      "finalsAdded": 0,
+      "ledger": "started",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:after_result",
+      "operationId": "agent-op:call_24|fc_24",
+      "atCrash": {
+        "ledger": "succeeded",
+        "runs": 1,
+        "engine": {
+          "started": 1,
+          "results": 1,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "resumed",
+          "continuationId": "a2603a49-9423-46c7-a323-869deeab2515"
+        },
+        {
+          "state": "duplicate",
+          "continuationId": "a2603a49-9423-46c7-a323-869deeab2515"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1,
+      "ledger": "succeeded",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:before_resume",
+      "operationId": "agent-op:call_27|fc_27",
+      "atCrash": {
+        "ledger": "succeeded",
+        "runs": 1,
+        "engine": {
+          "started": 1,
+          "results": 1,
+          "resumes": 0
+        }
+      },
+      "redelivery": [
+        {
+          "state": "resumed",
+          "continuationId": "7792063f-da23-429a-8e8f-4b9202e66d2f"
+        },
+        {
+          "state": "duplicate",
+          "continuationId": "7792063f-da23-429a-8e8f-4b9202e66d2f"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1,
+      "ledger": "succeeded",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "crash:after_resume",
+      "operationId": "agent-op:call_30|fc_30",
+      "atCrash": {
+        "ledger": "succeeded",
+        "runs": 1,
+        "engine": {
+          "started": 1,
+          "results": 1,
+          "resumes": 1
+        }
+      },
+      "redelivery": [
+        {
+          "state": "duplicate",
+          "continuationId": "2717b94b-ab9d-4912-a4e9-aa1bffa86676"
+        },
+        {
+          "state": "duplicate",
+          "continuationId": "2717b94b-ab9d-4912-a4e9-aa1bffa86676"
+        }
+      ],
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "executeCommands": 1,
+      "finalsAdded": 1,
+      "ledger": "succeeded",
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "Q06-revoke-before-start",
+      "outcomes": [
+        {
+          "label": "revoke@before_reserve",
+          "operationId": "agent-op:call_33|fc_33",
+          "outcome": {
+            "rejected": "invocation_conflict"
+          },
+          "cancelled": 1,
+          "running": 0,
+          "toolRuns": 0,
+          "engineCounts": {
+            "started": 0,
+            "results": 0,
+            "resumes": 0
+          }
+        },
+        {
+          "label": "revoke@before_start",
+          "operationId": "agent-op:call_35|fc_35",
+          "outcome": {
+            "rejected": "policy_conflict"
+          },
+          "cancelled": 1,
+          "running": 0,
+          "toolRuns": 0,
+          "engineCounts": {
+            "started": 0,
+            "results": 0,
+            "resumes": 0
+          }
+        },
+        {
+          "label": "revoke_all@before_start",
+          "operationId": "agent-op:call_37|fc_37",
+          "outcome": {
+            "rejected": "policy_conflict"
+          },
+          "cancelled": 1,
+          "running": 0,
+          "toolRuns": 0,
+          "engineCounts": {
+            "started": 0,
+            "results": 0,
+            "resumes": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "Q06-revoke-after-start",
+      "operationId": "agent-op:call_39|fc_39",
+      "revokeRunning": 1,
+      "revokeCancelled": 0,
+      "outcome": {
+        "state": "resumed",
+        "continuationId": "5f0927e0-d3dd-4c5e-b16d-011e5bf69ca9"
+      },
+      "toolRuns": 1,
+      "engineCounts": {
+        "started": 1,
+        "results": 1,
+        "resumes": 1
+      },
+      "finalsAdded": 1,
+      "nextCall": "permission_pending",
+      "rawRpcBash": "agent_tool_denied: no_grant"
+    },
+    {
+      "id": "Q02",
+      "operationId": "agent-op:call_44|fc_44",
+      "activeGrants": 12,
+      "realResults": 2,
+      "secondCards": 0,
+      "originalToolCallResults": 1
+    },
+    {
+      "id": "Q09",
+      "operationId": "agent-op:call_49|fc_49",
+      "outcome": {
+        "state": "cancelled",
+        "reason": "lifecycle_epoch_mismatch"
+      },
+      "toolRuns": 0,
+      "restoredUsableGrants": 0,
+      "cloneGrants": 0,
+      "otherAgentUnaffected": true
+    },
+    {
+      "id": "coverage",
+      "here": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q08",
+        "Q09",
+        "Q12 (raw RPC bash after revoke)"
+      ],
+      "siblings": {
+        "Q05/Q07/Q08 single-pass + collaboration": "test/contract/agent-tool-resume.contract.test.ts",
+        "Q10/Q12 executeTool, nested, Cursor bridge, MCP fence": "test/contract/agent-tool-engine.contract.test.ts",
+        "Q11 bash/eval confinement": "test/contract/agent-tool-isolation.contract.test.ts",
+        "Q18/Q20 migration at idle boundary": "test/contract/agent-tool-migration.contract.test.ts",
+        "Q19 origin/principal checks": "test/unit (decision answer guards), test/contract/decision-routing.contract.test.ts"
+      }
+    }
+  ],
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, agent-tool-authority patch applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)"
+}

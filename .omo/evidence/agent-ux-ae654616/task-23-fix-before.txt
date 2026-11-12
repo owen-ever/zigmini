@@ -1,0 +1,694 @@
+# task 23 fix (gate review T23-B1, T23-B2) before: the keyboard tests run on the rejected tree (git archive 4e942c34 + the new tests and test/fixtures/tour-dom.ts)
+# command: env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/tour-web.test.ts
+# exit: 1
+
+bun test v1.4.2 (744846f84)
+
+test/unit/tour-web.test.ts:
+(pass) tour-web guard: 완료 뒤 자동 시작 안 함: the done flag written at the end stops the automatic start in this browser [0.15ms]
+(pass) tour-web guard: the seven steps keep the operator's order, each with its real element and the way it ends [0.05ms]
+(pass) tour-web guard: the dialogs close outermost first, each by its own close control [0.02ms]
+(pass) tour-web guard: advance walks the seven steps and finishes after the last; skip ends where it is; an ended tour does not move [0.06ms]
+(pass) tour-web guard: a click or input step without a usable element falls back to 다음; a 다음 step stays 다음 [0.02ms]
+ 97 | 		deepStrictEqual([m.advanceMode({ advance: "input" }, true), m.advanceMode({ advance: "input" }, false)], ["input", "next"]);
+ 98 | 		deepStrictEqual([m.advanceMode({ advance: "next" }, true), m.advanceMode({ advance: "next" }, false)], ["next", "next"]);
+ 99 | 		deepStrictEqual([m.hintKey("input"), m.hintKey("click"), m.hintKey("next")], ["tour.hint.input", "tour.hint.click", "tour.hint.next"]);
+100 | 	} },
+101 | 	{ name: "a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's", run: (m) => {
+102 | 		deepStrictEqual([m.keyAction("click", "Escape", "other"), m.keyAction("next", "Escape", "shielded"), m.keyAction("input", "Escape", "input", true)], ["skip", "skip", "skip"]);
+                           ^
+TypeError: m.keyAction is not a function. (In 'm.keyAction("click", "Escape", "other")', 'm.keyAction' is undefined)
+      at run (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.guards.ts:102:22)
+(fail) tour-web guard: a key does one thing: Esc skips, Tab cycles, Enter or Space on the shielded element is swallowed, Enter in the composer is swallowed unless Shift, Enter or Space on a row clicks it, anything else is the page's [0.17ms]
+106 | 		deepStrictEqual([m.keyAction("input", "Enter", "input"), m.keyAction("input", "Enter", "input", false), m.keyAction("input", "Enter", "input", true), m.keyAction("input", " ", "input"), m.keyAction("input", "Enter", "other"), m.keyAction("click", "Enter", "input")], ["block", "block", null, null, null, null]);
+107 | 		deepStrictEqual([m.keyAction("click", "Enter", "row"), m.keyAction("click", " ", "row"), m.keyAction("click", "Spacebar", "row", true)], ["activate", "activate", "activate"]);
+108 | 		deepStrictEqual([m.keyAction("click", "Enter", "other"), m.keyAction("next", "Enter", "row"), m.keyAction("input", "Enter", "row"), m.keyAction("click", "ArrowDown", "row"), m.keyAction("click", "a", "row"), m.keyAction("next", "a", "shielded")], [null, null, null, null, null, null]);
+109 | 	} },
+110 | 	{ name: "the focus cycle wraps both ways and a focus outside it enters at the first or last stop", run: (m) => {
+111 | 		deepStrictEqual([m.cycleIndex(3, -1, false), m.cycleIndex(3, -1, true), m.cycleIndex(3, 0, false), m.cycleIndex(3, 1, false), m.cycleIndex(3, 2, false)], [0, 2, 1, 2, 0]);
+                           ^
+TypeError: m.cycleIndex is not a function. (In 'm.cycleIndex(3, -1, !1)', 'm.cycleIndex' is undefined)
+      at run (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.guards.ts:111:22)
+(fail) tour-web guard: the focus cycle wraps both ways and a focus outside it enters at the first or last stop [0.05ms]
+(pass) tour-web guard: the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on [4.38ms]
+127 | 	{ name: "the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards", run: (m) => {
+128 | 		const run = runTour(m);
+129 | 		run.toStep(2);
+130 | 		strictEqual(run.count(), "2/7");
+131 | 		const rows = run.rows();
+132 | 		deepStrictEqual(rows.map((row) => [row.getAttribute("tabindex"), row.hasAttribute("data-tour-focus")]), [["0", true], ["0", true]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     null,
++     false
+-     '0',
+-     true
+    ],
+    [
++     null,
++     false
+-     '0',
+-     true
+    ]
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.guards.ts:132:3)
+(fail) tour-web guard: the sidebar step: the rows get a tab stop and make up the cycle with 건너뛰기, the first row has the focus, Enter or Space on a row does its click and goes on, and the tab stops are gone afterwards [6.30ms]
+146 | 	} },
+147 | 	{ name: "the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed", run: (m) => {
+148 | 		const run = runTour(m);
+149 | 		run.toStep(3);
+150 | 		strictEqual(run.count(), "3/7");
+151 | 		deepStrictEqual([run.rotate.hasAttribute("inert"), run.rotate.hasAttribute("data-tour-inert"), run.active()], [true, true, run.next()]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   false,
++   false,
+-   true,
+-   true,
+    <ref *21> FakeEl {
+      attrs: Map(2) {
+        'class' => 'text-btn tour-next',
+        'type' => 'button'
+      },
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.guards.ts:151:3)
+(fail) tour-web guard: the 새 세션 step: the real button is inert and outside the cycle, 다음 has the focus, Shift+Tab lands on 건너뛰기, the button cannot take the focus, Enter or Space aimed at it never rotates, Enter on 다음 goes on and the mark is removed [8.08ms]
+(pass) tour-web guard: the header steps: each real button is the first stop of its cycle with no added attributes, Enter on it does the click and goes on, and the settings click ends the tour with the done flag and frees the keys [3.87ms]
+(pass) tour-web guard: Esc skips from any step, also with nothing focused, and removes every tab stop and inert mark the tour added [4.13ms]
+(pass) tour-web guard: a step whose element is missing is skipped on the keyboard path too [3.61ms]
+200 | 		deepStrictEqual([run.count(), run.active()], ["5/7", run.toggleAgents]);
+201 | 	} },
+202 | 	{ name: "on the phone the sidebar step opens the drawer so the rows are shown and focusable, the drawer closes after the row's click, and the full-screen inbox is closed before the agents button is framed", run: (m) => {
+203 | 		const run = runTour(m, { phone: true });
+204 | 		run.toStep(2);
+205 | 		deepStrictEqual([run.count(), run.app.classList.contains("tour-drawer"), run.rows()[0]!.isShown(), run.active()], ["2/7", true, true, run.rows()[0]]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    '2/7',
+    true,
+    true,
++   <ref *19> FakeEl {
++     attrs: Map(3) {
++       'class' => 'tour-bubble',
++       'data-side' => 'below',
++       'tabindex' => '-1'
+-   <ref *2> FakeEl {
+-     attrs: Map(1) {
+-       'class' => 'active'
+      },
+      bubble: Map(0) {},
+      capture: Map(0) {},
++     children: [
++       FakeEl {
++         attrs: Map(2) {
++           'class' => 'tour-text',
++           'id' => 'zgw-tour-text'
++         },
++         bubble: Map(0) {},
++         capture: Map(0) {},
++         children: [],
++         classList: {
++           add: [Function: add],
++           contains: [Function: contains],
++           remove: [Function: remove],
++           toggle: [Function: toggle]
++         },
++         dataset: {},
++         disabled: false,
++         doc: [Circular *1],
++         hidden: false,
++         nodeType: 1,
++         onclick: null,
++         parent: [Circular *19],
++         rect: null,
++         style: {},
++         tag: 'p',
++         text: 'The list on the left holds the main conversation and the agent conversations.',
++         value: '',
++         visibleIf: null,
++         z: 0
++       },
++       FakeEl {
++         attrs: Map(1) {
++           'class' => 'tour-hint'
++         },
++         bubble: Map(0) {},
++         capture: Map(0) {},
++         children: [],
++         classList: {
++           add: [Function: add],
++           contains: [Function: contains],
++           remove: [Function: remove],
++           toggle: [Function: toggle]
++         },
++         dataset: {},
++         disabled: false,
++         doc: [Circular *1],
++         hidden: false,
++         nodeType: 1,
++         onclick: null,
++         parent: [Circular *19],
++         rect: null,
++         style: {},
++         tag: 'p',
++         text: 'Click the highlighted part to go on.',
++         value: '',
++         visibleIf: null,
++         z: 0
++       },
++       <ref *20> FakeEl {
++         attrs: Map(1) {
++           'class' => 'tour-foot'
++         },
++         bubble: Map(0) {},
++         capture: Map(0) {},
++         children: [
++           FakeEl {
++             attrs: Map(1) {
++               'class' => 'tour-count'
++             },
++             bubble: Map(0) {},
++             capture: Map(0) {},
++             children: [],
++             classList: {
++               add: [Function: add],
++               contains: [Function: contains],
++               remove: [Function: remove],
++               toggle: [Function: toggle]
++             },
++             dataset: {},
++             disabled: false,
++             doc: [Circular *1],
++             hidden: false,
++             nodeType: 1,
++             onclick: null,
++             parent: [Circular *20],
++             rect: null,
++             style: {},
++             tag: 'span',
++             text: '2/7',
++             value: '',
++             visibleIf: null,
++             z: 0
++           },
++           FakeEl {
++             attrs: Map(2) {
++               'class' => 'text-btn tour-next',
++               'type' => 'button'
++             },
++             bubble: Map(1) {
++               'click' => [
++                 [Function (anonymous)]
++               ]
++             },
++             capture: Map(0) {},
++             children: [],
++             classList: {
++               add: [Function: add],
++               contains: [Function: contains],
++               remove: [Function: remove],
++               toggle: [Function: toggle]
++             },
++             dataset: {},
++             disabled: false,
++             doc: [Circular *1],
++             hidden: true,
++             nodeType: 1,
++             onclick: null,
++             parent: [Circular *20],
++             rect: null,
++             style: {},
++             tag: 'button',
++             text: 'Next',
++             value: '',
++             visibleIf: null,
++             z: 0
++           },
++           FakeEl {
++             attrs: Map(2) {
++               'class' => 'text-btn tour-skip',
++               'type' => 'button'
++             },
++             bubble: Map(1) {
++               'click' => [
++                 [Function: skipTour]
++               ]
++             },
++             capture: Map(0) {},
++             children: [],
++             classList: {
++               add: [Function: add],
++               contains: [Function: contains],
++               remove: [Function: remove],
++               toggle: [Function: toggle]
++             },
++             dataset: {},
++             disabled: false,
++             doc: [Circular *1],
++             hidden: false,
++             nodeType: 1,
++             onclick: null,
++             parent: [Circular *20],
++             rect: null,
++             style: {},
++             tag: 'button',
++             text: 'Skip',
++             value: '',
++             visibleIf: null,
++             z: 0
++           }
++         ],
++         classList: {
++           add: [Function: add],
++           contains: [Function: contains],
++           remove: [Function: remove],
++           toggle: [Function: toggle]
++         },
++         dataset: {},
++         disabled: false,
++         doc: [Circular *1],
++         hidden: false,
++         nodeType: 1,
++         onclick: null,
++         parent: [Circular *19],
++         rect: null,
++         style: {},
++         tag: 'div',
++         text: '',
++         value: '',
++         visibleIf: null,
++         z: 0
++       }
++     ],
+-     children: [],
+      classList: {
+        add: [Function: add],
+        contains: [Function: contains],
+        remove: [Function: remove],
+        toggle: [Function: toggle]
+...
+                      children: [
++                       <ref *2> FakeEl {
+-                       FakeEl {
+                          attrs: Map(2) {
+                            'class' => 'conv-list main-list',
+                            'id' => 'conv-list'
+                          },
+                          bubble: Map(0) {},
+                          capture: Map(0) {},
+                          children: [
++                           FakeEl {
++                             attrs: Map(1) {
++                               'class' => 'active'
++                             },
++                             bubble: Map(0) {},
++                             capture: Map(0) {},
++                             children: [],
++                             classList: {
++                               add: [Function: add],
++                               contains: [Function: contains],
++                               remove: [Function: remove],
++                               toggle: [Function: toggle]
++                             },
++                             dataset: {},
++                             disabled: false,
++                             doc: [Circular *1],
++                             hidden: false,
++                             nodeType: 1,
++                             onclick: [Function (anonymous)],
++                             parent: [Circular *2],
++                             rect: {
++                               bottom: 96,
++                               left: 8,
++                               right: 312,
++                               top: 64
++                             },
++                             style: {},
++                             tag: 'li',
++                             text: 'main',
++                             value: '',
++                             visibleIf: null,
++                             z: 0
++                           }
+-                           [Circular *2]
+                          ],
+                          classList: {
+                            add: [Function: add],
+                            contains: [Function: contains],
+                            remove: [Function: remove],
+...
+                },
++               [Circular *19]
+-               <ref *19> FakeEl {
+-                 attrs: Map(3) {
+-                   'class' => 'tour-bubble',
+-                   'data-side' => 'below',
+-                   'tabindex' => '-1'
+-                 },
+-                 bubble: Map(0) {},
+-                 capture: Map(0) {},
+-                 children: [
+-                   FakeEl {
+-                     attrs: Map(2) {
+-                       'class' => 'tour-text',
+-                       'id' => 'zgw-tour-text'
+-                     },
+-                     bubble: Map(0) {},
+-                     capture: Map(0) {},
+-                     children: [],
+-                     classList: {
+-                       add: [Function: add],
+-                       contains: [Function: contains],
+-                       remove: [Function: remove],
+-                       toggle: [Function: toggle]
+-                     },
+-                     dataset: {},
+-                     disabled: false,
+-                     doc: [Circular *1],
+-                     hidden: false,
+-                     nodeType: 1,
+-                     onclick: null,
+-                     parent: [Circular *19],
+-                     rect: null,
+-                     style: {},
+-                     tag: 'p',
+-                     text: 'The list on the left holds the main conversation and the agent conversations.',
+-                     value: '',
+-                     visibleIf: null,
+-                     z: 0
+-                   },
+-                   FakeEl {
+-                     attrs: Map(1) {
+-                       'class' => 'tour-hint'
+-                     },
+-                     bubble: Map(0) {},
+-                     capture: Map(0) {},
+-                     children: [],
+-                     classList: {
+-                       add: [Function: add],
+-                       contains: [Function: contains],
+-                       remove: [Function: remove],
+-                       toggle: [Function: toggle]
+-                     },
+-                     dataset: {},
+-                     disabled: false,
+-                     doc: [Circular *1],
+-                     hidden: false,
+-                     nodeType: 1,
+-                     onclick: null,
+-                     parent: [Circular *19],
+-                     rect: null,
+-                     style: {},
+-                     tag: 'p',
+-                     text: 'Click the highlighted part to go on.',
+-                     value: '',
+-                     visibleIf: null,
+-                     z: 0
+-                   },
+-                   <ref *20> FakeEl {
+-                     attrs: Map(1) {
+-                       'class' => 'tour-foot'
+-                     },
+-                     bubble: Map(0) {},
+-                     capture: Map(0) {},
+-                     children: [
+-                       FakeEl {
+-                         attrs: Map(1) {
+-                           'class' => 'tour-count'
+-                         },
+-                         bubble: Map(0) {},
+-                         capture: Map(0) {},
+-                         children: [],
+-                         classList: {
+-                           add: [Function: add],
+-                           contains: [Function: contains],
+-                           remove: [Function: remove],
+-                           toggle: [Function: toggle]
+-                         },
+-                         dataset: {},
+-                         disabled: false,
+-                         doc: [Circular *1],
+-                         hidden: false,
+-                         nodeType: 1,
+-                         onclick: null,
+-                         parent: [Circular *20],
+-                         rect: null,
+-                         style: {},
+-                         tag: 'span',
+-                         text: '2/7',
+-                         value: '',
+-                         visibleIf: null,
+-                         z: 0
+-                       },
+-                       FakeEl {
+-                         attrs: Map(2) {
+-                           'class' => 'text-btn tour-next',
+-                           'type' => 'button'
+-                         },
+-                         bubble: Map(1) {
+-                           'click' => [
+-                             [Function (anonymous)]
+-                           ]
+-                         },
+-                         capture: Map(0) {},
+-                         children: [],
+-                         classList: {
+-                           add: [Function: add],
+-                           contains: [Function: contains],
+-                           remove: [Function: remove],
+-                           toggle: [Function: toggle]
+-                         },
+-                         dataset: {},
+-                         disabled: false,
+-                         doc: [Circular *1],
+-                         hidden: true,
+-                         nodeType: 1,
+-                         onclick: null,
+-                         parent: [Circular *20],
+-                         rect: null,
+-                         style: {},
+-                         tag: 'button',
+-                         text: 'Next',
+-                         value: '',
+-                         visibleIf: null,
+-                         z: 0
+-                       },
+-                       FakeEl {
+-                         attrs: Map(2) {
+-                           'class' => 'text-btn tour-skip',
+-                           'type' => 'button'
+-                         },
+-                         bubble: Map(1) {
+-                           'click' => [
+-                             [Function: skipTour]
+-                           ]
+-                         },
+-                         capture: Map(0) {},
+-                         children: [],
+-                         classList: {
+-                           add: [Function: add],
+-                           contains: [Function: contains],
+-                           remove: [Function: remove],
+-                           toggle: [Function: toggle]
+-                         },
+-                         dataset: {},
+-                         disabled: false,
+-                         doc: [Circular *1],
+-                         hidden: false,
+-                         nodeType: 1,
+-                         onclick: null,
+-                         parent: [Circular *20],
+-                         rect: null,
+-                         style: {},
+-                         tag: 'button',
+-                         text: 'Skip',
+-                         value: '',
+-                         visibleIf: null,
+-                         z: 0
+-                       }
+-                     ],
+-                     classList: {
+-                       add: [Function: add],
+-                       contains: [Function: contains],
+-                       remove: [Function: remove],
+-                       toggle: [Function: toggle]
+-                     },
+-                     dataset: {},
+-                     disabled: false,
+-                     doc: [Circular *1],
+-                     hidden: false,
+-                     nodeType: 1,
+-                     onclick: null,
+-                     parent: [Circular *19],
+-                     rect: null,
+-                     style: {},
+-                     tag: 'div',
+-                     text: '',
+-                     value: '',
+-                     visibleIf: null,
+-                     z: 0
+-                   }
+-                 ],
+-                 classList: {
+-                   add: [Function: add],
+-                   contains: [Function: contains],
+-                   remove: [Function: remove],
+-                   toggle: [Function: toggle]
+-                 },
+-                 dataset: {},
+-                 disabled: false,
+-                 doc: [Circular *1],
+-                 hidden: false,
+-                 nodeType: 1,
+-                 onclick: null,
+-                 parent: [Circular *18],
+-                 rect: null,
+-                 style: {
+-                   left: '160px',
+-                   top: '218px'
+-                 },
+-                 tag: 'div',
+-                 text: '',
+-                 value: '',
+-                 visibleIf: null,
+-                 z: 0
+-               }
+              ],
+              classList: {
+                add: [Function: add],
+                contains: [Function: contains],
+                remove: [Function: remove],
+...
+      nodeType: 1,
++     onclick: null,
++     parent: [Circular *18],
++     rect: null,
++     style: {
++       left: '160px',
++       top: '218px'
+-     onclick: [Function (anonymous)],
+-     parent: FakeEl {
+-       attrs: Map(2) {
+-         'class' => 'conv-list main-list',
+-         'id' => 'conv-list'
+-       },
+-       bubble: Map(0) {},
+-       capture: Map(0) {},
+-       children: [
+-         [Circular *2]
+-       ],
+-       classList: {
+-         add: [Function: add],
+-         contains: [Function: contains],
+-         remove: [Function: remove],
+-         toggle: [Function: toggle]
+-       },
+-       dataset: {},
+-       disabled: false,
+-       doc: [Circular *1],
+-       hidden: false,
+-       nodeType: 1,
+-       onclick: null,
+-       parent: [Circular *3],
+-       rect: {
+-         bottom: 96,
+-         left: 8,
+-         right: 312,
+-         top: 64
+-       },
+-       style: {},
+-       tag: 'ul',
+-       text: '',
+-       value: '',
+-       visibleIf: null,
+-       z: 0
+      },
++     tag: 'div',
++     text: '',
+-     rect: {
+-       bottom: 96,
+-       left: 8,
+-       right: 312,
+-       top: 64
+-     },
+-     style: {},
+-     tag: 'li',
+-     text: 'main',
+      value: '',
+      visibleIf: null,
+      z: 0
+    }
+  ]
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.guards.ts:205:3)
+(fail) tour-web guard: on the phone the sidebar step opens the drawer so the rows are shown and focusable, the drawer closes after the row's click, and the full-screen inbox is closed before the agents button is framed [7.29ms]
+(pass) tour-web guard: the step label counts from one of seven [0.39ms]
+(pass) tour-web guard: the agent's name takes 이 after a final consonant and 가 otherwise in Korean, and stays bare in English [0.32ms]
+(pass) tour-web guard: the composer sentence takes the agent's name with exactly one particle in Korean and bare in English [1.17ms]
+(pass) tour-web guard: the hole is the padded union of the sized target boxes, clamped to the screen [0.40ms]
+(pass) tour-web guard: the four shades leave only the hole open [0.36ms]
+(pass) tour-web guard: the bubble sits below the hole, centred with the gap; above when below does not fit; clamped inside the screen [0.41ms]
+(pass) every target of the seven steps is an element of index.html, except + 에이전트, which app.js draws into the agents dialog [0.56ms]
+(pass) the settings dialog holds 안내 투어 다시 보기, and app.js installs the tour once, starts it once at boot only without the done flag, and replays it from that button [0.65ms]
+(pass) the stylesheet draws the tour above every dialog and below the page tooltip, and shows the sidebar drawer only at phone widths [0.54ms]
+90 | 	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/7", "input", ["text-btn tour-skip", "input"]]);
+91 | 	enter();
+92 | 	expect([count(), page.sent()]).toEqual(["1/7", []]);
+93 | 	typeText(page.doc, page.input, "ㄱ");
+94 | 	page.win.flush();
+95 | 	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["2/7", "main", ["면접관", "text-btn tour-skip", "main"]]);
+                                                               ^
+error: expect(received).toEqual(expected)
+
+  [
+    "2/7",
+-   "main",
++   "tour-bubble",
+    [
+-     "면접관",
+      "text-btn tour-skip",
+-     "main",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
++     "text-btn tour-skip",
+    ],
+  ]
+
+- Expected  - 3
++ Received  + 12
+
+      at <anonymous> (/private/tmp/zgw-t23-fix-before-UwwW39/test/unit/tour-web.test.ts:95:59)
+(fail) gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter only, every step's cycle holds its real elements before 건너뛰기, and the 새 세션 step never rotates from the keyboard [2.21ms]
+(pass) web/tour.d.ts declares every export of web/tour.js [0.57ms]
+(pass) the tour dictionary has the same keys, no blank text and the same placeholders in English and Korean [1.69ms]
+
+ 20 pass
+ 6 fail
+ 99 expect() calls
+Ran 26 tests across 1 file. [178.00ms]

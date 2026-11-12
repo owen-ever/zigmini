@@ -1,0 +1,61 @@
+# todo 1 after
+# command: env -i ... bun test test/unit/agent-files.test.ts test/unit/agent-definition.test.ts
+# exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-definition.test.ts:
+(pass) agent definition guard: edited-saves-retain-exact-entry-separators [1.08ms]
+(pass) agent definition guard: file-byte-boundary [0.24ms]
+(pass) agent definition guard: identity-required-and-forbidden-in-defaults [0.18ms]
+(pass) agent definition guard: forbidden-tool-presence-not-truthiness [0.09ms]
+(pass) agent definition guard: description-character-boundary [0.08ms]
+(pass) agent definition guard: memory-byte-boundary [0.11ms]
+(pass) agent definition guard: registry-defaults-and-object-merge [1.42ms]
+(pass) agent definition guard: non-keys-fields-keep-object-values-whole [0.17ms]
+(pass) agent definition guard: non-object-frontmatter-rejected-as-frontmatter [0.07ms]
+(pass) agent definition guard: malformed-types-and-frontmatter [0.14ms]
+(pass) agent definition guard: registry-complete-metadata [0.03ms]
+(pass) the registry marks only the schema row hidden, and the metadata sends the mark [0.07ms]
+(pass) parses the design definition and body without file IO [0.05ms]
+(pass) round-trips unknown YAML fields and body byte for byte [0.07ms]
+(pass) preserves unknown YAML entries verbatim when a known field changes [0.07ms]
+(pass) keeps five edited saves byte-stable with unknown YAML text verbatim [0.15ms]
+(pass) serializes edits to a flow-style root map without duplicating entries [0.03ms]
+(pass) preserves unknown nested values on edits and does not mutate inputs during merge [0.12ms]
+(pass) hash is stable across nested key order but changes with values and instructions [0.32ms]
+(pass) defaults and agent override package values and record each leaf origin [0.13ms]
+(pass) rejects malformed documents, unsupported schemas and invalid registered types [0.16ms]
+(pass) serialization validates forbidden keys and the final UTF-8 size [0.09ms]
+(pass) schema hook keeps source unchanged and supports CRLF frontmatter [0.03ms]
+(pass) rejects recursive YAML and treats prototype-looking unknown keys as data [0.08ms]
+(pass) unknown dotted keys cannot overwrite registered nested settings during merge [0.06ms]
+
+test/unit/agent-files.test.ts:
+(pass) agent files guard: missing-schema-is-written-as-1 [2.84ms]
+(pass) agent files guard: pre-rename-personas-folder-of-a-test-install-is-migrated [2.40ms]
+(pass) agent files guard: history-retains-exactly-newest-twenty [7.33ms]
+(pass) agent files guard: clone-copies-only-definition-source-and-memory [3.68ms]
+(pass) agent files guard: trash-restores-original-folder-and-refuses-conflicts [1.68ms]
+(pass) agent files guard: symlink-escape-and-traversal-are-rejected [1.29ms]
+(pass) agent files guard: defaults-history-and-hidden-directories-stay-separate [5.64ms]
+(pass) creates a short stable id and empty knowledge layout in the configured home [0.98ms]
+(pass) a save without a schema is recorded as schema 1, and other versions are still refused [1.74ms]
+(pass) listing omits missing and invalid definitions while preserving healthy agents [1.83ms]
+(pass) rejects malformed definitions before creating or updating files [0.95ms]
+(pass) rejects symlinked history before modifying outside content [1.14ms]
+(pass) rejects nested source symlinks before allocating a clone [1.16ms]
+(pass) rejects dangling definition links and linked agent directories [1.15ms]
+(pass) preserves unrelated history files while pruning only timestamp snapshots [5.48ms]
+(pass) history names remain unique after reopening the store [1.48ms]
+
+ 41 pass
+ 0 fail
+ 84 expect() calls
+Ran 41 tests across 2 files. [66.00ms]
+
+# related: bun test test/unit/agent-api.test.ts test/unit/agent-web.test.ts -> exit 0
+ 45 pass
+ 0 fail
+# typecheck: bun run typecheck -> exit 0
+# contract: bun run heavy test -- bun test test/contract/agent-api.contract.test.ts -> 11 pass 0 fail
+# Existing assertions that compared a created/saved file with the schema-less BASE now compare with SAVED (BASE plus the schema line); the requirement changed, the checks did not get weaker.
