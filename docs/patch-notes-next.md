@@ -305,6 +305,22 @@
 - **담당 / 예정 버전 / 상태:** 작업 d918eedc / 미정 / 수정 완료·배포 대기.
 - **근거:** 커밋 2b977572(dev 머지 e05280fa), `test/contract/update-restart-continuity.contract.test.ts`의 `mainRequests`(bug 311 주석), 작업 8352a70a의 재현 실행(2026-11-11).
 
+### 327. Android 에이전트 뮤테이션 시험이 240초에서 실패함
+
+- **증상(확인됨):** `test/mutation/agent-android.test.ts`의 "Android agent guards kill a seeded sample of real ChatState code mutants"가 시드 `1594769833`에서 실패합니다(0 pass, 1 fail). 협업 브랜치 HEAD bb492407 단독 실행(240025.78ms)과 origin/dev 단독 실행(240018.13ms)이 모두 실패합니다. 전체 뮤테이션 게이트(`mutation3.log`)에서도 240020.34ms에 실패해 `MUTATION_FILE_FAILED file=agent-android.test.ts`가 남았습니다. 시드 `1226939659` 실행에서도 실패했습니다.
+- **원인(추정):** 세 실행이 모두 거의 정확히 240초에 끝나 시험 시간 한도에 걸린 것으로 보입니다. 코드로는 확인하지 않았습니다.
+- **영향 범위:** dev 기준 전체 `test:mutation` 게이트가 실패합니다. 제품 동작 영향은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `fail3-android-head.log`(5, 28-31행), `fail3-android-dev.log`(5, 28-31행), `mutation3.log`(7, 30, 35행). 협업 작업 56c69b17의 확인(2026-11-12).
+
+### 328. host-selector 단위·native 감시 시험이 전체 뮤테이션 게이트 부하에서만 실패함
+
+- **증상(확인됨):** 전체 뮤테이션 게이트 실행에서 `test/unit/host-selector.test.ts`와 native 감시 시험 10여 건이 실패합니다(`mutation3.log` 3501행 이후, `test/unit/host-selector.guards.ts:52`). 같은 시험을 협업 브랜치 HEAD와 dev에서 단독으로 돌리면 모두 통과합니다(29 pass, 0 fail). 두 번째 재발입니다.
+- **원인(추정):** 부하가 클 때만 실패하므로 시간에 의존하는 불안정(timing) 시험으로 보입니다. 원인은 조사하지 않았습니다.
+- **영향 범위:** 전체 뮤테이션 게이트가 부하에 따라 실패할 수 있습니다. 제품 동작 영향은 확인되지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `mutation3.log`(3491-3530행), `fail3-host-head.log`·`fail3-host-dev.log`(101-102행). 협업 작업 56c69b17의 확인(2026-11-12).
+
 ### 324. 정리(housekeeping) 계약 시험 (D)의 `/api/housekeeping` 요청이 소켓 닫힘 오류로 실패함
 
 - **증상(확인됨):** `test/contract/housekeeping.contract.test.ts`의 "restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)"가 `:642`의 `fetch(${base}/api/housekeeping)`에서 "The socket connection was closed unexpectedly"로 실패합니다(약 12.5초). 같은 파일의 시험 (A·B·C)와 (E)는 통과합니다. dev 88795fd7 트리에서 이 파일만 돌려도 같은 오류로 실패합니다(2026-11-12, heavy test 슬롯, 깨끗한 env). 문서만 다른 단위 브랜치에서도 `test:all`과 단독 실행 모두 같은 실패가 났습니다.
