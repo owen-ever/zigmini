@@ -213,6 +213,44 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .approval-options .btn { text-align: left; }
 .approval-options .btn small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; }
 .approval-options .btn.picked { background: var(--ok); }
+/* 에이전트 협업 카드 (292 C-10): one card per request, aligned with message text (68px), the state as a dot plus a word, never colour alone. */
+.collaboration-card { margin: 8px 16px 8px 68px; max-width: 640px; border: 1px solid #4e5058; border-radius: 6px; background: var(--bg-card); padding: 12px; font-size: 14px; }
+.collab-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.collab-title { font-weight: 700; }
+.collab-kind { font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.collab-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+.collab-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.collab-state.ok { color: var(--ok); }
+.collab-state.busy { color: #a3acff; }
+.collab-state.warn { color: var(--warn); }
+.collab-state.danger { color: #f38b8d; }
+.collab-time { margin-left: auto; font-size: 12px; color: var(--muted); }
+.collab-parties { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.collab-parties b { color: var(--text); font-weight: 600; }
+.collab-text { margin-top: 8px; white-space: pre-wrap; line-height: 1.5; }
+.collab-section { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.collab-section-label { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
+.collab-section .collab-text { margin-top: 0; }
+.collab-section .collab-text + .collab-section-label { margin-top: 8px; }
+.collab-files { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.collab-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 4px 8px; border-radius: 4px; background: var(--bg-input); font-size: 13px; }
+.collab-file-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.collab-file-size { font-size: 12px; color: var(--muted); }
+.collab-file .text-btn { min-height: 24px; }
+.collab-note { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.collab-note.error, .collab-line.error { color: #f38b8d; }
+.collab-line { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.collab-line:not(:empty) { margin-top: 8px; }
+.collab-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.collab-actions .text-btn.danger { color: #f38b8d; }
+.collab-actions .text-btn.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+.collab-actions .text-btn:disabled, .collab-file .text-btn:disabled { opacity: 0.5; cursor: default; }
+.collaboration-card .text-btn:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+@media (max-width: 640px) {
+	.collaboration-card { margin: 8px 8px 8px 16px; max-width: none; }
+	.collab-time { flex: 1 0 100%; margin-left: 0; }
+	.collab-actions .text-btn, .collab-file .text-btn { min-height: 44px; min-width: 44px; }
+}
 .btn { border: 0; border-radius: 4px; padding: 6px 14px; font-weight: 600; font-size: 14px; }
 .btn.ok { background: var(--ok); color: #fff; }
 .btn.neutral { background: #4e5058; color: #fff; }
@@ -733,6 +771,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pe-skill-search { flex: none; width: 100%; }
 .pe-skills-empty { margin: 0; padding: 8px; font-size: 12px; color: var(--muted); }
 .pe-skills-empty[hidden] { display: none; }
+/* The collaboration targets list (292 C-10) reuses the skills list; the agent name is the row's text, its id the muted detail. */
+.pe-target-name { flex: none; font-size: 13px; }
+.pe-target.missing .pe-target-name { color: var(--muted); }
+.pe-file-origin { flex: none; font-size: 11px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.pe-file-origin.collaboration-copy { color: #a3acff; border-color: #5865f2; }
 /* agent-ux todo 11: the create screen's draft status line and the list screen's drafts. */
 .pe-draft-status { margin: 0; font-size: 12px; color: var(--muted); }
 .pe-draft-status:empty { display: none; }
@@ -970,6 +1013,10 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .inbox-tool dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .inbox-tool-note, .inbox-tool-restriction { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .inbox-tool-choices .btn { flex: 1 1 140px; }
+/* Held file read review (artifact hold): the unscanned-page warning is a warning word, the outcome reads as text. */
+.inbox-review-unscanned { color: var(--warn); }
+.inbox-review-outcome { color: var(--text); }
+.inbox-item.kind-artifact-review .inbox-review-line:empty { display: none; }
 .inbox-tool-targets { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; background: #1e1f22; }
 .inbox-tool-targets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
 .inbox-tool-targets-label { font-size: 13px; font-weight: 600; }
@@ -1009,6 +1056,7 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.inbox-tool { grid-template-columns: 1fr; gap: 0; }
 	.inbox-tool dt { margin-top: 4px; }
 	.inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }
+	.inbox-review-hide { min-height: 44px; }
 	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }

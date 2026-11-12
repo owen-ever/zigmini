@@ -1,0 +1,862 @@
+{
+  "head": "16d24b34",
+  "log": "final/mutation4.log",
+  "exit": 1,
+  "filesWithSeed": 220,
+  "failed": [
+    "test/mutation/agent-android.test.ts",
+    "test/mutation/agent-tool-aside-bind.test.ts",
+    "test/mutation/agent-tool-aside.test.ts",
+    "test/mutation/agent-tool-permissions-ledger.test.ts",
+    "test/unit/host-selector.test.ts",
+    "test/native/host-selector.test.ts",
+    "test/mutation/hub-collaboration-closed.test.ts"
+  ],
+  "classification": {
+    "test/mutation/agent-android.test.ts": "bug 327 (decided)",
+    "test/unit/host-selector.test.ts": "bug 328 (decided)",
+    "test/native/host-selector.test.ts": "bug 328 (decided)",
+    "test/mutation/agent-tool-aside-bind.test.ts": "dev-existing, same seed fails on dev c93a232a; main decision pending",
+    "test/mutation/agent-tool-aside.test.ts": "dev-existing, same seed fails on dev; main decision pending",
+    "test/mutation/agent-tool-permissions-ledger.test.ts": "dev-existing, same seed fails on dev; main decision pending",
+    "test/mutation/hub-collaboration-closed.test.ts": "branch-caused anchor drift, fixed 77d1dec6 (merged e4ad4730), fresh seeds x2 pass"
+  },
+  "perFile": {
+    "test/mutation/agent-android.test.ts": {
+      "seed": 1583926395,
+      "failed": true
+    },
+    "test/mutation/agent-api.test.ts": {
+      "seed": 401415753
+    },
+    "test/mutation/agent-collaboration-admission.test.ts": {
+      "seed": 1965260460
+    },
+    "test/mutation/agent-collaboration-artifacts.test.ts": {
+      "seed": 3551026164
+    },
+    "test/mutation/agent-collaboration-cancel.test.ts": {
+      "seed": 2642838387
+    },
+    "test/mutation/agent-collaboration-fixture.test.ts": {
+      "seed": 3734409692
+    },
+    "test/mutation/agent-collaboration-gaps-counterexample.test.ts": {
+      "seed": 1615977669
+    },
+    "test/mutation/agent-collaboration-gaps-engine.test.ts": {
+      "seed": 1669715658
+    },
+    "test/mutation/agent-collaboration-gaps-http.test.ts": {
+      "seed": 3145288200
+    },
+    "test/mutation/agent-collaboration-gaps-race.test.ts": {
+      "seed": 2471875424
+    },
+    "test/mutation/agent-collaboration-gaps-restart.test.ts": {
+      "seed": 2106211045
+    },
+    "test/mutation/agent-collaboration-hold-web.test.ts": {
+      "seed": 1151837214,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/agent-collaboration-lineage.test.ts": {
+      "seed": 2984568374
+    },
+    "test/mutation/agent-collaboration-mutable-core.test.ts": {
+      "seed": 1288424987
+    },
+    "test/mutation/agent-collaboration-notice.test.ts": {
+      "seed": 2532847852
+    },
+    "test/mutation/agent-collaboration-questions.test.ts": {
+      "seed": 147785322
+    },
+    "test/mutation/agent-collaboration-read.test.ts": {
+      "seed": 2810925268
+    },
+    "test/mutation/agent-collaboration-recovery.test.ts": {
+      "seed": 179322295
+    },
+    "test/mutation/agent-collaboration-results.test.ts": {
+      "seed": 780443721
+    },
+    "test/mutation/agent-collaboration-stop.test.ts": {
+      "seed": 34168416
+    },
+    "test/mutation/agent-collaboration-web.test.ts": {
+      "seed": 954691075,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/agent-compaction.test.ts": {
+      "seed": 561803672
+    },
+    "test/mutation/agent-control.test.ts": {
+      "seed": 218344268
+    },
+    "test/mutation/agent-definition.test.ts": {
+      "seed": 339781725
+    },
+    "test/mutation/agent-draft-reopen.test.ts": {
+      "seed": 1351605292,
+      "killed": "killed=13/13"
+    },
+    "test/mutation/agent-editor-update.test.ts": {
+      "seed": 1657635195,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/agent-files.test.ts": {
+      "seed": 1185625538
+    },
+    "test/mutation/agent-history.test.ts": {
+      "seed": 1987476936
+    },
+    "test/mutation/agent-list-tool.test.ts": {
+      "seed": 448329959,
+      "killed": "killed=5/5"
+    },
+    "test/mutation/agent-maintenance.test.ts": {
+      "seed": 1183287878
+    },
+    "test/mutation/agent-migration.test.ts": {
+      "seed": 1912809096
+    },
+    "test/mutation/agent-name.test.ts": {
+      "seed": 851598450,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-request-rules.test.ts": {
+      "seed": 36907638,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-rules-ids.test.ts": {
+      "seed": 1712776696,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-rules.test.ts": {
+      "seed": 1448258254,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-session.test.ts": {
+      "seed": 973684807
+    },
+    "test/mutation/agent-store-columns.test.ts": {
+      "seed": 1068472434
+    },
+    "test/mutation/agent-tool-adapters.test.ts": {
+      "seed": 207510065,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-aside-bind.test.ts": {
+      "seed": 936755803,
+      "killed": "killed=19/20",
+      "failed": true
+    },
+    "test/mutation/agent-tool-aside-targets.test.ts": {
+      "seed": 2050531309,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-tool-aside.test.ts": {
+      "seed": 460125822,
+      "killed": "killed=19/20",
+      "failed": true
+    },
+    "test/mutation/agent-tool-catalog.test.ts": {
+      "seed": 159866050,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-client-origin.test.ts": {
+      "seed": 1588648429,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-tool-continuation-action.test.ts": {
+      "seed": 645088691,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-delivery-recovery.test.ts": {
+      "seed": 630678532,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-edit.test.ts": {
+      "seed": 271106520,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-execution.test.ts": {
+      "seed": 974577799,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-held.test.ts": {
+      "seed": 1069275144,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-migration.test.ts": {
+      "seed": 1594685186,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-packaging.test.ts": {
+      "seed": 1609585590,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/agent-tool-permissions-ledger.test.ts": {
+      "seed": 924920368,
+      "killed": "killed=15/16",
+      "failed": true
+    },
+    "test/mutation/agent-tool-resume.test.ts": {
+      "seed": 568922678,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/agent-tool-web.test.ts": {
+      "seed": 1613066754,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/agent-web.test.ts": {
+      "seed": 1845745113,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/android-build-lock-cleanup.test.ts": {
+      "seed": 1638076523,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/android-build-lock.test.ts": {
+      "seed": 1051222207,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/android-release-signing.test.ts": {
+      "seed": 499535116,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/app-download-web.test.ts": {
+      "seed": 2061052241,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/app-download.test.ts": {
+      "seed": 863342788,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/attachment-compose.test.ts": {
+      "seed": 278513029
+    },
+    "test/mutation/attachment-live-q03-auth.test.ts": {
+      "seed": 1549481862
+    },
+    "test/mutation/attachment-live-q03-bootstrap.test.ts": {
+      "seed": 1751090501
+    },
+    "test/mutation/attachment-live-q03-cli.test.ts": {
+      "seed": 414183621
+    },
+    "test/mutation/attachment-live-q03-coverage.test.ts": {
+      "seed": 483545068
+    },
+    "test/mutation/attachment-live-q03-env.test.ts": {
+      "seed": 1273878830
+    },
+    "test/mutation/attachment-live-q03-evidence.test.ts": {
+      "seed": 826482821
+    },
+    "test/mutation/attachment-live-q03-host-network.test.ts": {
+      "seed": 1279475128
+    },
+    "test/mutation/attachment-live-q03-relay.test.ts": {
+      "seed": 1569065209
+    },
+    "test/mutation/attachment-live-q03-runtime.test.ts": {
+      "seed": 1554821240
+    },
+    "test/mutation/attachment-live-q03-sdk.test.ts": {
+      "seed": 755585261
+    },
+    "test/mutation/attachment-live-q03-spawn.test.ts": {
+      "seed": 2114908967
+    },
+    "test/mutation/attachment-live-q03-transport.test.ts": {
+      "seed": 1263867404
+    },
+    "test/mutation/attachment-live-q03.test.ts": {
+      "seed": 603759923
+    },
+    "test/mutation/attachment-q03-offline-host.test.ts": {
+      "seed": 1187164290
+    },
+    "test/mutation/attachment-q03-ps-broker.test.ts": {
+      "seed": 1999754823
+    },
+    "test/mutation/attachment-q03-sdk-broker.test.ts": {
+      "seed": 2039172781
+    },
+    "test/mutation/attachment-q03-sdk-proxy.test.ts": {
+      "seed": 787481907
+    },
+    "test/mutation/blocked-main-question.test.ts": {
+      "seed": 1762298217,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/bridge-ascii-json.test.ts": {
+      "seed": 747017193,
+      "killed": "killed=4/4"
+    },
+    "test/mutation/card-bind-web.test.ts": {
+      "seed": 235842247,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/chat-labels-web.test.ts": {
+      "seed": 1967840331,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/chat-order-web.test.ts": {
+      "seed": 1558846986,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/chat-overflow-web.test.ts": {
+      "seed": 676227148,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/ci-workflow.test.ts": {
+      "seed": 2127409766,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/cli-access.test.ts": {
+      "seed": 257840810,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/cli-doctor.test.ts": {
+      "seed": 907505119,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/cli-launchd.test.ts": {
+      "seed": 1820624454,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/cli-migrate.test.ts": {
+      "seed": 1266476900,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/cli-pair.test.ts": {
+      "seed": 1601620768,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/cli-setup.test.ts": {
+      "seed": 865317737,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/client-topics.test.ts": {
+      "seed": 1582334745,
+      "killed": "killed=4/4"
+    },
+    "test/mutation/commands-text.test.ts": {
+      "seed": 238932998,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/compaction-deadlock.test.ts": {
+      "seed": 571457906,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/compaction-failure-log.test.ts": {
+      "seed": 1604184243,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/compaction-live.test.ts": {
+      "seed": 1268635921,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/compaction-notices.test.ts": {
+      "seed": 1286480633,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/consent.test.ts": {
+      "seed": 1851359213,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/contract-engine.test.ts": {
+      "seed": 416458608,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/decision-reconcile.test.ts": {
+      "seed": 444489233,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/deploy-script.test.ts": {
+      "seed": 162349401,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/device-list-refresh.test.ts": {
+      "seed": 1900483406,
+      "killed": "killed=7/7"
+    },
+    "test/mutation/diagram-web.test.ts": {
+      "seed": 935514437,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/docker-image-check.test.ts": {
+      "seed": 342814633,
+      "killed": "killed=15/15"
+    },
+    "test/mutation/document-package.test.ts": {
+      "seed": 1317635595,
+      "killed": "killed=15/15"
+    },
+    "test/mutation/engine-5148-compaction.test.ts": {
+      "seed": 1644914498,
+      "killed": "killed=2/2"
+    },
+    "test/mutation/engine-5148-provenance.test.ts": {
+      "seed": 2033161328,
+      "killed": "killed=4/4"
+    },
+    "test/mutation/engine-5148-recovery.test.ts": {
+      "seed": 726840671,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/engine-5151-failover.test.ts": {
+      "seed": 203329272,
+      "killed": "killed=19/19"
+    },
+    "test/mutation/engine-5151-memory-receipts.test.ts": {
+      "seed": 44066577,
+      "killed": "killed=5/5"
+    },
+    "test/mutation/engine-5151-terra.test.ts": {
+      "seed": 568385039,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/engine-adapter.test.ts": {
+      "seed": 1326609065,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/engine-apply-replace.test.ts": {
+      "seed": 663561761,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/engine-compaction-intent.test.ts": {
+      "seed": 3537656279,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/engine-compaction-model.test.ts": {
+      "seed": 1697282829,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/engine-compaction-package.test.ts": {
+      "seed": 3261483290,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/engine-compaction-preservation.test.ts": {
+      "seed": 2309664274,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/engine-compaction-refusal.test.ts": {
+      "seed": 551890706,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/engine-image-replay.test.ts": {
+      "seed": 1466629064,
+      "killed": "killed=3/3"
+    },
+    "test/mutation/engine-install.test.ts": {
+      "seed": 1781611353,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/engine-phantom-attach.test.ts": {
+      "seed": 1903840144,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/engine-question-capability.test.ts": {
+      "seed": 1060499280,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/engine-request-rules.test.ts": {
+      "seed": 341943468,
+      "killed": "killed=7/7"
+    },
+    "test/mutation/engine-revision.test.ts": {
+      "seed": 680398144,
+      "killed": "killed=14/14"
+    },
+    "test/mutation/engine-rpc-socket.test.ts": {
+      "seed": 575451946,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/engine-turn-stats.test.ts": {
+      "seed": 6581033,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/enroll-web.test.ts": {
+      "seed": 1126975092,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/enroll.test.ts": {
+      "seed": 782370440,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/forced-rotation.test.ts": {
+      "seed": 451040002,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/formal-verification.test.ts": {
+      "seed": 1530141037,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/frame-socket.test.ts": {
+      "seed": 2003569535,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/fresh-install-check.test.ts": {
+      "seed": 2043896511,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/gc-web.test.ts": {
+      "seed": 326868929,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/gc.test.ts": {
+      "seed": 958562609,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/harness-mcp-isolation.test.ts": {
+      "seed": 312354290,
+      "killed": "killed=4/4"
+    },
+    "test/mutation/heavy-slot.test.ts": {
+      "seed": 1120145895,
+      "killed": "killed=16/16"
+    },
+    "test/unit/host-selector.test.ts": {
+      "failed": true
+    },
+    "test/native/host-selector.test.ts": {
+      "failed": true
+    },
+    "test/mutation/housekeeping-collectors.test.ts": {
+      "seed": 1653538807,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/housekeeping-engine.test.ts": {
+      "seed": 286173337,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/hub-collaboration-closed.test.ts": {
+      "failed": true
+    },
+    "test/mutation/hub-text.test.ts": {
+      "seed": 329449064,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/inbox-chat-question.test.ts": {
+      "seed": 1314028586,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/isolated-home.test.ts": {
+      "seed": 82191152,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/main-question-release.test.ts": {
+      "seed": 1964720099,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/managed-call.test.ts": {
+      "seed": 1295054501
+    },
+    "test/mutation/manual-compact.test.ts": {
+      "seed": 254337306,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/manual.test.ts": {
+      "seed": 424431307,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/misc-text.test.ts": {
+      "seed": 810007542,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/mutation-closure.test.ts": {
+      "seed": 200864697,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/mutation-runner.test.ts": {
+      "seed": 786923742,
+      "killed": "killed=2/2"
+    },
+    "test/mutation/mutation-safe.test.ts": {
+      "seed": 459441139,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/notification-server.test.ts": {
+      "seed": 754501902,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/notification-web.test.ts": {
+      "seed": 406690627,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/omo-check-failure.test.ts": {
+      "seed": 1925799996,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/omo-check-output.test.ts": {
+      "seed": 1643948105,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/omo-status-notify.test.ts": {
+      "seed": 182278543,
+      "killed": "killed=1/1"
+    },
+    "test/mutation/onboarding-bootstrap.test.ts": {
+      "seed": 1065660041,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/overlap-policy.test.ts": {
+      "seed": 819051116,
+      "killed": "killed=64/64"
+    },
+    "test/mutation/package-shape.test.ts": {
+      "seed": 819661119,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/pending-main-users.test.ts": {
+      "seed": 925507210,
+      "killed": "killed=10/10"
+    },
+    "test/mutation/private-dex.test.ts": {
+      "seed": 3723331363,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/private-git-scope.test.ts": {
+      "seed": 826828133,
+      "killed": "killed=9/9"
+    },
+    "test/mutation/private-strings.test.ts": {
+      "seed": 1296084139,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/profile-icon.test.ts": {
+      "seed": 1738609363,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/profile-prompt.test.ts": {
+      "seed": 1390680617,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/profile-text.test.ts": {
+      "seed": 1015113936,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/profile-web.test.ts": {
+      "seed": 1798305194,
+      "killed": "killed=4/4"
+    },
+    "test/mutation/question-deadlock.test.ts": {
+      "seed": 1149127165,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/question-rebind.test.ts": {
+      "seed": 1130634658,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/reconcile-store.test.ts": {
+      "seed": 128579505,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/reconcile-work.test.ts": {
+      "seed": 736277790,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/release-pack.test.ts": {
+      "seed": 1604516766,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/release-publish.test.ts": {
+      "seed": 982807971,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/replacement-question-ids.test.ts": {
+      "seed": 1170306889,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/required-question-resume.test.ts": {
+      "seed": 580748674,
+      "killed": "killed=15/15"
+    },
+    "test/mutation/rotate-main.test.ts": {
+      "seed": 211828382,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/rotation-hold.test.ts": {
+      "seed": 165012674,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/rotation-ownership.test.ts": {
+      "seed": 867494301,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/rotation-recovery.test.ts": {
+      "seed": 1179362168,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/rotation-retry.test.ts": {
+      "seed": 716064951,
+      "killed": "killed=5/5"
+    },
+    "test/mutation/rpc-host-gc.test.ts": {
+      "seed": 1804918688,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/runtime-generations.test.ts": {
+      "seed": 1900958754,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/runtime-paths.test.ts": {
+      "seed": 142623381,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/schema-guard.test.ts": {
+      "seed": 2036557090,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/secret-scan.test.ts": {
+      "seed": 1690724959,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/security-baseline.test.ts": {
+      "seed": 91829756,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/security-check.test.ts": {
+      "seed": 1967542555,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/security-scan-cli.test.ts": {
+      "seed": 1286243299,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/security-web.test.ts": {
+      "seed": 336715829,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/server-text.test.ts": {
+      "seed": 736897027,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/settings-i18n-web.test.ts": {
+      "seed": 2104580310,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/settings-text.test.ts": {
+      "seed": 633665011,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/setup-hint.test.ts": {
+      "seed": 888345492,
+      "killed": "killed=11/11"
+    },
+    "test/mutation/setup-wizard.test.ts": {
+      "seed": 1055693558,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/shortcuts-web.test.ts": {
+      "seed": 344698973,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/stale-report.test.ts": {
+      "seed": 161444255,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/test-split.test.ts": {
+      "seed": 2046375644,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/thread-gateway-schema.test.ts": {
+      "seed": 25415055,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/tooltip-web.test.ts": {
+      "seed": 487552823,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/tour-web.test.ts": {
+      "seed": 1196266031,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/turn-stats-web.test.ts": {
+      "seed": 1728333942,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/turn-stats.test.ts": {
+      "seed": 839019331,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/ui-language.test.ts": {
+      "seed": 717522759,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/update-check.test.ts": {
+      "seed": 448813503,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/update-handoff.test.ts": {
+      "seed": 53516388,
+      "killed": "killed=24/24"
+    },
+    "test/mutation/update-helper.test.ts": {
+      "seed": 1609437491,
+      "killed": "killed=20/20"
+    },
+    "test/mutation/update-text.test.ts": {
+      "seed": 1551053203,
+      "killed": "killed=8/8"
+    },
+    "test/mutation/update-web.test.ts": {
+      "seed": 996638287,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/usage-command.test.ts": {
+      "seed": 1597066720,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/version.test.ts": {
+      "seed": 826778732,
+      "killed": "killed=6/6"
+    },
+    "test/mutation/voice-host.test.ts": {
+      "seed": 730270359,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/voice-install.test.ts": {
+      "seed": 567414669,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/voice-setting.test.ts": {
+      "seed": 1544575151,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/voice-web.test.ts": {
+      "seed": 2091297819,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/web-i18n-c.test.ts": {
+      "seed": 219612939,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/work-id-copy-web.test.ts": {
+      "seed": 136479029,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/work-question-handoff.test.ts": {
+      "seed": 1540473540,
+      "killed": "killed=16/16"
+    },
+    "test/mutation/work-question-release.test.ts": {
+      "seed": 847216699,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/work-reconnect.test.ts": {
+      "seed": 223783365,
+      "killed": "killed=12/12"
+    },
+    "test/mutation/work-watch-interrupt.test.ts": {
+      "seed": 1028183939,
+      "killed": "killed=10/10"
+    }
+  },
+  "watcherRatio": "final/watcher-ratio.json (31.2%)",
+  "ts": "2026-11-12T05:55:11.498Z"
+}

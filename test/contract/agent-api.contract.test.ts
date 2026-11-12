@@ -103,11 +103,12 @@ test("trusted HTTP lifecycle creates, edits, clones, closes, hides and restores 
 		expect(clone.id).not.toBe(created.id);
 		expect(clone.convId).not.toBe(created.convId);
 		expect(clone.name).toBe("Coach copy");
-		const files: { path: string; type: string; size: number; area: string; modifiedAt: string | null }[] = await (await t.api(`/${clone.id}/files`)).json();
+		const files: { path: string; type: string; size: number; area: string; modifiedAt: string | null; origin?: string }[] = await (await t.api(`/${clone.id}/files`)).json();
 		// The copied source/ row keeps its shape and carries the file's modification time (todo 17): an ISO instant between the upload and now.
 		const reference = files.find((row) => row.path === "source/reference.txt");
 		expect(reference).toMatchObject({ path: "source/reference.txt", type: "file", size: 8, area: "source" });
-		expect(Object.keys(reference ?? {}).sort()).toEqual(["area", "modifiedAt", "path", "size", "type"]);
+		expect(Object.keys(reference ?? {}).sort()).toEqual(["area", "modifiedAt", "origin", "path", "size", "type"]);
+		expect(reference?.origin).toBe("user-upload");
 		expect(typeof reference?.modifiedAt).toBe("string");
 		expect(new Date(reference!.modifiedAt!).toISOString()).toBe(reference!.modifiedAt!);
 		expect(Date.parse(reference!.modifiedAt!)).toBeGreaterThanOrEqual(beforeUpload - 1000);

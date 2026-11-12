@@ -1,0 +1,182 @@
+{
+  "attempt": 2,
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra"
+  },
+  "commands": [
+    {
+      "handle": "bash_4",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/store.test.ts test/unit/work-store.test.ts test/unit/decision-store.test.ts test/unit/decisions.test.ts test/unit/decision-reconcile.test.ts test/unit/security-check.test.ts test/unit/security-check.backend.test.ts; code=$?; printf \"T2_BASELINE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "242 pass, 0 fail",
+      "evidence": "baseline-attempt2.log"
+    },
+    {
+      "handle": "bash_5",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_RED_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "0 pass, 2 fail; missing Store method",
+      "evidence": "failure-excerpts-attempt2.log"
+    },
+    {
+      "handle": "bash_6",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_CORE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "8 pass, 0 fail",
+      "evidence": "core-attempt2.log"
+    },
+    {
+      "handle": "bash_7",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_TYPE_INITIAL_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "typecheck passed",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_8",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts -t \"J0\"; code=$?; printf \"T2_ARTIFACT_RED_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "0 pass, 4 fail; missing prepare method",
+      "evidence": "artifact-red-attempt2.log"
+    },
+    {
+      "handle": "bash_9",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_ARTIFACT_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "syntax failure; duplicate method header",
+      "evidence": "failure-excerpts-attempt2.log"
+    },
+    {
+      "handle": "bash_10",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_ARTIFACT_FIX_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "12 pass, 0 fail",
+      "evidence": "artifact-attempt2.log"
+    },
+    {
+      "handle": "bash_11",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_TYPE_ARTIFACT_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "nullable decisionId closure type error",
+      "evidence": "failure-excerpts-attempt2.log"
+    },
+    {
+      "handle": "bash_12",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_ADVERSARIAL_RED_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "20 pass, 2 fail; missing cleanup/outcome methods",
+      "evidence": "adversarial-red-attempt2.log"
+    },
+    {
+      "handle": "bash_13",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_STORE_SCENARIOS_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "28 pass, 0 fail",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_14",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_STORE_TYPE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "typecheck passed",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_16",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts test/unit/store.test.ts test/unit/work-store.test.ts test/unit/decision-store.test.ts test/unit/decisions.test.ts test/unit/decision-reconcile.test.ts test/unit/security-check.test.ts test/unit/security-check.backend.test.ts; code=$?; printf \"T2_SCOPED_FINAL_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "275 pass, 0 fail",
+      "evidence": "scoped-before-epoch-fix.log"
+    },
+    {
+      "handle": "bash_17",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_TYPE_FINAL_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "typecheck passed",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_18",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts -t \"without files\"; code=$?; printf \"T2_EPOCH_RED_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "missing expected lifecycle exception",
+      "evidence": "epoch-red-attempt2.log"
+    },
+    {
+      "handle": "bash_19",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts test/unit/store.test.ts test/unit/work-store.test.ts test/unit/decision-store.test.ts test/unit/decisions.test.ts test/unit/decision-reconcile.test.ts test/unit/security-check.test.ts test/unit/security-check.backend.test.ts; code=$?; printf \"T2_FINAL_UNIT_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "276 pass, 0 fail (34 direct + 242 legacy)",
+      "evidence": "unit-before-guard-strengthening.log"
+    },
+    {
+      "handle": "bash_20",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_FINAL_TYPE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "typecheck passed",
+      "evidence": "type-before-guard-strengthening.log"
+    },
+    {
+      "handle": "bash_21",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store; code=$?; printf \"T2_MUTATION_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 1,
+      "result": "seed1006838813: 13 killed, 1 survivor",
+      "evidence": "mutation-failed-1006838813.log"
+    },
+    {
+      "handle": "bash_22",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache ZGW_MUTATION_SEED=1006838813 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store; code=$?; printf \"T2_MUTATION_RECHECK_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "same failed seed: 14 killed, 0 survivors",
+      "evidence": "mutation-recheck-1006838813.log"
+    },
+    {
+      "handle": "bash_23",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_GUARD_FINAL_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "34 pass, 0 fail",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_24",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV' 600 bun run test:mutation agent-collaboration-store; code=$?; printf \"T2_MUTATION_FRESH_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "fresh seed3100350994: 14 killed, 0 survivors",
+      "evidence": "mutation.log"
+    },
+    {
+      "handle": "bash_25",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts; code=$?; printf \"T2_UNIT_FINAL_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "34 pass, 0 fail",
+      "evidence": "unit.log"
+    },
+    {
+      "handle": "bash_26",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_TYPE_VERIFIED_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "typecheck passed",
+      "evidence": "commands-attempt2.json"
+    },
+    {
+      "handle": "bash_27",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-attempt2.nFnrul LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-attempt2.nFnrul/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-attempt2.nFnrul/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-attempt2.nFnrul/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_SYNC_PORT_TYPE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "final synchronous provider type contract passed",
+      "evidence": "typecheck.log"
+    },
+    {
+      "handle": "bash_34",
+      "command": "cd ~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/zgw-collab-t2-type-final.cmbqRx LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/zgw-collab-t2-type-final.cmbqRx/node BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/zgw-collab-t2-type-final.cmbqRx/bun XDG_CACHE_HOME=/tmp/zgw-collab-t2-type-final.cmbqRx/cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=$?; printf \"T2_EXACT_DTO_TYPE_EXIT=%s\\n\" \"$code\"; exit \"$code\"",
+      "exit_code": 0,
+      "result": "Exact approved AgentAccessView DTO typecheck passed",
+      "evidence": "typecheck-exact-dto.log"
+    }
+  ],
+  "execution": "Each test/type/mutation command had its own heavy slot, bounded perl alarm and tracked completion monitor. No full-suite, native, provider or browser run.",
+  "source_verification": "T1 git commit object, 25 committed paths, seven source blobs and HEAD matched. T1 default security scan exit0 reused from finalization.json.",
+  "failure_log_note": "Three early decisive diagnostics are preserved as labeled excerpts, not falsely represented as complete raw logs. Existing task-2/commands.log from attempt1 remains unchanged.",
+  "latest_command_seq": 8
+}

@@ -1,0 +1,24 @@
+{
+  "status": "no_runtime_resources_created",
+  "owned_temporary_roots": [],
+  "sqlite_databases_opened": [],
+  "servers_started": [],
+  "listeners_started": [],
+  "browser_tabs_created": [],
+  "native_or_provider_runs": [],
+  "monitors_created": [],
+  "tracked_terminal": {
+    "id": "bash_1",
+    "purpose": "read-only git baseline",
+    "state": "completed",
+    "exit_code": 0,
+    "completion_evidence": "Background terminal completion event after pager q"
+  },
+  "other_shell_commands": "Read-only Bun shell commands completed with exit code 0.",
+  "trash_actions": [],
+  "production_db_api_settings_accessed": false,
+  "preexisting_finalization_receipt_preserved": true,
+  "preexisting_node_modules_symlink_preserved": true,
+  "test_resource_pressure_probe": "not_run_no_test_or_heavy_process_started",
+  "production_home_before_after_scan": "not_performed"
+}

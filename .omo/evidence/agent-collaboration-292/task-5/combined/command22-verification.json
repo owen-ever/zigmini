@@ -1,0 +1,143 @@
+{
+  "command": 22,
+  "status": "VERIFICATION_COMPLETE_WITH_FAILURES",
+  "classification": "CONFIRMED",
+  "componentVerdict": {
+    "strengthenedListEndpoint": "PASS",
+    "nativeIngressAndFileTransport": "PASS_REUSED_PRODUCER_SCOPE",
+    "combinedTypecheck": "FAIL",
+    "combinedComponentReady": false
+  },
+  "fullT5": "NOT_READY",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "runtimeEvidence": "이번 continuation 첫 eval에서 실제 PI_PROVIDER/PI_MODEL만 읽음. 계정 라벨은 주장하지 않음.",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "approvedPlanSha256": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+  "activePlanSha256": "16ef501c02e5aa1c6a7c1b035562a85d6b74eed132d332c5040d8b72e24bbe3b",
+  "brief": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/T5-api-command21.md",
+  "inputEvidence": {
+    "producerApi": "../api/source-final.json",
+    "producerList": "../list/ready-for-combined.json",
+    "manifest": "command22-inputs.sha256",
+    "before": {"at": "2026-11-08T16:29:22Z", "matched": 33, "mismatches": 0},
+    "after": {"at": "2026-11-08T16:31:43Z", "matched": 33, "mismatches": 0},
+    "groups": {"apiSourceAndTests": 16, "unchangedCoreAuthProviders": 6, "list": 5, "installedSdk": 6},
+    "inputMoved": false,
+    "sdkModified": false,
+    "supplementalManifestScope": "manifest 후반 6개는 typecheck 진단 및 endpoint harness/package/config의 실행 후 관측 해시다. 생산자33개와 구분하며 실행 전 관측값이라고 주장하지 않는다."
+  },
+  "newRuns": [
+    {
+      "id": "strengthened-list-endpoint",
+      "command": "bun test test/contract/agent-list-tool.contract.test.ts",
+      "monitor": "mon_J40VD97FSK264TVN",
+      "pre": "2026-11-08T16:31:05Z",
+      "post": "2026-11-08T16:31:05Z",
+      "limitSeconds": 210,
+      "passed": 1,
+      "failed": 0,
+      "expectCalls": 17,
+      "testRuntimeMs": 174,
+      "exit": 0,
+      "raw": "command22-endpoint.raw.log",
+      "confirmed": "최종 main/API 입력의 실제 HTTP endpoint에서 생성 응답 agent id/convId와 목록 ID/link 일치, trashed 제외, knowledge 비노출, bearer401 및 method405 검사 통과",
+      "boundary": "실제 gateway HTTP와 wire-level RPC fixture를 쓰는 목록 contract다. native 추론이나 T6 dispatch 수락을 대신하지 않는다.",
+      "prePostPressure": [1, 1],
+      "cleanup": "command22-cleanup.json"
+    },
+    {
+      "id": "combined-typecheck",
+      "command": "bun run typecheck",
+      "resolvedCommand": "tsc --noEmit",
+      "monitor": "mon_0W3W50Z05Y9AJSGZ",
+      "pre": "2026-11-08T16:31:04Z",
+      "post": "2026-11-08T16:31:05Z",
+      "limitSeconds": 210,
+      "exit": 1,
+      "errorCount": 8,
+      "affectedFileCount": 7,
+      "raw": "command22-typecheck.raw.log",
+      "prePostPressure": [1, 1],
+      "cleanup": "command22-cleanup.json",
+      "diagnostics": [
+        {"file": "src/agent/collaboration-session.ts", "line": 52, "column": 56, "code": "TS18046", "message": "'runtime' is of type 'unknown'."},
+        {"file": "src/agent/collaboration.ts", "line": 208, "column": 40, "code": "TS2345", "message": "Argument of type 'Buffer<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'. Type 'Buffer<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more."},
+        {"file": "test/fixtures/agent-collaboration-api-peer.ts", "line": 122, "column": 49, "code": "TS2345", "message": "Argument of type '\"fixed-read\"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'."},
+        {"file": "test/fixtures/agent-collaboration-api-peer.ts", "line": 125, "column": 49, "code": "TS2345", "message": "Argument of type '\"fixed-read\"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'."},
+        {"file": "test/fixtures/agent-collaboration-api.ts", "line": 146, "column": 113, "code": "TS2345", "message": "Argument of type 'string | undefined' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}` | undefined'. Type 'string' is not assignable to type '`${string}-${string}-${string}-${string}-${string}`'."},
+        {"file": "test/fixtures/agent-control.ts", "line": 25, "column": 80, "code": "TS2345", "message": "Argument of type '{ readonly operations?: Pick<FileOperations, \"access\" | \"detectImageMimeType\" | \"readFile\"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; } | undefined' is not assignable to parameter of type 'FileOptions | undefined'. Type 'Pick<FileOperations, \"access\" | \"detectImageMimeType\" | \"readFile\">' is missing the following properties from type 'FileOperations': writeFile, mkdir"},
+        {"file": "test/unit/agent-collaboration-api.guards.ts", "line": 103, "column": 115, "code": "TS2345", "message": "Argument of type '\"fixed-call\"' is not assignable to parameter of type '`${string}-${string}-${string}-${string}-${string}`'."},
+        {"file": "test/unit/agent-collaboration-files.guards.ts", "line": 57, "column": 64, "code": "TS2345", "message": "Argument of type '{ readonly operations?: Pick<FileOperations, \"access\" | \"detectImageMimeType\" | \"readFile\"> | undefined; readonly filesystemPolicy?: FilePolicy | undefined; } | undefined' is not assignable to parameter of type 'FileOptions | undefined'. Type 'Pick<FileOperations, \"access\" | \"detectImageMimeType\" | \"readFile\">' is missing the following properties from type 'FileOperations': writeFile, mkdir"}
+      ],
+      "ownership": "해당 소스·시험 작성자와 부모에게 반환한다. 이 검증 lane은 파일을 수정하거나 assertion/type 계약을 약화하지 않았다. 별도 baseline compiler 실행이 없어 기존 결함 여부는 판정하지 않는다."
+    }
+  ],
+  "reusedEvidence": [
+    {
+      "scope": "API final unit+native contract",
+      "result": "32 pass / 0 fail, exit0",
+      "references": ["../api/DoneClaim.md", "../api/native-final.json", "../api/resources-final.log", "../api/execution.md"],
+      "reason": "API16개와 불변 제공자6개 및 설치 SDK6개가 최종 manifest와 실행 전후 모두 일치한다. 이미 통과한 suite를 반복하지 않았다.",
+      "observedNativeOutcome": {"queued": 1, "dispatched": 0, "recipientRead": true, "interleavedOldQuery": 403, "queuedCapabilityConsumed": false, "abortRetired": true, "lateBindRejected": true},
+      "fileProof": "실제 SDK reader→multipart bytes→T3 seal→recipient-specific raw grant의11 bytes/SHA 일치. foreign participant/grantee 거절. T6 dispatcher, B3 owner 또는 공동 PDF 권한 수락은 아니다."
+    },
+    {
+      "scope": "unchanged extension/control regression",
+      "result": "64 pass / 0 fail, exit0",
+      "reference": "../api/resources-final.log",
+      "producerMonitor": "mon_Y9TPKD3XDHR6WNSD",
+      "reason": "API producer가 read retry 수정의 영향 범위를 HTTP/session operation mapping으로 고정하고 control 입력 불변을 인계했다. 최종 guard/source 및 SDK 일치 증거를 소비했다."
+    },
+    {
+      "scope": "API source mutation",
+      "seed": 111960831,
+      "generated": 10,
+      "assertionKills": 10,
+      "survivors": 0,
+      "equivalent": 0,
+      "watchers": 10,
+      "newCases": 44,
+      "exit": 0,
+      "reference": "../api/mutation-final.json",
+      "audit": "모든 control=0, killed=true, expected와 received 값 차이를 기계적으로 확인했다. source/guard/runner 해시는 final과 같다. 재실행·새 제외 없음."
+    },
+    {
+      "scope": "list corrected unit",
+      "result": "6 pass / 0 fail, exit0",
+      "references": ["../list/ready-for-combined.json", "../list/DoneClaim.md", "../list/inputs.json"],
+      "reason": "목록5개 해시가 일치하며 corrected 실행은 heavy 슬롯 안 resource wrapper와 clean isolated env를 사용했다."
+    },
+    {
+      "scope": "list corrected source mutation",
+      "seed": 160535676,
+      "generated": 5,
+      "assertionKills": 5,
+      "survivors": 0,
+      "reference": "../list/2026-11-08T152642.463Z-agent-list-tool-seed160535676.json",
+      "reason": "같은 list source/guards/runner 입력의 corrected 절차 증거다. 두 ID source-swap을 포함한5개 killed를 원문에서 확인했다."
+    }
+  ],
+  "finalCorrectionAudit": {
+    "source": ["src/agent/collaboration-session.ts:129-149", "src/agent/collaboration.ts:206"],
+    "confirmed": "같은 logical call의 기존 mapping에 저장한 operationId를 다시 읽고 readOperationId로 전달한다. fresh nonce raw download retry는409, release row1을 producer 최종 증거가 검증했다.",
+    "mutationProof": "최종10번째 변이가 randomUUID read ID를 되살려 expected409/received200으로 assertion kill됐다.",
+    "historicalOnly": "초기 binding_missing와 native counter-mapping 필요 결론, SLOT_KIND=unset 실행 및 과거 mutation seeds는 이력이다. 현재 native failure나 최종 수락 증거로 재사용하지 않는다."
+  },
+  "remainingDependencies": [
+    {"id": "B3", "status": "UNIMPLEMENTED", "required": "실제 credential 검증의 OwnerPrincipal 및 해당 grantee 대화 control/revision/revoke를 release와 같은 경계에서 재검사하는 포트. web artifact503은 수락이 아니다."},
+    {"id": "293", "tip": "18eaaecd97844607e78dd10550636e10c6f8bb6c", "status": "SOURCE_CHECKED_NOT_IMPORTED", "required": "metadata-only preflight/transfer authority 및 같은 Database eligibility adaptation. owner_attachment reader만 제공되고 collaboration_artifact reader501. 실제 292 grant/start/release/hold 및 representation 결합 필요.", "reference": "../api/provider-command22.md"},
+    {"id": "294", "status": "OPEN", "required": "실제 AgentAccessView, authority/outcome, 공동 revoke/revision/release 검사와 최종 joint293/294 수락"},
+    {"id": "T6", "status": "OPEN", "required": "queued 입력의 실제 typed dispatch와 consumed activation/request/root 연결. 접수를 실행 완료로 표시하지 않음."},
+    {"id": "T7", "status": "OPEN", "required": "authenticated owner answer/review/resume/revoke ingress"},
+    {"id": "T8", "status": "OPEN", "required": "durable result intent/예약 resultId와 실제 settle 뒤 terminal commit"}
+  ],
+  "interfaceEvidence": "../api/interfaces.md",
+  "cleanupEvidence": "command22-cleanup.json",
+  "sourceTestEdits": false,
+  "installsFullSuiteScannerCommitsProductionActions": false,
+  "oldCheckpointPreserved": "verification.json 및 기존 raw/cleanup/observed-inputs를 변경하지 않았다.",
+  "lsp": "biome 미설치. 설치하지 않았다. 실제 tsc 실행 결과를 숨기지 않았다.",
+  "conclusion": "요청된 두 잔여 실행과 증거 대조를 완료했다. endpoint는 통과했지만 고정 tree의 타입 오류8개 때문에 구성요소 통합 gate는 실패다. 별도로 전체 T5도 미구현 의존성과 공동 수락 부재 때문에 NOT_READY다."
+}

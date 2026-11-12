@@ -343,6 +343,7 @@ export function sourceContext(payload) {
 
 export function presentation(decision) {
 	if (decision.security) return { kind: "security", mode: null, form: false, recheck: false, terminal: false };
+	if (isArtifactReview(decision)) return { kind: "artifact-review", mode: null, form: false, recheck: false, terminal: false };
 	const actions = decision.allowedActions ?? [];
 	const terminal = TERMINAL_WORK.has(decision.work?.status ?? "");
 	let kind = "terminal";
@@ -366,7 +367,7 @@ export function dismissMode(decision) {
 }
 
 export function canDismiss(decision) {
-	if (decision.security) return false;
+	if (decision.security || isArtifactReview(decision)) return false;
 	return isUnresolved(decision) && decision.status !== "submitted";
 }
 
@@ -458,7 +459,7 @@ export function composeResponse(decision, form = {}) {
 
 /** An unchanged response replays its pending request verbatim, even after the current presentation mode changes. */
 export function buildRequest(inbox, decision, mode, response, newId = () => crypto.randomUUID()) {
-	if (decision.security) return null;
+	if (decision.security || isArtifactReview(decision)) return null;
 	if (inbox.reviewRequired.has(decision.id)) return null;
 	const draft = inbox.drafts.get(decision.id);
 	const payload = response === undefined ? null : response;
@@ -743,9 +744,11 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const operation = typeof payload.operation === "string" ? payload.operation : "";
 	const tool = toolName(payload.toolKey);
 	const op = operationLabel(payload.toolKey, operation);
-	const source = payload.originKind === "agent_collaboration"
-		? t("decisions.tool.source.peer", { name: agentName(typeof payload.originAgentId === "string" ? payload.originAgentId : "") })
-		: t("decisions.tool.source.user");
+	// F3 D4: a collaboration the owner started has no origin agent; it is named as the owner's own request, never as an unnamed peer.
+	const originAgentId = typeof payload.originAgentId === "string" ? payload.originAgentId : "";
+	const source = payload.originKind !== "agent_collaboration" ? t("decisions.tool.source.user")
+		: originAgentId === "" ? t("decisions.tool.source.owner")
+		: t("decisions.tool.source.peer", { name: agentName(originAgentId) || originAgentId });
 	const rows = [
 		{ key: "agent", label: t("decisions.tool.label.agent"), value: agentName(typeof payload.agentId === "string" ? payload.agentId : "") },
 		{ key: "source", label: t("decisions.tool.label.source"), value: source },
@@ -835,4 +838,123 @@ export function interpretDesignate(status, body) {
 	if (status === 404) return { kind: "unsupported", error, status };
 	if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: "refused", error, status };
 	return { kind: "unavailable", error, status };
+}
+
+// Artifact review holds (agent-collaboration-292 owner gap, hold UI): the inbox card of a security decision whose payload
+// the files.read track built with purpose collaboration_artifact_review. The gateway's DecisionInfo carries
+// `artifactReview` (the hold state, the reading agent, the file, the part asked for and the finding summary: kinds and
+// counts only, never a flagged value). Allow and deny go to the owner hold route with the revision on screen and a fresh
+// submissionId per click; the generic answer route refuses these decisions (security_endpoint_required), so no draft,
+// recheck or dismiss is built for them.
+export const ARTIFACT_REVIEW_PURPOSE = "collaboration_artifact_review";
+export const ARTIFACT_HOLDS_PATH = "/api/agent-collaboration/holds";
+const REVIEW_STATES = new Set(["pending", "allowed", "denied", "cancelled", "invalidated"]);
+const REVIEW_VIEWS = new Set(["raw", "text", "pages"]);
+
+/** The validated owner view of a held read, or null when the decision carries none (an ordinary or message-hold decision). */
+export function artifactReview(decision) {
+	const review = record(decision?.artifactReview) ? decision.artifactReview : null;
+	if (!review || typeof review.holdId !== "string" || review.holdId === "" || !Number.isSafeInteger(review.revision) || review.revision < 1 ||
+		!REVIEW_STATES.has(review.state) || !REVIEW_VIEWS.has(review.view) || !record(review.range) ||
+		!Number.isSafeInteger(review.range.start) || !Number.isSafeInteger(review.range.end)) return null;
+	return review;
+}
+
+export function isArtifactReview(decision) {
+	return artifactReview(decision) !== null;
+}
+
+/** The finding summary line: each kind with its count, never a value; the words for no finding and for a hold without a summary. */
+export function reviewFindingsText(summary) {
+	if (!record(summary) || !Array.isArray(summary.findings)) return t("decisions.artifact.findings.unknown");
+	const items = summary.findings.filter((f) => record(f) && typeof f.kind === "string" && Number.isSafeInteger(f.count) && f.count > 0);
+	if (items.length === 0) return t("decisions.artifact.findings.none");
+	return items.map((f) => t("decisions.artifact.findings.item", { kind: dictionaryText(`decisions.artifact.kind.${f.kind}`) ?? f.kind, count: f.count })).join(", ");
+}
+
+/** The pages the reader could not check (no text layer) as the card's warning; null when every page was scanned. */
+export function reviewUnscannedText(summary) {
+	const pages = record(summary) && Array.isArray(summary.unscannedPages) ? summary.unscannedPages.filter((p) => Number.isSafeInteger(p) && p > 0) : [];
+	return pages.length ? t("decisions.artifact.unscanned", { pages: pages.join(", ") }) : null;
+}
+
+function reviewPartText(review) {
+	if (review.view === "raw") return t("decisions.artifact.part.raw");
+	if (review.view === "text") return t("decisions.artifact.part.text");
+	return review.range.end > review.range.start
+		? t("decisions.artifact.part.pages", { start: review.range.start, end: review.range.end })
+		: t("decisions.artifact.part.page", { page: review.range.start });
+}
+
+/** The outcome of a reviewed hold in the owner's words (allowed splits by how far the resume got); null while it is pending. */
+export function reviewOutcomeText(review) {
+	switch (review.state) {
+		case "allowed": {
+			const resume = review.resumeState;
+			if (resume === "released") return t("decisions.artifact.outcome.allowed.released");
+			if (resume === "queued" || resume === "dispatched") return t("decisions.artifact.outcome.allowed.resumed");
+			if (resume === "unrequested") return t("decisions.artifact.outcome.allowed.waiting");
+			return t("decisions.artifact.outcome.allowed.stopped", { state: typeof resume === "string" ? resume : "unknown" });
+		}
+		case "denied": return t("decisions.artifact.outcome.denied");
+		case "cancelled": return t("decisions.artifact.outcome.cancelled");
+		case "invalidated": return t("decisions.artifact.outcome.invalidated");
+		default: return null;
+	}
+}
+
+/** What the card shows: title, the four rows, the unscanned warning, the question while pending, the outcome once reviewed, and the two choices. */
+export function artifactReviewView(decision, { agentName = (id) => id, mainName = "main" } = {}) {
+	const review = artifactReview(decision);
+	if (!review) return null;
+	const actions = Array.isArray(decision.allowedActions) ? decision.allowedActions : [];
+	const pending = review.state === "pending" && actions.includes("answer");
+	return {
+		holdId: review.holdId, revision: review.revision, state: review.state, resumeState: review.resumeState,
+		title: t("decisions.artifact.title"),
+		chip: review.state === "pending" ? null : t(`decisions.artifact.chip.${review.state}`),
+		rows: [
+			{ key: "agent", label: t("decisions.artifact.label.agent"), value: review.agentId === null ? t("decisions.artifact.agent.main", { name: mainName }) : agentName(review.agentId) },
+			{ key: "file", label: t("decisions.artifact.label.file"), value: typeof review.fileName === "string" && review.fileName ? review.fileName : review.artifactId },
+			{ key: "part", label: t("decisions.artifact.label.part"), value: reviewPartText(review) },
+			{ key: "findings", label: t("decisions.artifact.label.findings"), value: reviewFindingsText(review.summary) },
+		],
+		warning: reviewUnscannedText(review.summary),
+		question: pending ? t("decisions.artifact.question") : null,
+		outcome: reviewOutcomeText(review),
+		pending,
+		choices: [{ choice: "allow", label: t("decisions.artifact.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.artifact.deny"), cls: "danger" }],
+	};
+}
+
+/** The owner call of one click: the revision on screen and a fresh submissionId every time; null unless the hold still takes an answer. */
+export function artifactReviewRequest(decision, choice, newId = () => crypto.randomUUID()) {
+	const review = artifactReview(decision);
+	if (!review || (choice !== "allow" && choice !== "deny")) return null;
+	const actions = Array.isArray(decision.allowedActions) ? decision.allowedActions : [];
+	if (review.state !== "pending" || !actions.includes("answer")) return null;
+	return { method: "POST", path: `${ARTIFACT_HOLDS_PATH}/${encodeURIComponent(review.holdId)}`, headers: { "content-type": "application/json" },
+		body: JSON.stringify({ choice, expectedRevision: review.revision, submissionId: newId() }) };
+}
+
+/**
+ * What the hold route's answer means. 200 carries the review receipt (reviewState, revision, resumeState) and reads as
+ * the outcome; every refusal is a sentence: 409 is a conflict with the latest state (the card reloads it), 401/403 mean
+ * the gateway did not accept this browser as the owner, 503 owner_auth_unavailable means the action is not available
+ * yet, 404 means the hold is gone, 0 is the network. Nothing here ever claims a success the gateway did not report.
+ */
+export function artifactReviewOutcome(status, body) {
+	const code = record(body) && typeof body.error === "string" ? body.error : null;
+	const refusal = (kind, line) => ({ ok: false, kind, revision: null, resumeState: null, line });
+	if (status === 200 && record(body) && (body.reviewState === "allowed" || body.reviewState === "denied" || body.reviewState === "cancelled")) {
+		const resumeState = typeof body.resumeState === "string" ? body.resumeState : "unknown";
+		return { ok: true, kind: body.reviewState, revision: Number.isSafeInteger(body.revision) ? body.revision : null, resumeState,
+			line: reviewOutcomeText({ state: body.reviewState, resumeState }) };
+	}
+	if (status === 0) return refusal("network", t("decisions.artifact.error.network"));
+	if (status === 503 && code === "owner_auth_unavailable") return refusal("unavailable", t("decisions.artifact.error.unavailable"));
+	if (status === 401 || status === 403) return refusal("owner", t("decisions.artifact.error.ownerRequired"));
+	if (status === 404) return refusal("gone", t("decisions.artifact.error.gone"));
+	if (status === 409) return refusal("conflict", t("decisions.artifact.error.conflict"));
+	return refusal("failed", t("decisions.artifact.error.failed", { reason: code ?? `HTTP ${status}` }));
 }

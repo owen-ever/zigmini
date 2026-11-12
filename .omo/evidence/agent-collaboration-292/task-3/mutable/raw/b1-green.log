@@ -1,0 +1,45 @@
+test/unit/agent-collaboration-mutable-core.test.ts:
+B1_ACCOUNTING {"boundary":"root fstat failure","acquired":1,"closed":1,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+✓ mutable B1 closes acquired descriptors after root fstat failure [0.98ms]
+B1_ACCOUNTING {"boundary":"first ancestor fstat failure","acquired":2,"closed":2,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+✓ mutable B1 closes acquired descriptors after first ancestor fstat failure [0.54ms]
+B1_ACCOUNTING {"boundary":"second ancestor fstat failure","acquired":3,"closed":3,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":0,"unchanged":true}
+✓ mutable B1 closes acquired descriptors after second ancestor fstat failure [0.36ms]
+B1_ACCOUNTING {"boundary":"rejected admission","acquired":11,"closed":11,"openAfterDispose":0,"propagatedOriginalError":true,"admissionCalls":1,"unchanged":true}
+✓ mutable B1 closes acquired descriptors after rejected admission [0.68ms]
+✓ mutable read returns exact bytes and descriptor version [0.42ms]
+✓ mutable overwrite preserves the same name and truncates old tail [0.55ms]
+✓ mutable nested create admits before making any directory [0.97ms]
+✓ mutable edit accepts its unchanged read identity [0.59ms]
+✓ mutable stale size rejects the old edit [0.42ms]
+✓ mutable stale mtime rejects the old edit [0.37ms]
+✓ mutable stale ctime rejects the old edit [0.36ms]
+✓ mutable stale inode rejects the old edit [0.49ms]
+✓ mutable stale missing rejects the old edit [0.35ms]
+✓ mutable stale hardlink rejects the old edit [0.56ms]
+✓ mutable stale ancestor rejects even when the leaf version is unchanged [0.81ms]
+✓ mutable rejects leaf symlink without touching the target [0.28ms]
+✓ mutable rejects ancestor symlink without touching the target [0.23ms]
+✓ mutable rejects hardlink without touching the target [0.47ms]
+✓ mutable rejects directory leaf without touching the target [0.23ms]
+✓ mutable refuses a FIFO without blocking or writing [1.58ms]
+✓ mutable denied callback leaves file and directories untouched [0.38ms]
+✓ mutable denied callback leaves new and directories untouched [0.29ms]
+✓ mutable denied callback leaves missing/nested/new and directories untouched [0.22ms]
+✓ mutable detects leaf replacement inside the admission callback [0.45ms]
+✓ mutable detects ancestor replacement inside the admission callback [0.61ms]
+✓ mutable exclusive create preserves a callback-created occupant [0.30ms]
+✓ mutable detects root replacement before overwriting [0.49ms]
+✓ mutable exact limit succeeds without byte normalization [5.79ms]
+✓ mutable oversized input creates no directories [0.33ms]
+✓ mutable oversized existing file is never truncated [3.66ms]
+✓ mutable invalid later component creates no earlier directory [0.25ms]
+✓ mutable cancellation handoff rejects a queued old operation [0.49ms]
+✓ mutable releases descriptors after success [0.71ms]
+✓ mutable releases descriptors after denial [0.36ms]
+✓ mutable releases descriptors after io failure [0.42ms]
+
+ 35 pass
+ 0 fail
+Ran 35 tests across 1 file. [37.00ms]
+WORK_EXIT=0

@@ -7,6 +7,7 @@ import type { Store } from "../store.ts";
 import { mergeAgentDefinition, parseAgentDefinition, AgentDefinitionError, serializeAgentDefinition, type AgentDefinition } from "./definition.ts";
 import { registryMetadata } from "./fields.ts";
 import { agentFileTrashName, AgentFileError, AgentFileStore, parseAgentFileTrashName, unreadableAgent } from "./files.ts";
+import { AgentContentError, AgentContentFiles, contentIdentity, numberedName, sourceName } from "./file-core.ts";
 
 class AgentApiError extends Error {
 	constructor(readonly status: number, readonly code: string) {
@@ -60,13 +61,6 @@ function knowledgeArea(parts: readonly string[]): KnowledgeArea {
 	if (parts.length === 1 && parts[0] === "MEMORY.md") return "memory";
 	const top = parts[0];
 	return top === "source" || top === "outputs" || top === "notes" ? top : "other";
-}
-
-/** `name`, then `name (2)`, `name (3)` ...; the number goes before the last extension (`t.tar (2).gz`). */
-function numbered(name: string, n: number): string {
-	if (n === 1) return name;
-	const dot = name.lastIndexOf(".");
-	return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
 }
 
 /** RFC 5987 value: encodeURIComponent leaves ' ( ) * as they are, which the header grammar does not allow. */
@@ -216,7 +210,7 @@ export class AgentApi {
 	/** The first of `name`, `name (2)` ... that nothing (no file, folder or link) takes in the folder `parts`. */
 	private freePath(parts: readonly string[], name: string): { readonly name: string; readonly file: string } {
 		for (let n = 1; n <= 1000; n++) {
-			const candidate = numbered(name, n);
+			const candidate = numberedName(name, n);
 			const file = this.path([...parts, candidate]);
 			if (!existsSync(file)) return { name: candidate, file };
 		}
@@ -229,6 +223,20 @@ export class AgentApi {
 	 */
 	private async fileAction(req: Request, id: string, action: string, entryPart: string | undefined): Promise<Response> {
 		if (action === "download" && req.method === "GET") {
+			const query = new URL(req.url).searchParams, artifactId = query.get("artifactId");
+			if (artifactId !== null) {
+				if (!artifactId || query.has("path") || !query.get("requestId")) throw new AgentApiError(400, "invalid_artifact_selector");
+				const requestId = query.get("requestId") ?? "";
+				const conv = this.conversation(id), request = this.store.getAgentRequest(requestId);
+				const artifact = this.store.agentArtifact(artifactId);
+				if (!request || !artifact || artifact.requestId !== requestId) throw new AgentApiError(404, "artifact_not_found");
+				if (request.requesterConv !== conv.id && request.targetConv !== conv.id) throw new AgentApiError(403, "request_forbidden");
+				const grant = this.store.agentArtifactGrant(artifactId, conv.id, requestId);
+				if (!grant) throw new AgentApiError(403, "artifact_forbidden");
+				if (grant.revoked || artifact.state === "trashed") throw new AgentApiError(410, "artifact_revoked");
+				// T3's readGranted requires a live native binding. An owner download must not fabricate one.
+				return Response.json({ error: "capability_unavailable", capability: "owner_artifact_release" }, { status: 503 });
+			}
 			const target = this.knowledge(id, new URL(req.url).searchParams.get("path"));
 			if (target.area === "other") throw new AgentApiError(400, "file_not_readable");
 			this.regularFile(target.file, "not_a_file");
@@ -338,13 +346,17 @@ export class AgentApi {
 	}
 
 	private tree(id: string) {
-		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea; modifiedAt: string | null }[] = [];
+		const copies = new Set(this.store.eventsAfter(this.conversation(id).id, 0).flatMap(event =>
+			event.type === "agent.collaboration.materialized" && object(event.data) && typeof event.data.fileIdentity === "string" ? [event.data.fileIdentity] : []));
+		const entries: { path: string; type: "file" | "directory"; size: number; area: KnowledgeArea; modifiedAt: string | null; origin?: "user-upload" | "collaboration-copy" }[] = [];
 		const walk = (parts: readonly string[]) => {
 			for (const name of readdirSync(this.path([id, "knowledge", ...parts]))) {
-				const stat = lstatSync(this.path([id, "knowledge", ...parts, name]));
+				const stat = lstatSync(this.path([id, "knowledge", ...parts, name]), { bigint: true });
 				if (!stat.isFile() && !stat.isDirectory()) throw new AgentApiError(400, "unsupported_file");
 				// The modified time rides along for the editor's outputs list (agent-ux todo 17); a folder has none.
-				entries.push({ path: [...parts, name].join("/"), type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? stat.size : 0, area: knowledgeArea([...parts, name]), modifiedAt: stat.isFile() ? stat.mtime.toISOString() : null });
+				const path = [...parts, name].join("/");
+				entries.push({ path, type: stat.isDirectory() ? "directory" : "file", size: stat.isFile() ? Number(stat.size) : 0, area: knowledgeArea([...parts, name]), modifiedAt: stat.isFile() ? stat.mtime.toISOString() : null,
+					...(stat.isFile() && knowledgeArea([...parts, name]) === "source" ? { origin: copies.has(contentIdentity(stat)) ? "collaboration-copy" as const : "user-upload" as const } : {}) });
 				if (stat.isDirectory()) walk([...parts, name]);
 			}
 		};
@@ -444,6 +456,8 @@ export class AgentApi {
 					if (error instanceof AgentFileError && error.code === "exists") return Response.json({ error: "exists", id }, { status: 409 });
 					throw error;
 				}
+				// A restored agent is a new lifecycle: earlier requests, grants and cancellations never revive.
+				this.store.advanceAgentLifecycle(id, this.store.ensureAgentLifecycle(id));
 				this.store.setConversationHidden(conv.id, false);
 				return this.changed(id);
 			}
@@ -480,6 +494,8 @@ export class AgentApi {
 				this.conversation(id);
 				if (!object(body) || body.name !== this.files.read(id).fields.name) throw new AgentApiError(400, "name_mismatch");
 				if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
+				// Open collaboration obligations keep the agent and its files; cancel or let them finish, then retry.
+				if (this.store.agentCollaborationBusy(this.conversation(id).id)) throw new AgentApiError(409, "agent_collaboration_busy");
 				this.deleting.add(id);
 				try {
 					const conv = this.conversation(id);
@@ -497,23 +513,18 @@ export class AgentApi {
 				const file = form.get("file");
 				if (!(file instanceof File) || file.size === 0) throw new AgentApiError(400, "missing_file");
 				if (file.size > MEDIA_MAX_BYTES) throw new AgentApiError(413, "too_large");
-				// Reject traversal rather than silently turning it into a different name.
-				if (!file.name || file.name.startsWith(".") || /[/\\\0]/.test(file.name)) throw new AgentApiError(400, "invalid_filename");
-				let name = "";
-				for (const character of file.name.replace(/[^\p{L}\p{N}._-]/gu, "_")) {
-					if (Buffer.byteLength(name + character) > 180) break;
-					name += character;
-				}
+				const name = sourceName(file.name);
 				const bytes = new Uint8Array(await file.arrayBuffer());
 				this.conversation(id);
 				if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
-				const free = this.freePath([id, "knowledge", "source"], name);
-				writeFileSync(free.file, bytes, { flag: "wx" });
+				using content = new AgentContentFiles(this.files.root);
+				const free = content.publish({ directory: [id, "knowledge", "source"], name, bytes, immutable: false });
 				this.hub.agentUpdated(this.summary(id, this.files.read(id)));
 				return Response.json({ name: free.name, size: bytes.length }, { status: 201 });
 			}
 			throw new AgentApiError(405, "method_not_allowed");
 		} catch (error) {
+			if (error instanceof AgentContentError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof AgentApiError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof AgentDefinitionError) return Response.json({ error: "invalid_agent_definition", field: error.field }, { status: 400 });
 			if (error instanceof AgentFileError) return Response.json({ error: error.code }, { status: error.code === "exists" ? 409 : 400 });

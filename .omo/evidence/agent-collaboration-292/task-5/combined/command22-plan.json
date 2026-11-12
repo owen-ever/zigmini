@@ -1,0 +1,24 @@
+{
+  "status": "FIXED_INPUT_VERIFICATION",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6.1-sol",
+  "inputCheck": {"at": "2026-11-08T16:29:22Z", "files": 33, "mismatches": 0},
+  "inputManifests": ["../api/source-final.json", "../list/ready-for-combined.json"],
+  "checks": [
+    {"id": "endpoint", "command": "bun test test/contract/agent-list-tool.contract.test.ts", "limitSeconds": 210, "pass": "exit0 및 stable agent id/convId/link, hidden/trashed/knowledge/auth 검사 통과"},
+    {"id": "typecheck", "command": "bun run typecheck", "limitSeconds": 210, "pass": "tsc --noEmit exit0"}
+  ],
+  "environment": "실제 USER/LOGNAME을 유지한 env -i, outer HOME은 공용 heavy 슬롯용 실제 HOME, cache/TMPDIR 격리, runtime 변수 제거 후 bun run heavy test. 슬롯 안 부모 resource-observed.sh가 PRE/POST를 기록하며 내부 시험 HOME/ZIGMINI_HOME/ZGW_HOME/XDG_CACHE_HOME은 소유 root로 격리한다.",
+  "monitor": "각 bounded 명령을 완료 monitor로 실행하며 중복 실행·poll·retry를 하지 않는다.",
+  "cleanup": "각 명령 뒤 소유 root의 open file을 lsof로 확인하고 정확한 root 전체를 /usr/bin/trash로 옮긴다. endpoint 하네스는 자체 gateway 종료를 await하며 내부 시험 폴더는 기존 finally 정책으로 제거한다. 공유 node_modules와 다른 lane 자원은 보존한다.",
+  "reuse": {
+    "api": "final32/0",
+    "control": "unchanged64/0",
+    "apiMutation": "seed111960831, assertion kills10, survivors0",
+    "listUnit": "corrected6/0",
+    "listMutation": "corrected seed160535676, kills5/5, survivors0"
+  },
+  "preserve": ["verification.json", "observed-inputs.sha256", "resource-observation.raw.txt", "cleanup.json"],
+  "fullT5": "NOT_READY: B3 actual OwnerPrincipal와 conversation control/revision/revoke, 293 metadata/reader adaptation, 294 authority/outcome, T6/T7/T8 및 공동 수락 미완료",
+  "failurePolicy": "시험 실패 또는 입력 이동은 정확히 보고한다. 소스·시험 수정, 설치, full test:all, scanner, commit/merge/push, 운영 접근을 하지 않는다."
+}

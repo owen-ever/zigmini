@@ -1,0 +1,15 @@
+status: exited_1 exit_code: 1
+test/fixtures/agent-collaboration-fixture-tool.ts:13:60 - error TS2345: Argument of type '{}' is not assignable to parameter of type '{ systemPrompt: string; } & ProviderRequestEvent'.
+  Property 'systemPrompt' is missing in type '{}' but required in type '{ systemPrompt: string; }'.
+
+13  on(name, handler) { if (name === "session_start") handler({}, context); },
+                                                              ~~
+
+  host/omo-bridge/task-control.ts:22:53 - 'systemPrompt' is declared here.
+    22  on(event: "before_agent_start", handler: (event: { systemPrompt: string }) => unknown, options: { previewSafe: boolean }): void;
+                                                           ~~~~~~~~~~~~
+
+
+Found 1 error in test/fixtures/agent-collaboration-fixture-tool.ts:13
+
+error: script "typecheck" exited with code 1

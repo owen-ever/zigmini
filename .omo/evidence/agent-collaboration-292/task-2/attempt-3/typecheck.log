@@ -1,0 +1,3 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a3.7W2i8u/home" "ZGW_HOME=/tmp/zgw-t2-a3.7W2i8u/home" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+$ tsc --noEmit

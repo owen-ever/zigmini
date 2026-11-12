@@ -1,0 +1,35 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"64e561ab-673a-4474-84aa-a2f80916f895","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"331437d9-e986-4fb7-85fd-3bbc86471a26","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":"64e561ab-673a-4474-84aa-a2f80916f895","target_agent":"B","state":"waiting_peer"},{"id":"389d8692-5c12-4b26-9bee-0c3aa622aa3a","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":"331437d9-e986-4fb7-85fd-3bbc86471a26","target_agent":"C","state":"waiting_peer"},{"id":"ebc97341-b82b-4956-991d-2d720554ee8a","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":"389d8692-5c12-4b26-9bee-0c3aa622aa3a","target_agent":"D","state":"waiting_peer"},{"id":"62360221-7154-48e4-a6a1-da18c2475f21","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":"ebc97341-b82b-4956-991d-2d720554ee8a","target_agent":"E","state":"waiting_peer"},{"id":"41deb964-c2c8-43d7-a8af-255dc19e02bd","root_id":"64e561ab-673a-4474-84aa-a2f80916f895","parent_id":"62360221-7154-48e4-a6a1-da18c2475f21","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-GCDBc9","connections":1}
+✓ Q-09 parent ancestry has no depth cap and one unfinished child [17.42ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-0fZsDe","connections":2}
+✓ Q-04 consumed evidence cannot regress after late ACK or reopen [10.36ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-qn1U8F","connections":2}
+✓ Q-10 uncertain dispatch is durable and cannot be claimed again [9.86ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-laxSXb","connections":1}
+✓ Q-06 unresolved exact decision blocks terminal result [9.68ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-3sIV9D","connections":1}
+✓ Q-11 cancel CAS fences results and waits for exact quiescence [9.53ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-LYRlsZ","connections":1}
+✓ Q-03 admission rolls back receipts and rows on a late write fault [8.93ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-iCeegj","connections":1}
+✓ J03 pending stage has no fake artifact and owner answer cannot be generic [10.74ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-fWMLkN","connections":1}
+✓ J05 completed result grant revoke leaves result immutable and blocks new reads [10.43ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-C7osz6","connections":1}
+✓ J04 review alone cannot resume before exact settle and never creates user input [10.86ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-44MQB5","connections":2}
+✓ J04 exact settle review resume dispatch release use one durable fresh binding [13.49ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-ETzdE5","connections":2}
+✓ Q-03 exact operation survives reopen and rejects changed payload [13.49ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-sHxcim","connections":1}
+✓ Q-15 stale binding and self invocation cannot admit [11.00ms]
+
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [156.00ms]
+T2_ARTIFACT_FIX_EXIT=0

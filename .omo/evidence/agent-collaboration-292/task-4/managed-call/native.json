@@ -1,0 +1,25 @@
+{
+  "sdk": "5.1.51-zgw.4",
+  "sdkSha256": "9e0a6d73d5bc29b3320b80b154d1fdd17b3bcd034583053811121e370e6199f3",
+  "runnerSha256": "aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621",
+  "durableSessionId": "01a1aed4-8379-7b99-b124-7d5d815421de",
+  "inputId": "01a1aed4-8379-7b99-b124-7d5d815421de:1",
+  "toolCallId": "69e3573f-6050-4616-a6e0-4e12dfdd09f5",
+  "sessionIncarnation": "15828dc6-3651-4def-8585-5fb3fe2518c5",
+  "logicalCallId": "5edc7e9f-7994-4de5-a142-34c7f2e94d1a",
+  "identitySources": {
+    "session": "native sessionManager",
+    "input": "native input event",
+    "tool": "scripted provider -> native registered execute",
+    "incarnation": "trusted fixture bind",
+    "logical": "trusted fixture operation",
+    "epochs": "trusted fixture host"
+  },
+  "providerStarts": 2,
+  "networkAttempts": 0,
+  "foreignRejected": true,
+  "retiredErrorName": "StaleExtensionContextError",
+  "retiredError": "This extension ctx is stale after session replacement or reload. Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload(). For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession. For reload, do not use the old ctx after await ctx.reload().",
+  "productionProvisioning": "not connected",
+  "modelSecretExposure": false
+}

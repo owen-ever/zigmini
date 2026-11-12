@@ -1,0 +1,87 @@
+{
+  "classification": "CONFIRMED",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "fullT5": "NOT_READY",
+  "failure": {
+    "source": "../../combined/command22-typecheck.raw.log",
+    "sha256": "c996215b55e846b63aed730f6ae169351c936e8b643230701f5e613d3cc2276e",
+    "exit": 1,
+    "diagnostics": 8,
+    "files": 7,
+    "baselineRerun": false,
+    "preExistingClaim": false
+  },
+  "typecheck": {
+    "command": "bun run typecheck",
+    "resolved": "tsc --noEmit",
+    "monitor": "mon_S9XJWGSQQ6NQK011",
+    "pre": "2026-11-08T16:50:09Z",
+    "post": "2026-11-08T16:50:10Z",
+    "diagnostics": 0,
+    "exit": 0,
+    "raw": "typecheck.raw.log"
+  },
+  "api": {
+    "command": "bun test test/unit/agent-collaboration-api.test.ts test/contract/agent-collaboration-api.contract.test.ts",
+    "monitor": "mon_2375P62T3C4Q69E1",
+    "pre": "2026-11-08T16:48:14Z",
+    "post": "2026-11-08T16:48:23Z",
+    "passed": 32,
+    "failed": 0,
+    "expectCalls": 103,
+    "exit": 0,
+    "native": {
+      "http": [
+        {"method":"POST","route":"/internal/agent-collaboration","status":401},
+        {"method":"POST","route":"/internal/agent-collaboration","status":403},
+        {"method":"POST","route":"/internal/agent-collaboration","status":403},
+        {"method":"POST","route":"/internal/agent-collaboration","status":404,"listener":"untrusted"},
+        {"method":"GET","route":"/api/profile","status":404},
+        {"method":"POST","route":"/internal/agent-collaboration/files","status":202},
+        {"method":"POST","route":"/internal/agent-collaboration","status":202},
+        {"method":"GET","route":"/internal/agent/60a93b8c","status":200},
+        {"method":"GET","route":"/api/profile","status":404},
+        {"method":"GET","route":"/internal/agent/60a93b8c","status":200},
+        {"method":"GET","route":"/internal/agent-collaboration/artifacts/dd59e21f-ac15-41e4-a72c-159c0ec830d6","status":200},
+        {"method":"POST","route":"/internal/agent-collaboration","status":202},
+        {"method":"POST","route":"/internal/agent-collaboration","status":403}
+      ],
+      "requestId":"5faf25f3-96cf-4dbe-a2a4-38f8d7a4b5d3",
+      "queued":1,
+      "dispatched":0,
+      "artifactId":"dd59e21f-ac15-41e4-a72c-159c0ec830d6",
+      "inputSha":"53bb6d333ecdaae43ad7e95bd94006d85942a4fc388d55d33243794f3ca8e8a7",
+      "clientInputId":"3d9863ca-2fda-4a11-bb47-02b988faa145",
+      "inputEntryId":"f9e59e7c",
+      "mainRetired":true,
+      "recipientRead":true,
+      "peerRequestId":"3453eea3-bc4f-4f9d-99a6-aa41bd8fec73",
+      "peerTaskRejected":true,
+      "interleavedOldQuery":403,
+      "queuedCapabilityConsumed":false,
+      "abortRetired":true,
+      "lateBindRejected":true
+    },
+    "boundary": "Actual installed SDK/registered tools, isolated HTTP/Hub/Store and file bytes; localhost scripted inference, not a paid model or T6 dispatch."
+  },
+  "fileFixture": {
+    "command": "bun test test/unit/agent-collaboration-extension.test.ts -t 'file boundary|read-only context'",
+    "monitor": "mon_0SBH1R29EAH1W1BE",
+    "pre": "2026-11-08T16:48:25Z",
+    "post": "2026-11-08T16:48:26Z",
+    "passed": 8,
+    "failed": 0,
+    "exit": 0,
+    "boundary": "Existing real-core read/write/edit/abort/revoke unit cases, not a substitute for native SDK acceptance."
+  },
+  "reuse": {
+    "endpoint": {"source":"../../combined/command22-verification.json","passed":1,"failed":0,"expectCalls":17,"rerun":false},
+    "unaffectedControlExtension": {"source":"../resources-final.log","priorPassed":64,"affectedRerun":8,"unaffectedReused":56},
+    "explanation": "semantic-deltas.md",
+    "listUnitOrMutationRerun": false
+  },
+  "noNewTestsOrAssertionsRemoved": true,
+  "notRun": ["full test:all","final security scan"],
+  "remaining": ["B3 authenticated owner principal/release","293 metadata preflight and collaboration_artifact reader integration","294 joint authority/outcome/release","T6 typed dispatch","T7 owner ingress","T8 durable result intent"]
+}

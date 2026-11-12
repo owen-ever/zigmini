@@ -1,0 +1,80 @@
+{
+  "attempt": 3,
+  "status": "owned_resources_cleaned",
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "owned_temporary_roots": [
+    "/tmp/zgw-t2-a3.7W2i8u"
+  ],
+  "root_inspection": {
+    "path": "/tmp/zgw-t2-a3.7W2i8u",
+    "real_path": "/private/tmp/zgw-t2-a3.7W2i8u",
+    "inode": 333595432,
+    "type": "Directory"
+  },
+  "open_handles_check": {
+    "command": "lsof -nP +D /tmp/zgw-t2-a3.7W2i8u",
+    "exit_code": 1,
+    "stdout": ""
+  },
+  "exact_process_check": {
+    "pids": [
+      60182,
+      60183,
+      60184,
+      60185,
+      60186,
+      60187,
+      60246
+    ],
+    "exit_code": 1,
+    "stdout": ""
+  },
+  "db_connections": "Existing world.close finally blocks closed Store and SQLite connections; independent writers emitted CLOSED and exited.",
+  "terminal_handles": [
+    {
+      "id": "bash_3",
+      "exit_code": 1,
+      "kind": "expected red"
+    },
+    {
+      "id": "bash_4",
+      "exit_code": 0,
+      "kind": "green"
+    },
+    {
+      "id": "bash_5",
+      "exit_code": 0,
+      "kind": "typecheck"
+    },
+    {
+      "id": "bash_6",
+      "exit_code": 0,
+      "kind": "mutation"
+    }
+  ],
+  "trash_actions": [
+    {
+      "source": "/tmp/zgw-t2-a3.7W2i8u",
+      "method": "Finder delete POSIX file without alias coercion",
+      "exit_code": 1,
+      "error": "Finder could not get POSIX file (-1728)",
+      "resolved": true
+    },
+    {
+      "source": "/private/tmp/zgw-t2-a3.7W2i8u",
+      "method": "POSIX file as alias outside Finder tell; Finder delete ownedFolder",
+      "exit_code": 0,
+      "receipt": "folder zgw-t2-a3.7W2i8u in ~/.Trash"
+    }
+  ],
+  "mutation_cleanup": "Unchanged existing mutation supervisor reaped and removed its managed mutant copies. The remaining owning TMPDIR was moved to Trash by exact inode/path. No shared runner was edited.",
+  "disk_free_GiB": 109,
+  "servers_started": [],
+  "listeners_started": [],
+  "browser_tabs_created": [],
+  "native_or_provider_runs": [],
+  "production_db_api_settings_accessed": false,
+  "production_home_before_after_scan": "not performed; test runtime homes and caches were isolated; shared heavy-slot bookkeeping used the documented home",
+  "prior_resources_untouched": true,
+  "completed_at": "2026-11-05T17:04:12.701Z"
+}

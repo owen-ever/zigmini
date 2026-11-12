@@ -1,0 +1,288 @@
+{
+  "status": "final-local-checks-passed-last-six-roots-cleanup-pending",
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-astra"
+  },
+  "wrapper": {
+    "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+    "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+  },
+  "checks": {
+    "unit": {
+      "log": "origin-unit-final.log",
+      "pass": 23,
+      "fail": 0,
+      "exit": 0
+    },
+    "regression": {
+      "log": "origin-regression-final.log",
+      "pass": 53,
+      "fail": 0,
+      "exit": 0
+    },
+    "type": {
+      "log": "origin-typecheck-final.log",
+      "exit": 0
+    },
+    "mutation": {
+      "log": "origin-mutation-final.log",
+      "seed": 3354745756,
+      "killed": 9,
+      "survivors": 0,
+      "watchers": 9,
+      "denominator": 24,
+      "ratio": 0.375,
+      "exclusions": [],
+      "apiRegistrationCandidates": 111
+    }
+  },
+  "runs": [
+    {
+      "log": "origin-red.log",
+      "root": "/tmp/zgw-t3-originred.vuu8GB",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-originred.vuu8GB' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-originred.vuu8GB/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-originred.vuu8GB/bun' XDG_CACHE_HOME='/tmp/zgw-t3-originred.vuu8GB/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-originred.vuu8GB/home' ZGW_HOME='/tmp/zgw-t3-originred.vuu8GB/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-red.log'",
+      "monitor": "mon_NANXZ20SWW8682R5",
+      "exit": 1,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    },
+    {
+      "log": "origin-red-confirmed.log",
+      "root": "/tmp/zgw-t3-originred2.lsCRJd",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-originred2.lsCRJd' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-originred2.lsCRJd/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-originred2.lsCRJd/bun' XDG_CACHE_HOME='/tmp/zgw-t3-originred2.lsCRJd/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-originred2.lsCRJd/home' ZGW_HOME='/tmp/zgw-t3-originred2.lsCRJd/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-red-confirmed.log'",
+      "monitor": "mon_1YCM1JWX679QPCY9",
+      "exit": 1,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    },
+    {
+      "log": "origin-unit-final.log",
+      "root": "/tmp/zgw-t3-origingreen.7xkDli",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-origingreen.7xkDli' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-origingreen.7xkDli/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-origingreen.7xkDli/bun' XDG_CACHE_HOME='/tmp/zgw-t3-origingreen.7xkDli/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-origingreen.7xkDli/home' ZGW_HOME='/tmp/zgw-t3-origingreen.7xkDli/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-artifacts.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-unit-final.log'",
+      "monitor": "mon_H0Z896A2W7EK5K6R",
+      "exit": 0,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    },
+    {
+      "log": "origin-typecheck-final.log",
+      "root": "/tmp/zgw-t3-origintype.WFG1Va",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-origintype.WFG1Va' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-origintype.WFG1Va/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-origintype.WFG1Va/bun' XDG_CACHE_HOME='/tmp/zgw-t3-origintype.WFG1Va/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-origintype.WFG1Va/home' ZGW_HOME='/tmp/zgw-t3-origintype.WFG1Va/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-typecheck-final.log'",
+      "monitor": "mon_6JB96PM1FST1XXBK",
+      "exit": 0,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    },
+    {
+      "log": "origin-regression-final.log",
+      "root": "/tmp/zgw-t3-originreg.CIXG43",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-originreg.CIXG43' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-originreg.CIXG43/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-originreg.CIXG43/bun' XDG_CACHE_HOME='/tmp/zgw-t3-originreg.CIXG43/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t3-originreg.CIXG43/home' ZGW_HOME='/tmp/zgw-t3-originreg.CIXG43/home' bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-api.test.ts test/unit/agent-files.test.ts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-regression-final.log'",
+      "monitor": "mon_76XBHVB68F3YGS0P",
+      "exit": 0,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    },
+    {
+      "log": "origin-mutation-final.log",
+      "root": "/tmp/zgw-t3-originmut.3EfNT8",
+      "command": "set -o pipefail; cd \"~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-t3-originmut.3EfNT8' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-t3-originmut.3EfNT8/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-t3-originmut.3EfNT8/bun' XDG_CACHE_HOME='/tmp/zgw-t3-originmut.3EfNT8/cache' env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-t3-originmut.3EfNT8/home' ZGW_HOME='/tmp/zgw-t3-originmut.3EfNT8/home' ZGW_MUTATION_TMP_BASE='/tmp/zgw-t3-originmut.3EfNT8' ZGW_MUTATION_FILE_S=270 ZGW_MUTATION_TOTAL_S=290 bash '~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh' perl -e 'alarm shift; exec @ARGV' 300 bun run test:mutation agent-collaboration-artifacts 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g' | tee '~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/origin-mutation-final.log'",
+      "monitor": "mon_1B1BK978GCP9HN3W",
+      "exit": 0,
+      "closed": true,
+      "observations": [
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        },
+        {
+          "memory": true,
+          "swap": true,
+          "pressure": true,
+          "disk": true,
+          "fseventsd": true,
+          "individualNodeBun": true
+        }
+      ]
+    }
+  ],
+  "commandDisplay": "Home prefixes are redacted as ~. Expand them before executing shell strings.",
+  "failuresPreserved": [
+    "red.log: missing implementation module",
+    "core-green.log: despite its filename this is a failed O_NOFOLLOW_ANY attempt",
+    "unit-attempt1.log: native all-path flag failure",
+    "regression.log: occupied symlink incorrectly received a suffix; fixed without weakening the test",
+    "typecheck.log: two native fixture typing errors; fixed without casts",
+    "mutation-attempt1.log: seed447838326 hardlink pre-read check survived; real forbidden-read observation added",
+    "origin-red.log: fixture self-access policy missing; not a product red",
+    "origin-red-confirmed.log: actual copy origin incorrectly survived same-path user upload; fixed by creation identity"
+  ],
+  "limits": {
+    "testAndTypeSeconds": 300,
+    "mutationFileSeconds": 270,
+    "mutationTotalSeconds": 290,
+    "mutationSamples": 9
+  },
+  "notRun": [
+    "test:all",
+    "native SDK snapshot/write integration",
+    "cold lifecycle lease integration",
+    "real293/294 providers",
+    "browser",
+    "whole-feature E2E",
+    "independent code review"
+  ],
+  "inputs": [
+    {
+      "path": "src/agent/artifacts.ts",
+      "blob": "199979fd307208b10933417d01aae6d5df658d01",
+      "sha256": "ea7ad16bf20492e85317831c6336cf94f6d0d2107b3e977c1f45af7529eb1035",
+      "pureLoc": 143
+    },
+    {
+      "path": "src/agent/file-core.ts",
+      "blob": "942b0c24672feef5b666663e1d378161fc517679",
+      "sha256": "0431f7e2eba9e5a113f8e68d842e85734ad66224d127f0d4af28a099ad6530ae",
+      "pureLoc": 182
+    },
+    {
+      "path": "src/agent/api.ts",
+      "blob": "1b21f7f35ba3ffb3347848394dad387c81e5783f",
+      "sha256": "c5612be2322599dfa6d4250751f2b838cde9d11a8d83824c2ced8a42445f4561",
+      "pureLoc": 442
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts.test.ts",
+      "blob": "0cf5a03a518d1094fc083337fc6d1f2ffc128a99",
+      "sha256": "128d8c72ea2581d09f2579dd8d010d2f563ec3e52325a126f8926c63fc56ba86",
+      "pureLoc": 8
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts.guards.ts",
+      "blob": "9c9855f78d4beb94a3c0c47815e4318d5eeb5376",
+      "sha256": "729ff581c28cee93001fdbf28c5a18ac687ff8444f3aa7acc2c8bd71b2339d83",
+      "pureLoc": 146
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts-boundaries.guards.ts",
+      "blob": "03865d51086f3d8983b1827b939ea3c9c62d01de",
+      "sha256": "25c528e26c8af05802dc063c76316cd50eb679c346ffd8ae62ceace886c4aa4a",
+      "pureLoc": 225
+    },
+    {
+      "path": "test/mutation/agent-collaboration-artifacts.test.ts",
+      "blob": "d8e43dde43a591fff9029ac72a16ec172ba19bac",
+      "sha256": "a88501d847d73570f2078fb8c25213293cffa3bb7965b866eb4c871f809c3cfb",
+      "pureLoc": 58
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts-api.guards.ts",
+      "blob": "61540eec18fe01dbea0e2d3ba082059fe92c6b4e",
+      "sha256": "b77042a10f01f384b34fe94194f00960167289afcfa87466f0a0b77a1d57523e",
+      "pureLoc": 46
+    },
+    {
+      "path": "test/unit/agent-api.guards.ts",
+      "blob": "44e69706038ad6345fb8016d04c01ea4cc4bb11f",
+      "sha256": "8bfa5d0d48ea1dd17ceb5557f07dde80afe8ce07c50f193682a085fcd7ea825d",
+      "pureLoc": 495
+    }
+  ],
+  "priorRuns": "prior-local-checks.json",
+  "completion": {
+    "localChecks": true,
+    "task3": false,
+    "wholeFeature": false,
+    "remaining": "integration-boundary.md"
+  },
+  "blobEvidence": "git hash-object values identify uncommitted working-file bytes; no commit or Git object write was made"
+}

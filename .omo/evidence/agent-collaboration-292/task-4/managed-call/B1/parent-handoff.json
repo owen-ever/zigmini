@@ -1,0 +1,43 @@
+{
+  "command_seq": 16,
+  "prior_root_edit": true,
+  "edit": "test/contract/agent-collaboration-managed-call.test.ts now resolves standard engine candidate and uses an isolated child test; do not revert",
+  "red": {
+    "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-b1-Qutl9R' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-b1-Qutl9R/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-b1-Qutl9R/bun' XDG_CACHE_HOME='/tmp/zgw-managed-b1-Qutl9R/cache' ZGW_OMO_BIN=\"$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+    "exit": 1,
+    "error": "managed_native_isolation_required",
+    "log": "red.log"
+  },
+  "green": {
+    "command": "set -o pipefail; (cd \"$HOME/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc\" && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-managed-b1-Qutl9R' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-managed-b1-Qutl9R/node' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-managed-b1-Qutl9R/bun' XDG_CACHE_HOME='/tmp/zgw-managed-b1-Qutl9R/cache' ZGW_OMO_BIN=\"$HOME/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo\" env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bash \"$HOME/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh\" perl -e 'alarm shift; exec @ARGV' 300 bun test test/contract/agent-collaboration-managed-call.test.ts) 2>&1 | perl -pe 'BEGIN { $h=$ENV{HOME}; } s/\\Q$h\\E/~/g'",
+    "exit": 0,
+    "pass": 1,
+    "fail": 0,
+    "log": "green-parent.log"
+  },
+  "remaining": [
+    "verify cleanup if Bun.spawn throws before current try/finally",
+    "typecheck current test file",
+    "preserve unchanged product/unit/mutation evidence",
+    "cleanup outer command root and monitors",
+    "independent verification"
+  ],
+  "outer_root": "/tmp/zgw-managed-b1-Qutl9R",
+  "completed_monitors": [
+    {
+      "monitor_id": "mon_MP90C4BHYASF35H8",
+      "bash_id": "bash_27",
+      "monitor": true
+    },
+    {
+      "monitor_id": "mon_HK1P9852YEBMPFMK",
+      "bash_id": "bash_28",
+      "monitor": true
+    }
+  ],
+  "runtime": {
+    "provider": "chatgpt-subscription",
+    "model": "gpt-6-astra"
+  },
+  "auth_boundary": "native test fixture setup only; no authentication product defect asserted"
+}

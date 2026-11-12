@@ -1,0 +1,27 @@
+These are decisive excerpts retained from the actual tool outputs, not complete raw logs.
+The command/exit ledger is commands-attempt2.json. Full separately saved failure logs are preserved alongside this file.
+
+bash_5: initial Store red, exit 1
+TypeError: store.recordAgentBinding is not a function.
+  at test/fixtures/agent-collaboration-store.ts:32:9
+0 pass / 2 fail
+T2_RED_EXIT=1
+
+bash_9: first artifact increment, exit 1
+src/store.ts:1601:25 error: Expected ";" but found ":"
+src/store.ts:1601:68 error: Unexpected ]
+Cause: a duplicate securityAllowedValues method header left by the patch. Removed the duplicate header.
+0 pass / 1 fail / 1 error
+T2_ARTIFACT_EXIT=1
+
+bash_11: artifact typecheck, exit 1
+test/fixtures/agent-collaboration-store-artifacts.ts:48:40 - error TS2345:
+Argument of type string | null is not assignable to parameter of type string.
+Cause: a nullable property was captured by a closure. Captured the narrowed decisionId in a const.
+T2_TYPE_ARTIFACT_EXIT=1
+
+Additional complete failures:
+artifact-red-attempt2.log: missing prepareAgentResult method before implementation.
+adversarial-red-attempt2.log: missing trashAgentArtifact and acceptCollaborationPermissionOutcome before implementation.
+epoch-red-attempt2.log: queued request incorrectly crossed restore epoch; fixed the stored epoch fence.
+mutation-failed-1006838813.log: one stale stage revision guard survivor; strengthened its direct negative assertion.

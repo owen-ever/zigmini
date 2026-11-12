@@ -1,0 +1,353 @@
+{
+  "original_artifacts": [
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/DoneClaim.md",
+      "sha256": "6f4e9f00dfbdd040fb5c070a53777b4ecb8507fd5db413ca7ee5cda2ecdb7440"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/adversarial-red-attempt2.log",
+      "sha256": "7d230b817d8a26d26d2d53e7762953da6210267c258568f4d52d44caec1414c1"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/artifact-attempt2.log",
+      "sha256": "1e0e30effc7f366bb9a3f3fc879fcab9766290f120dafc3ad694e281df7ff5b8"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/artifact-red-attempt2.log",
+      "sha256": "eb81cccc28a467fcbc33184d462b36ff8c857a2d635d1cd16958bab585bcde7f"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/DoneClaim.md",
+      "sha256": "76256781e45e7a8389b0630ba4e4756c35f644f47ecbcc0db6f2c9c218533696"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/cleanup.json",
+      "sha256": "cb4938240c23edf75f2b8b627275bc1398879eee57d5c01089ae49a3773e4f5b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/commands.log",
+      "sha256": "01171b66f134d5e293e747edcf26a23fed17b44cf82e20c5ae2839d64b812e6b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/mutation.json",
+      "sha256": "fd505f8592e08d5a4f92710cf35e35dca7902182ad976eb94a8ee91121da766c"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/state.json",
+      "sha256": "ee9501f132873f2883c740d35aa63a0ad99616559a5da4c9bc2c266ebf8c096e"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-1/verification.md",
+      "sha256": "094135535b0db9cef23ab27328ed497bebca4be2f6a73115734a14e1c4970344"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/DoneClaim.md",
+      "sha256": "8f2977b4eeb1e8231d8ed716f52636f3cdec0b554db3b3f9434c70139d05fad0"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/cleanup.json",
+      "sha256": "96b0d4e613cb405510074c35446c3a2d574f086d69cc9c36d5ac8e8281723663"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/commands-attempt2.json",
+      "sha256": "305864dc49358e9171b55b34d561869ec687d7a219a0f32517a7ca444a72794d"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/documentation-node.txt",
+      "sha256": "7be52fa1ab58495d41cfcf972dfaf68b0e4cc1acee9c0cb28e01cb5736228a67"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/mutation.json",
+      "sha256": "fa91305697736666bd94ebca606fc6567ccb4df6e2e602fa38c812e27b597c98"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/mutation.log",
+      "sha256": "3bbc68d1c7397b984941fd6e3f840503367ed87982553adea9909cbb076c4fb9"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/state.json",
+      "sha256": "f00387783fac9ce3252f0b48d124ac7c7dcf2c60221de903726ba311dc81ce6a"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/typecheck.log",
+      "sha256": "7ad79a7c81baddf6b59b14c3689a82a17a63239063f129c589162e2f0c2ec3ac"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/unit.log",
+      "sha256": "45779d07891ccbb7e548ce5abedf8042e17ffc1a0a51d98e125d6a5f1a5cbd53"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-2/verification.md",
+      "sha256": "3e8036cfbc999b17fefbce9f51c363dd08044a823a1e846fe155f21c5865d34a"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/DoneClaim-before-next-repair.md",
+      "sha256": "857e1f044ca5bd1b98076e6070a143bf8260d54a1f1934552f1aab6e9ce1229b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/DoneClaim.md",
+      "sha256": "857e1f044ca5bd1b98076e6070a143bf8260d54a1f1934552f1aab6e9ce1229b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/cleanup.json",
+      "sha256": "824bbdd6a888345fbbe0a4cbc6c35e72ba9a7fe8979ce9321fe26f216497a234"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/commands.json",
+      "sha256": "3a75089b7d458ea53f94e318d74a9e0510dcd8fbb51156d19ebd5616f12c1ea4"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/docs-before-next-repair.md",
+      "sha256": "8e63c41abd0feea3a798f98e3d5de429a96040526bf112a4bb975fc643d7e4df"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/green.log",
+      "sha256": "7a0def1440b79247b03fcc44473761efd6e2c91146b893e3399cf7c5141d59fb"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/journal.md",
+      "sha256": "c60cc3a6afa1e5dcd1d078c847ffe2acb29a0bd090e0c36dfc1a60c99e95e956"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/mutation.json",
+      "sha256": "ff178f4a31e3597541dacfa3e9d2971253daef90f6e21713103802a83a18f9f0"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/mutation.log",
+      "sha256": "9bfc6fa0a2edc4f70742baa22d9a2aa1141ac4045b36bb18edb28fd39f386f40"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/red.log",
+      "sha256": "0ebf279b4b67b61a37decb2983b237796013dcb4b8495e72189ca029c0615d5c"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/state.json",
+      "sha256": "58fc26c496a677c0d993c67751df1e794565cecd54f6d94ca4e3397ec1d241c9"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/typecheck.log",
+      "sha256": "c2a9d32fff7acceb48526caf7d54e5292b410ea3657e2b187abde440a76e85fb"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-3/verification.md",
+      "sha256": "cb1e21e79b29570ca1c2cacfd4c3b462a8c98f4b7e6aeeec931c9b275f53b41a"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/DoneClaim-before-B6.md",
+      "sha256": "1256c8f4e03ccdf38746f9354f34554f2a4aa12ea09fc0eb99ef50f8754a841f"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/DoneClaim.md",
+      "sha256": "1256c8f4e03ccdf38746f9354f34554f2a4aa12ea09fc0eb99ef50f8754a841f"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/cleanup.json",
+      "sha256": "9c16e7ba65c2e5bdd3a1647a9ec6986289ef454249fb5572323fbec2700318de"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/commands.json",
+      "sha256": "486f0a3332164e75b362eb600713f6e6b7321dbeddb4d3fcbd69e9e138e51b46"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/docs-before-B6.md",
+      "sha256": "d2efdc4b2d761552196ec6ae24c94a944d0474103e18bc5f8ffe2ec7d8c655ca"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/green-before-grant-watchers.log",
+      "sha256": "b1ecea75b44562919aecb6a9d8089069c02cccea6054dccfcabd47d879b10f41"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/green-before-session.log",
+      "sha256": "811c4b33ccd865ee9c9a7564d4dc33722870e1c98c8199059e6786715d56aac0"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/green-initial.log",
+      "sha256": "8a9f3c5c043ea6950c2f2b56c8dd46b216a4476c5377c02eb9d6f6aedf0497bf"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/green.log",
+      "sha256": "918b28a8d5797d413d801899458328b0b37573da434e8f089a428e5d5fba8d99"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/journal.md",
+      "sha256": "0f04901da6d34f721dd9e823c846500e3cf4a903dbf021ea0d4ac902a03a6088"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/mutation-failed-2415313341.log",
+      "sha256": "688e31367c44006f2d96b14619b67ce552cbc359262114e3bd76391040968a13"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/mutation-recheck-2415313341.log",
+      "sha256": "4bfd7d7764d5cb3f1d76f9b0714143b32779df3796620c0ac592b892472b788a"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/mutation-recheck-failed-2415313341.log",
+      "sha256": "a8653ed8ffe723dbc508a5456ec117df718eef84e1229c02e15306eec84da41c"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/mutation.json",
+      "sha256": "10602812ed579dc0cee3b955ae26330094c906c8b40ff9ea230e97f0ca934e58"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/mutation.log",
+      "sha256": "97497e0c0b063c359595ae62ca21591babd03b1798b8d42cc6fcd6eb225c86f8"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/red-ownership-excerpts.log",
+      "sha256": "b6b7e1e7aaf8c2f6f2d77f04e7c03c89e10b6f9bde0b2a9809b18cc5cd95406a"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/red-reads.log",
+      "sha256": "6c2f2540b3e118ff7fed5197d6db0802870c943cba4098a2d5d94593bd827da1"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/red-session.log",
+      "sha256": "ada6df5b627126c2d5f2ba79eb24885287f3594126c065ae0574ac83905e4248"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/state.json",
+      "sha256": "31cad2b154004e7591a13bb2f7222b3a0070a1938842109567f379f16f175d5e"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/typecheck-initial.log",
+      "sha256": "c632b82fb934e9ddf2ad6de63ff0c80732f76550275aad69ec396130fe39d798"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-4/verification.md",
+      "sha256": "99c4d95fc0902b7709fbb2a11379a8d93218a608ba790d7ccac9a452816470cd"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/DoneClaim.md",
+      "sha256": "6f4e9f00dfbdd040fb5c070a53777b4ecb8507fd5db413ca7ee5cda2ecdb7440"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/cleanup.json",
+      "sha256": "1501002017be792100f614c16cc3812f6245d9bd9929f2e7079683663bff1b42"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/commands.json",
+      "sha256": "dd94a96c7c0b755d7aacdbe2f19b9e59fdf9683507480fd0a94b510d10bd19d0"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/docs.md",
+      "sha256": "4314ba82f7c5875fc5d65dcd4275b7fac138d4a89f4fa8a4bb197f0c9808af60"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/finalization.json",
+      "sha256": "fd582290db9268f49ecc98e0f60237451973510b3830dd63e35d6f9f875b3dd1"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/green.log",
+      "sha256": "af87dfeef3140b6120673dd0657ab5ea681e23a1fdcd1c020bc605f4f5f7cc93"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/journal.md",
+      "sha256": "ba1576deea1cc1e093d53d4aed33a48c55375d2361a1ae1100f69a87923d8c37"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/mutation.json",
+      "sha256": "a26888ed4ab0412975f2ba6b253bfef3a99adea19238d5c365ae79355253d216"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/mutation.log",
+      "sha256": "e3d6ec463700c0666d5e569bd20fb1f78f27ae66960e23d5a58d230e748b6386"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/red.log",
+      "sha256": "e3bd773b6f0306bdeb8013ca84511b27c9d0df341d2a53868c1cfd32814d15de"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/resource-observation-clarification.md",
+      "sha256": "6b9606caa06d5cc23fec210757580bbf29d67bd502bb6a65dbcd83b4122fca4c"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/state.json",
+      "sha256": "c33fd4ef989ea1d1ce363bbe35e5cb0020f1f81e586aa235cc11a27c41a2f5bb"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/attempt-5/verification.md",
+      "sha256": "4e6ef51ed40fd51f789cfdfed2d140de664a8be47cdb9cdcd10db5283dcd6bbb"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/baseline-attempt2.log",
+      "sha256": "06f9caefb0a32dae13e3d09a8b324cabeb2ef1c4867c8fbe62c5c32a45c98e4f"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/cleanup.json",
+      "sha256": "1501002017be792100f614c16cc3812f6245d9bd9929f2e7079683663bff1b42"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/commands-attempt2.json",
+      "sha256": "305864dc49358e9171b55b34d561869ec687d7a219a0f32517a7ca444a72794d"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/commands.log",
+      "sha256": "01171b66f134d5e293e747edcf26a23fed17b44cf82e20c5ae2839d64b812e6b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/core-attempt2.log",
+      "sha256": "71846511c5b9f8e2249d279299d5b959610eedf1008d41fd3bcbb23e6d9c0c1b"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/docs.md",
+      "sha256": "4314ba82f7c5875fc5d65dcd4275b7fac138d4a89f4fa8a4bb197f0c9808af60"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/epoch-red-attempt2.log",
+      "sha256": "841d13099d0c79d1b76ebb6da0bd0fe275a79890f15ddcb67e43304e9773e764"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/failure-excerpts-attempt2.log",
+      "sha256": "e140a5eae21cab16af880dccd6358f21cd9c98e11d4661eecf26465ab00c0be8"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/mutation-failed-1006838813.log",
+      "sha256": "de12c36ea4c37743893d07948939b41039980f9d4092c130f9c9b66537d9a192"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/mutation-recheck-1006838813.log",
+      "sha256": "a7571b068704e0f35707b9042d734459b39478779b8b3d970a1d8897e12b719d"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/mutation.json",
+      "sha256": "a26888ed4ab0412975f2ba6b253bfef3a99adea19238d5c365ae79355253d216"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/mutation.log",
+      "sha256": "3bbc68d1c7397b984941fd6e3f840503367ed87982553adea9909cbb076c4fb9"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/scoped-before-epoch-fix.log",
+      "sha256": "dc1acf34d9e24a8aac8a7b296cc32b9c1e8155b9a31a7064d78ffa52692ee843"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/state.json",
+      "sha256": "c33fd4ef989ea1d1ce363bbe35e5cb0020f1f81e586aa235cc11a27c41a2f5bb"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/type-before-guard-strengthening.log",
+      "sha256": "1cab6c3911e3ff706b698633950fb9a1736741f769aab67b5fca073bfd3216e3"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/typecheck-exact-dto.log",
+      "sha256": "7ed6d91972e5ead1e0a2d1e0ca7b52237971fa390d292d8aaeb04f723e16c06f"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/typecheck.log",
+      "sha256": "7ad79a7c81baddf6b59b14c3689a82a17a63239063f129c589162e2f0c2ec3ac"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/unit-before-guard-strengthening.log",
+      "sha256": "44d18697db05e169386953996c1a70e8df5be872e1bdff86bf7f863f74f920a7"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/unit.log",
+      "sha256": "45779d07891ccbb7e548ce5abedf8042e17ffc1a0a51d98e125d6a5f1a5cbd53"
+    },
+    {
+      "path": ".omo/evidence/agent-collaboration-292/task-2/verification.md",
+      "sha256": "4e6ef51ed40fd51f789cfdfed2d140de664a8be47cdb9cdcd10db5283dcd6bbb"
+    }
+  ],
+  "allowed_change": "task-2/docs.md appended procedure clarification only"
+}

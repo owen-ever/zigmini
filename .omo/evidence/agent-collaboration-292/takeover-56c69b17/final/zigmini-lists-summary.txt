@@ -1,0 +1,2 @@
+zigmini-before4.txt lines=
+moved outside repo: ~/Developer/zigmini-gateway-wt/_private-evidence-56c69b17 (absolute home paths; not committed)

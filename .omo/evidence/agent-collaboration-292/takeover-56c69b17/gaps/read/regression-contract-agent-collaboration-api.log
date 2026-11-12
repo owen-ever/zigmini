@@ -1,0 +1,175 @@
+$ bun host/heavy-slot.ts run test -- ~/.bun/bin/bun test test/contract/agent-collaboration-api.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-api.contract.test.ts:
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_RESULTS {"results":["{\"artifactId\":\"ff744425-0b07-4c21-85e8-a14778566775\",\"requestId\":null,\"sha256\":\"53bb6d333ecdaae43ad7e95bd94006d85942a4fc388d55d33243794f3ca8e8a7\",\"bytes\":11,\"name\":\"brief.txt\",\"mediaType\":\"text/plain;charset=utf-8\",\"storageClass\":\"source_copy\",\"state\":\"staged\",\"transferId\":\"59fdab5b-69b6-4a78-baaf-2f6a91d5e605\"}","{\"requestId\":\"3fa6076d-ec84-4b28-8474-f655e339a751\",\"state\":\"queued\",\"revision\":1}"],"http":[{"method":"POST","route":"/internal/agent-collaboration","status":401},{"method":"POST","route":"/internal/agent-collaboration","status":403},{"method":"POST","route":"/internal/agent-collaboration","status":403},{"method":"POST","route":"/internal/agent-collaboration","status":404,"listener":"untrusted"},{"method":"GET","route":"/internal/agent/0884ea0e","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"GET","route":"/internal/agent/0884ea0e","status":200},{"method":"GET","route":"/internal/agent/e5dc2d70","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"GET","route":"/internal/agent/e5dc2d70","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"POST","route":"/internal/agent-collaboration/files","status":202},{"method":"POST","route":"/internal/agent-collaboration","status":202}]}
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "lastAbortSource",
+  "fastMode", "isStreaming", "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt",
+  "isBashRunning", "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted",
+  "steering", "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount",
+  "usageTotals", "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE get_state [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "lastAbortSource",
+  "fastMode", "isStreaming", "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt",
+  "isBashRunning", "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted",
+  "steering", "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount",
+  "usageTotals", "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_STATE open_session [
+  "answeredUiRequests", "paused", "pausedNoticeCount", "holds", "lifecycle", "clientInputIdentity",
+  "atomicQueuedResume", "queueEpoch", "pendingQuestions", "pendingDialogs", "model", "pendingModelSwitch",
+  "thinkingLevel", "thinkingLevelSource", "sessionModelThinkingLevels", "fastMode", "isStreaming",
+  "pausedHeldInputCount", "runPaused", "pause", "isCompacting", "retryAttempt", "isBashRunning",
+  "steeringMode", "followUpMode", "sessionFile", "sessionId", "cwd", "projectTrusted", "steering",
+  "followUp", "ordered", "autoCompactionEnabled", "messageCount", "pendingMessageCount", "usageTotals",
+  "contextUsage", "favoriteModels", "scopedModels"
+] true
+API_NATIVE_ROOT_TO_TRASH /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-zS0J2Q
+API_NATIVE_JSON {"http":[{"method":"POST","route":"/internal/agent-collaboration","status":401},{"method":"POST","route":"/internal/agent-collaboration","status":403},{"method":"POST","route":"/internal/agent-collaboration","status":403},{"method":"POST","route":"/internal/agent-collaboration","status":404,"listener":"untrusted"},{"method":"GET","route":"/internal/agent/0884ea0e","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"GET","route":"/internal/agent/0884ea0e","status":200},{"method":"GET","route":"/internal/agent/e5dc2d70","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"GET","route":"/internal/agent/e5dc2d70","status":200},{"method":"GET","route":"/api/profile","status":404},{"method":"POST","route":"/internal/agent-collaboration/files","status":202},{"method":"POST","route":"/internal/agent-collaboration","status":202},{"method":"GET","route":"/internal/agent-collaboration/artifacts/ff744425-0b07-4c21-85e8-a14778566775","status":200},{"method":"POST","route":"/internal/agent-collaboration","status":202},{"method":"POST","route":"/internal/agent-collaboration","status":403}],"requestId":"3fa6076d-ec84-4b28-8474-f655e339a751","queued":1,"dispatched":0,"artifactId":"ff744425-0b07-4c21-85e8-a14778566775","inputSha":"53bb6d333ecdaae43ad7e95bd94006d85942a4fc388d55d33243794f3ca8e8a7","clientInputId":"360fe7dc-e48b-4ca3-bc37-83ba2175f823","inputEntryId":"c9c85d0e","mainRetired":true,"recipientRead":true,"peerRequestId":"0c1c08fb-a574-4596-94e2-58e18e89eb32","peerTaskRejected":true,"interleavedOldQuery":403,"queuedCapabilityConsumed":false,"abortRetired":true,"lateBindRejected":true}
+(pass) registered main tool reaches authenticated HTTP and durable queued request [6699.92ms]
+
+ 1 pass
+ 0 fail
+ 36 expect() calls
+Ran 1 test across 1 file. [6.73s]

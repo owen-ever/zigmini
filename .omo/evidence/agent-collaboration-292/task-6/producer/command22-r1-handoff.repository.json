@@ -1,0 +1,100 @@
+{
+  "status": "R1_FIXED_READY_FOR_REVIEW",
+  "scope": "T6 command22 R1",
+  "evidenceDirectory": ".omo/evidence/agent-collaboration-292/task-6/producer/r1",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "originalManifestSha256": "c7394ff59c8c3a9f8b7a768e4891c6bf6e53ac380dfbd38931238d746352b6a0",
+  "originalManifestPreserved": true,
+  "finalManifest": "r1/final-manifest.json",
+  "finalManifestSha256": "6e0f7238f61642e07f68990800c7e402c0b4f9e78e3c57920da79061ce7bdc93",
+  "sourceTestFrozen": true,
+  "ownedCleanupComplete": true,
+  "lastWrittenFile": "producer/command22-r1-handoff.json",
+  "summary": "실제 native owner 경쟁 RED를 확인한 뒤, Store 미전송 증거와 native reserved/armed ticket을 결합해 같은 queued activation/inputId를 안전하게 재승인했습니다. consumed/armed/unknown·owner·foreign 신원 차단을 유지했습니다.",
+  "red": {
+    "log": "r1/red.raw.log",
+    "exit": 1,
+    "observedRuntimeFailure": true,
+    "reviewHypothesisNotUsedAsRuntimeEvidence": true
+  },
+  "green": {
+    "log": "r1/green.raw.log",
+    "passed": 32,
+    "failed": 0,
+    "r1ActivationId": "765c8ee7-6d51-4a80-ad41-7d6cbf39b7c4",
+    "r1InputId": "d62dc137-ea10-4e72-a520-3e9ce9cda582",
+    "nativeConsumedEntry": "118fe3a0",
+    "quiesced": true,
+    "peerPromptsForRacedInput": 1
+  },
+  "mutation": {
+    "log": "r1/mutation-frozen.raw.log",
+    "seed": 1502641645,
+    "controls": 15,
+    "allControlsExit0": true,
+    "assertionKills": 15,
+    "survivors": 0,
+    "watchers": 15,
+    "newCasesConservative": 39,
+    "fullOriginalPrePost": true
+  },
+  "typecheck": {
+    "log": "r1/api-target-type.raw.log",
+    "exit": 0
+  },
+  "apiRegression": {
+    "original": "r1/api-initial.raw.log",
+    "originalPasses": 31,
+    "originalFailures": 1,
+    "repairedCase": "private peer stage preserves logical policy and foreign lock",
+    "repair": "r1/api-target-type.raw.log",
+    "repairPasses": 1,
+    "repairFailures": 0,
+    "unchanged31Reused": true
+  },
+  "preservedFailureEvidence": [
+    "r1/red.raw.log",
+    "r1/api-initial.raw.log",
+    "r1/mutation.raw.log"
+  ],
+  "incompleteEarlierMutation": {
+    "log": "r1/mutation.raw.log",
+    "reason": "terminal tail truncation dropped PRE; not used as final resource evidence",
+    "replacement": "r1/mutation-frozen.raw.log"
+  },
+  "resourcesCleanup": "r1/resources-cleanup.json",
+  "remainingOwnedResources": [],
+  "changedFiles": [
+    "src/agent/collaboration-session.ts",
+    "host/omo-bridge/agent-collaboration.ts",
+    "test/unit/agent-collaboration-admission.test.ts",
+    "test/contract/agent-collaboration-admission.contract.test.ts",
+    "test/fixtures/agent-collaboration-admission-native.ts",
+    "test/mutation/agent-collaboration-admission.test.ts",
+    "test/fixtures/agent-collaboration-admission-reservations.ts",
+    "test/fixtures/agent-collaboration-api-peer.ts"
+  ],
+  "analysis": "r1/analysis.md",
+  "fullJointAcceptance": "OPEN",
+  "remainingExternalPorts": [
+    "actual294 CollaborationAuthority.provider access/permissionOutcome",
+    "actual document/owner artifactReadAdmission adapter and293 representations/release",
+    "T7 owner purpose ingress and dependency production",
+    "T8 explicit result/terminal/outbox and joint acceptance"
+  ],
+  "V1": {
+    "owner": "st_01a1bc99",
+    "separateEvidenceOnly": true,
+    "workRoutingNotRerun": true,
+    "oldReceiptUnchanged": true
+  },
+  "notRun": [
+    "full test:all",
+    "scanner",
+    "work-routing",
+    "pending-main-users"
+  ],
+  "commitMergePushDeployment": false,
+  "independentReviewApproval": false
+}

@@ -1,0 +1,62 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- /bin/bash -c "export ZIGMINI_HOME='/tmp/zgw-combined-t2.TiFRMc/type-home' ZGW_HOME='/tmp/zgw-combined-t2.TiFRMc/type-home'; printf 'RESOURCE_PRE\\n'; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '{rss+=\$1; cpu+=\$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'; perl -e 'alarm shift; exec @ARGV' 300 bun run typecheck; code=\$?; printf 'COMMAND_EXIT=%s\\nRESOURCE_POST\\n' \"\$code\"; date -u +%Y-%m-%dT%H:%M:%SZ; memory_pressure -Q; sysctl vm.swapusage; vm_stat; ps -axo rss=,%cpu= | awk '{rss+=\$1; cpu+=\$2; n++} END {printf \"processes=%d rss_kib=%d cpu_sum=%.1f\\n\",n,rss,cpu}'; exit \"\$code\""
+RESOURCE_PRE
+2026-11-06T01:48:02Z
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 59%
+vm.swapusage: total = 7168.00M  used = 5507.94M  free = 1660.06M  (encrypted)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     8881.
+Pages active:                                 448759.
+Pages inactive:                               454976.
+Pages speculative:                               235.
+Pages throttled:                                   0.
+Pages wired down:                             246713.
+Pages purgeable:                                6833.
+"Translation faults":                    39819631426.
+Pages copy-on-write:                      2558361699.
+Pages zero filled:                       33623075613.
+Pages reactivated:                       11403515389.
+Pages purged:                              423572563.
+File-backed pages:                            218034.
+Anonymous pages:                              685936.
+Pages stored in compressor:                   773227.
+Pages occupied by compressor:                 370295.
+Decompressions:                           9469024564.
+Compressions:                             9852846658.
+Pageins:                                   861379025.
+Pageouts:                                     596068.
+Swapins:                                   142599229.
+Swapouts:                                  149175710.
+processes=773 rss_kib=17735344 cpu_sum=68.5
+$ tsc --noEmit
+COMMAND_EXIT=0
+RESOURCE_POST
+2026-11-06T01:48:03Z
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 59%
+vm.swapusage: total = 7168.00M  used = 5507.94M  free = 1660.06M  (encrypted)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                    48590.
+Pages active:                                 433230.
+Pages inactive:                               431827.
+Pages speculative:                               817.
+Pages throttled:                                   0.
+Pages wired down:                             238547.
+Pages purgeable:                               14084.
+"Translation faults":                    39819691662.
+Pages copy-on-write:                      2558363391.
+Pages zero filled:                       33623122795.
+Pages reactivated:                       11403536355.
+Pages purged:                              423572573.
+File-backed pages:                            221117.
+Anonymous pages:                              644757.
+Pages stored in compressor:                   790560.
+Pages occupied by compressor:                 376848.
+Decompressions:                           9469024698.
+Compressions:                             9852864314.
+Pageins:                                   861382905.
+Pageouts:                                     596068.
+Swapins:                                   142599229.
+Swapouts:                                  149175710.
+processes=775 rss_kib=16990640 cpu_sum=25.4

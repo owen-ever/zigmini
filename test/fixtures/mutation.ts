@@ -161,7 +161,7 @@ function mulberry32(seed: number): () => number {
  * returns the k-th of n slices of the whole seeded shuffle and ignores `count`: with one seed, slices 1..n of a suite
  * cover every candidate exactly once, each in its own process (each mutant's module copy stays in memory).
  */
-export function sampleMutants(candidates: readonly Mutant[], seed: number, count: number): Mutant[] {
+export function sampleMutants<T = Mutant>(candidates: readonly T[], seed: number, count: number): T[] {
 	const random = mulberry32(seed);
 	const pool = [...candidates];
 	for (let i = pool.length - 1; i > 0; i--) {

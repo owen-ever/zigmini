@@ -3,7 +3,7 @@ import ruleConfig from "../scripts/secret-scan.rules.json";
 import allowConfig from "../scripts/secret-scan.allow.json";
 import { readVoiceSetting, writeVoiceSetting } from "./voice-setting.ts";
 import { isDeepStrictEqual } from "node:util";
-import { canonicalSecurityValue, SecurityRuntimeError, type HeldState, type SecurityApprover, type SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
+import { canonicalSecurityValue, SecurityRuntimeError, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
 import { SecurityBaselineError, type Store } from "./store.ts";
 import type { SecurityBaseline } from "./security-baseline.ts";
 import { say, type Text } from "./server-text.ts";

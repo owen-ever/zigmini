@@ -1,0 +1,328 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-292-c13-rlyQVi/unit-home" "ZGW_HOME=/tmp/zgw-292-c13-rlyQVi/unit-home" bash .omo/ulw-execute/resource-observed.sh perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts test/unit/agent-draft-reopen.test.ts test/unit/agent-web.test.ts test/unit/agent-api.test.ts
+
+RESOURCE_PRE
+2026-11-06T02:26:36Z
+SHELL_PID=57866 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 64%
+vm.swapusage: total = 7168.00M  used = 5499.94M  free = 1668.06M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 324637104 110503692    75% 5617975 1105036920    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 324637104 110503692    75% 5617975 1105036920    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 622080   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+31796 31793 592416   0.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 120976   4.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3335952  97.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 225184  32.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5728   2.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"58e942ae-5b19-4de9-a96a-e85aa49c2dc7","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","target_agent":"B","state":"waiting_peer"},{"id":"630018c3-b94b-4534-98e9-9e7c757cfec1","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":"58e942ae-5b19-4de9-a96a-e85aa49c2dc7","target_agent":"C","state":"waiting_peer"},{"id":"953f8a75-f5c3-41f8-aaa6-bb3e8f5fc754","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":"630018c3-b94b-4534-98e9-9e7c757cfec1","target_agent":"D","state":"waiting_peer"},{"id":"87f0dadf-d9cb-4835-8f19-a086419b4534","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":"953f8a75-f5c3-41f8-aaa6-bb3e8f5fc754","target_agent":"E","state":"waiting_peer"},{"id":"56636efd-b412-40e9-933d-1a56f2765b3d","root_id":"a4bcf407-3d6c-41a8-b3c5-a391fb0d4bc3","parent_id":"87f0dadf-d9cb-4835-8f19-a086419b4534","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-dzyfWY","connections":1}
+(pass) Q-09 parent ancestry has no depth cap and one unfinished child [20.16ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-1A9hZh","connections":2}
+(pass) Q-04 consumed evidence cannot regress after late ACK or reopen [11.89ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-Zrce3s","connections":2}
+(pass) Q-10 uncertain dispatch is durable and cannot be claimed again [10.60ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-YtCQFJ","connections":1}
+(pass) Q-06 unresolved exact decision blocks terminal result [11.95ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-MaXelz","connections":1}
+(pass) Q-11 cancel CAS fences results and waits for exact quiescence [9.41ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-JUaUjl","connections":1}
+(pass) Q-03 admission rolls back receipts and rows on a late write fault [8.67ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-lxRHGd","connections":1}
+(pass) J03 pending stage has no fake artifact and owner answer cannot be generic [9.64ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-2e119K","connections":1}
+(pass) J05 completed result grant revoke leaves result immutable and blocks new reads [8.96ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-U1pKPC","connections":1}
+(pass) J04 review alone cannot resume before exact settle and never creates user input [10.68ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-EbYXEJ","connections":2}
+(pass) J04 exact settle review resume dispatch release use one durable fresh binding [10.29ms]
+T2_MIGRATION_DB_CLOSED /tmp/zgw-292-c13-rlyQVi/collaboration-store-migration-NwIr4n
+(pass) migration rollback preserves legacy data and original decision CHECK [10.62ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-lYmKK6","connections":2}
+(pass) artifact hold survives legacy MessageGuard restart without failed or unconfirmed mutation [9.72ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-vSCw0C","connections":1}
+(pass) J04 deny remains terminal review without automatic new questions [9.51ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-krpBlb","connections":1}
+(pass) J04 cancel remains terminal review without automatic new questions [9.02ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-ccgbky","connections":1}
+(pass) J05 revoke fences late helper release and preserves completed producer [9.18ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-HjjlUy","connections":1}
+(pass) J05 live grant and readers prevent Trash while tombstone preserves identity [8.47ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-6pedg8","connections":1}
+(pass) J06 permission outcome consumes exact stored decision and continuation only once [9.83ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-Nnen3m","connections":1}
+(pass) J03 downstream copy independence when commitFirst=true [11.08ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-PpGH81","connections":1}
+(pass) J03 downstream copy independence when commitFirst=false [10.34ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-MTRFab","connections":2}
+(pass) J03 export unknown cannot be replayed through claim or reopen [8.55ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-PRwYU6","connections":1}
+(pass) J04 owner steer and changed representation fence old review [9.59ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-zOL3gg","connections":2}
+(pass) J04 lost content receipt is unknown and late acknowledgement is monotonic [13.42ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-InmHP7","connections":1}
+(pass) Q-12 lifecycle change fences old grants without inventing authority epoch [9.71ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-ZfDuiE","connections":1}
+(pass) Q-12 queued request without files cannot cross target restore epoch [9.38ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-ka7fwx","connections":1}
+(pass) J03 source eligibility participates in the same transaction and cannot fallback [8.50ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-lnUvow","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=true [9.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-alxIDG","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=false [9.35ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-UOwfoR","connections":1}
+(pass) Q-09 completed child permits another child through the exact parent reply binding [8.97ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-ug4SDi","connections":1}
+(pass) Q-15 malformed request and forged parent never create rows [7.87ms]
+T2_B1_BEFORE {"cancelled":{"requestId":"d3c268ce-139d-462d-a06d-c2a7c912f289","state":"cancelled","revision":4},"readId":"cancel-read","releases":0}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-3Xoztn","connections":1}
+(pass) B1 cancelled request rejects late content release after exact reader settlement [10.14ms]
+T2_B2_BEFORE {"parentId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","parentState":"running","activationRequestId":"db8ee334-0153-4ab4-96d9-adc2aaf523a6"}
+T2_B2_COMMITTED {"result":{"id":"b415fe45-12c0-4801-80bd-22d5b56bb44b","requestId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","activationId":"44ed0185-17ef-400d-bef9-fdb47c486e5e","submissionKey":"[\"durable:A\",\"parent-result\",\"result\"]","payloadSha":"0da5bed549e770451fc4a8d5a2b67f1547908b0250a86d306511edf88889f40e","text":"Answer","outcome":"completed","manifest":[{"id":"ec0f8efa-73cf-44fc-83af-817233801627","producerConv":"A","requestId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","bytes":10,"mediaType":"text/plain","originalName":"answer.txt","sealedName":"parent-result","state":"committed","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"[\"result\",\"44ed0185-17ef-400d-bef9-fdb47c486e5e\",0]","stagePayloadSha":"bc968425207e91ebf3e1d96b04a7cf0a23a4032579139726bdd8c66f2cf2eda1","provenance":{"transferId":null,"transferAuthorityRef":null,"targetAgentId":"main","targetConvId":"main","targetLifecycleEpoch":1,"sourceInputId":"295bb995-e2d3-4822-b1dd-18cc599526d0","sourceActivationId":"44ed0185-17ef-400d-bef9-fdb47c486e5e","requestId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","rootId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","producedBy":{"requestId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","activationId":"44ed0185-17ef-400d-bef9-fdb47c486e5e","producerConv":"A"},"inputArtifactIds":[]},"resultId":"b415fe45-12c0-4801-80bd-22d5b56bb44b"}],"committedAt":"2026-11-06T02:26:36.968Z"},"grant":{"grantId":"a4df525f-7325-49d1-a874-1a3d42389178","artifactId":"ec0f8efa-73cf-44fc-83af-817233801627","requestId":"36792c9f-3af3-4773-a5b5-7045f0b1272f","granteeConv":"main","permission":"read","revoked":false,"revision":1,"granteeLifecycleEpoch":1}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-JYRQyI","connections":1}
+(pass) B2 exact consumed child reply prepares and commits the parent result manifest [12.77ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-vijxnK","connections":1}
+(pass) B2 unrelated running request cannot borrow another parents reply [9.14ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-HkkBGO","connections":1}
+(pass) B2 parent result preparation rejects revision continuation [8.81ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-e2opLN","connections":1}
+(pass) B2 parent result preparation rejects old_binding continuation [8.80ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-9GHDqt","connections":1}
+(pass) B2 parent result preparation rejects changed_binding continuation [9.27ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-o4Zlcs","connections":1}
+(pass) B2 parent result preparation rejects epoch continuation [11.00ms]
+T2_B3 {"receipt":{"requestId":"2568406b-5178-469a-b1b1-8f8d9f62cfbf","state":"cancel_requested","revision":5},"reply":{"id":"889337a0-f516-495d-80aa-90f8cdfca7cf","requestId":"4a5c1e02-c744-494d-ba09-39344a986b7a","direction":"reply","ordinal":1,"inputId":"e03c83a8-2db5-4ca8-8614-bb5b7ec6f78d","inputSeq":28,"targetConv":"A","binding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"e03c83a8-2db5-4ca8-8614-bb5b7ec6f78d","activationId":"889337a0-f516-495d-80aa-90f8cdfca7cf","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"state":"consumed","revision":3,"consumedEntry":"parent-reply-entry","quiesced":false},"child":{"id":"4a5c1e02-c744-494d-ba09-39344a986b7a","rootId":"2568406b-5178-469a-b1b1-8f8d9f62cfbf","parentId":"2568406b-5178-469a-b1b1-8f8d9f62cfbf","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"3b62c9dd79f629a3b69ef7e81674144d5b9bf5b6b6868c29db2d8dd9ea1b77db","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"6509cc58e3ad427aee39af6b710f3411b45e54bc99aa0d8f7d05fda692055528","state":"completed","revision":4,"createdAt":"2026-11-06T02:26:37.024Z","resultId":"607e888e-d9a5-48da-8811-679617795546","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-zUaLvd","connections":1}
+(pass) B3 parent cancellation waits for its consumed child reply settlement [9.49ms]
+T2_B4 {"link":{"request_id":"01fc18e2-c2cf-4884-ba38-23c3dda960fa","activation_id":"706e28b0-e2e4-4326-a9ff-50647e9a9a8d"},"parent":{"id":"01fc18e2-c2cf-4884-ba38-23c3dda960fa","rootId":"01fc18e2-c2cf-4884-ba38-23c3dda960fa","parentId":null,"requesterConv":"main","requesterAgent":null,"targetConv":"A","targetAgent":"A","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"call:1","targetAgentId":"A","kind":"question","text":"Question","files":[]},"payloadSha":"3947d9a6104852d1a7b023363a4175dd22fabba6f6f42d4a06c95d7f1d02433f","submissionKey":"[\"durable:main\",\"call:1\",\"request\"]","fingerprint":"fe1b6931827fc77cf96a5e7b63cca82d147c621958e41a29f871da4468eb2c97","state":"waiting_owner","revision":5,"createdAt":"2026-11-06T02:26:37.032Z","resultId":null,"cancelReason":null},"child":{"id":"238f6f13-cd73-4b0d-98c0-c0c21a2ffb9a","rootId":"01fc18e2-c2cf-4884-ba38-23c3dda960fa","parentId":"01fc18e2-c2cf-4884-ba38-23c3dda960fa","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"13c947c53d70ef3ec87fe058435e6c5398ca9889c18478402d7b6ee3259b36dc","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"0cc74ffc9a3feb95fcabdec6227ca85177698091181e9115cd1e05be75d09fc4","state":"completed","revision":4,"createdAt":"2026-11-06T02:26:37.033Z","resultId":"24239450-c424-4b2f-bb6b-db5b5b1dd3a8","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-sS88Vq","connections":1}
+(pass) B4 reply decision blocks the parent while preserving the completed child [9.31ms]
+T2_B5 {"stage":{"operationKey":"parent-stage","source":{"kind":"agent_path","path":"outputs/answer.txt","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"target":{"agentId":"C","convId":"C","lifecycleEpoch":1},"ownerPrincipalRef":"owner:fixture","authority":null,"transferId":"5f93eab5-1766-4757-bb23-73d04f528d1c","payloadSha":"25e4ae2d7b07fd3b41e421bfa92658ae4e5ff27c34edc361f9add49f5116562b","scopeDigest":"f93a22baa553b3e3855907e59c279619b0aad77f11778374a4f134080782ce30","sourceBinding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"78d5507a-e3c5-4efc-8237-460001d7133b","activationId":"dc32f14d-8036-479a-8a32-650c9ebe6fd9","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"originRequestId":"e9521ea1-8391-4f62-87b7-5ced15533590","decisionId":null,"decisionRevision":null,"continuationId":"0545870e-1e1c-4759-ae7e-de7ee1ae82b5","state":"ready","revision":1,"artifactId":null,"exportReceipt":null,"errorCode":null},"next":{"requestId":"91d6eaf0-2756-4749-bad3-d18bee407095","state":"queued","revision":1},"resultId":"7ce07526-821c-4772-bcb2-45ac168b38fe"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-y8iAlq","connections":1}
+(pass) B5 reply stage seals and admits the next child with the parent origin [10.59ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-KlBt4p","connections":1}
+(pass) ownership unknown reply updates only its current parent and exact evidence resumes it [9.30ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-Y6fPPR","connections":1}
+(pass) ownership reply decision rejects steer without reopening any request [9.26ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-Y7VOYf","connections":1}
+(pass) ownership reply decision rejects cancel without reopening any request [9.33ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-ekfsnv","connections":1}
+(pass) ownership reply decision rejects epoch without reopening any request [10.20ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-tZedkl","connections":1}
+(pass) ownership reply decision rejects session without reopening any request [10.56ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-hEkm8e","connections":1}
+(pass) ownership pending transfer links the parent and blocks admission until its exact answer [10.87ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-8gc1sV","connections":1}
+(pass) ownership parent stage remains active through cancellation and rejects late sealing [9.67ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-u88pJ6","connections":1}
+(pass) ownership replaced reply binding invalidates its stage before claim [9.66ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-wKzyRD","connections":1}
+(pass) ownership permission answer queues exactly the parent continuation and keeps its child terminal [10.38ms]
+T2_B6 {"settledBeforeCancel":false,"delivery":"released","settlements":0,"state":"cancel_requested"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-5prXpd","connections":1}
+(pass) B6 released read waits for exact fresh settlement when settledBeforeCancel=false [12.48ms]
+T2_B6 {"settledBeforeCancel":true,"delivery":"released","settlements":1,"state":"cancelled"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-rsnwkd","connections":1}
+(pass) B6 released read waits for exact fresh settlement when settledBeforeCancel=true [11.28ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-OMzmsx","connections":1}
+(pass) B1 grant cancellation remains enforced in a new owner turn when settled=false [11.27ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-eKRxWu","connections":1}
+(pass) B1 grant cancellation remains enforced in a new owner turn when settled=true [9.23ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-GxxqEM","connections":1}
+(pass) ownership reader on a child grant keeps its cancelled parent unsettled and cannot release [9.82ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-vWEqEJ","connections":1}
+(pass) ownership raw read release cannot bypass a parent question with a completed child grant [10.02ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-u7yyf6","connections":1}
+(pass) ownership hold links only the parent and completes one read-only release [11.13ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-KmbTQc","connections":1}
+(pass) ownership held release fences parent cancellation even after read-only binding dispatch [11.91ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-OExSE1","connections":1}
+(pass) ownership cancelled parent prevents queued read-only dispatch despite the completed grant [11.78ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-FpdbwE","connections":1}
+(pass) ownership read-only release cannot bypass a different pending parent decision [10.91ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-cbemxP","connections":1}
+(pass) ownership parentless main reply handles a result without reopening it or creating a root [9.39ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-jBWgzM","connections":1}
+(pass) ownership steered read-only execution still needs its own exact settlement [10.37ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-0JEVaV","connections":1}
+(pass) ownership allowed queued hold still blocks a parent stage before read delivery [10.01ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-a7kqk2","connections":2}
+(pass) Q-03 exact operation survives reopen and rejects changed payload [7.90ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-1YQass","connections":1}
+(pass) Q-15 stale binding and self invocation cannot admit [7.32ms]
+T2_Q03_DB {"requests":[{"id":"118903aa-a454-4f8e-97b3-b2c352d7daec","root_id":"118903aa-a454-4f8e-97b3-b2c352d7daec","parent_id":null,"submission_key":"[\"durable:main\",\"call:1\",\"request\"]"}],"activations":[{"id":"adedcbcb-3abf-4ee8-9a2a-ca0199cf1dfb","request_id":"118903aa-a454-4f8e-97b3-b2c352d7daec","input_id":"1cff7649-4f6a-412b-8565-1b5dd804cdba","input_seq":11}],"cards":[{"seq":9,"conv":"main","request_id":"118903aa-a454-4f8e-97b3-b2c352d7daec"},{"seq":10,"conv":"A","request_id":"118903aa-a454-4f8e-97b3-b2c352d7daec"}],"grants":[{"grant_id":"c3c3ef8f-c87a-4bf1-b384-259d6f4fb2bb","artifact_id":"570ab271-e4bd-45cf-aec6-1b12b402f81e","request_id":"118903aa-a454-4f8e-97b3-b2c352d7daec","grantee_conv":"A"}],"writerPids":[57875,57876],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"118903aa-a454-4f8e-97b3-b2c352d7daec\",\"state\":\"queued\",\"revision\":1}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":true,\"value\":{\"requestId\":\"118903aa-a454-4f8e-97b3-b2c352d7daec\",\"state\":\"queued\",\"revision\":1}}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-gy8p2t","connections":1}
+(pass) Q-03 independent writer processes share one atomic admission [40.65ms]
+T2_CAS_RACE {"winner":"result","first":{"ok":true,"value":{"id":"531d0ef6-2027-4c19-adcb-74c2f4ed2758","requestId":"5a3744ab-b4e8-4322-9f3c-5fb75ce37af8","activationId":"7f9adaeb-611e-4127-906b-d17816bcf12e","submissionKey":"[\"durable:A\",\"result-race\",\"result\"]","payloadSha":"c121e920e757ae915332161695dbb1c10c4c191b9972dfea4c4e84ffe804dbb4","text":"DONE","outcome":"completed","manifest":[],"committedAt":"2026-11-06T02:26:37.356Z"}},"second":{"ok":false,"error":"request_revision_conflict"},"writerPids":[57877,57878],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"id\":\"531d0ef6-2027-4c19-adcb-74c2f4ed2758\",\"requestId\":\"5a3744ab-b4e8-4322-9f3c-5fb75ce37af8\",\"activationId\":\"7f9adaeb-611e-4127-906b-d17816bcf12e\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"payloadSha\":\"c121e920e757ae915332161695dbb1c10c4c191b9972dfea4c4e84ffe804dbb4\",\"text\":\"DONE\",\"outcome\":\"completed\",\"manifest\":[],\"committedAt\":\"2026-11-06T02:26:37.356Z\"}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"request_revision_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-b3kncn","connections":1}
+(pass) Q-11 independent writers serialize result before its competitor [28.69ms]
+T2_CAS_RACE {"winner":"cancel","first":{"ok":true,"value":{"requestId":"d14d10aa-cf72-4932-b2d7-b368ce3fdeea","state":"cancelled","revision":3}},"second":{"ok":false,"error":"result_conflict"},"writerPids":[57879,57880],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"d14d10aa-cf72-4932-b2d7-b368ce3fdeea\",\"state\":\"cancelled\",\"revision\":3}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"result_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-292-c13-rlyQVi/collaboration-store-GXJGkv","connections":1}
+(pass) Q-11 independent writers serialize cancel before its competitor [27.54ms]
+
+test/unit/agent-draft-reopen.test.ts:
+(pass) bug 295: rejected pending reopen preserves text and file metadata through the next real save [30.87ms]
+(pass) bug 295: reopening after a save already failed preserves local data through the next real save [9.16ms]
+(pass) bug 295: a delayed save retains local data without being reported as a failed save [7.70ms]
+(pass) bug 295: saver distinguishes rejected and successful writes without poisoning later writes [0.14ms]
+
+test/unit/agent-api.test.ts:
+(pass) agent API guard: stale-four-branches-respect-the-last-rotation-and-return-applied-sha [15.38ms]
+(pass) agent API guard: restore-conflict-never-overwrites-the-live-agent [12.10ms]
+(pass) agent API guard: draft-id-must-be-twelve-lowercase-letters-or-digits [6.00ms]
+(pass) agent API guard: an-archived-draft-id-refuses-later-saves-while-a-fresh-id-is-created [8.67ms]
+(pass) agent API guard: file-delete-allows-only-regular-files-in-source-and-outputs [8.29ms]
+(pass) agent API guard: file-archive-round-trips-control-character-names [9.68ms]
+(pass) agent API guard: same-name-upload-and-restore-take-the-next-free-number [9.96ms]
+(pass) agent API guard: file-download-reads-only-regular-files-in-knowledge-areas [7.39ms]
+(pass) agent API guard: list-skips-missing-and-invalid-definitions [7.23ms]
+(pass) agent API guard: defaults-save-skips-broken-orphan-and-hidden-agents [8.24ms]
+(pass) agent API guard: trash-list-skips-unreadable-and-invalid-entries [6.77ms]
+(pass) agent API guard: trusted-only-without-files-or-conversations [5.73ms]
+(pass) agent API guard: source-boundary-rejects-null-missing-and-nonstring [5.49ms]
+(pass) agent API guard: delete-requires-exact-current-name [7.37ms]
+(pass) agent API guard: unfinished-input-and-persisted-question-block-delete [7.63ms]
+(pass) agent API guard: upload-rejects-traversal-empty-hidden-and-oversized-files [19.53ms]
+(pass) agent API guard: source-and-tree-refuse-symlink-targets [6.60ms]
+(pass) agent API guard: list-metadata-and-stale-sha-track-effective-defaults [7.23ms]
+(pass) agent API guard: preview-evaluates-the-text-as-a-save-reads-it-back-and-writes-nothing [8.86ms]
+(pass) agent API guard: defaults-and-detail-answers-carry-the-parsed-shared-layer-the-merge-applies [7.44ms]
+(pass) agent API guard: detail-and-defaults-carry-the-field-registry-the-editor-draws-from [7.61ms]
+(pass) agent detail names the newest dated daily note as lastDaily [8.04ms]
+(pass) a draft round-trips unvalidated, and the list shows the newest change first [6.07ms]
+(pass) a draft source over 64 KB is refused with 413, and a malformed draft body with 400 [6.47ms]
+(pass) creating the agent archives its draft, and DELETE archives a draft too [9.49ms]
+(pass) an archived draft id is closed: a late PUT is refused with 409 draft_closed and recreates nothing [7.44ms]
+(pass) the defaults answer carries the shared layer as the gateway parsed it, and every agent detail carries it as defaultsFields (todo 12 fix 2) [10.03ms]
+(pass) POST /api/agents/preview evaluates the editor's text exactly as a save reads it back, with the current defaults.md, and writes nothing (todo 12 fix 3) [12.43ms]
+(pass) POST /api/agents/preview with kind new evaluates a new agent's capabilities before it has a name or description, leaves those out of the answer and writes nothing (agent-ux int) [6.45ms]
+(pass) restoring under a new id reuses the agent's hidden conversation when no other agent owns it [7.51ms]
+(pass) two archive entries of one id: the second restores beside the first only with newId [8.63ms]
+(pass) the file list names the area of every entry [7.90ms]
+(pass) deleted files are listed newest first with size and time, and restore brings one back to its place [7.59ms]
+(pass) a deleted file whose name holds a newline or another control character is listed and restored exactly [10.07ms]
+(pass) an archive entry with an impossible UTC time is neither listed nor restored [6.92ms]
+(pass) an uploaded name with control characters is stored with each one replaced by an underscore [6.36ms]
+(pass) an agent's file archive lives outside .trash, so the archived-agent cleanup never sees it [9.01ms]
+
+test/unit/agent-web.test.ts:
+(pass) editor fields come from the registry the gateway sends: a new registry row renders as a widget without a web change [1.46ms]
+(pass) agent-ux todo 8: the editor hides the schema row with or without the server's hidden flag, keeps schema in the saved source, names the rule switches and explains the prohibited tools [1.64ms]
+(pass) agent-ux todo 9: the role instruction guide names scope, tasks, limits and the form of address in both languages, the new body is empty behind the template placeholder, and app.js draws the guide above the body [0.77ms]
+(pass) agent-ux todo 10: the allowed-skills row is a check list of the installed skills (GET /api/commands source skill, prefix removed, sorted); saved names that are not installed stay checked and marked; a failed list keeps the saved values read-only [0.89ms]
+(pass) agent-ux todo 11: the create screen autosaves a draft through a trailing debounce on an injected scheduler, the create request carries the draft id, and a draft reopens into the editor [2.50ms]
+(pass) agent-ux todo 11 fix (gate review B1, B2): one autosave request on the wire and the latest state after it, a stale answer leaves the status line alone, creation waits for the wire before its request, and a closed draft is said so without losing the text [1.83ms]
+(pass) agent-ux todo 12: the can/cannot box follows the merged values (web on/off x notify on/off), counts the allowed skills, and app.js draws it under the note and refreshes it on every change [1.43ms]
+(pass) agent-ux todo 12 fix (gate review B3): the rows read the gateway's layers, defaults.md as the gateway parsed it under this definition's own values, so a cleared override's row falls back to the shared or package value [0.90ms]
+(pass) agent-ux todo 12 fix 2 (gate review T12-B1): the shared layer is the gateway's own parse of defaults.md and an untouched row of an existing agent shows what the gateway merged, so flow-style and anchored YAML the browser's reader cannot read still show in the rows [0.63ms]
+(pass) agent-ux todo 12 fix 3 (gate review T12-C1, C2, C3): the box shows the gateway's own evaluation of the editor's current text, so raw YAML edits, a merge key after web off and clear, and a reopened anchored draft agree with what saving the same text answers [13.38ms]
+(pass) agent-ux todo 12 fix 3: app.js applies a preview answer only while it is the newest request of the open editor, keeps the last valid answer while a newer one is pending or a request failed, and draws loading, ready and unavailable [1.23ms]
+(pass) agent-ux todo 12 fix 4 (gate review T12-D1, T12-D2): an edit invalidates the answer still on the wire and the box stays busy until the current text is evaluated, and a failed request shows the failed line instead of an older answer marked ready [1.60ms]
+(pass) agent-ux todo 13 (bug 285): an unchanged source is not sent, an unchanged merged sha says so, a changed sha says the open session keeps the old definition, and save errors become sentences while the editor keeps its state [0.66ms]
+(pass) the YAML subset reader returns what the gateway's YAML writes for registry-shaped definitions [0.54ms]
+(pass) a hand-written definition splits into entries, round-trips byte for byte when untouched, and saves what the gateway accepts after edits [0.21ms]
+(pass) a known entry the reader cannot parse is kept verbatim until the user changes that field [0.07ms]
+(pass) a new agent composes a definition the gateway accepts and merges with its registry defaults [0.19ms]
+(pass) the defaults editor hides name and description, labels its own values 공통, and saves what the gateway accepts as defaults [0.12ms]
+(pass) requests carry the agent id, the trash entry and the typed name the gateway compares [0.08ms]
+(pass) knowledge file rows sort by path, label folders and sizes, and mark the source/ tree [0.15ms]
+(pass) agent-ux todo 14: the upload queue flags files over the gateway limit before any request, sends the rest one by one, and moves each row from waiting through uploading to done or failed with a retry [1.71ms]
+(pass) agent-ux todo 15 (bug 285): the file section is split by area with its knowledge/ path, uploads are said to apply at once, a renamed upload is explained, and the last daily note date shows under 기록 [0.99ms]
+(pass) agent-ux todo 16: only source/ and outputs/ files can be deleted (into the 30-day archive), the requests target the todo 2 routes, archived rows carry their path and time, and app.js draws the in-row confirmation and the 삭제한 파일 list [2.21ms]
+(pass) agent-ux todo 17: outputs/ and source/ files carry a download link to the todo 2 route with their modified time, an empty outputs/ block tells how to get results, and the open editor reads its files again when that agent's turn ends [1.14ms]
+(pass) F3 V1: on a phone a knowledge file row gives the whole first line to the name, so even a short name stays whole, and the time, size and buttons wrap under it [0.56ms]
+(pass) agent-ux todo 18: files picked on the create screen wait in the browser as queued rows, go to the draft as names and sizes only, and upload only after the create request answered with the new agent's id, in its editor [2.44ms]
+(pass) agent-ux todo 18 fix (gate review T18-B1): a create answer uploads only the files its own create screen captured - a screen closed and reopened with another file while the request was out keeps its queue, stays the open screen, and never has its file sent to the created agent [3.54ms]
+(pass) agent-ux todo 18 fix (gate review T18-B2): a draft's autosave carries that draft's own file names and sizes - the state flushed by closing goes out after the request on the wire with both of its files although a new create screen was opened and touched meanwhile, and that screen saves only under its own draft id [2.19ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2): the draft saver is durable per draft id - over quiet period pending / ended behind a pending PUT / flushed on close, for the same screen, a reopened draft and a new screen with another draft, every due state reaches the server in order and no touch of another draft drops it [0.38ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3): the preview requester is disposable and owned by one editor - over the same transitions, discarding (close, another editor, a save answer) drops what waits, a state flushed behind a pending request included, and moves the owner token on so an earlier request's answer is not the current editor's [0.21ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B3, app): a preview flushed for draft B behind draft A's request is dropped when the dialog closes and agent C opens - C's box shows the gateway's fields for C, A's late answer is ignored, B's request never goes out and nothing stays pending [1.63ms]
+(pass) agent-ux todo 18 fix 2 (gate review T18-B2, app): a draft whose second pick became due behind its first PUT keeps both files when the dialog closes and a new draft is picked on - the second PUT carries both names and sizes, the new draft saves under its own id, and the reopened draft lists both files [1.42ms]
+(pass) agent-ux todo 18 fix 3 (gate review T18-B4): reopening the same draft while its saves are still out waits for that draft's lane to land before the GET, so the reopened editor starts from the latest persisted file list and a later edit never saves an older list over it - whether the second pick's quiet period was still running, had ended behind the first PUT, or was flushed by closing [4.62ms]
+(pass) agent-ux todo 18 fix 4 (gate review T18-B5, T18-B6): a reopen still waiting for the draft's saves does nothing once the user moved on, and a save that never answers bounds the wait - a visible waiting line, then the draft opens from the newest local state with a note and the autosave goes on behind it [3.02ms]
+(pass) agent-ux todos 14-17 fix (gate review B1): upload queues are per agent - a file picked in a second editor goes out while the first agent's upload is still in flight, the first queue runs to its end behind the open editor without touching its zone, and a file list that answers after the editor changed never lands in another editor [2.27ms]
+(pass) the gateway's command list for an agent conversation drops skills outside the allowlist and keeps the rest [0.18ms]
+(pass) the page has the main row above the agent group, the header controls and the 에이전트 dialog [0.41ms]
+(pass) app.js draws the screens from web/agents.js: sidebar group, header status and new-session button, dialog, events and the per-conversation slash list [1.37ms]
+(pass) agent-ux todo 20 (bug 283): the header's definition notice is a status text with a visible explanation, and the new-session button carries the action while the definition changed [0.77ms]
+(pass) agent-ux todo 21: 지금 적용 is offered only after a save that changed the definition of a stale agent, succeeds only on the saved sha after the rotation, names each failure, and the header button opens at once only for a stale agent conversation [1.67ms]
+(pass) agent-ux todo 21 fix (gate review T21W-B1): after an apply or a header rotation settles the page reloads the gateway's agent list, so after agent_open_failed the header is plain, the next click sends a plain rotate and the failure line stays [1.83ms]
+(pass) agent-ux todo 21 fix 2 (gate review T21W-B2): one ordering rule for every writer of the agent list - a list answer lands only when no agent.updated, save answer or agent.applied was written after its request went out, else it is asked once more [8.26ms]
+(pass) the registry's thinking options are the engine's levels and the origin labels name the three sources [0.12ms]
+(pass) setField never changes the previous state and clearing a nested override removes its emptied parent [0.08ms]
+(pass) agent-ux todo 19 (bug 284): an agent conversation's bubbles, reference labels and sidebar profile carry the agent's name and icon; main keeps Zig [0.83ms]
+(pass) agent-ux todo 19 fix (bug 284): agent metadata that arrives after the transcript, or changed on a reconnect refresh, repaints the open conversation's rows and reference labels [1.20ms]
+(pass) the archive explains a restore conflict and offers a restore under a new id (agent-ux todo 22) [4.03ms]
+(pass) a restore owns its archive entry until the reply: the row and a notice drawn meanwhile stay locked, and a stale reply never overwrites the result (gate review T22-B1) [2.50ms]
+(pass) agent-ux int: a brand-new create screen without a name shows what the new agent can do, the same values creating it answers, and unreadable YAML still shows the unavailable line [10.02ms]
+(pass) agent web guard: delete-button-needs-the-exact-current-name [0.07ms]
+(pass) agent web guard: agent-updated-hidden-removes-the-agent-and-its-conversation [0.12ms]
+(pass) agent web guard: agent-updated-summary-upserts-and-brings-a-missing-conversation-back [0.04ms]
+(pass) agent web guard: agent-applied-sha-keeps-the-stale-badge-only-while-the-definition-differs [0.02ms]
+(pass) agent web guard: sidebar-items-are-the-agent-conversations-with-active-running-pending-and-stale [0.12ms]
+(pass) agent web guard: header-view-names-the-agent-with-its-icon-and-badge-and-nothing-for-main [0.03ms]
+(pass) agent web guard: stale-definition-is-a-status-text-and-the-new-session-button-applies-it [0.06ms]
+(pass) agent web guard: agent-conversation-speaker-is-the-agent-with-its-text-icon-while-main-keeps-its-own-name-and-picture [0.04ms]
+(pass) agent web guard: editor-rows-label-every-value-with-its-origin-and-offer-clearing-only-for-own-optional-values [0.29ms]
+(pass) agent web guard: editor-rows-follow-the-registry-the-gateway-sent-so-a-new-registry-row-renders-without-a-web-change [0.44ms]
+(pass) agent web guard: hidden-registry-rows-are-left-out-while-forbidden-rows-are-drawn-read-only-with-their-reason [0.32ms]
+(pass) agent web guard: saved-skills-that-are-not-installed-stay-checked-and-marked-and-a-failed-list-keeps-the-saved-values [0.12ms]
+(pass) agent web guard: the-create-request-carries-the-draft-id-and-no-other-save-does [0.40ms]
+(pass) agent web guard: draft-saver-keeps-each-draft-in-order-when-a-finished-draft-is-touched-again-and-under-a-reentrant-save [0.14ms]
+(pass) agent web guard: draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state [0.25ms]
+(pass) agent web guard: preview-requester-is-owned-by-one-editor-and-discard-drops-what-waits [0.13ms]
+(pass) agent web guard: web-research-moves-between-can-and-cannot-with-the-switch-and-no-skills-is-said-so [0.67ms]
+(pass) agent web guard: unchanged 저장엔 지금 적용 없음 [0.07ms]
+(pass) agent web guard: 지금 적용 성공은 회전 뒤 applied sha가 저장 sha와 같을 때만 [0.12ms]
+(pass) agent web guard: an-unchanged-source-is-not-saved-and-the-answered-sha-decides-whether-the-definition-changed [0.13ms]
+(pass) agent web guard: a-draft-retouched-while-its-request-is-on-the-wire-keeps-its-lane-and-its-one-request-at-a-time [0.09ms]
+(pass) agent web guard: upload-rows-keep-the-saved-name-only-when-done-and-an-error-line-only-when-failed [0.04ms]
+(pass) agent web guard: files-over-the-upload-limit-are-failed-before-any-request-and-never-become-the-next-upload [0.14ms]
+(pass) agent web guard: file-rows-are-split-by-area-with-the-top-folders-as-headings-and-other-paths-left-out [0.12ms]
+(pass) agent web guard: a-file-row-carries-the-gateway-size-and-modified-time-and-shows-no-time-when-none-was-sent [0.25ms]
+(pass) agent web guard: a-failed-or-requeued-upload-shows-an-empty-bar-even-when-it-had-progress [0.03ms]
+(pass) agent web guard: memory-and-notes-rows-get-no-delete-button-while-source-and-outputs-files-do [0.09ms]
+(pass) agent web guard: queued-create-screen-files-are-never-the-next-upload-until-the-create-answer-carries-an-id [0.06ms]
+(pass) agent web guard: composed-source-keeps-untouched-entries-verbatim-and-re-emits-touched-or-dropped-ones [0.07ms]
+(pass) agent web guard: validation-reports-required-fields-lengths-ranges-the-model-pair-and-forbidden-tools [0.29ms]
+(pass) agent web guard: widget-values-coerce-numbers-skills-selects-and-clear-an-empty-optional-text [0.17ms]
+(pass) agent web guard: split-source-separates-the-preamble-the-top-level-entries-and-the-body [0.04ms]
+(pass) agent web guard: main-conversations-exclude-agent-conversations [0.02ms]
+(pass) agent web guard: main-list-hides-conversations-that-are-neither-main-nor-an-agent [0.03ms]
+(pass) agent web guard: sidebar-lists-one-conversation-per-agent [0.03ms]
+(pass) agent web guard: shown-conversation-opens-main-for-a-hidden-conversation [0.02ms]
+(pass) agent web guard: emit-scalar-quotes-what-yaml-would-read-as-another-type-or-structure [0.02ms]
+(pass) agent web guard: trash-rows-carry-the-agent-id-and-deletion-time-from-the-entry-name [0.02ms]
+(pass) agent web guard: error-lines-name-the-field-and-fall-back-to-the-code-or-the-status [0.01ms]
+(pass) agent web guard: agent-command-lists-keep-allowlisted-skills-and-every-other-source [0.07ms]
+(pass) agent web guard: parse-yaml-reads-the-frontmatter-subset-and-refuses-what-it-does-not-know [0.24ms]
+
+ 197 pass
+ 0 fail
+ 1355 expect() calls
+Ran 197 tests across 4 files. [1259.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T02:26:37Z
+SHELL_PID=57866 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 63%
+vm.swapusage: total = 7168.00M  used = 5499.94M  free = 1668.06M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 324672096 110468700    75% 5618356 1104687000    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 324672096 110468700    75% 5618356 1104687000    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 622080   0.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+31796 31793 592368   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39336     1 120976   1.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 3276416  87.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 225184   4.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   6016  19.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd

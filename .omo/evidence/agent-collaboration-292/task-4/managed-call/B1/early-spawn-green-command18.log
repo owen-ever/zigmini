@@ -1,0 +1,64 @@
+status: completed exit_code: 0
+OWNED_OUTER_ROOT=/tmp/zgw-managed-b1-command18-lwtviZ
+$ bun host/heavy-slot.ts run test -- bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" env "HOME=/tmp/zgw-managed-b1-command18-lwtviZ/home" perl -e "alarm shift; exec @ARGV" "300" bun ".omo/evidence/agent-collaboration-292/task-4/managed-call/B1/early-spawn-proof.ts"
+
+RESOURCE_PRE
+2026-11-06T04:16:35Z
+SHELL_PID=89742 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 50%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325344656 110844808    75% 5682864 1108448080    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325344656 110844808    75% 5682864 1108448080    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 782448   9.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2348992   8.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 162032   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4512   0.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 677312   8.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+MANAGED_NATIVE_OWNED_ROOT_CLEANUP /private/tmp/zgw-managed-b1-command18-lwtviZ/tmp/zgw-managed-call.vk0KfY
+
+test/contract/agent-collaboration-managed-call.test.ts:
+21 | 	}
+22 | 	// Given: the same ZGW_OMO_BIN or installed pin used by the existing engine contracts.
+23 | 	const dist = dirname(Bun.resolveSync("@code-yeongyu/senpi", realpathSync(engine.binPath(runtimeHome()))));
+24 | 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-managed-call.")));
+25 | 	try {
+26 | 		const child = Bun.spawn([process.execPath, "test", import.meta.path], {
+                         ^
+ENOENT: no such file or directory, posix_spawn '/tmp/zgw-managed-b1-command18-lwtviZ/tmp/b1-missing-bun'
+    path: "/tmp/zgw-managed-b1-command18-lwtviZ/tmp/b1-missing-bun",
+ syscall: "posix_spawn",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-managed-call-5b22e7fc/test/contract/agent-collaboration-managed-call.test.ts:26:21)
+(fail) actual installed native context signs only its trusted current instance [23.85ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [38.00ms]
+
+EARLY_SPAWN_PROOF {"childPid":89751,"childExit":1,"signal":null,"spawnEnoent":true,"nativeStarted":false,"leakedRoots":[]}
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T04:16:35Z
+SHELL_PID=89742 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 49%
+vm.swapusage: total = 6144.00M  used = 4976.19M  free = 1167.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 325344888 110844576    75% 5682884 1108445760    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 325344888 110844576    75% 5682884 1108445760    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 782832  43.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2351280   7.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 164480   0.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4544   2.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 677456   8.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

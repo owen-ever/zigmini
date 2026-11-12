@@ -1,0 +1,32 @@
+{
+  "status": "checkpoint_not_final",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "nativeAcceptance": "blocked_missing_exact_input_correlation",
+  "finalChecks": "pending_resource_pressure",
+  "readonlyProviders": {
+    "src/agent/managed-call.ts": "8e04d1f16aedd0b59fe1ff1ef9a9bffa57078ab8973f4196465e7500810eccc8",
+    "host/omo-bridge/managed-call.ts": "a79e36370ae77600ee6999188f9128af22b63ee822d4cbffa42f03b2a90e0e6c",
+    "src/agent/collaboration-types.ts": "4d27722d16394c2d94663b75c8ddac643ebf4d12dfb1ad1b413b3ec78b9085d2",
+    "src/agent/file-core.ts": "080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad",
+    "src/agent/artifacts.ts": "40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f",
+    "src/store.ts": "49b3b9084b7bbd3385fa93f0cd5c37a2d7f08f25456ed2c6e04a148224403b8d"
+  },
+  "apiLane": {
+    "src/agent/collaboration.ts": "90b8d58d7e814dcf22ae6dd1f53f9f42de4009e31981ee8f255a7b248543bcd3",
+    "src/agent/collaboration-session.ts": "daab086876c3dfcdd41ef4733a87fbef9691e71aa0b3f2b3b593ec0320759560",
+    "src/hub.ts": "ae21ded3f3c0b86741121239651bbcf080c54cb338f10bfde67f292a05329270",
+    "src/main.ts": "94298e7bcd255237052cd7a3ee368c40e09cfb1ddc8ad98f9bc2cbd8875efab4",
+    "src/agent/api.ts": "3e9b8d06584a4cf7c2e1203b2de157fb029250c44c08f135dccb820e8c01a85d",
+    "host/omo-bridge/agent-collaboration.ts": "fa6c0e9efc77c132f49fb73036b74e8cb0be77ce3c9f02a07532c4d76bf56858",
+    "host/omo-bridge/agent-collaboration-files.ts": "f0f0bac54008faddec81c08975435e2af578a454c7b58cc94e1d5117ca4532b5",
+    "test/unit/agent-collaboration-api.test.ts": "9caca2f812799d062c7637e4bd7d770cafae36d1cdc9521d978e25e3ec21fa3c",
+    "test/unit/agent-collaboration-api.guards.ts": "63cca7459d10b40894a249e1e3fdab64ab0a1584e5f8978857099076e8d11697",
+    "test/contract/agent-collaboration-api.contract.test.ts": "f592ee3e86def6743ec3aa357813bf0e6afcc8f42b06e5ef12d75b63b4a17a2a",
+    "test/fixtures/agent-collaboration-api.ts": "c413d6eb96e20bdfa611ae8a79490d767a5294bce749e73a34355466501cf01f",
+    "test/fixtures/agent-collaboration-api-model.ts": "78589ee282976f9727a8ce12a688bbfd36eecdef1d2306288622fe718854fd37",
+    "test/fixtures/agent-collaboration-api-native.ts": "9d507cc12e0cd05e3300b1362ba280212330cdc74b8849d0ffefe0252827ed94",
+    "test/mutation/agent-collaboration-api.test.ts": "68c95fb3d0c35254c44c49d32bbfcfaca772ada8551efb75ac8b92ba78f0be7f"
+  }
+}

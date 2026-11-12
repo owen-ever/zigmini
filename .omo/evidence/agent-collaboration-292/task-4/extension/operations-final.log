@@ -1,0 +1,172 @@
+COMMAND21 mutable-provider resume, same producer/worktree.
+All times below are UTC on 2026-11-08. Latest receipt is source-final-r2.json.
+PI_PROVIDER=chatgpt-subscription PI_MODEL=gpt-6-astra account=unknown.
+HEAD=ed56c7e86f5fd23caf3a66d9e2d7b9821052652a tree=9e706638342e63aa0c5bf970277cf463651b3fa2.
+core SHA080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad unchanged.
+
+Every heavy command used clean env-i HOME/PATH/USER/LOGNAME/SHELL/LANG with isolated TMPDIR,
+NODE_COMPILE_CACHE/BUN_RUNTIME_TRANSPILER_CACHE_PATH/XDG_CACHE_HOME; shared heavy test/mutation slot;
+bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh;
+bounded perl alarm and a completion subscription. Native children additionally used isolated HOME,
+ZIGMINI_HOME/ZGW_HOME, agent dir and ports. No model network/inference or production data/services.
+Resource totalMemoryBytes=25769803776; swapTotalMiB=4096; all PRE/POST pressure levels=1.
+df probes for cwd and /tmp had identical rows on /dev/disk3s5, totalKiB482797652, inodeUse1%.
+Process rows are pid,ppid,rssKiB,cpuPercent; 18457/25353/39337/39486 are individual Bun1.4.2;
+56958 is fseventsd. No aggregate RSS substitutes for these rows.
+
+13:12:06Z bash_1 command: bun test test/unit/agent-collaboration-extension.test.ts -t 'production agent initialization'
+PRE free53% swap2654.94MiB diskUsed350724084 available87563716 capacity81% iused6232188 ifree875637160
+18457,18454,800768,4.9;25353,25350,610192,41.7;39337,39336,2151808,14.5;39486,1,164064,0.4;56958,1,6576,1.4
+RED0pass/1fail: expected read/write/edit registered, actual[].
+POST13:12:06Z free53% swap2654.94MiB diskUsed350724964 available87562836 capacity81% iused6232235 ifree875628360
+18457,18454,800768,4.9;25353,25350,611568,41.7;39337,39336,2151840,14.5;39486,1,164064,0.4;56958,1,6576,1.4
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.HRxYDk TRASH_EXIT=0.
+
+13:15:38Z bash_2 command: bun test test/unit/agent-collaboration-extension.test.ts test/unit/agent-control.test.ts test/unit/agent-list-tool.test.ts && bun run typecheck
+PRE free52% swap2654.94MiB diskUsed352317956 available85969844 capacity81% iused6241490 ifree859698440
+18457,18454,664112,2.1;25353,25350,554192,11.0;39337,39336,1968848,11.4;39486,1,143440,0.7;56958,1,6000,1.5
+62pass/0fail; typecheck exit0.
+POST13:15:39Z free52% swap2654.94MiB diskUsed352339792 available85948008 capacity81% iused6241589 ifree859480080
+18457,18454,631072,2.4;25353,25350,564304,2.5;39337,39336,1912320,5.0;39486,1,129952,0.3;56958,1,5872,2.0
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.cyucYK TRASH_EXIT=0.
+Nested owned snapshot roots fwSmc3/oSkrl2/nsyDtM also Trash exit0.
+
+13:22:02Z bash_3 command: bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free47% swap2646.94MiB diskUsed354194372 available84093428 capacity81% iused6252773 ifree840934280
+18457,18454,760640,4.4;25353,25350,667536,27.0;39337,39336,1716016,15.5;39486,1,148784,5.1;56958,1,5328,2.2
+TYPE RED: TS18048 observed possibly undefined at fixture155; TS2304 PromiseWithResolvers missing at acceptance47 (two positions).
+Native not run. Fixed fixture closure narrowing and ReturnType<typeof Promise.withResolvers<void>>.
+POST13:22:02Z free46% swap2646.94MiB diskUsed354194408 available84093392 capacity81% iused6252777 ifree840933920
+18457,18454,563696,13.1;25353,25350,623664,10.9;39337,39336,1584960,6.3;39486,1,144832,2.3;56958,1,5120,0.8
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.ZCZOVg TRASH_EXIT=0.
+
+13:22:24Z bash_4 command: bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free51% swap2646.94MiB diskUsed354194644 available84093156 capacity81% iused6252832 ifree840931560
+18457,18454,650272,8.5;25353,25350,702864,39.4;39337,39336,1938080,7.5;39486,1,150576,0.5;56958,1,6320,2.3
+Type0. Native child hit existing90s bound, exit143; enclosing test failed. Not treated as product success.
+POST13:23:56Z free50% swap2646.94MiB diskUsed354276116 available84011684 capacity81% iused6256862 ifree840116840
+18457,18454,577824,6.1;25353,25350,567936,2.1;39337,39336,1630128,9.1;39486,1,107936,0.4;56958,1,6720,60.8
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.pRHK3A TRASH_EXIT=0.
+Child exited before nested root /private/tmp/zgw-extension.pRHK3A/tmp/zgw-extension-native.ZGFhcF Trash exit0.
+
+13:25:31Z bash_5 command: bun test test/unit/agent-collaboration-extension.test.ts && bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free53% swap2646.94MiB diskUsed354535004 available83752796 capacity81% iused6257218 ifree837527960
+18457,18454,841648,2.5;25353,25350,676112,8.9;39337,39336,1947360,8.0;39486,1,152560,0.1;56958,1,7776,0.7
+23unitpass; type0. Native error native_signal_timeout:agent-peer-prompt at read-helper probe.
+Named bounded signal narrowed the failure; no time limit increase.
+POST13:25:44Z free52% swap2646.94MiB diskUsed354321804 available83965996 capacity81% iused6261793 ifree839659960
+18457,18454,836944,4.2;25353,25350,557328,3.0;39337,39336,1881664,8.1;39486,1,145232,0.1;56958,1,8176,52.5
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.lmKo6g TRASH_EXIT=0.
+sessions2 disposed/tool children closed/server stopped; native nested nDkVH2 Trash exit0.
+
+13:27:09Z bash_6 command: bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free57% swap2646.94MiB diskUsed354325704 available83962096 capacity81% iused6261790 ifree839620960
+18457,18454,1545744,11.2;25353,25350,630736,11.6;39337,39336,2486928,20.8;39486,1,154016,0.2;56958,1,8016,0.5
+Diagnostic trace: native write, two edits, read returned; path/live-lock probes returned.
+No read-helper-entered trace before native_signal_timeout:agent-peer-prompt.
+Root cause: deferred Bun expect(read).rejects blocked the abort/release action.
+Changed only fixture pending rejection checks to nonblocking node:assert/strict.rejects.
+Temporary step/boundary trace removed. Bounded exact-signal failure propagation retained.
+POST13:27:22Z free57% swap2646.94MiB diskUsed354408004 available83879796 capacity81% iused6266910 ifree838797960
+18457,18454,1798384,3.0;25353,25350,631696,1.9;39337,39336,2452608,4.5;39486,1,145280,0.2;56958,1,8176,51.2
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.ywTjic TRASH_EXIT=0.
+sessions2 disposed/tool children closed/server stopped; native nested cGRufH Trash exit0.
+
+13:29:41Z bash_7 command: bun test test/unit/agent-collaboration-extension.test.ts test/unit/agent-control.test.ts test/unit/agent-list-tool.test.ts && bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free56% swap2638.94MiB diskUsed354444280 available83843520 capacity81% iused6267435 ifree838435200
+18457,18454,1199312,1.8;25353,25350,717040,6.7;39337,39336,2041648,11.2;39486,1,152464,0.6;56958,1,8096,0.9
+68pass/0fail, type0, actual native1pass/0fail.
+Public composed read factory keeps selectedReadFolder/default native reader; no private SDK queue imports.
+POST13:29:45Z free56% swap2638.94MiB diskUsed354514012 available83773788 capacity81% iused6272416 ifree837737880
+18457,18454,1201056,2.0;25353,25350,720480,0.2;39337,39336,2042320,4.6;39486,1,152464,0.1;56958,1,8432,63.3
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.qZcqSu TRASH_EXIT=0.
+sessions2 disposed/tool children closed/server stopped; all nested fixture roots Trash exit0.
+
+13:32:24Z bash_9 command: bun test test/unit/agent-collaboration-extension.test.ts && bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free56% swap2638.94MiB diskUsed355129820 available83157980 capacity82% iused6285219 ifree831579800
+18457,18454,932976,2.9;25353,25350,692000,8.7;39337,39336,2768896,17.3;39486,1,154352,1.7;56958,1,7488,0.0
+24pass/0fail, type0, actual native1pass/0fail.
+Native8 rounds/26 tool results/34 scripted phases/networkAttempts0.
+After capability revoke identity=null while runtime ownedInFlight=1; after real helper exit ownedInFlight=0.
+Real production write/edit produced BOM+CRLF16 bytes; sealed digest and frames in native-final.json.
+Queued cancel/frozen/readonly/path/foreign-lock mutation admission0; approved core admits before first mutation.
+POST13:32:28Z free56% swap2638.94MiB diskUsed355197752 available83090048 capacity82% iused6290058 ifree830900480
+18457,18454,932976,0.5;25353,25350,693520,1.1;39337,39336,2768912,1.8;39486,1,154352,0.0;56958,1,10784,61.1
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.2WD73S TRASH_EXIT=0.
+Native root /private/tmp/zgw-extension.2WD73S/tmp/zgw-extension-native.R9RJbi Trash exit0.
+File roots XRp2kD/UbQqs9/ue38Si/1pBw8Z/80FPMY/QzIlHN/qVhNUW and snapshot98Mesp/HUCpJ2/VqfI4R Trash exit0.
+sessions2 disposed/tool children closed/server stopped/gates released; mutation observer restored.
+
+13:32:32Z bash_10 command: bun run test:mutation agent-collaboration-extension
+PRE free56% swap2638.94MiB diskUsed355198064 available83089736 capacity82% iused6290067 ifree830897360
+18457,18454,933520,31.3;25353,25350,696336,24.1;39337,39336,2769040,22.5;39486,1,154352,0.0;56958,1,10800,3.6
+seed2433605088 created14/killed14/survivors0; watcher14/newCases37; control275ms; per-mutant bound10000ms.
+All verdicts assertion-killed, no timeout kills/equivalent exemptions. Existing runner unchanged.
+Previous failed2250542320 and repair4289951382 remain in recovery-mutation.json.
+POST13:32:34Z free56% swap2638.94MiB diskUsed355202476 available83085324 capacity82% iused6290396 ifree830853240
+18457,18454,933472,1.4;25353,25350,697456,0.6;39337,39336,2769104,4.8;39486,1,154656,3.1;56958,1,10928,14.7
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.5cLIqc TRASH_EXIT=0.
+
+Final read-only checks: git diff --check exit0; source-final.json contains19 frozen source/test hashes.
+Core and both common proof modules match provider hashes. Existing local dependency link preserved, never staged.
+No source/test edits after the final acceptance and mutation. No running owned sessions/helpers/servers/watches.
+No commit/merge/push/version/production/delegation/auth change. Shared docs/Store/Hub/API/sibling source untouched.
+
+Readonly exact-read final correction (the preceding freeze describes the earlier file-only receipt).
+Concrete missing branch: existing main work/history tools were outside the readonly check.
+Only that invocation-lifetime check was added; no capability policy or authority counter.
+
+13:44:34Z bash_12 command: bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free57% swap2614.94MiB pressure1 diskUsed358345400 available79942400 capacity82% iused6489234 ifree799424000
+18457,18454,965360,2.1;25353,25350,847824,24.8;39337,39336,2616288,10.0;39486,1,186608,0.6;56958,1,12496,0.6
+Additional individual Bun:81970,81969,188160,0.0;82964,82958,281136,0.1;83075,83074,460240,0.0
+RED: expected read_only_continuation, actual work_http_404:null; readonly request reached fixture /internal/work.
+POST13:44:36Z free57% swap2614.94MiB pressure1 diskUsed358412216 available79875584 capacity82% iused6493936 ifree798755840
+18457,18454,965200,1.2;25353,25350,849136,0.2;39337,39336,2616368,3.6;39486,1,186608,0.0;56958,1,12544,59.5
+81970,81969,188160,0.0;82964,82958,281136,0.1;83075,83074,460240,0.0
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.jLkqRs TRASH_EXIT=0.
+Native root /private/tmp/zgw-extension.jLkqRs/tmp/zgw-extension-native.ZAtPaF Trash exit0; session1 disposed.
+
+13:46:49Z bash_13 command: bun test test/unit/agent-collaboration-extension.test.ts test/unit/agent-control.test.ts test/unit/agent-list-tool.test.ts && bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free57% swap2614.94MiB pressure1 diskUsed358401868 available79885932 capacity82% iused6493955 ifree798859320
+18457,18454,932704,1.7;25353,25350,871536,28.2;39337,39336,2984832,21.7;39486,1,185104,0.3;56958,1,12320,0.9
+81970,81969,188160,0.0;82964,82958,281680,0.0;83075,83074,460240,0.0
+70pass/0fail; type0. Native failed because fixture did not expose zgw_agent_history_search.
+Expected read_only_continuation, actual Tool zgw_agent_history_search not found.
+The fixture's explicit tools list was corrected; assertions and production restrictions were not weakened.
+POST13:46:53Z free58% swap2614.94MiB pressure1 diskUsed358470584 available79817216 capacity82% iused6498795 ifree798172160
+18457,18454,920464,1.0;25353,25350,654896,0.0;39337,39336,2646176,1.2;39486,1,165840,0.0;56958,1,12000,55.5
+81970,81969,188256,0.0;82964,82958,281776,0.0;83075,83074,460240,0.0
+WORK_EXIT=1 ROOT_TO_TRASH=/tmp/zgw-extension.bACWb3 TRASH_EXIT=0.
+Native root /private/tmp/zgw-extension.bACWb3/tmp/zgw-extension-native.BXVo0b Trash exit0.
+All seven file roots and three snapshot roots emitted by this run were also moved to Trash with exit0.
+
+13:47:09Z bash_14 command: bun run test:mutation agent-collaboration-extension
+PRE free57% swap2614.94MiB pressure1 diskUsed358470604 available79817196 capacity82% iused6498804 ifree798171960
+18457,18454,920512,6.1;25353,25350,665024,36.1;39337,39336,2646832,12.9;39486,1,166032,0.9;56958,1,12048,2.5
+81970,81969,188160,0.0;82964,82958,281664,0.0;83075,83074,460240,0.0
+seed2909305558 created15/killed15/survivors0; watcher15/newCases38; control315ms.
+All assertion-killed, no timeout/equivalent exemption. Final mutation source unchanged after this run.
+POST13:47:11Z free58% swap2614.94MiB pressure1 diskUsed358476116 available79811684 capacity82% iused6499143 ifree798116840
+18457,18454,920512,1.2;25353,25350,674544,0.9;39337,39336,2657680,2.6;39486,1,170080,3.8;56958,1,12096,12.4
+81970,81969,188160,0.0;82964,82958,281664,0.2;83075,83074,460240,0.0
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.LMD7qE TRASH_EXIT=0.
+
+13:47:44Z bash_15 command: bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts
+PRE free57% swap2614.94MiB pressure1 diskUsed358475528 available79812272 capacity82% iused6499158 ifree798122720
+18457,18454,920544,3.1;25353,25350,688064,13.2;39337,39336,2689696,9.6;39486,1,175024,0.3;56958,1,12224,0.0
+81970,81969,188160,0.0;82964,82958,281680,0.0;83075,83074,460240,0.0
+Type0; native1pass/0fail, sessions2, rounds8, actual toolResult28, scripted phases36, network0.
+Both existing readonly work/history tools returned read_only_continuation; work/history HTTP requests0.
+All original writer/edit/read/private-output/cancel/drain/snapshot/user-baseline scenarios reran and passed.
+POST13:47:47Z free58% swap2614.94MiB pressure1 diskUsed358543760 available79744040 capacity82% iused6503901 ifree797440400
+18457,18454,920544,1.4;25353,25350,688768,0.8;39337,39336,2596416,3.6;39486,1,174032,0.5;56958,1,12016,62.2
+81970,81969,188160,0.0;82964,82958,281664,0.0;83075,83074,460240,0.0
+WORK_EXIT=0 ROOT_TO_TRASH=/tmp/zgw-extension.HbquNf TRASH_EXIT=0.
+Native root /private/tmp/zgw-extension.HbquNf/tmp/zgw-extension-native.PWjJHq Trash exit0.
+Both sessions disposed, tool children closed, server stopped, gates released, observer restored.
+Other observed processes were not modified or stopped. No owned commands or monitors remain.
+Final artifact validation: source-final-r2.json matched all19 actual source/test hashes;
+all15 saved mutant before-lines matched those sources; result bodyUtf8Chunks matched bodySha256;
+sealedUtf8 matched the16-byte snapshot SHA. JSON parsed successfully. git diff --check exit0.
+Final HEAD/tree still ed56c7e86f5fd23caf3a66d9e2d7b9821052652a / 9e706638342e63aa0c5bf970277cf463651b3fa2.

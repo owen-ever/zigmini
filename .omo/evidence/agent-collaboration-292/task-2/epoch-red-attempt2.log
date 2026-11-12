@@ -1,0 +1,26 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts -t "without files"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-q9ONmh","connections":1}
+16 | 			const original = w.store.agentBinding("A"); ok(original);
+17 | 			w.store.advanceAgentLifecycle("A", 1);
+18 | 			const binding = { ...original, lifecycleEpoch: 2, inputId: queued.inputId, activationId: queued.id };
+19 | 			w.store.recordAgentBinding(binding);
+20 | 			// When the restored agent tries to claim an old queued input.
+21 | 			throws(() => w.store.claimAgentActivation({ activationId: queued.id, expectedRevision: 1, requestRevision: 1 }, binding, w.gate), { code: "lifecycle_conflict" });
+        ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-boundaries.ts:21:4)
+✗ Q-12 queued request without files cannot cross target restore epoch [17.90ms]
+
+ 0 pass
+ 33 filtered out
+ 1 fail
+Ran 1 test across 1 file. [43.00ms]
+error: script "heavy" exited with code 1
+T2_EPOCH_RED_EXIT=1

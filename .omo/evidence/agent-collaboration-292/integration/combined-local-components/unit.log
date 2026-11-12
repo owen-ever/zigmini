@@ -1,0 +1,171 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- bash .omo/ulw-execute/resource-observed.sh perl -e "alarm shift; exec @ARGV" "300" env "HOME=/tmp/zgw-combined18.9ze70o/unit/home" "ZIGMINI_HOME=/tmp/zgw-combined18.9ze70o/unit/runtime" "ZGW_HOME=/tmp/zgw-combined18.9ze70o/unit/runtime" bun test test/unit/managed-call.test.ts test/unit/agent-collaboration-artifacts.test.ts test/unit/agent-collaboration-lineage.test.ts test/unit/agent-collaboration-lineage-files.test.ts
+
+RESOURCE_PRE
+2026-11-06T05:32:49Z
+SHELL_PID=32067 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 48%
+vm.swapusage: total = 7168.00M  used = 6234.62M  free = 933.38M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 332474112 102667780    77% 6107372 1026677800    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 332474112 102667780    77% 6107372 1026677800    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+30198 30193 163168   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+31014 31010 761376  29.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1632000  16.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 112368   5.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4768   0.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 1692608  11.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-lineage-files.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-6zIt3W","connections":1}
+✓ lineage publication keeps actual sealed bytes scoped after external release [27.50ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-oqA67l","connections":1}
+✓ lineage provider barrier rejects newly scoped output before recipient grant [15.95ms]
+
+test/unit/agent-collaboration-artifacts.test.ts:
+✓ sealed bytes survive caller mutation and exclusive name collisions [1.51ms]
+✓ artifact file core refuses linked files and linked ancestors [1.35ms]
+✓ artifact file core enforces ten MiB and rejects traversal [11.47ms]
+T3_MANIFEST {"artifact":{"id":"d3ba858d-ba7e-464d-9284-973f4e8c89ed","producerConv":"main","requestId":null,"sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"mediaType":"text/plain","originalName":"보고서.txt","sealedName":"11ae67dc-9913-48db-9066-14e3c21f723c","state":"staged","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"61ab364c-e50d-44ca-a08d-a9e8653fdd5d","stagePayloadSha":"79c5824ddbfffee0b5664f23301b45fb9fac83d1cdc5ad77af632ea5ad23b0e8","provenance":{"transferId":"c6a818fd-7967-43f9-b5da-bbfe93c47742","transferAuthorityRef":null,"targetAgentId":"A","targetConvId":"A","targetLifecycleEpoch":1,"sourceInputId":"owner:main","sourceActivationId":null,"requestId":null,"rootId":null}},"copies":[{"artifactId":"d3ba858d-ba7e-464d-9284-973f4e8c89ed","requestId":"ebe04378-b24d-4b73-bd59-807b03b740d3","path":"source/ebe04378--보고서.txt","name":"ebe04378--보고서.txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"},{"artifactId":"d3ba858d-ba7e-464d-9284-973f4e8c89ed","requestId":"ebe04378-b24d-4b73-bd59-807b03b740d3","path":"source/ebe04378--보고서 (2).txt","name":"ebe04378--보고서 (2).txt","sha256":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8","bytes":9,"origin":"collaboration-copy"}],"readbackSha":"2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-pSH9vZ","connections":1}
+✓ stage seals real bytes and copies only after the request grant commits [31.79ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-FmMopO","connections":1}
+✓ stage digest mismatch leaves no accepted artifact and is not replayed [9.71ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-WYMGcO","connections":1}
+✓ stage rechecks the binding after its exact provider barrier [10.87ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-iIhMEh","connections":1}
+✓ read rejects another request and a revoked exact grant [11.70ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-ob4tdD","connections":1}
+✓ result sealing derives producedBy and preserves immutable output bytes [12.15ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-DLuVO9","connections":1}
+✓ source filenames preserve Unicode boundaries and exclusive immutable names [10.39ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-mi2MrJ","connections":1}
+✓ external growth during descriptor read is rejected without mixed bytes [10.76ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-h86jvo","connections":1}
+✓ result publication failure does not accept a partial manifest [10.36ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-w9IrVY","connections":1}
+✓ authority epoch changes fence the final bytes release [14.10ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-kycIWa","connections":1}
+✓ scoped stage waits for authority and never creates a source copy [12.94ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-2GVIuo","connections":1}
+✓ artifact release fences revocation after real readback [11.47ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-KVOQFH","connections":1}
+✓ result rejects operation limits before publishing any file [10.44ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-WDU7BN","connections":1}
+✓ result accepts ten ten-MiB files with one coherent manifest [206.42ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-8dZfwh","connections":1}
+✓ special files fail before a blocking read and stale epochs release no bytes [14.99ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-6cOv95","connections":1}
+✓ tampered sealed bytes fail digest readback before release [12.70ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-sQA72l","connections":1}
+✓ managed path restaging is rejected before its provider runs [8.57ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-pkC3k2","connections":1}
+✓ an ancestor rename is detected using directory descriptor identity [8.39ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-Bxa6Mh","connections":1}
+✓ interrupted writes leave only unreferenced pending bytes [8.64ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-lDb49C","connections":1}
+✓ trash protects live grants and preserves tombstones after explicit revoke [15.10ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-VphiQs","connections":1}
+✓ file origin follows copy identity across upload reuse and restore [40.81ms]
+
+test/unit/agent-collaboration-lineage.test.ts:
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-443NkU","connections":1}
+✓ lineage preserves sorted direct inputs in every explicit output [11.56ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-cqTUJt","connections":2}
+✓ lineage exact raw exposure when started [12.75ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-qctio2","connections":2}
+✓ lineage exact raw exposure when prior-owner [13.17ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-NZ42fX","connections":2}
+✓ lineage exact raw exposure when released [13.52ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-ZYv9qO","connections":2}
+✓ lineage exact raw exposure when revoked-after-release [13.73ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-GWOXjV","connections":1}
+✓ lineage consumed child preserves scoped inputs when files=false [12.11ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-rFflHv","connections":1}
+✓ lineage consumed child preserves scoped inputs when files=true [13.26ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-hSMIWv","connections":1}
+✓ lineage excludes an unconsumed child reply from managed output staging [16.00ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-pTgcKo","connections":1}
+✓ lineage held release joins its original execution when fresh=false [16.77ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-RMH97y","connections":1}
+✓ lineage held release joins its original execution when fresh=true [15.36ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-VvSOGn","connections":1}
+✓ lineage managed output rechecks at begin [12.45ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-Czkwq9","connections":1}
+✓ lineage managed output rechecks at claim [12.29ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-5BLsl0","connections":1}
+✓ lineage managed output rechecks at seal [11.94ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-s2N4ox","connections":1}
+✓ lineage managed output rechecks at admission [14.60ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-5En7Kp","connections":1}
+✓ lineage scoped execution still admits unrelated ordinary source [15.60ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-4kVEGR","connections":1}
+✓ lineage later scoped release cannot revoke an already committed independent copy [15.42ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-UomFVA","connections":1}
+✓ freeze wins against a previously started raw release [11.90ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-msnMvx","connections":1}
+✓ freeze prevents late held content from reopening result preparation [12.04ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-combined18.9ze70o/unit/tmp/collaboration-store-Xg153D","connections":1}
+✓ open held read prevents prepare before exact release instead of fabricating a race [13.12ms]
+
+test/unit/managed-call.test.ts:
+✓ accepts trusted agent call without exposing secret or granting authority [0.96ms]
+✓ accepts main identity with no agent [0.09ms]
+✓ rejects tampered method [0.16ms]
+✓ rejects tampered route [0.03ms]
+✓ rejects tampered operation [0.03ms]
+✓ rejects tampered bytes including JSON whitespace [0.05ms]
+✓ rejects another session secret [0.04ms]
+✓ rejects modified proof nonce without consuming a nonce [0.05ms]
+✓ rejects modified proof mac without consuming a nonce [0.02ms]
+✓ rejects consumed nonce while fresh retry preserves logical operation [0.08ms]
+✓ rejects retired gateway binding [0.03ms]
+✓ rejects changed trusted agentId [0.03ms]
+✓ rejects changed trusted convId [0.01ms]
+✓ rejects changed trusted convEpoch [0.01ms]
+✓ rejects changed trusted lifecycleEpoch
+✓ rejects changed trusted sessionPath [0.01ms]
+✓ rejects changed trusted durableSessionId
+✓ rejects changed trusted sessionIncarnation
+✓ rejects changed trusted gatewayGeneration
+✓ rejects changed trusted inputId
+✓ rejects changed trusted toolCallId
+✓ rejects changed trusted logicalCallId [0.01ms]
+✓ rejects changed trusted activationId
+✓ rejects forged proof identity even when resolver now matches it [0.03ms]
+✓ rejects role substitution and unsupported native roles [0.07ms]
+✓ rejects bearer alone malformed proof and unknown identity fields [0.06ms]
+✓ rejects foreign native instance with matching persisted IDs [0.02ms]
+✓ rejects native session path and durable ID changes [0.04ms]
+✓ rejects aborted native invocation [0.04ms]
+✓ rejects retired bridge identity even with live native manager [0.02ms]
+✓ preserves guarded native retirement errors [0.02ms]
+✓ claims one nonce under concurrent delivery [0.43ms]
+
+ 76 pass
+ 0 fail
+ 69 expect() calls
+Ran 76 tests across 4 files. [839.00ms]
+WORK_EXIT=0
+
+RESOURCE_POST
+2026-11-06T05:32:49Z
+SHELL_PID=32067 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 47%
+vm.swapusage: total = 7168.00M  used = 6234.62M  free = 933.38M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 332608172 102533720    77% 6107745 1025337200    1%   /System/Volumes/Data
+/dev/disk3s5   482797652 332608172 102533720    77% 6107745 1025337200    1%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+30198 30193 163152   0.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+31014 31010 627200   6.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1539216   4.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 113408   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4080   4.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 1451072   2.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun

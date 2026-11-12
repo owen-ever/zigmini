@@ -1,0 +1,77 @@
+{
+  "status": "frozen-b1-repair-inputs",
+  "date": "2026-11-08",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-mutable-core-5b22e7fc",
+  "branch": "feat/collaboration292-mutable-core-5b22e7fc",
+  "base": "06a07dfdd83c15c9cac6e3d85d670daf3b4dcee7",
+  "actualEval": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "source": "This repair session's first eval, actual env values before reading or editing."
+  },
+  "changedThisAttempt": [
+    {
+      "path": "src/agent/file-core.ts",
+      "beforeSha256": "f3277202b04d1a088f1c2beedc1a6ef912688f97a17437c9809b082e84235f5a",
+      "afterSha256": "080c706386bf13e6ad375bb4c0e8416082a4270300dcecd253512227a789c8ad",
+      "delta": "Close root on constructor fstat failure; close acquired ancestor before failed chain registration. No public contract or ABI changes."
+    },
+    {
+      "path": "test/unit/agent-collaboration-mutable-core.guards.ts",
+      "beforeSha256": "c0c328ad52929fde514559fdc7972d02d082b520b4ecc30081f905569505f97d",
+      "afterSha256": "8bb3bfb90d68713573d5ebf0585fdba04bcc7c3fd23abd015a1c3ac4f8937ec6",
+      "delta": "Four deterministic B1 cases record descriptors at fstat before injected failure, match real close, probe EBADF, preserve exact errors and filesystem state. Preserve fstat overloads."
+    },
+    {
+      "path": "test/mutation/agent-collaboration-mutable-core.test.ts",
+      "beforeSha256": "9a181344fb9969befe75eec46e8b28502210c6e14a6b32f377c1d3e82587d6c6",
+      "afterSha256": "c5f981da0a0d0b3e6cb7204a698a3a8af39ec96f1e4382ea798335af7ff64c56",
+      "delta": "Require two real-source close-deletion mutants in addition to the existing fresh-seed sample."
+    }
+  ],
+  "unchangedPriorProductAndTestInputs": {
+    "test/unit/agent-collaboration-mutable-core.test.ts": "cdf8869ba41fdb5ebe4ac293561d920190a27213482efb7e7cb5d05b6adaae9b",
+    "test/mutation/agent-collaboration-artifacts.test.ts": "6bc638d6e33d4132563bcea4d9252d4a08561f37c5a75e712de28045560cf676",
+    "src/agent/artifacts.ts": "40c3dcd26594d93559bad992ffb3a921f48be6031b1b719ab7c07d3b4d75356f",
+    "src/agent/api.ts": "c5612be2322599dfa6d4250751f2b838cde9d11a8d83824c2ced8a42445f4561",
+    "src/agent/files.ts": "c6c5b53e009e8ffe01c09ce3bc43b8737c716c55f768204a89ad01298f171ffe",
+    "test/unit/agent-collaboration-artifacts.test.ts": "128d8c72ea2581d09f2579dd8d010d2f563ec3e52325a126f8926c63fc56ba86",
+    "test/unit/agent-api.test.ts": "721347a27cd3d05e9eba68c0de58ac3592af137a5cf0ca2423aa02f23d270b39",
+    "test/unit/agent-files.test.ts": "1dd81a82657be886aa1d78214025467122bded4b9982b1f60c9a28e7899c3d57",
+    "bun.lock": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "package.json": "ee6b36fc47c2def331d0d5bdb6e528c3297a0d5af0eec6bf590125bb1407d0d7"
+  },
+  "preservedRejectedSnapshot": {
+    ".omo/evidence/agent-collaboration-292/task-3/mutable/DoneClaim.md": "73284aba67d315dfa5b999305804e0ea0e40b2cd91b61aca283193b2df44418f",
+    ".omo/evidence/agent-collaboration-292/task-3/mutable/inputs.json": "ae3659ea227901a4ab0f8caaa91362be322dbead42ef4679498d332d412fbaf5"
+  },
+  "externalInputs": [
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/plans/agent-collaboration-292.md",
+      "sha256": "49c01ba0ee02eca2578914f4fe149bb29d9f8ec804176318da5873bcdaa43c3a"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/interfaces/snapshot-boundary-accepted.md",
+      "sha256": "9364bd28e5474ff16a13313695bbbf2f7e01d92421399fd55666eb99abb0ac18"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/collaboration292-extension-5b22e7fc/.omo/evidence/agent-collaboration-292/task-4/extension/core-required.md",
+      "sha256": "33df13e4f5f0e90b9696a830df78d269bc37e1716b23ceded29a0187d24cc3c2"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/task-3/mutable-review-command21-b1.md",
+      "sha256": "b90ef26207f248a127e75e06a11f25c132646f8a052fad31d418d76471cbe5df"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+      "sha256": "c322bcce69fae1b787aa15e579731dfe63eaa69bd7190613ba0c6649de144248"
+    }
+  ],
+  "linux": {
+    "ubuntuImage": "sha256:ac3a3d13e90c660a1cb3e89ec695533399f7378dc1ae5fbdc28eb5781d561594",
+    "bunSourceImage": "sha256:891292c4e226a68b4fe2f070ae8b3c0737de1ca1f335c27a30a5ec9d0914e6f1",
+    "bunSha256": "029ece746ac9f970c76d8f48bdd1b1d0c52f3636b74d19f546f5e7c1165c0abe",
+    "runtime": "Ubuntu 24.04 arm64 / glibc 2.39 / Bun 1.4.3",
+    "mappingChanged": false
+  }
+}

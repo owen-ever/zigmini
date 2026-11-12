@@ -1,0 +1,49 @@
+status: exited_1 exit_code: 1
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a3.7W2i8u/home" "ZGW_HOME=/tmp/zgw-t2-a3.7W2i8u/home" perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern "B1|B2"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_B1_BEFORE {"cancelled":{"requestId":"92714010-c14a-4a52-a594-bf1b154ce738","state":"cancelled","revision":4},"readId":"cancel-read","releases":0}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-uyHUEP","connections":1}
+52 | 			strictEqual(cancelled.state, "cancelled");
+53 | 			deepStrictEqual(w.store.agentBinding(binding.convId), binding);
+54 | 			// When the same read and binding attempt a late payload release.
+55 | 			const before = w.store.recentEvents(binding.convId).filter(event => event.type === "agent.collaboration.release");
+56 | 			console.log("T2_B1_BEFORE", JSON.stringify({ cancelled, readId: reader.readId, releases: before.length }));
+57 | 			throws(() => w.store.claimAgentArtifactReadRelease(reader.readId, binding, w.gate), { code: "read_cancelled" });
+        ^
+AssertionError: Missing expected exception.
+      at innerFail (node:assert:50:32)
+      at expectsError (node:assert:385:14)
+      at throws (node:assert:430:15)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-repairs.ts:57:4)
+✗ B1 cancelled request rejects late content release after exact reader settlement [22.14ms]
+T2_B2_BEFORE {"parentId":"07c4163d-7a66-4f3d-a861-f30b2877c6d1","parentState":"running","activationRequestId":"8e5bf745-fe7e-4190-9741-443179c5e1b3"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-MkvYXq","connections":1}
+66 | 		const w = world(storage);
+67 | 		try {
+68 | 			const { parent, binding, reply } = resumeParent(w);
+69 | 			console.log("T2_B2_BEFORE", JSON.stringify({ parentId: parent.id, parentState: parent.state, activationRequestId: reply.requestId }));
+70 | 			// When the continuation publishes a file result through prepare, settle and commit.
+71 | 			const staged = w.store.prepareAgentResult({ requestId: parent.id, expectedRevision: parent.revision, files }, binding);
+                               ^
+error: result_conflict
+      at transaction (bun:sqlite:407:13)
+      at run (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/agent-collaboration-store-repairs.ts:71:27)
+✗ B2 exact consumed child reply prepares and commits the parent result manifest [9.75ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-oDWiE9","connections":1}
+✓ B2 unrelated running request cannot borrow another parents reply [8.96ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-LgP28g","connections":1}
+✓ B2 parent result preparation rejects revision continuation [8.37ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-rYTy5F","connections":1}
+✓ B2 parent result preparation rejects old_binding continuation [8.02ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-K1Cosy","connections":1}
+✓ B2 parent result preparation rejects changed_binding continuation [8.02ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a3.7W2i8u/collaboration-store-KwUNMm","connections":1}
+✓ B2 parent result preparation rejects epoch continuation [8.33ms]
+
+ 5 pass
+ 34 filtered out
+ 2 fail
+Ran 7 tests across 1 file. [96.00ms]
+error: script "heavy" exited with code 1

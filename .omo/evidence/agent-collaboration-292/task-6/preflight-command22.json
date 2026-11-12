@@ -1,0 +1,42 @@
+{
+  "command_seq": 22,
+  "phase": "T6 typed admission and serialized execution",
+  "base": "136036896203db74f661c2dd6adb8894b61dceb8",
+  "tree": "b8872215a7d14185a55df1069fb8833745a93dd6",
+  "branch": "feat/collaboration292-admission-5b22e7fc",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-admission-5b22e7fc",
+  "brief": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/T6-admission-command22.md",
+  "approvedPlanSha256": "d544fc8b5e975bb3413eccc6a7c7a53c7513e9acc949bb70b57f9a7cf1a837c8",
+  "upstream": {
+    "component": "T5 native authenticated ingress/file transport and stable list identifiers",
+    "codeReview": "APPROVE / CONFIRMED",
+    "typecheck": "exit0",
+    "apiNative": "32/0",
+    "mutation": "seed119904133,10 assertion kills/0 survivors",
+    "canonicalScan": "default baseline4, freshness verified, scope all, exit0/findings0",
+    "actualGitObjectCheckedByParent": true,
+    "featureBranchFastForward": true,
+    "devIntegrated": false,
+    "wholeT5": "NOT_READY"
+  },
+  "dependencyLink": {
+    "path": "node_modules",
+    "target": "~/Developer/zigmini-gateway/node_modules",
+    "owner": "parent",
+    "localOnly": true,
+    "mustNotCommitOrDelete": true
+  },
+  "routingEvidence": {
+    "deepHigh": "Existing st_01a1bba6 actual requested/resolved/effective route is chatgpt-subscription; saved record has no fallback_models",
+    "deepLow": "Existing st_01a1bbb9 saved primary and fallback_models are all chatgpt-subscription",
+    "quickNotSelected": "Its saved fallback includes anthropic-subscription",
+    "globalProfile": "Read-only ~/.omo/omo.jsonc selects chatgpt-subscription/gpt-6-astra",
+    "settingsChanged": false,
+    "newExecutionsMustReportActualEnvironment": true
+  },
+  "remainingExternalBoundaries": ["T5 owner release", "actual293 metadata/export/reader adapter", "actual294 authority/outcome", "T7 owner ingress", "T8 result and settle"],
+  "productEditsStarted": false,
+  "paidApiAllowed": false,
+  "newResetLoginOrGlobalSettingsAllowed": false,
+  "commitPushOrDeploymentAllowedForWorkers": false
+}

@@ -1,0 +1,27 @@
+status: exited_1 exit_code: 1
+OWNED_CACHE_ROOT=/tmp/zgw-collab-t1-mutation.PX9KkA
+$ bun host/heavy-slot.ts run mutation -- perl -e "alarm shift; exec @ARGV" "180" bun run test:mutation agent-collaboration-fixture
+$ bun scripts/mutation-run.ts agent-collaboration-fixture
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=67175
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-fixture.test.ts:
+122 | 	for (const { file, anchor, lines: span } of regions) {
+123 | 		const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
+124 | 		const [start, end] = region(lines, anchor, span);
+125 | 		for (let line = start; line <= end; line++) {
+126 | 			const before = lines[line]!;
+127 | 			const code = before.trim();
+                      ^
+TypeError: undefined is not an object (evaluating 'before.trim')
+      at enumerateMutants (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/fixtures/mutation.ts:127:17)
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc/test/mutation/agent-collaboration-fixture.test.ts:9:21)
+(fail) fixture baseline guards kill a bounded fresh-seed sample [0.59ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [8.00ms]
+MUTATION_FILE_FAILED file=agent-collaboration-fixture.test.ts seed=unknown
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=0
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1

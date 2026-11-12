@@ -1,0 +1,47 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t3-types2.NMHDuP/home" "ZGW_HOME=/tmp/zgw-t3-types2.NMHDuP/home" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run typecheck
+
+RESOURCE_PRE
+2026-11-06T03:20:38Z
+SHELL_PID=72750 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 54%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321916896 114272568    74% 5587312 1142725680    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321916896 114272568    74% 5587312 1142725680    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 632672  22.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 2009120  17.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 161152   6.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5888   1.1 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 761360  12.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ tsc --noEmit
+test/unit/agent-collaboration-artifacts-boundaries.guards.ts(31,63): error TS2345: Argument of type '(args_0: number, args_1: ArrayBufferView<ArrayBufferLike>, args_2: number | ReadOptions | undefined, args_3: unknown, args_4: unknown) => number' is not assignable to parameter of type '{ (fd: number, buffer: ArrayBufferView<ArrayBufferLike>, offset: number, length: number, position: ReadPosition | null): number; (fd: number, buffer: ArrayBufferView<...>, opts?: ReadOptions | undefined): number; }'.
+  Target signature provides too few arguments. Expected 5 or more, but got 3.
+test/unit/agent-collaboration-artifacts-boundaries.guards.ts(32,23): error TS2345: Argument of type 'number | ReadOptions | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+test/unit/agent-collaboration-artifacts-boundaries.guards.ts(74,34): error TS2719: Type '{ readonly assertAccess: (tx: import("bun:sqlite").Database, source: import("~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/collaboration-types").CollaborationBinding, target: import("~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/coll...' is not assignable to type '{ readonly assertAccess: (tx: import("bun:sqlite").Database, source: import("~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/collaboration-types").CollaborationBinding, target: import("~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/src/agent/coll...'. Two different types with this name exist, but they are unrelated.
+  Type '{ readonly assertAccess: (tx: Database, source: CollaborationBinding, target: CollaborationTarget) => undefined; readonly assertSelectedExportEligible?: ((tx: Database, receipt: AttachmentOrigin) => undefined) | undefined; readonly assertTransferAuthority?: ((tx: Database, stage: AgentArtifactStage) => undefined) | ...' is not assignable to type '{ readonly mode: "standalone"; }'.
+    Types of property 'mode' are incompatible.
+      Type '"authority"' is not assignable to type '"standalone"'.
+error: script "typecheck" exited with code 1
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:20:39Z
+SHELL_PID=72750 SLOT_KIND=test
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 52%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 322040408 114149056    74% 5587517 1141490560    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 322040408 114149056    74% 5587517 1141490560    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 525984  17.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1753008  43.0 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 158624  46.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   4720   6.8 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 531440   6.1 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1

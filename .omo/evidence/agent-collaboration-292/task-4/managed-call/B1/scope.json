@@ -1,0 +1,25 @@
+{
+  "command_seq": 13,
+  "status": "red-before-fix",
+  "owner": "parent",
+  "hypothesis": "The contract file requires ZGW_MANAGED_NATIVE_DIST and a hand-picked ZIGMINI_HOME prefix before reaching the installed SDK.",
+  "scope": [
+    "test/contract/agent-collaboration-managed-call.test.ts",
+    "test/fixtures/managed-call-native.ts only if required"
+  ],
+  "entry": "same exact contract file under clean env; ZGW_OMO_BIN is the supported candidate input; no custom dist/home supplied",
+  "fix": "Resolve the standard candidate SDK before creating an owned sandbox, execute the unchanged native assertions in an isolated child test process, and clean the sandbox on every exit. Avoid mutating the suite process global fetch/HOME.",
+  "verify": [
+    "existing contract red with no custom variables",
+    "same contract green with supported candidate only",
+    "typecheck"
+  ],
+  "reuse": [
+    "32 helper unit cases",
+    "seed3118504138 mutation10 killed",
+    "previous native behavior evidence"
+  ],
+  "bounds": "300 second outer command, exact child exit signal and finally cleanup; existing complete resource-observed wrapper in a heavy test slot",
+  "cleanup": "Child exits before root is moved to macOS Trash. On non-macOS CI there is no macOS Trash, so remove only the freshly-created test root.",
+  "no_skips": true
+}

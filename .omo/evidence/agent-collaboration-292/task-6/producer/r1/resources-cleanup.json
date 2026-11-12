@@ -1,0 +1,158 @@
+{
+  "status": "CONFIRMED",
+  "remainingOwnedProcesses": 0,
+  "remainingOwnedListeners": 0,
+  "remainingOwnedRoots": [],
+  "native": [
+    {
+      "processesStopped": true,
+      "serverStopped": true,
+      "storeClosed": true,
+      "listeners": 0,
+      "pendingEvents": 0,
+      "closedPorts": [
+        61182,
+        61183,
+        61184
+      ],
+      "remainingOwnedPorts": [],
+      "processReceipt": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/t6.LFyqso/zgw-contract-8tEG2c\", \"remaining\": [], \"stopped\": [13533, 13541, 13555, 13559]}"
+      ]
+    },
+    {
+      "processesStopped": true,
+      "serverStopped": true,
+      "storeClosed": true,
+      "listeners": 0,
+      "pendingEvents": 0,
+      "closedPorts": [
+        61194,
+        61195,
+        61196
+      ],
+      "remainingOwnedPorts": [],
+      "processReceipt": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/t6.LFyqso/zgw-contract-vg1eot\", \"remaining\": [], \"stopped\": [13631, 13636, 13653, 13657]}"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "file": "red.raw.log",
+      "monitor": "Monitor started with ID: mon_DRFHBYQMZZP2XS7D",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:38:35Z",
+      "post": "2026-11-08T19:38:42Z",
+      "workExit": 1,
+      "rootMoves": [
+        "ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.dDhDnu/zgw-contract-G6NAgR",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.dDhDnu"
+      ]
+    },
+    {
+      "file": "green-initial.raw.log",
+      "monitor": "Monitor started with ID: mon_CFW9EQYAQA4KCYG3",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:42:16Z",
+      "post": "2026-11-08T19:42:27Z",
+      "workExit": 0,
+      "rootMoves": [
+        "ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.NWnJCH/zgw-contract-5FJvnc",
+        "ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.NWnJCH/zgw-contract-7Ztrts",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.NWnJCH"
+      ]
+    },
+    {
+      "file": "type-initial.raw.log",
+      "monitor": "Monitor started with ID: mon_P6AGJ5WGH0V8RN08",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:42:16Z",
+      "post": "2026-11-08T19:42:17Z",
+      "workExit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.x7OYMJ"
+      ]
+    },
+    {
+      "file": "green.raw.log",
+      "monitor": "Monitor started with ID: mon_9BZ5ETWZT6EPX1WF",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:44:00Z",
+      "post": "2026-11-08T19:44:10Z",
+      "workExit": 0,
+      "rootMoves": [
+        "ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.LFyqso/zgw-contract-8tEG2c",
+        "ADMISSION_NATIVE_ROOT_TO_TRASH /private/tmp/t6.LFyqso/zgw-contract-vg1eot",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.LFyqso"
+      ]
+    },
+    {
+      "file": "mutation.raw.log",
+      "monitor": "Monitor started with ID: mon_4NNJXF2MBMHRQHS9",
+      "fullOutput": false,
+      "pre": null,
+      "post": "2026-11-08T19:44:02Z",
+      "workExit": 0,
+      "rootMoves": [
+        "ADMISSION_MUTATION_ROOT_TO_TRASH /tmp/zgw-mutant-run-Ftp7Eg/admission-mutants-NOUzrb",
+        "ADMISSION_SUPERVISOR_ROOT_TO_TRASH /tmp/zgw-mutant-run-Ftp7Eg",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.JEm5Bc"
+      ]
+    },
+    {
+      "file": "api-initial.raw.log",
+      "monitor": "Monitor started with ID: mon_ZJ5FJF1NVSFDDEFV",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:45:08Z",
+      "post": "2026-11-08T19:45:17Z",
+      "workExit": 1,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.lc7lNg"
+      ]
+    },
+    {
+      "file": "type-final.raw.log",
+      "monitor": "Monitor started with ID: mon_7TYC3Y9SQTKG0GWY",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:45:08Z",
+      "post": "2026-11-08T19:45:09Z",
+      "workExit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.p92D1R"
+      ]
+    },
+    {
+      "file": "mutation-frozen.raw.log",
+      "monitor": "Monitor started with ID: mon_DS3A20A171XYQ01R",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:47:11Z",
+      "post": "2026-11-08T19:47:13Z",
+      "workExit": 0,
+      "rootMoves": [
+        "ADMISSION_MUTATION_ROOT_TO_TRASH /tmp/zgw-mutant-run-eWBt5l/admission-mutants-MgirJx",
+        "ADMISSION_SUPERVISOR_ROOT_TO_TRASH /tmp/zgw-mutant-run-eWBt5l",
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.5QO64m"
+      ]
+    },
+    {
+      "file": "api-target-type.raw.log",
+      "monitor": "Monitor started with ID: mon_4NXSEQRFEXEXBHAZ",
+      "fullOutput": true,
+      "pre": "2026-11-08T19:47:11Z",
+      "post": "2026-11-08T19:47:14Z",
+      "workExit": 0,
+      "rootMoves": [
+        "OWNED_ROOT_TO_TRASH=/tmp/t6.OosiSS"
+      ]
+    }
+  ],
+  "preserved": [
+    "all original T6 handoff files",
+    "original c739 manifest",
+    "all R1 RED and failure logs",
+    "source",
+    "parent node_modules symlink"
+  ],
+  "v1Untouched": true
+}

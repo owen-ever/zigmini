@@ -1,0 +1,44 @@
+{
+  "command_seq": 22,
+  "scope": "Verified native request ingress, file transport and stable list identifiers; not full T5",
+  "base": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "sourceManifest": "api/command22-type-repair/manifest.json",
+  "sourceManifestSha256": "a462f989754b41836d5042afabd2b0fc0f5a1b0f2ceadbd5f569f166c546dc92",
+  "inputRule": "combined/command22-inputs.sha25639 rows plus the5 manifest overrides",
+  "verification": {
+    "auditor": "st_01a1bbb9",
+    "runtime": "chatgpt-subscription/gpt-6.1-sol",
+    "inputEvidence": "combined/command22-repair-audit.json",
+    "typecheck": "exit0",
+    "apiNative": "32 pass/0 fail,103 assertions",
+    "affectedFileFixture": "8 pass/0 fail",
+    "mutation": "seed2130533896,10 assertion kills/0 survivors,10/44 watchers",
+    "reused": "Unchanged control56, list unit6, list mutant5 and final list endpoint1/0 with17 assertions",
+    "archivalGap": "EVIDENCE-01 closed by original-record audit in combined/command22-deadline-audit.json",
+    "rerunForArchivalGap": false
+  },
+  "independentCodeReview": {
+    "reviewer": "st_01a1bbbe",
+    "runtime": "chatgpt-subscription/gpt-6-astra",
+    "verdict": "APPROVE / CONFIRMED for native ingress/file transport code",
+    "receipt": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/evidence/agent-collaboration-292/task-5/review-command22.md",
+    "resolved": ["B1 exact persisted input/tool ancestry", "B2 logical policy with private descriptor/lock fences", "B4 actual runtime/type evidence"],
+    "additionalBlockingCodeFindings": 0,
+    "historicalCondition": "EVIDENCE-01 was open at review time; the later separate independent delta audit closed it without code changes"
+  },
+  "finalization": {
+    "canonicalSecurityScan": "pending for final proposed files",
+    "localComponentCommit": "pending",
+    "featureIntegration": "pending"
+  },
+  "wholeT5": "NOT_READY",
+  "remaining": [
+    "B3 actual authenticated owner principal, conversation control/revision/revoke and owner artifact release",
+    "T6 typed dispatch and consumed activation",
+    "T7 authenticated owner ingress",
+    "T8 durable result intent and settle",
+    "293 metadata/export/reader integration and294 authority/outcome/release plus final joint acceptance"
+  ],
+  "devIntegrated": false,
+  "productionActions": false
+}

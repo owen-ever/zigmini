@@ -1,0 +1,73 @@
+{
+  "command": "bun run test:mutation agent-collaboration-extension",
+  "startedAt": "2026-11-06T05:51:16Z",
+  "finishedAt": "2026-11-06T05:51:17Z",
+  "exitCode": 0,
+  "seed": 3576516693,
+  "created": 5,
+  "killed": 5,
+  "survivors": 0,
+  "watchers": 5,
+  "newCases": 17,
+  "equivalent": [],
+  "controlMs": 48,
+  "timeoutMs": 10000,
+  "results": [
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 102,
+      "operator": "extension-0-1",
+      "before": "\tif (api.sessionKind !== \"interactive\" || (role !== \"main\" && role !== \"agent\") || (role === \"agent\" && !api.sessionContext.zgw_agent)) return;",
+      "after": "\tif (api.sessionKind === \"never\" || (role !== \"main\" && role !== \"agent\") || (role === \"agent\" && !api.sessionContext.zgw_agent)) return;",
+      "killedBy": "excludes work CLI speech and duplicate registration: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 64,
+      "operator": "extension-1-1",
+      "before": "\tif (Object.keys(p).some(k => !Object.hasOwn(spec.fields, k)) || spec.required.some(k => !Object.hasOwn(p, k))) fail(\"invalid_payload\");",
+      "after": "\tif (Object.keys(p).length === 0 || spec.required.some(k => !Object.hasOwn(p, k))) fail(\"invalid_payload\");",
+      "killedBy": "rejects model sender parent activation and authority fields: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 147,
+      "operator": "extension-2-0",
+      "before": "\t\tif (!text(b.definitionSha) || b.definitionSha !== this.snapshot.definitionSha) return fail(\"version_conflict\");",
+      "after": "\t\tif (!text(b.definitionSha) || false) return fail(\"version_conflict\");",
+      "killedBy": "rejects stale applied SHA before dispatch: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 192,
+      "operator": "extension-3-0",
+      "before": "\t\tif (call.signal?.aborted || ctx.sessionManager !== this.runtime?.sessionManager) return fail(\"native_context_mismatch\");",
+      "after": "\t\tif (call.signal?.aborted || false) return fail(\"native_context_mismatch\");",
+      "killedBy": "rejects foreign native manager with same persisted IDs: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "file": "host/omo-bridge/agent-collaboration.ts",
+      "line": 176,
+      "operator": "extension-4-0",
+      "before": "\t\t\tif (this.frozen) fail(\"request_blocked\");",
+      "after": "\t\t\tif (false) fail(\"request_blocked\");",
+      "killedBy": "result freezes captured writes and subsequent peer calls: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "cleanup": {
+    "ownedRoot": "/tmp/zgw-extension.KEDJw4",
+    "trashExit": 0,
+    "runner": "existing bounded mutation runner; no runner changes"
+  },
+  "scope": "identity/schema/applied-SHA/foreign-manager/freeze only; native file glue still NOT_READY"
+}

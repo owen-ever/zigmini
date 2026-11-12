@@ -1,0 +1,34 @@
+{
+  "status": "CONFIRMED",
+  "runs": [
+    {
+      "id": "endpoint",
+      "monitor": "mon_J40VD97FSK264TVN",
+      "root": "/tmp/zgw-t5-combined-c22-endpoint.kTvRIs",
+      "childExit": 0,
+      "ownedOpenFilesOutput": "",
+      "ownedOpenFilesExit": 1,
+      "trashExit": 0,
+      "monitorExit": 0
+    },
+    {
+      "id": "typecheck",
+      "monitor": "mon_0W3W50Z05Y9AJSGZ",
+      "root": "/tmp/zgw-t5-combined-c22-typecheck.ljlESu",
+      "childExit": 1,
+      "ownedOpenFilesOutput": "",
+      "ownedOpenFilesExit": 1,
+      "trashExit": 0,
+      "monitorExit": 1
+    }
+  ],
+  "cleanupMechanism": "각 bounded 명령의 EXIT trap은 자식 종료 후 lsof -nP +D로 root 내부 open file 부재를 관측하고, 정확한 root를 출력한 뒤 /usr/bin/trash로 이동했다.",
+  "processProof": "endpoint의 기존 stopQuestionGateway가 gateway.process.exited를 await한 후 test가 종료됐다. RPC server는 finally에서 stop됐다. typecheck 프로세스도 종료됐고 두 monitor가 terminal 상태다.",
+  "internalFixtureCleanup": "기존 endpoint finally는 자체 임시 gateway home을 rmSync로 제거한다. 이 정책을 바꾸거나 다른 lane 소스를 수정하지 않았다. verifier가 만든 outer root 두 개는 Trash로 옮겼다.",
+  "sharedHeavySlots": "기존 total2/per-kind test2 슬롯을 사용했으며 대기 원문을 보존했다. 강제 해제하거나 타 owner PID를 종료하지 않았다.",
+  "remainingOwnedExecutions": 0,
+  "remainingOwnedMonitors": 0,
+  "dependencyLink": {"path": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc/node_modules", "target": "~/Developer/zigmini-gateway/node_modules", "preserved": true},
+  "production": "운영 DB·서비스·mutating API를 열거나 호출하지 않았다. 실제 HOME은 공용 heavy 슬롯 경로 확인에만 outer supervisor에 전달했고 시험 HOME/runtime/cache는 격리했다.",
+  "scope": "소스·시험·형제 작업·설치 엔진·공유 링크·기존 증거를 변경하지 않았다."
+}

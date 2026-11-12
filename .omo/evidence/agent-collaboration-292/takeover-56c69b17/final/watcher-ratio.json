@@ -1,0 +1,12 @@
+{
+  "head": "16d24b34",
+  "base": "c93a232a (merge-base with origin/dev)",
+  "method": "count of added test()/it() cases in *.test.ts files changed vs base; mutation = test/mutation/**",
+  "newCases": 96,
+  "mutationWatcherCases": 30,
+  "ratioPercent": 31.2,
+  "threshold": 20,
+  "pass": true,
+  "note": "each mutation file applies many seeded real code mutants per case; guard entries (234) are counted separately and not in the ratio",
+  "ts": "2026-11-12T05:09:37.187Z"
+}

@@ -1,0 +1,50 @@
+{
+  "classification": "CONFIRMED",
+  "allOwnedValidationAndMonitorsFinished": true,
+  "subagentsSpawned": 0,
+  "cleanEnvironment": {
+    "outer": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 NODE_COMPILE_CACHE BUN_RUNTIME_TRANSPILER_CACHE_PATH",
+    "userAndLogname": "actual values preserved, not printed",
+    "slot": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation>",
+    "resourceWrapper": "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh",
+    "inner": "HOME=$R ZIGMINI_HOME=$R/runtime ZGW_HOME=$R/runtime",
+    "sdk": "~/.zigmini/omo/5.1.51-zgw.4/node_modules/.bin/omo",
+    "executionAlarmSeconds": 210
+  },
+  "admissionDeadline": {
+    "monitor": "mon_6E3F0GKBRERXRP92",
+    "status": "timed_out",
+    "watchDeadlineSeconds": 260,
+    "observedOutput": "Shared test slot wait only; occupying pids35250/35944. No RESOURCE_PRE and no tsc command.",
+    "compilerStarted": false,
+    "compilerVerdict": "NOT_RUN",
+    "root": "/tmp/zgw-t5-api-c22-typecheck.zvyHbj",
+    "ownedOpenFilesExit": 1,
+    "trashExit": 0,
+    "recovery": "Only after old watcher ended and its root was closed/trashed, schedule tsc once with a3600-second admission watch. The actual210-second work alarm and test limits did not change."
+  },
+  "completedRoots": [
+    {"path":"/tmp/zgw-t5-api-c22-api.dqXg1i","workExit":0,"trashExit":0},
+    {"path":"/tmp/zgw-t5-api-c22-files.6PadFH","workExit":0,"trashExit":0},
+    {"path":"/tmp/zgw-t5-api-c22-mutation.RcWZUy","workExit":0,"trashExit":0},
+    {"path":"/tmp/zgw-t5-api-c22-typecheck-final.B4t9Yz","workExit":0,"trashExit":0}
+  ],
+  "nestedRoots": {
+    "native": "/private/tmp/zgw-t5-api-c22-api.dqXg1i/zgw-contract-r0ANeK",
+    "fileFixture": [
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-378rlF",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-Sh9Yai",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-XQSFXy",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-Kayr2c",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-ADWZre",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-O51lIa",
+      "/private/tmp/zgw-t5-api-c22-files.6PadFH/extension-file-pCfJsi"
+    ],
+    "mutation": "/tmp/zgw-mutant-run-Vysyra/api-mutants-CV5eQ7",
+    "disposition": "Each explicit fixture root was trashed by its existing finally; successful tests assert Trash exit0. Existing mutation-run supervisor performed its own standard wrapper cleanup."
+  },
+  "runtimeCleanup": "Native harness awaited owned session/process cleanup; HTTP servers and Store closed in finally. No other lane processes, nodes or roots were stopped.",
+  "productionAccess": false,
+  "commitsOrInstalls": false,
+  "observations": ["resources.log","typecheck.raw.log"]
+}

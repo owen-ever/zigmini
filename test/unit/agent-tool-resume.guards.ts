@@ -371,13 +371,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "D2: the engine operation id of a held call is agent-op:<toolCallId>", run: (m) => {
 		strictEqual(m.agentToolOperationId("call_1"), "agent-op:call_1");
 	} },
-	{ name: "D2: the session baseline adds ask and attachment read to a holding policy, never to a blocked one", run: async (m) => {
+	{ name: "D2: the session baseline adds ask, attachment read and the collaboration tools to a holding policy, never to a blocked one", run: async (m) => {
 		const sent: unknown[] = [];
 		const engine = m.engineCommands(async (type, params) => { if (type === "zgw.agent_tool_policy") sent.push(params.policy); return { revision: 3 }; });
 		await engine.policy(m.enginePolicy(view(), [grant()]));
 		await engine.policy(m.enginePolicy(view({ accessState: "blocked" }), [grant()]));
 		deepStrictEqual(sent, [
-			{ revision: 3, missing: "hold", grants: [{ toolName: "edit", resources: [] }, { toolName: "ask_user_question", resources: [] }, { toolName: "zgw_attachment_read", resources: [] }] },
+			{ revision: 3, missing: "hold", grants: [{ toolName: "edit", resources: [] }, { toolName: "ask_user_question", resources: [] }, { toolName: "zgw_attachment_read", resources: [] },
+				...["zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"].map((toolName) => ({ toolName, resources: [] }))] },
 			{ revision: 3, missing: "deny", grants: [] },
 		]);
 	} },

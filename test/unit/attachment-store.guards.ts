@@ -296,7 +296,7 @@ export const GUARDS: readonly { readonly name: string; readonly run: (m: Modules
 		const w = world(m);
 		try {
 			const a = w.ready(), accepted = w.admit(w.input([a]));
-			w.store.appendEvent("main", "main.input", { input_ref: { message_seq: accepted.messageSeq } });
+			w.store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: accepted.messageSeq } });
 			const receipt = w.store.attachments.exportEvidence(scope, a.attachmentId, w.gate);
 			assert.equal(w.store.attachments.revoke(scope, receipt.sourceGrantId, 1, w.gate).pendingDelivery, "uncertain");
 			assert.equal(w.store.pendingMainUsers("main").length, 1);

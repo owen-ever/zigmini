@@ -1,0 +1,146 @@
+{
+  "status": "READY_FOR_INDEPENDENT_DELTA_AUDIT",
+  "scope": "Targeted representation repair of the three recorded canonical findings; no canonical scan or commit authorization.",
+  "provider": "chatgpt-subscription",
+  "model": "gpt-6-astra",
+  "worktree": "~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc",
+  "branch": "feat/collaboration292-api-5b22e7fc",
+  "head": "04a712d2981edb75434cdec0369a099ced67f24b",
+  "manifest": {
+    "path": "command22-security-repair/manifest.json",
+    "sha256": "c460594f565cc8e34d07fdc6b5163f14a08ca3e8a1014e185b10a730bb9452b3",
+    "matchedRuntimeInputs": 39,
+    "changedRuntimeInputs": 2,
+    "unchangedRuntimeInputs": 37
+  },
+  "syntheticHeaders": {
+    "locations": [
+      {"file":"test/fixtures/agent-collaboration-api.ts","line":49},
+      {"file":"test/unit/agent-collaboration-api.guards.ts","line":37}
+    ],
+    "representation": "Existing repository array/join form, one expression per authorized line.",
+    "acceptedPatternReference": "test/unit/managed-call.guards.ts:138",
+    "byteEquality": true,
+    "byteLengthBeforeAndAfter": 17,
+    "bytesSha256BeforeAndAfter": "09b0a2d6ba0b9a5b442eff7b68ddfff01ccf1264599f7daddabc42017c1cf7c3",
+    "constructorTokenUnchangedAndMatched": true,
+    "proofNonceAndEveryAssertionUnchanged": true,
+    "nonceReused403Passed": true,
+    "outsideTwoExpressionsByteUnchanged": true,
+    "deterministicProcedureAndSourceHashes": "command22-security-repair/equivalence.json",
+    "genuineCredentialConvertedOrConcealed": false,
+    "findingValuesInEquivalenceReceipt": false
+  },
+  "historicalMetadata": {
+    "original": "../combined/verification.json",
+    "originalSha256": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+    "originalInHead": false,
+    "originalWorkingFileUnchanged": true,
+    "originalDeletedOrMoved": false,
+    "derivative": "../combined/verification.repository.json",
+    "derivativeSha256": "919c7a99428a3af94d8df2017ae240f1724f26beb2f1596d6948c3ba7c851433",
+    "mapping": "../combined/verification.repository-mapping.json",
+    "mappingSha256": "f6ad56e4cd72e345ff85762c2fdbf5167add38086624abbd5b73f0d506c0e9fa",
+    "change": "/scope/authoredDirectory -> /scope/evidenceDirectory",
+    "onlyOneKeyTokenChanged": true,
+    "valueFormattingRemainingDataAndFailedVerdictPreserved": true,
+    "originalAndDerivativeBytes": 10827,
+    "reverseReconstructionByteExact": true,
+    "reverseReconstructionSha256": "413a2b8124e3034bc5009835314599862d5d662ce530810ff30378e5cf649f8c",
+    "futureReader": "The complete derivative plus mapping reconstructs the exact original without access to the preserved local file. Historical manifests and audits continue to refer to that original hash.",
+    "contentRedactedOrExcludedFromRepositoryRepresentation": false
+  },
+  "validation": {
+    "typecheck": {"command":"bun run typecheck","monitor":"mon_PMXHE80XVZWVVR1C","exit":0,"diagnostics":0,"runs":1},
+    "apiNative": {
+      "command":"bun test test/unit/agent-collaboration-api.test.ts test/contract/agent-collaboration-api.contract.test.ts",
+      "monitor":"mon_QW802JT6CPH4AB33",
+      "passed":32,
+      "failed":0,
+      "assertions":103,
+      "exit":0,
+      "runs":1,
+      "receipt":"command22-security-repair/verification.json"
+    },
+    "mutation": {
+      "command":"bun run test:mutation agent-collaboration-api",
+      "monitor":"mon_T3PRG7YFPCBJPCXN",
+      "seed":119904133,
+      "created":10,
+      "assertionKills":10,
+      "survivors":0,
+      "equivalent":0,
+      "watchers":10,
+      "cases":44,
+      "exit":0,
+      "runs":1,
+      "receipt":"command22-security-repair/mutation.json"
+    },
+    "newTests":0,
+    "assertionsOrWatcherCountsReduced":false,
+    "controlListEndpointOrFullSuiteRerun":false,
+    "actualNativeBoundary":"Actual registered SDK/HTTP/Hub/Store and bytes; inference is the existing localhost scripted provider."
+  },
+  "index": {
+    "beforeTree":"91d7462b1615e9e10fc8b2464b4f92050c76c305",
+    "afterTree":"28f4ab225f235f006128e61d3a6a6866b49a722c",
+    "proposedPathCountBefore":68,
+    "proposedPathCountAfter":69,
+    "indexOnlyRemoved":[".omo/evidence/agent-collaboration-292/task-5/combined/verification.json"],
+    "added":[
+      ".omo/evidence/agent-collaboration-292/task-5/combined/verification.repository.json",
+      ".omo/evidence/agent-collaboration-292/task-5/combined/verification.repository-mapping.json"
+    ],
+    "updated":["test/fixtures/agent-collaboration-api.ts","test/unit/agent-collaboration-api.guards.ts"],
+    "allOtherEntriesUnchanged":true,
+    "originalLocalFileUntracked":true,
+    "newApiRepairReceiptsAndThisHandoffNotStaged":true,
+    "unstagedTrackedPathsObserved":[],
+    "gitignoreChanged":false,
+    "commitMergePush":false,
+    "futureStaging":"Keep the original verification.json local and unstaged. Include the complete derivative, mapping and finalized new receipts in the future explicit proposed set; do not accidentally re-add the raw original."
+  },
+  "preservation": {
+    "historicalEvidenceFilesMatched":46,
+    "finalizationFailure":{
+      "path":"../finalization-command22.json",
+      "sha256":"9d0f88c729f9594b9b64eb09132bfada5d0792c334802472fa458de328eac14d"
+    },
+    "securityFailureRaw":{
+      "path":"../security-scan-command22.raw.log",
+      "sha256":"29dd008d2fa1ba4e486cf168653cc721b6aa7ab275c45c9bdf678ba835662355"
+    },
+    "oldManifestsAuditsSeedsOrOriginalLogsRewritten":false,
+    "fakeOriginalLogsGenerated":false,
+    "nodeModulesSymlinkTargetAndInodePreserved":true
+  },
+  "cleanup": {
+    "receipt":"command22-security-repair/resources.json",
+    "realUserAndLogname":true,
+    "isolatedTestHomeRuntimeCaches":true,
+    "heavyResourceWrapperUsed":true,
+    "actualPrePostPairs":3,
+    "resourceFieldsMatchedCapturedOutput":true,
+    "ownedOuterRoots":[
+      {"path":"/tmp/zgw-t5-api-c22-security-type.6Pz9dS","workExit":0,"trashExit":0},
+      {"path":"/tmp/zgw-t5-api-c22-security-api.kSvItN","workExit":0,"trashExit":0},
+      {"path":"/tmp/zgw-t5-api-c22-security-mutation.TFJvJi","workExit":0,"trashExit":0}
+    ],
+    "nativeAndMutantRootsTrashed":true,
+    "allOwnedMonitorsEnded":true,
+    "otherLaneResourcesTouched":false
+  },
+  "authorizationBoundary": {
+    "canonicalScanAfterRepair":"NOT_RUN",
+    "canonicalAcceptanceClaimed":false,
+    "findingsCalledExempt":false,
+    "allowlistScannerOrBaselineChanged":false,
+    "productionCodeOrAccessChanged":false,
+    "newAgentsPaidApiResetLoginGlobalChanges":false,
+    "commitAuthorized":false,
+    "next":"Independent DELTA audit first; then one final canonical scan after the complete proposed evidence set is fixed."
+  },
+  "wholeT5":"NOT_READY",
+  "remainingRequirements":["B3 authenticated owner release","joint293/294 acceptance","T6 typed dispatch","T7 owner ingress","T8 durable result/settle"],
+  "publication":"Written LAST after equivalence, inverse reconstruction, validation, manifest and owned cleanup. This is a representation-repair handoff, not a canonical clean verdict or commit. No further edits are made."
+}

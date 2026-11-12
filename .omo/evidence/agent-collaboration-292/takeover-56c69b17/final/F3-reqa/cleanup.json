@@ -1,0 +1,66 @@
+{
+  "runs": {
+    "live": {
+      "gatewayPid": 61645,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "tempRoot": "removed by the inbox server on stop",
+      "tabs": "each step closed its own tab(s)",
+      "viewportReset": true
+    },
+    "live-l3": {
+      "gatewayPid": 61722,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "tempRoot": "removed by the inbox server on stop",
+      "tabs": "each step closed its own tab(s)",
+      "viewportReset": true
+    },
+    "q07": {
+      "gatewayPid": 61977,
+      "gatewayStopped": true,
+      "engineClone": {
+        "path": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/f3-q07-engine-A76k1E",
+        "exit": 0,
+        "error": ""
+      },
+      "tempRoot": "removed by the inbox server on stop",
+      "tabs": "each step closed its own tab(s)",
+      "viewportReset": true
+    },
+    "live-l3b": {
+      "gatewayPid": 62321,
+      "gatewayStopped": true,
+      "engineClone": null,
+      "tempRoot": "removed by the inbox server on stop",
+      "tabs": "each step closed its own tab(s)",
+      "viewportReset": true
+    }
+  },
+  "myTempRootsStillInTmpdir": [],
+  "otherLanesTempRootsUntouched": true,
+  "trashed": [
+    "/private/tmp/f3-reqa-frags (driver fragment scratch, /usr/bin/trash exit 0)",
+    "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/f3-q07-engine-A76k1E"
+  ],
+  "processesLeft": "none (pgrep for inbox-server, engine clone, fake model, bridge, heavy-slot, driver: empty)",
+  "asideTabs": {
+    "oursLeft": 0,
+    "userTabsTouched": 0
+  },
+  "heavySlots": "empty after the runs",
+  "worktree": {
+    "path": "~/Developer/zigmini-gateway-wt/f3-reqa-56c69b17",
+    "kept": true,
+    "gitStatus": "only the untracked evidence folder and the node_modules symlink",
+    "commits": 0
+  },
+  "zigmini": {
+    "before": 59844,
+    "after": 59844,
+    "diff": "empty (zigmini-diff.txt)",
+    "dataDir": "never opened"
+  },
+  "diskFreeGiB": 30,
+  "at": "2026-11-12T06:18:01.589159+00:00"
+}

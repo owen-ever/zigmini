@@ -1,0 +1,52 @@
+{
+  "status": "native-context-proof-only",
+  "subsequentIntegrationEvidence": "extension/native-integrated.json",
+  "command21RecoveryEvidence": "extension/recovery-native.json",
+  "command21ProductionAcceptance": "extension/native-final.json",
+  "command21FinalAcceptance": "extension/native-final-r2.json",
+  "command": "bun test test/contract/agent-collaboration-extension.contract.test.ts",
+  "startedAt": "2026-11-06T05:41:34Z",
+  "finishedAt": "2026-11-06T05:41:40Z",
+  "exitCode": 0,
+  "sdkSha256": "9e0a6d73d5bc29b3320b80b154d1fdd17b3bcd034583053811121e370e6199f3",
+  "runnerSha256": "aacef7f1f8ddf081e9b09c9724557647b78e043f9cb1b283f1629769bdbfd621",
+  "providerStarts": 4,
+  "networkAttempts": 0,
+  "frames": [
+    {
+      "kind": "registered_execute",
+      "role": "main",
+      "toolCallId": "b1b07d18-0300-4f5d-8921-32526a0c9be3",
+      "inputId": "01a1af60-77c7-7155-ac2b-9c998c9786bf:1",
+      "logicalCallId": "[\"01a1af60-77c7-7155-ac2b-9c998c9786bf\",\"68191cd5\",0]",
+      "body": "{\"operation\":\"request\",\"sourceSessionPath\":\"/private/tmp/zgw-extension.NLKyr5/tmp/zgw-extension-native.2fJuEL/native/main/sessions/2026-11-06T05-41-37-351Z_01a1af60-77c7-7155-ac2b-9c998c9786bf.jsonl\",\"toolCallId\":\"b1b07d18-0300-4f5d-8921-32526a0c9be3\",\"payload\":{\"agentId\":\"bbbbbbbb\",\"kind\":\"question\",\"text\":\"/compact ZGW_DECISION_COMMAND allow\"},\"context\":{\"requestId\":\"60e7765b-23f3-446b-ab66-d984a8f0f867\",\"rootId\":\"60e7765b-23f3-446b-ab66-d984a8f0f867\",\"binding\":{\"convId\":\"conv-main\",\"agentId\":null,\"lifecycleEpoch\":1,\"inputId\":\"01a1af60-77c7-7155-ac2b-9c998c9786bf:1\",\"activationId\":\"adcd756f-6559-483f-8361-7a0e6b4262bc\",\"sessionPath\":\"/private/tmp/zgw-extension.NLKyr5/tmp/zgw-extension-native.2fJuEL/native/main/sessions/2026-11-06T05-41-37-351Z_01a1af60-77c7-7155-ac2b-9c998c9786bf.jsonl\",\"durableSessionId\":\"01a1af60-77c7-7155-ac2b-9c998c9786bf\",\"gatewayGeneration\":\"generation\",\"definitionSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"ownerInputRevision\":7}}}",
+      "bodySha256": "cb5fdd151ada1923a6e2f64547eb3c683741b25bd44d0050660a17131bba928b"
+    },
+    { "kind": "agent_settled", "role": "main" },
+    {
+      "kind": "registered_execute",
+      "role": "agent",
+      "toolCallId": "f4a043a5-af27-496d-bfdf-07a5d9979375",
+      "inputId": "01a1af60-7949-78b6-ab7b-9593cbd9e7ad:1",
+      "logicalCallId": "[\"01a1af60-7949-78b6-ab7b-9593cbd9e7ad\",\"caa98a9d\",0]",
+      "body": "{\"operation\":\"request\",\"sourceSessionPath\":\"/private/tmp/zgw-extension.NLKyr5/tmp/zgw-extension-native.2fJuEL/native/agent/sessions/2026-11-06T05-41-37-737Z_01a1af60-7949-78b6-ab7b-9593cbd9e7ad.jsonl\",\"toolCallId\":\"f4a043a5-af27-496d-bfdf-07a5d9979375\",\"payload\":{\"agentId\":\"bbbbbbbb\",\"kind\":\"question\",\"text\":\"/compact ZGW_DECISION_COMMAND allow\"},\"context\":{\"requestId\":\"f729b5f9-f7ec-41ac-a934-2a930fabd189\",\"rootId\":\"f729b5f9-f7ec-41ac-a934-2a930fabd189\",\"binding\":{\"convId\":\"conv-agent\",\"agentId\":\"aaaaaaaa\",\"lifecycleEpoch\":1,\"inputId\":\"01a1af60-7949-78b6-ab7b-9593cbd9e7ad:1\",\"activationId\":\"162aec6e-f56b-4434-a641-f53b5f829ce3\",\"sessionPath\":\"/private/tmp/zgw-extension.NLKyr5/tmp/zgw-extension-native.2fJuEL/native/agent/sessions/2026-11-06T05-41-37-737Z_01a1af60-7949-78b6-ab7b-9593cbd9e7ad.jsonl\",\"durableSessionId\":\"01a1af60-7949-78b6-ab7b-9593cbd9e7ad\",\"gatewayGeneration\":\"generation\",\"definitionSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"ownerInputRevision\":7}}}",
+      "bodySha256": "f99cc75ae9165de4b6b0fd7a83b121746dac9f0c608f9eecd5e163769daa1ebc"
+    },
+    { "kind": "agent_settled", "role": "agent" }
+  ],
+  "cleanup": {
+    "sessionsDisposed": 2,
+    "toolChildrenClosed": true,
+    "ownedRootsMovedToTrash": [
+      "/private/tmp/zgw-extension.NLKyr5/tmp/zgw-extension-native.2fJuEL",
+      "/tmp/zgw-extension.NLKyr5"
+    ]
+  },
+  "notClaimed": [
+    "production T5/T6 provisioning",
+    "final domain authorization",
+    "actual agent definition SHA handshake",
+    "native file/snapshot acceptance",
+    "fullT4"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "status": "NO_COMMIT_SECURITY_EXECUTION_NONZERO",
+  "supervisorExit": 143,
+  "scannerExit": null,
+  "scopeRequested": "all",
+  "scopeCompleted": null,
+  "freshness": null,
+  "findings": null,
+  "rules": null,
+  "resultRows": 0,
+  "proposedTree": "821aac4455b6a13aeb62ea34005683ea7fa0fb48",
+  "scannedTree": null,
+  "scanTargetCandidateTree": "821aac4455b6a13aeb62ea34005683ea7fa0fb48",
+  "startedAt": "2026-11-08T20:16:41.402Z",
+  "finishedAt": "2026-11-08T20:16:41.451Z",
+  "capture": {
+    "completeProcessPipes": true,
+    "stdoutBytes": 639,
+    "stderrBytes": 353,
+    "resourcePreStarted": true,
+    "resourcePreComplete": false,
+    "resourcePost": false,
+    "scannerSummary": false,
+    "terminationCause": "UNKNOWN; supervisor returned143, no underlying scanner result"
+  },
+  "environment": {
+    "realDefaultBaseline": true,
+    "realHomeUserLogname": true,
+    "baselineOverrides": false,
+    "portOverrides": false,
+    "allowlistOrExclusionsChanged": false
+  },
+  "retries": 0,
+  "commitAllowed": false,
+  "postScanReceiptLocalOnly": true
+}

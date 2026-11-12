@@ -1,0 +1,144 @@
+$ bun host/heavy-slot.ts run test -- env "ZIGMINI_HOME=/tmp/zgw-t2-a4.EoNlGT/home" "ZGW_HOME=/tmp/zgw-t2-a4.EoNlGT/home" perl -e "alarm shift; exec @ARGV" "300" sh -c "bun test test/unit/agent-collaboration-store.test.ts && bun run typecheck"
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"8663a483-1925-426a-9262-2f10986931b4","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"4e7f1334-f7ca-4f97-8101-1ce8c5de1458","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":"8663a483-1925-426a-9262-2f10986931b4","target_agent":"B","state":"waiting_peer"},{"id":"73fa204c-9d4e-4c5d-8b93-8a9548401662","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":"4e7f1334-f7ca-4f97-8101-1ce8c5de1458","target_agent":"C","state":"waiting_peer"},{"id":"9efcb398-f0d5-4314-b83c-6bf44f0914de","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":"73fa204c-9d4e-4c5d-8b93-8a9548401662","target_agent":"D","state":"waiting_peer"},{"id":"0a229395-559d-42dd-8c9d-d682697109c8","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":"9efcb398-f0d5-4314-b83c-6bf44f0914de","target_agent":"E","state":"waiting_peer"},{"id":"b9774d11-8fc0-4990-9a28-da0017a4a1d4","root_id":"8663a483-1925-426a-9262-2f10986931b4","parent_id":"0a229395-559d-42dd-8c9d-d682697109c8","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-uazz80","connections":1}
+(pass) Q-09 parent ancestry has no depth cap and one unfinished child [18.77ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-78PnEV","connections":2}
+(pass) Q-04 consumed evidence cannot regress after late ACK or reopen [10.13ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-geqMY4","connections":2}
+(pass) Q-10 uncertain dispatch is durable and cannot be claimed again [9.71ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-AYCWMp","connections":1}
+(pass) Q-06 unresolved exact decision blocks terminal result [8.98ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-cW985W","connections":1}
+(pass) Q-11 cancel CAS fences results and waits for exact quiescence [8.89ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-DZzu75","connections":1}
+(pass) Q-03 admission rolls back receipts and rows on a late write fault [8.44ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-keCrx8","connections":1}
+(pass) J03 pending stage has no fake artifact and owner answer cannot be generic [11.80ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-9xgaGU","connections":1}
+(pass) J05 completed result grant revoke leaves result immutable and blocks new reads [10.13ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-1HVkQQ","connections":1}
+(pass) J04 review alone cannot resume before exact settle and never creates user input [9.48ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-G356LR","connections":2}
+(pass) J04 exact settle review resume dispatch release use one durable fresh binding [10.07ms]
+T2_MIGRATION_DB_CLOSED /tmp/zgw-t2-a4.EoNlGT/collaboration-store-migration-a3bw71
+(pass) migration rollback preserves legacy data and original decision CHECK [11.27ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-2G5U7v","connections":2}
+(pass) artifact hold survives legacy MessageGuard restart without failed or unconfirmed mutation [9.86ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-WtFkxM","connections":1}
+(pass) J04 deny remains terminal review without automatic new questions [9.89ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-z1ZJiD","connections":1}
+(pass) J04 cancel remains terminal review without automatic new questions [9.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-VYeiCi","connections":1}
+(pass) J05 revoke fences late helper release and preserves completed producer [9.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-ovJ6L3","connections":1}
+(pass) J05 live grant and readers prevent Trash while tombstone preserves identity [8.80ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-OvEwvk","connections":1}
+(pass) J06 permission outcome consumes exact stored decision and continuation only once [9.24ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-XqRan3","connections":1}
+(pass) J03 downstream copy independence when commitFirst=true [10.25ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-oejAWB","connections":1}
+(pass) J03 downstream copy independence when commitFirst=false [9.50ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-DrOfMh","connections":2}
+(pass) J03 export unknown cannot be replayed through claim or reopen [8.06ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-mrCVhb","connections":1}
+(pass) J04 owner steer and changed representation fence old review [9.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-96AdDi","connections":2}
+(pass) J04 lost content receipt is unknown and late acknowledgement is monotonic [12.28ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-xxqlJi","connections":1}
+(pass) Q-12 lifecycle change fences old grants without inventing authority epoch [8.01ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-UahdPt","connections":1}
+(pass) Q-12 queued request without files cannot cross target restore epoch [7.69ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-8K9QsD","connections":1}
+(pass) J03 source eligibility participates in the same transaction and cannot fallback [8.10ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-yrqYH2","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=true [8.63ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-UmAd4a","connections":1}
+(pass) J05 raw content release serializes with revoke when releaseFirst=false [8.65ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-0Sn29p","connections":1}
+(pass) Q-09 completed child permits another child through the exact parent reply binding [9.25ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-quFYTo","connections":1}
+(pass) Q-15 malformed request and forged parent never create rows [7.13ms]
+T2_B1_BEFORE {"cancelled":{"requestId":"78346d74-a66b-4703-91ed-5c8b627cb4b0","state":"cancelled","revision":4},"readId":"cancel-read","releases":0}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-WlHuz0","connections":1}
+(pass) B1 cancelled request rejects late content release after exact reader settlement [10.69ms]
+T2_B2_BEFORE {"parentId":"07d0599b-882b-4849-829f-4c56a9d8cb37","parentState":"running","activationRequestId":"74da9285-1337-4a37-8833-323063c72fc8"}
+T2_B2_COMMITTED {"result":{"id":"e8038836-6092-4ca6-a3fe-558d0f2d1f71","requestId":"07d0599b-882b-4849-829f-4c56a9d8cb37","activationId":"c0b83913-ca87-4784-b004-24aab0bc24c8","submissionKey":"[\"durable:A\",\"parent-result\",\"result\"]","payloadSha":"d45a248b54f299c321460aa648d398288f708e8ede8c46fb3ef168c213009004","text":"Answer","outcome":"completed","manifest":[{"id":"6064c2ab-7d51-43e3-9607-24707c54bef6","producerConv":"A","requestId":"07d0599b-882b-4849-829f-4c56a9d8cb37","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","bytes":10,"mediaType":"text/plain","originalName":"answer.txt","sealedName":"parent-result","state":"committed","lifecycleEpoch":1,"storageClass":"source_copy","stageOperationKey":"[\"result\",\"c0b83913-ca87-4784-b004-24aab0bc24c8\",0]","stagePayloadSha":"bc968425207e91ebf3e1d96b04a7cf0a23a4032579139726bdd8c66f2cf2eda1","provenance":{"transferId":null,"transferAuthorityRef":null,"targetAgentId":"main","targetConvId":"main","targetLifecycleEpoch":1,"sourceInputId":"fbc162d7-1ce4-4d22-bf89-25c9c7fa37f5","sourceActivationId":"c0b83913-ca87-4784-b004-24aab0bc24c8","requestId":"07d0599b-882b-4849-829f-4c56a9d8cb37","rootId":"07d0599b-882b-4849-829f-4c56a9d8cb37","producedBy":{"requestId":"07d0599b-882b-4849-829f-4c56a9d8cb37","activationId":"c0b83913-ca87-4784-b004-24aab0bc24c8","producerConv":"A"},"inputArtifactIds":[]},"resultId":"e8038836-6092-4ca6-a3fe-558d0f2d1f71"}],"committedAt":"2026-11-05T17:49:26.771Z"},"grant":{"grantId":"63dae05c-a86f-41e3-8d76-2eff0b8555aa","artifactId":"6064c2ab-7d51-43e3-9607-24707c54bef6","requestId":"07d0599b-882b-4849-829f-4c56a9d8cb37","granteeConv":"main","permission":"read","revoked":false,"revision":1,"granteeLifecycleEpoch":1}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-4t74ll","connections":1}
+(pass) B2 exact consumed child reply prepares and commits the parent result manifest [9.44ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-qzWPIh","connections":1}
+(pass) B2 unrelated running request cannot borrow another parents reply [9.41ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-1NAduI","connections":1}
+(pass) B2 parent result preparation rejects revision continuation [8.46ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-uHqMS3","connections":1}
+(pass) B2 parent result preparation rejects old_binding continuation [9.03ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-SaAzIH","connections":1}
+(pass) B2 parent result preparation rejects changed_binding continuation [8.72ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-qH9l6V","connections":1}
+(pass) B2 parent result preparation rejects epoch continuation [9.07ms]
+T2_B3 {"receipt":{"requestId":"df5d3fe0-bad4-4e51-98fb-5335c1dcb786","state":"cancel_requested","revision":5},"reply":{"id":"8172b2d6-5705-425a-95e5-f2f37d702c8f","requestId":"1f62324c-0f60-4487-8dd7-a2037dc3b499","direction":"reply","ordinal":1,"inputId":"99577d94-e1ee-446f-99b3-0193402623a7","inputSeq":28,"targetConv":"A","binding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"99577d94-e1ee-446f-99b3-0193402623a7","activationId":"8172b2d6-5705-425a-95e5-f2f37d702c8f","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"state":"consumed","revision":3,"consumedEntry":"parent-reply-entry","quiesced":false},"child":{"id":"1f62324c-0f60-4487-8dd7-a2037dc3b499","rootId":"df5d3fe0-bad4-4e51-98fb-5335c1dcb786","parentId":"df5d3fe0-bad4-4e51-98fb-5335c1dcb786","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"227b6f0483c875cd0ba643c45d78dc99c5e5f3a3d7ee860d73984c9277b7ec2c","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"630c5d0950d8f413c37ec38efe2074eaef3c3c56585f1d8b8197767d81d23143","state":"completed","revision":4,"createdAt":"2026-11-05T17:49:26.824Z","resultId":"e00d749b-b057-4051-9c81-82b1d190541c","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-TsJExx","connections":1}
+(pass) B3 parent cancellation waits for its consumed child reply settlement [9.13ms]
+T2_B4 {"link":{"request_id":"d579d0ba-d46b-461c-9886-c7b56b6b44f8","activation_id":"d5d8e7d0-15f2-4c57-8076-e032480e2d9a"},"parent":{"id":"d579d0ba-d46b-461c-9886-c7b56b6b44f8","rootId":"d579d0ba-d46b-461c-9886-c7b56b6b44f8","parentId":null,"requesterConv":"main","requesterAgent":null,"targetConv":"A","targetAgent":"A","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"call:1","targetAgentId":"A","kind":"question","text":"Question","files":[]},"payloadSha":"c17cacbb2afdb8ed5d6a7b694840e356224e7cb5ce8cd75335e9b75b9abb1f6f","submissionKey":"[\"durable:main\",\"call:1\",\"request\"]","fingerprint":"e8f39e0fe5fefce79d703179c21d9932445b31d1437f483d46cc3dbde5f051d9","state":"waiting_owner","revision":5,"createdAt":"2026-11-05T17:49:26.832Z","resultId":null,"cancelReason":null},"child":{"id":"cfa95423-f6cc-4621-a415-c581f78748b8","rootId":"d579d0ba-d46b-461c-9886-c7b56b6b44f8","parentId":"d579d0ba-d46b-461c-9886-c7b56b6b44f8","requesterConv":"A","requesterAgent":"A","targetConv":"B","targetAgent":"B","requesterLifecycleEpoch":1,"targetLifecycleEpoch":1,"kind":"question","payload":{"toolCallId":"child","targetAgentId":"B","kind":"question","text":"Question","files":[]},"payloadSha":"4e69112cab3007d3b7be0024fb8b1e74bb95e9136e763f97f9f2cbff0531c745","submissionKey":"[\"durable:A\",\"child\",\"request\"]","fingerprint":"4c27256aed2df782bd3dc99d810b7feae1890e1bc0670dd6fed701c21f3e75f4","state":"completed","revision":4,"createdAt":"2026-11-05T17:49:26.833Z","resultId":"dd6bea86-aff8-487a-8be7-a344dd6de535","cancelReason":null}}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-MxeFI5","connections":1}
+(pass) B4 reply decision blocks the parent while preserving the completed child [9.22ms]
+T2_B5 {"stage":{"operationKey":"parent-stage","source":{"kind":"agent_path","path":"outputs/answer.txt","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"target":{"agentId":"C","convId":"C","lifecycleEpoch":1},"ownerPrincipalRef":"owner:fixture","authority":null,"transferId":"38463654-2537-469e-a5d7-c3b2ead0616b","payloadSha":"f8bc17448babc8a097934b9b5de5532c771557765f5dd1634c92c316e5d0dfaa","scopeDigest":"7975095a45a8555ba2605a408f5e241e68a892db5ac49924ba42cbd7670deceb","sourceBinding":{"convId":"A","agentId":"A","lifecycleEpoch":1,"inputId":"988862a7-4f0e-4974-88df-5a701fc1b02b","activationId":"ba596b46-9c53-48f1-9648-8355db49fb45","sessionPath":"session:A","durableSessionId":"durable:A","gatewayGeneration":"generation:1","definitionSha":"definition:1","ownerInputRevision":1},"originRequestId":"7066273d-4ac9-4499-8fe1-4bddee822e6b","decisionId":null,"decisionRevision":null,"continuationId":"2358213c-8c22-4e45-8c40-38db72facb74","state":"ready","revision":1,"artifactId":null,"exportReceipt":null,"errorCode":null},"next":{"requestId":"6256603e-9a2b-443d-89b1-aa88e9ab84eb","state":"queued","revision":1},"resultId":"72bdd8ea-5a5a-46a9-8b79-a8ed47d385e8"}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-WF8ayJ","connections":1}
+(pass) B5 reply stage seals and admits the next child with the parent origin [11.47ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-nUZfHV","connections":1}
+(pass) ownership unknown reply updates only its current parent and exact evidence resumes it [9.40ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-UMEn21","connections":1}
+(pass) ownership reply decision rejects steer without reopening any request [9.30ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-9pdqnd","connections":1}
+(pass) ownership reply decision rejects cancel without reopening any request [9.22ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-F1iPOz","connections":1}
+(pass) ownership reply decision rejects epoch without reopening any request [9.37ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-PNRyM6","connections":1}
+(pass) ownership reply decision rejects session without reopening any request [9.61ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-bilQyZ","connections":1}
+(pass) ownership pending transfer links the parent and blocks admission until its exact answer [10.35ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-UAkCXm","connections":1}
+(pass) ownership parent stage remains active through cancellation and rejects late sealing [9.25ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-1wv479","connections":1}
+(pass) ownership replaced reply binding invalidates its stage before claim [9.79ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-I37bXM","connections":1}
+(pass) ownership permission answer queues exactly the parent continuation and keeps its child terminal [9.85ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-uznB6j","connections":1}
+(pass) ownership reader on a child grant keeps its cancelled parent unsettled and cannot release [9.84ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-6gL78D","connections":1}
+(pass) ownership raw read release cannot bypass a parent question with a completed child grant [9.23ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-ib2yOG","connections":1}
+(pass) ownership hold links only the parent and completes one read-only release [10.31ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-ZTbX54","connections":1}
+(pass) ownership held release fences parent cancellation even after read-only binding dispatch [10.64ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-Q69CDV","connections":1}
+(pass) ownership cancelled parent prevents queued read-only dispatch despite the completed grant [9.86ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-SW7u4r","connections":1}
+(pass) ownership read-only release cannot bypass a different pending parent decision [9.62ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-RXzyIE","connections":1}
+(pass) ownership parentless main reply handles a result without reopening it or creating a root [8.81ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-GRqNkK","connections":1}
+(pass) ownership steered read-only execution still needs its own exact settlement [10.35ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-lDip3R","connections":1}
+(pass) ownership allowed queued hold still blocks a parent stage before read delivery [10.12ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-ZatMbc","connections":2}
+(pass) Q-03 exact operation survives reopen and rejects changed payload [8.45ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-k2BdXt","connections":1}
+(pass) Q-15 stale binding and self invocation cannot admit [7.07ms]
+T2_Q03_DB {"requests":[{"id":"f97023bc-04c0-4f84-82c6-c99344706e41","root_id":"f97023bc-04c0-4f84-82c6-c99344706e41","parent_id":null,"submission_key":"[\"durable:main\",\"call:1\",\"request\"]"}],"activations":[{"id":"85d3a451-1ff6-4a9b-99f1-f3ec214e7971","request_id":"f97023bc-04c0-4f84-82c6-c99344706e41","input_id":"29ffd4be-691f-439d-8c82-0abe56271f27","input_seq":11}],"cards":[{"seq":9,"conv":"main","request_id":"f97023bc-04c0-4f84-82c6-c99344706e41"},{"seq":10,"conv":"A","request_id":"f97023bc-04c0-4f84-82c6-c99344706e41"}],"grants":[{"grant_id":"fb51107f-6b8c-40af-a822-93d1ced5f57e","artifact_id":"20d0f869-6b9a-44e4-b846-ea241105f100","request_id":"f97023bc-04c0-4f84-82c6-c99344706e41","grantee_conv":"A"}],"writerPids":[72621,72622],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"f97023bc-04c0-4f84-82c6-c99344706e41\",\"state\":\"queued\",\"revision\":1}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":true,\"value\":{\"requestId\":\"f97023bc-04c0-4f84-82c6-c99344706e41\",\"state\":\"queued\",\"revision\":1}}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-HTQjl8","connections":1}
+(pass) Q-03 independent writer processes share one atomic admission [34.34ms]
+T2_CAS_RACE {"winner":"result","first":{"ok":true,"value":{"id":"53fb0a7a-100e-4328-9307-b5673640ace5","requestId":"a4bf365c-d87a-4776-928f-8befddcf3929","activationId":"a20385e3-f981-4af0-b36a-0b8ce80d9830","submissionKey":"[\"durable:A\",\"result-race\",\"result\"]","payloadSha":"b123a56a2e89bebe4dd0534dd9144b835c66360319fe1d3f4831655b4e16fec4","text":"DONE","outcome":"completed","manifest":[],"committedAt":"2026-11-05T17:49:27.096Z"}},"second":{"ok":false,"error":"request_revision_conflict"},"writerPids":[72623,72624],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"id\":\"53fb0a7a-100e-4328-9307-b5673640ace5\",\"requestId\":\"a4bf365c-d87a-4776-928f-8befddcf3929\",\"activationId\":\"a20385e3-f981-4af0-b36a-0b8ce80d9830\",\"submissionKey\":\"[\\\"durable:A\\\",\\\"result-race\\\",\\\"result\\\"]\",\"payloadSha\":\"b123a56a2e89bebe4dd0534dd9144b835c66360319fe1d3f4831655b4e16fec4\",\"text\":\"DONE\",\"outcome\":\"completed\",\"manifest\":[],\"committedAt\":\"2026-11-05T17:49:27.096Z\"}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"request_revision_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-e26FzF","connections":1}
+(pass) Q-11 independent writers serialize result before its competitor [27.77ms]
+T2_CAS_RACE {"winner":"cancel","first":{"ok":true,"value":{"requestId":"9a4bac31-69e3-4550-8527-8652ed2d00a6","state":"cancelled","revision":3}},"second":{"ok":false,"error":"result_conflict"},"writerPids":[72625,72626],"barriers":[["READY","ATTEMPT","LOCKED","RESULT {\"ok\":true,\"value\":{\"requestId\":\"9a4bac31-69e3-4550-8527-8652ed2d00a6\",\"state\":\"cancelled\",\"revision\":3}}","CLOSED"],["READY","ATTEMPT","RESULT {\"ok\":false,\"error\":\"result_conflict\"}","CLOSED"]]}
+T2_DB_CLOSED {"dir":"/tmp/zgw-t2-a4.EoNlGT/collaboration-store-FsywUl","connections":1}
+(pass) Q-11 independent writers serialize cancel before its competitor [26.97ms]
+
+ 62 pass
+ 0 fail
+Ran 62 tests across 1 file. [673.00ms]
+$ tsc --noEmit
+

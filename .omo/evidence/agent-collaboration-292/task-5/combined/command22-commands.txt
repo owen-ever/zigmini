@@ -1,0 +1,75 @@
+# 실제 실행 명령. 홈 경로는 ~로 표시했고 공백과 줄바꿈을 정리했다.
+# 두 실행 모두 tool.monitor command branch로 시작했다.
+# endpoint monitor: mon_J40VD97FSK264TVN
+# typecheck monitor: mon_0W3W50Z05Y9AJSGZ
+# 각각 filter: ^COMMAND22_RUN_COMPLETE|^RESOURCE_BLOCK|^WORK_EXIT|^TRASH_EXIT
+# 각각 monitor timeout_ms: 300000
+# 두 명령은 공용 슬롯을 사용한다. 이미 통과한 API/control/unit/mutation suite는 실행하지 않았다.
+
+# endpoint
+cd ~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc && set -u
+R=$(mktemp -d /tmp/zgw-t5-combined-c22-endpoint.XXXXXX)
+printf 'COMMAND22_ROOT=%s\n' "$R"
+mkdir -p "$R/home" "$R/runtime" "$R/tmp" "$R/cache/node" "$R/cache/bun"
+cleanup() {
+  rc=$?
+  trap - EXIT
+  printf 'COMMAND22_CHILD_EXIT=%s\n' "$rc"
+  lsof -nP +D "$R"
+  opened=$?
+  printf 'OWNED_OPEN_FILES_EXIT=%s\n' "$opened"
+  printf 'OWNED_ROOT_TO_TRASH=%s\n' "$R"
+  /usr/bin/trash "$R"
+  trashrc=$?
+  printf 'TRASH_EXIT=%s\n' "$trashrc"
+  if [ "$trashrc" -ne 0 ]; then exit "$trashrc"; fi
+  if [ "$opened" -eq 0 ]; then printf 'COMMAND22_CLEANUP_OPEN_FILES\n'; exit 93; fi
+  printf 'COMMAND22_RUN_COMPLETE endpoint exit=%s\n' "$rc"
+  exit "$rc"
+}
+trap cleanup EXIT
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="${SHELL:-/bin/bash}" \
+  TMPDIR="$R/tmp" LANG=en_US.UTF-8 NODE_COMPILE_CACHE="$R/cache/node" \
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH="$R/cache/bun" \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- \
+  bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh \
+  perl -e 'alarm shift; exec @ARGV' 210 \
+  env HOME="$R/home" ZIGMINI_HOME="$R/runtime" ZGW_HOME="$R/runtime" XDG_CACHE_HOME="$R/cache" \
+  bun test test/contract/agent-list-tool.contract.test.ts
+
+# typecheck
+cd ~/Developer/zigmini-gateway-wt/collaboration292-api-5b22e7fc && set -u
+R=$(mktemp -d /tmp/zgw-t5-combined-c22-typecheck.XXXXXX)
+printf 'COMMAND22_ROOT=%s\n' "$R"
+mkdir -p "$R/home" "$R/runtime" "$R/tmp" "$R/cache/node" "$R/cache/bun"
+cleanup() {
+  rc=$?
+  trap - EXIT
+  printf 'COMMAND22_CHILD_EXIT=%s\n' "$rc"
+  lsof -nP +D "$R"
+  opened=$?
+  printf 'OWNED_OPEN_FILES_EXIT=%s\n' "$opened"
+  printf 'OWNED_ROOT_TO_TRASH=%s\n' "$R"
+  /usr/bin/trash "$R"
+  trashrc=$?
+  printf 'TRASH_EXIT=%s\n' "$trashrc"
+  if [ "$trashrc" -ne 0 ]; then exit "$trashrc"; fi
+  if [ "$opened" -eq 0 ]; then printf 'COMMAND22_CLEANUP_OPEN_FILES\n'; exit 93; fi
+  printf 'COMMAND22_RUN_COMPLETE typecheck exit=%s\n' "$rc"
+  exit "$rc"
+}
+trap cleanup EXIT
+env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="${SHELL:-/bin/bash}" \
+  TMPDIR="$R/tmp" LANG=en_US.UTF-8 NODE_COMPILE_CACHE="$R/cache/node" \
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH="$R/cache/bun" \
+  env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- \
+  bash ~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh \
+  perl -e 'alarm shift; exec @ARGV' 210 \
+  env HOME="$R/home" ZIGMINI_HOME="$R/runtime" ZGW_HOME="$R/runtime" XDG_CACHE_HOME="$R/cache" \
+  bun run typecheck
+
+# 실제 root와 exit
+# endpoint: /tmp/zgw-t5-combined-c22-endpoint.kTvRIs, WORK_EXIT0, lsof1(no output), TRASH_EXIT0.
+# typecheck: /tmp/zgw-t5-combined-c22-typecheck.ljlESu, WORK_EXIT1, lsof1(no output), TRASH_EXIT0.
+# 기존 endpoint 하네스는 자체 gateway 종료를 await하고 내부 root를 기존 finally에서 제거한다.
+# verifier가 만든 위 outer root는 정확한 경로를 출력한 뒤 root 전체를 Trash로 이동했다.

@@ -1,6 +1,9 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
+import { createHash } from "node:crypto";
+import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError } from "./agent-collaboration.ts";
+import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
@@ -20,7 +23,7 @@ import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts"
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
-type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly ui: {
+type Context = { readonly cwd: string; readonly sessionManager: { getSessionId(): string; getEntries?(): readonly Entry[] }; readonly model?: unknown; readonly thinkingLevel?: string; readonly ui: {
 	notify(message: string, level: "warning"): void;
 	select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined>;
 } };
@@ -31,13 +34,13 @@ type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { re
 type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
 	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string; readonly isError: boolean };
-	input: { readonly text: string }; agent_end: unknown; session_abort: unknown;
+	input: { readonly text: string; readonly inputId?: string }; agent_end: unknown; agent_settled: unknown; session_abort: unknown;
 	tool_execution_end: { readonly toolCallId: string; readonly toolName: string; readonly result: unknown; readonly isError: boolean };
 };
 interface ExtensionApi {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
-	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: () => unknown): void };
+	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: (data: unknown) => unknown): void };
 	on<K extends keyof Events>(event: K, handler: (event: Events[K], ctx: Context) => unknown, options?: { previewSafe: boolean }): void;
 	setActiveTools(names: string[]): void;
 	getCommands(): readonly { readonly name: string; readonly source: string }[];
@@ -48,11 +51,11 @@ interface ExtensionApi {
 }
 type HistoryTool = {
 	name: string; label: string; description: string; parameters: unknown;
-	execute(id: string, params: Record<string, unknown>, signal: AbortSignal | undefined): Promise<unknown>;
+	execute(id: string, params: Record<string, unknown>, signal: AbortSignal | undefined, update?: unknown, ctx?: unknown): Promise<unknown>;
 };
 type Edit = { readonly oldText: string; readonly newText: string };
 /** The runtime supplies this public SDK. Tests use the same native editor, not a replacement algorithm. */
-export interface AgentSdk {
+export interface AgentSdk extends NativeFileSdk {
 	createEditTool(cwd: string, options: { operations: {
 		readFile(path: string): Promise<Buffer>; writeFile(path: string, content: string): Promise<void>; access(path: string): Promise<void>;
 	} }): { execute(id: string, input: { path: string; edits: Edit[] }): Promise<unknown> };
@@ -137,9 +140,9 @@ function listArea(root: string, area: string): { lines: string[]; more: number }
 	return { lines, more };
 }
 /** Read every turn, so an upload reaches an open session at its next turn. */
-function filesBlock(root: string): string {
+function filesBlock(root: string, outputRoot: string | null = root): string {
 	const area = (name: string) => {
-		const { lines, more } = listArea(root, name);
+		const { lines, more } = name === "outputs" && outputRoot === null ? { lines: [], more: 0 } : listArea(name === "outputs" ? outputRoot ?? root : root, name);
 		return [...(lines.length > 0 ? lines : ["(none)"]), ...(more > 0 ? [`- and ${more} more`] : [])];
 	};
 	return ["<agent-files>", "Files the user uploaded (source/, read-only):", ...area("source"),
@@ -189,15 +192,38 @@ function claimLock(root: string, sessionId: string, release = false): boolean {
 	} finally { rmdirSync(claim); }
 }
 
+// allow: SIZE_OK - existing single-session lifecycle closure; this bounded integration retains its shared lock, memory and input state.
+/**
+ * Q-07: the collaboration binding a 294 card is signed with, or null for an owner card. A card asked inside a peer request
+ * execution names that activation and its request; a peer without its consumed binding is refused, never sent as an owner
+ * card. The reply run of a request the owner started (an activation with no request to execute, as the request tool's
+ * `request_forbidden` check reads it) continues the owner's own work, so its card is the owner card.
+ */
+export function collaborationToolCard(control: { isPeer(): boolean; observeClientInput(): void;
+	capture(): { readonly identity: { readonly activationId: string | null }; readonly requestId: string | null } } | undefined): { activationId: string; requestId: string } | null {
+	if (!control?.isPeer()) return null;
+	// An engine-held call never reached the tool_call hook, so its consumed input is proven here.
+	control.observeClientInput();
+	const { identity, requestId } = control.capture();
+	if (identity.activationId !== null && requestId === null) return null;
+	if (identity.activationId === null || requestId === null) throw new CollaborationExtensionError("binding_missing");
+	return { activationId: identity.activationId, requestId };
+}
+
 export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<AgentSdk> = () => loadEngineSdk<AgentSdk>(), now: () => number = Date.now): void {
 	const attachmentRead = installAttachmentRead(pi as unknown as AttachmentExtension);
 	const id = pi.sessionContext.zgw_agent;
 	if (pi.sessionContext.zgw_role !== "agent" || pi.sessionKind !== "interactive" || !id) return;
+	const collaboration = registerAgentCollaboration(pi);
+	let sdkPromise: Promise<AgentSdk> | undefined;
+	const sdkForSession = () => sdkPromise ??= loadSdk();
+	let fileBoundary: CollaborationSnapshots | undefined;
 	pi.registerTool({
 		name: "zgw_agent_history_search", label: "Agent history search",
 		description: "Search this agent's own past conversation messages for a text. Returns the newest matches first (at most 50). Other conversations are never searched.",
 		parameters: { type: "object", properties: { query: { type: "string", minLength: 1, maxLength: 200 }, limit: { type: "integer", minimum: 1, maximum: HISTORY_LIMIT } }, required: ["query"], additionalProperties: false },
 		async execute(_toolCallId, params, signal) {
+			collaboration?.assertGeneralTool();
 			if (typeof params.query !== "string" || params.query === "") throw new Error("agent_history_query_required");
 			const limit = typeof params.limit === "number" && Number.isInteger(params.limit) ? Math.min(Math.max(params.limit, 1), HISTORY_LIMIT) : 20;
 			const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
@@ -227,10 +253,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
 	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
-		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`);
+		const peer = route === "request" ? collaborationToolCard(collaboration) : null;
+		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`, peer?.activationId ?? null);
 		if (!context) throw new Error("agent_tool_unbound");
 		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
-			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() }).send(route, toolCallId, body);
+			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() })
+			.send(route, toolCallId, peer ? { ...(body as Record<string, unknown>), collaborationRequestId: peer.requestId } : body);
 	};
 	// 294 D1/C7: one adapter per session (it owns the persistent `aside repl` process and the tabs it opened).
 	let aside: AsideAdapter | null = null;
@@ -421,6 +449,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		} catch { return { allow: false, reason: "agent_path_unavailable" }; }
 	} });
 	pi.on("session_start", async (_event, ctx) => {
+		collaboration?.start(ctx);
 		ready = false;
 		appliedSha = null;
 		startupWarnings = [];
@@ -451,7 +480,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		sessionId = ctx.sessionManager.getSessionId();
 		maxBytes = memory.maxBytes;
 		skills = allowedSkills;
-		tools = [...BASE_TOOLS, ...(toolSettings.web === true ? ["web_search", "webfetch"] : [])];
+		tools = [...BASE_TOOLS, ...COLLABORATION_TOOLS, ...(toolSettings.web === true ? ["web_search", "webfetch"] : [])];
 		const sections: string[] = [];
 		for (const [enabled, path, heading] of [
 			[rules.gateway, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING],
@@ -479,10 +508,23 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			try { mkdirSync(join(root, "outputs"), { recursive: true }); } catch { warn("outputs_unavailable"); }
 		}
 		ready = true;
+		if (collaboration) {
+			const sdk = await sdkForSession();
+			fileBoundary = new CollaborationSnapshots({ root: realpathSync(join(runtimeHome(), "agents")), control: collaboration,
+				queue: sdk.withFileMutationQueue, assertKnowledgeLock() {
+					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock(root, sessionId)) throw new CollaborationExtensionError("agent_knowledge_locked");
+				} });
+			fileBoundary.install(pi, { sdk, cwd: root, policy: async ({ operation, canonicalPath }) => {
+				const reason = pathDenial(canonicalPath, operation === "write");
+				return reason ? { allow: false, reason } : { allow: true };
+			} });
+		}
 		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
+		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint: createHash("sha256").update(JSON.stringify({ prompt, model: ctx.model, thinking: ctx.thinkingLevel, appliedSha })).digest("hex") });
 		pi.setActiveTools(tools);
 	});
 	pi.on("session_shutdown", () => {
+		collaboration?.revoke();
 		if (root && sessionId) claimLock(root, sessionId, true);
 		ready = false;
 		void aside?.shutdown("session_shutdown");
@@ -490,11 +532,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		asideRegistry = new AsideTargetRegistry();
 		carried.clear();
 	});
+	pi.on("agent_settled", () => { collaboration?.settle(); });
 	const requestRules = loadRequestRules();
 	pi.on("before_provider_request", (event) => applyRequestRules(event, requestRules));
 	let profile: PromptProfile = { nickname: undefined, agentName: "" };
 	pi.on("before_agent_start", async (event) => {
 		if (!ready) throw new Error("agent_not_ready");
+		if (collaboration?.isPeer()) userInput = false;
 		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
 		pi.setActiveTools(activeTools());
 		// File tools remain confined to knowledge. Approved skill bodies are loaded here, not through a read exception.
@@ -506,7 +550,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
 		let files = "";
 		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
-		try { files = filesBlock(root); } catch { warn("knowledge_listing_failed"); }
+		try { files = filesBlock(root, collaboration?.isPeer() ? fileBoundary?.outputRoot() ?? null : root); } catch { warn("knowledge_listing_failed"); }
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
 		// C1: write instructions only when this agent may write (legacy, or a managed agent with write/edit granted).
 		const writes = writeInstructionsAllowed(grantedTools);
@@ -518,6 +562,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }
+		if (collaboration?.input(event)) { userInput = false; return { action: "continue" }; }
 		const known = new Set(pi.getCommands().filter((command) => command.source === "skill").map((command) => command.name.replace(/^skill:/, "")));
 		for (const match of event.text.matchAll(/(?:^|\s)(\/skill:|\$(?:skill:)?)([a-zA-Z][a-zA-Z0-9:_-]*)(?=\s|$)/g)) {
 			const name = match[2] ?? "";
@@ -528,7 +573,13 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	});
 	pi.on("tool_call", async (event, ctx) => {
 		if (!ready || !activeTools().includes(event.toolName)) return blocked("agent_tool_not_allowed");
+		try {
+			if (collaboration?.isPeer()) collaboration.observeClientInput();
+			if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool();
+		}
+		catch (error) { if (error instanceof CollaborationExtensionError) return blocked(error.code); throw error; }
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
+		if (collaboration?.isPeer()) return;
 		try {
 			if (typeof event.input.path !== "string" || event.input.path === "") return blocked("agent_path_required");
 			const write = event.toolName !== "read";
@@ -559,7 +610,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				const edits = event.input.edits;
 				if (!Array.isArray(edits) || !edits.every((e): e is Edit => record(e) && typeof e.oldText === "string" && typeof e.newText === "string")) throw new Error("agent_edit_input_invalid");
 				// Run the pinned native editor against memory-only operations: BOM, CRLF, fuzzy and multi-edit semantics stay exact.
-				const sdk = await loadSdk();
+				const sdk = await sdkForSession();
 				let result: string | undefined;
 				await sdk.createEditTool(root, { operations: {
 					readFile: async () => readFileSync(path), access: async () => {},
@@ -591,5 +642,5 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (userInput && !dailyWritten.has(today)) remind = today;
 		userInput = false;
 	});
-	pi.on("session_abort", () => { memoryCall = undefined; });
+	pi.on("session_abort", () => { collaboration?.revoke(); memoryCall = undefined; });
 }

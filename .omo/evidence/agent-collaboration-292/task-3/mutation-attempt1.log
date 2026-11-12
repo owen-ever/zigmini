@@ -1,0 +1,68 @@
+$ bun host/heavy-slot.ts run mutation -- env "ZIGMINI_HOME=/tmp/zgw-t3-mutation.iYPn77/home" "ZGW_HOME=/tmp/zgw-t3-mutation.iYPn77/home" "ZGW_MUTATION_TMP_BASE=/tmp/zgw-t3-mutation.iYPn77" "ZGW_MUTATION_FILE_S=270" "ZGW_MUTATION_TOTAL_S=290" bash "~/Developer/zigmini-gateway-wt/exec-agent-collaboration-5b22e7fc/.omo/ulw-execute/resource-observed.sh" perl -e "alarm shift; exec @ARGV" "300" bun run test:mutation agent-collaboration-artifacts
+
+RESOURCE_PRE
+2026-11-06T03:16:31Z
+SHELL_PID=71739 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 54%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321917296 114272168    74% 5585839 1142721680    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321917296 114272168    74% 5585839 1142721680    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 653936  23.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1928832  18.8 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 171776   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5744   1.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 643920   5.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+$ bun scripts/mutation-run.ts agent-collaboration-artifacts
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=71758
+bun test v1.4.2 (744846f84)
+
+test/mutation/agent-collaboration-artifacts.test.ts:
+MUTATION_SEED seed=447838326
+T3_CREATED {"seed":447838326,"candidates":10,"selected":[{"id":"hardlink-check","file":"src/agent/file-core.ts","line":137,"operator":"boundary-regression","before":"\t\t\t\tif (!before.isFile() || before.nlink !== 1n) throw new AgentContentError(\"not_single_regular_file\");","after":"\t\t\t\tif (!before.isFile() || false) throw new AgentContentError(\"not_single_regular_file\");"},{"id":"collision-number","file":"src/agent/file-core.ts","line":58,"operator":"boundary-regression","before":"\tif (ordinal === 1) return name;","after":"\tif (ordinal <= 2) return name;"},{"id":"exact-file-limit","file":"src/agent/file-core.ts","line":157,"operator":"boundary-regression","before":"\t\tif (input.bytes.byteLength > MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);","after":"\t\tif (input.bytes.byteLength >= MEDIA_MAX_BYTES) throw new AgentContentError(\"too_large\", 413);"},{"id":"scoped-copy","file":"src/agent/artifacts.ts","line":133,"operator":"boundary-regression","before":"\t\tif (artifact.storageClass === \"scoped_document\") return null;","after":"\t\tif (false) return null;"},{"id":"operation-count","file":"src/agent/artifacts.ts","line":95,"operator":"boundary-regression","before":"\t\tif (input.length > 10 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);","after":"\t\tif (input.length > 11 || input.reduce((sum, file) => sum + file.bytes.byteLength, 0) > 100 * 1024 * 1024) throw new CollaborationStoreError(\"result_too_large\", 413);"},{"id":"digest-before-seal","file":"src/agent/artifacts.ts","line":82,"operator":"boundary-regression","before":"\t\t\tif (digest(bytes) !== expected || (stage.source.kind === \"attachment\" && bytes.byteLength !== stage.source.origin.bytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");","after":"\t\t\tif (false || (stage.source.kind === \"attachment\" && bytes.byteLength !== stage.source.origin.bytes)) throw new CollaborationStoreError(\"artifact_digest_conflict\");"},{"id":"symlink-check","file":"src/agent/file-core.ts","line":93,"operator":"boundary-regression","before":"\t\tconst fd = native.openat(parent, component(name), flags | constants.O_NOFOLLOW, 0o600);","after":"\t\tconst fd = native.openat(parent, component(name), flags, 0o600);"},{"id":"name-cap","file":"src/agent/file-core.ts","line":51,"operator":"boundary-regression","before":"\t\tif (Buffer.byteLength(name + character) > 180) break;","after":"\t\tif (Buffer.byteLength(name + character) > 3) break;"}],"exclusions":[]}
+MUTATION_CONTROL ms=72 limit=20000
+T3_MUTANT {"id":"hardlink-check","file":"src/agent/file-core.ts","line":137,"operator":"boundary-regression","before":"\t\t\t\tif (!before.isFile() || before.nlink !== 1n) throw new AgentContentError(\"not_single_regular_file\");","after":"\t\t\t\tif (!before.isFile() || false) throw new AgentContentError(\"not_single_regular_file\");","killedBy":null,"verdict":"survived","ms":63}
+41 | 			guards: item.boundary ? ["BOUNDARIES"] : ["GUARDS"], only: item.guard, timeoutMs: 20_000 };
+42 | 		await runControl(mutant, spec);
+43 | 		const result = await runMutant(mutant, spec);
+44 | 		results.push(result);
+45 | 		console.log("T3_MUTANT", JSON.stringify(result));
+46 | 		expect(result.verdict).toBe("killed");
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "killed"
+Received: "survived"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/collaboration292-artifacts-5b22e7fc/test/mutation/agent-collaboration-artifacts.test.ts:46:26)
+(fail) artifact guards kill seeded source changes at the filesystem and grant boundaries [230.34ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [241.00ms]
+MUTATION_FILE_FAILED file=agent-collaboration-artifacts.test.ts seed=447838326
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=0
+error: script "test:mutation" exited with code 1
+WORK_EXIT=1
+
+RESOURCE_POST
+2026-11-06T03:16:31Z
+SHELL_PID=71739 SLOT_KIND=mutation
+The system has 25769803776 (1572864 pages with a page size of 16384).
+System-wide memory free percentage: 54%
+vm.swapusage: total = 6144.00M  used = 5104.19M  free = 1039.81M  (encrypted)
+kern.memorystatus_vm_pressure_level: 1
+Filesystem   1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5   482797652 321920248 114269216    74% 5585931 1142692160    0%   /System/Volumes/Data
+/dev/disk3s5   482797652 321920248 114269216    74% 5585931 1142692160    0%   /System/Volumes/Data
+PID PPID RSS_KB CPU COMM (fseventsd and node/bun >=100MiB)
+31014 31010 661328  18.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39337 39336 1929120  10.7 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+39486     1 171808   0.5 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+56958     1   5888  20.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+71432 71429 643600   2.9 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+error: script "heavy" exited with code 1

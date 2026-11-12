@@ -7,6 +7,42 @@ import { BASE, fixture, GUARDS, SAVED } from "./agent-files.guards.ts";
 
 for (const guard of GUARDS) test(`agent files guard: ${guard.name}`, () => guard.run(files));
 
+test("save rejects self and missing collaboration targets before changing the definition", () => {
+	fixture(files, store => {
+		// Given: two stable agents and an unchanged source.
+		const a = store.create(BASE), b = store.create(BASE);
+		const target = (id: string) => BASE.replace("---\nRole", `collaboration: { targets: [${JSON.stringify(id)}] }\n---\nRole`);
+		// When: each invalid selector crosses the existing save boundary.
+		for (const id of [a, "00000000"]) expect(() => store.save(a, target(id))).toThrow("self or unknown agent");
+		// Then: neither the source nor the peer's reverse permission changed.
+		expect(store.read(a).source).toBe(SAVED);
+		expect(store.read(b).fields.collaboration).toBeUndefined();
+	});
+});
+
+test("saving a directed target does not grant the reverse direction", () => {
+	fixture(files, store => {
+		// Given: two agents with no peer permissions.
+		const a = store.create(BASE), b = store.create(BASE);
+		// When: A grants only its B target.
+		store.save(a, BASE.replace("---\nRole", `collaboration: { targets: [${JSON.stringify(b)}] }\n---\nRole`));
+		// Then: the exact target persists and B remains unchanged.
+		expect(store.read(a).fields.collaboration).toEqual({ targets: [b] });
+		expect(store.read(b).fields.collaboration).toBeUndefined();
+	});
+});
+
+test("defaults cannot introduce an inherited self target", () => {
+	fixture(files, store => {
+		// Given: an agent that inherits package defaults.
+		const a = store.create(BASE);
+		// When: defaults would direct that agent to itself.
+		expect(() => store.saveDefaults(`---\ncollaboration: { targets: [${JSON.stringify(a)}] }\n---\n`)).toThrow("self or unknown agent");
+		// Then: no invalid defaults file is saved.
+		expect(store.readDefaults()).toBeUndefined();
+	});
+});
+
 test("creates a short stable id and empty knowledge layout in the configured home", () => {
 	fixture(files, (store, home) => {
 		// Given a temp runtime home.

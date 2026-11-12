@@ -1,0 +1,138 @@
+{
+  "status": "local-byte-evidence-only",
+  "base": "e52ed56c4e35b0df9db20bc988f86622ea90bf18",
+  "baseTree": "6a148f6ac476b62bbdc510dcd068e9a2cf052664",
+  "implementationCommit": null,
+  "inputs": [
+    {
+      "path": "src/agent/artifacts.ts",
+      "blob": "199979fd307208b10933417d01aae6d5df658d01",
+      "sha256": "ea7ad16bf20492e85317831c6336cf94f6d0d2107b3e977c1f45af7529eb1035",
+      "pureLoc": 143
+    },
+    {
+      "path": "src/agent/file-core.ts",
+      "blob": "942b0c24672feef5b666663e1d378161fc517679",
+      "sha256": "0431f7e2eba9e5a113f8e68d842e85734ad66224d127f0d4af28a099ad6530ae",
+      "pureLoc": 182
+    },
+    {
+      "path": "src/agent/api.ts",
+      "blob": "1b21f7f35ba3ffb3347848394dad387c81e5783f",
+      "sha256": "c5612be2322599dfa6d4250751f2b838cde9d11a8d83824c2ced8a42445f4561",
+      "pureLoc": 442
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts.test.ts",
+      "blob": "0cf5a03a518d1094fc083337fc6d1f2ffc128a99",
+      "sha256": "128d8c72ea2581d09f2579dd8d010d2f563ec3e52325a126f8926c63fc56ba86",
+      "pureLoc": 8
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts.guards.ts",
+      "blob": "9c9855f78d4beb94a3c0c47815e4318d5eeb5376",
+      "sha256": "729ff581c28cee93001fdbf28c5a18ac687ff8444f3aa7acc2c8bd71b2339d83",
+      "pureLoc": 146
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts-boundaries.guards.ts",
+      "blob": "03865d51086f3d8983b1827b939ea3c9c62d01de",
+      "sha256": "25c528e26c8af05802dc063c76316cd50eb679c346ffd8ae62ceace886c4aa4a",
+      "pureLoc": 225
+    },
+    {
+      "path": "test/mutation/agent-collaboration-artifacts.test.ts",
+      "blob": "d8e43dde43a591fff9029ac72a16ec172ba19bac",
+      "sha256": "a88501d847d73570f2078fb8c25213293cffa3bb7965b866eb4c871f809c3cfb",
+      "pureLoc": 58
+    },
+    {
+      "path": "test/unit/agent-collaboration-artifacts-api.guards.ts",
+      "blob": "61540eec18fe01dbea0e2d3ba082059fe92c6b4e",
+      "sha256": "b77042a10f01f384b34fe94194f00960167289afcfa87466f0a0b77a1d57523e",
+      "pureLoc": 46
+    },
+    {
+      "path": "test/unit/agent-api.guards.ts",
+      "blob": "44e69706038ad6345fb8016d04c01ea4cc4bb11f",
+      "sha256": "8bfa5d0d48ea1dd17ceb5557f07dde80afe8ce07c50f193682a085fcd7ea825d",
+      "pureLoc": 495
+    }
+  ],
+  "unitLog": "origin-unit-final.log",
+  "sealedStageReceipt": {
+    "id": "da2f4636-1cdc-483b-986d-3803d8b95354",
+    "producerConv": "main",
+    "requestId": null,
+    "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+    "bytes": 9,
+    "mediaType": "text/plain",
+    "originalName": "보고서.txt",
+    "sealedName": "813cca3a-b12b-46a9-abf2-e063b30831c4",
+    "state": "staged",
+    "lifecycleEpoch": 1,
+    "storageClass": "source_copy",
+    "stageOperationKey": "20a0b16a-737d-4630-adc2-a0e586deecae",
+    "stagePayloadSha": "07e4415ed42571b037d0e2981db5707af08d9e8811d91602a487bd0f066d46c3",
+    "provenance": {
+      "transferId": "7cc6e039-d9a9-4675-b2c3-c54324fda5aa",
+      "transferAuthorityRef": null,
+      "targetAgentId": "A",
+      "targetConvId": "A",
+      "targetLifecycleEpoch": 1,
+      "sourceInputId": "owner:main",
+      "sourceActivationId": null,
+      "requestId": null,
+      "rootId": null
+    }
+  },
+  "materializedCopies": [
+    {
+      "artifactId": "da2f4636-1cdc-483b-986d-3803d8b95354",
+      "requestId": "3a45c0c2-8df1-4287-b8b5-c22cc296bce9",
+      "path": "source/3a45c0c2--보고서.txt",
+      "name": "3a45c0c2--보고서.txt",
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "bytes": 9,
+      "origin": "collaboration-copy"
+    },
+    {
+      "artifactId": "da2f4636-1cdc-483b-986d-3803d8b95354",
+      "requestId": "3a45c0c2-8df1-4287-b8b5-c22cc296bce9",
+      "path": "source/3a45c0c2--보고서 (2).txt",
+      "name": "3a45c0c2--보고서 (2).txt",
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "bytes": 9,
+      "origin": "collaboration-copy"
+    }
+  ],
+  "independentFilesystemReadback": [
+    {
+      "path": "/tmp/zgw-t3-origingreen.7xkDli/collaboration-store-ZT04yF/agents/.collaboration/artifacts/813cca3a-b12b-46a9-abf2-e063b30831c4",
+      "bytes": 9,
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "links": 1
+    },
+    {
+      "path": "/tmp/zgw-t3-origingreen.7xkDli/collaboration-store-ZT04yF/agents/A/knowledge/source/3a45c0c2--보고서.txt",
+      "bytes": 19,
+      "sha256": "3c1bec5152e74ceea80f2c3250997d1221329f1079d313ba6cd5e14016b1f386",
+      "links": 1
+    },
+    {
+      "path": "/tmp/zgw-t3-origingreen.7xkDli/collaboration-store-ZT04yF/agents/A/knowledge/source/3a45c0c2--보고서 (2).txt",
+      "bytes": 9,
+      "sha256": "2e549a95d4236f89879fde5f7466198c9755dd0ac5944a9e8a2468cff2bc53f8",
+      "links": 1
+    }
+  ],
+  "fixturePorts": [
+    "293 export eligibility ledger",
+    "trusted byte provider",
+    "294 access view fixture"
+  ],
+  "nativeSnapshotEvidence": false,
+  "wholeFeatureClaim": false,
+  "readbackPhase": "after actual unit process exit; before owned-root Trash",
+  "previousEvidence": "prior-local-checks.json"
+}

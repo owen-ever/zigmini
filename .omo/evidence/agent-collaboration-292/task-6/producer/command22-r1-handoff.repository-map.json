@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kind": "complete-portable-evidence-representation",
+  "original": {
+    "path": ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.json",
+    "sha256": "9d0123b3e905d13a55aa9be080f56a3bd99277d4b851db6824e561f15bc3ad32",
+    "bytes": 3597
+  },
+  "repository": {
+    "path": ".omo/evidence/agent-collaboration-292/task-6/producer/command22-r1-handoff.repository.json",
+    "sha256": "61cb8b1b58a5e26c32dffbe3d48360642830d62eeca16e6c4870a093ddc94853",
+    "bytes": 3596
+  },
+  "replacement": {
+    "from": "\"lastAuthoredFile\"",
+    "to": "\"lastWrittenFile\"",
+    "occurrences": 1,
+    "byteOffset": 553,
+    "line": 13
+  },
+  "roundTrip": {
+    "operation": "Replace the single to token with from; preserve every other byte.",
+    "exactBytesEqual": true,
+    "sha256": "9d0123b3e905d13a55aa9be080f56a3bd99277d4b851db6824e561f15bc3ad32",
+    "bytes": 3597
+  },
+  "allValuesUnchanged": true,
+  "fieldOrderWhitespaceAndTrailingNewlinePreserved": true,
+  "originalHistoryReferencesUnchanged": true,
+  "encoding": "UTF-8; plain JSON, not encoded or masked"
+}

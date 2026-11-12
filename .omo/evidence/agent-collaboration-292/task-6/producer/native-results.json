@@ -1,0 +1,184 @@
+{
+  "level": "CONFIRMED",
+  "runtime": "Bun 1.4.2 / omo-ai 5.1.51 / senpi 2026.10.27-1",
+  "registeredNative": true,
+  "localScriptedInferenceOnly": true,
+  "report": {
+    "first": "df38565b-4ab8-4188-8d69-c19602123356",
+    "second": "6916fb59-7961-4c98-8552-65a9dd7c7d14",
+    "consumedBeforeAck": true,
+    "ownerBarrier": true,
+    "fifo": true,
+    "reads": [
+      {
+        "requestId": "3df0cb3e-c25e-448b-9a22-d60554842c3e",
+        "state": "running"
+      },
+      {
+        "requestId": "d7c52427-7acb-4337-8934-23c60b225ef1",
+        "state": "running"
+      }
+    ],
+    "priorSettleIgnored": true,
+    "generationChangeQueued": "61c931b5-fac4-436f-aa37-f3287c71dcdc",
+    "concurrentStarts": 0,
+    "receipts": [
+      {
+        "id": "df38565b-4ab8-4188-8d69-c19602123356",
+        "requestId": "3df0cb3e-c25e-448b-9a22-d60554842c3e",
+        "direction": "request",
+        "ordinal": 1,
+        "inputId": "bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26",
+        "inputSeq": 38,
+        "targetConv": "cmw87lw0k2",
+        "binding": {
+          "convId": "cmw87lw0k2",
+          "agentId": "02e7b884",
+          "lifecycleEpoch": 1,
+          "inputId": "bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26",
+          "activationId": "df38565b-4ab8-4188-8d69-c19602123356",
+          "sessionPath": "<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl",
+          "durableSessionId": "01a1bc93-9c5a-7567-bf76-5ba8e8414d49",
+          "gatewayGeneration": "a0527b87-45ab-4dfa-92ba-dea0e8fa8b5f:0",
+          "definitionSha": "5860cf9b7f5e2998633a338747317c51b7393d67ed3f0830b73781e64ee6595d",
+          "ownerInputRevision": 1
+        },
+        "state": "consumed",
+        "revision": 5,
+        "consumedEntry": "0c0c355f",
+        "quiesced": true,
+        "consumed": {
+          "input_seq": 38,
+          "input_id": "bda72f92-cd9f-4fe2-9c92-bdb7b5d92c26",
+          "entry_id": "0c0c355f",
+          "session_path": "<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl",
+          "durable_session_id": "01a1bc93-9c5a-7567-bf76-5ba8e8414d49",
+          "source": {
+            "origin": "agent_collaboration",
+            "input_ref": {
+              "request_id": "3df0cb3e-c25e-448b-9a22-d60554842c3e",
+              "activation_id": "df38565b-4ab8-4188-8d69-c19602123356",
+              "direction": "request",
+              "message_seq": 23
+            }
+          }
+        }
+      },
+      {
+        "id": "6916fb59-7961-4c98-8552-65a9dd7c7d14",
+        "requestId": "d7c52427-7acb-4337-8934-23c60b225ef1",
+        "direction": "request",
+        "ordinal": 1,
+        "inputId": "bbf6f6bf-6a23-4146-af12-05b4fc70cb5c",
+        "inputSeq": 52,
+        "targetConv": "cmw87lw0k2",
+        "binding": {
+          "convId": "cmw87lw0k2",
+          "agentId": "02e7b884",
+          "lifecycleEpoch": 1,
+          "inputId": "bbf6f6bf-6a23-4146-af12-05b4fc70cb5c",
+          "activationId": "6916fb59-7961-4c98-8552-65a9dd7c7d14",
+          "sessionPath": "<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl",
+          "durableSessionId": "01a1bc93-9c5a-7567-bf76-5ba8e8414d49",
+          "gatewayGeneration": "a0527b87-45ab-4dfa-92ba-dea0e8fa8b5f:0",
+          "definitionSha": "5860cf9b7f5e2998633a338747317c51b7393d67ed3f0830b73781e64ee6595d",
+          "ownerInputRevision": 1
+        },
+        "state": "consumed",
+        "revision": 6,
+        "consumedEntry": "12fe3880",
+        "quiesced": true,
+        "consumed": {
+          "input_seq": 52,
+          "input_id": "bbf6f6bf-6a23-4146-af12-05b4fc70cb5c",
+          "entry_id": "12fe3880",
+          "session_path": "<fixture>/omo-agent/sessions/zgw-cmw87lw0k2.jsonl",
+          "durable_session_id": "01a1bc93-9c5a-7567-bf76-5ba8e8414d49",
+          "source": {
+            "origin": "agent_collaboration",
+            "input_ref": {
+              "request_id": "d7c52427-7acb-4337-8934-23c60b225ef1",
+              "activation_id": "6916fb59-7961-4c98-8552-65a9dd7c7d14",
+              "direction": "request",
+              "message_seq": 30
+            }
+          }
+        }
+      }
+    ]
+  },
+  "http": [
+    {
+      "route": "/internal/agent/02e7b884",
+      "status": 200
+    },
+    {
+      "route": "/api/profile",
+      "status": 404
+    },
+    {
+      "route": "/internal/agent/02e7b884",
+      "status": 200
+    },
+    {
+      "route": "/api/profile",
+      "status": 404
+    },
+    {
+      "route": "/internal/agent-collaboration",
+      "status": 202
+    },
+    {
+      "route": "/internal/agent-collaboration",
+      "status": 202
+    },
+    {
+      "route": "/api/profile",
+      "status": 404
+    },
+    {
+      "route": "/internal/agent/02e7b884",
+      "status": 200
+    },
+    {
+      "route": "/internal/agent-collaboration",
+      "status": 200
+    },
+    {
+      "route": "/api/profile",
+      "status": 404
+    },
+    {
+      "route": "/internal/agent/02e7b884",
+      "status": 200
+    },
+    {
+      "route": "/internal/agent-collaboration",
+      "status": 200
+    },
+    {
+      "route": "/api/profile",
+      "status": 404
+    },
+    {
+      "route": "/internal/agent-collaboration",
+      "status": 202
+    }
+  ],
+  "cleanup": {
+    "processesStopped": true,
+    "serverStopped": true,
+    "storeClosed": true,
+    "listeners": 0,
+    "pendingEvents": 0,
+    "closedPorts": [
+      60805,
+      60806,
+      60807
+    ],
+    "remainingOwnedPorts": [],
+    "processReceipt": [
+      "[owned-cleanup] {\"root\": \"/private/tmp/t6.6VAS7g/zgw-contract-IMScUI\", \"remaining\": [], \"stopped\": [8370, 8375, 8392, 8396]}"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+status: completed exit_code: 0
+$ bun host/heavy-slot.ts run test -- perl -e "alarm shift; exec @ARGV" "300" bun test test/unit/agent-collaboration-store.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/agent-collaboration-store.test.ts:
+T2_ANCESTRY [{"id":"ce136998-ca59-45c7-8820-303f45c16c22","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":null,"target_agent":"A","state":"waiting_peer"},{"id":"d4d7a94c-8e58-486d-b3cf-b0aba6671a34","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":"ce136998-ca59-45c7-8820-303f45c16c22","target_agent":"B","state":"waiting_peer"},{"id":"95bdb340-5423-432a-b14f-720d2d3b09e1","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":"d4d7a94c-8e58-486d-b3cf-b0aba6671a34","target_agent":"C","state":"waiting_peer"},{"id":"833f2375-3c31-49c1-920d-ae41489f8044","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":"95bdb340-5423-432a-b14f-720d2d3b09e1","target_agent":"D","state":"waiting_peer"},{"id":"ca97c8e8-0c49-4d35-a85c-2304d0d85692","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":"833f2375-3c31-49c1-920d-ae41489f8044","target_agent":"E","state":"waiting_peer"},{"id":"fb8a7a01-9e29-40a2-a5f6-90bfbee364bb","root_id":"ce136998-ca59-45c7-8820-303f45c16c22","parent_id":"ca97c8e8-0c49-4d35-a85c-2304d0d85692","target_agent":"F","state":"running"}]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-Ett7Up","connections":1}
+✓ Q-09 parent ancestry has no depth cap and one unfinished child [21.15ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-8YxuyR","connections":2}
+✓ Q-04 consumed evidence cannot regress after late ACK or reopen [9.50ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-am0IUZ","connections":2}
+✓ Q-10 uncertain dispatch is durable and cannot be claimed again [8.91ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-28jYsO","connections":1}
+✓ Q-06 unresolved exact decision blocks terminal result [7.64ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-4974Mf","connections":1}
+✓ Q-11 cancel CAS fences results and waits for exact quiescence [7.32ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-TTiuqp","connections":1}
+✓ Q-03 admission rolls back receipts and rows on a late write fault [7.04ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-p1Hlwf","connections":2}
+✓ Q-03 exact operation survives reopen and rejects changed payload [7.75ms]
+T2_DB_CLOSED {"dir":"/tmp/zgw-collab-t2-attempt2.nFnrul/collaboration-store-iWZf1D","connections":1}
+✓ Q-15 stale binding and self invocation cannot admit [6.37ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [95.00ms]
+T2_CORE_EXIT=0

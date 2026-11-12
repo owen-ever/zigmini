@@ -1,0 +1,74 @@
+{
+  "status": "ASSIGNED_T4_EXTENSION_NATIVE_ACCEPTANCE_PASSED",
+  "startedAt": "2026-11-08T13:47:44Z",
+  "finishedAt": "2026-11-08T13:47:47Z",
+  "command": "bun run typecheck && bun test test/contract/agent-collaboration-extension.contract.test.ts",
+  "typeExit": 0,
+  "nativeExit": 0,
+  "nativeTestPass": 1,
+  "nativeRounds": 8,
+  "actualSessions": 2,
+  "nativeToolResults": 28,
+  "scriptedProviderStarts": 36,
+  "networkAttempts": 0,
+  "priorFileSurfaceFrames": "native-final.json",
+  "currentSourceReceipt": "source-final-r2.json",
+  "sameFileSurfaceRerun": true,
+  "assertedAllRounds": ["main peer", "main readonly", "main user", "agent peer", "agent cancel", "agent user", "agent readonly", "agent partial"],
+  "readonlyExistingToolFrames": [
+    {
+      "kind": "native_tool_result", "role": "main", "round": "readonly", "name": "zgw_work_start",
+      "id": "b3aa9e08-5bcf-4406-8166-b68930d76302-3", "isError": true,
+      "content": [{"type":"text","text":"read_only_continuation"}], "details": {}
+    },
+    {
+      "kind": "native_tool_result", "role": "agent", "round": "readonly", "name": "zgw_agent_history_search",
+      "id": "afe36e35-57f8-4abb-a750-61725a33f038-3", "isError": true,
+      "content": [{"type":"text","text":"read_only_continuation"}], "details": {}
+    }
+  ],
+  "readonlyNativeFileResults": {
+    "main": ["write:read_only_continuation","read:read_only_continuation","zgw_agent_request:read_only_continuation"],
+    "agent": ["write:read_only_continuation","read:read_only_continuation","zgw_agent_request:read_only_continuation"]
+  },
+  "workHttpRequests": 0,
+  "historyHttpRequests": 0,
+  "onlyObservedHttpPaths": ["/api/profile", "/internal/agent/aaaaaaaa"],
+  "snapshot": {
+    "ok": true,
+    "snapshotKey": "c1d25e846275c85b63e457ea99b25be107cacb6aaa0a630f6edfe7ff1aa5a610",
+    "requestId": "a72c99bf-6ef1-4bc9-afb3-e2003f105de0",
+    "bindingDigest": "a40e397a27c4f9291992cfe8a03e1966c1d4fdfa6daa26656493c8946ceba3ff",
+    "files": [{"path":"outputs/native.txt","sealedName":"200f74d4-e414-481f-941d-0e35da14c055","sha256":"a9a36d067534e87d38f6c7c003c5d0d3e43a2a11a352e2a7e20752d8867ee295","bytes":16,"mediaType":"application/octet-stream","name":"native.txt"}]
+  },
+  "sealedUtf8": "\ufeffAlpha\r\nBETA\r\n",
+  "producer": "production registered SDK write and edit",
+  "noFixtureSnapshotInstallation": true,
+  "noFixtureCorePublishOutput": true,
+  "immutableRetry": true,
+  "competingFrozenWriterAdmissions": 0,
+  "cancelFrame": {"kind":"native_queued_cancel","mutationAdmissions":0,"retiredPeer":true,"revokedReadDrained":true},
+  "resultInvocation": {
+    "toolCallId": "860f6e6f-6ba8-4705-997a-24186f96c33b-6",
+    "inputId": "01a1bb6a-45c6-7eb3-9951-6c82139f86bb:1",
+    "logicalCallId": "[\"01a1bb6a-45c6-7eb3-9951-6c82139f86bb\",\"2def938a\",0]",
+    "bodySha256": "bf39226a7e5069a787fe820722133a7ae3519bae8ed6e981a77914a28cb58b30",
+    "bodyUtf8Chunks": [
+      "{\"operation\":\"result\",\"sourceSessionPath\":\"/private/tmp/zgw-extension.HbquNf/tmp/zgw-extension-native.PWjJHq/agents/aaaaaaaa/knowledge/sessions/2026-11-08T13-47-46-503Z_01a1bb6a-45c6-7eb3-9951-6c82139f86bb.jsonl\",\"toolCallId\":\"860f6e6f-6ba8-4705-997a-24186f96c33b-6\",\"payload\":{\"requestId\":\"a72c99bf-6ef1-4bc9-afb3-e2003f105de0\",\"status\":\"completed\",\"text\":\"Native snapshot\",\"outputs\":[\"outputs/nativ",
+      "e.txt\"]},\"context\":{\"requestId\":\"a72c99bf-6ef1-4bc9-afb3-e2003f105de0\",\"rootId\":\"a72c99bf-6ef1-4bc9-afb3-e2003f105de0\",\"binding\":{\"convId\":\"conv-agent\",\"agentId\":\"aaaaaaaa\",\"lifecycleEpoch\":1,\"inputId\":\"01a1bb6a-45c6-7eb3-9951-6c82139f86bb:1\",\"activationId\":\"3562b96e-6ebc-46fc-9bce-4cd679f5fded\",\"sessionPath\":\"/private/tmp/zgw-extension.HbquNf/tmp/zgw-extension-native.PWjJHq/agents/aaaaaaaa/knowle",
+      "dge/sessions/2026-11-08T13-47-46-503Z_01a1bb6a-45c6-7eb3-9951-6c82139f86bb.jsonl\",\"durableSessionId\":\"01a1bb6a-45c6-7eb3-9951-6c82139f86bb\",\"gatewayGeneration\":\"generation\",\"definitionSha\":\"f413621f729f59ffe20e9deea23857a0803c1e840db2dc72fbf0f0097a186fee\",\"ownerInputRevision\":7}}}"
+    ]
+  },
+  "cleanup": {
+    "sessionsDisposed": 2,
+    "toolChildrenClosed": true,
+    "serverStopped": true,
+    "gatesReleased": true,
+    "observersRestored": true,
+    "nativeRoot": "/private/tmp/zgw-extension.HbquNf/tmp/zgw-extension-native.PWjJHq",
+    "outerRoot": "/tmp/zgw-extension.HbquNf",
+    "nativeTrashExit": 0,
+    "outerTrashExit": 0
+  },
+  "notClaimed": ["T5/T6 production provisioning and domain authorization", "T8 durable result/settlement", "Full feature delivery", "Independent review approval"]
+}

@@ -1,0 +1,14 @@
+$ tsc --noEmit
+test/unit/agent-collaboration-mutable-core.guards.ts:45:59 - error TS2345: Argument of type '(fd: number) => BigIntStats' is not assignable to parameter of type '{ (fd: number, options?: (StatOptions & { bigint?: false | undefined; }) | undefined): Stats; (fd: number, options: StatOptions & { bigint: true; }): BigIntStats; (fd: number, options?: StatOptions | undefined): BigIntStats | Stats; }'.
+  Type 'BigIntStats' is not assignable to type 'Stats'.
+    Types of property 'dev' are incompatible.
+      Type 'bigint' is not assignable to type 'number'.
+
+45   const fault = spyOn(fs, "fstatSync").mockImplementation(fd => {
+                                                             ~~~~~~~
+
+
+Found 1 error in test/unit/agent-collaboration-mutable-core.guards.ts:45
+
+error: script "typecheck" exited with code 1
+WORK_EXIT=1

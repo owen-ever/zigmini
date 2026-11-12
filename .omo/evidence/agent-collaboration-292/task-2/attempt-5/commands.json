@@ -1,0 +1,64 @@
+{
+  "attempt": 5,
+  "command_seq": 12,
+  "checkpoint_started_at": "2026-11-05T15:21:16.654Z",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol"
+  },
+  "execution": "Bounded command monitors; clean env, shared heavy runner, isolated home/cache/TMPDIR. Authored evidence uses apply_patch only.",
+  "commands": [
+    {
+      "name": "B6 actual red",
+      "monitor": "mon_EGGGTJWERJAF0WC9",
+      "command": "cd '~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a5.HbUahq\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a5.HbUahq/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a5.HbUahq/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a5.HbUahq/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t2-a5.HbUahq/home' ZGW_HOME='/tmp/zgw-t2-a5.HbUahq/home' perl -e 'alarm shift; exec @ARGV' 300 bun test test/unit/agent-collaboration-store.test.ts --test-name-pattern B6",
+      "exit_code": 1,
+      "result": "1 pass / 1 fail; released + fresh settlements 0 => premature cancelled",
+      "evidence": "red.log"
+    },
+    {
+      "name": "Direct Store and typecheck green",
+      "monitor": "mon_RD09RE2SS5Y7JNA7",
+      "command": "cd '~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a5.HbUahq\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a5.HbUahq/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a5.HbUahq/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a5.HbUahq/cache\" perl -e 'alarm shift; exec @ARGV' 330 bun run heavy test -- env ZIGMINI_HOME='/tmp/zgw-t2-a5.HbUahq/home' ZGW_HOME='/tmp/zgw-t2-a5.HbUahq/home' perl -e 'alarm shift; exec @ARGV' 300 sh -c 'bun test test/unit/agent-collaboration-store.test.ts && bun run typecheck'",
+      "exit_code": 0,
+      "result": "66 pass / 0 fail; tsc --noEmit exit 0",
+      "evidence": "green.log",
+      "evidence_kind": "Observed B6 event excerpts and wrapped final terminal screen; not full raw unit output"
+    },
+    {
+      "name": "Fresh bounded actual source mutation",
+      "monitor": "mon_NFA6MCAJRGJ33H5G",
+      "command": "cd '~/Developer/zigmini-gateway-wt/collaboration292-wave1-5b22e7fc' && env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"/tmp/zgw-t2-a5.HbUahq\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"/tmp/zgw-t2-a5.HbUahq/node\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"/tmp/zgw-t2-a5.HbUahq/bun\" XDG_CACHE_HOME=\"/tmp/zgw-t2-a5.HbUahq/cache\" perl -e 'alarm shift; exec @ARGV' 660 bun run heavy mutation -- env ZIGMINI_HOME='/tmp/zgw-t2-a5.HbUahq/home' ZGW_HOME='/tmp/zgw-t2-a5.HbUahq/home' perl -e 'alarm shift; exec @ARGV' 600 bun test test/mutation/agent-collaboration-store.test.ts",
+      "exit_code": 0,
+      "seed": 1269161140,
+      "result": "40 killed / 0 survivors / 0 exclusions / 0 timeouts; 1 mutation driver pass",
+      "evidence": "mutation.log"
+    }
+  ],
+  "bounds": {
+    "unit_inner_seconds": 300,
+    "unit_outer_seconds": 330,
+    "mutation_inner_seconds": 600,
+    "mutation_outer_seconds": 660,
+    "mutant_ms": 20000,
+    "mutation_test_ms": 120000
+  },
+  "inspection_failures": [
+    {
+      "name": "First LOC measurement",
+      "error": "awk: illegal primary in regular expression",
+      "disposition": "No usable count; corrected string-regex command succeeded"
+    },
+    {
+      "name": "Second LOC measurement",
+      "error": "awk: nonterminated character class",
+      "disposition": "No usable count; corrected string-regex command succeeded"
+    }
+  ],
+  "lsp": {
+    "typescript": "TypeScript 7.0.2 provides no tsserver.js",
+    "json": "Biome is not installed",
+    "installed_or_suppressed": false
+  },
+  "cleanup": "cleanup.json"
+}
