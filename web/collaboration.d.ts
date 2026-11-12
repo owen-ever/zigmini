@@ -35,6 +35,9 @@ export type Cards = Map<string, Card>;
 export interface StoredEventLike { readonly type: string; readonly seq?: number; readonly ts?: string; readonly conv?: string; readonly data?: unknown }
 export interface EventOutcome { readonly cards: Cards; readonly requestId: string | null; readonly change: "created" | "updated" | null; readonly notice: string | null }
 
+/** True for the gateway's C-4 `notice {kind:"collaboration",requestId,direction}`, which the card already shows. */
+export function isCollaborationFallback(event: StoredEventLike | null | undefined): boolean;
+
 export interface CardNote { readonly text: string; readonly error: boolean }
 export interface CardView {
 	readonly requestId: string;

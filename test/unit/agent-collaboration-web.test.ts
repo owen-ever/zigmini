@@ -80,7 +80,7 @@ test("C-10 dictionaries: every collaboration key exists in English and Korean, t
 
 test("C-10 app.js: one card per request with the QA selectors, actions through the owner routes, the listing after the first page and on reconnect, and a reset per conversation", () => {
 	const app = read("web/app.js");
-	expect(app).toContain('import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";');
+	expect(app).toContain('import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";');
 	const render = appFunction(app, "renderEvent");
 	for (const type of ["message.collaboration", "agent.collaboration.status", "agent.collaboration.blocked", "agent.collaboration.waiting_owner", "agent.collaboration.delivery_unknown"]) expect(render).toContain(`case "${type}":`);
 	expect(render).toContain("renderCollaborationEvent(e, fromHistory);");

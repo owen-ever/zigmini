@@ -302,7 +302,26 @@ export const HUB_TEXT = {
 	recoveredMany: { en: " Filled in {count} missed answers.", ko: " 놓친 답변 {count}개를 채웠습니다." },
 	multiSelect: { en: " (multiple choices allowed)", ko: " (여러 개 선택 가능)" },
 	questionUnreachable: { en: "The question window did not reach the web. Press Stop, then answer in the chat.", ko: "질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요." },
+	collaborationRequestSent: { en: "Sent a collaboration request", ko: "협업 요청을 보냈습니다" },
+	collaborationRequestReceived: { en: "Received a collaboration request", ko: "협업 요청을 받았습니다" },
+	collaborationResultSent: { en: "Sent the collaboration result", ko: "협업 결과를 보냈습니다" },
+	collaborationResultReceived: { en: "Received the collaboration result", ko: "협업 결과를 받았습니다" },
 } as const satisfies Record<string, Text>;
+
+/**
+ * C-4 fallback for apps that do not know `message.collaboration`: one `notice {kind:"collaboration",requestId,direction,message}`
+ * in the same conversation as each stored collaboration message (the web skips it next to its card). Null for anything else.
+ */
+export function collaborationNotice(event: Pick<StoredEvent, "type" | "data">): { readonly kind: "collaboration"; readonly requestId: string; readonly direction: "request" | "reply"; readonly message: string } | null {
+	const data = event.data;
+	if (event.type !== "message.collaboration" || typeof data !== "object" || data === null || !("requestId" in data) || typeof data.requestId !== "string" ||
+		!("direction" in data) || (data.direction !== "request" && data.direction !== "reply")) return null;
+	const outgoing = "outgoing" in data && data.outgoing === true;
+	const label = data.direction === "request" ? (outgoing ? HUB_TEXT.collaborationRequestSent : HUB_TEXT.collaborationRequestReceived)
+		: (outgoing ? HUB_TEXT.collaborationResultSent : HUB_TEXT.collaborationResultReceived);
+	const text = "text" in data && typeof data.text === "string" ? data.text.trim() : "";
+	return { kind: "collaboration", requestId: data.requestId, direction: data.direction, message: text ? `${say(label)}: ${text}` : `${say(label)}.` };
+}
 
 /** Why a session was replaced. The user notice uses the UI language; the engine context keeps the Korean text. */
 const ROTATION_REASON = {
@@ -639,7 +658,10 @@ export class Hub {
 		for (const [conv, cursor] of cursors) for (const event of this.store.eventsAfter(conv, cursor)) {
 			if (event.type === "message.collaboration" || event.type === "agent.collaboration.status") {
 				const data = event.data;
-				if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) this.publishStored(event);
+				if (typeof data === "object" && data !== null && "requestId" in data && data.requestId === requestId) {
+					this.publishStored(event);
+					this.noticeCollaboration(event);
+				}
 			}
 		}
 		const request = this.store.getAgentRequest(requestId);
@@ -673,8 +695,23 @@ export class Hub {
 		const lifecycle = this.collaboration;
 		if (!lifecycle) return;
 		const finished = this.store.finalizeAgentActivation(activationId, request => lifecycle.gate(request));
-		if (finished.result) testCrashPoint("collaboration.result.committed");
+		if (finished.result) {
+			testCrashPoint("collaboration.result.committed");
+			// The result's two reply messages were just committed as the last collaboration message of each side.
+			const request = this.store.getAgentRequest(finished.result.requestId);
+			for (const conv of request ? [request.requesterConv, request.targetConv] : []) {
+				const reply = this.store.getEvent(this.store.lastSeq(conv, "message.collaboration"));
+				const data = reply?.data;
+				if (reply && typeof data === "object" && data !== null && "resultId" in data && data.resultId === finished.result.id) this.noticeCollaboration(reply);
+			}
+		}
 		this.wakeCollaborationReplies();
+	}
+
+	/** Sent once, when the collaboration message itself is first published, so a replay never repeats it. */
+	private noticeCollaboration(event: StoredEvent): void {
+		const notice = collaborationNotice(event);
+		if (notice) this.emit(event.conv, "notice", notice);
 	}
 
 	/** A reply queued by a result or by a final state without one wakes its requester; dispatch keeps owner turns first. */

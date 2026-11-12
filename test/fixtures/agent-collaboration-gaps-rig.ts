@@ -11,6 +11,8 @@ import { startHarness, type Harness } from "../contract/harness.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import type { MessageGuard } from "../../src/security-check.ts";
 import type { NativeDocumentBuild } from "../../src/attachments/document-reader.ts";
+import type { Envelope } from "../../src/protocol.ts";
+import type { NativeReplyObserver } from "../../src/reply-notifications.ts";
 
 export const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 export type Observation = { readonly actor: string; readonly phase: string; readonly ordinal: number; readonly requestId: string | null; readonly toolResults: readonly string[]; readonly reply?: unknown };
@@ -26,6 +28,10 @@ type Hooks = {
 	readonly guard?: Pick<MessageGuard, "check" | "hold" | "existing">;
 	/** The 293 native document reader for files.read text/pages; built from the rig home. */
 	readonly documentReader?: (home: string) => NativeDocumentBuild;
+	/** Sees every frame the Hub broadcasts to the gateway's clients, in order. */
+	readonly broadcast?: (frame: Envelope) => void;
+	/** The native reply notification observer given to the Hub, as main.ts wires it; built over the rig Store. */
+	readonly replies?: (store: Store) => NativeReplyObserver;
 };
 
 /** Real engine, bridge, Hub, DecisionService and HTTP ingress over one isolated Store; only inference is scripted. */
@@ -93,11 +99,12 @@ export async function gapsRig(label: string, intercept?: (command: Command, forw
 	files = new AgentFileStore({ ZIGMINI_HOME: h.home }); token = h.token;
 	const agentFiles = files;
 	const reader = hooks.documentReader?.(h.home);
+	const replies = hooks.replies?.(store);
 	const build = () => {
 		const local = new Hub(store, new DialogGate(60000), { name: "fake", transcribe: async () => "" }, {
 			cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "full-access", sttLanguage: "en", agents: agentFiles,
-			...(hooks.guard ? { guard: hooks.guard } : {}),
-		}, () => queueMicrotask(poke));
+			...(hooks.guard ? { guard: hooks.guard } : {}), ...(replies ? { replies } : {}),
+		}, frame => { hooks.broadcast?.(frame); queueMicrotask(poke); });
 		const decisions = new DecisionService(store, {
 			liveBinding: decision => local.decisionLiveBinding(decision), sendLive: decision => local.sendDecisionLive(decision),
 			dispatchMain: input => local.dispatchDecisionMain(input), dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },

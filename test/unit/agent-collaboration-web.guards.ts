@@ -290,6 +290,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.fileDeleteText({ origin: "collaboration-copy" }), `${confirm} 이 파일은 협업 사본입니다. 지우면 이 에이전트의 사본만 사라지고, 보낸 쪽의 원본과 에이전트가 이미 읽은 내용은 그대로입니다.`);
 		strictEqual(m.fileDeleteText(null), m.fileDeleteText({ origin: "user-upload" }));
 	} },
+	{ name: "the-gateway-collaboration-fallback-notice-is-recognized-only-when-it-names-a-request-and-direction", run: ({ collaboration: m }) => {
+		const notice = (data: unknown, type = "notice") => ({ type, data });
+		strictEqual(m.isCollaborationFallback(notice({ kind: "collaboration", requestId: "req-1", direction: "request", message: "m" })), true);
+		strictEqual(m.isCollaborationFallback(notice({ kind: "collaboration", requestId: "req-1", direction: "reply", message: "m" })), true);
+		for (const event of [notice({ kind: "version", requestId: "req-1", direction: "request" }), notice({ kind: "collaboration", direction: "request" }),
+			notice({ kind: "collaboration", requestId: 4, direction: "reply" }), notice({ kind: "collaboration", requestId: "req-1", direction: "other" }),
+			notice({ kind: "collaboration", requestId: "req-1", direction: "request" }, "message.collaboration"), notice(null), null, undefined])
+			strictEqual(m.isCollaborationFallback(event), false, JSON.stringify(event));
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -298,6 +307,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/collaboration.js", anchor: "function blank(" },
 	{ file: "web/collaboration.js", anchor: "function manifestRows(" },
 	{ file: "web/collaboration.js", anchor: "export function applyCollaborationEvent" },
+	{ file: "web/collaboration.js", anchor: "export function isCollaborationFallback" },
 	{ file: "web/collaboration.js", anchor: "export function mergeRequestListing" },
 	{ file: "web/collaboration.js", anchor: "export function stateTone" },
 	{ file: "web/collaboration.js", anchor: "export function stateLabel" },
