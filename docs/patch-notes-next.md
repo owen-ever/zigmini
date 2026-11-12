@@ -349,9 +349,9 @@
 ### 324. 정리(housekeeping) 계약 시험 (D)의 `/api/housekeeping` 요청이 소켓 닫힘 오류로 실패함
 
 - **증상(확인됨):** `test/contract/housekeeping.contract.test.ts`의 "restart housekeeping of resources: start stops an old RPC daemon and an orphaned test process, an operator pick moves the old backup to the Trash (D)"가 `:642`의 `fetch(${base}/api/housekeeping)`에서 "The socket connection was closed unexpectedly"로 실패합니다(약 12.5초). 같은 파일의 시험 (A·B·C)와 (E)는 통과합니다. dev 88795fd7 트리에서 이 파일만 돌려도 같은 오류로 실패합니다(2026-11-12, heavy test 슬롯, 깨끗한 env). 문서만 다른 단위 브랜치에서도 `test:all`과 단독 실행 모두 같은 실패가 났습니다.
-- **원인(추정):** 게이트웨이가 `GET /api/housekeeping` 응답 전에 연결을 닫습니다. 버그 297(새 설치 점검의 `/api/gc` 요청이 소켓 닫힘으로 실패, `src/main.ts`의 `Bun.serve`에 `idleTimeout` 없음)과 같은 정리 API의 같은 증상이라 같은 원인일 수 있습니다. 이번 시험 출력(게이트웨이 로그 끝 6,000자)에는 `Bun.serve() timed out a request` 줄이 보이지 않아 연결은 확인하지 못했습니다.
+- **원인(확인됨, 작업 f06da83a 조사):** `src/housekeeping/collectors/docker-image.ts`의 `systemDockerRun`에 시간 상한과 취소가 없었습니다. `dockerUsable`이 실제 `docker info`를 부르므로, Docker가 멈추면 `GET /api/housekeeping`이 Bun 기본 `idleTimeout`(10초)을 넘겨 연결이 닫히고 멈춘 docker 자식이 고아로 남았습니다. 계약 시험 (D)는 호스트의 실제 Docker 상태에 따라 결과가 바뀌었습니다. 웹 서버 `idleTimeout` 조정은 버그 297에서 따로 다룹니다.
 - **영향 범위:** dev 기준 `test:all` 계약 단계가 실패합니다. 실제 설치의 정리 화면 조회도 같은 이유로 끊길 수 있습니다(추정). 버그 297과 함께 고치는 것이 좋습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 cd96dec9 / 다음 배포 / 수정 완료·배포 대기. docker 명령은 이제 자기 프로세스 그룹에서 돌고 5초가 지나면 그룹 전체를 끝내며 docker 사용 불가로 처리됩니다. 계약 시험 (D)는 PATH 맨 앞의 가짜 docker를 씁니다.
 - **근거:** dev 88795fd7 단독 실행 출력(`housekeeping.contract.test.ts:642:31`, `:660:13`), 작업 11d706fe의 `test:all` 실행(2026-11-12).
 
 ### 321. Aside 대상 경로의 본문 크기 검사 삭제 변이가 살아남음
@@ -373,9 +373,9 @@
 ### 323. 첨부 엔진 계약 시험의 Claude 구독 어댑터 문서 페이지 전달 시험이 dev에서 실패함
 
 - **증상(확인됨):** `test/contract/attachment-engine.contract.test.ts`의 "actual Claude subscription adapter emits document pages through its SDK prompt boundary"가 협업 커밋 eb8c6305와 dev 88795fd7 모두에서 실패합니다. 실패 메시지는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 버그 304 수정이 만든 저장소 밖 엔진 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>/omo/5.1.51-zgw.4/...`)입니다.
-- **원인(추정):** 버그 304와 증상은 다릅니다(304는 `.omo/evidence` 후보 폴더 없음, 이것은 캐시 엔진 안의 플랫폼별 SDK 모듈 없음). 다만 304 수정의 캐시 엔진 만들기(`test/fixtures/attachments/engine/candidate.ts:36`의 `installStock`)가 Claude 에이전트 SDK의 플랫폼별 선택 의존성을 설치하지 않아 생긴 것으로 보입니다. 코드로는 아직 확인하지 않았습니다.
+- **원인(확인됨, 작업 f06da83a 조사):** `test/fixtures/attachments/engine/candidate.ts`의 캐시 완료 판정(`once(...)`)이 `omo.js` 파일과 `5.1.51-zgw.4` 폴더가 있는지만 보았습니다. 공용 캐시의 플랫폼 SDK 실행 파일(`@anthropic-ai/claude-agent-sdk-darwin-arm64/claude`)이 사라져도 캐시를 다시 만들지 않았습니다. 빈 캐시로 돌리면 시험은 통과했습니다.
 - **영향 범위:** `test:all` 게이트가 dev 기준으로 실패합니다. 개선 293(파일 첨부) 영역입니다. 버그 304 수정과 연결됩니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **담당 / 예정 버전 / 상태:** 작업 cd96dec9 / 다음 배포 / 수정 완료·배포 대기. 캐시 판정이 이제 플랫폼 SDK 실행 파일도 확인하고, 깨진 캐시 트리는 지운 뒤 다시 만듭니다(`test/fixtures/attachments/engine/candidate-paths.ts`의 `engineComplete`).
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `gate.log`, `fail-cmp-head.log`, `fail-cmp-dev.log`(65-66행).
 
 ### 320. private-strings 뮤테이션 시험에서 repo-scan.ts의 조건 변이가 살아남음

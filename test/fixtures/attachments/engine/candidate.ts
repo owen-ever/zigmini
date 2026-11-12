@@ -1,8 +1,8 @@
-import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildPatched, candidateExecutable, installStock, manifestOf } from "../../../../src/engine/install.ts";
-import { candidateLocation, once } from "./candidate-paths.ts";
+import { candidateLocation, engineComplete, once } from "./candidate-paths.ts";
 
 const repository = new URL("../../../../", import.meta.url).pathname;
 const patches = join(repository, "host/omo-check/patches");
@@ -33,12 +33,18 @@ async function build(): Promise<string> {
 	const stage = join(candidateRoot, "patches");
 	mkdirSync(stage, { recursive: true });
 	mkdirSync(omo, { recursive: true });
-	await once(() => installStock("5.1.51", omo), () => existsSync(join(omo, "5.1.51/node_modules/omo-ai/bin/omo.js")));
+	// Bug 323: a cached tree that lost the platform SDK executable is rebuilt, not reused.
+	const complete = (dir: string) => engineComplete(join(omo, dir), process.platform, process.arch, existsSync);
+	const broken = (dir: string) => existsSync(join(omo, dir)) && !complete(dir);
+	if (broken("5.1.51") || broken("5.1.51-zgw.4")) {
+		for (const dir of ["5.1.51-zgw.4", "5.1.51"]) rmSync(join(omo, dir), { recursive: true, force: true });
+	}
+	await once(() => installStock("5.1.51", omo), () => complete("5.1.51"));
 	cpSync(join(candidateSources, manifestName), join(stage, manifestName));
 	for (const patch of manifest.patches) {
 		cpSync(join(patch === "omo-5.1.51-documents.patch" ? candidateSources : patches, patch), join(stage, patch));
 	}
-	await once(() => buildPatched("5.1.51", omo, stage), () => existsSync(join(omo, "5.1.51-zgw.4")));
+	await once(() => buildPatched("5.1.51", omo, stage), () => complete("5.1.51-zgw.4"));
 	candidateExecutable(engineRoot);
 	return engineRoot;
 }

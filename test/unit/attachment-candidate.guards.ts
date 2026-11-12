@@ -31,6 +31,18 @@ export const GUARDS: readonly { name: string; run: (module: Module) => Promise<v
 		await expect(once(() => { calls += 1; throw new Error("registry_down"); }, () => false)).rejects.toThrow("registry_down");
 		expect(calls).toBe(1);
 	} },
+	{ name: "bug323_sdk_executable_path", run: ({ sdkExecutable }) => {
+		expect(sdkExecutable("/e", "darwin", "arm64")).toBe(join("/e", "node_modules", "@anthropic-ai", "claude-agent-sdk-darwin-arm64", "claude"));
+	} },
+	{ name: "bug323_engine_complete_needs_entry_and_sdk", run: ({ engineComplete }) => {
+		const entry = join("/e", "node_modules", "omo-ai", "bin", "omo.js");
+		const sdk = join("/e", "node_modules", "@anthropic-ai", "claude-agent-sdk-darwin-arm64", "claude");
+		const has = (files: string[]) => (path: string) => files.includes(path);
+		expect(engineComplete("/e", "darwin", "arm64", has([entry, sdk]))).toBe(true);
+		expect(engineComplete("/e", "darwin", "arm64", has([entry]))).toBe(false);
+		expect(engineComplete("/e", "darwin", "arm64", has([sdk]))).toBe(false);
+		expect(engineComplete("/e", "linux", "x64", has([entry, sdk]))).toBe(false);
+	} },
 	{ name: "success_runs_once", run: async ({ once }) => {
 		let calls = 0;
 		expect(await once(() => { calls += 1; return 7; }, () => true)).toBe(7);
