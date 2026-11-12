@@ -4253,7 +4253,7 @@ function renderToolMigrationFields(decision, p, locked) {
 		li.dataset.item = item.id;
 		const head = make("div", "inbox-tool-migration-head");
 		head.append(make("span", "inbox-tool-migration-label", item.label));
-		if (item.recorded) head.append(make("span", `inbox-chip chip-${item.recorded === "allow" ? "allowed" : "revoked"}`, t(`decisions.tool.migration.chip.${item.recorded}`)));
+		if (item.recorded) head.append(make("span", `inbox-chip chip-${item.recorded === "allow" ? "allowed" : "revoked"}`, item.recordedLabel));
 		li.append(head);
 		const facts = make("dl", "inbox-tool inbox-tool-migration-facts");
 		const fact = (label, text, small = "") => {
@@ -4300,7 +4300,7 @@ function renderToolMigrationFields(decision, p, locked) {
 	apply.onclick = () => {
 		const composed = composeToolMigrationResponse(decision, draft);
 		if (!composed.ok) {
-			noteFor(decision.id, t("decisions.tool.migration.incomplete"), true);
+			noteFor(decision.id, t("toolMigration.incomplete"), true);
 			syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
 			return;
 		}

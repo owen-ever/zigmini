@@ -1078,8 +1078,8 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 	.inbox-tool { grid-template-columns: 1fr; gap: 0; }
 	.inbox-tool dt { margin-top: 4px; }
 	.inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }
-	.inbox-tool-migration-choice, .pe-tool-add, .pe-tool-search-results .pe-tool-retry, .pe-tool-search-input { min-height: 44px; }
 	.inbox-review-hide { min-height: 44px; }
+	.inbox-tool-migration-choice, .pe-tool-add, .pe-tool-search-results .pe-tool-retry, .pe-tool-search-input { min-height: 44px; }
 	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }

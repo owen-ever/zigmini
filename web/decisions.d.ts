@@ -133,6 +133,7 @@ export interface ToolMigrationItemView {
 	readonly resources: string;
 	readonly source: string;
 	readonly recorded: ToolMigrationChoice | null;
+	readonly recordedLabel: string;
 }
 export function toolMigrationChoices(decision: unknown): Record<string, ToolMigrationChoice> | null;
 export function toolMigrationView(decision: unknown, options?: { readonly agentName?: (id: string) => string }): {

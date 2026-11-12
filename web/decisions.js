@@ -862,6 +862,7 @@ export function toolMigrationView(decision, { agentName = (id) => id } = {}) {
 			resources: resourcesText(grants.flatMap((grant) => (Array.isArray(grant.resources) ? grant.resources : []))),
 			source: typeof item.source === "string" ? dictionaryText(`decisions.tool.migration.source.${item.source}`) ?? "" : "",
 			recorded: choice === "allow" || choice === "deny" ? choice : null,
+			recordedLabel: choice === "allow" || choice === "deny" ? t(`decisions.tool.migration.chip.${choice}`) : "",
 		};
 	});
 	return {
