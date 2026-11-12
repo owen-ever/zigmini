@@ -15,6 +15,7 @@ import {
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
 	interpretDesignate, isToolGrant, operationLabel, ownerAnswerRequired, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
+	composeToolMigrationResponse, isToolCard, isToolMigration, searchToolCatalog, toolCardTitle, toolMigrationOutcomeText, toolMigrationView,
 	artifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
@@ -57,7 +58,7 @@ import {
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
-	scopeDraft, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
+	scopeDraft, toolCatalogRequest, toolGrantRequest, toolGrantRows, toolPermissionErrorLine, toolPermissionsRequest,
 } from "./agents.js";
 import { applyCollaborationEvent, artifactPath, cancelOutcome, cancelRequest, cardView, downloadOutcome, emptyCards, fileDeleteText, fileOriginLabel, isCollaborationFallback, listingOutcome, listingRequest, mergeRequestListing, targetOptions } from "./collaboration.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
@@ -923,8 +924,8 @@ function renderCardBody(card, decision) {
 	card.dataset.decisionRevision = String(decision.revision);
 	card.classList.toggle("resolved", p.terminal || !isUnresolved(decision));
 	card.setAttribute("aria-busy", String(busy));
-	const tool = isToolGrant(decision);
-	const nodes = [make("div", "approval-title", tool ? toolGrantView(decision).title : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
+	const tool = isToolCard(decision);
+	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
 	if (!tool && payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
@@ -936,7 +937,7 @@ function renderCardBody(card, decision) {
 	}
 	const lost = renderReference(decision);
 	if (lost) nodes.push(lost);
-	const kind = tool ? toolGrantView(decision).title : decision.permission ? t("approval.permission") : decision.method === "question" ? t("approval.question") : decision.method;
+	const kind = tool ? toolCardTitle(decision) : decision.permission ? t("approval.permission") : decision.method === "question" ? t("approval.question") : decision.method;
 	const binding = p.kind === "live" || tool ? "" : ` · ${bindingLabel(decision)}`;
 	nodes.push(make("div", "approval-meta", `${deadlineLabel(decision.deadlineAt)} · ${kind}${binding}`));
 	const status = cardStatus(decision, p, busy, review);
@@ -4130,13 +4131,14 @@ function renderDecisionActions(decision, p, { locked, busy, review, surface }) {
 	};
 	if (review) actions.append(button(t("decision.reviewLatest"), "ok", () => reviewLatest(decision), !busy));
 	else {
-		// A tool grant answers through its own two buttons (allow this scope / do not allow), never a generic send.
-		if (p.mode && !isToolGrant(decision)) {
+		// A tool card answers through its own buttons (allow this scope / do not allow, or the migration choices), never a generic send.
+		if (p.mode && !isToolCard(decision)) {
 			// The retry label appears once an earlier attempt is uncertain, never while that attempt is still in flight.
 			const label = !busy && inbox.state.drafts.has(decision.id) ? t("decision.resend") : t(`decision.primary.${p.kind}`);
 			actions.append(button(label, "ok", () => void submitDecisionForm(decision, p.mode)));
 		}
-		if (p.kind === "live" && surface === "card") actions.append(button(t("common.cancel"), "neutral", () => void submitDecision(decision.id, "answer", { cancelled: true })));
+		// The migration card carries its own cancel beside apply (renderToolMigrationFields).
+		if (p.kind === "live" && surface === "card" && !isToolMigration(decision)) actions.append(button(t("common.cancel"), "neutral", () => void submitDecision(decision.id, "answer", { cancelled: true })));
 		if (p.recheck) actions.append(button(t("decision.primary.recheck"), "neutral", () => void submitDecisionForm(decision, "recheck")));
 	}
 	if (busy && surface === "inbox") actions.append(make("span", "inbox-note", t("common.sending")));
@@ -4195,9 +4197,15 @@ const toolTargets = new Map();
  * tab is chosen; deny never needs one.
  */
 function renderToolGrantFields(decision, p, locked) {
+	if (isToolMigration(decision)) return renderToolMigrationFields(decision, p, locked);
 	const view = toolGrantView(decision, { agentName: agentDisplayName });
 	const dl = make("dl", "inbox-tool");
-	for (const row of view.rows) dl.append(make("dt", null, row.label), make("dd", null, row.value));
+	for (const row of view.rows) {
+		const value = make("dd", null, row.value);
+		// The registered identifier only as small secondary text under the display name.
+		if (row.key === "tool" && view.internalName) value.append(make("small", "tool-internal-name", view.internalName));
+		dl.append(make("dt", null, row.label), value);
+	}
 	const nodes = [dl, make("p", "inbox-tool-note", view.note), make("p", "inbox-tool-restriction", view.restriction)];
 	const outcome = toolGrantOutcomeText(decision);
 	if (outcome) nodes.push(make("div", "inbox-note", outcome));
@@ -4221,6 +4229,90 @@ function renderToolGrantFields(decision, p, locked) {
 		choices.append(button);
 	}
 	nodes.push(choices);
+	return nodes;
+}
+
+/** decision id -> { items: { [itemId]: "allow" | "deny" } }: the choices of a migration card before they are sent (C9). */
+const toolMigrationDrafts = new Map();
+
+/**
+ * The migration card (C9): the agent row and the note, every existing scope as an item with its readable label, the
+ * tools it covers by display name, where it applies and where it came from, and its own allow/deny pair. Apply stays off
+ * until every item is chosen; cancel sends the ordinary cancel. An answered card shows each recorded choice and the outcome.
+ */
+function renderToolMigrationFields(decision, p, locked) {
+	const view = toolMigrationView(decision, { agentName: agentDisplayName });
+	if (!p.form) toolMigrationDrafts.delete(decision.id);
+	const draft = toolMigrationDrafts.get(decision.id) ?? { items: {} };
+	const dl = make("dl", "inbox-tool");
+	for (const row of view.rows) dl.append(make("dt", null, row.label), make("dd", null, row.value));
+	const nodes = [dl, make("p", "inbox-tool-note", view.note)];
+	const list = make("ul", "inbox-tool-migration");
+	for (const item of view.items) {
+		const li = make("li", "inbox-tool-migration-item");
+		li.dataset.item = item.id;
+		const head = make("div", "inbox-tool-migration-head");
+		head.append(make("span", "inbox-tool-migration-label", item.label));
+		if (item.recorded) head.append(make("span", `inbox-chip chip-${item.recorded === "allow" ? "allowed" : "revoked"}`, t(`decisions.tool.migration.chip.${item.recorded}`)));
+		li.append(head);
+		const facts = make("dl", "inbox-tool inbox-tool-migration-facts");
+		const fact = (label, text, small = "") => {
+			if (!text) return;
+			const value = make("dd", null, text);
+			if (small) value.append(make("small", "tool-internal-name", small));
+			facts.append(make("dt", null, label), value);
+		};
+		fact(view.labels.tools, item.tools, item.internalNames.join(", "));
+		fact(view.labels.resources, item.resources);
+		fact(view.labels.source, item.source);
+		li.append(facts);
+		if (p.form && !item.recorded) {
+			const choices = make("div", "approval-options inbox-tool-migration-choices");
+			choices.setAttribute("role", "group");
+			choices.setAttribute("aria-label", item.label);
+			for (const choice of view.choices) {
+				const chosen = draft.items[item.id] === choice.choice;
+				const button = make("button", `btn ${chosen ? choice.cls : "neutral"} inbox-tool-migration-choice`, choice.label);
+				button.type = "button";
+				button.dataset.choice = choice.choice;
+				button.setAttribute("aria-pressed", String(chosen));
+				button.disabled = locked;
+				button.onclick = () => {
+					const current = toolMigrationDrafts.get(decision.id) ?? { items: {} };
+					toolMigrationDrafts.set(decision.id, { items: { ...current.items, [item.id]: choice.choice } });
+					syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+				};
+				choices.append(button);
+			}
+			li.append(choices);
+		}
+		list.append(li);
+	}
+	nodes.push(list);
+	const outcome = toolMigrationOutcomeText(decision);
+	if (outcome) nodes.push(make("div", "inbox-note", outcome));
+	if (!p.form) return nodes;
+	const actions = make("div", "approval-options inbox-tool-choices");
+	const apply = make("button", "btn ok", view.submitLabel);
+	apply.type = "button";
+	apply.dataset.choice = "apply";
+	apply.disabled = locked || !view.items.every((item) => draft.items[item.id] === "allow" || draft.items[item.id] === "deny");
+	apply.onclick = () => {
+		const composed = composeToolMigrationResponse(decision, draft);
+		if (!composed.ok) {
+			noteFor(decision.id, t("decisions.tool.migration.incomplete"), true);
+			syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+			return;
+		}
+		void submitDecision(decision.id, "answer", composed.response);
+	};
+	const cancel = make("button", "btn neutral", view.cancelLabel);
+	cancel.type = "button";
+	cancel.dataset.choice = "cancel";
+	cancel.disabled = locked;
+	cancel.onclick = () => void submitDecision(decision.id, "answer", { cancelled: true });
+	actions.append(apply, cancel);
+	nodes.push(actions);
 	return nodes;
 }
 
@@ -4412,7 +4504,7 @@ function renderInboxItem(decision) {
 	if (isArtifactReview(decision)) return renderArtifactReviewItem(decision);
 	const p = presentation(decision);
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
-	const tool = isToolGrant(decision);
+	const tool = isToolCard(decision);
 	const form = formFor(decision);
 	const busy = isSubmitting(inbox.state, decision);
 	const review = isReviewRequired(inbox.state, decision.id);
@@ -4427,7 +4519,7 @@ function renderInboxItem(decision) {
 		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? t("inbox.mainConversation") : conversationTitle(decision.ownerConv)),
 		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
 	);
-	const question = make("div", "inbox-question", tool ? toolGrantView(decision).title : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
+	const question = make("div", "inbox-question", tool ? toolCardTitle(decision) : payload.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"));
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
@@ -6825,7 +6917,12 @@ function uploadWithProgress(path, file, onProgress) {
  * (GET /api/agents/:id/tool-permissions), the grants busy with a request, the open scope drafts and the revoke-all
  * confirmation. Drafts survive a reload; a conflict shows the current content beside the draft.
  */
-const agentToolView = { agentId: null, status: "idle", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false, seq: 0 };
+const agentToolView = { agentId: null, status: "idle", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false, seq: 0, search: freshToolSearch() };
+
+/** The permission search of the open agent: its query, the loaded catalog (GET .../tool-permissions/catalog) and the adds in flight. */
+function freshToolSearch() {
+	return { query: "", status: "idle", catalog: null, note: null, adding: new Set() };
+}
 
 function refreshToolPermissions() {
 	if (agentToolView.agentId) document.getElementById("pe-tools")?.replaceWith(renderToolPermissions(agentToolView.agentId));
@@ -6834,7 +6931,7 @@ function refreshToolPermissions() {
 function renderToolPermissions(agentId) {
 	const view = agentToolView;
 	if (view.agentId !== agentId) {
-		Object.assign(view, { agentId, status: "loading", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false });
+		Object.assign(view, { agentId, status: "loading", page: null, note: null, busy: new Set(), editing: new Map(), confirmAll: false, search: freshToolSearch() });
 		void loadToolPermissions(agentId, { force: false });
 	}
 	const section = peSection(t("agents.tool.title"), t("agents.tool.note"));
@@ -6862,6 +6959,7 @@ function renderToolPermissions(agentId) {
 		for (const row of rows) list.append(renderToolGrantRow(agentId, row, page));
 		section.append(list);
 	}
+	section.append(renderToolSearch(agentId));
 	const all = make("div", "pe-tool-all");
 	const revokeAll = peButton(t("agents.tool.revokeAll"), () => {
 		view.confirmAll = true;
@@ -6899,6 +6997,7 @@ function renderToolGrantRow(agentId, row, page) {
 	li.setAttribute("aria-busy", String(busy));
 	const main = make("div", "pe-list-main pe-tool-main");
 	const name = make("div", "pe-list-name pe-tool-name", row.tool);
+	if (row.internalName) name.append(make("small", "tool-internal-name", row.internalName));
 	name.append(make("span", `inbox-chip chip-${row.state}`, row.stateLabel));
 	main.append(name, make("div", "pe-list-sub pe-tool-sub", [row.operation, row.target].filter(Boolean).join(" · ")));
 	main.append(make("div", "pe-tool-meta", t("agents.tool.meta", { decision: row.origin, revision: row.revision })));
@@ -7013,6 +7112,145 @@ function renderScopeEditor(agentId, grant, row) {
 	box.append(diff, actions);
 	update();
 	return box;
+}
+
+/**
+ * The permission search (item 2): one input; an empty query lists nothing, a query lists the matching (tool, operation)
+ * rows of the owner catalog with 추가 or the 허용됨 mark. The rows redraw in place, so typing never redraws the input.
+ */
+function renderToolSearch(agentId) {
+	const view = agentToolView;
+	const search = view.search ?? (view.search = freshToolSearch());
+	const box = make("div", "pe-tool-search");
+	box.setAttribute("role", "search");
+	const input = make("input", "pe-input pe-tool-search-input");
+	input.type = "search";
+	input.id = "pe-tool-search";
+	input.placeholder = t("agents.tool.search.placeholder");
+	input.setAttribute("aria-label", t("agents.tool.search.label"));
+	input.setAttribute("autocomplete", "off");
+	input.value = search.query;
+	const results = make("div", "pe-tool-search-results");
+	results.id = "pe-tool-search-results";
+	results.setAttribute("aria-live", "polite");
+	input.addEventListener("input", () => {
+		search.query = input.value;
+		if (search.query.trim() !== "" && search.status === "idle") void loadToolCatalog(agentId, { force: true });
+		renderToolSearchResults(agentId, results);
+	});
+	if (search.query.trim() !== "" && search.status === "idle") void loadToolCatalog(agentId, { force: true });
+	renderToolSearchResults(agentId, results);
+	box.append(input, results);
+	return box;
+}
+
+function renderToolSearchResults(agentId, results) {
+	const search = agentToolView.search;
+	results.replaceChildren();
+	const query = search.query.trim();
+	if (query === "") return;
+	const status = make("p", `pe-tool-status${search.note?.error ? " error" : ""}`,
+		search.status === "loading" ? t("agents.tool.search.loading") : search.status === "unsupported" ? t("agents.tool.search.unsupported") : search.note?.text ?? "");
+	status.setAttribute("role", "status");
+	results.append(status);
+	if (search.status === "failed") results.append(peButton(t("agents.tool.retry"), () => void loadToolCatalog(agentId, { force: true }), null, "text-btn pe-tool-retry"));
+	if (!search.catalog) return;
+	const rows = searchToolCatalog(search.catalog, query);
+	if (rows.length === 0) {
+		results.append(make("p", "pe-empty pe-tool-search-empty", t("agents.tool.search.empty")));
+		return;
+	}
+	const list = make("ul", "pe-list pe-tool-results");
+	for (const row of rows) list.append(renderToolSearchRow(agentId, row));
+	results.append(list);
+}
+
+/** One result: display name, operation label (and its description), the small internal name, and 추가 or the 허용됨 mark. */
+function renderToolSearchRow(agentId, row) {
+	const li = make("li", "pe-list-row pe-tool-result");
+	li.dataset.tool = row.toolName;
+	li.dataset.operation = row.operation;
+	const main = make("div", "pe-list-main pe-tool-main");
+	const name = make("div", "pe-list-name pe-tool-name", row.tool);
+	name.append(make("small", "tool-internal-name", row.toolName));
+	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.description && row.description !== row.operationLabel ? `${row.operationLabel} · ${row.description}` : row.operationLabel));
+	li.append(main);
+	if (row.granted) {
+		li.append(make("span", "inbox-chip chip-allowed", t("agents.tool.search.allowed")));
+		return li;
+	}
+	const add = peButton(t("agents.tool.search.add"), () => void addToolGrant(agentId, row), null, "text-btn primary pe-tool-add");
+	add.setAttribute("aria-label", t("agents.tool.search.addLabel", { tool: row.tool, operation: row.operationLabel }));
+	add.disabled = agentToolView.search.adding.has(`${row.toolName}:${row.operation}`);
+	li.append(add);
+	return li;
+}
+
+function refreshToolSearchResults(agentId) {
+	const results = document.getElementById("pe-tool-search-results");
+	if (results && agentToolView.agentId === agentId) renderToolSearchResults(agentId, results);
+}
+
+/** The catalog of the open agent; `force` (typing, retry) drops an earlier note, a reload after an add keeps its explanation. */
+async function loadToolCatalog(agentId, { force = false } = {}) {
+	const view = agentToolView;
+	const search = view.search;
+	if (view.agentId !== agentId || search.status === "loading") return;
+	search.status = "loading";
+	if (force) search.note = null;
+	refreshToolSearchResults(agentId);
+	const request = toolCatalogRequest(agentId);
+	let answer = await agentToolFetch(request.path, { method: "GET" });
+	// A read may take the renewed session once; a POST never repeats by itself.
+	if (answer.client && answer.status === 403 && clientExpired(answer.body?.error)) answer = await agentToolFetch(request.path, { method: "GET" });
+	if (view.agentId !== agentId || view.search !== search) return;
+	if (!answer.client) {
+		search.status = "failed";
+		search.note = { text: t(agentToolClientRefused ? "agents.tool.error.forbidden" : "agents.tool.error.network"), error: true };
+	} else {
+		const result = interpretPermissionResponse(answer.status, answer.body);
+		if (result.kind === "ok" && answer.body && Array.isArray(answer.body.tools)) {
+			search.status = "ready";
+			search.catalog = answer.body;
+		} else if (result.kind === "unsupported") {
+			search.status = "unsupported";
+			search.catalog = null;
+		} else {
+			search.status = "failed";
+			search.note = { text: toolPermissionErrorLine(result.kind === "ok" ? null : result.error ?? null, result.kind === "ok" ? 500 : answer.status), error: true };
+		}
+	}
+	refreshToolSearchResults(agentId);
+}
+
+/** 추가: the owner grants one operation at once (POST .../grant); the grant list and the catalog reload so the row shows 허용됨. */
+async function addToolGrant(agentId, row) {
+	const view = agentToolView;
+	const search = view.search;
+	const key = `${row.toolName}:${row.operation}`;
+	if (view.agentId !== agentId || search.adding.has(key)) return;
+	search.adding.add(key);
+	search.note = null;
+	refreshToolSearchResults(agentId);
+	const request = toolGrantRequest(agentId, row.toolName, row.operation, crypto.randomUUID());
+	const answer = await agentToolFetch(request.path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
+	search.adding.delete(key);
+	if (view.agentId !== agentId || view.search !== search) return;
+	const result = answer.client ? interpretPermissionResponse(answer.status, answer.body) : { kind: "network" };
+	if (result.kind === "ok") {
+		view.note = { text: t("agents.tool.search.added", { tool: row.tool, operation: row.operationLabel }), error: false };
+		search.status = "idle";
+		search.catalog = null;
+		void loadToolCatalog(agentId);
+		void loadToolPermissions(agentId);
+		return;
+	}
+	search.note = { text: toolPermissionFailure(answer), error: true };
+	if (RELOAD_AFTER.has(result.kind)) {
+		search.status = "idle";
+		search.catalog = null;
+		void loadToolCatalog(agentId);
+	} else refreshToolSearchResults(agentId);
 }
 
 async function loadToolPermissions(agentId, { force = false } = {}) {

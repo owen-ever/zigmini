@@ -112,6 +112,54 @@ export function buildRequest(
 export function interpretAnswerResponse(status: number, body: unknown): AnswerResult;
 /** 294 C3: the answer of a tool card (grant, action, migration) carries the owner client headers. */
 export function ownerAnswerRequired(decision: unknown): boolean;
+/** f93e1399: the human tool names, the migration card (C9) and the permission search of the agent editor. */
+export const TOOL_MIGRATION_PURPOSE: "agent_tool_migration";
+export function toolMigrationPayload(decision: unknown): Record<string, unknown> | null;
+export function isToolMigration(decision: unknown): boolean;
+export function isToolCard(decision: unknown): boolean;
+export function toolCardTitle(decision: unknown): string | null;
+export function toolDisplayName(name: unknown): string;
+export function toolAbout(name: unknown): string;
+export function toolAliases(name: unknown): string[];
+export function operationDescription(toolKey: unknown, operation: unknown): string;
+export function resourceLabel(resource: unknown): string | null;
+export function resourcesText(resources: unknown): string;
+export type ToolMigrationChoice = "allow" | "deny";
+export interface ToolMigrationItemView {
+	readonly id: string;
+	readonly label: string;
+	readonly tools: string;
+	readonly internalNames: string[];
+	readonly resources: string;
+	readonly source: string;
+	readonly recorded: ToolMigrationChoice | null;
+}
+export function toolMigrationChoices(decision: unknown): Record<string, ToolMigrationChoice> | null;
+export function toolMigrationView(decision: unknown, options?: { readonly agentName?: (id: string) => string }): {
+	readonly title: string;
+	readonly note: string;
+	readonly rows: { readonly key: string; readonly label: string; readonly value: string }[];
+	readonly labels: { readonly tools: string; readonly resources: string; readonly source: string };
+	readonly items: ToolMigrationItemView[];
+	readonly choices: { readonly choice: ToolMigrationChoice; readonly label: string; readonly cls: string }[];
+	readonly submitLabel: string;
+	readonly cancelLabel: string;
+};
+export function composeToolMigrationResponse(decision: unknown, form?: { readonly items?: unknown }):
+	| { readonly ok: true; readonly response: { readonly toolMigration: { readonly proposalDigest: string; readonly items: Record<string, ToolMigrationChoice> } } }
+	| { readonly ok: false; readonly reason: "incomplete" | "unsupported" };
+export function toolMigrationOutcome(decision: unknown): "allowed" | "denied" | "cancelled" | null;
+export function toolMigrationOutcomeText(decision: unknown): string | null;
+export interface ToolCatalogRow {
+	readonly toolName: string;
+	readonly operation: string;
+	readonly tool: string;
+	readonly operationLabel: string;
+	readonly description: string;
+	readonly about: string;
+	readonly granted: boolean;
+}
+export function searchToolCatalog(catalog: unknown, query: unknown): ToolCatalogRow[];
 export function noteConflict(inbox: Inbox, decision: DecisionInfo, latest: DecisionInfo | null | undefined): void;
 export function reference(inbox: Inbox, decision: DecisionInfo): DraftReference | null;
 export function isReviewRequired(inbox: Inbox, id: string): boolean;

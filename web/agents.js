@@ -1487,6 +1487,7 @@ const TOOL_PERMISSION_ERROR_KEYS = {
 	grant_conflict: "grant", policy_conflict: "policy", cursor_stale: "policy", cursor_invalid: "policy", grant_not_found: "gone", not_found: "unsupported",
 	page_nonce_invalid: "expired", agent_tool_client_required: "expired", forbidden: "forbidden", forbidden_origin: "forbidden", forbidden_host: "forbidden",
 	custom_header_required: "forbidden", agent_access_blocked: "blocked", operation_conflict: "operation", tool_request_invalid: "invalid", method_not_allowed: "invalid",
+	tool_not_found: "tool",
 };
 const STALE_POLICY_CODES = new Set(["policy_conflict", "cursor_stale", "cursor_invalid"]);
 const EXPIRED_CLIENT_CODES = new Set(["page_nonce_invalid", "agent_tool_client_required"]);
@@ -1504,6 +1505,16 @@ export function toolPermissionsPath(agentId) {
 export function toolPermissionsRequest(agentId, cursor = null) {
 	const path = toolPermissionsPath(agentId);
 	return { method: "GET", path: cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path };
+}
+
+/** GET .../tool-permissions/catalog: every grantable tool with its catalog operations and the ones already granted (owner headers). */
+export function toolCatalogRequest(agentId) {
+	return { method: "GET", path: `${toolPermissionsPath(agentId)}/catalog` };
+}
+
+/** POST .../tool-permissions/grant: the owner adds one operation of a tool at once; idempotent by operationId. */
+export function toolGrantRequest(agentId, toolName, operation, operationId) {
+	return { method: "POST", path: `${toolPermissionsPath(agentId)}/grant`, body: { operationId, toolName, operations: [operation] } };
 }
 
 /** The design states (C8): a revoked grant stays revoked; blocked access hides every other state; applying means the sessions have not acknowledged the policy yet. */
@@ -1535,9 +1546,13 @@ export function toolGrantRows(page, describe = IDENTITY_DESCRIBE) {
 		if (!isObject(grant) || typeof grant.id !== "string") continue;
 		const operations = stringList(grant.operations) ?? [];
 		const state = grantState(grant, policy);
+		const internalName = IDENTITY_DESCRIBE.toolName(grant.toolKey);
+		const tool = describe.toolName(grant.toolKey) || internalName;
 		rows.push({
 			id: grant.id,
-			tool: describe.toolName(grant.toolKey) || IDENTITY_DESCRIBE.toolName(grant.toolKey),
+			tool,
+			// The registered identifier as small secondary text; empty when the display name is the identifier itself.
+			internalName: internalName !== tool ? internalName : "",
 			operation: operations.map((operation) => describe.operationLabel(grant.toolKey, operation) || operation).join(", "),
 			target: describe.scopeText(grant.scope),
 			state,
