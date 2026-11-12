@@ -2301,12 +2301,12 @@ export class Store {
 			const link = this.db.query<{ request_id: string; activation_id: string; origin_input_seq: number }, [string]>("SELECT request_id,activation_id,origin_input_seq FROM agent_question_links WHERE decision_id=?").get(outcome.decisionId);
 			const access = gate.access(this.db, binding.agentId);
 			// Q-07 (294 card values): the decision is a 294 grant card (permission:false, purpose agent_tool_grant); the link names
-			// the asking execution's input; the outcome's origin input is the owner input revision that execution was bound at.
+			// the asking execution's input; the outcome's origin input is that same execution input.
 			const purpose = this.db.query<{ purpose: string }, [string]>("SELECT purpose FROM decision_purposes WHERE decision_id=?").get(outcome.decisionId)?.purpose;
 			if (!decision || decision.revision !== outcome.decisionRevision || decision.submissionId === null ||
 				!["delivered", "closed"].includes(decision.status) || decision.permission || purpose !== "agent_tool_grant" ||
 				!activation || !request || !link || this.agentExecutionRequest(activation)?.id !== request.id || link.request_id !== request.id || link.activation_id !== activation.id ||
-				link.origin_input_seq !== activation.inputSeq || binding.ownerInputRevision !== outcome.originInputSeq ||
+				link.origin_input_seq !== activation.inputSeq || activation.inputSeq !== outcome.originInputSeq ||
 				!isDeepStrictEqual(activation.binding, binding) || activation.state !== "consumed" ||
 				binding.lifecycleEpoch !== outcome.lifecycleEpoch || access.lifecycleEpoch !== outcome.lifecycleEpoch ||
 				access.authorityEpoch !== outcome.authorityEpoch || access.policyRevision !== outcome.policyRevision) throw new CollaborationStoreError("permission_outcome_conflict");
@@ -3557,17 +3557,18 @@ export class Store {
 
 	/**
 	 * Q-07: the 294 grant card of a call made inside a collaboration execution. The signed activation must be the
-	 * conversation's current binding and the named request the one it executes; the card is linked to that execution in
+	 * conversation's current binding and the named request the one it executes. Its original input is that execution's
+	 * input (a target the owner never messaged has no owner message to name); the card is linked to that execution in
 	 * the same transaction, so the request and every request below it wait for the owner while independent ones run.
 	 */
-	createCollaborationToolRequest(input: AgentToolRequestInput): AgentToolRequestRecord {
+	createCollaborationToolRequest(input: Omit<AgentToolRequestInput, "originInputSeq">): AgentToolRequestRecord {
 		return this.db.transaction(() => {
 			const binding = this.agentBinding(input.convId);
 			const activation = binding?.activationId ? this.getAgentActivation(binding.activationId) : null;
 			if (!activation || activation.id !== input.activationId || this.agentExecutionRequest(activation)?.id !== input.collaborationRequestId) {
 				throw new AgentToolPermissionError("tool_request_invalid");
 			}
-			const request = this.createAgentToolRequest(input);
+			const request = this.createAgentToolRequest({ ...input, originInputSeq: activation.inputSeq });
 			if (!this.db.query("SELECT 1 FROM agent_question_links WHERE decision_id=?").get(request.decisionId)) this.linkAgentDecision(request.decisionId, activation.id);
 			return request;
 		}).immediate();

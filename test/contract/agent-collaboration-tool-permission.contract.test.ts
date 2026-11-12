@@ -115,3 +115,77 @@ test("Q-07 a request held on a 294 tool permission card keeps its dependent chil
 		expect(exit, stderr).toBe(0);
 	}
 }, 600000);
+
+test("Q-07 a target agent the owner never messaged still gets its collaboration card; the held request waits while an independent request runs, and the owner's allow continues it once", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "q07n-engine-"));
+	try {
+		const rig = await gapsRig("q07n", undefined, { omoBin: join(buildEngineClone(temp), "node_modules/.bin/omo"), agentTools: true });
+		try {
+			// Given: B is a managed agent with no grant and no owner message at all; C is busy with its own owner turn.
+			const c = rig.define("C", []), b = rig.define("B", []);
+			rig.store.toolPermissions.startManaged(b);
+			const convB = rig.hub().createConversation("B", b), convC = rig.hub().createConversation("C", c);
+			await rig.script({
+				"C:Q07N_C_BUSY": [{ park: "c" }],
+				"main:Q07N_START": [{ name: "zgw_agent_request", arguments: { agentId: b, kind: "task", text: "Open the page." } }],
+				"B:request": [{ name: "zgw_aside", arguments: { operation: "open_owned", url: "https://example.com/" } }],
+				"main:Q07N_MAIN": [{ name: "zgw_agent_request", arguments: { agentId: c, kind: "task", text: "Independent task." } }],
+				"C:request": [{ name: "zgw_agent_result", arguments: { requestId: "$requestId", status: "completed", text: "C DONE" } }],
+				"B:permission": [{ text: "PERMISSION RECEIVED" }],
+			});
+			await rig.connect();
+			await rig.owner(convC.id, "Q07N_C_BUSY");
+			await rig.parked("c");
+			// When: main asks B, and B calls zgw_aside, which it has no grant for.
+			await rig.owner("main", "Q07N_START");
+			const parent = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === convB.id);
+			const db = (rig.store as unknown as { db: Database }).db;
+			const card = () => db.query<{ decision_id: string; origin_kind: string; origin_input_seq: number; collaboration_request_id: string | null; activation_id: string | null }, []>(
+				"SELECT decision_id, origin_kind, origin_input_seq, collaboration_request_id, activation_id FROM agent_tool_requests").all();
+			await rig.waitUntil("B's card asked and B settled", () => card().length === 1 && parent()?.state === "waiting_owner" &&
+				rig.store.agentActivations(parent()!.id).every(x => x.quiesced));
+			const [asked] = card();
+			const request = parent()!, blockedActivation = rig.store.agentActivations(request.id).find(x => x.direction === "request")!;
+			// Then: B never had an owner message, and its card is the collaboration card at that execution's input.
+			expect(rig.store.lastSeq(convB.id, "message.user")).toBe(0);
+			expect(asked).toEqual({ decision_id: expect.any(String), origin_kind: "agent_collaboration", origin_input_seq: blockedActivation.inputSeq,
+				collaboration_request_id: request.id, activation_id: blockedActivation.id });
+			expect(rig.store.getDecision(asked!.decision_id)).toMatchObject({ permission: false, status: "pending" });
+			// And: an independent request from main to C runs to completion while B's request waits.
+			await rig.owner("main", "Q07N_MAIN");
+			const independent = () => rig.store.listAgentRequests("main").requests.find(r => r.targetConv === convC.id);
+			await rig.waitUntil("independent request queued", () => independent() !== undefined);
+			await rig.unpark("c");
+			await rig.waitUntil("independent request completed and main settled", () => independent()?.state === "completed" &&
+				rig.store.agentActivations(independent()!.id).some(x => x.direction === "reply" && x.quiesced));
+			expect(parent()!.state).toBe("waiting_owner");
+			expect(starts(await rig.observations(), "B", "permission")).toHaveLength(0);
+			// When: the owner allows the card through the real answer route (and the same submission is replayed).
+			const info = rig.service().get(asked!.decision_id);
+			const proposal = rig.store.toolPermissions.requestByDecision(asked!.decision_id)!;
+			const body = JSON.stringify({ expectedRevision: info.revision, submissionId: crypto.randomUUID(), mode: "answer",
+				response: { toolGrant: { choice: "allow", proposalDigest: proposal.proposalDigest } } });
+			const answered = await fetch(`${rig.server.url.origin}/api/decisions/${asked!.decision_id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+			expect(answered.status).toBe(200);
+			await rig.waitUntil("B consumed its permission continuation", () => rig.store.agentActivations(request.id).some(x => x.direction === "owner_answer" && x.state === "consumed" && x.quiesced), 60000);
+			const replay = await fetch(`${rig.server.url.origin}/api/decisions/${asked!.decision_id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body });
+			expect(replay.status).toBe(200);
+			await rig.settle();
+			// Then: B received the stored outcome exactly once, nothing was refused, and 294 left the run to 292.
+			expect(rig.errors).toEqual([]);
+			const continuations = rig.store.agentActivations(request.id).filter(x => x.direction === "owner_answer");
+			expect(continuations).toHaveLength(1);
+			expect(starts(await rig.observations(), "B", "permission")).toHaveLength(1);
+			expect(rig.store.collaborationPermissionOutcome(asked!.decision_id)).toMatchObject({ outcome: "allowed", originInputSeq: blockedActivation.inputSeq, collaborationRequestId: request.id });
+			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "main.input" && record(e.data) && e.data.origin === "agent_tool_permission")).toHaveLength(1);
+			expect(rig.store.eventsAfter(convB.id, 0).filter(e => e.type === "agent.collaboration.blocked")).toEqual([]);
+			expect(await Promise.all(rig.toolDeliveries)).toEqual([{ state: "collaboration_owned" }]);
+			evidence("Q-07-no-owner-message", { parent: request.id, blockedActivation: blockedActivation.id, originInputSeq: asked!.origin_input_seq, independent: independent()!.id,
+				decision: asked!.decision_id, continuation: continuations[0]!.id }, rig.h.home);
+		} finally { await rig.stop(); }
+	} finally {
+		const trash = Bun.spawn(["/usr/bin/trash", temp], { stdout: "ignore", stderr: "pipe" });
+		const [exit, stderr] = await Promise.all([trash.exited, new Response(trash.stderr).text()]);
+		expect(exit, stderr).toBe(0);
+	}
+}, 600000);

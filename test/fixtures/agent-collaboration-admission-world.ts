@@ -74,7 +74,7 @@ export function permissionWorld(Storage: typeof import("../../src/store.ts")) {
 	const answered = answeredToolGrantCard(w.store, w.db, "target", active.id);
 	const outcome: CollaborationPermissionOutcome = { decisionId: answered.id, decisionRevision: answered.revision, outcome: "allowed",
 		logicalOperationId: "operation", continuationId: "continuation", collaborationRequestId: item.request.id,
-		blockedActivationId: active.id, originInputSeq: active.binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+		blockedActivationId: active.id, originInputSeq: active.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
 	w.db.query("INSERT INTO admission_outcome VALUES (?,?)").run(answered.id, JSON.stringify(outcome));
 	w.store.settleAgentActivation({ activationId: active.id, expectedRevision: active.revision, settlementId: "settlement", ownedInFlight: 0, reconciled: true }, item.binding);
 	w.store.appendEvent("target", "turn.completed", { source: Storage.mainInputSource(JSON.parse(JSON.stringify(input.data))) });
