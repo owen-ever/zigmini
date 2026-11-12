@@ -71,7 +71,7 @@ export interface ToolMigrationView {
 	note: string;
 	rows: { key: string; label: string; value: string }[];
 	labels: { tools: string; resources: string; source: string };
-	items: { id: string; label: string; tools: string; internalNames: string[]; resources: string; source: string; recorded: "allow" | "deny" | null }[];
+	items: { id: string; label: string; tools: string; internalNames: string[]; resources: string; source: string; recorded: "allow" | "deny" | null; recordedLabel: string }[];
 	choices: { choice: "allow" | "deny"; label: string; cls: string }[];
 	submitLabel: string;
 	cancelLabel: string;
