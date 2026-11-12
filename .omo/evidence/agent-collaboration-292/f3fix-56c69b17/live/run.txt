@@ -1,0 +1,14 @@
+QA_STEP reference-before ok=true shots=0 checks=1 ms=1517
+QA_CHECK reference-before {"name":"reference tab before","pass":true,"detail":{"width":1440,"height":900,"dpr":2,"dark":false,"host":"localhost:59764"}}
+QA_STEP D1-live ok=true shots=2 checks=6 ms=2733
+QA_CHECK D1-live {"name":"viewport 1440x900 dark","pass":true,"detail":{"requested":[1440,900],"viewport":"set","scheme":"set","size":{"width":1440,"height":900,"dpr":2,"dark":true,"host":"localhost:59764"}}}
+QA_CHECK D1-live {"name":"the observation hooks are installed","pass":true}
+QA_CHECK D1-live {"name":"D1 id","pass":true,"detail":{"requestId":"7d15c78f-3a6e-421d-ae37-f27d20c58adb","firstState":"queued","firstStateText":"대기 중","cards":1}}
+QA_CHECK D1-live {"name":"D1 main: the typed start created exactly one new sent card","pass":true,"detail":{"fresh":{"id":"7d15c78f-3a6e-421d-ae37-f27d20c58adb","stateKey":"queued","state":"대기 중","kind":"작업","title":"보낸 협업 요청","parties":"보낸 쪽 Zig→받는 쪽 요약가","result":null,"notes":[],"cancel":1,"recheck":1,"files":0}}}
+QA_CHECK D1-live {"name":"D1 main: the same tab's card went to completed with the result text while the listing route was blocked, so only live frames did it; one card; no navigation since the page loaded","pass":true,"detail":{"stateAtBlock":"queued","card":{"id":"7d15c78f-3a6e-421d-ae37-f27d20c58adb","stateKey":"completed","state":"완료","kind":"작업","title":"보낸 협업 요청","parties":"보낸 쪽 Zig→받는 쪽 요약가","result":"요약: 세 문장 요약을 마쳤습니다.","notes":[],"cancel":0,"recheck":1,"files":0},"qa":{"marker":"F3FIX-1794457456215","listingCallsBeforeBlock":1,"blockedListingCalls":0,"navigations":["navigate"]}}}
+QA_CHECK D1-live {"name":"D5 main: the sent card names its recipient","pass":true,"detail":{"parties":"보낸 쪽 Zig→받는 쪽 요약가"}}
+QA_STEP reference-after ok=true shots=0 checks=1 ms=1475
+QA_CHECK reference-after {"name":"reference tab after","pass":true,"detail":{"width":1440,"height":900,"dpr":2,"dark":false,"host":"localhost:59764"}}
+QA_VIEWPORT_RESET pass=true {"before":{"width":1440,"height":900,"dpr":2,"dark":false,"host":"localhost:59764"},"after":{"width":1440,"height":900,"dpr":2,"dark":false,"host":"localhost:59764"}}
+F3FIX_LIVE_RESULT pass=true steps=reference-before:true,D1-live:true,reference-after:true
+F3FIX_LIVE_STOPPED {"gatewayPid":28904,"gatewayStopped":true,"stopError":null,"tabs":"each step closed its own tab in finally","overrides":"viewport and colour scheme are per tab and end with it; a fresh tab was measured before and after","tempRoot":"the inbox server removed its own temp root on stop (existing helper)","at":"2026-11-12T04:24:19.179Z"}

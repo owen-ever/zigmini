@@ -74,6 +74,15 @@ Bun.serve({
 			key = envelope.activationId;
 			if (phase === "reply") reply = payload;
 			context.requestId = envelope.requestId;
+			if (typeof envelope.rootId === "string") context.rootId = envelope.rootId;
+			// F3 F2: a reply (or permission) turn names the child request; the request this session executes - the one
+			// zgw_agent_result must name - is the latest request envelope it received. A request turn has no $parentId.
+			if (phase !== "request") {
+				const executing = body.messages.flatMap(message => record(message) && message.role === "user" ? parts(message.content) : [])
+					.filter(item => item.startsWith("ZGW_COLLABORATION_INPUT ")).map((item): unknown => JSON.parse(item.slice("ZGW_COLLABORATION_INPUT ".length)))
+					.filter(item => record(item) && record(item.payload) && item.payload.direction === "request" && typeof item.requestId === "string").at(-1);
+				if (record(executing) && typeof executing.requestId === "string") context.parentId = executing.requestId;
+			}
 			const files = Array.isArray(payload.files) ? payload.files : [];
 			if (typeof files[0] === "string") context.file0 = files[0];
 			const manifest = Array.isArray(payload.manifest) ? payload.manifest : [];

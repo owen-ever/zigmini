@@ -1136,8 +1136,40 @@ export class Store {
 
 	private writeAgentRequest(request: AgentRequest, expectedRevision: number): AgentRequest {
 		if (this.db.query("UPDATE agent_requests SET data=? WHERE id=? AND revision=?").run(JSON.stringify(request), request.id, expectedRevision).changes !== 1) throw new CollaborationStoreError("request_revision_conflict");
-		this.appendEvent(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision });
+		this.queueCollaborationEvent(this.appendEvent(request.requesterConv, "agent.collaboration.status", { requestId: request.id, state: request.state, revision: request.revision }));
 		return request;
+	}
+
+	/**
+	 * F3 D1: the stored collaboration events an open page must see as they happen - every request state change (the
+	 * requester's `agent.collaboration.status`) and the two reply messages of a committed result - wait here for the Hub's
+	 * publication. The Hub takes them at its own points (admission, result finalization, the reply wake) and, through
+	 * onCollaborationEvents, one microtask after any other transaction, so no caller has to know which Store write moved a
+	 * request. The microtask runs after the transaction ended: a rolled-back write leaves no event to publish.
+	 */
+	private readonly collaborationOutbox = new Set<number>();
+	private collaborationFlushPending = false;
+	/** Set by the Hub; called once per tick after transactions queued collaboration events. close() clears it. */
+	onCollaborationEvents: (() => void) | null = null;
+
+	private queueCollaborationEvent(event: StoredEvent): void {
+		this.collaborationOutbox.add(event.seq);
+		if (this.collaborationFlushPending) return;
+		this.collaborationFlushPending = true;
+		queueMicrotask(() => {
+			this.collaborationFlushPending = false;
+			this.onCollaborationEvents?.();
+		});
+	}
+
+	/** The queued status and reply events, oldest first, each once; one whose transaction rolled back is gone. close() empties the queue. */
+	takeCollaborationEvents(): StoredEvent[] {
+		const seqs = [...this.collaborationOutbox].sort((a, b) => a - b);
+		this.collaborationOutbox.clear();
+		return seqs.flatMap(seq => {
+			const event = this.getEvent(seq);
+			return event && (event.type === "agent.collaboration.status" || event.type === "message.collaboration") ? [event] : [];
+		});
 	}
 
 	/**
@@ -1687,7 +1719,8 @@ export class Store {
 			this.db.query("INSERT INTO agent_results(id,data) VALUES (?,?)").run(result.id, JSON.stringify(result));
 			const completed = this.writeAgentRequest({ ...request, state: input.outcome, revision: request.revision + 1, resultId: result.id }, request.revision);
 			const message = this.appendEvent(request.requesterConv, "message.collaboration", { requestId: request.id, rootId: request.rootId, resultId: result.id, direction: "reply", trust: "delegated", text: input.text, manifest });
-			this.appendEvent(request.targetConv, "message.collaboration", { requestId: request.id, resultId: result.id, direction: "reply", outgoing: true, trust: "delegated" });
+			this.queueCollaborationEvent(message);
+			this.queueCollaborationEvent(this.appendEvent(request.targetConv, "message.collaboration", { requestId: request.id, resultId: result.id, direction: "reply", outgoing: true, trust: "delegated" }));
 			const parent = request.parentId === null ? null : this.getAgentRequest(request.parentId);
 			if (!parent || (!agentRequestTerminal(parent.state) && parent.state !== "cancel_requested")) this.newAgentActivation(completed, "reply", message.seq);
 			return this.saveAgentOperation(binding.convId, { key, payload: { input, binding }, receipt: result });
@@ -4608,6 +4641,9 @@ export class Store {
 	}
 
 	close(): void {
+		// A late reply wake or flush after close must not read this database: nothing is left to publish and nobody is called.
+		this.collaborationOutbox.clear();
+		this.onCollaborationEvents = null;
 		this.db.close();
 	}
 }

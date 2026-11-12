@@ -18,6 +18,8 @@ export interface Card {
 	readonly text: string | null;
 	readonly files: string[];
 	readonly actor: CardActor | null;
+	/** The recipient agent of a sent request, from the owner listing; null until listed (F3 D5). */
+	readonly targetAgent: string | null;
 	readonly outgoing: boolean | null;
 	readonly seq: number | null;
 	readonly ts: string | null;

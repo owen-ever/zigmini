@@ -1,0 +1,16 @@
+bun test test/unit/agent-collaboration-f3.test.ts (final)
+(pass) D1 a request's run and result reach both open pages at once: the requester gets each status and the reply as stored frames, the target its reply and the status live, each once and in store order [19.75ms]
+(pass) D1 an owner cancel is published once by the reply wake, before the engine is ready and before the microtask, with nothing left for the flush [10.02ms]
+(pass) D1 a child admission publishes the parent's waiting_peer status in the same call as the child's messages, before any tick [9.97ms]
+(pass) D1 a settle without a result ends the request as interrupted on both open pages in the same call, before its fallback notice [9.73ms]
+(pass) D1 a rolled-back result publishes nothing and a closed Store hands out nothing [10.27ms]
+(pass) D1 the web folds a live status without seq and a reply into the drawn card as updates, never as a second card [0.46ms]
+(pass) D3 the inbox card header of an agent conversation is the conversation's title, as the review card's is [0.32ms]
+(pass) D4 a tool card of a collaboration the owner started names the owner's request; a peer's card still names the peer, by name or id [0.43ms]
+(pass) D5 a sent card names its recipient from the owner listing, a deleted recipient as deleted, and an unlisted one as another agent; the receiver side is unchanged [0.12ms]
+(pass) D6 the waiting-for-owner note fits a question, a permission and a review hold in both languages and no longer claims a question [0.11ms]
+(pass) D7 every collaboration tool has a display name in both languages, so a tool card never shows the raw identifier [0.14ms]
+(pass) F1 the web seed writes agent ids that look like numbers as strings the product's definition parser accepts [0.36ms]
+ 12 pass
+ 0 fail
+Ran 12 tests across 1 file. [94.00ms]
