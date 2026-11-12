@@ -3,6 +3,9 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+- Docs: recorded bugs 331-333 in docs/patch-notes-next.md (surviving mutants in the Aside tool and formal verification mutation tests, and a mutation runner test that times out only in the full mutation gate) and added surviving-mutant evidence to improvement 294. Record only; no behavior or compatibility change.
+- Fix (bug 324, housekeeping): every docker command the cleanup page runs now has a 5-second limit. A hung Docker no longer holds `GET /api/housekeeping` until the web server drops the connection; the docker command and its child processes are stopped (no orphan) and Docker is treated as unavailable, so no Docker image or build cache item is listed. Contract test (D) now uses a fake docker on PATH, so the host's Docker state no longer changes its result. No compatibility change.
+- Test (bug 323, attachments): the attachment engine test fixture now rebuilds its shared cache when the platform Claude SDK executable is missing, instead of reusing a broken cache. Tests only; no behavior change.
 - Docs: recorded improvement 330 in docs/patch-notes-next.md (a question module: every main and work-session inbox question goes through one CLI command backed by SQLite, is shown in the chat and inbox as now, and its answer is delivered straight to the asking session; it joins duplicates, checks question form and accepts "still valid" on recheck) and marked bug 329 to be solved by it. Record only; no behavior or compatibility change.
 - Docs (agent collaboration, T13 review): the user manual (English and Korean, section 2.13) now says that open pages update collaboration cards live, that collaboration tools need no tool access request under the 294 engine, and that reply runs of a request you started show the owner tool access card.
 

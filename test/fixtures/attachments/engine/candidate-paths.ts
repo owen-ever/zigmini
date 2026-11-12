@@ -14,6 +14,16 @@ export function candidateLocation(env: Record<string, string | undefined>, temp:
 	return { candidateRoot, engineRoot: override ?? join(candidateRoot, "omo", "5.1.51-zgw.4"), override };
 }
 
+/** Bug 323: the platform Claude SDK executable an engine tree needs (the stock install's optional dependency). */
+export function sdkExecutable(engine: string, platform: string, arch: string): string {
+	return join(engine, "node_modules", "@anthropic-ai", `claude-agent-sdk-${platform}-${arch}`, "claude");
+}
+
+/** Bug 323: an engine tree in the cache is usable only when both the entry file and the SDK executable exist. */
+export function engineComplete(engine: string, platform: string, arch: string, exists: (path: string) => boolean): boolean {
+	return exists(join(engine, "node_modules", "omo-ai", "bin", "omo.js")) && exists(sdkExecutable(engine, platform, arch));
+}
+
 /** Parallel test processes may race on an atomic rename; the loser re-runs the step, which verifies the winner's tree. */
 export async function once<T>(step: () => T | Promise<T>, done: () => boolean): Promise<T> {
 	try {

@@ -17,6 +17,10 @@ const SPECS = [
 	{ before: "if (!done()) throw error;", after: ["if (done()) throw error;", "throw error;", ""] },
 	{ before: "\t\treturn await step();\n\t}\n}", after: ["\t\treturn undefined as T;\n\t}\n}"] },
 	{ before: "\ttry {\n\t\treturn await step();", after: ["\ttry {\n\t\tawait step();\n\t\treturn await step();"] },
+	// Bug 323: the cache completeness check.
+	{ before: "\"omo.js\")) && exists(sdkExecutable(engine, platform, arch))",
+		after: ["\"omo.js\")) || exists(sdkExecutable(engine, platform, arch))", "\"omo.js\"))", "\"omo.js\")) && !exists(sdkExecutable(engine, platform, arch))"] },
+	{ before: "`claude-agent-sdk-${platform}-${arch}`, \"claude\"", after: ["\"claude-agent-sdk\", \"claude\"", "`claude-agent-sdk-${platform}-${arch}`"] },
 ];
 
 test("bug 304 candidate location: seeded actual-code mutants are killed", async () => {

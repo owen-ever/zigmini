@@ -10,16 +10,37 @@ const PROTECTED_TAGS = new Set(["dev", "previous", "<none>"]);
 const TAG = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 const UNITS: Record<string, number> = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9, tb: 1e12 };
 
-export const systemDockerRun: DockerRun = async (args) => {
-	let proc;
-	try {
-		proc = Bun.spawn(["docker", ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-	} catch {
-		return null;
-	}
-	const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-	return { code, stdout, stderr };
-};
+/** Bug 324: a hung Docker must not hold GET /api/housekeeping past the web server's idle timeout. */
+export const DOCKER_TIMEOUT_MS = 5_000;
+export const DOCKER_TIMEOUT_CODE = 124;
+
+/**
+ * Runs the docker CLI in its own process group. After `timeoutMs` the whole group gets SIGKILL (no orphan
+ * docker child stays behind) and the call answers exit code 124, which every caller reads as "docker unusable".
+ */
+export function dockerRunner(bin = "docker", timeoutMs = DOCKER_TIMEOUT_MS): DockerRun {
+	return async (args) => {
+		let proc;
+		try {
+			proc = Bun.spawn([bin, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+		} catch {
+			return null;
+		}
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			try { process.kill(-proc.pid, "SIGKILL"); } catch {}
+		}, timeoutMs);
+		try {
+			const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+			return timedOut ? { code: DOCKER_TIMEOUT_CODE, stdout: "", stderr: "docker_timeout" } : { code, stdout, stderr };
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+}
+
+export const systemDockerRun: DockerRun = dockerRunner();
 
 /** Docker's human sizes are decimal (`1.5GB` = 1.5e9 bytes). */
 export function parseDockerSize(text: string): number | null {

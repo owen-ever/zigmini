@@ -36,6 +36,16 @@ function inherited(): Record<string, string | undefined> {
 	return Object.fromEntries(Object.entries(isolatedBridgeEnvironment(process.env)).filter(([key]) => !/^(?:ZGW|ZIGMINI)_/.test(key)));
 }
 
+/** Bug 324: a fake docker CLI first on PATH, so the host's real Docker state never changes the result. */
+function fakeDockerPath(root: string, path: string | undefined): string {
+	const dir = join(root, "fake-docker-bin");
+	mkdirSync(dir, { recursive: true });
+	const bin = join(dir, "docker");
+	writeFileSync(bin, `#!/bin/sh\necho "$*" >> '${join(root, "docker-calls.log")}'\necho 'Cannot connect to the Docker daemon' >&2\nexit 1\n`);
+	chmodSync(bin, 0o755);
+	return path ? `${dir}:${path}` : dir;
+}
+
 function fakeTrash(root: string): string {
 	const bin = join(root, "fake-trash.sh");
 	writeFileSync(bin, `#!/bin/sh\nset -e\nmkdir -p '${join(root, "Trash")}'\nmv "$1" '${join(root, "Trash")}/'\n`);
@@ -593,8 +603,10 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 		fixtures.push(orphan);
 		expect([ppidOf(daemon.pid), ppidOf(orphan.pid)]).toEqual([1, 1]);
 
+		const baseEnv = inherited();
 		const env = {
-			...inherited(),
+			...baseEnv,
+			PATH: fakeDockerPath(root, baseEnv.PATH),
 			HOME: join(root, "home"),
 			BUN_INSTALL: join(root, "bun"),
 			TMPDIR: `${tmp}/`,
@@ -643,6 +655,9 @@ test.if(process.platform === "darwin")("restart housekeeping of resources: start
 			kind: string; roles: { gc: { candidates: { id: string; collector: string; target: string }[] } };
 		};
 		expect(report.kind).toBe("npm");
+		// The fake docker answered (not the host's Docker), and an unusable docker lists no image.
+		expect(readFileSync(join(root, "docker-calls.log"), "utf8")).toContain("info");
+		expect(report.roles.gc.candidates.filter((c) => c.collector.startsWith("docker-"))).toEqual([]);
 		const backup = report.roles.gc.candidates.find((c) => c.collector === "db-backup");
 		expect(backup).toMatchObject({ id: `db-backup:${oldest}`, target: oldest });
 		expect(existsSync(oldest)).toBe(true);
