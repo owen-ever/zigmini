@@ -705,6 +705,7 @@ export class Hub {
 				if (reply && typeof data === "object" && data !== null && "resultId" in data && data.resultId === finished.result.id) this.noticeCollaboration(reply);
 			}
 		}
+		for (const decisionId of this.store.collaborationPermissionDecisions(activationId)) this.continueCollaborationPermission(decisionId);
 		this.wakeCollaborationReplies();
 	}
 
@@ -822,6 +823,27 @@ export class Hub {
 
 	attachDecisions(decisions: DecisionService): void {
 		this.decisions = decisions;
+		decisions.useToolAnswered(decisionId => this.continueCollaborationPermission(decisionId));
+	}
+
+	/**
+	 * Q-07: the owner's stored answer to a 294 card asked inside a collaboration execution continues that request once.
+	 * Called after the answer commits and after the asking execution settles; the dispatcher dedupes the exact outcome, so
+	 * whichever comes second is the one that continues. A refusal is reported on the request's conversation.
+	 */
+	continueCollaborationPermission(decisionId: string): void {
+		const outcome = this.store.collaborationPermissionOutcome(decisionId);
+		if (!outcome || !this.collaboration) return;
+		const blocked = this.store.getAgentActivation(outcome.blockedActivationId);
+		if (!blocked?.quiesced) return;
+		try {
+			this.acceptCollaborationPermission(outcome);
+			// The answer also released the requests below the held one (as a question answer does).
+			for (const conv of this.store.agentDecisionDependents(decisionId)) void this.dispatchCollaboration(conv);
+		} catch (error) {
+			if (!(error instanceof CollaborationStoreError)) throw error;
+			this.emit(blocked.targetConv, "agent.collaboration.blocked", { code: error.code, decisionId });
+		}
 	}
 
 	decisionLiveBinding(decision: Decision): DecisionSubmission["liveBinding"] {
@@ -4065,6 +4087,7 @@ export class AgentToolInternalApi {
 			return Response.json(this.run(route, call, call.agentId, input), { headers: { "Cache-Control": "no-store" } });
 		} catch (error) {
 			if (error instanceof AgentToolPermissionError) return agentToolRefuse(error.code, error.status);
+			if (error instanceof CollaborationStoreError) return agentToolRefuse(error.code, error.status);
 			throw error;
 		}
 	}
@@ -4092,14 +4115,18 @@ export class AgentToolInternalApi {
 				// C3: the original input comes from the trusted conversation, never from the body: its latest accepted user message.
 				const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
 				if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
+				// Q-07: a call signed with a collaboration activation must name its request (and only such a call may).
+				if ((call.activationId !== null) !== agentToolText(input.collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
 				const collaborationRequestId = call.activationId !== null && agentToolText(input.collaborationRequestId) ? input.collaborationRequestId : null;
-				const request = this.d.store.createAgentToolRequest({
+				const requestInput: AgentToolRequestInput = {
 					agentId, convId: call.convId, originInputSeq,
 					originKind: collaborationRequestId ? "agent_collaboration" : "user", collaborationRequestId, activationId: collaborationRequestId ? call.activationId : null,
 					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.
 					durableSessionId: call.durableSessionId, logicalCallId: agentToolOperationId(call.toolCallId), sourceToolCallId: call.toolCallId,
 					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: input.operation, args: input.args ?? null, scope: input.scope ?? null,
-				});
+				};
+				// A collaboration card is linked to its request in the same transaction (the request then waits for the owner).
+				const request = collaborationRequestId ? this.d.store.createCollaborationToolRequest(requestInput) : this.d.store.createAgentToolRequest(requestInput);
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
 			}

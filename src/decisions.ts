@@ -197,6 +197,10 @@ export class DecisionService {
 			try { this.toolGranted?.(invocationId); }
 			catch (error) { this.error(error); }
 		}
+		if (answered.fresh) {
+			try { this.toolAnswered?.(id); }
+			catch (error) { this.error(error); }
+		}
 		return this.info(this.required(id));
 	}
 
@@ -205,6 +209,13 @@ export class DecisionService {
 	/** 294 item 5: called once after an owner allow commits; main.ts starts the delivery of that execution. */
 	useToolGranted(listener: (invocationId: string) => void): void {
 		this.toolGranted = listener;
+	}
+
+	private toolAnswered: ((decisionId: string) => void) | undefined;
+
+	/** Q-07: called once after any owner answer of a tool card commits (allow, deny or cancel); Hub continues a collaboration card. */
+	useToolAnswered(listener: (decisionId: string) => void): void {
+		this.toolAnswered = listener;
 	}
 
 	info(decision: Decision): DecisionInfo {

@@ -69,7 +69,8 @@ Bun.serve({
 			} else {
 			if (!record(envelope) || typeof envelope.activationId !== "string" || typeof envelope.requestId !== "string") throw new TypeError("gaps_envelope_invalid");
 			const payload = record(envelope.payload) ? envelope.payload : {};
-			phase = payload.direction === "reply" ? "reply" : typeof payload.text === "string" && payload.text.startsWith("ZGW_DECISION_COMMAND ") ? "answer" : "request";
+			phase = payload.direction === "reply" ? "reply" : typeof payload.text === "string" && payload.text.startsWith("ZGW_DECISION_COMMAND ") ? "answer" :
+				envelope.origin === "agent_tool_permission" ? "permission" : "request";
 			key = envelope.activationId;
 			if (phase === "reply") reply = payload;
 			context.requestId = envelope.requestId;

@@ -8,6 +8,7 @@ import { heldRead, publication } from "./agent-collaboration-store-artifacts.ts"
 import { MessageGuard, defaultChecker } from "../../src/security-check.ts";
 import type * as Storage from "../../src/store.ts";
 import type { Guard } from "./mutation.ts";
+import { answeredToolGrantCard } from "./agent-collaboration-admission-world.ts";
 
 type Modules = { readonly storage: typeof Storage };
 export const ADVERSARIAL_GUARDS: readonly Guard<Modules>[] = [
@@ -105,11 +106,8 @@ export const ADVERSARIAL_GUARDS: readonly Guard<Modules>[] = [
 			const accepted = w.store.acceptAgentRequest(request(), w.main, w.gate);
 			const binding = consume(w, accepted.requestId); ok(binding.activationId);
 			const activation = w.store.getAgentActivation(binding.activationId); ok(activation);
-			const decision = w.store.createDecision({ ownerConv: "A", scope: "conv:A", sourceSessionPath: binding.sessionPath, sourceRequestId: "permission", method: "select", permission: true, bindingState: "live", payload: { options: ["Allow", "Deny"] } });
-			w.store.linkAgentDecision(decision.id, activation.id);
-			const submitted = w.store.submitDecision(decision.id, { expectedRevision: 1, submissionId: crypto.randomUUID(), mode: "answer", response: { value: "Allow" }, liveBinding: { sourceSessionPath: binding.sessionPath, sourceRequestId: "permission" } });
-			const answered = w.store.transitionDecision(decision.id, submitted.revision, { status: "delivered", reason: "permission_receipt" });
-			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "operation:1", continuationId: "continuation:1", collaborationRequestId: accepted.requestId, blockedActivationId: activation.id, originInputSeq: activation.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+			const decision = answeredToolGrantCard(w.store, w.db, "A", activation.id), answered = decision;
+			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "operation:1", continuationId: "continuation:1", collaborationRequestId: accepted.requestId, blockedActivationId: activation.id, originInputSeq: binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
 			w.db.exec("CREATE TABLE fixture_permission_outcomes(decision_id TEXT PRIMARY KEY,data TEXT)");
 			w.db.query("INSERT INTO fixture_permission_outcomes VALUES (?,?)").run(decision.id, JSON.stringify(outcome));
 			const gate = { ...w.gate, mode: "authority" as const,

@@ -235,11 +235,23 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
 	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
+	// Q-07: a card asked inside a collaboration execution is signed with that activation and names its request, so the
+	// gateway links it to that request; a peer without its consumed binding is refused, never sent as an owner card.
+	const collaborationCall = (): { activationId: string; requestId: string } | null => {
+		if (!collaboration?.isPeer()) return null;
+		// An engine-held call never reached the tool_call hook, so its consumed input is proven here.
+		collaboration.observeClientInput();
+		const { identity, requestId } = collaboration.capture();
+		if (identity.activationId === null || requestId === null) throw new CollaborationExtensionError("binding_missing");
+		return { activationId: identity.activationId, requestId };
+	};
 	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
-		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`);
+		const peer = route === "request" ? collaborationCall() : null;
+		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`, peer?.activationId ?? null);
 		if (!context) throw new Error("agent_tool_unbound");
 		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
-			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() }).send(route, toolCallId, body);
+			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() })
+			.send(route, toolCallId, peer ? { ...(body as Record<string, unknown>), collaborationRequestId: peer.requestId } : body);
 	};
 	// 294 D1/C7: one adapter per session (it owns the persistent `aside repl` process and the tabs it opened).
 	let aside: AsideAdapter | null = null;

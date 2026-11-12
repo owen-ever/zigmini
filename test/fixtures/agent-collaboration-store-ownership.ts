@@ -5,6 +5,7 @@ import type * as Storage from "../../src/store.ts";
 import type { Guard } from "./mutation.ts";
 import { collaborationNever } from "../../src/agent/collaboration-types.ts";
 import type { Database } from "bun:sqlite";
+import { answeredToolGrantCard } from "./agent-collaboration-admission-world.ts";
 
 type Modules = { readonly storage: typeof Storage };
 export const OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
@@ -181,15 +182,10 @@ export const OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
 		const w = world(storage);
 		try {
 			const p = consumeReply(w, parentReply(w));
-			const decision = w.store.createDecision({ ownerConv: "A", scope: "conv:A", sourceSessionPath: p.binding.sessionPath,
-				sourceRequestId: "parent-permission", method: "select", permission: true, bindingState: "live", payload: { options: ["Allow", "Deny"] } });
-			w.store.linkAgentDecision(decision.id, p.consumed.id);
-			const submitted = w.store.submitDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
-				mode: "answer", response: { value: "Allow" }, liveBinding: { sourceSessionPath: p.binding.sessionPath, sourceRequestId: "parent-permission" } });
-			const answered = w.store.transitionDecision(decision.id, submitted.revision, { status: "delivered", reason: "permission_receipt" });
+			const decision = answeredToolGrantCard(w.store, w.db, "A", p.consumed.id), answered = decision;
 			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "parent-operation",
 				continuationId: "parent-continuation", collaborationRequestId: p.parent.id, blockedActivationId: p.consumed.id,
-				originInputSeq: p.consumed.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+				originInputSeq: p.binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
 			w.db.exec("CREATE TABLE fixture_outcome(decision_id TEXT PRIMARY KEY,data TEXT)");
 			w.db.query("INSERT INTO fixture_outcome VALUES (?,?)").run(decision.id, JSON.stringify(outcome));
 			const gate = { ...w.gate, mode: "authority" as const,
