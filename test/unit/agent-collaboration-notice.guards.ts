@@ -38,6 +38,28 @@ function hubRig(m: Modules) {
 	return { store, hub, frames, cursors, close() { store.close(); rmSync(dir, { recursive: true, force: true }); } };
 }
 
+/**
+ * Runs the Hub's private result finalization over a real Store whose finalize and request lookup return the given result;
+ * only those two Store reads are replaced, so the reply-notice loop reads the committed reply messages for real.
+ */
+function finalizeWith(m: Modules, result: { readonly id: string; readonly requestId: string } | null, replies: readonly [string, Record<string, unknown>][]) {
+	const t = hubRig(m);
+	try {
+		return inKorean(m, () => {
+			for (const [conv, data] of replies) t.store.appendEvent(conv, "message.collaboration", data);
+			Object.assign(t.store, {
+				finalizeAgentActivation: (id: string) => { strictEqual(id, "act-1"); return { result, missing: false }; },
+				getAgentRequest: (id: string) => id === "req-1" ? { id, requesterConv: "main", targetConv: "cB" } : null,
+			});
+			t.hub.attachCollaboration({ gate: () => ({}) } as never);
+			(t.hub as unknown as { finalizeCollaboration(activationId: string): void }).finalizeCollaboration("act-1");
+			return t.frames.filter(f => f.type === "notice").map(f => [f.conv, f.data]);
+		});
+	} finally { t.close(); }
+}
+
+const reply = (resultId: string, outgoing: boolean, text: string) => ({ requestId: "req-1", rootId: "req-1", resultId, direction: "reply", outgoing, text });
+
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "N1 each collaboration message maps to one notice with exactly kind, requestId, direction and message", run: m => inKorean(m, () => {
 		deepStrictEqual(m.collaborationNotice(message({ requestId: "r1", direction: "request", outgoing: true, text: " 요약해 주세요 " })),
@@ -104,6 +126,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ type: "message.collaboration", data: { kind: "collaboration", requestId: "r", direction: "request" } },
 			{ type: "notice", data: null }, null, undefined,
 		]) strictEqual(m.isCollaborationFallback(event), false, JSON.stringify(event));
+	} },
+	{ name: "N6 a committed result publishes one reply notice on the requester then the target, only for that result's own reply", run: m => {
+		deepStrictEqual(finalizeWith(m, { id: "res-1", requestId: "req-1" }, [["main", reply("res-1", false, "DONE")], ["cB", reply("res-1", true, "DONE")]]), [
+			["main", { kind: "collaboration", requestId: "req-1", direction: "reply", message: "협업 결과를 받았습니다: DONE" }],
+			["cB", { kind: "collaboration", requestId: "req-1", direction: "reply", message: "협업 결과를 보냈습니다: DONE" }],
+		]);
+		// A side whose last collaboration message is another result's reply gets no notice for this result.
+		deepStrictEqual(finalizeWith(m, { id: "res-1", requestId: "req-1" }, [["main", reply("res-1", false, "DONE")], ["cB", reply("res-1", true, "DONE")], ["cB", reply("res-old", true, "OLD")]]), [
+			["main", { kind: "collaboration", requestId: "req-1", direction: "reply", message: "협업 결과를 받았습니다: DONE" }],
+		]);
+		// No committed result (result_missing or nothing to do) and an unknown request publish nothing.
+		deepStrictEqual(finalizeWith(m, null, [["main", reply("res-1", false, "DONE")], ["cB", reply("res-1", true, "DONE")]]), []);
+		deepStrictEqual(finalizeWith(m, { id: "res-1", requestId: "req-gone" }, [["main", reply("res-1", false, "DONE")], ["cB", reply("res-1", true, "DONE")]]), []);
 	} },
 	{ name: "N5 the web notice case checks the fallback before it draws a system line", run: m => {
 		const source = readFileSync(join(m.root, "web/app.js"), "utf8");
