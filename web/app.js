@@ -2295,6 +2295,16 @@ const documents = mountHostFiles({
 			if (view?.draftId === draft.id) view.text = replaceAttachmentQuery(view.text, span);
 		}
 	},
+	// Puts a path selector in the input (null span: a new "@" at the caret) and lets the input event list it.
+	rewrite: (span, text) => {
+		const value = els.input.value;
+		const start = span?.start ?? els.input.selectionStart, end = span?.end ?? els.input.selectionEnd;
+		if (span && value.slice(span.start, span.end) !== span.raw) return;
+		els.input.value = value.slice(0, start) + text + value.slice(end);
+		els.input.setSelectionRange(start + text.length, start + text.length);
+		els.input.focus();
+		els.input.dispatchEvent(new Event("input"));
+	},
 	retry: draft => void transmitDocumentSubmission(draft),
 });
 attach.interceptSend = () => {

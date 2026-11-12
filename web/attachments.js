@@ -29,6 +29,19 @@ export function attachmentQuery(text, caret) {
 	if (quote || /["'`\\]/.test(match[1])) return null;
 	return { start, end: caret, query: match[1], raw: prefix.slice(start) };
 }
+/**
+ * The typed selector is a path from the home folder, like a shell completion: "@" lists the home folder, "@Documents/"
+ * lists that folder, and the text after the last "/" only filters that folder's names by prefix. A leading "~" is home.
+ */
+export function attachmentPath(query) {
+	const parts = (query ?? "").split("/");
+	const prefix = parts.pop();
+	const segments = parts.filter((s, i) => s !== "" && !(i === 0 && s === "~"));
+	return { segments, prefix };
+}
+export function matchesPrefix(name, prefix) {
+	return name.toLowerCase().startsWith(prefix.toLowerCase());
+}
 export function replaceAttachmentQuery(text, span) {
 	if (!span || text.slice(span.start, span.end) !== span.raw) return text;
 	return text.slice(0, span.start) + text.slice(span.end);
@@ -173,13 +186,13 @@ function sentDocumentRow(d, actions) {
 // allow: SIZE_OK - the scoped picker state machine and its DOM adapter are kept in the single authorized browser module.
 export function mountHostFiles(ui, context) {
 	const drafts = createAttachmentDrafts();
-	let supported = false, online = false, composing = false, queryComposing = false, committed = false, serial = 0, picker = null, painting = false;
+	let supported = false, online = false, composing = false, committed = false, serial = 0, picker = null, painting = false;
 	const current = () => drafts.get(context.conv());
 	const notify = () => { render(); context.changed?.(); };
 	const error = (draft, e) => { if (!(e instanceof Error)) throw e; draft.notice = reason(e.code ?? e.message); notify(); };
 	/** A closed menu leaves no combobox popup and no textbox reference to it; the textarea stays a plain textbox. */
 	function close() {
-		serial++; picker = null; queryComposing = false; ui.menu.hidden = true; ui.menu.replaceChildren();
+		serial++; picker = null; ui.menu.hidden = true; ui.menu.replaceChildren();
 		ui.button.setAttribute("aria-expanded", "false"); ui.input.removeAttribute("aria-controls"); ui.input.removeAttribute("aria-activedescendant");
 	}
 	async function refresh(draft, item) {
@@ -233,8 +246,13 @@ export function mountHostFiles(ui, context) {
 	}
 	async function choose(index) {
 		const p = picker, row = p?.entries[index], draft = current();
-		if (!p || !row?.selectable || draft.submission || composing || queryComposing || context.locked?.()) return;
-		if (row.kind === "directory") { await enter(row.entryToken); return; }
+		if (!p || !row?.selectable || draft.submission || composing || context.locked?.()) return;
+		if (row.kind === "directory") {
+			const path = [...p.segments, row.name].join("/");
+			p.dirs.set(path, row.entryToken);
+			context.rewrite(p.span, `@${path}/`);
+			return;
+		}
 		if (draft.items.length >= MAX_DOCUMENTS) { draft.notice = t("documents.limit"); notify(); return; }
 		const item = { key: crypto.randomUUID(), pickerId: p.id, entryToken: row.entryToken,
 			name: row.name, bytes: row.size, state: "selecting", revision: 0, removed: false };
@@ -243,98 +261,92 @@ export function mountHostFiles(ui, context) {
 		context.selected(draft, p.span);
 		await select(draft, item);
 	}
-	/**
-	 * Entering a folder consumes the query: the folder lists unfiltered, the search box empties, and a typed selector keeps
-	 * only its "@" (what is typed next searches this folder). The span takes that shape first, so the composer's input
-	 * event for the rewrite finds nothing changed and lists nothing itself.
-	 */
-	async function enter(directory) {
-		const p = picker, span = p?.span; if (!p) return;
-		p.query = "";
-		if (span?.query) { p.span = { ...span, end: span.start + 1, query: "", raw: "@" }; context.selected(current(), { ...span, start: span.start + 1, raw: span.raw.slice(1) }); }
-		await list(directory);
+	/** One folder page; the gateway filters by substring, so the prefix rule is applied here. */
+	async function page(p, directory, query, cursor) {
+		const result = await context.request(`/api/host-file-pickers/${encodeURIComponent(p.id)}/list`,
+			{ directoryToken: directory, query, showHidden: query.startsWith("."), ...(cursor ? { cursor } : {}) });
+		if (!Array.isArray(result.entries) || result.entries.length > 50 || !result.entries.every(e =>
+			typeof e.entryToken === "string" && typeof e.name === "string" && typeof e.selectable === "boolean"
+			&& ["file", "directory", "disabled"].includes(e.kind))) throw new HostFileError("invalid_picker_page");
+		return { entries: result.entries.filter(e => matchesPrefix(e.name, query)), next: result.nextCursor };
 	}
-	async function list(directory, cursor) {
-		const p = picker; if (!p) return;
-		const ticket = ++serial; p.loading = true; p.notice = ""; renderMenu();
+	/** Walks the typed folders from home, one exact folder name per step; known folders come from the cache. */
+	async function resolve(p, segments) {
+		let token = p.dirs.get("");
+		for (let i = 0; i < segments.length; i++) {
+			const key = segments.slice(0, i + 1).join("/");
+			if (!p.dirs.has(key)) {
+				let cursor, found;
+				for (let n = 0; n < 20 && !found; n++) {
+					const result = await page(p, token, segments[i], cursor);
+					found = result.entries.find(e => e.name === segments[i] && e.kind === "directory");
+					cursor = result.next; if (!cursor) break;
+				}
+				if (!found) throw new HostFileError("folder_not_found");
+				p.dirs.set(key, found.entryToken);
+			}
+			token = p.dirs.get(key);
+		}
+		return token;
+	}
+	async function list(cursor) {
+		const p = picker; if (!p?.id) return;
+		const ticket = ++serial, { segments, prefix } = attachmentPath(p.query);
+		p.loading = true; p.notice = ""; p.segments = segments; renderMenu();
 		try {
-			const result = await context.request(`/api/host-file-pickers/${encodeURIComponent(p.id)}/list`,
-				{ directoryToken: directory, query: p.query, showHidden: p.hidden, ...(cursor ? { cursor } : {}) });
+			const directory = await resolve(p, segments);
+			const result = await page(p, directory, prefix, cursor);
 			if (picker !== p || ticket !== serial) return;
-			if (!Array.isArray(result.entries) || result.entries.length > 50 || !result.entries.every(e =>
-				typeof e.entryToken === "string" && typeof e.name === "string" && typeof e.selectable === "boolean"
-				&& ["file", "directory", "disabled"].includes(e.kind))) throw new HostFileError("invalid_picker_page");
-			p.entries = result.entries;
-			p.directory = directory; p.parent = result.parentToken; p.next = result.nextCursor; p.index = p.entries.findIndex(e => e.selectable);
-		} catch (e) { if (picker === p && ticket === serial) { if (!(e instanceof Error)) throw e; p.notice = reason(e.code ?? e.message); } }
+			p.entries = cursor ? [...p.entries, ...result.entries] : result.entries;
+			p.next = result.next; p.index = p.entries.findIndex(e => e.selectable);
+		} catch (e) { if (picker === p && ticket === serial) { if (!(e instanceof Error)) throw e; p.entries = []; p.next = null; p.notice = reason(e.code ?? e.message); } }
 		finally { if (picker === p && ticket === serial) { p.loading = false; renderMenu(); } }
 	}
 	async function open(span = attachmentQuery(ui.input.value, ui.input.selectionStart)) {
 		if (!supported || !online || composing || current().submission || context.locked?.()) return;
-		if (span && [...span.query].length > 200) { current().notice = t("documents.queryLong"); notify(); return; }
+		// The Mac files button types the selector, so the button and typing open the same menu.
+		if (!span) { const caret = ui.input.selectionStart ?? 0; context.rewrite(null, caret > 0 && !/\s/.test(ui.input.value[caret - 1]) ? " @" : "@"); return; }
+		if ([...span.query].length > 200) { current().notice = t("documents.queryLong"); notify(); return; }
 		if (picker?.conv === context.conv()) {
-			// Only a changed query lists again; the composer's input event for a consumed selector finds nothing to do.
-			const query = span?.query ?? "", changed = query !== picker.query;
-			picker.span = span; picker.query = query;
-			if (picker.id && changed) await list(picker.directory);
+			// Only a changed path lists again.
+			const changed = span.query !== picker.query;
+			picker.span = span; picker.query = span.query;
+			if (changed) await list();
 			return;
 		}
 		const draft = current(), ticket = ++serial;
-		picker = { conv: draft.conv, span, query: span?.query ?? "", hidden: false, entries: [], index: -1, loading: true }; renderMenu();
+		picker = { conv: draft.conv, span, query: span.query, segments: [], dirs: new Map(), entries: [], index: -1, loading: true }; renderMenu();
 		try {
 			const result = await context.request("/api/host-file-pickers", { convId: draft.conv, draftId: draft.id });
 			if (ticket !== serial || context.conv() !== draft.conv) return;
 			if (typeof result.pickerId !== "string" || typeof result.currentDirectoryToken !== "string" || !Array.isArray(result.rootEntries)) throw new HostFileError("invalid_picker");
-			Object.assign(picker, { id: result.pickerId, roots: result.rootEntries, directory: result.currentDirectoryToken });
-			await list(picker.directory);
+			const home = result.rootEntries.find(r => r?.name === "Home" && typeof r.entryToken === "string");
+			picker.id = result.pickerId; picker.dirs.set("", home?.entryToken ?? result.currentDirectoryToken);
+			await list();
 		} catch (e) { if (ticket === serial) { close(); error(draft, e); } }
 	}
 	function renderMenu() {
 		const p = picker; if (!p) return;
 		lift();
-		const focus = ui.menu.contains(document.activeElement) ? document.activeElement : null;
-		if (focus) p.focusTarget = { id: focus.id, tag: focus.tagName, text: focus.textContent, caret: focus.selectionStart };
-		else if (document.activeElement === ui.input) p.focusTarget = null;
 		ui.menu.hidden = false; ui.button.setAttribute("aria-expanded", "true");
-		const nav = node("div", undefined, "host-file-nav");
-		nav.append(node("strong", t("documents.title")), action(t("documents.close"), () => { close(); ui.input.focus(); }));
-		const queryLabel = node("label", t("documents.query"), "host-file-query-label");
-		const query = node("input"); query.id = "host-file-query"; query.type = "text"; query.value = p.query;
-		query.setAttribute("role", "combobox"); query.setAttribute("aria-autocomplete", "list"); query.setAttribute("aria-expanded", "true"); query.setAttribute("aria-controls", "host-file-list");
-		queryLabel.append(query); nav.append(queryLabel);
-		query.oninput = ev => {
-			if (picker !== p || ev.isComposing || queryComposing) return;
-			if ([...query.value].length > 200) { p.notice = t("documents.queryLong"); renderMenu(); return; }
-			p.query = query.value; void list(p.directory);
-		};
-		query.oncompositionstart = () => { if (picker === p) queryComposing = true; };
-		query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true; query.dispatchEvent(new Event("input")); } };
-		query.onkeydown = ev => { if (api.key(ev)) { ev.preventDefault(); ev.stopPropagation(); if (ev.key === "Escape") ui.input.focus(); } };
-		query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };
-		for (const root of (p.roots ?? [])) nav.append(action(root.name === "Home" ? t("documents.home") : root.name === "Computer" ? t("documents.computer") : root.name, () => void enter(root.entryToken), p.loading));
-		if (p.parent) nav.append(action(t("documents.parent"), () => void enter(p.parent), p.loading));
-		const hidden = node("label", t("documents.hidden")); const toggle = node("input"); toggle.id = "host-file-hidden"; toggle.type = "checkbox"; toggle.checked = p.hidden;
-		toggle.onchange = () => { p.hidden = toggle.checked; void list(p.directory); }; toggle.disabled = !p.id; hidden.prepend(toggle); nav.append(hidden);
+		// Like the slash menu: one note line (the folder being listed), then the rows.
+		const where = node("div", ["~", ...p.segments].join("/") + "/", "host-file-path");
 		const rows = node("div"); rows.id = "host-file-list"; rows.setAttribute("role", "listbox"); rows.setAttribute("aria-label", t("documents.title"));
 		p.entries.forEach((entry, i) => {
 			const row = node("div", undefined, "host-file-option"); row.id = `host-file-option-${i}`;
 			row.setAttribute("role", "option"); row.setAttribute("aria-selected", String(i === p.index)); row.setAttribute("aria-disabled", String(!entry.selectable || p.loading));
-			const name = node("span", `${entry.kind === "directory" ? "▸ " : ""}${entry.name}`); name.title = entry.name; row.append(name);
+			const name = node("span", `${entry.name}${entry.kind === "directory" ? "/" : ""}`); name.title = entry.name; row.append(name);
 			if (!entry.selectable) row.append(node("small", entryReason(entry.reason)));
 			row.onpointerdown = ev => { ev.preventDefault(); if (!p.loading) void choose(i); }; rows.append(row);
 		});
 		const status = node("div", p.loading ? t("documents.loading") : p.notice || (p.entries.length ? "" : t("documents.empty")), "host-file-status"); status.setAttribute("role", "status");
-		if (p.next) nav.append(action(t("documents.next"), () => void list(p.directory, p.next), p.loading));
-		if (p.notice) nav.append(action(t("documents.retry"), () => void list(p.directory)));
-		painting = true; ui.menu.replaceChildren(nav, rows, status);
-		if (p.focusTarget && (!p.loading || p.focusTarget.id)) {
-			const target = [...nav.querySelectorAll("button,input")].find(el => p.focusTarget.id ? el.id === p.focusTarget.id : el.tagName === p.focusTarget.tag && el.textContent === p.focusTarget.text);
-			target?.focus({ preventScroll: true });
-			if (target?.id === "host-file-query" && p.focusTarget.caret !== null) target.setSelectionRange(p.focusTarget.caret, p.focusTarget.caret);
-		}
-		painting = false;
+		const more = [];
+		if (p.next) more.push(action(t("documents.next"), () => void list(p.next), p.loading));
+		if (p.notice) more.push(action(t("documents.retry"), () => void list()));
+		if (more.length) status.append(...more);
+		painting = true; ui.menu.replaceChildren(where, rows, status); painting = false;
 		ui.input.setAttribute("aria-controls", rows.id);
-		if (!p.loading && p.index >= 0) { ui.input.setAttribute("aria-activedescendant", `host-file-option-${p.index}`); query.setAttribute("aria-activedescendant", `host-file-option-${p.index}`); rows.children[p.index]?.scrollIntoView({ block: "nearest" }); }
+		if (!p.loading && p.index >= 0) { ui.input.setAttribute("aria-activedescendant", `host-file-option-${p.index}`); rows.children[p.index]?.scrollIntoView({ block: "nearest" }); }
 		else ui.input.removeAttribute("aria-activedescendant");
 	}
 	async function prepare(draft, item, encoding) {
@@ -391,11 +403,11 @@ export function mountHostFiles(ui, context) {
 	const api = {
 		drafts, current, render: notify, refuseSend, close, open, choose,
 		get visible() { return !!picker; },
-		get composing() { return composing || queryComposing; },
+		get composing() { return composing; },
 		composition(active) { composing = active; committed = !active; if (active) close(); else this.input(); },
 		input() { if (composing) return; const span = attachmentQuery(ui.input.value, ui.input.selectionStart); if (span) { context.closeSlash(); void open(span); } else close(); },
 		key(ev) {
-			if (composing || queryComposing || ev.isComposing || ev.keyCode === 229 || ev.shiftKey) return false;
+			if (composing || ev.isComposing || ev.keyCode === 229 || ev.shiftKey) return false;
 			// The key that ends an IME composition can arrive after compositionend with isComposing false (Safari, WebKit 165004;
 			// Chrome on macOS with Korean input sends a second keydown). Only while this menu owns the keys (open, or an @ listing
 			// pending) does that key merely finish the composition; otherwise it is left to the composer. The flag set at

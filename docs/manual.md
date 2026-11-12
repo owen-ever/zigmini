@@ -153,7 +153,7 @@ You can send up to 4 images at once: PNG, JPEG, GIF or WebP. Images upload when 
 
 Type `@` at the start of the input box or after a space, or click **Mac files**. The **Files on this Mac** picker lists files on the Mac that runs the gateway. It never lists files on your browser's computer or on your phone. There's no extra folder or device to set up. An `@` inside a word, such as an email address, stays plain text, and so do `\@` and `@@`.
 
-The picker opens in `~/Downloads` when it can, and **Home** and **Computer** take you elsewhere. Search covers the current folder only. Hidden files stay out of the list until you turn on **Show hidden files**. Links can't be selected.
+The list works like the `/` command menu. `@` alone lists your home folder (`~`). Type a path to list a folder, for example `@Documents/`. The text after the last `/` keeps only the names that start with it. Pick a folder to add it to the path and list it. Pick a file to attach it. Names that start with `.` show only when you type the `.`. Links can't be selected.
 
 | Item | Limit |
 | --- | --- |

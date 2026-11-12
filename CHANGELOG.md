@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- The `@` Mac file picker (web and Android) now works like the `/` command menu: `@` lists the home folder, a typed path such as `@Documents/` lists that folder, and the text after the last `/` filters names by prefix. Picking a folder extends the path; picking a file attaches it as before. The search box, Home/Computer/Parent buttons and the hidden-files switch are gone; names that start with `.` show when you type the `.`. The server API, attachment handling and access limits are unchanged.
+
 ## 1.1.0-beta.2 - 2026-11-12
 
 Release scope: **1.1.0-beta.2** (hotfix, second candidate of target 1.1.0), Android versionCode **34**. Engine unchanged (`5.1.51-zgw.6`).
