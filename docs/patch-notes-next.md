@@ -370,6 +370,30 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `mutation.log`, `fail2-cmp-head.log`, `fail2-cmp-dev.log`(108-140행).
 
+### 331. Aside 도구 뮤테이션 시험에서 agent-aside.ts의 출력 거절 반환 삭제 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/agent-tool-aside.test.ts`가 시드 `772970880`에서 실패합니다(20개 중 19개 잡음). 살아남은 변이는 `host/omo-bridge/agent-aside.ts`의 `return { out: "aside_output_invalid", session };`을 지운 변이(statement-deletion)입니다. 같은 시드로 이 파일만 다시 돌려도 같은 결과입니다.
+- **원인(추정):** 감시 시험에 Aside 출력이 잘못된 경우를 거절하는 사례가 없거나, 뒤 경로가 같은 결과를 내서 변이를 볼 수 없을 수 있습니다. 조사하지 않았습니다. 버그 321(`aside-target-routes.ts`의 `BODY_LIMIT` 변이)과 다른 변이입니다.
+- **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 실패합니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 cd96dec9의 dev 머지 전 `bun run test:mutation` 실행(2026-11-12, heavy mutation 슬롯, 깨끗한 env). 작업 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`. 이 파일은 그 작업 worktree에만 있습니다.
+
+### 332. 형식 검증 뮤테이션 시험에서 formal-verification.ts의 return this.emit() 삭제 변이가 살아남음
+
+- **증상(확인됨):** `test/mutation/formal-verification.test.ts`가 시드 `825923909`에서 실패합니다(16개 중 15개 잡음). 살아남은 변이는 `src/formal-verification.ts`의 `return this.emit();`을 지운 변이(statement-deletion)입니다. 같은 시드로 이 파일만 다시 돌려도 같은 결과입니다.
+- **원인(추정):** 감시 시험이 이 반환 뒤의 동작 차이를 보지 않거나, 반환을 지워도 같은 결과가 되는 동등 변이일 수 있습니다. 조사하지 않았습니다.
+- **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 실패합니다. 기능 동작 영향은 확인되지 않았습니다. 개선 250(형식 검증) 영역입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 cd96dec9의 dev 머지 전 `bun run test:mutation` 실행(2026-11-12, heavy mutation 슬롯, 깨끗한 env). 작업 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`. 이 파일은 그 작업 worktree에만 있습니다.
+
+### 333. 뮤테이션 실행기 시험이 전체 뮤테이션 게이트에서만 30초 시간 초과로 실패함
+
+- **증상(확인됨):** 전체 `bun run test:mutation`에서 `test/mutation/mutation-runner.test.ts`의 "bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits"가 약 30초(30057.93ms)에 실패합니다. 생존으로 기록된 변이는 `scripts/mutation-run.ts`의 `chownSync(temp, process.getuid!(), process.getgid!());` 부정 제거 변이(negation-removal)입니다. 이 파일만 새 시드로 돌리면 통과합니다.
+- **원인(추정):** 전체 게이트 부하에서 감시 시험이 30초 한도에 걸려 변이를 잡지 못한 것으로 보입니다(불안정). 코드로는 확인하지 않았습니다.
+- **영향 범위:** 전체 뮤테이션 시험 게이트가 부하에 따라 실패할 수 있습니다. 기능 동작 영향은 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 cd96dec9의 dev 머지 전 `bun run test:mutation` 실행(2026-11-12, heavy mutation 슬롯, 깨끗한 env). 작업 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`. 이 파일은 그 작업 worktree에만 있습니다.
+
 ### 323. 첨부 엔진 계약 시험의 Claude 구독 어댑터 문서 페이지 전달 시험이 dev에서 실패함
 
 - **증상(확인됨):** `test/contract/attachment-engine.contract.test.ts`의 "actual Claude subscription adapter emits document pages through its SDK prompt boundary"가 협업 커밋 eb8c6305와 dev 88795fd7 모두에서 실패합니다. 실패 메시지는 `Cannot find module '@anthropic-ai/claude-agent-sdk-darwin-arm64/claude'`이고, 찾는 위치는 버그 304 수정이 만든 저장소 밖 엔진 캐시(OS 임시 폴더의 `zgw-attachment-engine/<매니페스트 해시>/omo/5.1.51-zgw.4/...`)입니다.
@@ -1797,6 +1821,7 @@
 - **담당 / 예정 버전 / 상태:** 작업 83f99d33 / 미정(버전 미배정) / 수정 중. 기능 브랜치에 구현 1~8, 10, 11번을 커밋했고 9, 12, 13번은 작업 중입니다. dev에 합치지 않았고 배포하지 않았습니다.
 - **근거:** `.omo/plans/agent-tool-permissions-294.md`(계획 작업 트리), `src/agent/tool-permissions.ts`, `docs/manual.md`의 Tool permissions.
 
+- **뮤테이션 생존 변이 근거(작업 cd96dec9, 294 생존 변이 3건으로 추정, 확인 안 됨):** `test/mutation/agent-api.test.ts` 시드 `597324853`에서 `src/agent/api.ts`의 `this.store.toolPermissions.startManaged(id);` 삭제 변이가 살아남았습니다. `test/mutation/agent-tool-aside-bind.test.ts` 시드 `2063325587`에서 `src/agent/aside-target-routes.ts`의 `if (record(call.scope) && call.scope.kind === "owned_target") return null;` 반환 변경·삭제 변이 2건이 살아남았습니다(20개 중 18개 잡음). 두 파일 모두 같은 시드로 단독 실행해도 같은 결과입니다. 작업 cd96dec9 worktree의 `.omo/evidence/bug323-324-cd96dec9/test-mutation.log`.
 ### 302. 참조 문서만 지우면 파일 4개 제한 안내가 남음
 
 - **배경:** 참조 문서만 지우면 파일 4개 제한 안내가 다음 칩 제거나 보내기 때까지 남습니다. 표시만의 문제이고 보내기는 막지 않습니다.
