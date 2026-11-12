@@ -215,6 +215,8 @@ Details are in "Files on this Mac" in the [user manual](docs/manual.md).
 
 Release 1.1.0-beta.1 (2026-11-12 KST, Android `versionCode` 33) selects engine build `5.1.51-zgw.6`. Full notes: [docs/releases/1.1.0-beta.1.md](docs/releases/1.1.0-beta.1.md).
 
+Release 1.1.0-beta.2 (2026-11-12 KST, Android `versionCode` 34) is a hotfix that changes only the common agent rules. Notes: [docs/releases/1.1.0-beta.2.md](docs/releases/1.1.0-beta.2.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
