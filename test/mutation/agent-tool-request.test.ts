@@ -9,7 +9,12 @@ import { MUTATION_REGIONS } from "../unit/agent-tool-request.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-request.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	// bumpPolicy's leading this.epochs(agentId) only creates a missing agent_permission_epochs row. Every caller already made it in the
+	// same transaction (answer, ownerGrant and revokeAll call this.epochs first; editGrant and revokeGrant act on a grant, and every
+	// grant insert path calls this.epochs before inserting), and no code deletes those rows, so the row always exists here.
+	"src/agent/tool-permissions.ts#statement-deletion#0#this.epochs(agentId);": "epochs row already exists for every bumpPolicy caller; rows are never deleted",
+};
 
 test("f93e1399 guard tests kill a seeded sample of code mutants of the agent tool request flow", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

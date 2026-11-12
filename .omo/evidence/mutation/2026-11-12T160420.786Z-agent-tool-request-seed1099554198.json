@@ -1,0 +1,233 @@
+{
+  "target": "f93e1399 agent tool request (src/agent/tool-permissions.ts ownerGrant/catalog/bumpPolicy, src/agent/tool-delivery.ts legacy policy, src/agent/tool-catalog.ts agentToolKey, host/omo-bridge/agent-tool-request.ts)",
+  "seed": 1099554198,
+  "count": 20,
+  "candidates": 44,
+  "excluded": {
+    "src/agent/tool-permissions.ts#statement-deletion#0#this.epochs(agentId);": "epochs row already exists for every bumpPolicy caller; rows are never deleted"
+  },
+  "ms": 3179,
+  "results": [
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (policy.missing === \"deny\" && !legacy) return rest;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\tif (policy.missing === \"deny\" && !legacy) return rest;",
+      "after": "\tif (policy.missing !== \"deny\" && !legacy) return rest;",
+      "killedBy": "a legacy policy allows its own tools and the baseline by name next to its grants; a managed one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#0#const row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind !== \"mcp\")!;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 172,
+      "operator": "equality-flip",
+      "before": "\tconst row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind !== \"mcp\")!;",
+      "after": "\tconst row = CATALOG.find((entry) => entry.exposedName !== name && entry.sourceKind !== \"mcp\")!;",
+      "killedBy": "an owner add makes one active grant of the agent tool at once; a second add joins it; the same operation id repeats nothing: tool_request_invalid",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#negation-removal#0#if (policy.missing === \"deny\" && !legacy) return rest;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 66,
+      "operator": "negation-removal",
+      "before": "\tif (policy.missing === \"deny\" && !legacy) return rest;",
+      "after": "\tif (policy.missing === \"deny\" && legacy) return rest;",
+      "killedBy": "a blocked legacy agent keeps only its own tools (no card); a blocked managed agent gets nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#equality-flip#0#if (!known || typeof operation !== \"string\") return null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (!known || typeof operation !== \"string\") return null;",
+      "after": "\tif (!known || typeof operation === \"string\") return null;",
+      "killedBy": "a request names a catalog operation of an agent tool; zgw_aside also takes its input names; anything else is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return { ...rest, grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS].map((toolName) => ({ toolName, resources: [] }))] };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...rest, grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS].map((toolName) => ({ toolName, resources: [] }))] };",
+      "after": "",
+      "killedBy": "a legacy policy allows its own tools and the baseline by name next to its grants; a managed one does not: undefined is not an object (evaluating 'Object.hasOwn(sent, \"legacy\")')",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#equality-flip#1#const rows = AGENT_TOOLS.filter((row) => typeof tool !== \"string\" || tool === \"\" || row.name === tool);",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "\tconst rows = AGENT_TOOLS.filter((row) => typeof tool !== \"string\" || tool === \"\" || row.name === tool);",
+      "after": "\tconst rows = AGENT_TOOLS.filter((row) => typeof tool !== \"string\" || tool !== \"\" || row.name === tool);",
+      "killedBy": "the status of a policy read lists held operations by tool; blocked access shows; malformed data holds nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\", ...legacy };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 85,
+      "operator": "statement-deletion",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\", ...legacy };",
+      "after": "",
+      "killedBy": "a blocked legacy agent keeps only its own tools (no card); a blocked managed agent gets nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#negation-removal#0#if (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 171,
+      "operator": "negation-removal",
+      "before": "\tif (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "after": "\tif (AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "killedBy": "an owner add makes one active grant of the agent tool at once; a second add joins it; the same operation id repeats nothing: tool_not_found",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#return-change#0#if (!known || typeof operation !== \"string\") return null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 27,
+      "operator": "return-change",
+      "before": "\tif (!known || typeof operation !== \"string\") return null;",
+      "after": "\tif (!known || typeof operation !== \"string\") return \"context_changed\";",
+      "killedBy": "a request names a catalog operation of an agent tool; zgw_aside also takes its input names; anything else is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#statement-deletion#0#return { blocked, tools: rows.map((row) => ({ tool: row.name, label: row.label, granted: held[row.name] ?? [] })) };",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn { blocked, tools: rows.map((row) => ({ tool: row.name, label: row.label, granted: held[row.name] ?? [] })) };",
+      "after": "",
+      "killedBy": "the status of a policy read lists held operations by tool; blocked access shows; malformed data holds nothing: undefined is not an object (evaluating 'one.blocked')",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#statement-deletion#0#if (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 171,
+      "operator": "statement-deletion",
+      "before": "\tif (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "after": "",
+      "killedBy": "an owner add refuses an unknown tool, an operation outside its catalog and an empty list, and writes nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#if (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\", ...legacy };",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\tif (view.accessState === \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\", ...legacy };",
+      "after": "\tif (view.accessState !== \"blocked\") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: \"deny\", ...legacy };",
+      "killedBy": "a legacy policy allows its own tools and the baseline by name next to its grants; a managed one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 122
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return revision;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 465,
+      "operator": "statement-deletion",
+      "before": "\t\treturn revision;",
+      "after": "",
+      "killedBy": "an owner add makes one active grant of the agent tool at once; a second add joins it; the same operation id repeats nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#return-change#0#if (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 171,
+      "operator": "return-change",
+      "before": "\tif (!AGENT_TOOLS.some((tool) => tool.name === name)) return null;",
+      "after": "\tif (!AGENT_TOOLS.some((tool) => tool.name === name)) return \"context_changed\";",
+      "killedBy": "an owner add refuses an unknown tool, an operation outside its catalog and an empty list, and writes nothing: undefined is not an object (evaluating 'known.operations.includes')",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#statement-deletion#0#return known.operations.includes(catalog) ? catalog : null;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\treturn known.operations.includes(catalog) ? catalog : null;",
+      "after": "",
+      "killedBy": "a request names a catalog operation of an agent tool; zgw_aside also takes its input names; anything else is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return { toolName: name, toolKey: known.toolKey, operations: known.operations, granted: held[name] ?? [] };",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 882,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { toolName: name, toolKey: known.toolKey, operations: known.operations, granted: held[name] ?? [] };",
+      "after": "",
+      "killedBy": "the editor catalog lists every agent tool with its operations and only the operations held now: undefined is not an object (evaluating 'row.toolName')",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/agent/tool-catalog.ts#equality-flip#1#const row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind !== \"mcp\")!;",
+      "file": "src/agent/tool-catalog.ts",
+      "line": 172,
+      "operator": "equality-flip",
+      "before": "\tconst row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind !== \"mcp\")!;",
+      "after": "\tconst row = CATALOG.find((entry) => entry.exposedName === name && entry.sourceKind === \"mcp\")!;",
+      "killedBy": "an owner add makes one active grant of the agent tool at once; a second add joins it; the same operation id repeats nothing: undefined is not an object (evaluating 'row.sourceKind')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#logical-flip#0#if (policy.missing === \"deny\" && !legacy) return rest;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 66,
+      "operator": "logical-flip",
+      "before": "\tif (policy.missing === \"deny\" && !legacy) return rest;",
+      "after": "\tif (policy.missing === \"deny\" || !legacy) return rest;",
+      "killedBy": "a legacy policy allows its own tools and the baseline by name next to its grants; a managed one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#0#const legacy = mode === \"legacy\" ? { legacy: LEGACY_SESSION_TOOLS } : {};",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\tconst legacy = mode === \"legacy\" ? { legacy: LEGACY_SESSION_TOOLS } : {};",
+      "after": "\tconst legacy = mode !== \"legacy\" ? { legacy: LEGACY_SESSION_TOOLS } : {};",
+      "killedBy": "a legacy policy allows its own tools and the baseline by name next to its grants; a managed one does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-request.ts#logical-flip#0#const catalog = tool === \"zgw_aside\" && Object.hasOwn(ASIDE_OPERATIONS, operation) ? ASIDE_OPERATIONS[operation]! : operation;",
+      "file": "host/omo-bridge/agent-tool-request.ts",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\tconst catalog = tool === \"zgw_aside\" && Object.hasOwn(ASIDE_OPERATIONS, operation) ? ASIDE_OPERATIONS[operation]! : operation;",
+      "after": "\tconst catalog = tool === \"zgw_aside\" || Object.hasOwn(ASIDE_OPERATIONS, operation) ? ASIDE_OPERATIONS[operation]! : operation;",
+      "killedBy": "a request names a catalog operation of an agent tool; zgw_aside also takes its input names; anything else is refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 111
+    }
+  ],
+  "survivors": []
+}

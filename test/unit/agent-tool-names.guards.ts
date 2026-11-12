@@ -204,6 +204,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				["web", "웹 검색", "웹 검색 - 검색", "", "이 에이전트 설정(agent.md)에서 옴", null],
 			]);
 			deepStrictEqual(view.items.map((item) => item.internalNames), [["read"], ["write", "edit"], ["zgw_agent_history_search"], ["web_search"]]);
+			// Before an answer no item has a chip text.
+			deepStrictEqual(view.items.map((item) => item.recordedLabel), ["", "", "", ""]);
 			ok(!JSON.stringify(view).includes(KNOWLEDGE), "the absolute knowledge path never shows");
 			ok(!JSON.stringify(view).includes(DIGEST));
 			deepStrictEqual(view.choices, [{ choice: "allow", label: "허용", cls: "ok" }, { choice: "deny", label: "허용하지 않음", cls: "danger" }]);
@@ -223,6 +225,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.decisions.toolMigrationView(plainDecision(), { agentName }).rows[0]?.value, "");
 			const answered = m.decisions.toolMigrationView(migrationDecision({}, { answer: { toolMigration: { proposalDigest: DIGEST, items: MIXED } } }), { agentName });
 			deepStrictEqual(answered.items.map((item) => item.recorded), ["allow", "deny", "allow", "deny"]);
+			deepStrictEqual(answered.items.map((item) => item.recordedLabel), ["허용함", "허용 안 함", "허용함", "허용 안 함"]);
 		});
 	} },
 	{ name: "migration-the-english-view-uses-the-english-dictionary", run: (m) => {
