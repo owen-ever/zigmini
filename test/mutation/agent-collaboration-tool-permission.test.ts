@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { runControl, runMutant, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { GUARDS, TOOL_PERMISSION_MUTANTS } from "../unit/agent-collaboration-tool-permission.guards.ts";
 
-// The real-engine case in test/contract/agent-collaboration-tool-permission.contract.test.ts is also a new case of this change.
-const NEW_CASES = GUARDS.length + 1;
+// The two real-engine cases in test/contract/agent-collaboration-tool-permission.contract.test.ts are also new cases of this change.
+const NEW_CASES = GUARDS.length + 2;
 
 test("Q-07 guards kill fresh-seed regressions of the collaboration 294 permission path", async () => {
 	// Given hand-written regressions of the bridge signature, the request route, the Store link and checks, and the continuation triggers.

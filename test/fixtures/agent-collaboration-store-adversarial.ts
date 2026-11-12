@@ -107,7 +107,7 @@ export const ADVERSARIAL_GUARDS: readonly Guard<Modules>[] = [
 			const binding = consume(w, accepted.requestId); ok(binding.activationId);
 			const activation = w.store.getAgentActivation(binding.activationId); ok(activation);
 			const decision = answeredToolGrantCard(w.store, w.db, "A", activation.id), answered = decision;
-			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "operation:1", continuationId: "continuation:1", collaborationRequestId: accepted.requestId, blockedActivationId: activation.id, originInputSeq: binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "operation:1", continuationId: "continuation:1", collaborationRequestId: accepted.requestId, blockedActivationId: activation.id, originInputSeq: activation.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
 			w.db.exec("CREATE TABLE fixture_permission_outcomes(decision_id TEXT PRIMARY KEY,data TEXT)");
 			w.db.query("INSERT INTO fixture_permission_outcomes VALUES (?,?)").run(decision.id, JSON.stringify(outcome));
 			const gate = { ...w.gate, mode: "authority" as const,

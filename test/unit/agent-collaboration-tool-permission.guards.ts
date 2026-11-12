@@ -38,12 +38,12 @@ const ORIGIN = "http://127.0.0.1:8700";
  * (conversation "target", one owner message) executes request R from main; R has queued a child to "other-agent", and
  * main has queued an independent request to the same agent after it.
  */
-async function withWorld(m: Modules, body: (w: Awaited<ReturnType<typeof build>>) => void | Promise<void>): Promise<void> {
-	const w = await build(m);
+async function withWorld(m: Modules, body: (w: Awaited<ReturnType<typeof build>>) => void | Promise<void>, ownerMessage = true): Promise<void> {
+	const w = await build(m, ownerMessage);
 	try { await body(w); } finally { await w.close(); }
 }
 
-async function build(m: Modules) {
+async function build(m: Modules, ownerMessage = true) {
 	const root = mkdtempSync(join(tmpdir(), "zgw-collab-tool-"));
 	const store = new m.storage.Store(join(root, "data"));
 	const db = (store as unknown as { db: Database }).db;
@@ -57,7 +57,7 @@ async function build(m: Modules) {
 			gatewayGeneration: "generation:1", definitionSha: "definition" };
 		store.recordAgentBinding(binding); return binding;
 	};
-	const main = actor("main", null), target = actor("target", "agent", true);
+	const main = actor("main", null), target = actor("target", "agent", ownerMessage);
 	actor("other", "other-agent");
 	const enqueue = (from: CollaborationBinding, agent: string, key: string) => {
 		const receipt = store.acceptAgentRequest({ toolCallId: key, targetAgentId: agent, kind: from.agentId === null ? "task" : "question", text: key, files: [] }, from, gate);
@@ -86,7 +86,7 @@ async function build(m: Modules) {
 	service.useToolPrincipal(() => OWNER);
 	hub.attachDecisions(service);
 	const card = (over: { activationId?: string; collaborationRequestId?: string } = {}) => store.createCollaborationToolRequest({
-		agentId: "agent", convId: "target", originInputSeq: store.lastSeq("target", "message.user"), originKind: "agent_collaboration",
+		agentId: "agent", convId: "target", originKind: "agent_collaboration",
 		collaborationRequestId: over.collaborationRequestId ?? parent.request.id, activationId: over.activationId ?? parent.activation.id,
 		durableSessionId: binding.durableSessionId, logicalCallId: "agent-op:call_1", sourceToolCallId: "call_1", toolKey: TOOL_KEY,
 		operation: "open_owned", args: { operation: "open_owned", url: "https://example.com" }, scope: null });
@@ -145,9 +145,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		// Then: a 294 grant card (permission:false) with the collaboration origin, linked to that execution's input.
 		const decision = w.store.getDecision(card.decisionId)!;
 		deepStrictEqual([decision.permission, decision.status], [false, "pending"]);
-		deepStrictEqual(w.db.query<{ origin_kind: string; collaboration_request_id: string; activation_id: string }, [string]>(
-			"SELECT origin_kind, collaboration_request_id, activation_id FROM agent_tool_requests WHERE id = ?").get(card.id),
-		{ origin_kind: "agent_collaboration", collaboration_request_id: w.parent.request.id, activation_id: w.parent.activation.id });
+		const executionInput = w.store.getAgentActivation(w.parent.activation.id)!.inputSeq;
+		deepStrictEqual(w.db.query<{ origin_kind: string; collaboration_request_id: string; activation_id: string; origin_input_seq: number }, [string]>(
+			"SELECT origin_kind, collaboration_request_id, activation_id, origin_input_seq FROM agent_tool_requests WHERE id = ?").get(card.id),
+		{ origin_kind: "agent_collaboration", collaboration_request_id: w.parent.request.id, activation_id: w.parent.activation.id, origin_input_seq: executionInput });
+		// The card's origin is the execution's input, not the owner's earlier message.
+		ok(executionInput !== w.store.lastSeq("target", "message.user"));
 		deepStrictEqual(linkOf(w.db, card.decisionId), { request_id: w.parent.request.id, activation_id: w.parent.activation.id, origin_input_seq: w.store.getAgentActivation(w.parent.activation.id)!.inputSeq });
 		strictEqual(w.store.getAgentRequest(w.parent.request.id)?.state, "waiting_owner");
 		// And: the dependent child is held, the independent request is next.
@@ -233,16 +236,71 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(w.store.dispatchCollaborationPermission(outcome, binding, w.gate).direction, "owner_answer");
 		strictEqual(w.continuations().length, 1);
 	}) },
-	{ name: "Q07-T7 an owner message that arrived during the execution makes its card's outcome refuse, reported once and never dispatched", run: m => withWorld(m, async (w) => {
-		// Given: the owner wrote to the agent while its collaboration turn ran; 294 records that latest owner input.
+	{ name: "Q07-T7 an outcome whose origin is not the asking execution's input is refused, reported once and never dispatched", run: m => withWorld(m, async (w) => {
+		// Given: an answered card whose stored outcome names another origin input than the execution that asked.
+		const card = w.card();
+		w.settle();
+		w.service.useToolAnswered(() => {});
+		await w.answer(card.decisionId, "allow");
+		w.db.query("UPDATE agent_tool_outcomes SET data = json_set(data, '$.originInputSeq', json_extract(data, '$.originInputSeq') + 1) WHERE decision_id = ?").run(card.decisionId);
+		// When: the Hub continues it.
+		w.hub.continueCollaborationPermission(card.decisionId);
+		// Then: 292 refuses it, reports it, and dispatches nothing.
+		strictEqual(w.continuations().length, 0);
+		deepStrictEqual(w.blocked().map(e => e.data), [{ code: "permission_outcome_conflict", decisionId: card.decisionId }]);
+	}) },
+	{ name: "Q07-T10 a target agent the owner never messaged gets a collaboration card at its execution input, and the allow continues it once", run: m => withWorld(m, async (w) => {
+		// Given: the target conversation has no owner message at all.
+		strictEqual(w.store.lastSeq("target", "message.user"), 0);
+		// When: its collaboration execution asks a card.
+		const card = w.card();
+		const executionInput = w.store.getAgentActivation(w.parent.activation.id)!.inputSeq;
+		// Then: the card exists, records the execution's input as its origin and holds the request; the independent request is next.
+		strictEqual(w.db.query<{ origin_input_seq: number }, [string]>("SELECT origin_input_seq FROM agent_tool_requests WHERE id = ?").get(card.id)?.origin_input_seq, executionInput);
+		strictEqual(w.store.getAgentRequest(w.parent.request.id)?.state, "waiting_owner");
+		strictEqual(w.store.nextAgentInput("other")?.activation.id, w.independent.activation.id);
+		// When: the execution settles and the owner allows.
+		w.settle();
+		await w.answer(card.decisionId, "allow");
+		// Then: the request continues exactly once with the stored outcome.
+		deepStrictEqual([w.continuations().length, w.intents().length, w.blocked().length], [1, 1, 0]);
+		strictEqual(w.store.collaborationPermissionOutcome(card.decisionId)?.originInputSeq, executionInput);
+	}, false) },
+	{ name: "Q07-T11 without any owner message the signed route records a collaboration card but still refuses an owner card", run: m => withWorld(m, async (w) => {
+		const bindings = new m.hub.AgentToolBindings();
+		const issued = bindings.bind({ role: "agent", agentId: "agent", convId: "target", convEpoch: 1, lifecycleEpoch: w.binding.lifecycleEpoch,
+			sessionPath: w.binding.sessionPath, durableSessionId: w.binding.durableSessionId }, () => true);
+		const api = new m.hub.AgentToolInternalApi({ store: w.store, resolver: bindings.resolver, omoToken: TOKEN, changed: () => {}, policy: m.delivery.enginePolicy });
+		// When: an owner call (no activation) arrives in a conversation without an owner message.
+		const owner = await signedRequest(m, api, issued, "call_o", null, {});
+		// Then: it is refused exactly as before (an owner card needs the owner's message).
+		strictEqual(owner.status, 400);
+		deepStrictEqual(await owner.json(), { error: "tool_request_invalid" });
+		// When: the bound collaboration execution asks.
+		const peer = await signedRequest(m, api, issued, "call_p", w.parent.activation.id, { collaborationRequestId: w.parent.request.id });
+		// Then: its card is recorded at the execution input and linked to the request.
+		strictEqual(peer.status, 200);
+		const decisionId = (await peer.json() as { decisionId: string }).decisionId;
+		strictEqual(w.db.query<{ origin_input_seq: number }, [string]>("SELECT origin_input_seq FROM agent_tool_requests WHERE decision_id = ?").get(decisionId)?.origin_input_seq,
+			w.store.getAgentActivation(w.parent.activation.id)!.inputSeq);
+		strictEqual(linkOf(w.db, decisionId)?.request_id, w.parent.request.id);
+	}, false) },
+	{ name: "Q07-T12 an owner message during the execution lets the answer queue once but its admission is refused", run: m => withWorld(m, async (w) => {
+		// Given: the owner wrote to the agent while its collaboration turn ran, then the card was answered.
 		w.store.appendEvent("target", "message.user", { text: "LATER" });
 		const card = w.card();
 		w.settle();
-		// When: the owner allows the card.
 		await w.answer(card.decisionId, "allow");
-		// Then: 292 refuses an outcome that is not for the bound owner input, reports it, and dispatches nothing.
-		strictEqual(w.continuations().length, 0);
-		deepStrictEqual(w.blocked().map(e => e.data), [{ code: "permission_outcome_conflict", decisionId: card.decisionId }]);
+		const [continuation] = w.continuations();
+		ok(continuation);
+		strictEqual(w.continuations().length, 1);
+		// When: the continuation reaches admission under the newer owner input.
+		const request = w.store.getAgentRequest(w.parent.request.id)!;
+		const fresh: CollaborationBinding = { ...w.binding, inputId: continuation.inputId, activationId: continuation.id, ownerInputRevision: w.store.lastSeq("target", "message.user") };
+		// Then: 292 refuses to run an answer the owner has since overtaken, and the continuation stays queued.
+		throws(() => w.store.admitAgentInput({ activationId: continuation.id, activationRevision: continuation.revision, requestRevision: request.revision,
+			previousBinding: w.store.agentBinding("target"), wireMessage: "permission", nativeIdentity: true }, fresh, w.gate), { code: "permission_outcome_conflict" });
+		strictEqual(w.store.getAgentActivation(continuation.id)?.state, "queued");
 	}) },
 	{ name: "Q07-T8 the signed request route records a collaboration card only for the bound activation and refuses a half-named call", run: m => withWorld(m, async (w) => {
 		const bindings = new m.hub.AgentToolBindings();
@@ -291,10 +349,10 @@ export const TOOL_PERMISSION_MUTANTS: readonly { readonly id: string; readonly f
 	readonly remove: string; readonly replace: string }[] = [
 	{ id: "bridge-signs-null-activation", file: "host/omo-bridge/agent-tool-permissions.ts", anchor: "logicalCallId: agentToolCall(toolCallId), activationId });", offset: 0,
 		remove: "activationId });", replace: "activationId: null });" },
-	{ id: "route-accepts-half-named-call", file: "src/hub.ts", anchor: "if ((call.activationId !== null) !== agentToolText(input.collaborationRequestId))", offset: 0,
-		remove: "(call.activationId !== null) !== agentToolText(input.collaborationRequestId)", replace: "false" },
-	{ id: "route-skips-collaboration-link", file: "src/hub.ts", anchor: "const request = collaborationRequestId ? this.d.store.createCollaborationToolRequest(requestInput)", offset: 0,
-		remove: "collaborationRequestId ? this.d.store.createCollaborationToolRequest(requestInput) : ", replace: "" },
+	{ id: "route-accepts-half-named-call", file: "src/hub.ts", anchor: "if ((activationId !== null) !== agentToolText(collaborationRequestId))", offset: 0,
+		remove: "(activationId !== null) !== agentToolText(collaborationRequestId)", replace: "false" },
+	{ id: "route-skips-collaboration-link", file: "src/hub.ts", anchor: "if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest(", offset: 0,
+		remove: "activationId !== null && agentToolText(collaborationRequestId)", replace: "false" },
 	{ id: "store-skips-link", file: "src/store.ts", anchor: "this.linkAgentDecision(request.decisionId, activation.id);", offset: 0,
 		remove: "this.linkAgentDecision(request.decisionId, activation.id);", replace: "void activation;" },
 	{ id: "store-trusts-signed-activation", file: "src/store.ts", anchor: "if (!activation || activation.id !== input.activationId || this.agentExecutionRequest(activation)?.id !== input.collaborationRequestId) {", offset: 0,
@@ -305,8 +363,12 @@ export const TOOL_PERMISSION_MUTANTS: readonly { readonly id: string; readonly f
 		remove: "decision.permission || ", replace: "" },
 	{ id: "check-ignores-purpose", file: "src/store.ts", anchor: "decision.permission || purpose !== \"agent_tool_grant\"", offset: 0,
 		remove: " || purpose !== \"agent_tool_grant\"", replace: "" },
-	{ id: "check-ignores-owner-input", file: "src/store.ts", anchor: "link.origin_input_seq !== activation.inputSeq || binding.ownerInputRevision !== outcome.originInputSeq ||", offset: 0,
-		remove: "binding.ownerInputRevision !== outcome.originInputSeq ||", replace: "" },
+	{ id: "check-ignores-origin-input", file: "src/store.ts", anchor: "link.origin_input_seq !== activation.inputSeq || activation.inputSeq !== outcome.originInputSeq ||", offset: 0,
+		remove: "activation.inputSeq !== outcome.originInputSeq ||", replace: "" },
+	{ id: "store-keeps-owner-origin", file: "src/store.ts", anchor: "const request = this.createAgentToolRequest({ ...input, originInputSeq: activation.inputSeq });", offset: 0,
+		remove: "originInputSeq: activation.inputSeq", replace: "originInputSeq: Math.max(this.lastSeq(input.convId, 'message.user'), 1)" },
+	{ id: "route-needs-owner-message-for-collaboration", file: "src/hub.ts", anchor: "if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest(", offset: 0,
+		remove: "agentToolText(collaborationRequestId))", replace: "agentToolText(collaborationRequestId) && agentToolInt(this.d.store.lastSeq(call.convId, 'message.user')))" },
 	{ id: "hub-dispatches-before-settle", file: "src/hub.ts", anchor: "if (!blocked?.quiesced) return;", offset: 0,
 		remove: "if (!blocked?.quiesced) return;", replace: "if (!blocked) return;" },
 	{ id: "hub-finalize-forgets-answer", file: "src/hub.ts", anchor: "for (const decisionId of this.store.collaborationPermissionDecisions(activationId)) this.continueCollaborationPermission(decisionId);", offset: 0,

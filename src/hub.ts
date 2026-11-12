@@ -33,7 +33,7 @@ import { type Language, say, serverLanguage, type Text, textIn } from "./server-
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
-import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput } from "./agent/tool-permissions.ts";
+import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
 import { agentToolActionId, agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
 import { ASIDE_OPERATIONS } from "./agent/tool-catalog.ts";
 import { maintenanceAuth } from "./maintenance.ts";
@@ -4112,21 +4112,25 @@ export class AgentToolInternalApi {
 				if (!agentToolText(input.operation) || typeof input.toolKey !== "object" || input.toolKey === null) {
 					throw new AgentToolPermissionError("tool_request_invalid");
 				}
-				// C3: the original input comes from the trusted conversation, never from the body: its latest accepted user message.
-				const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
-				if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
 				// Q-07: a call signed with a collaboration activation must name its request (and only such a call may).
-				if ((call.activationId !== null) !== agentToolText(input.collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
-				const collaborationRequestId = call.activationId !== null && agentToolText(input.collaborationRequestId) ? input.collaborationRequestId : null;
-				const requestInput: AgentToolRequestInput = {
-					agentId, convId: call.convId, originInputSeq,
-					originKind: collaborationRequestId ? "agent_collaboration" : "user", collaborationRequestId, activationId: collaborationRequestId ? call.activationId : null,
+				const activationId = call.activationId, collaborationRequestId = input.collaborationRequestId;
+				if ((activationId !== null) !== agentToolText(collaborationRequestId)) throw new AgentToolPermissionError("tool_request_invalid");
+				const card = {
+					agentId, convId: call.convId,
 					// The engine held this call under agent-op:<toolCallId>; delivery executes exactly that operation.
 					durableSessionId: call.durableSessionId, logicalCallId: agentToolOperationId(call.toolCallId), sourceToolCallId: call.toolCallId,
 					toolKey: input.toolKey as AgentToolRequestInput["toolKey"], operation: input.operation, args: input.args ?? null, scope: input.scope ?? null,
 				};
-				// A collaboration card is linked to its request in the same transaction (the request then waits for the owner).
-				const request = collaborationRequestId ? this.d.store.createCollaborationToolRequest(requestInput) : this.d.store.createAgentToolRequest(requestInput);
+				let request: AgentToolRequestRecord;
+				// A collaboration card's original input is its execution's input (the Store reads it from the bound activation) and the
+				// card is linked to that request in the same transaction (the request then waits for the owner).
+				if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest({ ...card, originKind: "agent_collaboration", collaborationRequestId, activationId });
+				else {
+					// C3: an owner card's original input comes from the trusted conversation, never from the body: its latest accepted user message.
+					const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
+					if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
+					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originKind: "user", collaborationRequestId: null, activationId: null });
+				}
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
 			}

@@ -185,7 +185,7 @@ export const OWNERSHIP_GUARDS: readonly Guard<Modules>[] = [
 			const decision = answeredToolGrantCard(w.store, w.db, "A", p.consumed.id), answered = decision;
 			const outcome = { decisionId: decision.id, decisionRevision: answered.revision, outcome: "allowed" as const, logicalOperationId: "parent-operation",
 				continuationId: "parent-continuation", collaborationRequestId: p.parent.id, blockedActivationId: p.consumed.id,
-				originInputSeq: p.binding.ownerInputRevision, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
+				originInputSeq: p.consumed.inputSeq, lifecycleEpoch: 1, authorityEpoch: 4, policyRevision: 2 };
 			w.db.exec("CREATE TABLE fixture_outcome(decision_id TEXT PRIMARY KEY,data TEXT)");
 			w.db.query("INSERT INTO fixture_outcome VALUES (?,?)").run(decision.id, JSON.stringify(outcome));
 			const gate = { ...w.gate, mode: "authority" as const,
