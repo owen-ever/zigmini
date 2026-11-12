@@ -30,7 +30,9 @@
 .document-chip button:active:not(:disabled) { background: var(--bg-input); }
 .document-chip :disabled { color: var(--muted); opacity: 1; cursor: default; }
 .document-chip.revoked strong { color: var(--muted); }
-.document-chip :focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.document-chip :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* The composer draws no focus outline; only the tour's composer step (body[data-tour-step], web/tour.js) shows one. */
+body[data-tour-step="input"] #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #document-tray .document-chip { gap: 6px; padding: 2px 2px 2px 8px; background: transparent; border-radius: 4px; }
 #document-tray .document-chip strong { font-weight: 400; }
 #document-tray .document-chip span { flex: 0 1 auto; }

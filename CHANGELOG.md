@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Web first-run tour: the input box step now also shows **Next**, so you can go on without typing; steps 2-7 are unchanged. The input box no longer draws a white focus outline in normal use; the outline shows only while the tour highlights the input box. No migration.
+
 ## 1.1.0-beta.2 - 2026-11-12
 
 Release scope: **1.1.0-beta.2** (hotfix, second candidate of target 1.1.0), Android versionCode **34**. Engine unchanged (`5.1.51-zgw.6`).
