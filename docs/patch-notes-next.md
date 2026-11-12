@@ -217,6 +217,15 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 339. attachment-api의 host-file capability 시험이 엔진 연결 실패(omo_requester_unavailable)로 실패함
+
+- **증상(확인됨, 2026-11-13 01:2x~01:4x KST):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"가 시험 게이트웨이를 띄울 때 `omo connect failed: omo_requester_unavailable`로 실패합니다. 같은 파일의 나머지 34개는 통과합니다.
+- **재현(확인됨):** 작업 f93e1399 트리, 순수 origin/dev dc48226f, 순수 dev f02a93f8 모두에서 같은 오류로 실패했습니다. 같은 f02a93f8 코드는 같은 밤 00:3x KST의 test:all에서 통과했습니다.
+- **원인(추정):** 코드가 아니라 이 맥의 실행 환경 변화로 보입니다. `host/omo-bridge/bridge.ts:485`가 엔진 소켓 연결 실패를 이 코드로 바꾸어 실제 오류가 남지 않습니다. `~/.zigmini/omo/current`는 22:24 이후 바뀌지 않았습니다(확인됨).
+- **영향 범위:** dev 머지 전 test:all이 이 시험 하나로 실패합니다. 기능 동작 영향은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 f93e1399의 test:all 4회차와 단독 재현 세 번(작업 트리, dc48226f, f02a93f8). 기록은 그 작업의 `/tmp/f93-gate/` 로그(임시)와 검증 기록 `.omo/evidence/agent-tool-request-f93e1399/verification.md`.
+
 ### 338. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
 
 - **증상(확인됨, 작업 f93e1399 끝에서 끝 시험 1회차):** 시험 게이트웨이를 패키지 기본값 `ZGW_OMO_PERMISSION_PRESET=read-only`로 띄웠습니다. legacy 에이전트의 `zgw_aside` 카드를 허용하자 게이트웨이가 그 호출을 한 번 실행했지만, 결과는 "The user rejected permission to use this specific tool call."이었고 페이지는 열리지 않았습니다.

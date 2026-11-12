@@ -49,9 +49,15 @@ copies `["src", "host/omo-bridge"]`, like `test/mutation/agent-tool-held.test.ts
 - After run 2 only test-only changes (6bd2f9d8, unit file rerun 40 pass) and one Android function (971a9242, covered by the
   Android build) were committed.
 
+- Merged again with origin/dev dc48226f (merge c3e9bba2, no conflict). Run 3 stopped at tsc (guard module shape lacked
+  `recordedLabel`; fixed in 8a4b3bcd). Run 4: unit shared 1 fail, `attachment-api.test.ts` "real WS hello reports the host-file
+  capability only when declared and available" (`omo connect failed: omo_requester_unavailable`); contract shared/alone all exit 0.
+- The same test alone fails the same way on this tree, on plain origin/dev dc48226f and on plain dev f02a93f8 (my own detached
+  worktree), while f02a93f8 passed it in run 2 about one hour earlier: bug 339 (environment, cause not confirmed).
+
 ## Android (`./android/build.sh test`, heavy android slot)
 
-- Run 2 (before 971a9242): BUILD SUCCESSFUL, exit 0. Run 3 (with 971a9242): BUILD SUCCESSFUL, exit 0.
+- Run 2 (before 971a9242): BUILD SUCCESSFUL, exit 0. Run 3 (with 971a9242): BUILD SUCCESSFUL, exit 0. Run 4 (merged with dc48226f): BUILD SUCCESSFUL, exit 0.
 
 ## End-to-end web QA (heavy test slot, Aside CLI rank 1)
 
