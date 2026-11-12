@@ -61,8 +61,8 @@ export const CLOSED_MUTANTS: readonly { readonly id: string; readonly file: stri
 		remove: "!lifecycle || !available()", replace: "!lifecycle && !available()" },
 	{ id: "dispatch-liveness-negation", file: "src/hub.ts", anchor: "if (!lifecycle || !available()) return Promise.resolve();", offset: 0,
 		remove: "!available()", replace: "available()" },
-	{ id: "wake-guard-removed", file: "src/hub.ts", anchor: "wakeCollaborationReplies(): void {", offset: 2,
+	{ id: "wake-guard-removed", file: "src/hub.ts", anchor: "wakeCollaborationReplies(): void {", offset: 4,
 		remove: 'if (this.omoStatus !== "ready") return;', replace: "void 0;" },
-	{ id: "wake-guard-inverted", file: "src/hub.ts", anchor: "wakeCollaborationReplies(): void {", offset: 2,
+	{ id: "wake-guard-inverted", file: "src/hub.ts", anchor: "wakeCollaborationReplies(): void {", offset: 4,
 		remove: 'this.omoStatus !== "ready"', replace: 'this.omoStatus === "ready"' },
 ];
