@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 334 in docs/patch-notes-next.md (the web chat shows "zigmini started working." in every chat because `chat.turnStarted` in `web/i18n/main.js:129` has a fixed name; planned fix: show the current chat's agent name with the right Korean particle). Record only; no code or behavior change.
+
 ## 1.1.0-beta.2 - 2026-11-12
 
 Release scope: **1.1.0-beta.2** (hotfix, second candidate of target 1.1.0), Android versionCode **34**. Engine unchanged (`5.1.51-zgw.6`).
