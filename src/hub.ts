@@ -3824,6 +3824,28 @@ export class Hub {
 		}
 	}
 
+	/**
+	 * After the owner changed an agent's permissions (editor add, revoke, revoke-all, scope edit): every live session of that
+	 * agent applies the new policy now, so a revoked tool is held again and an added one runs, without waiting for a reopen.
+	 */
+	async refreshAgentToolPolicy(agentId: string): Promise<void> {
+		if (this.omoStatus !== "ready") return;
+		const omo = this.requireOmo();
+		for (const conv of this.store.listConversations(true)) {
+			if (conv.agentId !== agentId) continue;
+			const rt = this.runtime.get(conv.id);
+			const sessionId = rt?.sessionId;
+			if (!sessionId || !rt.durableId) continue;
+			try {
+				const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+					{ agentId, durableSessionId: rt.durableId });
+				if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
+			} catch (error) {
+				console.error(`agent tool policy refresh failed (${conv.id}): ${errorMessage(error)}`);
+			}
+		}
+	}
+
 	/** 294: rotates the agent session's internal-route secret on every native open; a failed bind leaves only refused calls. */
 	private async bindAgentTools(conv: ConversationInfo, sessionId: string, sessionPath: string, rt: ConvRuntime, generation: number): Promise<void> {
 		if (conv.agentId) {
@@ -4082,7 +4104,7 @@ export class AgentToolInternalApi {
 		readonly resolver: ManagedCallBindingResolver;
 		readonly omoToken: string;
 		readonly changed: () => void;
-		readonly policy: (view: AgentAccessView, grants: readonly AgentToolGrantRow[]) => unknown;
+		readonly policy: (view: AgentAccessView, grants: readonly AgentToolGrantRow[], mode: "legacy" | "managed") => unknown;
 	}) {}
 
 	static route(pathname: string): boolean { return Object.hasOwn(AGENT_TOOL_INTERNAL_ROUTES, pathname); }
@@ -4131,9 +4153,9 @@ export class AgentToolInternalApi {
 	}
 
 	private policyOf(agentId: string): { revision: number; policy: unknown } {
-		const { view, grants } = this.d.store.toolPermissions.policyGrants(agentId);
+		const { view, grants, mode } = this.d.store.toolPermissions.policyGrants(agentId);
 		// The engine requires revision >= 1, so an agent with no permission change yet is revision 1 on both sides.
-		return { revision: Math.max(view.policyRevision, 1), policy: this.d.policy(view, grants) };
+		return { revision: Math.max(view.policyRevision, 1), policy: this.d.policy(view, grants, mode) };
 	}
 
 	private run(route: string, call: VerifiedManagedCall, agentId: string, input: Record<string, unknown>): unknown {

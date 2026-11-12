@@ -217,6 +217,30 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 337. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
+
+- **증상(확인됨, 작업 f93e1399 끝에서 끝 시험 1회차):** 시험 게이트웨이를 패키지 기본값 `ZGW_OMO_PERMISSION_PRESET=read-only`로 띄웠습니다. legacy 에이전트의 `zgw_aside` 카드를 허용하자 게이트웨이가 그 호출을 한 번 실행했지만, 결과는 "The user rejected permission to use this specific tool call."이었고 페이지는 열리지 않았습니다.
+- **원인(추정):** legacy 세션은 게이트웨이 프리셋으로 열립니다(`src/hub.ts` `agentSessionPreset`). 에이전트 권한(authority)이 허용한 뒤에도 read-only 프리셋이 나머지 도구에 권한을 묻고, 전달 실행에는 답할 화면이 없어 거절된 것으로 보입니다. managed 세션은 full-access로 열려 이 문제가 없습니다.
+- **영향 범위:** 운영 설치는 `zigmini setup`이 full-access를 써 두므로(`src/cli/setup.ts:372`, `docs/operator.md`) 해당하지 않습니다. 이 맥의 설치도 full-access입니다(확인됨). 프리셋을 read-only나 ask로 바꾼 설치의 legacy 에이전트만 해당합니다.
+- **수정 방향(제안, 미결정):** legacy 세션도 authority가 단일 관문이므로 managed처럼 full-access로 여는 방안과, legacy 도구의 기존 프리셋 동작을 지키는 방안 중 하나를 고릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 f93e1399의 끝에서 끝 시험 1회차 모델 요청 기록(continuation 결과 `state: failed`, 2026-11-12 23:59 KST). 2회차부터 시험 게이트웨이를 운영과 같은 full-access로 띄웠습니다.
+
+### 336. 등록 에이전트가 필요한 도구 권한을 요청하지 못함
+
+- **증상(확인됨, 2026-11-12 KST 형님 화면과 main의 dev 코드 확인):** 땅콩이가 Aside 브라우저를 쓰려 해도 도구 목록에 `zgw_aside`가 없어 부르지 못하고, 확인함 권한 카드도 생기지 않았습니다. 에이전트는 없는 설정 화면을 켜 달라고 안내했습니다. 전환 카드는 항목 없이 예/아니오만 보였고, 형님이 지운 뒤에는 다시 생기지 않았습니다. 편집 화면 '도구 권한'에는 권한을 더하는 길이 없었고, 도구는 내부 이름으로 보였습니다.
+- **원인(확인됨, dev 599c1b44 코드):**
+  - `src/agent/tool-catalog.ts:81-83`: 요청 도구 `zgw_tool_catalog`, `zgw_tool_request`, `zgw_tool_status`가 `planned`로만 있고 구현이 없었습니다.
+  - `host/omo-bridge/agent-control.ts:381-382`: `zgw_aside`는 정책 개정 1 이상(managed)에서만 도구 목록에 들어갔습니다. legacy 에이전트는 정책을 받지 않아(`src/agent/tool-delivery.ts` `pushSessionPolicy`의 `legacy` 반환) 부를 수 없었습니다.
+  - legacy 에이전트에서 첫 허용이 일어나면 전달 경로가 grant만 든 엔진 정책을 넣어, 그 에이전트의 읽기·쓰기·기록 검색·웹까지 보류되었습니다. 허용은 `bumpPolicy`로 에이전트를 managed로 바꿔 기존 도구를 잃게 했습니다.
+  - 회수·편집은 이벤트만 보내고 열린 세션의 엔진 정책을 바꾸지 않았습니다.
+  - `web/decisions.js` `toolGrantPayload`와 Android `Decisions.kt`가 `agent_tool_migration` 카드의 항목을 읽지 않았습니다.
+  - `Store.dismissDecision`은 결정만 닫고 `agent_tool_migrations`를 `pending`으로 남겨, `currentMigration`이 지운 카드를 계속 돌려주었습니다.
+- **수정(작업 f93e1399):** 모든 에이전트 세션에 Aside 브라우저 제어와 요청 도구 세 개를 보이고, 첫 호출을 확인함 카드로 바꿉니다. legacy 에이전트는 자기 도구를 이름으로 계속 쓰고, 전환 카드에 답하기 전까지 legacy로 남습니다. 지운 전환 카드는 다음 세션 열기 때 다시 만듭니다. 웹·Android 카드와 편집 화면은 사람이 읽는 이름을 보입니다. 편집 화면에 권한 검색과 바로 추가를 넣었습니다. 형님의 추가·회수·편집은 열린 세션에 바로 적용됩니다. 에이전트 안내에 "없는 도구는 요청하고, 설정을 켜 달라고 하지 않는다"를 넣었습니다.
+- **영향 범위:** 등록 에이전트의 도구 권한 전체(게이트웨이, 브리지 확장, 웹, Android). 엔진 패치는 바꾸지 않았습니다(`5.1.51-zgw.6` 그대로).
+- **담당 / 예정 버전 / 상태:** 작업 f93e1399 / 미정 / 수정 완료·배포 대기(dev 머지 뒤).
+- **근거:** 위 파일:행(dev 599c1b44), 설계 `.omo/evidence/agent-tool-request-f93e1399/design.md`, 땅콩이 전환 카드 결정 22be7923(cancelled, 정책 개정 0; main 확인).
+
 ### 334. 작업 시작 문구가 채팅창 에이전트와 관계없이 "zigmini"로 나옴
 
 - **증상(확인됨, 2026-11-12 KST 형님 화면):** 등록 에이전트(예: 땅콩이) 채팅창에서 작업을 시키면 "zigmini가 작업을 시작했습니다."가 나옵니다. 그 채팅창의 에이전트 이름이 나오지 않습니다.

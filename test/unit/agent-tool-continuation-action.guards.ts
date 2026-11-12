@@ -241,7 +241,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const payload = card.payload as Record<string, unknown>;
 		deepStrictEqual([payload.kind, payload.invocationId, payload.operation, payload.state, payload.reason, payload.operationId, payload.agentId],
 			["agent_tool_outcome_unknown", id, "edit", "outcome_unknown", "started_without_result", "call-1", "agent-a"]);
-		strictEqual(payload.title, "Tool result unknown: edit edit");
+		strictEqual(payload.title, "Tool result unknown: Edit files in the knowledge folder edit");
 		deepStrictEqual(await deliverer(m, t, engine(log), 10).deliverReady(CONV), []);
 		strictEqual(t.store.reviewAgentToolOutcome(id, "other_reason")!.id, card.id);
 		strictEqual(t.store.listDecisions().decisions.filter((d) => d.sourceRequestId === `agent-tool-outcome:${id}`).length, 1);

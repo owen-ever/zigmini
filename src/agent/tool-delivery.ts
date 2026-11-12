@@ -32,6 +32,8 @@ export interface EnginePolicy {
 	/** `resources` is informational for the engine (it matches by name); the adapters enforce it at the tool boundary. */
 	readonly grants: readonly { readonly toolName: string; readonly owner?: string; readonly operation?: string; readonly resources: readonly string[] }[];
 	readonly missing: "hold" | "deny";
+	/** A legacy agent's own tools (LEGACY_SESSION_TOOLS), allowed by name next to its grants; absent for a managed agent. */
+	readonly legacy?: readonly string[];
 }
 
 const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>
@@ -49,10 +51,20 @@ export const agentToolActionId = (toolCallId: string) => `agent-action:${toolCal
  * check targets, artifacts and the recipient's grants per call, so a card would only stall the request). Added to every
  * policy the engine applies, so a pushed policy never holds them; a blocked agent (missing: "deny") gets none.
  */
-export const SESSION_BASELINE_TOOLS: readonly string[] = ["ask_user_question", "zgw_attachment_read", "zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"];
+export const SESSION_BASELINE_TOOLS: readonly string[] = ["ask_user_question", "zgw_attachment_read", "zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files",
+	// The agent's own permission tools (TOOL_REQUEST_TOOLS): they read or ask for permissions; an allowed request runs zgw_tool_status once.
+	"zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
+/**
+ * The tools a legacy agent had before 294 (host/omo-bridge/agent-control.ts BASE_TOOLS and the web setting). A legacy agent
+ * (the owner never answered its migration card) gets the engine authority too, so a new tool is held for a card, while
+ * these keep working by name as before. The session still exposes web tools only when its web setting is on.
+ */
+export const LEGACY_SESSION_TOOLS: readonly string[] = ["read", "write", "edit", "zgw_agent_history_search", "web_search", "webfetch"];
 export function withSessionBaseline(policy: EnginePolicy): EnginePolicy {
-	if (policy.missing === "deny") return policy;
-	return { ...policy, grants: [...policy.grants, ...SESSION_BASELINE_TOOLS.map((toolName) => ({ toolName, resources: [] }))] };
+	const { legacy, ...rest } = policy;
+	// A blocked legacy agent keeps its pre-294 tools (revoke-all never reached them before) but gets no card for anything else.
+	if (policy.missing === "deny" && !legacy) return rest;
+	return { ...rest, grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS].map((toolName) => ({ toolName, resources: [] }))] };
 }
 
 /** The catalog operations each usable grant allows, by tool name; adapters check one operation against it (C7). */
@@ -68,8 +80,9 @@ export function grantedOperations(view: AgentAccessView, grants: readonly GrantV
 }
 
 /** The policy for one agent. Blocked access pushes no grant and refuses instead of holding (C10). */
-export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]): EnginePolicy {
-	if (view.accessState === "blocked") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: "deny" };
+export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[], mode: "legacy" | "managed" = "managed"): EnginePolicy {
+	const legacy = mode === "legacy" ? { legacy: LEGACY_SESSION_TOOLS } : {};
+	if (view.accessState === "blocked") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: "deny", ...legacy };
 	const out: { toolName: string; owner?: string; operation?: string; resources: readonly string[] }[] = [];
 	for (const grant of grants) {
 		if (!usable(view, grant, view.agentId)) continue;
@@ -77,7 +90,7 @@ export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]
 		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });
 		else out.push({ toolName: grant.toolKey.originalName, resources });
 	}
-	return { revision: Math.max(view.policyRevision, 1), grants: out, missing: "hold" };
+	return { revision: Math.max(view.policyRevision, 1), grants: out, missing: "hold", ...legacy };
 }
 
 export interface RecipientToolCall {
@@ -106,6 +119,9 @@ export function authorizeRecipientTool(view: AgentAccessView, grants: readonly G
 		: { decision: "deny", reason: "no_recipient_grant" };
 }
 
+/** The access view, the active grants and the agent's mode (a legacy agent keeps LEGACY_SESSION_TOOLS). */
+export interface AgentPolicyRead { readonly view: AgentAccessView; readonly grants: readonly GrantView[]; readonly mode?: "legacy" | "managed" }
+
 export interface LedgerInvocation {
 	readonly state: "ready" | "reserved" | "started" | "succeeded" | "failed" | "outcome_unknown" | "cancelled";
 	readonly agentId: string;
@@ -115,7 +131,7 @@ export interface LedgerInvocation {
 /** The gateway ledger, in process (Store) or over the signed internal routes. */
 export interface AgentToolLedgerPort {
 	invocation(id: string): LedgerInvocation | null | Promise<LedgerInvocation | null>;
-	policy(agentId: string): { view: AgentAccessView; grants: readonly GrantView[] } | Promise<{ view: AgentAccessView; grants: readonly GrantView[] }>;
+	policy(agentId: string): AgentPolicyRead | Promise<AgentPolicyRead>;
 	policyAck(revision: number): void | Promise<void>;
 	reserve(id: string, generation: number): unknown;
 	start(id: string, generation: number): { state: "started" } | { state: "cancelled"; reason: string } | Promise<{ state: "started" } | { state: "cancelled"; reason: string }>;
@@ -158,8 +174,8 @@ export async function deliverGrantedOperation(
 	if (current.state === "started") return { state: "outcome_unknown", reason: "started_without_result" };
 	if (current.state !== "ready" && current.state !== "reserved") return { state: "not_deliverable", reason: current.state };
 	// Grant first, then the engine's ACK of that exact revision, then the start CAS (C4 steps 3-5, C5).
-	const { view, grants } = await ledger.policy(current.agentId);
-	const policy = enginePolicy(view, grants);
+	const { view, grants, mode } = await ledger.policy(current.agentId);
+	const policy = enginePolicy(view, grants, mode);
 	const ack = await engine.policy(policy);
 	if (ack.revision !== policy.revision) return { state: "policy_unacknowledged", revision: policy.revision };
 	try {
@@ -220,21 +236,20 @@ export function engineCommands(command: (type: string, params: Record<string, un
 
 export type SessionPolicyOutcome =
 	| { readonly state: "applied"; readonly revision: number }
-	| { readonly state: "legacy" }
 	| { readonly state: "policy_unacknowledged"; readonly revision: number };
 
 /**
- * D2: a managed agent session gets the authority when it opens, before any turn: the current policy is applied, its
- * ACK persisted for that durable session, and the granted schemas exposed. A held call then waits for consent instead
- * of being refused, and a later allow starts without a new ACK race. A legacy agent keeps the previous rules (C9).
+ * D2: an agent session gets the authority when it opens, before any turn, and again whenever the owner changes its
+ * permissions: the current policy is applied, its ACK persisted for that durable session, and the granted schemas exposed.
+ * A held call then waits for consent instead of being refused, and a later allow starts without a new ACK race. A legacy
+ * agent's policy also allows its pre-294 tools by name (C9), so only a new tool is held.
  */
 export async function pushSessionPolicy(
 	ports: { ledger: Pick<DeliveryLedger, "policyGrants" | "ackPolicy"> & { mode(agentId: string): "legacy" | "managed" }; engine: AgentToolEnginePort },
 	input: { agentId: string; durableSessionId: string },
 ): Promise<SessionPolicyOutcome> {
-	if (ports.ledger.mode(input.agentId) !== "managed") return { state: "legacy" };
 	const { view, grants } = ports.ledger.policyGrants(input.agentId);
-	const policy = enginePolicy(view, grants);
+	const policy = enginePolicy(view, grants, ports.ledger.mode(input.agentId));
 	const ack = await ports.engine.policy(policy);
 	if (ack.revision !== policy.revision) return { state: "policy_unacknowledged", revision: policy.revision };
 	ports.ledger.ackPolicy(input.durableSessionId, input.agentId, policy.revision);
@@ -247,7 +262,7 @@ export interface DeliveryLedger {
 	deliveryTarget(invocationId: string): { invocationId: string; operationId: string; agentId: string; convId: string; durableSessionId: string; collaboration: boolean } | null;
 	readyInvocations(convId: string): string[];
 	invocation(id: string): LedgerInvocation | null;
-	policyGrants(agentId: string): { view: AgentAccessView; grants: readonly GrantView[] };
+	policyGrants(agentId: string): AgentPolicyRead;
 	ackPolicy(durableSessionId: string, agentId: string, revision: number): unknown;
 	reserve(id: string, generation: number): unknown;
 	start(id: string, generation: number, ack: { durableSessionId: string }): { state: "started" } | { state: "cancelled"; reason: string };

@@ -371,14 +371,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "D2: the engine operation id of a held call is agent-op:<toolCallId>", run: (m) => {
 		strictEqual(m.agentToolOperationId("call_1"), "agent-op:call_1");
 	} },
-	{ name: "D2: the session baseline adds ask, attachment read and the collaboration tools to a holding policy, never to a blocked one", run: async (m) => {
+	{ name: "D2: the session baseline adds ask, attachment read, the collaboration and the permission tools to a holding policy, never to a blocked one", run: async (m) => {
 		const sent: unknown[] = [];
 		const engine = m.engineCommands(async (type, params) => { if (type === "zgw.agent_tool_policy") sent.push(params.policy); return { revision: 3 }; });
 		await engine.policy(m.enginePolicy(view(), [grant()]));
 		await engine.policy(m.enginePolicy(view({ accessState: "blocked" }), [grant()]));
 		deepStrictEqual(sent, [
 			{ revision: 3, missing: "hold", grants: [{ toolName: "edit", resources: [] }, { toolName: "ask_user_question", resources: [] }, { toolName: "zgw_attachment_read", resources: [] },
-				...["zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"].map((toolName) => ({ toolName, resources: [] }))] },
+				...["zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"]
+					.map((toolName) => ({ toolName, resources: [] }))] },
 			{ revision: 3, missing: "deny", grants: [] },
 		]);
 	} },
@@ -390,13 +391,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.grantedOperations(view(), grants), { zgw_aside: ["read", "view"] });
 		deepStrictEqual(m.grantedOperations(view({ accessState: "blocked" }), grants), {});
 	} },
-	{ name: "D2: a managed session open applies, ACKs and exposes the current policy; a legacy agent or a wrong ACK records nothing", run: async (m) => {
-		const acks: unknown[] = [], exposed: unknown[] = [];
+	{ name: "D2: a session open applies, ACKs and exposes the current policy; a legacy agent also allows its own tools; a wrong ACK records nothing", run: async (m) => {
+		const acks: unknown[] = [], exposed: unknown[] = [], pushed: { readonly legacy?: unknown; readonly grants: readonly { readonly toolName: string }[] }[] = [];
 		let mode: "legacy" | "managed" = "managed";
 		let ackRevision = 3;
 		const ledger = { mode: () => mode, policyGrants: () => ({ view: view(), grants: [grant()] }),
 			ackPolicy: (session: string, agent: string, revision: number) => { acks.push([session, agent, revision]); } };
-		const engine = { policy: async () => ({ revision: ackRevision }), execute: async () => ({ executed: false, state: "x" }),
+		const engine = { policy: async (policy: { readonly legacy?: unknown; readonly grants: readonly { readonly toolName: string }[] }) => { pushed.push(policy); return { revision: ackRevision }; }, execute: async () => ({ executed: false, state: "x" }),
 			resume: async () => ({ accepted: false, duplicate: false }), expose: async (revision: number, names: readonly string[]) => { exposed.push([revision, names]); } };
 		const input = { agentId: "agent-b", durableSessionId: "durable-b" };
 		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "applied", revision: 3 });
@@ -404,10 +405,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(exposed, [[3, ["edit"]]]);
 		ackRevision = 2;
 		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "policy_unacknowledged", revision: 3 });
+		strictEqual(pushed[0]!.legacy, undefined);
 		mode = "legacy";
-		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "legacy" });
-		strictEqual(acks.length, 1);
-		strictEqual(exposed.length, 1);
+		ackRevision = 3;
+		deepStrictEqual(await m.pushSessionPolicy({ ledger, engine }, input), { state: "applied", revision: 3 });
+		deepStrictEqual(pushed.at(-1)!.legacy, m.LEGACY_SESSION_TOOLS);
+		// The legacy tools are allowed by the engine command, never exposed as granted schemas.
+		deepStrictEqual([acks.length, exposed.at(-1)], [2, [3, ["edit"]]]);
+		const sent: { readonly legacy?: unknown; readonly grants: readonly { readonly toolName: string }[] } = m.withSessionBaseline(pushed.at(-1) as never);
+		deepStrictEqual([sent.legacy, ["read", "web_search", "zgw_tool_request"].every((name) => sent.grants.some((g) => g.toolName === name))], [undefined, true]);
 	} },
 	{ name: "C4: the engine's prompt admission of a continuation is a first resume; only its duplicate answer is a repeat", run: async (m) => {
 		const answers: unknown[] = [{ disposition: "started", clientInputId: "c-1" }, { disposition: "queued", clientInputId: "c-1", admission: {} },

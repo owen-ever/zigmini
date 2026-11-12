@@ -53,8 +53,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.delivery.withSessionBaseline(denied), { revision: 5, grants: [], missing: "deny" });
 		for (const tool of COLLABORATION_TOOLS) strictEqual(starts(m.delivery.withSessionBaseline(denied), tool), false, tool);
 	} },
-	{ name: "F3-D2: a non-collaboration tool still needs a grant: the baseline is exactly ask, attachment read and the collaboration tools", run: async (m) => {
-		deepStrictEqual([...m.delivery.SESSION_BASELINE_TOOLS].sort(), ["ask_user_question", "zgw_attachment_read", ...COLLABORATION_TOOLS].sort());
+	{ name: "F3-D2: a non-collaboration tool still needs a grant: the baseline is exactly ask, attachment read, the collaboration and the permission tools", run: async (m) => {
+		deepStrictEqual([...m.delivery.SESSION_BASELINE_TOOLS].sort(),
+			["ask_user_question", "zgw_attachment_read", ...COLLABORATION_TOOLS, "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"].sort());
 		const policy = await pushed(m, view(), []);
 		for (const tool of ["zgw_aside", "edit", "write", "bash", "webfetch", "zgw_agent_history_search", "zgw_work_report", "task"]) strictEqual(starts(policy, tool), false, tool);
 		// The baseline is never exposed as a granted schema, and the recipient check still needs the recipient's own grant.
