@@ -3,6 +3,7 @@
 Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
 
 ## Unreleased
+- Docs: recorded improvement 330 in docs/patch-notes-next.md (a question module: every main and work-session inbox question goes through one CLI command backed by SQLite, is shown in the chat and inbox as now, and its answer is delivered straight to the asking session; it joins duplicates, checks question form and accepts "still valid" on recheck) and marked bug 329 to be solved by it. Record only; no behavior or compatibility change.
 - Docs: recorded bug 329 in docs/patch-notes-next.md (the inbox can hold the same decision question twice: a new `ask_user_question` never joins an open question with the same content, and a "recheck" always asks the asker for a new replacement question because it cannot keep or point to the existing one). Record only; no behavior or compatibility change.
 - Docs: recorded bug 327 in docs/patch-notes-next.md (the Android agent mutation test "kill a seeded sample of real ChatState code mutants" fails at about 240 seconds with seed 1594769833 on dev and on the collaboration branch, probably a time limit). Record only; no behavior or compatibility change.
 - Docs: recorded bug 328 in docs/patch-notes-next.md (host-selector unit and native watcher tests fail only under the full mutation gate load and pass alone, probably timing-dependent). Record only; no behavior or compatibility change.
