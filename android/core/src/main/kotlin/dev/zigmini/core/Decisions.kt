@@ -226,8 +226,9 @@ fun toolAnswerAllowed(decision: DecisionInfo, mode: String, body: DecisionRespon
         return body is DecisionResponse.ToolMigration && body.proposalDigest == migration.proposalDigest &&
             body.items.keys == migration.items.mapTo(mutableSetOf()) { it.id }
     }
-    val proposal = decision.toolGrantProposal() ?: return false
-    return body is DecisionResponse.ToolGrant && body.proposalDigest == proposal.proposalDigest
+    // A live tool card without a migration proposal has a grant proposal (view() makes any other tool card Terminal).
+    val proposal = decision.toolGrantProposal()
+    return body is DecisionResponse.ToolGrant && proposal != null && body.proposalDigest == proposal.proposalDigest
 }
 
 private fun dictionaryText(key: String, lang: UiLanguage): String? = if (key in ScreensStrings) I18n.t(ScreensStrings, key, lang) else null
