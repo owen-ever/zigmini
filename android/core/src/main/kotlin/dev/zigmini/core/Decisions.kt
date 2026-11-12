@@ -1,5 +1,6 @@
 package dev.zigmini.core
 
+import dev.zigmini.core.strings.ScreensStrings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -18,9 +19,15 @@ const val INBOX_PAGE = 50
 private val UNRESOLVED = setOf("pending", "submitted", "needs_review")
 private val FINISHED_WORK = setOf("completed", "failed", "cancelled")
 
+/** The migration card of an existing agent (plan C9): every scope it had before access cards, one choice each. */
+const val TOOL_MIGRATION_PURPOSE = "agent_tool_migration"
+
 /** Decision purposes that take only the structured tool grant answer (gateway agent/tool-permissions.ts TOOL_PURPOSES). */
-val TOOL_PURPOSES = setOf("agent_tool_grant", "agent_tool_action", "agent_tool_migration")
+val TOOL_PURPOSES = setOf("agent_tool_grant", "agent_tool_action", TOOL_MIGRATION_PURPOSE)
 private val PROPOSAL_DIGEST = Regex("^[0-9a-f]{64}$")
+
+/** The tools of the gateway catalog an owner can grant (gateway src/agent/tool-catalog.ts AGENT_TOOLS); each has a display name in ScreensStrings. */
+val AGENT_TOOL_NAMES = listOf("zgw_aside", "web_search", "webfetch", "read", "write", "edit", "zgw_agent_history_search")
 
 /** The server's tool access proposal a tool purpose decision carries in its payload. The app shows it and never edits it. */
 data class ToolGrantProposal(
@@ -33,6 +40,15 @@ data class ToolGrantProposal(
     val originKind: String,
     val originAgentId: String?,
 )
+
+/** One tool a migration item covers (gateway definition.ts LegacyScopeGrant); [tool] is the tool key's original name. */
+data class ToolMigrationGrant(val tool: String, val operations: List<String>, val resources: List<String>)
+
+/** One existing scope the owner allows or refuses on its own (gateway LegacyScopeItem); [source] says where it came from. */
+data class ToolMigrationItem(val id: String, val source: String, val grants: List<ToolMigrationGrant>)
+
+/** The server's migration proposal (purpose agent_tool_migration). The app shows it and never edits it. */
+data class ToolMigrationProposal(val agentId: String, val items: List<ToolMigrationItem>, val proposalDigest: String)
 
 /** The work a decision belongs to (gateway src/protocol.ts `DecisionInfo.work`). */
 @Serializable
@@ -150,9 +166,10 @@ fun ToolGrantProposal.cardCopy(): ToolCardCopy = if (purpose == "agent_tool_acti
     ToolCardCopy("screens.tool.title", "screens.tool.untilRevoked", "screens.tool.notAgain", "screens.tool.notOther")
 }
 
-/** The proposal of a tool purpose decision; null when it is not one or the payload is not a shape this app knows. */
+/** The proposal of a grant or action decision; null for a migration card, any other decision, or a payload shape this app does not know. */
 fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
     val purpose = toolPurpose ?: return null
+    if (purpose == TOOL_MIGRATION_PURPOSE) return null
     val p = payload as? JsonObject ?: return null
     val digest = p.str("proposalDigest") ?: return null
     if (!PROPOSAL_DIGEST.matches(digest)) return null
@@ -165,16 +182,96 @@ fun DecisionInfo.toolGrantProposal(): ToolGrantProposal? {
     return ToolGrantProposal(purpose, agentId, tool, operation, p["scope"] ?: JsonNull, digest, p.str("originKind") ?: "direct", p.str("originAgentId"))
 }
 
+private fun JsonObject.strings(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+
+/**
+ * The proposal of an agent_tool_migration decision: `{agentId, items: [{id, source, grants: [{toolKey, operations, resources}]}],
+ * proposalDigest}`. Null for every other decision and for a payload this app cannot read (no items, an item without an id
+ * or a grant without a tool name, two items with one id): such a card is reviewed on the web.
+ */
+fun DecisionInfo.toolMigrationProposal(): ToolMigrationProposal? {
+    if (toolPurpose != TOOL_MIGRATION_PURPOSE) return null
+    val p = payload as? JsonObject ?: return null
+    val digest = p.str("proposalDigest") ?: return null
+    if (!PROPOSAL_DIGEST.matches(digest)) return null
+    val agentId = p.str("agentId") ?: return null
+    if (agentId.isBlank()) return null
+    // mapTo, not map: map's collectionSizeOrDefault(10) constant is never read for a JsonArray and would only feed equivalent mutants
+    val items = (p["items"] as? JsonArray ?: return null).mapTo(ArrayList<ToolMigrationItem>()) { entry ->
+        val item = entry as? JsonObject ?: return null
+        val id = item.str("id") ?: return null
+        if (id.isBlank()) return null
+        val grants = (item["grants"] as? JsonArray ?: return null).mapTo(ArrayList<ToolMigrationGrant>()) { g ->
+            val grant = g as? JsonObject ?: return null
+            val tool = (grant["toolKey"] as? JsonObject)?.str("originalName") ?: return null
+            if (tool.isBlank()) return null
+            ToolMigrationGrant(tool, grant.strings("operations"), grant.strings("resources"))
+        }
+        ToolMigrationItem(id, item.str("source") ?: "implicit", grants)
+    }
+    if (items.isEmpty() || items.distinctBy { it.id }.size != items.size) return null
+    return ToolMigrationProposal(agentId, items, digest)
+}
+
 /**
  * The tool purpose rule of [InboxState.requestFor]: a tool decision takes only a live structured answer for the proposal
- * on screen now (an older proposal's answer is never sent), and an ordinary decision never takes a grant answer.
+ * on screen now (an older proposal's answer is never sent): a grant or action card its toolGrant, a migration card one
+ * toolMigration choice for exactly its items. An ordinary decision never takes either.
  */
 fun toolAnswerAllowed(decision: DecisionInfo, mode: String, body: DecisionResponse?): Boolean {
-    if (decision.toolPurpose == null) return body !is DecisionResponse.ToolGrant
+    if (decision.toolPurpose == null) return body !is DecisionResponse.ToolGrant && body !is DecisionResponse.ToolMigration
+    if (mode != "answer" || decision.view().kind != DecisionKind.Live) return false
+    val migration = decision.toolMigrationProposal()
+    if (migration != null) {
+        return body is DecisionResponse.ToolMigration && body.proposalDigest == migration.proposalDigest &&
+            body.items.keys == migration.items.mapTo(mutableSetOf()) { it.id }
+    }
     val proposal = decision.toolGrantProposal() ?: return false
-    return mode == "answer" && decision.view().kind == DecisionKind.Live &&
-        body is DecisionResponse.ToolGrant && body.proposalDigest == proposal.proposalDigest
+    return body is DecisionResponse.ToolGrant && body.proposalDigest == proposal.proposalDigest
 }
+
+private fun dictionaryText(key: String, lang: UiLanguage): String? = if (key in ScreensStrings) I18n.t(ScreensStrings, key, lang) else null
+
+/** The readable name of a tool (design display names, `screens.tool.name.<tool>`); a tool the dictionary does not know shows its identifier. */
+fun toolDisplayName(tool: String, lang: UiLanguage): String = dictionaryText("screens.tool.name.$tool", lang) ?: tool
+
+/** The readable label of a catalog operation: the tool's own label (`screens.tool.op.<tool>.<op>`), else the shared one, else the operation itself. */
+fun operationLabel(tool: String, operation: String, lang: UiLanguage): String =
+    dictionaryText("screens.tool.op.$tool.$operation", lang) ?: dictionaryText("screens.tool.op.$operation", lang) ?: operation
+
+/** The readable label of a migration item (`screens.tool.migration.<id>`); an id this app does not know shows as it is. */
+fun migrationItemLabel(id: String, lang: UiLanguage): String = dictionaryText("screens.tool.migration.$id", lang) ?: id
+
+/** Where a migration item came from: built in, defaults.md or agent.md; another source shows as it is. */
+fun migrationSourceLabel(source: String, lang: UiLanguage): String = dictionaryText("screens.tool.migration.source.$source", lang) ?: source
+
+private val PATH_RESOURCE = Regex("path:(.*)")
+private val KIND_PREFIXED = Regex("[^:]*:(.*)")
+private val KNOWLEDGE_FOLDER = Regex("(?:.*?/)?knowledge/*")
+private val KNOWLEDGE_PATH = Regex("(?:.*?/)?(knowledge(?:/+[^/]+)+)/*")
+private val LAST_NAME = Regex(".*?([^/]+)/*")
+
+/**
+ * A grant resource as a card shows it. A `path:` resource shows from its first `knowledge` folder on (the folder itself as
+ * `knowledge/`), so the absolute home path never shows; a path without that folder shows only its last name. Any other
+ * resource (`provider:engine/web_search`) shows without its kind prefix.
+ */
+fun resourceText(resource: String): String {
+    val path = PATH_RESOURCE.matchEntire(resource)?.groupValues?.get(1)
+        ?: return KIND_PREFIXED.matchEntire(resource)?.groupValues?.get(1) ?: resource
+    if (KNOWLEDGE_FOLDER.matches(path)) return "knowledge/"
+    KNOWLEDGE_PATH.matchEntire(path)?.let { return it.groupValues[1] }
+    return LAST_NAME.matchEntire(path)?.groupValues?.get(1) ?: "-"
+}
+
+/** What a migration item shows under its label: the tools, operations and targets it covers, each once, by display text. */
+data class ToolMigrationLines(val tools: String, val operations: String, val resources: String)
+
+fun ToolMigrationItem.displayLines(lang: UiLanguage): ToolMigrationLines = ToolMigrationLines(
+    tools = grants.map { toolDisplayName(it.tool, lang) }.distinct().joinToString(", "),
+    operations = grants.flatMap { grant -> grant.operations.map { operationLabel(grant.tool, it, lang) } }.distinct().joinToString(", "),
+    resources = grants.flatMap { it.resources }.map(::resourceText).distinct().joinToString(", "),
+)
 
 /** One chat message a decision is about, quoted read-only in the inbox (gateway `payload.sourceReferences`). */
 data class ContextMessage(val seq: Long, val fromUser: Boolean, val text: String)
@@ -209,7 +306,7 @@ fun DecisionInfo.view(): DecisionView {
     if (securityCheck) return DecisionView(DecisionKind.Terminal, null, false)
     if (toolPurpose != null) {
         val kind = when {
-            toolGrantProposal() == null -> DecisionKind.Terminal
+            toolGrantProposal() == null && toolMigrationProposal() == null -> DecisionKind.Terminal
             status == "submitted" -> DecisionKind.Submitted
             "answer" in allowedActions -> DecisionKind.Live
             else -> DecisionKind.Terminal
@@ -243,8 +340,11 @@ sealed interface DecisionResponse {
     /** `{cancelled: true}`: the live request was put off without an answer; the decision stays open. */
     data object Deferred : DecisionResponse
 
-    /** `{toolGrant: {choice, proposalDigest}}`: the only answer a tool purpose decision takes (gateway C3). */
+    /** `{toolGrant: {choice, proposalDigest}}`: the only answer a grant or action decision takes (gateway C3). */
     data class ToolGrant(val allow: Boolean, val proposalDigest: String) : DecisionResponse
+
+    /** `{toolMigration: {proposalDigest, items: {<id>: "allow"|"deny"}}}`: a migration card's answer, one choice per item (gateway C9). */
+    data class ToolMigration(val proposalDigest: String, val items: Map<String, Boolean>) : DecisionResponse
 }
 
 /** The durable answer represented by a chat-card submission. */
@@ -276,6 +376,12 @@ fun DecisionResponse.toJson(): JsonObject = when (this) {
             put("proposalDigest", proposalDigest)
         })
     }
+    is DecisionResponse.ToolMigration -> buildJsonObject {
+        put("toolMigration", buildJsonObject {
+            put("proposalDigest", proposalDigest)
+            put("items", buildJsonObject { for ((id, allow) in items) put(id, if (allow) "allow" else "deny") })
+        })
+    }
 }
 
 /** Reads an answer the gateway recorded (`DecisionInfo.answer`) back; null when there is none. */
@@ -290,6 +396,17 @@ fun responseOf(answer: JsonElement): DecisionResponse? {
                 "deny" -> digest?.let { DecisionResponse.ToolGrant(false, it) }
                 else -> null
             }
+        }
+        o["toolMigration"] is JsonObject -> o.obj("toolMigration").let { m ->
+            val digest = m.str("proposalDigest") ?: return null
+            val choices = (m["items"] as? JsonObject ?: return null).mapValues { (_, v) ->
+                when ((v as? JsonPrimitive)?.contentOrNull) {
+                    "allow" -> true
+                    "deny" -> false
+                    else -> return null
+                }
+            }
+            DecisionResponse.ToolMigration(digest, choices)
         }
         o["value"] is JsonPrimitive -> o.str("value")?.let { DecisionResponse.Value(it) }
         o["confirmed"] is JsonPrimitive -> o.bool("confirmed")?.let { DecisionResponse.Confirmed(it) }
@@ -328,7 +445,7 @@ fun ActionRequest.accepts(response: DecisionResponse): Boolean = when (response)
             }
         }
     DecisionResponse.Deferred -> false
-    is DecisionResponse.ToolGrant -> false
+    is DecisionResponse.ToolGrant, is DecisionResponse.ToolMigration -> false
 }
 
 /** `POST /api/decisions/:id/answer` body: the revision the user saw, an idempotency id and the mode. */
