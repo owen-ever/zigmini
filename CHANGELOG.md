@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 334 in docs/patch-notes-next.md (the web chat shows "zigmini started working." in every chat because `chat.turnStarted` in `web/i18n/main.js:129` has a fixed name; planned fix: show the current chat's agent name with the right Korean particle). Record only; no code or behavior change.
 - The `@` Mac file picker (web and Android) now works like the `/` command menu: `@` lists the home folder, a typed path such as `@Documents/` lists that folder, and the text after the last `/` filters names by prefix. Picking a folder extends the path; picking a file attaches it as before. The search box, Home/Computer/Parent buttons and the hidden-files switch are gone; names that start with `.` show when you type the `.`. The server API, attachment handling and access limits are unchanged.
 
 ## 1.1.0-beta.2 - 2026-11-12
