@@ -121,13 +121,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([m.cycleIndex(3, -1, false), m.cycleIndex(3, -1, true), m.cycleIndex(3, 0, false), m.cycleIndex(3, 1, false), m.cycleIndex(3, 2, false)], [0, 2, 1, 2, 0]);
 		deepStrictEqual([m.cycleIndex(3, 0, true), m.cycleIndex(3, 1, true), m.cycleIndex(3, 2, true), m.cycleIndex(1, 0, false), m.cycleIndex(1, 0, true), m.cycleIndex(2, 1, false)], [2, 0, 1, 0, 0, 0]);
 	} },
-	{ name: "the composer step: the textarea has the focus, the cycle is the textarea and 건너뛰기, Enter sends nothing and stays, typing goes on", run: (m) => {
+	{ name: "the composer step: the textarea has the focus, the cycle is the textarea, 다음 and 건너뛰기, Enter sends nothing and stays, typing goes on", run: (m) => {
 		const run = runTour(m);
 		strictEqual(run.count(), "1/7");
 		strictEqual(run.active(), run.input);
 		deepStrictEqual(run.doc.lastFocusOptions, { preventScroll: true });
 		strictEqual(run.query("#zgw-tour .tour-shield")!.hidden, true);
-		deepStrictEqual(ids(run.cycle()), ["text-btn tour-skip", "input"]);
+		deepStrictEqual(ids(run.cycle()), ["text-btn tour-next", "text-btn tour-skip", "input"]);
 		deepStrictEqual(run.doc.lastFocusOptions, { preventScroll: true });
 		const enter = run.key(run.input, "Enter");
 		deepStrictEqual([enter.down.defaultPrevented, run.sent(), run.count()], [true, [], "1/7"]);
@@ -137,8 +137,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.win.flush();
 		deepStrictEqual([run.count(), run.sent(), run.input.value], ["2/7", [], "안"]);
 		const viaSkip = runTour(m);
-		viaSkip.tab();
-		strictEqual(viaSkip.active(), viaSkip.skip());
+		strictEqual(viaSkip.tab(), viaSkip.next());
+		strictEqual(viaSkip.tab(), viaSkip.skip());
 		viaSkip.key(viaSkip.skip(), "Enter");
 		deepStrictEqual([viaSkip.tour.active(), viaSkip.storage.getItem("zgw.tour.done"), viaSkip.sent()], [false, "1", []]);
 	} },
@@ -235,7 +235,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.key(run.toggleInbox, "Enter");
 		deepStrictEqual([run.count(), run.toggleInbox.getAttribute("aria-expanded"), run.inbox.hidden, run.active()], ["5/7", "false", true, run.toggleAgents]);
 	} },
-	{ name: "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 goes, the composer is focused and typing goes on", run: (m) => {
+	{ name: "T23-B3 composer disabled then enabled: the step starts as 다음 with the composer inert, and once the composer is enabled the mark goes, 다음 stays, the composer is focused and typing goes on", run: (m) => {
 		const run = runTour(m, { disabledInput: true });
 		deepStrictEqual([run.count(), run.next().hidden, run.query("#zgw-tour .tour-shield")!.hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), ids(run.cycle())],
 			["1/7", false, false, true, true, run.next(), ["text-btn tour-skip", "text-btn tour-next"]]);
@@ -243,7 +243,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run.win.mutate(run.input);
 		run.win.flush();
 		deepStrictEqual([run.next().hidden, run.input.hasAttribute("inert"), run.input.hasAttribute("data-tour-inert"), run.active(), run.doc.lastFocusOptions, ids(run.cycle())],
-			[true, false, false, run.input, { preventScroll: true }, ["text-btn tour-skip", "input"]]);
+			[false, false, false, run.input, { preventScroll: true }, ["text-btn tour-next", "text-btn tour-skip", "input"]]);
 		typeText(run.doc, run.input, "ㄱ");
 		run.win.flush();
 		deepStrictEqual([run.count(), run.sent()], ["2/7", []]);
@@ -293,6 +293,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		list.rect = keep;
 		gone.key(gone.next(), "Enter");
 		deepStrictEqual([gone.count(), list.hasAttribute("inert")], ["3/7", false]);
+	} },
+	{ name: "다음 on the composer step: it shows only there and on 다음 steps, goes on without sending or typing, and the step mark that draws the composer outline follows the step and goes when the tour ends", run: (m) => {
+		deepStrictEqual([m.nextShown("input"), m.nextShown("next"), m.nextShown("click"), m.TOUR_STEP_ATTR], [true, true, false, "data-tour-step"]);
+		const run = runTour(m);
+		deepStrictEqual([run.count(), run.next().hidden, run.doc.body.getAttribute("data-tour-step")], ["1/7", false, "input"]);
+		run.key(run.next(), "Enter");
+		run.next().click();
+		run.win.flush();
+		deepStrictEqual([run.count(), run.sent(), run.next().hidden, run.doc.body.getAttribute("data-tour-step")], ["2/7", [], true, "sidebar"]);
+		run.next().click();
+		run.win.flush();
+		strictEqual(run.count(), "2/7");
+		run.key(run.rows()[0]!, "Escape");
+		deepStrictEqual([run.tour.active(), run.doc.body.hasAttribute("data-tour-step")], [false, false]);
 	} },
 	{ name: "the step label counts from one of seven", run: (m) => {
 		deepStrictEqual([m.stepLabel(0), m.stepLabel(6), m.stepLabel(1, 3)], ["1/7", "7/7", "2/3"]);
@@ -367,6 +381,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tour.js", anchor: "export function tourTransition(" },
 	{ file: "web/tour.js", anchor: "export function stepLabel(" },
 	{ file: "web/tour.js", anchor: "export function advanceMode(" },
+	{ file: "web/tour.js", anchor: "export function nextShown(" },
 	{ file: "web/tour.js", anchor: "export function hintKey(" },
 	{ file: "web/tour.js", anchor: "export function keyAction(" },
 	{ file: "web/tour.js", anchor: "export function cycleIndex(" },

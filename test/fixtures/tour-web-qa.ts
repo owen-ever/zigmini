@@ -111,7 +111,7 @@ const walk = (tag: string, phone: boolean) => `
 	const w = await words();
 	const expectedSentence = await inputSentence();
 	check("step 1 frames the composer, names the agent with one particle and asks for one character (text from the dictionary of the page language)", await ringAround("#input") && (await text("#zgw-tour .tour-text")) === expectedSentence && (await text("#zgw-tour .tour-hint")) === w.hintInput, { lang: await page.evaluate("document.documentElement.lang"), text: await text("#zgw-tour .tour-text"), hint: await text("#zgw-tour .tour-hint") });
-	check("step 1 shows 건너뛰기 and no 다음, and the composer has the focus", (await text("#zgw-tour .tour-skip")) === w.skip && !(await isShown("#zgw-tour .tour-next")) && (await page.evaluate("document.activeElement?.id")) === "input", { skip: await text("#zgw-tour .tour-skip") });
+	check("step 1 shows 건너뛰기 and 다음, and the composer has the focus with its outline", (await text("#zgw-tour .tour-skip")) === w.skip && await isShown("#zgw-tour .tour-next") && (await text("#zgw-tour .tour-next")) === w.next && (await page.evaluate("document.activeElement?.id")) === "input" && (await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle")) === "solid", { skip: await text("#zgw-tour .tour-skip"), next: await text("#zgw-tour .tour-next"), outline: await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle") });
 	check("the bubble stays inside the screen", await inView("#zgw-tour .tour-bubble"));
 	await shot("task-23-${tag}-1-input");
 	const userRowsBefore = await count(".msg");
@@ -166,8 +166,10 @@ ${walk("desktop", false)}
 	await page.keyboard.press("Tab");
 	const afterTab = await page.evaluate("document.activeElement?.className ?? ''");
 	await page.keyboard.press("Tab");
-	const afterTab2 = await page.evaluate("document.activeElement?.id ?? ''");
-	check("Tab cycles between the composer and 건너뛰기 only (focus trap)", afterTab.includes("tour-skip") && afterTab2 === "input", { afterTab, afterTab2 });
+	const afterTab2 = await page.evaluate("document.activeElement?.className ?? ''");
+	await page.keyboard.press("Tab");
+	const afterTab3 = await page.evaluate("document.activeElement?.id ?? ''");
+	check("Tab cycles through the composer, 다음 and 건너뛰기 only (focus trap)", afterTab.includes("tour-next") && afterTab2.includes("tour-skip") && afterTab3 === "input", { afterTab, afterTab2, afterTab3 });
 	await page.keyboard.press("Escape");
 	await hidden("#zgw-tour");
 	check("Esc skips the tour; the done flag stays", (await flag()) === "1" && (await page.evaluate("document.getElementById('input').value")) === "안녕");
@@ -175,6 +177,9 @@ ${walk("desktop", false)}
 	await page.goto(WEB);
 	await ready();
 	check("with zgw.tour.done=1 a reload does not start the tour", !(await isShown("#zgw-tour")) && (await flag()) === "1", { rows: await count(".msg"), rowsBeforeReload });
+	await page.keyboard.press("Escape");
+	await page.evaluate("document.getElementById('input').focus()");
+	check("without the tour the focused composer draws no outline", (await page.evaluate("document.activeElement?.id")) === "input" && (await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle")) === "none", { outline: await page.evaluate("getComputedStyle(document.getElementById('input')).outlineStyle") });
 	await shot("task-23-desktop-10-no-autostart");
 ${finish}`;
 
@@ -240,7 +245,7 @@ const keyboard = (webUrl: string) => `${common(webUrl, 1440, 900, true)}
 	const threadBefore = await text("#conv-thread");
 	check("keyboard: the tour starts with the focus in the composer", (await text("#zgw-tour .tour-count")) === "1/7" && (await active()) === "input", { active: await active() });
 	const ring1 = await tabRing();
-	check("keyboard: step 1 cycle is the composer and 건너뛰기 only", JSON.stringify(ring1) === JSON.stringify(["text-btn tour-skip", "input"]), { ring: ring1 });
+	check("keyboard: step 1 cycle is the composer, 다음 and 건너뛰기", JSON.stringify(ring1) === JSON.stringify(["text-btn tour-next", "text-btn tour-skip", "input"]), { ring: ring1 });
 	await shot("task-23-fix-1-input-focus");
 	await pressKey("Enter");
 	check("keyboard: Enter in the composer sends nothing and stays on step 1", (await text("#zgw-tour .tour-count")) === "1/7" && (await count(".msg")) === 0);

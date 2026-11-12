@@ -82,6 +82,14 @@ export function advanceMode(step, hasHit) {
 	return step.advance !== "next" && !hasHit ? "next" : step.advance;
 }
 
+/** 다음 shows on a 다음 step and on the composer step, where typing a character also goes on. */
+export function nextShown(mode) {
+	return mode === "next" || mode === "input";
+}
+
+/** The step id while the tour runs; the stylesheet draws the composer's focus outline only while its step is shown. */
+export const TOUR_STEP_ATTR = "data-tour-step";
+
 export function hintKey(mode) {
 	return mode === "input" ? "tour.hint.input" : mode === "next" ? "tour.hint.next" : "tour.hint.click";
 }
@@ -311,7 +319,8 @@ export function installTour(doc, win, storage) {
 		releaseHits();
 		mode = wanted;
 		render();
-		if (!focusCycle().includes(doc.activeElement)) focusCycle()[0].focus({ preventScroll: true });
+		const cycle = focusCycle();
+		if (!cycle.includes(doc.activeElement) || (doc.activeElement === next && wanted !== "next")) cycle[0].focus({ preventScroll: true });
 	};
 
 	const paint = () => {
@@ -345,7 +354,8 @@ export function installTour(doc, win, storage) {
 		next.textContent = t("tour.next");
 		skip.textContent = t("tour.skip");
 		root.setAttribute("aria-label", t("tour.label"));
-		next.hidden = mode !== "next";
+		next.hidden = !nextShown(mode);
+		doc.body.setAttribute(TOUR_STEP_ATTR, step.id);
 		paint();
 	};
 
@@ -354,6 +364,7 @@ export function installTour(doc, win, storage) {
 		writeTourDone(storage);
 		root.hidden = true;
 		doc.body.removeAttribute(TIP_QUIET_ATTR);
+		doc.body.removeAttribute(TOUR_STEP_ATTR);
 		step = null;
 		state = null;
 		if (frame) win.cancelAnimationFrame(frame);
@@ -400,7 +411,7 @@ export function installTour(doc, win, storage) {
 	};
 
 	next.addEventListener("click", () => {
-		if (mode === "next") advance();
+		if (nextShown(mode)) advance();
 	});
 	skip.addEventListener("click", skipTour);
 
