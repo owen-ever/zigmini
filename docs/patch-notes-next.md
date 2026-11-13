@@ -223,6 +223,39 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 345. 업데이트(세대 교체) 직후 채팅에 "오류: 이전 작업 복구 실패: omo_not_connected"가 뜸
+
+- **증상(사용자 보고, main 확인, 2026-11-13 KST):** 1.1.0-beta.2 → 1.1.0-beta.3 업데이트 뒤 채팅에 이 오류가 떴습니다. 업데이트는 15:31:08~15:32:15 KST입니다(`~/.zigmini/logs/updater.log`의 handoff umwellxft). main 대화는 바로 다음 복구에서 슬롯 a에 다시 열렸고 지금 정상 동작합니다.
+- **오류 위치(확인됨, 코드):**
+  - 문구는 `src/hub.ts:265`의 `HUB_TEXT.recoveryFailed`입니다.
+  - 오류는 `src/hub.ts:1364`, `recover()`의 catch에서 냅니다. `AgentSessionError`가 아닌 오류는 모두 대화에 오류로 띄웁니다.
+  - `omo_not_connected`는 `src/omo/client.ts:139-141`의 `command()`가 소켓이 OPEN이 아닐 때 냅니다.
+- **원인(확인됨, 코드):**
+  - 세대 라우터는 세션을 `owner` 맵으로 슬롯에 보냅니다(`src/omo/generations.ts:226-228` `route()`, `:257-263` `open()`의 `pathOwner()`).
+  - 배수 슬롯의 OMO가 끊기면 `onStatus()`(`:331` 시작, 끊김 처리 `:354-361`)는 `liveness()` 확인을 비동기로 기다립니다. 결과가 exited일 때만 `release()`(`:312-319`)로 그 슬롯 소유 세션을 지웁니다.
+  - 그래서 끊김과 release 사이에는 배수 슬롯 소유로 남은 세션의 명령이 끊긴 클라이언트로 갑니다. 이 명령은 `omo_not_connected`로 실패합니다.
+  - `release()`는 `onReleased`를 부르고, `src/main.ts:340`, `:374-388`의 `releaseRecovery()`는 `hub.recover()`를 다시 돌립니다.
+- **로그 순서(확인됨, `~/.zigmini/logs/gateway.log`, 게이트웨이 pid 17525):**
+  - 15:31:14.611 KST: 슬롯 b 클라이언트(bridgeEpoch 021bf112)가 open_session을 요청했고, 15:31:15.559에 응답을 받았습니다.
+  - 15:31:15.568: 승격, 슬롯 a 활성·슬롯 b 배수(updater.log). 게이트웨이 로그에는 "runtime: active generation is now slot a"가 있습니다.
+  - 15:31:15.970: 슬롯 b 클라이언트가 disconnected입니다.
+  - 15:31:16.976 뒤: 첫 "runtime: slot b OMO has exited; releasing its sessions"가 찍힙니다. 끊김에서 release까지 약 1초입니다.
+  - 15:31:16.290, 15:31:17.119: 슬롯 a 클라이언트(bridgeEpoch 8d661104)가 open_session을 요청했고, 15:31:18.494와 15:31:18.931에 응답을 받았습니다.
+  - 그 뒤 슬롯 b 클라이언트는 connectionGeneration 2~6으로 다시 연결을 시도합니다(간격 약 1·2·4·8·16초, 마지막 15:31:47.020). 시도마다 "releasing its sessions"가 2번 찍힙니다. 즉 release와 `recover()`가 시도마다 다시 돕니다. connectionGeneration 6 뒤에는 슬롯 b 줄이 없습니다.
+- **같은 패턴의 이전 업데이트(확인됨, 로그):** 2026-11-12 22:24 KST의 1.1.0-beta.1 → 1.1.0-beta.2 업데이트(updater.log handoff umwdkx3he, 게이트웨이 pid 98170)에서도 같은 순서가 있습니다. 슬롯 b 승격(22:24:20.665) 뒤 슬롯 a가 끊기고(22:24:20.922), "slot a OMO has exited; releasing its sessions"가 나오며, connectionGeneration 2~6 재연결이 22:24:51.948까지 이어집니다. 그때 채팅에 오류가 떴는지는 확인하지 않았습니다.
+- **원인(추정):**
+  - 오류가 뜬 대화가 main이고, 시각이 15:31:15~17 KST라는 점은 로그 순서로 본 추정입니다. 오류 이벤트는 로그에 남지 않습니다(운영 DB는 열지 않음).
+  - 오류를 낸 `recover()`가 승격 때의 복구인지 `releaseRecovery()`의 복구인지는 확인하지 않았습니다.
+  - 새 게이트웨이가 시작 때 main 세션을 배수가 될 슬롯 b에 연 이유(`pathOwner()`가 슬롯 b를 고른 이유)는 확인하지 않았습니다.
+- **영향 범위:** 업데이트 때 일시 오류 문구가 대화에 뜹니다. 운영자는 이를 복구 실패로 오해할 수 있습니다. 실제 대화는 다음 복구에서 이어집니다. 위의 두 업데이트에서 같은 로그 패턴이 있어, 업데이트마다 재현될 수 있습니다(추정). 끝난 배수 슬롯에 다시 연결을 5번 시도하고 그때마다 복구를 다시 돌리는 것도 같은 묶음 후보입니다.
+- **고칠 방향 후보(미정, 기록만):**
+  - 배수 슬롯이 끊기면 바로 그 슬롯 소유 세션을 활성 슬롯으로 넘깁니다.
+  - `recover()`가 끊긴 슬롯 소유 세션을 건너뛰고, release 뒤 다시 시도합니다.
+  - 일시적인 `omo_not_connected`는 사용자 오류로 띄우지 않습니다.
+  - 끝난 배수 슬롯에는 다시 연결하지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `~/.zigmini/logs/gateway.log`의 zgw.native_lifecycle·zgw.recovery_receipt 줄(at 1794551474611~1794551507020, 2026-11-13 15:31:14~15:31:47 KST; at 1794489860922~1794489891948, 2026-11-12 22:24:20~22:24:51 KST)과 "releasing its sessions" 줄, `~/.zigmini/logs/updater.log`(2026-11-13T06:31:08Z~06:32:15Z, 2026-11-12T13:24:12Z~13:25:20Z), `src/hub.ts:265`, `:1320`, `:1364`, `src/omo/client.ts:139-141`, `src/omo/generations.ts:226-228`, `:252`, `:257-263`, `:312-319`, `:331-361`, `src/main.ts:340`, `:374-388`.
+
 ### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함
 
 - **증상(확인됨, 2026-11-13 KST):** main push CI(run 43347297347, 머지 커밋 73c8b223, contract job)에서 `test/contract/update-restart-continuity.contract.test.ts`의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"이 실패했습니다(11:02:53 KST, 5708.95ms). 오류는 `SystemError: kill() failed: ESRCH: No such process`이고, 위치는 185행 38열 `process.kill(pid, "SIGSTOP")`입니다.
