@@ -410,8 +410,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(d.originalChoices(ordinary("select", {})), []);
 			deepStrictEqual(d.originalChoices(plainDecision()), [{ title: "", options: [{ label: "예", description: "" }, { label: "아니오", description: "" }] }]);
 			deepStrictEqual(d.originalChoices(ordinary("question", { questions: [...QUESTIONS, "junk"] })), [
-				{ title: "[A] Which?", options: [{ label: "X", description: "" }, { label: "Y", description: "why" }] },
-				{ title: "More? (여러 개 선택 가능) (선택)", options: [] },
+				{ title: "[A] Which?", parts: { header: "A", text: "Which?", hints: "" }, options: [{ label: "X", description: "" }, { label: "Y", description: "why" }] },
+				{ title: "More? (여러 개 선택 가능) (선택)", parts: { header: "", text: "More?", hints: " (여러 개 선택 가능) (선택)" }, options: [] },
 			]);
 			deepStrictEqual(d.originalChoices(ordinary("input", {})), []);
 			deepStrictEqual(d.originalChoices(ordinary("editor", {})), []);

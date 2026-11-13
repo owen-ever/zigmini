@@ -234,6 +234,8 @@ Expand 대화 맥락 (conversation context) to see the related chat. Deleting a 
 
 You can also answer from the question card in chat. Both places show the same state.
 
+A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text.
+
 ### 2.7 Work status view
 
 The work status area sits in the sidebar. Zig is in the middle, and each work you gave out shows as a slot. A slot shows the work title, state and time. An empty slot reads "빈 칸".
