@@ -387,9 +387,22 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * One question's parts for a card: the header and the multi-select / optional hints are plain text, the question text
+ * itself is drawn as Markdown.
+ */
+export function questionParts(q) {
+	return {
+		header: q.header ? String(q.header) : "",
+		text: typeof q.question === "string" ? q.question : "",
+		hints: `${q.multiSelect === true ? t("decisions.question.multi") : ""}${q.required === false ? t("decisions.question.optional") : ""}`,
+	};
+}
+
 /** One question's line in the inbox: its header, text and the multi-select / optional hints. */
 export function questionTitle(q) {
-	return `${q.header ? `[${q.header}] ` : ""}${typeof q.question === "string" ? q.question : ""}${q.multiSelect === true ? t("decisions.question.multi") : ""}${q.required === false ? t("decisions.question.optional") : ""}`;
+	const { header, text, hints } = questionParts(q);
+	return `${header ? `[${header}] ` : ""}${text}${hints}`;
 }
 
 /**
@@ -412,7 +425,7 @@ export function originalChoices(decision) {
 			return [{ title: "", options: [{ label: t("decisions.confirm.yes"), description: "" }, { label: t("decisions.confirm.no"), description: "" }] }];
 		case "question":
 			return (Array.isArray(payload.questions) ? payload.questions : []).filter(record)
-				.map((q) => ({ title: questionTitle(q), options: options(q.options) }));
+				.map((q) => ({ title: questionTitle(q), parts: questionParts(q), options: options(q.options) }));
 		default:
 			return [];
 	}
