@@ -1,0 +1,231 @@
+{
+  "target": "294 gate B1 and tool-unit permissions (src/agent/tool-permissions.ts readyInvocations/staleStarted/continued/markOutcomeUnknown/normalizeToolUnit/grantOperations/answer, src/store.ts reviewAgentToolOutcome, src/agent/tool-delivery.ts deliverer continuation/review, src/hub.ts agentSessionPreset)",
+  "seed": 1413685089,
+  "count": 20,
+  "candidates": 55,
+  "excluded": {},
+  "ms": 3573,
+  "results": [
+    {
+      "id": "src/store.ts#negation-removal#0#if (!target) return null;",
+      "file": "src/store.ts",
+      "line": 3643,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!target) return null;",
+      "after": "\t\t\tif (target) return null;",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#continuation-literal-flip#1#if (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 297,
+      "operator": "continuation-literal-flip",
+      "before": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "after": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"stored\") deps.ledger.continued(outcome.continuationId);",
+      "killedBy": "B1: a continuation the engine accepted before the crash answers duplicate and is persisted continued, never resumed twice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#statement-deletion#0#return [...new Set(toolOperations(toolKey) ?? named)].sort();",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn [...new Set(toolOperations(toolKey) ?? named)].sort();",
+      "after": "",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: NOT NULL constraint failed: agent_tool_grants.operations_json",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#continuation-literal-flip#1#return this.db.query(\"UPDATE agent_tool_invocations SET state = 'outcome_unknown', revision = revision + 1, settled_at = ? WHERE id = ? AND state = 'started'\")",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 841,
+      "operator": "continuation-literal-flip",
+      "before": "\t\treturn this.db.query(\"UPDATE agent_tool_invocations SET state = 'outcome_unknown', revision = revision + 1, settled_at = ? WHERE id = ? AND state = 'started'\")",
+      "after": "\t\treturn this.db.query(\"UPDATE agent_tool_invocations SET state = 'outcome_unknown', revision = revision + 1, settled_at = ? WHERE id = ? AND state = 'ready'\")",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/store.ts#boolean-flip#1#ownerConv: target.convId, ...source, method: \"confirm\", permission: false, required: true, bindingState: \"unknown\",",
+      "file": "src/store.ts",
+      "line": 3653,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\townerConv: target.convId, ...source, method: \"confirm\", permission: false, required: true, bindingState: \"unknown\",",
+      "after": "\t\t\t\townerConv: target.convId, ...source, method: \"confirm\", permission: false, required: false, bindingState: \"unknown\",",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#continuation-literal-flip#1#return this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 835,
+      "operator": "continuation-literal-flip",
+      "before": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "after": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'continued'\")",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!target) return null;",
+      "file": "src/store.ts",
+      "line": 3643,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!target) return null;",
+      "after": "",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: null is not an object (evaluating 'target.convId')",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#.filter((row) => row.state !== \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 822,
+      "operator": "equality-flip",
+      "before": "\t\t\t.filter((row) => row.state !== \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "after": "\t\t\t.filter((row) => row.state === \"reserved\" || !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/store.ts#return-change#0#if (!target) return null;",
+      "file": "src/store.ts",
+      "line": 3643,
+      "operator": "return-change",
+      "before": "\t\t\tif (!target) return null;",
+      "after": "\t\t\tif (!target) return \"context_changed\";",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#equality-flip#1#if (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 297,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (outcome.state === \"resumed\" || outcome.state === \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "after": "\t\t\tif (outcome.state === \"resumed\" || outcome.state !== \"duplicate\") deps.ledger.continued(outcome.continuationId);",
+      "killedBy": "B1: a continuation the engine accepted before the crash answers duplicate and is persisted continued, never resumed twice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.toolPermissions.markOutcomeUnknown(invocationId);",
+      "file": "src/store.ts",
+      "line": 3644,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.toolPermissions.markOutcomeUnknown(invocationId);",
+      "after": "",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#continuation-literal-flip#0#return this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 835,
+      "operator": "continuation-literal-flip",
+      "before": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "after": "\t\treturn this.db.query(\"UPDATE agent_tool_continuations SET state = 'queued', revision = revision + 1 WHERE id = ? AND state = 'queued'\")",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#if (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 466,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;",
+      "after": "\t\t\tif (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) !== row.operations_json) continue;",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: grant_conflict",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#1#const toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 464,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "after": "\t\t\tconst toolKey = key.sourceKind === aside.sourceKind && key.ownerId !== aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "killedBy": "tool unit: a start widens every stored grant of a catalogued tool to the whole tool and moves zgw_aside to its current key, once; others stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#logical-flip#0#const toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 464,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "after": "\t\t\tconst toolKey = key.sourceKind === aside.sourceKind || key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;",
+      "killedBy": "tool unit: a start widens every stored grant of a catalogued tool to the whole tool and moves zgw_aside to its current key, once; others stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#continuation-literal-flip#0#WHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state = 'started' ORDER BY i.rowid`).all(convId)",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 829,
+      "operator": "continuation-literal-flip",
+      "before": "\t\t\tWHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state = 'started' ORDER BY i.rowid`).all(convId)",
+      "after": "\t\t\tWHERE r.conv_id = ? AND r.collaboration_request_id IS NULL AND i.state = 'ready' ORDER BY i.rowid`).all(convId)",
+      "killedBy": "B1/C5: a start a dead generation left without a result is reviewed once on session open: needs_review card, outcome_unknown, nothing executed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/agent/tool-permissions.ts#equality-flip#0#if (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;",
+      "file": "src/agent/tool-permissions.ts",
+      "line": 466,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;",
+      "after": "\t\t\tif (canonicalJson(toolKey) !== row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: grant_conflict",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return agentMode === \"managed\" ? \"full-access\" : gatewayPreset;",
+      "file": "src/hub.ts",
+      "line": 4022,
+      "operator": "statement-deletion",
+      "before": "\treturn agentMode === \"managed\" ? \"full-access\" : gatewayPreset;",
+      "after": "",
+      "killedBy": "B1 live: a managed agent session opens full-access so an owner-allowed call is not asked again; main, work and legacy agents keep the gateway preset: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 181
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#statement-deletion#0#return outcome;",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 299,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn outcome;",
+      "after": "",
+      "killedBy": "B1: after a restart a stored result whose continuation is queued is offered once on session open, resumed once, persisted continued; the next open offers nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/agent/tool-delivery.ts#continuation-literal-flip#0#if (outcome.state === \"outcome_unknown\") deps.review?.(invocationId, outcome.reason);",
+      "file": "src/agent/tool-delivery.ts",
+      "line": 298,
+      "operator": "continuation-literal-flip",
+      "before": "\t\t\tif (outcome.state === \"outcome_unknown\") deps.review?.(invocationId, outcome.reason);",
+      "after": "\t\t\tif (outcome.state === \"cancelled\") deps.review?.(invocationId, outcome.reason);",
+      "killedBy": "B1/C5: a lost execute answer in a live delivery goes to review right away and is never executed again: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 132
+    }
+  ],
+  "survivors": []
+}

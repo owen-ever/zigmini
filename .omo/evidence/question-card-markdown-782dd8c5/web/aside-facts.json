@@ -1,0 +1,1355 @@
+{
+  "engine": "Aside official CLI (aside repl), browser rank 1",
+  "gateway": "isolated inbox server (temp home, own ports), engine = APFS clone of 5.1.51-zgw.6 under /tmp",
+  "steps": [
+    "chat-dark-desktop-card0.png",
+    "chat-dark-desktop-card1.png",
+    "chat-dark-desktop-card2.png",
+    "chat-dark-desktop-card3.png",
+    "inbox-dark-desktop-item0.png",
+    "inbox-dark-desktop-item1.png",
+    "inbox-dark-desktop-item2.png",
+    "inbox-dark-desktop-item3.png",
+    "chat-dark-mobile-card0.png",
+    "chat-dark-mobile-card1.png",
+    "chat-dark-mobile-card2.png",
+    "chat-dark-mobile-card3.png",
+    "inbox-dark-mobile-item0.png",
+    "inbox-dark-mobile-item1.png",
+    "inbox-dark-mobile-item2.png",
+    "inbox-dark-mobile-item3.png",
+    "chat-light-desktop-card0.png",
+    "chat-light-desktop-card1.png",
+    "chat-light-desktop-card2.png",
+    "chat-light-desktop-card3.png",
+    "inbox-light-desktop-item0.png",
+    "inbox-light-desktop-item1.png",
+    "inbox-light-desktop-item2.png",
+    "inbox-light-desktop-item3.png",
+    "chat-light-mobile-card0.png",
+    "chat-light-mobile-card1.png",
+    "chat-light-mobile-card2.png",
+    "chat-light-mobile-card3.png",
+    "inbox-light-mobile-item0.png",
+    "inbox-light-mobile-item1.png",
+    "inbox-light-mobile-item2.png",
+    "inbox-light-mobile-item3.png"
+  ],
+  "initial": {
+    "w": 1440,
+    "h": 900
+  },
+  "tourSkipped": true,
+  "measures": {
+    "dark-desktop": {
+      "vw": 1280,
+      "xss": {
+        "img": null,
+        "script": null,
+        "onerrorAttrs": 0,
+        "scripts": 0,
+        "imgs": 4
+      },
+      "chat": [
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            191
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 440,
+          "tables": [
+            {
+              "client": 411,
+              "scroll": 411,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 411,
+              "scroll": 411,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 383,
+              "scroll": 383,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 440,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 440,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 440,
+          "tables": [
+            {
+              "client": 395,
+              "scroll": 395,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        }
+      ],
+      "inbox": [
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 355,
+          "tables": [
+            {
+              "client": 313,
+              "scroll": 313,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            359
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 355,
+          "tables": [
+            {
+              "client": 329,
+              "scroll": 329,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 329,
+              "scroll": 329,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 301,
+              "scroll": 301,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Required permission display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Pending display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Expired ordinary fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        }
+      ]
+    },
+    "dark-mobile": {
+      "vw": 390,
+      "xss": {
+        "img": null,
+        "script": null,
+        "onerrorAttrs": 0,
+        "scripts": 0,
+        "imgs": 4
+      },
+      "chat": [
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            328,
+            359
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 242,
+          "tables": [
+            {
+              "client": 213,
+              "scroll": 213,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 213,
+              "scroll": 248,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 185,
+              "scroll": 185,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 242,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 242,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 242,
+          "tables": [
+            {
+              "client": 197,
+              "scroll": 197,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        }
+      ],
+      "inbox": [
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 366,
+          "tables": [
+            {
+              "client": 324,
+              "scroll": 324,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            335
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 366,
+          "tables": [
+            {
+              "client": 340,
+              "scroll": 340,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 340,
+              "scroll": 340,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 312,
+              "scroll": 312,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Required permission display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Pending display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Expired ordinary fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        }
+      ]
+    },
+    "light-desktop": {
+      "vw": 1280,
+      "xss": {
+        "img": null,
+        "script": null,
+        "onerrorAttrs": 0,
+        "scripts": 0,
+        "imgs": 4
+      },
+      "chat": [
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            191
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 440,
+          "tables": [
+            {
+              "client": 411,
+              "scroll": 411,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 411,
+              "scroll": 411,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 383,
+              "scroll": 383,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 440,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 440,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 440,
+          "tables": [
+            {
+              "client": 395,
+              "scroll": 395,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        }
+      ],
+      "inbox": [
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 355,
+          "tables": [
+            {
+              "client": 313,
+              "scroll": 313,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            359
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 355,
+          "tables": [
+            {
+              "client": 329,
+              "scroll": 329,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 329,
+              "scroll": 329,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 301,
+              "scroll": 301,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Required permission display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Pending display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Expired ordinary fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 355,
+          "tables": [],
+          "btnOverlap": 0
+        }
+      ]
+    },
+    "light-mobile": {
+      "vw": 390,
+      "xss": {
+        "img": null,
+        "script": null,
+        "onerrorAttrs": 0,
+        "scripts": 0,
+        "imgs": 4
+      },
+      "chat": [
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            328,
+            359
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 242,
+          "tables": [
+            {
+              "client": 213,
+              "scroll": 213,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 213,
+              "scroll": 248,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 185,
+              "scroll": 185,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 242,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 242,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 242,
+          "tables": [
+            {
+              "client": 197,
+              "scroll": 197,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        }
+      ],
+      "inbox": [
+        {
+          "title": "배포 방법 확인",
+          "qtexts": [],
+          "heads": [],
+          "detail": {
+            "cls": "approval-detail msg-text",
+            "tables": 1,
+            "strong": 1
+          },
+          "descs": [],
+          "width": 366,
+          "tables": [
+            {
+              "client": 324,
+              "scroll": 324,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "일반",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "일반 글만 든 질문입니다. 지금처럼 보여야 합니다.\n"
+            }
+          ],
+          "heads": [
+            48
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "보안",
+          "qtexts": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0,
+              "text": "HTML이 실행되면 안 됩니다:  \n"
+            }
+          ],
+          "heads": [
+            24
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            }
+          ],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "범위 · 넓은 표",
+          "qtexts": [
+            {
+              "lists": 2,
+              "strong": 2,
+              "code": 3,
+              "tables": 1,
+              "text": "어디까지 바꿀까요?\n\n문서: docs/manual.md\n코드: 웹과 앱\n\n\n\n\n화면\n렌더러\n상태\n\n\n\n웹 질문 카드\nrenderMarkdown("
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1,
+              "text": "넓은 표도 카드 안에서 옆으로 스크롤되나요?\n\n\n\n첫째 열\n둘째 열\n셋째 열\n넷째 열\n다섯째 열\n여섯째 열\n일곱째 열\n여덟째 열\n\n\n\n아주아주긴"
+            }
+          ],
+          "heads": [
+            237,
+            335
+          ],
+          "detail": null,
+          "descs": [
+            {
+              "lists": 0,
+              "strong": 1,
+              "code": 1,
+              "tables": 0
+            },
+            {
+              "lists": 2,
+              "strong": 0,
+              "code": 0,
+              "tables": 0
+            },
+            {
+              "lists": 0,
+              "strong": 0,
+              "code": 0,
+              "tables": 1
+            }
+          ],
+          "width": 366,
+          "tables": [
+            {
+              "client": 340,
+              "scroll": 340,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 340,
+              "scroll": 340,
+              "overflowX": "auto",
+              "insideCard": true
+            },
+            {
+              "client": 312,
+              "scroll": 312,
+              "overflowX": "auto",
+              "insideCard": true
+            }
+          ],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Required permission display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Pending display fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        },
+        {
+          "title": "Expired ordinary fixture",
+          "qtexts": [],
+          "heads": [],
+          "detail": null,
+          "descs": [],
+          "width": 366,
+          "tables": [],
+          "btnOverlap": 0
+        }
+      ]
+    }
+  },
+  "ok": true,
+  "closed": true,
+  "reference": {
+    "w": 1440,
+    "h": 900
+  }
+}

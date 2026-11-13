@@ -25,9 +25,9 @@ test("the CLI path is absolute under the home folder and argv has no shell", asy
 test("an injected one-shot runner gets the script as the last argv item and a failing exit is aside_failed", async () => {
 	const seen: (readonly string[])[] = [];
 	const registry = new targets.AsideTargetRegistry();
-	const adapter = new aside.AsideAdapter({ registry, tickets: new targets.ActionTickets(), host: "local", gatewayOrigins: [], confirmedAccount: async () => "acct-1",
+	const adapter = new aside.AsideAdapter({ registry, host: "local", gatewayOrigins: [], confirmedAccount: async () => "acct-1",
 		authorize: () => true, bin: "/x/aside", exists: () => true, run: async (_bin, argv) => { seen.push(argv); return { code: 1, stdout: "" }; } });
-	const target = registry.designate({ host: "local", account: "acct-1", targetId: "T1", url: "https://a.example/", agentId: "a1", incarnation: 1, selectionSeq: 1, gatewayOrigins: [] });
+	const target = registry.designate({ host: "local", account: "acct-1", targetId: "T1", url: "https://a.example/", agentId: "a1", incarnation: 1, gatewayOrigins: [] });
 	if ("refused" in target) throw new Error(target.refused);
 	expect(await adapter.invoke({ agentId: "a1", incarnation: 1 }, { operation: "read", targetHandle: target.handle })).toEqual({ ok: false, refused: "aside_failed", targetHandle: target.handle });
 	expect(seen.map((argv) => argv.slice(0, 3))).toEqual([["repl", "--account", "acct-1"]]);

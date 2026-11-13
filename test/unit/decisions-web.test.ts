@@ -823,8 +823,8 @@ test("an item that takes no answer still carries its saved questions, options an
 	});
 	expect(presentation(stale).form).toBe(false);
 	expect(originalChoices(stale)).toEqual([
-		{ title: questionTitle(scope), options: [{ label: "MVP", description: "핵심 기능만" }, { label: "전체", description: "" }] },
-		{ title: questionTitle(lang), options: [{ label: "영어", description: "" }, { label: "일본어", description: "" }] },
+		{ title: questionTitle(scope), parts: { header: "범위", text: "어디까지 진행할까요?", hints: "" }, options: [{ label: "MVP", description: "핵심 기능만" }, { label: "전체", description: "" }] },
+		{ title: questionTitle(lang), parts: { header: "", text: "어느 언어까지 번역할까요?", hints: t("decisions.question.multi") + t("decisions.question.optional") }, options: [{ label: "영어", description: "" }, { label: "일본어", description: "" }] },
 	]);
 	// the line names the header and the question; the multi-select and optional hints extend it
 	expect(questionTitle(scope).startsWith("[범위] 어디까지 진행할까요?")).toBe(true);
@@ -1148,6 +1148,6 @@ test("a main question kept open without pausing main takes an answer through res
 		const open = decision({ method: "question", bindingState: "closed", reason, allowedActions: ["resume", "recheck"],
 			payload: { title: "Install", detail: "", options: [], questions: [{ id: "q1", question: "Install?", options: [{ label: "Yes" }] }] } });
 		expect(presentation(open)).toMatchObject({ kind: "resume", mode: "resume", form: true, recheck: true });
-		expect(originalChoices(open)).toEqual([{ title: "Install?", options: [{ label: "Yes", description: "" }] }]);
+		expect(originalChoices(open)).toEqual([{ title: "Install?", parts: { header: "", text: "Install?", hints: "" }, options: [{ label: "Yes", description: "" }] }]);
 	}
 });

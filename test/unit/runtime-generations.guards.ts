@@ -408,6 +408,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(h.logs.some((line) => line.includes("slot a OMO has exited")), liveness === "exited");
 		}
 	} },
+	{ name: "bug345-an-exited-generation-that-refused-a-command-reports-released-after-its-sessions-ended", run: async ({ router }) => {
+		const answer = Promise.withResolvers<RouterModule.SlotLiveness>();
+		const h = harness(router, ["a", "b"], "a", () => answer.promise);
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
+		await h.r.promote("b");
+		h.a().status("disconnected");
+		await rejects(h.r.command("get_state", { sessionId: "a1" }), (error) => error instanceof router.GenerationUnavailableError);
+		h.a().event({ type: "session_closed", sessionId: "a1", reason: "handoff_parked" });
+		deepStrictEqual(h.released, ["a"]);
+		answer.resolve("exited");
+		await flush();
+		deepStrictEqual(h.released, ["a", "a"], "the refused caller gets its retry signal");
+		strictEqual(h.logs.filter((line) => line.includes("slot a OMO has exited")).length, 1);
+	} },
 	{ name: "a-stale-liveness-reply-cannot-release-a-replacement-generation", run: async ({ router }) => {
 		const reply = Promise.withResolvers<RouterModule.SlotLiveness>();
 		const queried = Promise.withResolvers<void>();

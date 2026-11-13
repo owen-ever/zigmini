@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
-	ActionTickets, type AsidePermission, type AsideRefusal, type AsideRequest, type AsideTarget, AsideTargetRegistry, actionDigest, checkObservation,
+	type AsidePermission, type AsideRefusal, type AsideRequest, type AsideTarget, AsideTargetRegistry, checkObservation,
 	classifyRef, isProtectedUrl, originOf, parseAsideRequest, permissionFor, snapshotRevision,
 } from "../../src/agent/aside-targets.ts";
 
@@ -193,6 +193,8 @@ function done(out) { console.log(${JSON.stringify(RESULT_PREFIX)} + JSON.stringi
 `;
 
 const BODY = {
+	list_tabs: `
+done({ tabs: (await listBrowserTabs()).map((t) => ({ targetId: String(t.targetId), url: String(t.url), title: String(t.title ?? "") })) });`,
 	open_owned: `
 const before = new Set((await listBrowserTabs()).map((t) => t.targetId));
 await openTab(A.url);
@@ -250,12 +252,10 @@ export function asideScript(body: keyof typeof BODY, values: Record<string, unkn
 export interface AsideContext {
 	readonly agentId: string;
 	readonly incarnation: number;
-	readonly actionTicket?: string;
 }
 
 export interface AsideDeps {
 	readonly registry: AsideTargetRegistry;
-	readonly tickets: ActionTickets;
 	readonly host: string;
 	readonly gatewayOrigins: readonly string[];
 	/** The account the host confirmed with the CLI right now; null when it cannot tell. */
@@ -269,19 +269,24 @@ export interface AsideDeps {
 	readonly exists?: (path: string) => boolean;
 }
 
+/** One open tab list_tabs returns: its handle, whether the agent opened it, its title and its address without query or fragment. */
+export interface AsideListedTab {
+	readonly targetHandle: string;
+	readonly kind: AsideTarget["kind"];
+	readonly title: string;
+	readonly url: string;
+}
+
+/** An allowed result: the tab it acted on (every operation but list_tabs, which answers `tabs: AsideListedTab[]`) and its fields. */
 export type AsideResult =
-	| { readonly ok: true; readonly targetHandle: string; readonly [key: string]: unknown }
+	| { readonly ok: true; readonly targetHandle?: string; readonly [key: string]: unknown }
 	| { readonly ok: false; readonly refused: AsideRefusal; readonly targetHandle?: string };
 
 interface Item { readonly ref: string; readonly tag: string; readonly role: string; readonly name: string }
 interface Seen { readonly targetId: string | null; readonly url: string }
 
 const refuse = (refused: AsideRefusal, targetHandle?: string): AsideResult => (targetHandle ? { ok: false, refused, targetHandle } : { ok: false, refused });
-
-/** A click/fill checked for its one-shot confirmation (C8): the target and the exact element, or why it cannot run. */
-export type AsidePreparedAction =
-	| { readonly ok: true; readonly target: { readonly handle: string; readonly origin: string; readonly kind: AsideTarget["kind"] }; readonly element: { readonly tag: string; readonly role: string; readonly name: string } }
-	| { readonly ok: false; readonly refused: AsideRefusal; readonly targetHandle?: string };
+const TITLE_LIMIT = 200;
 
 export class AsideAdapter {
 	private readonly snapshots = new Map<string, { revision: string; items: readonly Item[] }>();
@@ -370,6 +375,7 @@ export class AsideAdapter {
 	async invoke(ctx: AsideContext, input: unknown): Promise<AsideResult> {
 		const request = parseAsideRequest(input);
 		if ("refused" in request) return refuse(request.refused);
+		if (request.operation === "list_tabs") return this.listTabs(ctx);
 		if (request.operation === "open_owned") return this.openOwned(ctx, request.url);
 		const target = this.deps.registry.resolve(request.targetHandle, ctx.agentId, ctx.incarnation);
 		if ("refused" in target) return refuse(target.refused, request.targetHandle);
@@ -384,27 +390,39 @@ export class AsideAdapter {
 			case "screenshot": return this.screenshot(target);
 			case "navigate_owned": return this.navigate(target, request.url);
 			case "close_owned": return this.close(target, "agent_request");
-			case "click": case "fill": return this.act(ctx, target, request);
+			case "click": case "fill": return this.act(target, request);
 		}
 	}
 
 	/**
-	 * C8: checks a click/fill without running it and describes what it would act on, for the owner's one-shot confirmation.
-	 * The same identity, permission and snapshot checks as the action itself; the snapshot is kept for the confirmed run.
+	 * The open web tabs the agent may use, each with its handle (owner decision 2026-11-13: the browser permission covers
+	 * choosing a tab; no owner picker). A tab already known keeps its handle; protected and non-web tabs are never listed.
 	 */
-	prepareAction(ctx: AsideContext, input: unknown): AsidePreparedAction {
-		const request = parseAsideRequest(input);
-		if ("refused" in request) return { ok: false, refused: request.refused };
-		if (request.operation !== "click" && request.operation !== "fill") return { ok: false, refused: "invalid_input" };
-		const target = this.deps.registry.resolve(request.targetHandle, ctx.agentId, ctx.incarnation);
-		if ("refused" in target) return { ok: false, refused: target.refused, targetHandle: request.targetHandle };
-		if (!this.deps.authorize(permissionFor(request.operation), target)) return { ok: false, refused: "permission_denied", targetHandle: target.handle };
-		const kind = classifyRef(request.ref);
-		if (kind === "frame") return { ok: false, refused: "excluded_frame", targetHandle: target.handle };
-		const snapshot = this.snapshots.get(target.handle);
-		const item = kind === "main" && snapshot?.revision === request.snapshotRevision ? snapshot.items.find((entry) => entry.ref === request.ref) : undefined;
-		if (!item) return { ok: false, refused: "stale_ref", targetHandle: target.handle };
-		return { ok: true, target: { handle: target.handle, origin: target.origin, kind: target.kind }, element: { tag: item.tag, role: item.role, name: item.name } };
+	private async listTabs(ctx: AsideContext): Promise<AsideResult> {
+		if (!this.deps.authorize("browser.aside.read", null)) return refuse("permission_denied");
+		const account = await this.deps.confirmedAccount();
+		if (!account) return refuse("target_identity_unclear");
+		const out = await this.exec({ account }, "list_tabs", {});
+		if (typeof out === "string") return refuse(out);
+		if (!Array.isArray(out.tabs)) return refuse("aside_output_invalid");
+		const tabs: AsideListedTab[] = [];
+		for (const entry of out.tabs as unknown[]) {
+			const tab = entry as { targetId?: unknown; url?: unknown; title?: unknown } | null;
+			if (!tab || typeof tab.targetId !== "string" || tab.targetId === "" || typeof tab.url !== "string") continue;
+			const origin = originOf(tab.url);
+			if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;
+			const bound = { account, targetId: tab.targetId, agentId: ctx.agentId, incarnation: ctx.incarnation };
+			const known = this.deps.registry.find(bound);
+			// A known tab that moved to another site keeps no handle: the old one is suspended and the tab gets a new one.
+			if (known && known.origin !== origin) this.deps.registry.suspend(known);
+			const target = known && known.origin === origin ? known
+				: this.deps.registry.designate({ ...bound, host: this.deps.host, url: tab.url, gatewayOrigins: this.deps.gatewayOrigins });
+			if ("refused" in target) continue;
+			const title = typeof tab.title === "string" ? tab.title.trim() : "";
+			tabs.push({ targetHandle: target.handle, kind: target.kind, title: (title || new URL(tab.url).hostname).slice(0, TITLE_LIMIT),
+				url: `${origin}${new URL(tab.url).pathname}` });
+		}
+		return { ok: true, tabs };
 	}
 
 	private async openOwned(ctx: AsideContext, url: string): Promise<AsideResult> {
@@ -471,14 +489,10 @@ export class AsideAdapter {
 		return { ok: true, targetHandle: target.handle, url: post.url };
 	}
 
-	private async act(ctx: AsideContext, target: AsideTarget, request: Extract<AsideRequest, { operation: "click" | "fill" }>): Promise<AsideResult> {
+	private async act(target: AsideTarget, request: Extract<AsideRequest, { operation: "click" | "fill" }>): Promise<AsideResult> {
 		const kind = classifyRef(request.ref);
 		if (kind === "frame") return refuse("excluded_frame", target.handle);
-		// The one-shot ticket is checked first, so a replayed ticket is refused as such even after its snapshot is gone.
 		const text = request.operation === "fill" ? request.text : null;
-		if (!this.deps.tickets.consume(ctx.actionTicket, actionDigest(target.handle, request.operation, request.ref, request.snapshotRevision, text))) {
-			return refuse("action_ticket_required", target.handle);
-		}
 		const snapshot = this.snapshots.get(target.handle);
 		if (kind !== "main" || !snapshot || snapshot.revision !== request.snapshotRevision) return refuse("stale_ref", target.handle);
 		const index = snapshot.items.findIndex((item) => item.ref === request.ref);

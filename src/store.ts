@@ -2,7 +2,6 @@ import { Database } from "bun:sqlite";
 import { AttachmentStore } from "./attachments/store.ts";
 import { AgentToolPermissionError, AgentToolPermissionStore, permissionOutcome, type AgentToolGrantAnswer, type AgentToolRequestInput, type AgentToolRequestRecord, type AnswerResult, type GrantEditInput, type GrantEditResult, type OwnerPrincipal } from "./agent/tool-permissions.ts";
 import type { AgentToolMigrationCard } from "./agent/tool-permissions.ts";
-import { SqliteAsideDecisions } from "./agent/aside-target-routes.ts";
 import type { LegacyScopeItem } from "./agent/definition.ts";
 import { AGENT_TOOLS } from "./agent/tool-catalog.ts";
 import { say, type Text } from "./server-text.ts";
@@ -720,7 +719,6 @@ export class Store {
 			throw error;
 		}
 		this.toolPermissions = new AgentToolPermissionStore(this.db);
-		this.asideTargets = new SqliteAsideDecisions(this.db, (id) => this.getDecision(id));
 		try {
 			this.toolPermissions.migrate();
 		} catch (error) {
@@ -3588,7 +3586,6 @@ export class Store {
 	readonly toolPermissions: AgentToolPermissionStore;
 
 	/** 294 D4: the Aside tab picker's card rebind and bound-call reads on this connection (no second connection). */
-	readonly asideTargets: SqliteAsideDecisions;
 
 	/** Records the tool request and its gateway-owned inbox card (purpose agent_tool_grant) in one transaction. */
 	createAgentToolRequest(input: AgentToolRequestInput): AgentToolRequestRecord {
@@ -3633,26 +3630,6 @@ export class Store {
 	collaborationPermissionDecisions(activationId: string): string[] {
 		return this.db.query<{ decision_id: string }, [string]>(`SELECT l.decision_id FROM agent_question_links l JOIN agent_tool_outcomes o ON o.decision_id=l.decision_id
 			WHERE l.activation_id=? AND json_extract(o.data,'$.collaborationRequestId') IS NOT NULL ORDER BY l.rowid`).all(activationId).map(row => row.decision_id);
-	}
-
-	/**
-	 * 294 C8: the one-shot confirmation card (purpose agent_tool_action) of a click/fill on a granted target, with the request
-	 * row, in one transaction. The same logical call returns the same card. Without an active grant naming the operation
-	 * nothing is recorded (grant_conflict): an action card never stands in for the tool grant itself.
-	 */
-	createAgentToolAction(input: AgentToolRequestInput): AgentToolRequestRecord {
-		return this.db.transaction(() => {
-			const existing = this.toolPermissions.existingRequest(input);
-			if (existing) return existing;
-			if (!this.toolPermissions.actionGrant(input.agentId, input.toolKey, input.operation)) throw new AgentToolPermissionError("grant_conflict");
-			const proposal = this.toolPermissions.proposal(input, "agent_tool_action");
-			const decision = this.createDecision({
-				ownerConv: input.convId, scope: `conv:${input.convId}`, sourceSessionPath: null,
-				sourceRequestId: `agent-tool-action:${proposal.requestId}`, method: "confirm", permission: false, required: true,
-				payload: proposal.payload, bindingState: "closed",
-			});
-			return this.toolPermissions.insertRequest(input, proposal, decision.id, "agent_tool_action");
-		}).immediate();
 	}
 
 	/**

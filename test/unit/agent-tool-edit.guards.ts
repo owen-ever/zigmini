@@ -30,6 +30,8 @@ type Answer = Parameters<Store["answerAgentToolDecision"]>[1];
 
 export const ORIGIN = "http://127.0.0.1:8700";
 export const SCOPE = { kind: "files", paths: ["docs/", "notes/"] } as const;
+/** A wider scope than SCOPE: a permission is per tool, so an edit widens through the scope only (the operations never change). */
+export const WIDE = { kind: "files", paths: ["docs/", "notes/", "src/"] } as const;
 
 const asLedger = (m: Modules) => ({ store: m.store, decisions: m.decisions, tools: m.tools });
 
@@ -108,7 +110,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "widening creates an agent_tool_grant inbox card and leaves the old grant valid and unchanged", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);
 		const policy = policyRevision(m, t);
-		const out = edit(t, grantId, ["read", "write"], SCOPE);
+		const out = edit(t, grantId, ["read", "write"], WIDE);
 		strictEqual(out.status, 202);
 		const body = out.body as { decisionId: string; proposalDigest: string; oldGrant: { id: string; revision: number } };
 		ok(/^[0-9a-f]{64}$/.test(body.proposalDigest));
@@ -116,7 +118,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.toolPermissions.purpose(body.decisionId), "agent_tool_grant");
 		const decision = t.store.getDecision(body.decisionId)!;
 		const payload = decision.payload as { purpose: string; proposalDigest: string; agentId: string; operation: string; scope: unknown };
-		deepStrictEqual([decision.status, payload.purpose, payload.proposalDigest, payload.agentId, payload.scope], ["pending", "agent_tool_grant", body.proposalDigest, "agent-a", SCOPE]);
+		deepStrictEqual([decision.status, payload.purpose, payload.proposalDigest, payload.agentId, payload.scope], ["pending", "agent_tool_grant", body.proposalDigest, "agent-a", WIDE]);
 		deepStrictEqual([decision.ownerConv, decision.permission, decision.required, decision.bindingState], ["agent-conv", false, true, "closed"]);
 		const grant = t.store.toolPermissions.grant(grantId)!;
 		deepStrictEqual([grant.state, grant.revision, grant.operations], ["active", 1, ["read"]]);
@@ -131,13 +133,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const out = t.store.answerAgentToolDecision(body.decisionId, answer(t, body.decisionId, body.proposalDigest), OWNER);
 		deepStrictEqual([out.result?.outcome, out.result?.grantId, out.result?.invocationId, out.decision.status], ["allowed", grantId, null, "closed"]);
 		const grant = t.store.toolPermissions.grant(grantId)!;
-		deepStrictEqual([grant.revision, grant.operations, grant.scope, grant.resources], [2, ["read", "write"], wider, ["path:/w/a", "path:/w/b"]]);
+		deepStrictEqual([grant.revision, grant.operations, grant.scope, grant.resources], [2, ["read"], wider, ["path:/w/a", "path:/w/b"]]);
 		strictEqual(policyRevision(m, t), policy + 1);
 		strictEqual(t.store.toolPermissions.answeredEditPolicy(body.decisionId)?.policyRevision, policy + 1);
 	}) },
 	{ name: "a deny or cancel of the widening changes nothing; a forged digest is refused", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);
-		const first = edit(t, grantId, ["read", "write"], SCOPE).body as { decisionId: string; proposalDigest: string };
+		const first = edit(t, grantId, ["read", "write"], WIDE).body as { decisionId: string; proposalDigest: string };
 		strictEqual(code(m, () => t.store.answerAgentToolDecision(first.decisionId, answer(t, first.decisionId, "0".repeat(64)), OWNER)), "proposal_digest_mismatch");
 		const migration = { ...answer(t, first.decisionId, first.proposalDigest), response: { toolMigration: { proposalDigest: first.proposalDigest, items: {} } } } as Answer;
 		strictEqual(code(m, () => t.store.answerAgentToolDecision(first.decisionId, migration, OWNER)), "tool_request_invalid");
@@ -148,7 +150,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const grant = t.store.toolPermissions.grant(grantId)!;
 		deepStrictEqual([grant.revision, grant.operations, grant.state, policyRevision(m, t)], [1, ["read"], "active", policy]);
 		strictEqual(t.store.toolPermissions.answeredEditPolicy(first.decisionId)?.policyRevision, policy);
-		const second = edit(t, grantId, ["read", "write"], SCOPE).body as { decisionId: string };
+		const second = edit(t, grantId, ["read", "write"], WIDE).body as { decisionId: string };
 		const cancel = { expectedRevision: t.store.getDecision(second.decisionId)!.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { cancelled: true } } as Answer;
 		strictEqual(t.store.answerAgentToolDecision(second.decisionId, cancel, OWNER).result?.outcome, "cancelled");
 		deepStrictEqual([t.store.toolPermissions.grant(grantId)!.revision, policyRevision(m, t)], [1, policy]);
@@ -194,8 +196,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the same operation id and payload replays the same response; another payload is operation_conflict", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);
 		const operationId = crypto.randomUUID();
-		const first = edit(t, grantId, ["read", "write"], SCOPE, { operationId, expectedRevision: 1 });
-		const again = edit(t, grantId, ["write", "read"], SCOPE, { operationId, expectedRevision: 1 });
+		const first = edit(t, grantId, ["read", "write"], WIDE, { operationId, expectedRevision: 1 });
+		const again = edit(t, grantId, ["write", "read"], WIDE, { operationId, expectedRevision: 1 });
 		deepStrictEqual(again, first);
 		strictEqual(t.count("decision_purposes"), 2);
 		strictEqual(code(m, () => edit(t, grantId, ["read"], { paths: ["docs/"] }, { operationId, expectedRevision: 1 })), "operation_conflict");
@@ -206,15 +208,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "narrowing cancels out-of-scope unstarted executions, keeps in-scope ones bound to the new revision and never cuts running ones", run: (m) => withWorld(m, (t) => {
 		const first = granted(t);
-		const widen = edit(t, first.grantId, ["read", "write"], SCOPE).body as { decisionId: string; proposalDigest: string };
+		const widen = edit(t, first.grantId, ["read", "write"], WIDE).body as { decisionId: string; proposalDigest: string };
 		t.store.answerAgentToolDecision(widen.decisionId, answer(t, widen.decisionId, widen.proposalDigest), OWNER);
 		strictEqual(t.store.toolPermissions.invocation(first.invocationId)!.grantRevision, 2, "the widening keeps an in-scope ready execution usable");
-		const second = granted(t);
+		const second = granted(t, WIDE);
 		strictEqual(second.grantId, first.grantId);
 		t.store.toolPermissions.reserve(second.invocationId, 1);
 		strictEqual(t.store.toolPermissions.start(second.invocationId, 1).state, "started");
 		const kept = edit(t, first.grantId, ["read"], SCOPE).body as { grant: { revision: number }; cancelled: string[]; running: string[]; policyRevision: number };
-		deepStrictEqual([kept.cancelled, kept.running], [[], []]);
+		deepStrictEqual([kept.cancelled, kept.running], [[], [second.invocationId]]);
 		const ready = t.store.toolPermissions.invocation(first.invocationId)!;
 		deepStrictEqual([ready.state, ready.grantRevision, ready.policyRevision], ["ready", kept.grant.revision, kept.policyRevision]);
 		const cut = edit(t, first.grantId, ["read"], { ...SCOPE, paths: ["notes/"] }).body as { cancelled: string[]; running: string[] };
@@ -223,25 +225,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "a narrowing, a second widening or a revoke supersedes the pending widening card; its allow then changes nothing", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);
-		const pending = edit(t, grantId, ["read", "write"], SCOPE).body as { decisionId: string; proposalDigest: string };
+		const pending = edit(t, grantId, ["read", "write"], WIDE).body as { decisionId: string; proposalDigest: string };
 		edit(t, grantId, ["read"], { ...SCOPE, paths: ["docs/"] });
 		deepStrictEqual([t.store.getDecision(pending.decisionId)!.status, t.store.getDecision(pending.decisionId)!.reason], ["closed", "agent_tool_edit_superseded"]);
 		strictEqual(code(m, () => t.store.toolPermissions.answerToolDecision(pending.decisionId, 9, answer(t, pending.decisionId, pending.proposalDigest), OWNER)), "tool_request_conflict");
 		strictEqual(t.store.toolPermissions.grant(grantId)!.operations.length, 1);
-		const a = edit(t, grantId, ["read", "write"], { ...SCOPE, paths: ["docs/"] }).body as { decisionId: string };
+		const a = edit(t, grantId, ["read", "write"], { ...SCOPE, paths: ["docs/", "x/"] }).body as { decisionId: string };
 		const b = edit(t, grantId, ["read", "write"], { ...SCOPE, paths: ["docs/", "src/"] }).body as { decisionId: string };
 		deepStrictEqual([t.store.getDecision(a.decisionId)!.status, t.store.getDecision(b.decisionId)!.status], ["closed", "pending"]);
 		t.store.toolPermissions.revokeGrant("agent-a", grantId, { operationId: crypto.randomUUID(), expectedRevision: 2 }, OWNER);
 		strictEqual(t.store.getDecision(b.decisionId)!.status, "closed");
 		const other = granted(t, { paths: ["y/"] });
-		const c = edit(t, other.grantId, ["read", "write"], { paths: ["y/"] }).body as { decisionId: string };
+		const c = edit(t, other.grantId, ["read", "write"], { paths: ["y/", "z/"] }).body as { decisionId: string };
 		const all = t.store.toolPermissions.revokeAll("agent-a", { operationId: crypto.randomUUID(), expectedPolicyRevision: policyRevision(m, t) }, OWNER);
 		ok(all.closedDecisions.includes(c.decisionId));
 		strictEqual(t.store.getDecision(c.decisionId)!.status, "closed");
 	}) },
 	{ name: "an allow after the grant, access, authority epoch or lifecycle changed outside the card is grant_conflict and changes nothing", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);
-		const pending = edit(t, grantId, ["read", "write"], SCOPE).body as { decisionId: string; proposalDigest: string };
+		const pending = edit(t, grantId, ["read", "write"], WIDE).body as { decisionId: string; proposalDigest: string };
 		const allow = () => code(m, () => t.store.answerAgentToolDecision(pending.decisionId, answer(t, pending.decisionId, pending.proposalDigest), OWNER));
 		const outside: [string, string][] = [
 			["UPDATE agent_tool_grants SET revision = 5 WHERE id = ?", "UPDATE agent_tool_grants SET revision = 1 WHERE id = ?"],
@@ -257,6 +259,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.db().exec("CREATE TABLE IF NOT EXISTS agent_lifecycle (agent_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL); INSERT OR REPLACE INTO agent_lifecycle (agent_id, epoch) VALUES ('agent-a', 2)");
 		strictEqual(allow(), "grant_conflict", "lifecycle");
 		deepStrictEqual([t.store.toolPermissions.grant(grantId)!.revision, t.store.toolPermissions.grant(grantId)!.operations, t.store.getDecision(pending.decisionId)!.status], [1, ["read"], "pending"]);
+	}) },
+	{ name: "tool unit: an edit never adds or drops operations; a scope-only change applies and a grant of a known tool keeps all of them", run: (m) => withWorld(m, (t) => {
+		const { grantId } = granted(t);
+		strictEqual(edit(t, grantId, ["read", "write", "delete"], SCOPE).status, 200, "added operations alone are no widening");
+		deepStrictEqual([t.store.toolPermissions.grant(grantId)!.revision, t.store.toolPermissions.grant(grantId)!.operations], [1, ["read"]]);
+		const aside = t.store.toolPermissions.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"] }, OWNER).grant;
+		const all = [...aside.operations];
+		strictEqual(all.length, 8);
+		const out = t.store.editAgentToolGrant("agent-a", aside.id, { operationId: crypto.randomUUID(), expectedRevision: aside.revision, operations: ["read"], scope: { note: "x" } }, OWNER);
+		strictEqual(out.status, 200, "a new key narrows");
+		deepStrictEqual([t.store.toolPermissions.grant(aside.id)!.operations, t.store.toolPermissions.grant(aside.id)!.scope], [all, { note: "x" }]);
 	}) },
 	{ name: "an edit with no change returns the grant without a new revision", run: (m) => withWorld(m, (t) => {
 		const { grantId } = granted(t);

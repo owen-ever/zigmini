@@ -8,10 +8,10 @@ import { MUTATION_REGIONS } from "../unit/agent-tool-continuation-action.guards.
 
 const STATE_FLIP: MutationOperator = {
 	name: "continuation-literal-flip",
-	pattern: /'queued'|'continued'|'unused'|'consumed'|'started'|'outcome_unknown'|"resumed"|"duplicate"|"outcome_unknown"|"agent_tool_action"|"click"|"fill"/g,
-	replace: (m) => ({ "'queued'": "'continued'", "'continued'": "'queued'", "'unused'": "'consumed'", "'consumed'": "'unused'", "'started'": "'ready'",
-		"'outcome_unknown'": "'failed'", "\"resumed\"": "\"stored\"", "\"duplicate\"": "\"stored\"", "\"outcome_unknown\"": "\"cancelled\"",
-		"\"agent_tool_action\"": "\"agent_tool_grant\"", "\"click\"": "\"read\"", "\"fill\"": "\"read\"" })[m]!,
+	pattern: /'queued'|'continued'|'started'|'outcome_unknown'|'superseded'|'agent_tool_action'|'pending'|'suspended'|"resumed"|"duplicate"|"outcome_unknown"|"zgw_aside"/g,
+	replace: (m) => ({ "'queued'": "'continued'", "'continued'": "'queued'", "'started'": "'ready'", "'outcome_unknown'": "'failed'", "'superseded'": "'cancelled'",
+		"'agent_tool_action'": "'agent_tool_grant'", "'pending'": "'granted'", "'suspended'": "'revoked'", "\"resumed\"": "\"stored\"", "\"duplicate\"": "\"stored\"",
+		"\"outcome_unknown\"": "\"cancelled\"", "\"zgw_aside\"": "\"webfetch\"" })[m]!,
 };
 const CALL_DROP: MutationOperator = {
 	name: "call-drop", pattern: /deps\.(?:ledger\.continued|review\?\.)\(|this\.toolPermissions\.markOutcomeUnknown\(/g,
@@ -21,14 +21,11 @@ const CALL_DROP: MutationOperator = {
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/agent-tool-continuation-action.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {
-	// parseAsideRequest refuses only with invalid_input; without this line the refused shape has no operation, so the next line returns the same { ok: false, refused: "invalid_input" }.
-	"host/omo-bridge/agent-aside.ts#statement-deletion#0#if (\"refused\" in request) return { ok: false, refused: request.refused };": "same result: the operation check that follows returns the identical invalid_input refusal",
-	// Without a user message lastSeq is not a positive integer; proposal() refuses the same input with tool_request_invalid before any write.
-	"src/hub.ts#statement-deletion#0#if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError(\"tool_request_invalid\");": "same 400 tool_request_invalid and no row: proposal() validates originInputSeq >= 1 in the same transaction",
-};
+// The two former entries (host/omo-bridge/agent-aside.ts prepareAction and the hub action route) named code that tool-unit
+// permissions removed (work 72f919fe); they matched no candidate any more and were dropped with that code.
+const EQUIVALENT: Record<string, string> = {};
 
-test("294 B1/B2 guard tests kill a seeded sample of code mutants (restart continuation delivery, outcome review, action tickets)", async () => {
+test("294 B1 and tool-unit guard tests kill a seeded sample of code mutants (restart continuation delivery, outcome review, grant normalization)", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 20);
 	const budgetMs = 200_000;
@@ -52,7 +49,7 @@ test("294 B1/B2 guard tests kill a seeded sample of code mutants (restart contin
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-tool-continuation-action-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "294 gate B1/B2 (src/agent/tool-permissions.ts readyInvocations/staleStarted/continued/markOutcomeUnknown/action tickets, src/store.ts createAgentToolAction/reviewAgentToolOutcome, src/agent/tool-delivery.ts deliverer continuation/review/action carry, src/hub.ts action route, host/omo-bridge/agent-aside.ts prepareAction)",
+	writeFileSync(file, `${JSON.stringify({ target: "294 gate B1 and tool-unit permissions (src/agent/tool-permissions.ts readyInvocations/staleStarted/continued/markOutcomeUnknown/normalizeToolUnit/grantOperations/answer, src/store.ts reviewAgentToolOutcome, src/agent/tool-delivery.ts deliverer continuation/review, src/hub.ts agentSessionPreset)",
 		seed, count, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

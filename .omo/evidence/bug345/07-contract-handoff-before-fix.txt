@@ -1,0 +1,68 @@
+bun test v1.4.2 (744846f84)
+BUG345 reconnects=2 releases=2 errors=0
+$ bun host/heavy-slot.ts run test -- bun test --cwd "/tmp/zgw-bug345-before" test/contract/startup-generations.contract.test.ts
+
+test/contract/startup-generations.contract.test.ts:
+140 | 		expect(client.events.filter((event) => event.type === "error")).toEqual([]);
+141 | 		const heldHash = new Bun.CryptoHasher("sha256").update("session_held").digest("hex");
+142 | 		expect(logs.join("")).not.toContain("session_held");
+143 | 		expect(logs.join("")).not.toContain(heldHash);
+144 | 	} catch (error) {
+145 | 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-4000)}`);
+                  ^
+error: Error: expect(received).toBeLessThanOrEqual(expected)
+
+Expected: <= 1
+Received: 2
+
+    at toBeLessThanOrEqual (unknown)
+    at <anonymous> (/private/tmp/zgw-bug345-before/test/contract/startup-generations.contract.test.ts:139:94)
+--- logs ---
+573ce94","nativeInstanceId":"319ff95f-7b52-4910-b61b-96c1b4c10b1f","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":null,"failureSha256":null}
+zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":1,"seq":2,"at":1794554154825,"event":"ready","bridgeEpoch":"9161d66d-40aa-4ec1-bc4b-4333b573ce94","nativeInstanceId":"319ff95f-7b52-4910-b61b-96c1b4c10b1f","nativeGeneration":0}
+[gateway-2] zgw.recovery_receipt {"v":1,"gatewayId":"8910bb19-1904-4eed-bd43-da28b607ee30","pid":32701,"connectionGeneration":1,"seq":2,"at":1794554154831,"event":"open_session","outcome":"requested","reason":null,"requestId":"g81424684-811e-46ef-aed7-1d2b9d004450:6","requester":{"state":"identified","uuidSha256":"93d7866caa712c391e5c4233886e753724408ff2d6a54a6dff0d2c6a43a91712"},"bridgeEpoch":"9161d66d-40aa-4ec1-bc4b-4333b573ce94","nativeInstanceId":"319ff95f-7b52-4910-b61b-96c1b4c10b1f","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+[gateway-2] zgw.recovery_receipt {"v":1,"gatewayId":"8910bb19-1904-4eed-bd43-da28b607ee30","pid":32701,"connectionGeneration":1,"seq":3,"at":1794554154837,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g81424684-811e-46ef-aed7-1d2b9d004450:6","requester":{"state":"identified","uuidSha256":"93d7866caa712c391e5c4233886e753724408ff2d6a54a6dff0d2c6a43a91712"},"bridgeEpoch":"9161d66d-40aa-4ec1-bc4b-4333b573ce94","nativeInstanceId":"319ff95f-7b52-4910-b61b-96c1b4c10b1f","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","requestedDurableId":null,"attached":true,"returnedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","returnedRoutingId":"rpc-1","returnedDurableId":"01a1d3c3-4602-7644-b32c-2ab7f1512627"},"failureSha256":null}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":9}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":2}
+[gateway-2] runtime: active generation is now slot a
+[gateway-2] zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":1,"seq":3,"at":1794554155025,"event":"disconnected","bridgeEpoch":"9161d66d-40aa-4ec1-bc4b-4333b573ce94","nativeInstanceId":"319ff95f-7b52-4910-b61b-96c1b4c10b1f","nativeGeneration":0}
+[gateway-2] zgw.recovery_receipt {"v":1,"gatewayId":"4979836a-f07e-44a1-878d-14ef6888f36b","pid":32701,"connectionGeneration":1,"seq":2,"at":1794554155042,"event":"open_session","outcome":"requested","reason":null,"requestId":"g395b7c65-926e-46a3-ae48-417c834fbbc2:9","requester":{"state":"identified","uuidSha256":"34dc45146da095cd06bf5753111c6caab81af621fac6c73ef567d9bd4d4c9634"},"bridgeEpoch":"babaab41-4fab-484d-a95f-cc3298534364","nativeInstanceId":"74b0621c-4aa5-4091-83a8-7244d0431765","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","requestedDurableId":null,"attached":null,"returnedPathSha256":null,"returnedRoutingId":null,"returnedDurableId":null},"failureSha256":null}
+[gateway-2] zgw.recovery_receipt {"v":1,"gatewayId":"4979836a-f07e-44a1-878d-14ef6888f36b","pid":32701,"connectionGeneration":1,"seq":3,"at":1794554156023,"event":"open_session","outcome":"acknowledged","reason":null,"requestId":"g395b7c65-926e-46a3-ae48-417c834fbbc2:9","requester":{"state":"identified","uuidSha256":"34dc45146da095cd06bf5753111c6caab81af621fac6c73ef567d9bd4d4c9634"},"bridgeEpoch":"babaab41-4fab-484d-a95f-cc3298534364","nativeInstanceId":"74b0621c-4aa5-4091-83a8-7244d0431765","nativeGeneration":0,"transport":{"previousFailure":{"state":"null","sha256":null}},"open":{"requestedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","requestedDurableId":null,"attached":null,"returnedPathSha256":"00d6d31913f5f822bb2f780eaf18f47cb418750eeebbb3e8c7839f6b48534c49","returnedRoutingId":"rpc-1","returnedDurableId":"01a1d3c3-4602-7644-b32c-2ab7f1512627"},"failureSha256":null}
+[gateway-2] zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":2,"seq":4,"at":1794554156025,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-2] zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":2,"seq":5,"at":1794554156027,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-2] zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":2,"seq":6,"at":1794554156027,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+[gateway-2] runtime: slot b OMO has exited; releasing its sessions
+[gateway-2] runtime: slot b OMO has exited; releasing its sessions
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":7}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":0}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":11}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":3}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":1}
+[gateway-2] omo history read {"conv":"main","kind":"since","entries":3}
+[gateway-2] zgw.native_lifecycle {"v":1,"gatewayId":"b09f033a-64d2-464a-a1dd-02886d9af1b0","pid":32701,"connectionGeneration":3,"seq":7,"at":1794554158028,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+
+[fake-model] fake model listening on 65157
+[bridge] omo bridge: using /tmp/zgw-bug345-engine/5.1.51-zgw.6/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix:///private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:65158 -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/gateway/run/omo-rpc.sock (slot a, agent dir /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/explicit-agent)
+[bridge-b] omo bridge: using /tmp/zgw-bug345-engine/5.1.51-zgw.6/node_modules/.bin/omo
+[bridge-b] omo bridge: ws://127.0.0.1:65160 -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/gateway/run/omo-rpc-b.sock (slot b, agent dir /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/explicit-agent)
+[bridge-b] senpi rpc listening on unix:///private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-rvLgyM/gateway/run/omo-rpc-b.sock
+[bridge-b] agent rules: package=used(/private/tmp/zgw-bug345-before/assets/agent/gateway-rules.md) install=missing
+[bridge-b] OmO Native: model profile "daily-normal" (Daily · Normal) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, kimi-coding/kimi-k3, zai/glm-5.3); keeping senpi's default model; to use it, sign in to one of these providers in Provider authentication settings or choose a model in the composer
+[bridge-b] senpi rpc host stall: event loop blocked 1386ms (no attributed session; cpu=1679ms heap=-18MB)
+[bridge-b] senpi rpc host: draining for a generation handoff
+[bridge-b] 2026-11-13T07:15:55.024Z omo bridge: requester 9161d66d-40aa-4ec1-bc4b-4333b573ce94 lost: omo_requester_disconnected
+[bridge-b] 2026-11-13T07:15:55.041Z omo rpc host exited with 0 after a generation drain; not restarting
+[bridge] agent rules: package=used(/private/tmp/zgw-bug345-before/assets/agent/gateway-rules.md) install=missing
+[bridge] senpi rpc host stall: event loop blocked 552ms (no attributed session; cpu=839ms heap=+20MB)
+[bridge-b] 2026-11-13T07:15:56.026Z omo bridge: requester 25acb299-c2dc-44af-bf6b-bd9875df5a1c lost: omo_requester_unavailable
+
+      at <anonymous> (/private/tmp/zgw-bug345-before/test/contract/startup-generations.contract.test.ts:145:13)
+(fail) bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every generation and never opens a held session [8295.00ms]
+
+ 0 pass
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [8.31s]
+error: script "heavy" exited with code 1

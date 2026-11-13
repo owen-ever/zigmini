@@ -96,9 +96,17 @@ export function presentation(decision: DecisionInfo): {
 export function dismissMode(decision: DecisionInfo): "hide" | "cancel";
 export function canDismiss(decision: DecisionInfo): boolean;
 export const DISMISS_TEXT: Readonly<Record<"hide" | "cancel", { readonly prompt: string; readonly confirm: string }>>;
+export interface QuestionParts {
+	readonly header: string;
+	readonly text: string;
+	readonly hints: string;
+}
+export function questionParts(q: ResponseRecord): QuestionParts;
 export function questionTitle(q: ResponseRecord): string;
 export function originalChoices(decision: DecisionInfo): ReadonlyArray<{
 	readonly title: string;
+	/** Only for a question method: the parts its card draws, with the question text as Markdown. */
+	readonly parts?: QuestionParts;
 	readonly options: ReadonlyArray<{ readonly label: string; readonly description: string }>;
 }>;
 export function composeResponse(decision: DecisionInfo, form?: ResponseRecord): ComposeResult;
@@ -153,10 +161,8 @@ export function toolMigrationOutcome(decision: unknown): "allowed" | "denied" | 
 export function toolMigrationOutcomeText(decision: unknown): string | null;
 export interface ToolCatalogRow {
 	readonly toolName: string;
-	readonly operation: string;
+	readonly operations: string[];
 	readonly tool: string;
-	readonly operationLabel: string;
-	readonly description: string;
 	readonly about: string;
 	readonly granted: boolean;
 }

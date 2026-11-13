@@ -1,0 +1,43 @@
+test:all on fix/bug-345-handoff-recovery (origin/dev 08821af0 + this fix), env -i clean env, heavy test slot, ZGW_OMO_BIN = owned APFS clone of engine 5.1.51-zgw.6 under /tmp. exit 0.
+$ bun host/heavy-slot.ts run test -- bun run test:all
+$ tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract
+ 5117 pass
+ 0 fail
+Ran 5117 tests across 308 files. [351.47s]
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.63s]
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [855.00ms]
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [120.40s]
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [50.51s]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [6.40s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [5.74s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [7.14s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [7.56s]
+ 287 pass
+ 1 skip
+ 0 fail
+Ran 288 tests across 91 files. [1090.43s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.90s]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [18.30s]
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [53.09s]

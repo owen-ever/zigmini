@@ -1,0 +1,8 @@
+import { readFileSync } from "node:fs";
+const W = process.argv[2];
+const { GUARDS } = await import(W + "/test/unit/question-card-markdown-web.guards.ts");
+const decisions = await import(W + "/web/decisions.js");
+const i18n = await import(W + "/web/i18n.js");
+const strings = (await import(W + "/web/i18n/main.js")).default;
+const app = readFileSync("/tmp/qcm-pre/app.js", "utf8");
+for (const g of GUARDS) { try { await g.run({ app, decisions, i18n, strings }); console.log("PASS", g.name); } catch (e) { console.log("FAIL", g.name, String(e.message).split("\n")[0].slice(0,100)); } }

@@ -1,0 +1,13 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (list)",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, manifest patches applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI script in the fixture home (no real browser)",
+  "evidence": {
+    "listed": "{\"type\":\"tool_execution_end\",\"toolCallId\":\"call_list_1\",\"toolName\":\"zgw_aside\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"ok\\\":true,\\\"tabs\\\":[{\\\"targetHandle\\\":\\\"ash_f2aaa12b-785b-45ed-aec2-84382802c5dc\\\",\\\"kind\\\":\\\"borrowed\\\",\\\"title\\\":\\\"Example A\\\",\\\"url\\\":\\\"https://example.com/a\\\"}]}\"}],\"details\":{\"ok\":true,\"tabs\":[{\"targetHandle\":\"ash_f2aaa12b-785b-45ed-aec2-84382802c5dc\",\"kind\":\"borrowed\"",
+    "reads": [
+      "{\"targetId\":\"T1\"}"
+    ],
+    "cards": 0
+  }
+}

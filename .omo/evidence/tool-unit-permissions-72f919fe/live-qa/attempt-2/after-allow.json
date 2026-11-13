@@ -1,0 +1,99 @@
+{
+  "grants": {
+    "items": [
+      {
+        "id": "810fcb4a-0fa6-4770-94b4-34580ebe263d",
+        "agentId": "642b1989",
+        "incarnation": 1,
+        "authorityEpoch": 1,
+        "toolKey": {
+          "originalName": "zgw_aside",
+          "ownerId": "gateway",
+          "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a",
+          "sourceKind": "gateway"
+        },
+        "operations": [
+          "click",
+          "close",
+          "fill",
+          "list",
+          "navigate",
+          "open_owned",
+          "read",
+          "view"
+        ],
+        "scope": null,
+        "originDecisionId": "0eae4370-aeac-400e-b1e7-72975e3eb263",
+        "state": "active",
+        "revision": 1,
+        "resources": null
+      }
+    ],
+    "pending": [],
+    "policy": {
+      "agentId": "642b1989",
+      "lifecycleEpoch": 1,
+      "accessState": "open",
+      "authorityEpoch": 1,
+      "policyRevision": 1
+    },
+    "nextCursor": null
+  },
+  "decisions": [
+    {
+      "id": "7deb9d19-338e-4006-81d5-c6fbd0cd7358",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "4b87cc7b-d18b-43aa-8425-fab2d4759876",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "41cde51c-3643-47e6-86b9-02431323cd05",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    }
+  ],
+  "readFrame": {
+    "v": 1,
+    "id": "emwep70bsu",
+    "ts": "2026-11-13T08:11:28.743Z",
+    "conv": "cmwep6x694",
+    "type": "message.final",
+    "data": {
+      "itemId": "mmwep70brs",
+      "text": "ASIDE_RESULT Skip to content\nAdd/Remove Elements\n\n\nAdd Element\nPowered by Elemental Selenium and Sauce Labs",
+      "engineTurn": {
+        "id": "70ca9808-4622-4bbf-9f30-418c80121edc",
+        "sessionId": "01a1d3f6-1e7d-780c-bc0c-3e7c5258ae5a",
+        "messageTimestamp": 1794557488738,
+        "messageIndex": 2
+      }
+    },
+    "seq": 19
+  }
+}

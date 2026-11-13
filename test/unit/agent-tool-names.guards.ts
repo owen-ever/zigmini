@@ -198,10 +198,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(view.rows.map((row) => [row.key, row.label, row.value]), [["agent", "에이전트", "조사 에이전트"]]);
 			deepStrictEqual(view.labels, { tools: "도구", resources: "대상", source: "출처" });
 			deepStrictEqual(view.items.map((item) => [item.id, item.label, item.tools, item.resources, item.source, item.recorded]), [
-				["knowledge_read", "지식 폴더 읽기", "지식 폴더 읽기 - 읽기, 목록 보기", "knowledge", "기본 범위", null],
-				["knowledge_write", "지식 폴더에 쓰기(outputs, notes, MEMORY.md)", "지식 폴더에 파일 쓰기 - 쓰기; 지식 폴더 파일 고치기 - 쓰기", "knowledge/MEMORY.md, knowledge/notes, knowledge/outputs", "기본 범위", null],
-				["history_search", "대화 기록 검색", "대화 기록 검색 - 검색", "", "기본 범위", null],
-				["web", "웹 검색", "웹 검색 - 검색", "", "이 에이전트 설정(agent.md)에서 옴", null],
+				["knowledge_read", "지식 폴더 읽기", "지식 폴더 읽기", "knowledge", "기본 범위", null],
+				["knowledge_write", "지식 폴더에 쓰기(outputs, notes, MEMORY.md)", "지식 폴더에 파일 쓰기; 지식 폴더 파일 고치기", "knowledge/MEMORY.md, knowledge/notes, knowledge/outputs", "기본 범위", null],
+				["history_search", "대화 기록 검색", "대화 기록 검색", "", "기본 범위", null],
+				["web", "웹 검색", "웹 검색", "", "이 에이전트 설정(agent.md)에서 옴", null],
 			]);
 			deepStrictEqual(view.items.map((item) => item.internalNames), [["read"], ["write", "edit"], ["zgw_agent_history_search"], ["web_search"]]);
 			// Before an answer no item has a chip text.
@@ -217,7 +217,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ id: "bare", source: 3, grants: [] },
 			] }));
 			deepStrictEqual(odd.items.map((item) => [item.label, item.tools, item.resources, item.source, item.internalNames]), [
-				["custom_scope", "지식 폴더 읽기 - 읽기; frobnicator", "knowledge/notes", "공통 설정(defaults.md)에서 옴", ["read", "frobnicator"]],
+				["custom_scope", "지식 폴더 읽기; frobnicator", "knowledge/notes", "공통 설정(defaults.md)에서 옴", ["read", "frobnicator"]],
 				["bare", "", "", "", []],
 			]);
 			strictEqual(odd.rows[0]?.value, "abcdef01");
@@ -235,7 +235,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(view.rows.map((row) => row.label), ["Agent"]);
 			deepStrictEqual(view.labels, { tools: "Tools", resources: "Where", source: "Origin" });
 			deepStrictEqual(view.items.map((item) => item.label), ["Read the knowledge folder", "Write in the knowledge folder (outputs, notes, MEMORY.md)", "Conversation history search", "Web search"]);
-			deepStrictEqual(view.items.map((item) => item.tools), ["Read the knowledge folder - Read, List", "Write files in the knowledge folder - Write; Edit files in the knowledge folder - Write", "Conversation history search - Search", "Web search - Search"]);
+			deepStrictEqual(view.items.map((item) => item.tools), ["Read the knowledge folder", "Write files in the knowledge folder; Edit files in the knowledge folder", "Conversation history search", "Web search"]);
 			deepStrictEqual(view.items.map((item) => item.source), ["Built-in scope", "Built-in scope", "Built-in scope", "From this agent's settings (agent.md)"]);
 			deepStrictEqual(view.choices.map((choice) => choice.label), ["Allow", "Do not allow"]);
 			strictEqual(view.submitLabel, "Apply choices");
@@ -303,31 +303,31 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "search-lists-nothing-for-an-empty-query-and-matches-names-aliases-descriptions-and-internal-names", run: (m) => {
 		inLanguage(m, "ko", () => {
 			const d = m.decisions;
-			const pairs = (rows: { toolName: string; operation: string }[]) => rows.map((row) => `${row.toolName}.${row.operation}`);
+			const pairs = (rows: { toolName: string }[]) => rows.map((row) => row.toolName);
 			deepStrictEqual(d.searchToolCatalog(catalog(), ""), []);
 			deepStrictEqual(d.searchToolCatalog(catalog(), "   "), []);
 			deepStrictEqual(d.searchToolCatalog(catalog(), null), []);
 			deepStrictEqual(d.searchToolCatalog(null, "웹"), []);
 			deepStrictEqual(d.searchToolCatalog({ tools: "x" }, "웹"), []);
 			const browser = d.searchToolCatalog(catalog(), "브라우저");
-			deepStrictEqual(pairs(browser), ["zgw_aside.read", "zgw_aside.view", "zgw_aside.open_owned", "zgw_aside.navigate", "zgw_aside.click", "zgw_aside.fill", "zgw_aside.close"]);
-			deepStrictEqual(browser.map((row) => row.granted), [true, false, false, false, false, false, false]);
-			deepStrictEqual(browser[0], { toolName: "zgw_aside", operation: "read", tool: "Aside 브라우저 제어", operationLabel: "탭 읽기", description: "페이지 본문과 이미지 읽기", about: "탭을 열어 페이지를 읽고, 허용하면 클릭·입력합니다", granted: true });
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "웹")), ["web_search.search", "webfetch.fetch"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "파일")), ["read.read", "read.list", "write.write", "edit.write"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "지식")), ["read.read", "read.list", "write.write", "edit.write"]);
-			deepStrictEqual(d.searchToolCatalog(catalog(), "지식").map((row) => row.granted), [true, true, false, false]);
+			deepStrictEqual(pairs(browser), ["zgw_aside"]);
+			deepStrictEqual(browser.map((row) => row.granted), [true]);
+			deepStrictEqual(browser[0], { toolName: "zgw_aside", operations: ["read", "view", "open_owned", "navigate", "click", "fill", "close"], tool: "Aside 브라우저 제어", about: "탭을 열어 페이지를 읽고, 허용하면 클릭·입력합니다", granted: true });
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "웹")), ["web_search", "webfetch"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "파일")), ["read", "write", "edit"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "지식")), ["read", "write", "edit"]);
+			deepStrictEqual(d.searchToolCatalog(catalog(), "지식").map((row) => row.granted), [true, false, false]);
 			// Case-insensitive: the internal name, an alias and a display name in either case.
-			strictEqual(d.searchToolCatalog(catalog(), "ZGW_ASIDE").length, 7);
-			strictEqual(d.searchToolCatalog(catalog(), " Aside ").length, 7);
-			strictEqual(d.searchToolCatalog(catalog(), "Browser").length, 7);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "conversation")), ["zgw_agent_history_search.search"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "기록")), ["zgw_agent_history_search.search"]);
-			// An operation label or description narrows to that operation; a sentence word of the about line reaches the tool.
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "탭 닫기")), ["zgw_aside.close"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "목록 보기")), ["read.list"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "목록")), ["read.read", "read.list"]);
-			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "MEMORY.md")), ["write.write", "edit.write"]);
+			strictEqual(d.searchToolCatalog(catalog(), "ZGW_ASIDE").length, 1);
+			strictEqual(d.searchToolCatalog(catalog(), " Aside ").length, 1);
+			strictEqual(d.searchToolCatalog(catalog(), "Browser").length, 1);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "conversation")), ["zgw_agent_history_search"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "기록")), ["zgw_agent_history_search"]);
+			// Operation labels and descriptions are extra search words for the whole tool.
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "탭 닫기")), ["zgw_aside"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "목록 보기")), ["read"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "목록")), ["read"]);
+			deepStrictEqual(pairs(d.searchToolCatalog(catalog(), "MEMORY.md")), ["write", "edit"]);
 			deepStrictEqual(d.searchToolCatalog(catalog(), "zzz-none"), []);
 			// Malformed catalog rows are skipped; a tool without a key still reads by its name; granted outside a list counts as none.
 			const odd = d.searchToolCatalog({ tools: [
@@ -335,29 +335,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				{ toolName: "webfetch", operations: ["fetch", "", 7], granted: "fetch" },
 				{ toolName: "zgw_aside", operations: ["read", 9, "", "click"], granted: ["click"] },
 			] }, "검색");
-			deepStrictEqual(pairs(odd), ["webfetch.fetch"]);
-			deepStrictEqual(odd.map((row) => [row.tool, row.operationLabel, row.granted]), [["웹 페이지 가져오기", "가져오기", false]]);
+			deepStrictEqual(pairs(odd), ["webfetch"]);
+			deepStrictEqual(odd.map((row) => [row.tool, row.operations, row.granted]), [["웹 페이지 가져오기", ["fetch"], false]]);
 			const aside = d.searchToolCatalog({ tools: [{ toolName: "zgw_aside", operations: ["read", 9, "", "click"], granted: ["click"] }] }, "브라우저");
-			deepStrictEqual(aside.map((row) => [row.operation, row.operationLabel, row.granted]), [["read", "탭 읽기", false], ["click", "클릭", true]]);
-			deepStrictEqual(d.searchToolCatalog({ tools: [{ toolName: "x", toolKey: ASIDE_KEY, operations: ["read"] }] }, "탭").map((row) => [row.tool, row.operationLabel]), [["x", "탭 읽기"]]);
+			deepStrictEqual(aside.map((row) => [row.operations, row.granted]), [[["read", "click"], true]]);
+			deepStrictEqual(d.searchToolCatalog({ tools: [{ toolName: "x", toolKey: ASIDE_KEY, operations: ["read"] }] }, "탭").map((row) => [row.tool, row.operations]), [["x", ["read"]]]);
 		});
 		inLanguage(m, "en", () => {
 			const rows = m.decisions.searchToolCatalog(catalog(), "browser");
-			strictEqual(rows.length, 7);
-			strictEqual(rows[1]?.tool, "Aside browser control");
-			strictEqual(rows[1]?.operationLabel, "Capture tab");
+			strictEqual(rows.length, 1);
+			strictEqual(rows[0]?.tool, "Aside browser control");
+			deepStrictEqual(rows[0]?.operations, catalog().tools[0]?.operations);
 			deepStrictEqual(m.decisions.searchToolCatalog(catalog(), "웹").map((row) => row.tool), ["Web search", "Web page fetch"]);
-			deepStrictEqual(m.decisions.searchToolCatalog(catalog(), "knowledge").map((row) => row.operation), ["read", "list", "write", "write"]);
+			deepStrictEqual(m.decisions.searchToolCatalog(catalog(), "knowledge").map((row) => row.operations), [["read", "list"], ["write"], ["write"]]);
 		});
 	} },
-	{ name: "search-catalog-and-grant-requests-are-bound-to-the-agent-the-tool-and-one-operation", run: ({ agents: m }) => {
+	{ name: "search-catalog-and-grant-requests-are-bound-to-the-agent-and-all-tool-operations", run: ({ agents: m }) => {
 		deepStrictEqual(m.toolCatalogRequest("abcdef01"), { method: "GET", path: "/api/agents/abcdef01/tool-permissions/catalog" });
 		deepStrictEqual(m.toolCatalogRequest("a/b"), { method: "GET", path: "/api/agents/a%2Fb/tool-permissions/catalog" });
-		const request = m.toolGrantRequest("abcdef01", "zgw_aside", "click", "op-1");
-		deepStrictEqual(request, { method: "POST", path: "/api/agents/abcdef01/tool-permissions/grant", body: { operationId: "op-1", toolName: "zgw_aside", operations: ["click"] } });
+		const request = m.toolGrantRequest("abcdef01", "zgw_aside", ["read", "click"], "op-1");
+		deepStrictEqual(request, { method: "POST", path: "/api/agents/abcdef01/tool-permissions/grant", body: { operationId: "op-1", toolName: "zgw_aside", operations: ["read", "click"] } });
 		deepStrictEqual(Object.keys(request.body), ["operationId", "toolName", "operations"]);
-		deepStrictEqual(m.toolGrantRequest("a/b", "web_search", "search", "op-2").path, "/api/agents/a%2Fb/tool-permissions/grant");
-		deepStrictEqual(m.toolGrantRequest("abcdef01", "read", "list", "op-3").body.operations, ["list"]);
+		deepStrictEqual(m.toolGrantRequest("a/b", "web_search", ["search"], "op-2").path, "/api/agents/a%2Fb/tool-permissions/grant");
+		deepStrictEqual(m.toolGrantRequest("abcdef01", "read", ["read", "list"], "op-3").body.operations, ["read", "list"]);
 	} },
 	{ name: "search-the-missing-tool-code-is-explained-in-words-and-grant-rows-carry-the-internal-name", run: (m) => {
 		inLanguage(m, "ko", () => {

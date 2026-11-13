@@ -56,7 +56,7 @@ interface InboxContext {
 }
 
 const INBOX_FUNCTIONS = [
-	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions", "renderToolTargetPicker",
+	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions",
 	"renderToolGrantFields", "renderToolMigrationFields", "renderInboxItem",
 ] as const;
 
@@ -79,10 +79,10 @@ function inboxHarness(...items: DecisionInfo[]): InboxHarness {
 	const syncDecisionSurfaces = spy();
 	const drafts = new Map<string, { items: Record<string, string> }>();
 	const context = {
-		document, t, inbox, toolTargets: new Map(), toolMigrationDrafts: drafts, OPTION_STYLE: {},
+		document, t, inbox, toolMigrationDrafts: drafts, OPTION_STYLE: {},
 		agentState: { list: [{ id: "abcdef01", name: "조사 에이전트" }] },
 		state: { conversations: [{ id: "c1", title: "조사 에이전트", agentId: "abcdef01" }] },
-		submitDecision: submitDecision.fn, submitDecisionForm: submitDecisionForm.fn, loadToolTargets: () => Promise.resolve(), designateToolTarget: () => Promise.resolve(),
+		submitDecision: submitDecision.fn, submitDecisionForm: submitDecisionForm.fn,
 		syncDecisionSurfaces: syncDecisionSurfaces.fn, reviewLatest: () => {}, openDismiss: () => {}, showOriginal: () => {},
 		renderSourceContext: () => null, renderDismissConfirm: () => new FakeNode("div"), renderSecurityInboxItem: () => new FakeNode("li"),
 		describeAnswer: () => "", dateTimeLabel: () => "", optionLabel: (value: string) => value,
@@ -107,12 +107,12 @@ test("C9: the migration inbox item lists every scope with its label, tools, wher
 	const items = li.querySelectorAll(".inbox-tool-migration-item");
 	expect(items.map((item) => item.dataset.item)).toEqual(["knowledge_read", "knowledge_write", "history_search", "web"]);
 	expect(items.map((item) => item.querySelector(".inbox-tool-migration-label")?.textContent)).toEqual(["지식 폴더 읽기", "지식 폴더에 쓰기(outputs, notes, MEMORY.md)", "대화 기록 검색", "웹 검색"]);
-	expect(facts(items[0]!)).toEqual([["도구", "지식 폴더 읽기 - 읽기, 목록 보기"], ["대상", "knowledge"], ["출처", "기본 범위"]]);
+	expect(facts(items[0]!)).toEqual([["도구", "지식 폴더 읽기"], ["대상", "knowledge"], ["출처", "기본 범위"]]);
 	expect(items[0]!.querySelector("small.tool-internal-name")?.textContent).toBe("read");
-	expect(facts(items[1]!)).toEqual([["도구", "지식 폴더에 파일 쓰기 - 쓰기; 지식 폴더 파일 고치기 - 쓰기"], ["대상", "knowledge/MEMORY.md, knowledge/notes, knowledge/outputs"], ["출처", "기본 범위"]]);
+	expect(facts(items[1]!)).toEqual([["도구", "지식 폴더에 파일 쓰기; 지식 폴더 파일 고치기"], ["대상", "knowledge/MEMORY.md, knowledge/notes, knowledge/outputs"], ["출처", "기본 범위"]]);
 	expect(items[1]!.querySelector("small.tool-internal-name")?.textContent).toBe("write, edit");
-	expect(facts(items[2]!)).toEqual([["도구", "대화 기록 검색 - 검색"], ["출처", "기본 범위"]]);
-	expect(facts(items[3]!)).toEqual([["도구", "웹 검색 - 검색"], ["출처", "이 에이전트 설정(agent.md)에서 옴"]]);
+	expect(facts(items[2]!)).toEqual([["도구", "대화 기록 검색"], ["출처", "기본 범위"]]);
+	expect(facts(items[3]!)).toEqual([["도구", "웹 검색"], ["출처", "이 에이전트 설정(agent.md)에서 옴"]]);
 	expect(li.text).not.toContain(KNOWLEDGE);
 	expect(li.text).not.toContain(DIGEST);
 	expect(li.text).not.toContain("예");
@@ -200,7 +200,7 @@ test("C9: the English migration card renders the English dictionary on the same 
 		const li = inboxHarness(decision).render(decision);
 		expect(li.querySelector(".inbox-question")?.textContent).toBe("Confirm existing permissions");
 		expect(li.querySelectorAll(".inbox-tool-migration-label").map((node) => node.textContent)).toEqual(["Read the knowledge folder", "Write in the knowledge folder (outputs, notes, MEMORY.md)", "Conversation history search", "Web search"]);
-		expect(facts(li.querySelectorAll(".inbox-tool-migration-item")[3]!)).toEqual([["Tools", "Web search - Search"], ["Origin", "From this agent's settings (agent.md)"]]);
+		expect(facts(li.querySelectorAll(".inbox-tool-migration-item")[3]!)).toEqual([["Tools", "Web search"], ["Origin", "From this agent's settings (agent.md)"]]);
 		expect(li.querySelectorAll(".inbox-tool-migration-item")[0]!.querySelectorAll(".inbox-tool-migration-choice").map((button) => button.textContent)).toEqual(["Allow", "Do not allow"]);
 		expect(li.querySelector("[data-choice=\"apply\"]")?.textContent).toBe("Apply choices");
 		expect(li.querySelector("[data-choice=\"cancel\"]")?.textContent).toBe("Cancel");
@@ -261,9 +261,9 @@ const type = (section: FakeNode, query: string) => {
 	return section.querySelector("#pe-tool-search-results")!;
 };
 
-const resultRows = (results: FakeNode) => results.querySelectorAll(".pe-tool-result").map((row) => [row.dataset.tool, row.dataset.operation, row.querySelector(".pe-tool-add") ? "추가" : row.querySelector(".inbox-chip")?.textContent]);
+const resultRows = (results: FakeNode) => results.querySelectorAll(".pe-tool-result").map((row) => [row.dataset.tool, row.querySelector(".pe-tool-add") ? "추가" : row.querySelector(".inbox-chip")?.textContent]);
 
-test("item 2: the permission search lists nothing for an empty query and, for a query, the matching operations with 추가 or the 허용됨 mark; 추가 hands the row to the grant call", () => {
+test("item 2: the permission search lists one row per tool with 추가 or 허용됨 and adds the whole tool", () => {
 	const harness = editorHarness();
 	const section = harness.render();
 	const input = section.querySelector("#pe-tool-search")!;
@@ -277,23 +277,25 @@ test("item 2: the permission search lists nothing for an empty query and, for a 
 	expect(type(section, "   ").childNodes).toEqual([]);
 	const browser = type(section, "브라우저");
 	expect(resultRows(browser)).toEqual([
-		["zgw_aside", "read", "허용됨"], ["zgw_aside", "view", "추가"], ["zgw_aside", "open_owned", "추가"], ["zgw_aside", "navigate", "추가"], ["zgw_aside", "click", "추가"], ["zgw_aside", "fill", "추가"], ["zgw_aside", "close", "추가"],
+		["zgw_aside", "허용됨"],
 	]);
 	const rows = browser.querySelectorAll(".pe-tool-result");
 	expect(rows[0]!.querySelector(".pe-tool-name")?.text).toBe("Aside 브라우저 제어 zgw_aside");
 	expect(rows[0]!.querySelector(".pe-tool-name small.tool-internal-name")?.textContent).toBe("zgw_aside");
-	expect(rows[0]!.querySelector(".pe-tool-sub")?.textContent).toBe("탭 읽기 · 페이지 본문과 이미지 읽기");
+	expect(rows[0]!.querySelector(".pe-tool-sub")?.textContent).toBe(t("decisions.tool.about.zgw_aside"));
+	expect(rows[0]!.dataset.operation).toBeUndefined();
 	expect(rows[0]!.querySelector(".inbox-chip")?.className).toBe("inbox-chip chip-allowed");
 	expect(rows[0]!.querySelector(".pe-tool-add")).toBeNull();
-	const add = rows[1]!.querySelector(".pe-tool-add")!;
-	expect([add.textContent, add.className, add.getAttribute("aria-label"), add.disabled]).toEqual(["추가", "text-btn primary pe-tool-add", "Aside 브라우저 제어 · 탭 화면 캡처 추가", false]);
+	const web = type(section, "웹");
+	const add = web.querySelector(".pe-tool-add")!;
+	expect([add.textContent, add.className, add.getAttribute("aria-label"), add.disabled]).toEqual(["추가", "text-btn primary pe-tool-add", "웹 검색 추가", false]);
 	add.click();
 	expect(harness.addToolGrant.calls).toHaveLength(1);
 	expect(harness.addToolGrant.calls[0]![0]).toBe("abcdef01");
-	expect(harness.addToolGrant.calls[0]![1]).toEqual({ toolName: "zgw_aside", operation: "view", tool: "Aside 브라우저 제어", operationLabel: "탭 화면 캡처", description: "페이지 화면을 이미지로 캡처", about: "탭을 열어 페이지를 읽고, 허용하면 클릭·입력합니다", granted: false });
-	expect(resultRows(type(section, "웹"))).toEqual([["web_search", "search", "추가"], ["webfetch", "fetch", "추가"]]);
-	expect(type(section, "웹").querySelectorAll(".pe-tool-sub").map((node) => node.textContent)).toEqual(["검색 · 웹 검색", "가져오기 · 주소로 웹 페이지 한 장 가져오기"]);
-	expect(resultRows(type(section, "파일"))).toEqual([["read", "read", "허용됨"], ["read", "list", "허용됨"], ["write", "write", "추가"], ["edit", "write", "추가"]]);
+	expect(harness.addToolGrant.calls[0]![1]).toEqual({ toolName: "web_search", operations: ["search"], tool: "웹 검색", about: t("decisions.tool.about.web_search"), granted: false });
+	expect(resultRows(type(section, "웹"))).toEqual([["web_search", "추가"], ["webfetch", "추가"]]);
+	expect(type(section, "웹").querySelectorAll(".pe-tool-sub").map((node) => node.textContent)).toEqual([t("decisions.tool.about.web_search"), t("decisions.tool.about.webfetch")]);
+	expect(resultRows(type(section, "파일"))).toEqual([["read", "허용됨"], ["write", "추가"], ["edit", "추가"]]);
 	expect(resultRows(type(section, "지식"))).toEqual(resultRows(type(section, "파일")));
 	const none = type(section, "zzz");
 	expect(none.querySelectorAll(".pe-tool-result")).toEqual([]);
@@ -328,10 +330,10 @@ test("item 2: the first query loads the catalog once and shows the loading line;
 	const unsupported = editorHarness({ search: search({ query: "웹", status: "unsupported", catalog: null }) }).render().querySelector("#pe-tool-search-results")!;
 	expect(unsupported.querySelector(".pe-tool-status")?.textContent).toBe("이 게이트웨이 버전은 아직 권한 검색을 지원하지 않습니다.");
 	expect(unsupported.querySelector(".pe-tool-retry")).toBeNull();
-	const kept = editorHarness({ search: search({ query: "웹", adding: new Set(["web_search:search"]) }) });
+	const kept = editorHarness({ search: search({ query: "웹", adding: new Set(["web_search"]) }) });
 	const redrawn = kept.render();
 	expect(redrawn.querySelector("#pe-tool-search")?.value).toBe("웹");
-	expect(resultRows(redrawn.querySelector("#pe-tool-search-results")!)).toEqual([["web_search", "search", "추가"], ["webfetch", "fetch", "추가"]]);
+	expect(resultRows(redrawn.querySelector("#pe-tool-search-results")!)).toEqual([["web_search", "추가"], ["webfetch", "추가"]]);
 	expect(redrawn.querySelectorAll(".pe-tool-add").map((button) => button.disabled)).toEqual([true, false]);
 	expect(kept.loadToolCatalog.calls).toEqual([]);
 	// A ready catalog with an explanation left by a failed add keeps that line above the rows.
@@ -353,11 +355,12 @@ test("item 2: the English search renders the English labels, and the empty state
 		expect([input.placeholder, input.getAttribute("aria-label")]).toEqual(["Search permissions (e.g. browser, web, file)", "Search permissions"]);
 		const results = type(section, "browser");
 		const rows = results.querySelectorAll(".pe-tool-result");
-		expect(rows).toHaveLength(7);
+		expect(rows).toHaveLength(1);
 		expect(rows[0]!.querySelector(".inbox-chip")?.textContent).toBe("Allowed");
-		expect(rows[1]!.querySelector(".pe-tool-add")?.textContent).toBe("Add");
-		expect(rows[1]!.querySelector(".pe-tool-add")?.getAttribute("aria-label")).toBe("Add Aside browser control · Capture tab");
-		expect(rows[1]!.querySelector(".pe-tool-sub")?.textContent).toBe("Capture tab · Capture the page as an image");
+		const add = type(section, "web").querySelector(".pe-tool-add")!;
+		expect(add.textContent).toBe("Add");
+		expect(add.getAttribute("aria-label")).toBe("Add Web search");
+		expect(rows[0]!.querySelector(".pe-tool-sub")?.textContent).toBe(t("decisions.tool.about.zgw_aside"));
 		expect(type(section, "nothing-here").querySelector(".pe-tool-search-empty")?.textContent).toBe("No permission matches this search.");
 	});
 	const ko = editorHarness({ page: page({ items: [] }) }).render();
@@ -428,7 +431,7 @@ test("item 2 transport: the catalog loads through the owner session with the own
 	expect(harness.calls[1]!.init.headers).toEqual(OWNER_HEADERS);
 	expect(harness.view.search.status).toBe("ready");
 	expect(harness.view.search.catalog).toEqual(catalog());
-	expect(resultRows(harness.results)).toEqual([["web_search", "search", "추가"], ["webfetch", "fetch", "추가"]]);
+	expect(resultRows(harness.results)).toEqual([["web_search", "추가"], ["webfetch", "추가"]]);
 	const older = searchTransport([clientIssue, (url) => (url === CATALOG_URL ? { status: 404, body: { error: "not_found" } } : null)]);
 	await older.fns.loadToolCatalog("abcdef01");
 	expect(older.view.search.status).toBe("unsupported");
@@ -453,8 +456,8 @@ test("item 2 transport: the catalog loads through the owner session with the own
 	expect(busy.calls).toEqual([]);
 });
 
-test("item 2 transport: 추가 posts the grant with a fresh operationId, the tool and the one operation under the owner headers, then reloads the grant list and the catalog; a missing tool reads in words and keeps its line through the reload", async () => {
-	const row = decisions.searchToolCatalog(catalog(), "브라우저")[1]!;
+test("item 2 transport: 추가 posts every catalog operation under the owner headers then reloads the grant list and catalog", async () => {
+	const row = decisions.searchToolCatalog(catalog(), "브라우저")[0]!;
 	const after = catalog({ tools: catalog().tools.map((tool) => (tool.toolName === "zgw_aside" ? { ...tool, granted: ["read", "view"] } : tool)) });
 	const harness = searchTransport([
 		clientIssue,
@@ -468,13 +471,13 @@ test("item 2 transport: 추가 posts the grant with a fresh operationId, the too
 	expect(Object.keys(body)).toEqual(["operationId", "toolName", "operations"]);
 	expect(body.operationId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 	expect(body.toolName).toBe("zgw_aside");
-	expect(body.operations).toEqual(["view"]);
+	expect(body.operations).toEqual(["read", "view", "open_owned", "navigate", "click", "fill", "close"]);
 	expect(harness.loadToolPermissions.calls).toEqual([["abcdef01"]]);
-	expect(harness.view.note).toEqual({ text: "Aside 브라우저 제어 · 탭 화면 캡처 권한을 추가했습니다. 바로 적용됩니다.", error: false });
+	expect(harness.view.note).toEqual({ text: "Aside 브라우저 제어 권한을 추가했습니다. 바로 적용됩니다.", error: false });
 	await harness.until(() => harness.view.search.status === "ready");
 	expect(harness.view.search.catalog).toEqual(after);
 	expect(harness.view.search.adding.size).toBe(0);
-	expect(resultRows(harness.results)[1]).toEqual(["zgw_aside", "view", "허용됨"]);
+	expect(resultRows(harness.results)).toEqual([["zgw_aside", "허용됨"]]);
 	const missing = searchTransport([
 		clientIssue,
 		(url) => (url === GRANT_URL ? { status: 404, body: { error: "tool_not_found" } } : null),
@@ -487,13 +490,13 @@ test("item 2 transport: 추가 posts the grant with a fresh operationId, the too
 	await missing.until(() => missing.view.search.status === "ready");
 	expect(missing.view.search.note?.text).toBe("이 게이트웨이에 없는 도구입니다. 검색 결과를 다시 불러왔습니다.");
 	expect(missing.results.querySelector(".pe-tool-status")?.textContent).toBe("이 게이트웨이에 없는 도구입니다. 검색 결과를 다시 불러왔습니다.");
-	expect(missing.results.querySelectorAll(".pe-tool-result")).toHaveLength(7);
+	expect(missing.results.querySelectorAll(".pe-tool-result")).toHaveLength(1);
 	const invalid = searchTransport([clientIssue, (url) => (url === GRANT_URL ? { status: 400, body: { error: "tool_request_invalid" } } : null)], { search: search({ query: "브라우저" }) });
 	await invalid.fns.addToolGrant("abcdef01", row);
 	expect(invalid.view.search).toMatchObject({ status: "ready", note: { text: "요청 형식을 게이트웨이가 받지 않았습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.", error: true } });
 	expect(invalid.calls.filter((call) => call.url === CATALOG_URL)).toEqual([]);
 	expect(invalid.results.querySelector(".pe-tool-status.error")?.textContent).toBe("요청 형식을 게이트웨이가 받지 않았습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.");
-	const twice = searchTransport([clientIssue], { search: search({ query: "브라우저", adding: new Set(["zgw_aside:view"]) }) });
+	const twice = searchTransport([clientIssue], { search: search({ query: "브라우저", adding: new Set(["zgw_aside"]) }) });
 	await twice.fns.addToolGrant("abcdef01", row);
 	expect(twice.calls).toEqual([]);
 });

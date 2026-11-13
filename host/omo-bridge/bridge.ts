@@ -13,7 +13,6 @@ import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-gu
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
-import { listAsideTabs } from "./aside-tabs.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -505,15 +504,6 @@ const server = Bun.serve<Link>({
 						success: false,
 						error: "maintenance_held",
 					}));
-					return;
-				}
-				// 294 D4: the owner's Aside tab picker asks the bridge (token-authenticated link) for the tab list; the CLI lists
-				// only and no agent session is involved, so a link without a requester identity is answered too.
-				if (record(request) && request.type === "zgw_aside_tabs") {
-					const id = request.id;
-					const answer = (body: Record<string, unknown>) => deliver(link, JSON.stringify({ type: "response", id, command: "zgw_aside_tabs", ...body }));
-					void listAsideTabs().then((data) => answer({ success: true, data }),
-						(error: unknown) => answer({ success: false, error: error instanceof Error ? error.message : String(error) }));
 					return;
 				}
 				if (record(request) && link.identity) {

@@ -128,7 +128,16 @@ test("bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every
 		const exited = h.waitForOutput(/after a generation drain; not restarting/, "drained OMO exit", 120_000);
 		expect((await internal(`ws://127.0.0.1:${bPort}`, "/internal/generation", { action: "drain" })).status).toBe(200);
 		await exited;
+		const afterExit = logs.join("").length;
 		await mainTurn(client, "third turn on slot a");
+		// Bug 345: slot b's client keeps reconnecting to the exited OMO. That releases slot b's sessions at most once (no
+		// repeated release and recovery), and the handoff shows no recovery error in the chat.
+		const reconnects = () => logs.join("").slice(afterExit).match(/zgw\.native_lifecycle [^\n]*"event":"connecting"/g)?.length ?? 0;
+		await logged("drained slot b reconnect attempts", () => reconnects() >= 2);
+		console.log(`BUG345 reconnects=${reconnects()} releases=${logs.join("").match(/slot b OMO has exited; releasing its sessions/g)?.length ?? 0} ` +
+			`errors=${client.events.filter((event) => event.type === "error").length}`);
+		expect(logs.join("").match(/slot b OMO has exited; releasing its sessions/g)?.length ?? 0).toBeLessThanOrEqual(1);
+		expect(client.events.filter((event) => event.type === "error")).toEqual([]);
 		const heldHash = new Bun.CryptoHasher("sha256").update("session_held").digest("hex");
 		expect(logs.join("")).not.toContain("session_held");
 		expect(logs.join("")).not.toContain(heldHash);

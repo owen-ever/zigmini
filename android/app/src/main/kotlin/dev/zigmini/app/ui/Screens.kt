@@ -183,7 +183,6 @@ import dev.zigmini.core.TOOL_MIGRATION_PURPOSE
 import dev.zigmini.core.toolGrantProposal
 import dev.zigmini.core.toolMigrationProposal
 import dev.zigmini.core.toolDisplayName
-import dev.zigmini.core.operationLabel
 import dev.zigmini.core.migrationItemLabel
 import dev.zigmini.core.migrationSourceLabel
 import dev.zigmini.core.displayLines
@@ -395,7 +394,7 @@ internal fun PillButton(
         } else {
             Column {
                 Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                Text(description, fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f))
+                OptionMarkdown(description, Color.White.copy(alpha = 0.85f))
             }
         }
         trailing?.invoke(this)
@@ -413,7 +412,7 @@ internal fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifi
 private fun ChoiceTag(label: String, description: String? = null, modifier: Modifier = Modifier) {
     Column(modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         Text(label, color = Zig.muted, fontSize = 13.sp)
-        if (!description.isNullOrBlank()) Text(description, color = Zig.muted, fontSize = 12.sp)
+        if (!description.isNullOrBlank()) OptionMarkdown(description, Zig.muted)
     }
 }
 
@@ -1350,7 +1349,9 @@ fun ActionCard(item: ChatItem.Action, inbox: InboxState, online: Boolean, action
         Column(Modifier.padding(12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(req.title.ifBlank { sx("screens.card.title") }, color = Zig.text, fontWeight = FontWeight.Bold)
             if (req.detail.isNotBlank()) {
-                Text(req.detail, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp))
+                // A permission request's detail is the tool input (a command), shown literally; other details are prose.
+                if (!req.permission) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp)) { QuestionMarkdown(req.detail) }
+                else Text(req.detail, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp))
             }
             val kind = if (req.permission) sx("screens.permission") else if (req.method == "question") sx("screens.question") else req.method
             val deadline = req.deadlineAt?.let { sx("screens.deadline", "time" to clock(it)) } ?: sx("screens.noDeadline")
@@ -1506,7 +1507,7 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
 @Composable
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
-        Text(questionHeader(q, LocalUiLanguage.current), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
+        QuestionPrompt(q)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
                 val chosen = draft.picked[q.id].orEmpty()
@@ -1692,7 +1693,9 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         val lang = LocalUiLanguage.current
         Text(workLabel(decision, lang), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(req.title.ifBlank { if (decision.permission) sx("screens.permissionRequest") else sx("screens.question") }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (req.detail.isNotBlank()) DetailText(req.detail)
+        if (req.detail.isNotBlank()) {
+            DetailText(req.detail, markdown = !req.permission)
+        }
         SourceContext(decision.sourceContext())
         timesLabel(decision, lang).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
         Text(waitReason(decision, lang), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
@@ -1861,10 +1864,15 @@ internal fun SourceContext(messages: List<ContextMessage>) {
 }
 
 @Composable
-private fun DetailText(detail: String) {
+private fun DetailText(detail: String, markdown: Boolean = false) {
     var expanded by rememberSaveable(detail) { mutableStateOf(false) }
     var clipped by remember(detail) { mutableStateOf(false) }
-    Text(
+    if (markdown) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp)) {
+            QuestionMarkdown(detail, maxLines = if (expanded) Int.MAX_VALUE else DETAIL_LINES,
+                onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow })
+        }
+    } else Text(
         detail,
         color = Zig.text,
         fontFamily = FontFamily.Monospace,
@@ -1955,29 +1963,33 @@ private fun Unsupported() {
 @Composable
 private fun OriginalChoices(req: ActionRequest) {
     val lang = LocalUiLanguage.current
-    val groups: List<Pair<String?, List<QuestionOption>>> = when (req.method) {
+    val groups: List<Pair<Question?, List<QuestionOption>>> = when (req.method) {
         "select" -> listOf(null to req.options.map { QuestionOption(optionLabel(it, lang)) })
         "confirm" -> listOf(null to listOf(QuestionOption(sl(lang, "screens.yes")), QuestionOption(sl(lang, "screens.no"))))
-        "question" -> req.questions.map { questionHeader(it, lang) to it.options }
+        "question" -> req.questions.map { it to it.options }
         else -> emptyList()
     }.filter { (header, options) -> header != null || options.isNotEmpty() }
     if (groups.isEmpty()) return
     Text(sx("screens.originalChoices"), color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    for ((header, options) in groups) {
-        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
+    for ((question, options) in groups) {
+        if (question != null) QuestionPrompt(question)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in options) ChoiceTag(option.label, option.description, Modifier.testTag("decision-choice"))
         }
     }
 }
 
-/** One question's line: its header, text and the multi-select / optional hints, the same on the form and read-only. */
-private fun questionHeader(q: Question, lang: UiLanguage): String =
-    listOfNotNull(
-        q.header?.let { "[$it]" }, q.question,
-        if (q.multiSelect) sl(lang, "screens.question.multi") else null, if (!q.required) sl(lang, "screens.question.optional") else null,
-    )
-        .joinToString(" ")
+/** Only the question body is Markdown; labels and answer hints remain literal on both card paths. */
+@Composable
+private fun QuestionPrompt(q: Question) {
+    q.header?.let { OutlineTag("[$it]") }
+    QuestionMarkdown(q.question)
+    val hints = listOfNotNull(
+        if (q.multiSelect) sx("screens.question.multi") else null,
+        if (!q.required) sx("screens.question.optional") else null,
+    ).joinToString(" ")
+    if (hints.isNotEmpty()) Text(hints, color = Zig.muted, fontSize = 13.sp, style = DecisionParagraphStyle)
+}
 
 @Composable
 private fun FailureLine(failure: DecisionFailure) {
@@ -2120,7 +2132,7 @@ private fun scopeText(scope: kotlinx.serialization.json.JsonElement): String = w
 }
 
 /**
- * A tool purpose decision (294 C8): the server's proposal, then Allow this scope / Do not allow as the structured
+ * A tool purpose decision (294 C8): the server's proposal, then Allow this tool / Do not allow as the structured
  * toolGrant answer for exactly that proposal digest. Cancelling is the inbox's Delete. A proposal this app cannot read
  * is reviewed on the web; a plain confirm is never offered.
  */
@@ -2145,7 +2157,6 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         } else sx("screens.tool.sourceDirect"))
         ToolRow(sx("screens.tool.tool"), toolDisplayName(proposal.tool, lang))
         ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
-        ToolRow(sx("screens.tool.operation"), operationLabel(proposal.tool, proposal.operation, lang))
         ToolRow(sx("screens.tool.duration"), sx(copy.duration))
         Text(sx(copy.note), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
         Text(sx(copy.restriction), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
@@ -2228,7 +2239,7 @@ private fun ToolMigrationBody(a: Answering, actions: AppActions, inChat: Boolean
     }
 }
 
-/** One migration item: its readable label and source, the tools, operations and targets it covers, and its own Allow / Do not allow. */
+/** One migration item: its readable label and source, the tools and targets it covers, and its own Allow / Do not allow. */
 @Composable
 private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled: Boolean, choose: (Boolean) -> Unit) {
     val lang = LocalUiLanguage.current
@@ -2240,7 +2251,6 @@ private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled
         Text(migrationItemLabel(item.id, lang), color = Zig.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         ToolRow(sx("screens.tool.migration.source"), migrationSourceLabel(item.source, lang))
         ToolRow(sx("screens.tool.tool"), lines.tools)
-        if (lines.operations.isNotEmpty()) ToolRow(sx("screens.tool.operation"), lines.operations)
         if (lines.resources.isNotEmpty()) ToolRow(sx("screens.tool.target"), lines.resources)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((label, value) in listOf(sx("screens.tool.migration.allow") to true, sx("screens.tool.migration.deny") to false)) {
@@ -2293,7 +2303,6 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
             current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
             else -> {
                 ToolRow(sx("screens.tool.tool"), toolDisplayName(current.toolKey.originalName, lang))
-                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", ") { operationLabel(current.toolKey.originalName, it, lang) })
                 ToolRow(sx("screens.tool.target"), scopeText(current.scope))
                 PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
                     modifier = Modifier.testTag("tool-revoke")) {

@@ -179,16 +179,15 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.tool.sourceCollaboration" to ("Request from collaborating agent {agent}" to "협업 에이전트 {agent}의 의뢰"),
     "screens.tool.tool" to ("Tool" to "도구"),
     "screens.tool.target" to ("Target" to "대상"),
-    "screens.tool.operation" to ("Operation" to "동작"),
     "screens.tool.duration" to ("Duration" to "유지 기간"),
     "screens.tool.untilRevoked" to ("Until revoked" to "권한을 회수할 때까지"),
     "screens.tool.notAgain" to (
-        "If you allow this, you won't be asked again for the same target and operation." to
-            "허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다."
+        "Allowing lets this agent use every function of this tool until you revoke access. It will not ask again within this tool." to
+            "허용하면 권한을 회수할 때까지 이 에이전트가 이 도구의 모든 기능을 사용할 수 있습니다. 이 도구 안에서는 다시 묻지 않습니다."
         ),
     "screens.tool.notOther" to (
-        "Posting, typing and actions on other targets stay blocked." to
-            "게시, 입력, 다른 대상의 조작은 허용하지 않습니다."
+        "Other tools ask for permission separately." to
+            "다른 도구는 별도로 사용 허가를 요청합니다."
         ),
     "screens.tool.addedScope" to ("Approve the added scope" to "추가 범위를 확인합니다"),
     "screens.tool.actionTitle" to ("Confirm one action" to "동작 한 번 확인"),
@@ -198,7 +197,7 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
             "허용하면 이 요소에 이 동작을 정확히 한 번 실행합니다. 요소나 값이 바뀌면 다시 묻습니다."
         ),
     "screens.tool.actionRestriction" to ("Nothing else is clicked, typed or posted." to "다른 클릭, 입력, 게시는 하지 않습니다."),
-    "screens.tool.allow" to ("Allow this scope" to "이 범위 허용"),
+    "screens.tool.allow" to ("Allow this tool" to "이 도구 허용"),
     "screens.tool.deny" to ("Do not allow" to "허용하지 않음"),
     "screens.tool.allowed" to ("Access allowed." to "권한을 허용했습니다."),
     "screens.tool.denied" to ("Access was not granted. Nothing was run." to "권한을 허용하지 않았습니다. 도구는 실행하지 않았습니다."),
@@ -225,19 +224,6 @@ val ScreensStrings: Map<String, Pair<String, String>> = mapOf(
     "screens.tool.name.write" to ("Write files in the knowledge folder" to "지식 폴더에 파일 쓰기"),
     "screens.tool.name.edit" to ("Edit files in the knowledge folder" to "지식 폴더 파일 고치기"),
     "screens.tool.name.zgw_agent_history_search" to ("Conversation history search" to "대화 기록 검색"),
-    // Catalog operations: a tool's own label first (screens.tool.op.<tool>.<op>), then the shared one (screens.tool.op.<op>).
-    "screens.tool.op.zgw_aside.read" to ("Read a tab" to "탭 읽기"),
-    "screens.tool.op.zgw_aside.view" to ("View a tab" to "탭 화면 보기"),
-    "screens.tool.op.zgw_aside.open_owned" to ("Open a work tab" to "작업 탭 열기"),
-    "screens.tool.op.zgw_aside.navigate" to ("Move a work tab to a page" to "작업 탭 페이지 이동"),
-    "screens.tool.op.zgw_aside.click" to ("Click" to "클릭"),
-    "screens.tool.op.zgw_aside.fill" to ("Type" to "입력"),
-    "screens.tool.op.zgw_aside.close" to ("Close a work tab" to "작업 탭 닫기"),
-    "screens.tool.op.read" to ("Read" to "읽기"),
-    "screens.tool.op.list" to ("List" to "목록 보기"),
-    "screens.tool.op.write" to ("Write" to "쓰기"),
-    "screens.tool.op.search" to ("Search" to "검색"),
-    "screens.tool.op.fetch" to ("Fetch" to "가져오기"),
     // The migration card (purpose agent_tool_migration): one choice per existing scope.
     "screens.tool.migration.title" to ("Confirm existing tool access" to "기존 도구 권한 확인"),
     "screens.tool.migration.intro" to (

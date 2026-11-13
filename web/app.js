@@ -10,11 +10,11 @@ import {
 	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
+	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionParts, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
-	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
-	interpretDesignate, isToolGrant, operationLabel, ownerAnswerRequired, ownerHeaders, scopeText, targetCandidates, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
+	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, clientExpired, composeToolGrantResponse, featureHeaders, interpretClientIssue,
+	isToolGrant, operationLabel, ownerAnswerRequired, ownerHeaders, scopeText, toolErrorText, toolGrantOutcomeText, toolGrantView, toolName,
 	composeToolMigrationResponse, isToolCard, isToolMigration, searchToolCatalog, toolCardTitle, toolMigrationOutcomeText, toolMigrationView,
 	artifactReviewOutcome, artifactReviewRequest, artifactReviewView, isArtifactReview,
 } from "./decisions.js";
@@ -703,6 +703,28 @@ function renderMarkdown(el, text) {
 	}
 }
 
+/** Question-card text (the question, the detail, an option's description) drawn like a chat message: Markdown through DOMPurify. */
+function cardMarkdown(tag, className, text) {
+	const el = document.createElement(tag);
+	el.className = `${className} msg-text`;
+	renderMarkdown(el, text);
+	return el;
+}
+
+/** A card's detail: Markdown prose, except a permission request's tool input (a command), which stays literal text. */
+function detailBlock(permission, text) {
+	return permission ? make("div", "approval-detail", text) : cardMarkdown("div", "approval-detail", text);
+}
+
+/** A question's head on a card: the [header] chip and the hints stay plain text around the question drawn as Markdown. */
+function questionHead(parts) {
+	const head = make("div", "approval-qtitle");
+	if (parts.header) head.append(make("span", "approval-qheader", `[${parts.header}]`));
+	head.append(cardMarkdown("div", "approval-qtext", parts.text));
+	if (parts.hints) head.append(make("span", "approval-qhint", parts.hints.trim()));
+	return head;
+}
+
 function textBlock(parent, text, streaming = false) {
 	const div = document.createElement("div");
 	div.className = `msg-text${streaming ? " streaming" : ""}`;
@@ -926,7 +948,7 @@ function renderCardBody(card, decision) {
 	card.setAttribute("aria-busy", String(busy));
 	const tool = isToolCard(decision);
 	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
-	if (!tool && payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) nodes.push(detailBlock(decision.permission, payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
 	if (tool) nodes.push(...renderToolGrantFields(decision, p, locked));
@@ -985,12 +1007,7 @@ function renderLegacyBody(card, req) {
 	title.className = "approval-title";
 	title.textContent = req.title || t("approval.confirmRequest");
 	card.append(title);
-	if (req.detail) {
-		const detail = document.createElement("div");
-		detail.className = "approval-detail";
-		detail.textContent = req.detail;
-		card.append(detail);
-	}
+	if (req.detail) card.append(detailBlock(req.permission, req.detail));
 	const meta = document.createElement("div");
 	meta.className = "approval-meta";
 	meta.textContent = `${deadlineLabel(req.deadlineAt)} · ${req.permission ? t("approval.permission") : req.method === "question" ? t("approval.question") : req.method}`;
@@ -1009,9 +1026,7 @@ function renderLegacyBody(card, req) {
 		for (const q of req.questions) {
 			const block = document.createElement("div");
 			block.className = "approval-question";
-			const head = document.createElement("div");
-			head.className = "approval-qtitle";
-			head.textContent = `${q.header ? `[${q.header}] ` : ""}${q.question}${q.multiSelect ? t("approval.multiSelect") : ""}`;
+			const head = questionHead({ header: q.header ?? "", text: q.question, hints: q.multiSelect ? t("approval.multiSelect") : "" });
 			const opts = document.createElement("div");
 			opts.className = "approval-options";
 			const chosen = new Set();
@@ -1026,11 +1041,7 @@ function renderLegacyBody(card, req) {
 					for (const el of opts.children) el.classList.toggle("picked", chosen.has(el.dataset.label));
 				});
 				b.dataset.label = o.label;
-				if (o.description) {
-					const small = document.createElement("small");
-					small.textContent = o.description;
-					b.append(small);
-				}
+				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
 			const other = document.createElement("input");
@@ -4046,7 +4057,7 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 		for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
 			const block = make("div", "approval-question");
 			const given = (form.answers[q.id] ??= { selected: [], text: "" });
-			block.append(make("div", "approval-qtitle", questionTitle(q)));
+			block.append(questionHead(questionParts(q)));
 			const opts = make("div", "approval-options");
 			const chosen = new Set(given.selected);
 			for (const o of Array.isArray(q.options) ? q.options : []) {
@@ -4063,7 +4074,7 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 				b.dataset.label = o.label;
 				b.classList.toggle("picked", chosen.has(o.label));
 				b.setAttribute("aria-pressed", String(chosen.has(o.label)));
-				if (o.description) b.append(make("small", null, o.description));
+				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
 			const other = make("input", "approval-input");
@@ -4101,11 +4112,12 @@ function renderSavedChoices(decision) {
 	box.append(make("div", "inbox-choices-label", t("decision.originalChoices")));
 	for (const group of saved) {
 		const block = make("div", "approval-question");
-		if (group.title) block.append(make("div", "approval-qtitle", group.title));
+		if (group.parts) block.append(questionHead(group.parts));
+		else if (group.title) block.append(make("div", "approval-qtitle", group.title));
 		const list = make("ul", "inbox-choice-list");
 		for (const o of group.options) {
 			const item = make("li", null, decision.method === "select" ? optionLabel(o.label) : o.label);
-			if (o.description) item.append(make("small", null, o.description));
+			if (o.description) item.append(cardMarkdown("small", "approval-option-desc", o.description));
 			list.append(item);
 		}
 		block.append(list);
@@ -4197,13 +4209,8 @@ function agentDisplayName(id) {
 	return agentState.list.find((agent) => agent.id === id)?.name ?? id;
 }
 
-/** decision id -> { status, candidates, note }: the open tabs the gateway listed for a card's target picker (C7, this screen only). */
-const toolTargets = new Map();
-
 /**
- * The tool grant card (294 C8): the design rows (agent, request source, tool, target, operation, duration), the two
- * notes, the tab picker while a borrowed tab is still unchosen, and the two direct answers. Allow stays off until the
- * tab is chosen; deny never needs one.
+ * The tool grant card: agent, request source, tool, target and duration, the two notes and the two direct answers.
  */
 function renderToolGrantFields(decision, p, locked) {
 	if (isToolMigration(decision)) return renderToolMigrationFields(decision, p, locked);
@@ -4219,17 +4226,16 @@ function renderToolGrantFields(decision, p, locked) {
 	const outcome = toolGrantOutcomeText(decision);
 	if (outcome) nodes.push(make("div", "inbox-note", outcome));
 	if (!p.form) return nodes;
-	if (view.targetNeeded) nodes.push(renderToolTargetPicker(decision, locked));
 	const choices = make("div", "approval-options inbox-tool-choices");
 	for (const choice of view.choices) {
 		const button = make("button", `btn ${choice.cls}`, choice.label);
 		button.type = "button";
 		button.dataset.choice = choice.choice;
-		button.disabled = locked || (choice.choice === "allow" && view.targetNeeded);
+		button.disabled = locked;
 		button.onclick = () => {
 			const composed = composeToolGrantResponse(decision, { choice: choice.choice });
 			if (!composed.ok) {
-				noteFor(decision.id, t(composed.reason === "target_required" ? "toolGrant.pickTabFirst" : "decision.incomplete"), true);
+				noteFor(decision.id, t("decision.incomplete"), true);
 				syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
 				return;
 			}
@@ -4323,85 +4329,6 @@ function renderToolMigrationFields(decision, p, locked) {
 	actions.append(apply, cancel);
 	nodes.push(actions);
 	return nodes;
-}
-
-function renderToolTargetPicker(decision, locked) {
-	const targets = toolTargets.get(decision.id) ?? { status: "idle", candidates: [], note: null };
-	const box = make("div", "inbox-tool-targets");
-	box.setAttribute("role", "group");
-	box.setAttribute("aria-label", t("toolGrant.targets"));
-	const head = make("div", "inbox-tool-targets-head");
-	const load = make("button", "text-btn", t(targets.status === "ready" ? "toolGrant.reloadTabs" : "toolGrant.loadTabs"));
-	load.type = "button";
-	load.disabled = locked || targets.status === "loading" || targets.status === "designating";
-	load.onclick = () => void loadToolTargets(decision);
-	head.append(make("span", "inbox-tool-targets-label", t("toolGrant.pickTab")), load);
-	const status = make("div", `inbox-note${targets.note?.error ? " error" : ""}`, targets.status === "loading" ? t("common.checking") : targets.note?.text ?? "");
-	status.setAttribute("role", "status");
-	box.append(head, status);
-	if (targets.status !== "ready" && targets.status !== "designating") return box;
-	if (targets.candidates.length === 0) box.append(make("p", "inbox-tool-targets-empty", t("toolGrant.tabsEmpty")));
-	const list = make("div", "approval-options inbox-tool-target-list");
-	for (const candidate of targets.candidates) {
-		const button = make("button", "btn neutral inbox-tool-target", candidate.title);
-		button.type = "button";
-		button.dataset.candidate = candidate.id;
-		button.disabled = locked || targets.status === "designating";
-		if (candidate.suggested) button.append(make("small", "inbox-tool-target-suggested", t("toolGrant.suggested")));
-		button.append(make("small", "inbox-tool-target-url", candidate.url));
-		button.onclick = () => void designateToolTarget(decision, candidate);
-		list.append(button);
-	}
-	box.append(list);
-	return box;
-}
-
-async function loadToolTargets(decision) {
-	const current = toolTargets.get(decision.id);
-	if (current?.status === "loading" || current?.status === "designating") return;
-	toolTargets.set(decision.id, { status: "loading", candidates: current?.candidates ?? [], note: null });
-	syncDecisionSurfaces(decision);
-	const { status, body, client } = await agentToolFetch(candidatesPath(decision), { method: "GET" });
-	let next;
-	if (!client) next = { status: "failed", candidates: [], note: { text: agentToolClientLine("toolGrant"), error: true } };
-	else if (status === 200) next = { status: "ready", candidates: targetCandidates(body), note: null };
-	else if (status === 404) next = { status: "unsupported", candidates: [], note: { text: t("toolGrant.tabsUnsupported"), error: true } };
-	else if (status === 0) next = { status: "failed", candidates: [], note: { text: t("toolGrant.tabsFailed"), error: true } };
-	else next = { status: "failed", candidates: [], note: { text: toolErrorText(body?.error, status), error: true } };
-	toolTargets.set(decision.id, next);
-	syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
-}
-
-/** Binds the chosen tab; the gateway answers with the re-proposed card, whose digest the allow button then confirms (C7). */
-async function designateToolTarget(decision, candidate) {
-	const current = toolTargets.get(decision.id);
-	if (!current || current.status !== "ready") return;
-	toolTargets.set(decision.id, { ...current, status: "designating", note: null });
-	syncDecisionSurfaces(decision);
-	const request = designateRequest(decision, candidate.id);
-	const { status, body, client } = await agentToolFetch(request.path, { method: request.method, headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
-	const result = client ? interpretDesignate(status, body) : { kind: "client", error: null };
-	switch (result.kind) {
-		case "accepted":
-			toolTargets.delete(decision.id);
-			applyDecision(inbox.state, result.decision);
-			noteFor(decision.id, t("toolGrant.tabChosen"));
-			break;
-		case "conflict":
-			if (result.decision) applyDecision(inbox.state, result.decision);
-			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: t("toolGrant.tabConflict"), error: true } });
-			break;
-		case "unsupported":
-			toolTargets.set(decision.id, { status: "unsupported", candidates: [], note: { text: t("toolGrant.tabsUnsupported"), error: true } });
-			break;
-		case "client":
-			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: agentToolClientLine("toolGrant"), error: true } });
-			break;
-		default:
-			toolTargets.set(decision.id, { ...current, status: "ready", note: { text: toolErrorText(result.error, status), error: true } });
-	}
-	syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
-	renderInboxList();
 }
 
 /**
@@ -4532,7 +4459,7 @@ function renderInboxItem(decision) {
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
-	if (!tool && payload.detail) li.append(make("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));
 	const context = renderSourceContext(payload);
 	if (context) li.append(context);
 	if (decision.answer && !tool) li.append(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
@@ -7008,7 +6935,7 @@ function renderToolGrantRow(agentId, row, page) {
 	const name = make("div", "pe-list-name pe-tool-name", row.tool);
 	if (row.internalName) name.append(make("small", "tool-internal-name", row.internalName));
 	name.append(make("span", `inbox-chip chip-${row.state}`, row.stateLabel));
-	main.append(name, make("div", "pe-list-sub pe-tool-sub", [row.operation, row.target].filter(Boolean).join(" · ")));
+	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.target));
 	main.append(make("div", "pe-tool-meta", t("agents.tool.meta", { decision: row.origin, revision: row.revision })));
 	li.append(main);
 	const holder = make("div", "pe-tool-switch");
@@ -7058,8 +6985,8 @@ function diffLine(grant, edit) {
 }
 
 /**
- * The inline scope editor of one grant: the granted operations as role=switch rows (off narrows) and every list value
- * of the scope as text (fewer values narrow, more widen). The diff line and the save button update in place, so typing
+ * The inline scope editor of one grant: every list value of the scope as text (fewer values narrow, more widen).
+ * The diff line and the save button update in place, so typing
  * never redraws the field under the caret.
  */
 function renderScopeEditor(agentId, grant, row) {
@@ -7076,28 +7003,6 @@ function renderScopeEditor(agentId, grant, row) {
 		diff.classList.toggle("widen", edit.kind === "widen");
 		save.disabled = edit.kind === "same" || view.busy.has(row.id);
 	};
-	const ops = make("div", "pe-tool-ops");
-	ops.append(make("div", "pe-tool-edit-label", t("agents.tool.edit.operations")));
-	for (const operation of row.operations) {
-		const line = make("div", "switch-row pe-tool-op");
-		const toggle = make("button", "switch");
-		toggle.type = "button";
-		toggle.id = `pe-tool-op-${row.id}-${operation}`;
-		toggle.setAttribute("role", "switch");
-		toggle.dataset.operation = operation;
-		const on = () => draft.operations.includes(operation);
-		renderSwitch(toggle, on());
-		toggle.onclick = () => {
-			draft.operations = on() ? draft.operations.filter((entry) => entry !== operation) : row.operations.filter((entry) => entry === operation || draft.operations.includes(entry));
-			renderSwitch(toggle, on());
-			update();
-		};
-		const label = make("label", "switch-label", operationLabel(grant.toolKey, operation));
-		label.htmlFor = toggle.id;
-		line.append(toggle, label);
-		ops.append(line);
-	}
-	box.append(ops);
 	for (const [key, text] of Object.entries(draft.text)) {
 		const field = make("label", "pe-tool-scope-field");
 		field.append(make("span", "pe-tool-edit-label", t("agents.tool.edit.scope", { key })));
@@ -7178,19 +7083,18 @@ function renderToolSearchResults(agentId, results) {
 function renderToolSearchRow(agentId, row) {
 	const li = make("li", "pe-list-row pe-tool-result");
 	li.dataset.tool = row.toolName;
-	li.dataset.operation = row.operation;
 	const main = make("div", "pe-list-main pe-tool-main");
 	const name = make("div", "pe-list-name pe-tool-name", row.tool);
 	name.append(make("small", "tool-internal-name", row.toolName));
-	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.description && row.description !== row.operationLabel ? `${row.operationLabel} · ${row.description}` : row.operationLabel));
+	main.append(name, make("div", "pe-list-sub pe-tool-sub", row.about));
 	li.append(main);
 	if (row.granted) {
 		li.append(make("span", "inbox-chip chip-allowed", t("agents.tool.search.allowed")));
 		return li;
 	}
 	const add = peButton(t("agents.tool.search.add"), () => void addToolGrant(agentId, row), null, "text-btn primary pe-tool-add");
-	add.setAttribute("aria-label", t("agents.tool.search.addLabel", { tool: row.tool, operation: row.operationLabel }));
-	add.disabled = agentToolView.search.adding.has(`${row.toolName}:${row.operation}`);
+	add.setAttribute("aria-label", t("agents.tool.search.addLabel", { tool: row.tool }));
+	add.disabled = agentToolView.search.adding.has(row.toolName);
 	li.append(add);
 	return li;
 }
@@ -7236,18 +7140,18 @@ async function loadToolCatalog(agentId, { force = false } = {}) {
 async function addToolGrant(agentId, row) {
 	const view = agentToolView;
 	const search = view.search;
-	const key = `${row.toolName}:${row.operation}`;
+	const key = row.toolName;
 	if (view.agentId !== agentId || search.adding.has(key)) return;
 	search.adding.add(key);
 	search.note = null;
 	refreshToolSearchResults(agentId);
-	const request = toolGrantRequest(agentId, row.toolName, row.operation, crypto.randomUUID());
+	const request = toolGrantRequest(agentId, row.toolName, row.operations, crypto.randomUUID());
 	const answer = await agentToolFetch(request.path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request.body) });
 	search.adding.delete(key);
 	if (view.agentId !== agentId || view.search !== search) return;
 	const result = answer.client ? interpretPermissionResponse(answer.status, answer.body) : { kind: "network" };
 	if (result.kind === "ok") {
-		view.note = { text: t("agents.tool.search.added", { tool: row.tool, operation: row.operationLabel }), error: false };
+		view.note = { text: t("agents.tool.search.added", { tool: row.tool }), error: false };
 		search.status = "idle";
 		search.catalog = null;
 		void loadToolCatalog(agentId);
