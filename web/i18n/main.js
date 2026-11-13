@@ -585,6 +585,7 @@ const STRINGS = [
 	["toolGrant.tabChosen", "The tab was set. Now allow this scope.", "탭을 지정했습니다. 이제 이 범위를 허용해 주세요."],
 	["toolGrant.tabConflict", "The request changed while choosing. Check the latest content and choose again.", "선택하는 사이 요청이 바뀌었습니다. 최신 내용을 확인한 뒤 다시 골라 주세요."],
 	["toolGrant.pickTabFirst", "Choose the tab first.", "먼저 탭을 골라 주세요."],
+	["toolMigration.incomplete", "Choose allow or do not allow for every item first.", "먼저 모든 항목에 허용 여부를 골라 주세요."],
 	["toolGrant.clientUnavailable", "Tool access cannot be confirmed from this screen. Use the web screen opened directly at the gateway address.", "이 화면에서는 도구 권한을 확인할 수 없습니다. 게이트웨이 주소로 직접 연 웹 화면에서 확인해 주세요."],
 	["toolGrant.clientOffline", "Could not reach the gateway for the confirmation session. The answer was not sent.", "확인 세션을 받기 위한 게이트웨이 연결에 실패했습니다. 답은 보내지 않았습니다."],
 ];

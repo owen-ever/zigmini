@@ -173,7 +173,7 @@ export interface Port {
 }
 export interface Call { readonly path: string; readonly body: unknown; }
 export interface Machine {
-	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement; button: FakeElement };
+	readonly ui: { input: FakeElement; menu: FakeElement; tray: FakeElement; note: FakeElement };
 	readonly api: HostFileComposer;
 	readonly port: Port;
 	readonly calls: Call[];
@@ -195,15 +195,17 @@ export interface Machine {
 /** Mounts the real composer on the fake DOM with a synthetic port. */
 export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 	installDom();
-	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div"), button: new FakeElement("button") };
+	const ui = { input: new FakeElement("textarea"), menu: new FakeElement("section"), tray: new FakeElement("ul"), note: new FakeElement("div") };
 	ui.menu.id = "host-file-menu";
 	active = ui.input;
 	let conv = "A", pending = 0;
 	const calls: Call[] = [], selected: string[] = [], spans: (AttachmentSpan | null)[] = [];
+	let rewriting = false;
 	const waiters: Array<() => void> = [], idlers: Array<() => void> = [];
 	const port: Port = {
 		picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [] }),
-		list: () => ({ entries: [file("entry-a", "a.txt")] }),
+		// The Mac filter keeps names containing the query; this one starts with it, so the prefix rule keeps it too.
+		list: body => ({ entries: [file("entry-a", `${body.query ?? ""}a.txt`)] }),
 		select: () => receipt(),
 		status: id => readyStatus(id),
 		discard: () => ({}),
@@ -214,6 +216,18 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 		conv: () => conv, conversations: () => ["A", "B"], closeSlash() {}, retry() {},
 		changed: () => { for (const waiter of [...waiters]) waiter(); },
 		selected: (draft, span) => { selected.push(draft.conv); spans.push(span); },
+		// The composer's rewrite as web/app.js does it: replace the span (or insert at the caret), then the input event.
+		// A rewrite that triggers another rewrite would loop in a real input box too; the fake drops the nested one, so
+		// such a loop shows as a wrong input or listing (an assertion) instead of a stack overflow outside any test.
+		rewrite: (span, text) => {
+			if (rewriting) return;
+			rewriting = true;
+			try {
+				const value = ui.input.value;
+				ui.input.value = value.slice(0, span.start) + text + value.slice(span.end); ui.input.selectionStart = span.start + text.length;
+				api.input();
+			} finally { rewriting = false; }
+		},
 		request: async (path, body) => {
 			pending++; calls.push({ path, body });
 			try {
@@ -248,7 +262,7 @@ export function machine(m: Module, overrides: Partial<Port> = {}): Machine {
 		rows: () => need(find(ui.menu, el => el.id === "host-file-list"), "listbox").children,
 		query: () => need(find(ui.menu, el => el.id === "host-file-query"), "query"),
 		status: () => need(find(ui.menu, el => el.className === "host-file-status"), "status"),
-		async open(text = "@a") { ui.input.value = text; ui.input.selectionStart = text.length; await api.open(); },
+		async open(text = "@") { ui.input.value = text; ui.input.selectionStart = text.length; await api.open(); },
 		until(predicate, what) {
 			const signal = new Promise<void>(resolve => {
 				const check = (): void => { if (!predicate()) return; waiters.splice(waiters.indexOf(check), 1); resolve(); };
@@ -443,14 +457,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.key("a"), false);
 		strictEqual(selects(s).length, 0);
 		strictEqual(s.api.visible, true);
-		// Query composition: Enter is left alone and selects nothing; the menu stays.
-		s.query().oncompositionstart?.({});
-		strictEqual(s.api.composing, true);
-		strictEqual(s.key("Enter"), false);
-		strictEqual(selects(s).length, 0);
-		s.query().oncompositionend?.({});
-		strictEqual(s.api.composing, false);
-		await s.idle();
 		// Arrows walk selectable rows only, in both directions, with wrap-around.
 		strictEqual(s.key("ArrowDown"), true); strictEqual(s.ui.input.getAttribute("aria-activedescendant"), "host-file-option-2");
 		strictEqual(s.key("ArrowDown"), true); strictEqual(s.ui.input.getAttribute("aria-activedescendant"), "host-file-option-3");
@@ -486,7 +492,8 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 			select: () => { throw fail(CODE); },
 		});
 		await s.open();
-		const row = s.rows()[1]!;
+		const row = s.rows()[1];
+		ok(row, "refused row listed");
 		strictEqual(row.text.includes(CODE), false);
 		strictEqual(row.children[1]?.textContent, t("documents.disabled"));
 		strictEqual(s.rows()[0]?.children.length, 1);
@@ -523,15 +530,9 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.ui.input.getAttribute("aria-autocomplete"), "list");
 		strictEqual(s.ui.input.getAttribute("aria-controls"), "host-file-list");
 		strictEqual(s.ui.input.getAttribute("aria-activedescendant"), "host-file-option-0");
-		const combo = s.query();
-		strictEqual(combo.getAttribute("role"), "combobox");
-		strictEqual(combo.getAttribute("aria-expanded"), "true");
-		strictEqual(combo.getAttribute("aria-controls"), "host-file-list");
-		strictEqual(combo.getAttribute("aria-activedescendant"), "host-file-option-0");
 		strictEqual(s.rows()[0]?.parent?.getAttribute("role"), "listbox");
 		strictEqual(s.rows()[0]?.getAttribute("role"), "option");
 		strictEqual(s.rows()[0]?.getAttribute("aria-selected"), "true");
-		strictEqual(s.ui.button.getAttribute("aria-expanded"), "true");
 		strictEqual(s.ui.menu.hidden, false);
 		// When: Escape closes it. Then: the textarea is a plain textbox again and no popup combobox remains.
 		strictEqual(s.key("Escape"), true);
@@ -543,7 +544,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(s.ui.input.hasAttribute("aria-controls"), false);
 		strictEqual(s.ui.input.hasAttribute("aria-activedescendant"), false);
 		strictEqual(s.ui.input.getAttribute("aria-autocomplete"), "list");
-		strictEqual(s.ui.button.getAttribute("aria-expanded"), "false");
 		// Reopening restores the references, and Enter then selects: closing left no composition flag behind.
 		await s.open();
 		strictEqual(s.ui.input.getAttribute("aria-controls"), "host-file-list");
@@ -644,17 +644,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await again.idle();
 		strictEqual(again.key("Enter", { keyCode: 13 }), true);
 		strictEqual(selects(again).length, 0);
-		// The popup search box has the same guard: compositionend there, then the committing Enter, then its keyup.
-		const q = machine(m);
-		await q.open();
-		q.query().oncompositionstart?.({});
-		q.query().oncompositionend?.({});
-		await q.idle();
-		strictEqual(q.key("Enter", { keyCode: 13 }), true);
-		strictEqual(selects(q).length, 0);
-		q.query().onkeyup?.({ type: "keyup", key: "Enter" });
-		strictEqual(q.key("Enter", { keyCode: 13 }), true);
-		strictEqual(selects(q).length, 1);
 	} },
 	{ name: "with no @ flow the key that ends an IME composition is left alone, so Enter still sends", async run(m) {
 		const plain = (s: Machine) => { s.ui.input.value = "안녕하세"; s.ui.input.selectionStart = 4; s.api.composition(true); s.ui.input.value = "안녕하세요"; s.ui.input.selectionStart = 5; };
@@ -699,7 +688,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await held.reached();
 		strictEqual(pending.api.visible, true);
 		strictEqual(pending.key("Enter", { keyCode: 13 }), true);
-		held.resolve({ entries: [file("entry-a", "a.txt")] });
+		held.resolve({ entries: [file("entry-a", "보고서.txt")] });
 		await pending.idle();
 		strictEqual(selects(pending).length, 0);
 		pending.ui.input.dispatchEvent({ type: "keyup", key: "Enter" });
@@ -716,21 +705,6 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		roll.ui.input.dispatchEvent({ type: "keyup", key: "Enter" });
 		strictEqual(roll.key("Enter", { keyCode: 13 }), true);
 		strictEqual(selects(roll).length, 1);
-		// The popup search box follows the same keyup rule: a rolled-over letter keyup keeps the guard, the Enter keyup releases it.
-		const box = machine(m);
-		await box.open();
-		box.query().oncompositionstart?.({});
-		box.query().oncompositionend?.({});
-		await box.idle();
-		box.query().onkeyup?.({ type: "keyup", key: "ㅓ" });
-		strictEqual(box.key("Enter", { keyCode: 13 }), true);
-		strictEqual(selects(box).length, 0);
-		box.query().oncompositionstart?.({});
-		box.query().oncompositionend?.({});
-		await box.idle();
-		box.query().onkeyup?.({ type: "keyup", key: "Enter" });
-		strictEqual(box.key("Enter", { keyCode: 13 }), true);
-		strictEqual(selects(box).length, 1);
 	} },
 	{ name: "rows render in the shared menu idiom: one name span titled with the full name, directories marked, reasons as descriptions", async run(m) {
 		// Given: a listing with a directory, a plain file and a disabled entry.
@@ -738,7 +712,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		await s.open();
 		const [dir, doc, link] = s.rows();
 		strictEqual(dir?.children.length, 1);
-		strictEqual(dir?.children[0]?.textContent, "▸ Documents");
+		strictEqual(dir?.children[0]?.textContent, "Documents/");
 		strictEqual(dir?.children[0]?.title, "Documents");
 		strictEqual(doc?.children.length, 1);
 		strictEqual(doc?.children[0]?.textContent, "분석 보고서.pdf");
@@ -747,7 +721,7 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		strictEqual(link?.children[1]?.tagName, "SMALL");
 		strictEqual(link?.children[1]?.textContent, t("documents.entry.symlink_not_allowed"));
 		strictEqual(link?.getAttribute("aria-disabled"), "true");
-		// Then: the panel keeps its three regions in order (toolbar, listbox, status) and the status is empty while rows exist.
+		// Then: the panel keeps its three regions in order (path note, listbox, status) and the status is empty while rows exist.
 		strictEqual(s.ui.menu.children.length, 3);
 		strictEqual(s.ui.menu.children[1]?.id, "host-file-list");
 		strictEqual(s.status().textContent, "");
@@ -809,36 +783,60 @@ export const MACHINE_GUARDS: readonly Guard<Module>[] = [
 		try { for (const lang of ["en", "ko"] as const) { ok(setLanguage(lang, noDom)); for (const code of codes) ok(t(`documents.entry.${code}`) !== `documents.entry.${code}`, `${lang} ${code}`); } }
 		finally { setLanguage(before, noDom); }
 	} },
-	{ name: "entering a folder consumes the typed query: the listing is unfiltered and the selector keeps only its @", async run(m) {
-		// Given: a root holding the "many" folder; folders answer only an empty query, as the Mac filter would.
-		const dir = { entryToken: "dir-many", name: "many", kind: "directory", selectable: true };
-		const s = machine(m, {
-			picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Home", entryToken: "dir-home" }] }),
-			list: body => body.directoryToken === "dir-root" ? { entries: [dir] } : body.query === "" ? { entries: [file(`${body.directoryToken}-1`, `${body.directoryToken}-1.txt`)] } : { entries: [] },
-		});
-		await s.open("@many");
-		// When: Enter enters the highlighted folder.
+	{ name: "the @ path walks folders from home: a folder row writes its path, the text after the last slash filters names by prefix", async run(m) {
+		// Given: home holds a Documents folder; the fake filters by substring in one folder, as the Mac selector does.
+		const docs = { entryToken: "dir-docs", name: "Documents", kind: "directory", selectable: true };
+		const folders: Record<string, unknown[]> = {
+			// A folder whose name only contains "Documents" comes first: the walk must take the exact name, never it.
+			"dir-home": [{ entryToken: "dir-arch", name: "Documents archive", kind: "directory", selectable: true }, docs, file("n", "notes.txt"), file("h", ".hidden")],
+			"dir-docs": [file("r1", "report.pdf"), file("r2", "Readme.md"), file("c", "core.txt")],
+		};
+		const port = {
+			picker: () => ({ pickerId: "picker-1", currentDirectoryToken: "dir-root", rootEntries: [{ name: "Computer", entryToken: "dir-root" }, { name: "Home", entryToken: "dir-home" }] }),
+			list: (body: Record<string, unknown>) => ({ entries: (folders[body.directoryToken as string] ?? []).filter(e => (e as { name: string }).name.toLowerCase().includes(String(body.query).toLowerCase())) }),
+		};
+		const s = machine(m, port);
+		const lists = (x: Machine) => x.calls.filter(c => c.path.endsWith("/list")).map(c => c.body as Record<string, unknown>);
+		const names = (x: Machine) => x.rows().map(row => row.text);
+		// When: only "@" is typed. Then: the home folder lists (never the Computer root), hidden names stay out.
+		await s.open("@");
+		deepStrictEqual(lists(s).at(-1), { directoryToken: "dir-home", query: "", showHidden: false });
+		deepStrictEqual(names(s), ["Documents archive/", "Documents/", "notes.txt", ".hidden"]);
+		strictEqual(s.ui.menu.children[0]?.textContent, "~/");
+		strictEqual(s.key("ArrowDown"), true);
+		// When: Enter picks the folder row. Then: the selector becomes its path and the folder lists; nothing is selected.
 		strictEqual(s.key("Enter"), true);
-		// Then: the consumed query text is handed over at once and leaves the "@" standing.
-		deepStrictEqual(s.spans, [{ start: 1, end: 5, query: "many", raw: "many" }]);
-		strictEqual(m.replaceAttachmentQuery("@many", s.spans[0]!), "@");
 		await s.idle();
-		const lists = () => s.calls.filter(c => c.path.endsWith("/list")).map(c => c.body as Record<string, unknown>);
-		deepStrictEqual(lists().at(-1), { directoryToken: "dir-many", query: "", showHidden: false });
-		deepStrictEqual(s.rows().map(row => row.text), ["dir-many-1.txt"]);
-		strictEqual(s.query().value, "");
-		// And: the composer's own input event for the rewritten text lists nothing again.
-		const count = lists().length;
-		s.ui.input.value = "@"; s.ui.input.selectionStart = 1; s.api.input(); await s.idle();
-		strictEqual(lists().length, count);
-		// When: a folder search is typed and Home is pressed, that search is consumed as well.
-		s.query().value = "zz"; s.query().oninput?.({ isComposing: false }); await s.idle();
-		strictEqual(s.rows().length, 0);
-		const home = s.ui.menu.querySelectorAll("button").find(b => b.textContent === t("documents.home"));
-		ok(home); home.onclick?.({}); await s.idle();
-		deepStrictEqual(lists().at(-1), { directoryToken: "dir-home", query: "", showHidden: false });
-		deepStrictEqual(s.rows().map(row => row.text), ["dir-home-1.txt"]);
-		strictEqual(s.spans.length, 1);
+		strictEqual(s.ui.input.value, "@Documents/");
+		strictEqual(selects(s).length, 0);
+		deepStrictEqual(lists(s).at(-1), { directoryToken: "dir-docs", query: "", showHidden: false });
+		strictEqual(s.ui.menu.children[0]?.textContent, "~/Documents/");
+		// When: a name start is typed after the slash. Then: only names starting with it remain, in any letter case.
+		await s.open("@Documents/re");
+		deepStrictEqual(lists(s).at(-1), { directoryToken: "dir-docs", query: "re", showHidden: false });
+		deepStrictEqual(names(s), ["report.pdf", "Readme.md"]);
+		// A typed path from a fresh menu walks each folder by its exact name; a leading "~" is home.
+		const typed = machine(m, port);
+		await typed.open("@~/Documents/co");
+		deepStrictEqual(lists(typed), [{ directoryToken: "dir-home", query: "Documents", showHidden: false }, { directoryToken: "dir-docs", query: "co", showHidden: false }]);
+		deepStrictEqual(names(typed), ["core.txt"]);
+		// A dot start shows hidden names; a folder that does not exist says so in words and lists nothing.
+		await typed.open("@.h");
+		deepStrictEqual(lists(typed).at(-1), { directoryToken: "dir-home", query: ".h", showHidden: true });
+		deepStrictEqual(names(typed), [".hidden"]);
+		await typed.open("@Missing/");
+		deepStrictEqual(names(typed), []);
+		strictEqual(typed.status().textContent?.startsWith(t("documents.folder_not_found")), true);
+		ok(t("documents.folder_not_found") !== "documents.folder_not_found");
+		// A typed folder on a later page of its parent is still found: the walk follows the parent's next pages.
+		const paged = machine(m, {
+			picker: port.picker,
+			list: body => body.directoryToken === "dir-deep" ? { entries: [file("z", "zz.txt")] }
+				: body.cursor === "page-2" ? { entries: [{ entryToken: "dir-deep", name: "Deep", kind: "directory", selectable: true }] }
+				: { entries: [], nextCursor: "page-2" },
+		});
+		await paged.open("@Deep/");
+		deepStrictEqual(names(paged), ["zz.txt"]);
 	} },
 	{ name: "the menus are lifted above the visible tray and notice by their measured height", async run(m) {
 		// Given: the composer hosting the menu, with the tray 100px and the notice 30px above its top edge.
@@ -1057,18 +1055,24 @@ export const MACHINE_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/attachments.js", anchor: "composition(active) { composing = active; committed = !active;", lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (committed) { committed = false;", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'ui.input.addEventListener("keyup", ev => { if (!LETTER.test(ev.key ?? "")) committed = false; });', lines: 2 },
-	{ file: "web/attachments.js", anchor: "query.oncompositionend = () => { if (picker === p) { queryComposing = false; committed = true;", lines: 1 },
-	{ file: "web/attachments.js", anchor: 'query.onkeyup = ev => { if (!LETTER.test(ev.key ?? "")) committed = false; };', lines: 1 },
-	{ file: "web/attachments.js", anchor: 'const name = node("span", `${entry.kind === "directory"', lines: 1 },
+	{ file: "web/attachments.js", anchor: 'const name = node("span", `${entry.name}${entry.kind === "directory"', lines: 1 },
 	{ file: "web/attachments.js", anchor: "if (!entry.selectable) row.append", lines: 1 },
 	{ file: "web/attachments.js", anchor: "!!draft.submission || !!(item.removed && item.busy)", lines: 1 },
-	{ file: "web/attachments.js", anchor: "if (composing || queryComposing || ev.isComposing", lines: 1 },
+	{ file: "web/attachments.js", anchor: "if (composing || ev.isComposing", lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Escape") { close(); return true; }', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {', lines: 3 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Tab" && (picker.loading || picker.index < 0))', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (ev.key === "Enter" || ev.key === "Tab") {', lines: 1 },
 	{ file: "web/attachments.js", anchor: "const key = `documents.entry.${code}`; return t(key) === key", lines: 1 },
-	{ file: "web/attachments.js", anchor: 'const query = span?.query ?? "", changed = query !== picker.query;', lines: 3 },
+	{ file: "web/attachments.js", anchor: "const changed = span.query !== picker.query;", lines: 3 },
+	{ file: "web/attachments.js", anchor: "const segments = parts.filter((s, i) =>", lines: 1 },
+	{ file: "web/attachments.js", anchor: "return name.toLowerCase().startsWith(prefix.toLowerCase());", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'showHidden: query.startsWith("."),', lines: 1 },
+	{ file: "web/attachments.js", anchor: 'found = result.entries.find(e => e.name === segments[i] && e.kind === "directory");', lines: 2 },
+	{ file: "web/attachments.js", anchor: "if (!found) throw new HostFileError(\"folder_not_found\");", lines: 1 },
+	{ file: "web/attachments.js", anchor: 'if (row.kind === "directory") {', lines: 4 },
+	{ file: "web/attachments.js", anchor: 'const home = result.rootEntries.find(r => r?.name === "Home"', lines: 2 },
+	{ file: "web/attachments.js", anchor: "if (!span) return;", lines: 1 },
 	{ file: "web/attachments.js", anchor: "const above = [ui.tray, ui.note].filter(el => el.offsetParent !== null)", lines: 4 },
 	{ file: "web/attachments.js", anchor: 'if (!actions.confirm(t("documents.revokeConfirm"', lines: 1 },
 	{ file: "web/attachments.js", anchor: 'if (status.state === "revoked") { unavailable(null); return; }', lines: 1 },

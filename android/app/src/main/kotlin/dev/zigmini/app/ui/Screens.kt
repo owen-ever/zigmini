@@ -178,7 +178,15 @@ import dev.zigmini.core.DecisionKind
 import dev.zigmini.core.AgentToolPermissions
 import dev.zigmini.core.ToolGrantProposal
 import dev.zigmini.core.ToolGrantRevokeResult
+import dev.zigmini.core.ToolMigrationItem
+import dev.zigmini.core.TOOL_MIGRATION_PURPOSE
 import dev.zigmini.core.toolGrantProposal
+import dev.zigmini.core.toolMigrationProposal
+import dev.zigmini.core.toolDisplayName
+import dev.zigmini.core.operationLabel
+import dev.zigmini.core.migrationItemLabel
+import dev.zigmini.core.migrationSourceLabel
+import dev.zigmini.core.displayLines
 import dev.zigmini.core.cardCopy
 import dev.zigmini.core.ContextMessage
 import dev.zigmini.core.sourceContext
@@ -210,7 +218,7 @@ class AppActions(
     val pickImages: () -> Unit = {},
     val openHostFiles: (String) -> Unit = {},
     val closeHostFiles: () -> Unit = {},
-    val listHostFiles: (String?, String, Boolean?, Boolean) -> Unit = { _, _, _, _ -> },
+    val browseHostFiles: (String, Boolean) -> Unit = { _, _ -> },
     val selectHostFile: (dev.zigmini.core.HostEntry, () -> Unit) -> Unit = { _, _ -> },
     val prepareHostDocument: (String, String) -> Unit = { _, _ -> },
     val removeHostDocument: (String) -> Unit = {},
@@ -592,8 +600,17 @@ fun ChatScreen(
     val currentConv by rememberUpdatedState(state.chat.conv)
     val hostEntries = state.hostDraft?.listing?.entries.orEmpty().filter { it.selectable }
     val hostPick = { entry: dev.zigmini.core.HostEntry ->
-        if (entry.kind == "directory") actions.listHostFiles(entry.entryToken, "", null, false)
-        else {
+        if (entry.kind == "directory") {
+            // The draft names the folder, so the menu follows it; a name the @ span cannot hold is browsed without rewriting the draft.
+            val folder = hostSpan?.let { span ->
+                val query = dev.zigmini.core.hostFolderQuery(span.query, entry.name)
+                val text = dev.zigmini.core.replaceHostQuery(draft.text, span, query)
+                val caret = span.start + 1 + query.length
+                TextFieldValue(text, TextRange(caret)).takeIf { dev.zigmini.core.hostQuery(text, caret)?.start == span.start }
+            }
+            if (folder != null) setDraft(folder)
+            else actions.browseHostFiles(dev.zigmini.core.hostFolderQuery(state.hostDraft?.query.orEmpty(), entry.name), false)
+        } else {
             val before = draft
             val conv = state.chat.conv
             actions.selectHostFile(entry) {
@@ -1442,7 +1459,7 @@ private class AnswerDraft {
                 }
                 comment = response.comment.orEmpty()
             }
-            DecisionResponse.Deferred, is DecisionResponse.ToolGrant, null -> Unit
+            DecisionResponse.Deferred, is DecisionResponse.ToolGrant, is DecisionResponse.ToolMigration, null -> Unit
         }
     }
 
@@ -1819,6 +1836,8 @@ private fun describe(response: DecisionResponse, lang: UiLanguage): String = whe
         .joinToString(" / ")
     DecisionResponse.Deferred -> sl(lang, "screens.answer.later")
     is DecisionResponse.ToolGrant -> if (response.allow) sl(lang, "screens.tool.allowed") else sl(lang, "screens.tool.denied")
+    is DecisionResponse.ToolMigration ->
+        sl(lang, "screens.tool.migration.answered", "allowed" to response.items.count { it.value }.toString(), "total" to response.items.size.toString())
 }
 
 /** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
@@ -2027,7 +2046,7 @@ private fun DecisionBody(a: Answering, actions: AppActions, inChat: Boolean) {
         actions.confirmLatest(id)
     }
     if (a.decision.toolPurpose != null) {
-        ToolGrantBody(a, actions, inChat, review)
+        if (a.decision.toolPurpose == TOOL_MIGRATION_PURPOSE) ToolMigrationBody(a, actions, inChat, review) else ToolGrantBody(a, actions, inChat, review)
         return
     }
     // A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
@@ -2114,6 +2133,7 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         return
     }
     val copy = proposal.cardCopy()
+    val lang = LocalUiLanguage.current
     Column(Modifier.fillMaxWidth().testTag("tool-proposal"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(sx(copy.title), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if ((a.decision.payload as? kotlinx.serialization.json.JsonObject)?.containsKey("oldGrant") == true) {
@@ -2123,15 +2143,15 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         ToolRow(sx("screens.tool.source"), if (proposal.originKind == "agent_collaboration") {
             sx("screens.tool.sourceCollaboration", "agent" to (proposal.originAgentId ?: "-"))
         } else sx("screens.tool.sourceDirect"))
-        ToolRow(sx("screens.tool.tool"), proposal.tool)
+        ToolRow(sx("screens.tool.tool"), toolDisplayName(proposal.tool, lang))
         ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
-        ToolRow(sx("screens.tool.operation"), proposal.operation)
+        ToolRow(sx("screens.tool.operation"), operationLabel(proposal.tool, proposal.operation, lang))
         ToolRow(sx("screens.tool.duration"), sx(copy.duration))
         Text(sx(copy.note), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
         Text(sx(copy.restriction), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
     }
     val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolGrant
-    recorded?.let { Text(describe(it, LocalUiLanguage.current), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
+    recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
     a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
     if (a.uncertain != null && a.reference == null) {
@@ -2153,6 +2173,84 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         }
     }
     if (recorded?.allow == true) ToolGrantManage(a.decision.id, proposal, a.online, actions)
+}
+
+/**
+ * An agent_tool_migration decision (C9): every scope an existing agent had before access cards, each with its own Allow /
+ * Do not allow, sent together as one toolMigration answer for exactly this proposal digest once every item has a choice.
+ * Cancelling is the inbox's Delete. A proposal this app cannot read is reviewed on the web.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToolMigrationBody(a: Answering, actions: AppActions, inChat: Boolean, review: () -> Unit) {
+    val proposal = a.decision.toolMigrationProposal()
+    if (proposal == null) {
+        Text(sx("screens.tool.webOnly"), color = Zig.text, fontSize = 13.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("tool-web-only"))
+        return
+    }
+    val lang = LocalUiLanguage.current
+    val recorded = responseOf(a.decision.answer) as? DecisionResponse.ToolMigration
+    // An answer whose reply was lost is picked again, so the retry is the very same request; after a conflict the choices start empty.
+    val choices = remember(a.decision.id, a.decision.revision, a.reference) {
+        mutableStateMapOf<String, Boolean>().apply { (a.uncertain?.response as? DecisionResponse.ToolMigration)?.let { putAll(it.items) } }
+    }
+    val live = a.view.kind == DecisionKind.Live
+    Column(Modifier.fillMaxWidth().testTag("tool-migration"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(sx("screens.tool.migration.title"), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        ToolRow(sx("screens.tool.agent"), proposal.agentId)
+        Text(sx("screens.tool.migration.intro"), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
+        for (item in proposal.items) {
+            MigrationItemCard(item, choice = recorded?.items?.get(item.id) ?: choices[item.id], enabled = live && recorded == null && !a.locked) { choices[item.id] = it }
+        }
+    }
+    recorded?.let { Text(describe(it, lang), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("tool-answer")) }
+    a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
+    a.inbox.failures[a.decision.id]?.let { FailureLine(it) }
+    if (a.uncertain != null && a.reference == null) {
+        PillButton(sx("screens.reconfirm"), Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
+    }
+    val body = if (proposal.items.all { it.id in choices }) {
+        DecisionResponse.ToolMigration(proposal.proposalDigest, proposal.items.associate { it.id to choices.getValue(it.id) })
+    } else null
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (live) {
+            PillButton(if (a.busy) sx("screens.sending") else sx("screens.tool.migration.send"), Zig.ok, enabled = body != null && a.allows("answer", body),
+                modifier = Modifier.testTag("tool-migration-send")) { body?.let { b -> a.request("answer", b)?.let { actions.submitDecision(a.decision.id, it) } } }
+        }
+        if (!inChat) {
+            TextButton(onClick = { actions.openOriginal(a.decision) }, modifier = Modifier.testTag("decision-original")) {
+                Text(sx("screens.showOriginal"), color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    if (live && body == null) {
+        Text(sx("screens.tool.migration.incomplete"), color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("tool-migration-incomplete"))
+    }
+}
+
+/** One migration item: its readable label and source, the tools, operations and targets it covers, and its own Allow / Do not allow. */
+@Composable
+private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled: Boolean, choose: (Boolean) -> Unit) {
+    val lang = LocalUiLanguage.current
+    val lines = item.displayLines(lang)
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag("tool-migration-${item.id}"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(migrationItemLabel(item.id, lang), color = Zig.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        ToolRow(sx("screens.tool.migration.source"), migrationSourceLabel(item.source, lang))
+        ToolRow(sx("screens.tool.tool"), lines.tools)
+        if (lines.operations.isNotEmpty()) ToolRow(sx("screens.tool.operation"), lines.operations)
+        if (lines.resources.isNotEmpty()) ToolRow(sx("screens.tool.target"), lines.resources)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((label, value) in listOf(sx("screens.tool.migration.allow") to true, sx("screens.tool.migration.deny") to false)) {
+                val on = choice == value
+                PillButton(label, if (on) Zig.accent else Zig.neutral, enabled = enabled, modifier = Modifier.semantics { selected = on }.testTag("tool-migration-choice")) {
+                    choose(value)
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -2194,8 +2292,8 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
             !loaded -> Text(sx("screens.loadingList"), color = Zig.muted, fontSize = 13.sp)
             current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
             else -> {
-                ToolRow(sx("screens.tool.tool"), current.toolKey.originalName)
-                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", "))
+                ToolRow(sx("screens.tool.tool"), toolDisplayName(current.toolKey.originalName, lang))
+                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", ") { operationLabel(current.toolKey.originalName, it, lang) })
                 ToolRow(sx("screens.tool.target"), scopeText(current.scope))
                 PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
                     modifier = Modifier.testTag("tool-revoke")) {
@@ -2401,8 +2499,6 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             val canAttach = !state.sendingImages && !state.preparingImages && state.hostDraft?.submission == null &&
                 state.attachments.size + state.hostDraft?.documents.orEmpty().size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
-            PillButton(hostLabel("Mac files", "Mac 파일"), Zig.neutral, enabled = state.hostSupported && state.hostDraft?.submission == null,
-                modifier = Modifier.testTag("host-attach")) { actions.openHostFiles("") }
             // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
             if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {

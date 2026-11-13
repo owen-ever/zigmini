@@ -199,7 +199,7 @@ The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) open
 
 ## Attaching files from the gateway Mac
 
-Type `@` in the web or registered Android input box, or use **Mac files**, to attach a file from the Mac that runs the gateway. Files on the browser's computer or on the phone aren't listed. There's no extra folder or device setup.
+Type `@` in the web or registered Android input box to attach a file from the Mac that runs the gateway. Files on the browser's computer or on the phone aren't listed. There's no extra folder or device setup.
 
 - **Formats and limits:** HTML, Markdown, TXT and PDF, up to 10 MiB per file and 4 documents per message. Each web or phone client can hold 16 unsent files and 64 MiB.
 - **Snapshot:** selecting a file saves a private copy that can't change. Editing the source afterwards has no effect.
@@ -216,6 +216,8 @@ Details are in "Files on this Mac" in the [user manual](docs/manual.md).
 Release 1.1.0-beta.1 (2026-11-12 KST, Android `versionCode` 33) selects engine build `5.1.51-zgw.6`. Full notes: [docs/releases/1.1.0-beta.1.md](docs/releases/1.1.0-beta.1.md).
 
 Release 1.1.0-beta.2 (2026-11-12 KST, Android `versionCode` 34) is a hotfix that changes only the common agent rules. Notes: [docs/releases/1.1.0-beta.2.md](docs/releases/1.1.0-beta.2.md).
+
+Release 1.1.0-beta.3 (2026-11-13 KST, Android `versionCode` 35) lets registered agents ask for the tools they need and makes the `@` Mac file picker browse folders. Notes: [docs/releases/1.1.0-beta.3.md](docs/releases/1.1.0-beta.3.md).
 
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).

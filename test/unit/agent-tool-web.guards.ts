@@ -12,6 +12,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 /** The tool grant surface of web/decisions.js (typed here: web/decisions.d.ts is owned by another lane). */
 export interface ToolGrantModule {
 	TOOL_GRANT_PURPOSE: string;
+	TOOL_MIGRATION_PURPOSE: string;
 	AGENT_TOOL_FEATURE: string;
 	AGENT_TOOL_CLIENT_PATH: string;
 	featureHeaders(): Record<string, string>;
@@ -22,7 +23,23 @@ export interface ToolGrantModule {
 	ownerAnswerRequired(decision: unknown): boolean;
 	toolGrantPayload(decision: unknown): Record<string, unknown> | null;
 	toolName(toolKey: unknown): string;
+	toolDisplayName(name: unknown): string;
+	toolAbout(name: unknown): string;
+	toolAliases(name: unknown): string[];
 	operationLabel(toolKey: unknown, operation: unknown): string;
+	operationDescription(toolKey: unknown, operation: unknown): string;
+	resourceLabel(resource: unknown): string | null;
+	resourcesText(resources: unknown): string;
+	toolMigrationPayload(decision: unknown): Record<string, unknown> | null;
+	isToolMigration(decision: unknown): boolean;
+	isToolCard(decision: unknown): boolean;
+	toolCardTitle(decision: unknown): string | null;
+	toolMigrationChoices(decision: unknown): Record<string, "allow" | "deny"> | null;
+	toolMigrationView(decision: unknown, options?: { agentName?: (id: string) => string }): ToolMigrationView;
+	composeToolMigrationResponse(decision: unknown, form?: { items?: unknown }): { ok: true; response: { toolMigration: { proposalDigest: string; items: Record<string, "allow" | "deny"> } } } | { ok: false; reason: string };
+	toolMigrationOutcome(decision: unknown): "allowed" | "denied" | "cancelled" | null;
+	toolMigrationOutcomeText(decision: unknown): string | null;
+	searchToolCatalog(catalog: unknown, query: unknown): CatalogRow[];
 	scopeLines(scope: unknown): { key: string; label: string; value: string }[];
 	scopeText(scope: unknown): string;
 	targetSelectionNeeded(payload: unknown): boolean;
@@ -46,11 +63,42 @@ export interface ToolGrantView {
 	restriction: string;
 	choices: { choice: "allow" | "deny"; label: string; cls: string }[];
 	targetNeeded: boolean;
+	internalName: string;
+}
+
+export interface ToolMigrationView {
+	title: string;
+	note: string;
+	rows: { key: string; label: string; value: string }[];
+	labels: { tools: string; resources: string; source: string };
+	items: { id: string; label: string; tools: string; internalNames: string[]; resources: string; source: string; recorded: "allow" | "deny" | null; recordedLabel: string }[];
+	choices: { choice: "allow" | "deny"; label: string; cls: string }[];
+	submitLabel: string;
+	cancelLabel: string;
+}
+
+export interface CatalogRow {
+	toolName: string;
+	operation: string;
+	tool: string;
+	operationLabel: string;
+	description: string;
+	about: string;
+	granted: boolean;
+}
+
+/** GET /api/agents/:id/tool-permissions/catalog (design.md): every grantable tool with its catalog operations and the granted ones. */
+export interface CatalogBody {
+	agentId: string;
+	mode: "legacy" | "managed";
+	tools: { toolName: string; toolKey: GrantRecord["toolKey"]; operations: string[]; granted: string[] }[];
 }
 
 /** The 도구 권한 editor surface of web/agents.js. */
 export interface ToolEditorModule {
 	toolPermissionsRequest(agentId: string, cursor?: string | null): { method: "GET"; path: string };
+	toolCatalogRequest(agentId: string): { method: "GET"; path: string };
+	toolGrantRequest(agentId: string, toolName: string, operation: string, operationId: string): { method: "POST"; path: string; body: { operationId: string; toolName: string; operations: string[] } };
 	toolGrantRows(page: unknown, describe: Describe): GrantRow[];
 	grantState(grant: unknown, policy: unknown): string;
 	grantStateLabel(state: string): string;
@@ -79,6 +127,7 @@ export interface Describe {
 export interface GrantRow {
 	id: string;
 	tool: string;
+	internalName: string;
 	operation: string;
 	target: string;
 	state: string;
@@ -240,7 +289,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(view.rows.map((row) => [row.key, row.label, row.value]), [
 				["agent", "에이전트", "조사 에이전트"],
 				["source", "요청 경로", "직접 요청"],
-				["tool", "도구", "Aside - 탭 읽기"],
+				["tool", "도구", "Aside 브라우저 제어 - 탭 읽기"],
 				["target", "대상", "Threads (https://www.threads.net)"],
 				["operation", "동작", "페이지 본문과 이미지 읽기"],
 				["duration", "유지 기간", "권한을 회수할 때까지"],
@@ -255,7 +304,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const unnamed = m.decisions.toolGrantView(toolDecision());
 			strictEqual(unnamed.rows.find((row) => row.key === "agent")?.value, "abcdef01");
 			const control = m.decisions.toolGrantView(toolDecision({ operation: "click" }), { agentName });
-			strictEqual(control.rows.find((row) => row.key === "tool")?.value, "Aside - 클릭");
+			strictEqual(control.rows.find((row) => row.key === "tool")?.value, "Aside 브라우저 제어 - 클릭");
+			// The registered identifier is secondary text beside the display name, never the main text.
+			strictEqual(view.internalName, "zgw_aside");
 			strictEqual(control.restriction, "이 동작과 대상 밖의 조작은 허용하지 않습니다.");
 		});
 	} },
@@ -281,7 +332,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const view = m.decisions.toolGrantView(toolDecision(), { agentName });
 			strictEqual(view.title, "Tool access request");
 			deepStrictEqual(view.rows.map((row) => row.label), ["Agent", "Request source", "Tool", "Target", "Operation", "Duration"]);
-			deepStrictEqual(view.rows.map((row) => row.value), ["조사 에이전트", "Direct request", "Aside - Read tab", "Threads (https://www.threads.net)", "Read the page text and images", "Until revoked"]);
+			deepStrictEqual(view.rows.map((row) => row.value), ["조사 에이전트", "Direct request", "Aside browser control - Read tab", "Threads (https://www.threads.net)", "Read the page text and images", "Until revoked"]);
 			deepStrictEqual(view.choices.map((choice) => choice.label), ["Allow this scope", "Do not allow"]);
 			strictEqual(view.note, "If you allow this, the same target and operation will not ask again.");
 			strictEqual(view.restriction, "Posting, typing and actions in other tabs are not allowed.");
@@ -289,10 +340,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 	{ name: "tool-and-operation-names-fall-back-to-the-identifier-not-to-an-empty-string", run: ({ decisions: m }) => {
-		strictEqual(m.toolName(ASIDE_KEY), "Aside");
-		strictEqual(m.toolName(READ_KEY), "read");
+		strictEqual(m.toolName(ASIDE_KEY), "Aside 브라우저 제어");
+		strictEqual(m.toolName(READ_KEY), "지식 폴더 읽기");
+		strictEqual(m.toolName({ originalName: "frobnicator" }), "frobnicator");
 		strictEqual(m.toolName({ originalName: "zgw_attachment_read" }), "첨부 파일 읽기");
 		strictEqual(m.toolName(null), "");
+		strictEqual(m.toolName({ originalName: "" }), "");
 		strictEqual(m.operationLabel(ASIDE_KEY, "screenshot"), "탭 화면 캡처");
 		strictEqual(m.operationLabel(READ_KEY, "read"), "읽기");
 		strictEqual(m.operationLabel(READ_KEY, "invoke_exact"), "이 호출 그대로 실행");
@@ -487,12 +540,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-card-falls-back-to-the-tool-name-alone-and-to-the-generic-forbidden-text", run: (m) => {
 		inLanguage(m, "ko", () => {
 			const view = m.decisions.toolGrantView(toolDecision({ operation: "" }), { agentName });
-			strictEqual(view.rows.find((row) => row.key === "tool")?.value, "Aside");
+			strictEqual(view.rows.find((row) => row.key === "tool")?.value, "Aside 브라우저 제어");
 			strictEqual(view.rows.find((row) => row.key === "operation")?.value, "");
 			strictEqual(view.restriction, "이 동작과 대상 밖의 조작은 허용하지 않습니다.");
 			strictEqual(m.decisions.toolGrantView(toolDecision({ operation: "screenshot" }), { agentName }).restriction, "게시, 입력, 다른 탭의 조작은 허용하지 않습니다.");
 			strictEqual(m.decisions.toolGrantView(toolDecision({ originKind: "user", originAgentId: "peer0001" }), { agentName }).rows[1]?.value, "직접 요청");
-			strictEqual(m.decisions.toolGrantView(toolDecision({ toolKey: READ_KEY, operation: "read", scope: { paths: ["knowledge/source"] } }), { agentName }).rows.map((row) => row.value).slice(2, 5).join(" | "), "read - 읽기 | knowledge/source | 읽기");
+			strictEqual(m.decisions.toolGrantView(toolDecision({ toolKey: READ_KEY, operation: "read", scope: { paths: ["knowledge/source"] } }), { agentName }).rows.map((row) => row.value).slice(2, 5).join(" | "), "지식 폴더 읽기 - 읽기 | knowledge/source | 지식 폴더의 파일 읽기");
+			const unknown = m.decisions.toolGrantView(toolDecision({ toolKey: { originalName: "frobnicator" }, operation: "spin", scope: null }), { agentName });
+			strictEqual(unknown.rows.map((row) => row.value).slice(2, 5).join(" | "), "frobnicator - spin | 더 좁힌 범위 없음 | spin");
+			strictEqual(unknown.internalName, "");
 			strictEqual(m.decisions.toolGrantView(plainDecision(), { agentName }).rows[0]?.value, "");
 			strictEqual(m.decisions.toolErrorText("weird_code", 403), "이 화면에서는 도구 권한을 확인할 수 없습니다. 게이트웨이 주소로 직접 연 웹 화면에서 확인해 주세요.");
 			strictEqual(m.decisions.toolErrorText("weird_code", 409), "게이트웨이가 요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
@@ -511,9 +567,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		inLanguage(m, "ko", () => {
 			const rows = m.agents.toolGrantRows(page(), m.decisions);
 			deepStrictEqual(rows.map((row) => [row.id, row.tool, row.operation, row.target, row.state, row.stateLabel, row.revision]), [
-				["g1", "Aside", "탭 읽기, 탭 화면 캡처", "Threads (https://www.threads.net)", "allowed", "허가됨", 3],
-				["g2", "read", "읽기", "knowledge/source", "suspended", "대상 확인 필요", 1],
+				["g1", "Aside 브라우저 제어", "탭 읽기, 탭 화면 캡처", "Threads (https://www.threads.net)", "allowed", "허가됨", 3],
+				["g2", "지식 폴더 읽기", "읽기", "knowledge/source", "suspended", "대상 확인 필요", 1],
 			]);
+			deepStrictEqual(rows.map((row) => row.internalName), ["zgw_aside", "read"]);
 			ok(rows.every((row) => !JSON.stringify(row).includes("ash_")));
 			deepStrictEqual(rows[0]?.operations, ["read", "screenshot"]);
 			strictEqual(rows[0]?.origin, "d-tool");
@@ -531,7 +588,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const mixed = m.agents.toolGrantRows({ ...page(), items: [null, "g9", { ...grant(), id: undefined }, grant({ id: "g3" })] }, m.decisions);
 			deepStrictEqual(mixed.map((row) => row.id), ["g3"]);
 			const bare = m.agents.toolGrantRows(page({ items: [grant()] }), { toolName: () => "", operationLabel: () => "", scopeText: () => "" });
-			deepStrictEqual(bare.map((row) => [row.tool, row.operation, row.target]), [["zgw_aside", "read, screenshot", ""]]);
+			deepStrictEqual(bare.map((row) => [row.tool, row.operation, row.target, row.internalName]), [["zgw_aside", "read, screenshot", "", ""]]);
 			const malformed = m.agents.toolGrantRows(page({ items: [grant(), null, "g9", { toolKey: ASIDE_KEY, operations: ["read"] }, grant({ id: "g3", operations: "read" as unknown as string[], revision: "x" as unknown as number, originDecisionId: 5 as unknown as string })] as unknown as GrantRecord[] }), m.decisions);
 			deepStrictEqual(malformed.map((row) => [row.id, row.operation, row.revision, row.origin]), [["g1", "탭 읽기, 탭 화면 캡처", 3, "d-tool"], ["g3", "", 0, ""]]);
 			strictEqual(m.agents.grantState(grant({ state: "revoked" }), { ...page().policy, accessState: "blocked" }), "revoked");

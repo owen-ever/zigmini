@@ -10,7 +10,7 @@ import mainStrings from "../../web/i18n/main.js";
 import { appFunctions } from "./settings-i18n-web.guards.ts";
 import {
 	ASIDE_KEY, DIGEST, FakeDocument, FakeNode, GUARDS, agentName, grant, page, plainDecision, switchState, toolDecision,
-	type GrantRecord, type Modules, type ToolEditorModule, type ToolGrantModule, type ToolPage,
+	type CatalogBody, type GrantRecord, type Modules, type ToolEditorModule, type ToolGrantModule, type ToolPage,
 } from "./agent-tool-web.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
@@ -100,7 +100,9 @@ function inboxHarness(inbox: InboxContext, targets: Map<string, Targets> = new M
 }
 
 const labelsOf = (dl: FakeNode) => dl.querySelectorAll("dt").map((node) => node.textContent);
-const valuesOf = (dl: FakeNode) => dl.querySelectorAll("dd").map((node) => node.textContent);
+/** The main text of a value cell: the small secondary internal name (small.tool-internal-name) is not part of it. */
+const mainText = (node: FakeNode) => (node.childNodes.length ? node.childNodes.filter((child) => !child.classList.contains("tool-internal-name")).map((child) => child.textContent).join("") : node.textContent);
+const valuesOf = (dl: FakeNode) => dl.querySelectorAll("dd").map(mainText);
 
 test("Q02: the inbox item of a tool grant shows the design card with agent, source, tool, target, operation and duration, and allow sends only the server choice and digest", () => {
 	const decision = toolDecision();
@@ -110,7 +112,9 @@ test("Q02: the inbox item of a tool grant shows the design card with agent, sour
 	expect(li.querySelector(".inbox-question")?.textContent).toBe("도구 사용 허가");
 	const dl = li.querySelector("dl.inbox-tool")!;
 	expect(labelsOf(dl)).toEqual(["에이전트", "요청 경로", "도구", "대상", "동작", "유지 기간"]);
-	expect(valuesOf(dl)).toEqual(["조사 에이전트", "직접 요청", "Aside - 탭 읽기", "Threads (https://www.threads.net)", "페이지 본문과 이미지 읽기", "권한을 회수할 때까지"]);
+	expect(valuesOf(dl)).toEqual(["조사 에이전트", "직접 요청", "Aside 브라우저 제어 - 탭 읽기", "Threads (https://www.threads.net)", "페이지 본문과 이미지 읽기", "권한을 회수할 때까지"]);
+	// The registered identifier shows only as small secondary text in the tool row.
+	expect(dl.querySelectorAll("dd small.tool-internal-name").map((node) => node.textContent)).toEqual(["zgw_aside"]);
 	expect(li.querySelector(".inbox-tool-note")?.textContent).toBe("허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다.");
 	expect(li.querySelector(".inbox-tool-restriction")?.textContent).toBe("게시, 입력, 다른 탭의 조작은 허용하지 않습니다.");
 	const choices = li.querySelectorAll(".inbox-tool-choices .btn");
@@ -337,7 +341,18 @@ test("C3: a refused client issue explains itself and sends no answer; an expired
 	expect(plain.calls[0]!.init.headers).toEqual({ "content-type": "application/json" });
 });
 
-const EDITOR_FUNCTIONS = ["make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions"] as const;
+const EDITOR_FUNCTIONS = [
+	"make", "peSpan", "peButton", "peSection", "renderSwitch", "renderToolPermissions", "renderToolGrantRow", "diffLine", "renderScopeEditor", "refreshToolPermissions",
+	"freshToolSearch", "renderToolSearch", "renderToolSearchResults", "renderToolSearchRow", "refreshToolSearchResults",
+] as const;
+
+interface SearchView {
+	query: string;
+	status: string;
+	catalog: CatalogBody | null;
+	note: { text: string; error: boolean } | null;
+	adding: Set<string>;
+}
 
 interface EditorView {
 	agentId: string | null;
@@ -347,6 +362,7 @@ interface EditorView {
 	busy: Set<string>;
 	editing: Map<string, { operations: string[]; scope: Record<string, unknown>; text: Record<string, string> }>;
 	confirmAll: boolean;
+	search?: SearchView;
 }
 
 interface EditorHarness {
@@ -356,6 +372,8 @@ interface EditorHarness {
 	revokeAllGrants: Spy;
 	submitScopeEdit: Spy;
 	loadToolPermissions: Spy;
+	loadToolCatalog: Spy;
+	addToolGrant: Spy;
 	openInbox: Spy;
 	render(agentId?: string): FakeNode;
 }
@@ -367,16 +385,19 @@ function editorHarness(view: Partial<EditorView> = {}): EditorHarness {
 	const revokeAllGrants = spy(Promise.resolve());
 	const submitScopeEdit = spy(Promise.resolve());
 	const loadToolPermissions = spy(Promise.resolve());
+	const loadToolCatalog = spy(Promise.resolve());
+	const addToolGrant = spy(Promise.resolve());
 	const openInbox = spy();
 	const context = {
 		document, t, agentToolView, agentView: { editor: { kind: "agent", id: "abcdef01" } },
 		revokeGrant: revokeGrant.fn, revokeAllGrants: revokeAllGrants.fn, submitScopeEdit: submitScopeEdit.fn, loadToolPermissions: loadToolPermissions.fn, openInbox: openInbox.fn,
+		loadToolCatalog: loadToolCatalog.fn, addToolGrant: addToolGrant.fn,
 		infoTipButton: (text: string) => Object.assign(new FakeNode("button"), { className: "info-tip", textContent: text }),
 		...agentsModule, ...decisionsModule,
 	};
 	const fns = appFunctions<Record<(typeof EDITOR_FUNCTIONS)[number], (...args: unknown[]) => FakeNode>>(app, EDITOR_FUNCTIONS, context);
 	return {
-		document, view: agentToolView, revokeGrant, revokeAllGrants, submitScopeEdit, loadToolPermissions, openInbox,
+		document, view: agentToolView, revokeGrant, revokeAllGrants, submitScopeEdit, loadToolPermissions, loadToolCatalog, addToolGrant, openInbox,
 		render: (agentId = "abcdef01") => {
 			const section = fns.renderToolPermissions(agentId);
 			document.body.replaceChildren(section);
@@ -394,7 +415,8 @@ test("Q17: the editor lists every grant with tool, operations, target, state chi
 	const rows = section.querySelectorAll(".pe-tool-row");
 	expect(rows.map((row) => row.dataset.grant)).toEqual(["g1", "g2"]);
 	const first = rows[0]!;
-	expect(first.querySelector(".pe-tool-name")?.text).toContain("Aside");
+	expect(first.querySelector(".pe-tool-name")?.text).toContain("Aside 브라우저 제어");
+	expect(first.querySelector(".pe-tool-name small.tool-internal-name")?.textContent).toBe("zgw_aside");
 	expect(first.querySelector(".pe-tool-sub")?.textContent).toBe("탭 읽기, 탭 화면 캡처 · Threads (https://www.threads.net)");
 	expect(first.querySelector(".inbox-chip")?.textContent).toBe("허가됨");
 	expect(first.querySelector(".inbox-chip")?.className).toBe("inbox-chip chip-allowed");
@@ -403,7 +425,7 @@ test("Q17: the editor lists every grant with tool, operations, target, state chi
 	expect(toggle.tagName).toBe("button");
 	expect(toggle.className).toContain("switch");
 	expect(switchState(toggle)).toEqual({ checked: "true", on: true, disabled: false });
-	expect(toggle.getAttribute("aria-label")).toBe("Aside 권한");
+	expect(toggle.getAttribute("aria-label")).toBe("Aside 브라우저 제어 권한");
 	expect(first.querySelectorAll(".pe-tool-actions .text-btn").map((button) => button.textContent)).toEqual(["범위 편집", "권한 회수"]);
 	toggle.click();
 	expect(harness.revokeGrant.calls).toEqual([["abcdef01", harness.view.page!.items[0]]]);
@@ -531,7 +553,7 @@ test("the editor section explains loading, an older gateway, a failure with retr
 	retry.click();
 	expect(failed.loadToolPermissions.calls).toEqual([["abcdef01", { force: true }]]);
 	const empty = editorHarness({ page: page({ items: [] }) }).render();
-	expect(empty.querySelector(".pe-empty")?.textContent).toBe("허용한 도구가 없습니다. 에이전트가 도구를 요청하면 확인함에 나타납니다.");
+	expect(empty.querySelector(".pe-empty")?.textContent).toBe("에이전트가 작업 중 도구가 필요하면 확인함으로 권한을 요청합니다.");
 	expect(empty.querySelector("#pe-tool-revoke-all")?.disabled).toBe(true);
 	const other = editorHarness({ agentId: "zzzz0001" });
 	other.render();
@@ -564,7 +586,7 @@ test("app.js wiring: detail loads send the feature header, the policy event relo
 	expect(app).toMatch(/case "agent\.tool_permissions\.updated":\s*\n\s*receiveToolPermissionsEvent\(e\.data\);/);
 	expect(fn("receiveToolPermissionsEvent")).toContain("policyEventStale(");
 	expect(fn("renderAgentEditor").match(/renderToolPermissions\(/g)).toHaveLength(1);
-	expect(fn("renderDecisionActions")).toContain("!isToolGrant(decision)");
+	expect(fn("renderDecisionActions")).toContain("!isToolCard(decision)");
 	expect(fn("renderCardBody")).toContain("renderToolGrantFields(");
 	expect(fn("revokeGrant")).toContain("revokeRequest(");
 	expect(fn("revokeAllGrants")).toContain("revokeAllRequest(");

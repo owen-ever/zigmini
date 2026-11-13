@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import type { AsidePermission } from "../../src/agent/aside-targets.ts";
 import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
-import { ASIDE_OPERATIONS } from "../../src/agent/tool-catalog.ts";
+import { ASIDE_OPERATIONS, ASIDE_PARAMETERS } from "../../src/agent/tool-catalog.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import { canonicalJson } from "../../src/agent/tool-permissions.ts";
 
@@ -9,18 +9,8 @@ import { canonicalJson } from "../../src/agent/tool-permissions.ts";
 
 export const ASIDE_TOOL = "zgw_aside";
 
-/** C7 input: a closed union checked again by parseAsideRequest. No code, selector, account or host option. */
-export const ASIDE_PARAMETERS = {
-	type: "object", additionalProperties: false, required: ["operation"],
-	properties: {
-		operation: { type: "string", enum: Object.keys(ASIDE_OPERATIONS) },
-		targetHandle: { type: "string", minLength: 1, maxLength: 2048 },
-		url: { type: "string", minLength: 1, maxLength: 2048 },
-		snapshotRevision: { type: "string", minLength: 1, maxLength: 2048 },
-		ref: { type: "string", minLength: 1, maxLength: 2048 },
-		text: { type: "string", minLength: 1, maxLength: 4000 },
-	},
-} as const;
+/** C7 input; the gateway digests the same schema for an owner grant (src/agent/tool-catalog.ts agentToolKey). */
+export { ASIDE_PARAMETERS };
 
 export const ASIDE_DESCRIPTION = "Use the Aside browser through fixed operations. open_owned {url} opens a new work tab and returns its targetHandle; " +
 	"read/screenshot/close_owned {targetHandle}; navigate_owned {targetHandle,url}; click {targetHandle,snapshotRevision,ref}; " +

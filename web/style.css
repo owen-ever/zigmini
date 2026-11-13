@@ -30,7 +30,9 @@
 .document-chip button:active:not(:disabled) { background: var(--bg-input); }
 .document-chip :disabled { color: var(--muted); opacity: 1; cursor: default; }
 .document-chip.revoked strong { color: var(--muted); }
-.document-chip :focus-visible, #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.document-chip :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* The composer draws no focus outline; only the tour's composer step (body[data-tour-step], web/tour.js) shows one. */
+body[data-tour-step="input"] #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #document-tray .document-chip { gap: 6px; padding: 2px 2px 2px 8px; background: transparent; border-radius: 4px; }
 #document-tray .document-chip strong { font-weight: 400; }
 #document-tray .document-chip span { flex: 0 1 auto; }
@@ -274,21 +276,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slash-item.active, .host-file-option[aria-selected="true"] { background: #404249; }
 .slash-name, .host-file-option > span { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text); }
 .slash-desc, .host-file-option small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #949ba4; }
-.slash-src, .host-file-nav .text-btn { flex: none; font-size: 11px; color: #949ba4; border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
-.slash-note, .host-file-status { padding: 7px 10px; font-size: 12px; color: #949ba4; }
-/* The @ file menu adds its own layout: a toolbar row (title, search combobox, roots, parent, hidden files, paging),
-   the listbox that owns the bounded scroll, and a status line. Everything else comes from the shared rules above. */
+.slash-src { flex: none; font-size: 11px; color: #949ba4; border: 1px solid #4e5058; border-radius: 4px; padding: 0 5px; }
+.slash-note, .host-file-status, .host-file-path { padding: 7px 10px; font-size: 12px; color: #949ba4; }
+/* The @ file menu adds its own layout: a path note (the folder being listed, like the slash menu's note line),
+   the listbox that owns the bounded scroll, and a status line with paging or retry. Everything else comes from the shared rules above. */
 .host-file-menu { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
-.host-file-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 6px 5px; }
-.host-file-nav strong { flex: 1 1 auto; font-size: 11px; font-weight: 700; color: #949ba4; text-transform: uppercase; letter-spacing: 0.02em; }
-.host-file-nav .text-btn { background: transparent; min-height: 24px; padding: 2px 8px; font-size: 12px; }
-.host-file-nav .text-btn:hover:not(:disabled) { color: var(--text); background: #404249; }
-.host-file-nav .text-btn:disabled { opacity: 0.5; cursor: default; }
-.host-file-nav label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font-size: 12px; color: #949ba4; cursor: pointer; }
-.host-file-nav input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
-.host-file-query-label { flex: 1 1 100%; }
-.host-file-query-label input { flex: 1; min-width: 0; min-height: 28px; padding: 4px 8px; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid #4e5058; border-radius: 6px; }
-.host-file-nav :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.host-file-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.host-file-status:empty { display: none; }
+.host-file-status .text-btn { margin-left: 8px; background: transparent; min-height: 24px; padding: 2px 8px; font-size: 12px; }
+.host-file-status .text-btn:hover:not(:disabled) { color: var(--text); background: #404249; }
+.host-file-status :focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 #host-file-list { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
 .host-file-option > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .host-file-option small { flex: none; max-width: 50%; }
@@ -1013,6 +1010,15 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .inbox-tool dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .inbox-tool-note, .inbox-tool-restriction { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .inbox-tool-choices .btn { flex: 1 1 140px; }
+/* The registered tool identifier as small secondary text under a display name (cards, editor rows, search results). */
+.tool-internal-name { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+/* The migration card (C9): one boxed item per existing scope with its facts and its own allow/deny pair. */
+.inbox-tool-migration { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.inbox-tool-migration-item { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #4e5058; border-radius: 4px; background: #1e1f22; }
+.inbox-tool-migration-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.inbox-tool-migration-label { font-size: 13px; font-weight: 600; }
+.inbox-tool-migration-choices { margin-top: 0; }
+.inbox-tool-migration-choices .btn { flex: 1 1 120px; }
 /* Held file read review (artifact hold): the unscanned-page warning is a warning word, the outcome reads as text. */
 .inbox-review-unscanned { color: var(--warn); }
 .inbox-review-outcome { color: var(--text); }
@@ -1052,11 +1058,23 @@ body[data-tip-quiet] .zgw-tip { display: none; }
 .pe-tool-diff.widen { color: var(--warn); }
 .pe-tool-all { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .pe-tool-all-confirm { align-self: stretch; }
+/* The permission search (item 2): the settings input, then the matching rows in the pe-list row look with 추가 or the 허용됨 chip. */
+.pe-tool-search { display: flex; flex-direction: column; gap: 8px; }
+.pe-tool-search-input { flex: none; width: 100%; }
+.pe-tool-search-results { display: flex; flex-direction: column; gap: 8px; }
+.pe-tool-search-results:empty { display: none; }
+.pe-tool-search-empty { padding: 8px; }
+.pe-tool-result { align-items: center; }
+.pe-tool-result .pe-tool-main { flex: 1 1 200px; }
+.pe-tool-result .inbox-chip { align-self: center; }
+.pe-tool-add.text-btn.primary { background: var(--accent); color: #fff; }
+.pe-tool-add.text-btn.primary:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) {
 	.inbox-tool { grid-template-columns: 1fr; gap: 0; }
 	.inbox-tool dt { margin-top: 4px; }
 	.inbox-tool-choices .btn, .inbox-tool-target, .inbox-tool-targets .text-btn { min-height: 44px; }
 	.inbox-review-hide { min-height: 44px; }
+	.inbox-tool-migration-choice, .pe-tool-add, .pe-tool-search-results .pe-tool-retry, .pe-tool-search-input { min-height: 44px; }
 	.pe-tool-row .text-btn, .pe-tool-edit .text-btn, .pe-tool-retry, .pe-tool-pending button { min-height: 44px; }
 	.pe-tool-actions { width: 100%; justify-content: flex-start; }
 	.pe-tool-switch { min-height: 44px; }

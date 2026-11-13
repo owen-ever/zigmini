@@ -115,7 +115,8 @@ test("policy -> ACK -> reserve -> start -> result stores the result and one cont
 	const w = world();
 	const { invocationId } = await w.grant();
 	const policy = await w.send("policy", null);
-	expect(policy.body).toEqual({ revision: 1, grants: [{ toolName: "edit", resources: [] }], missing: "hold", operations: { edit: ["edit"] } });
+	// The agent never answered a migration card (legacy), so its pre-294 tools stay allowed by name next to the grant.
+	expect(policy.body).toEqual({ revision: 1, grants: [{ toolName: "edit", resources: [] }], missing: "hold", operations: { edit: ["edit"] }, legacy: [...delivery.LEGACY_SESSION_TOOLS] });
 	expect((await w.send("start", { invocationId, executorGeneration: 1 })).body.error).toBe("policy_conflict");
 	expect((await w.send("policyAck", { revision: 1 })).body).toEqual({ revision: 1 });
 	expect((await w.send("reserve", { invocationId, executorGeneration: 1 })).body.state).toBe("reserved");

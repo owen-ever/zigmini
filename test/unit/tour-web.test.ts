@@ -62,6 +62,7 @@ test("the stylesheet draws the tour above every dialog and below the page toolti
 	expect(rule(".tour-ring")).toContain("pointer-events: none");
 	expect(css).toContain(".tour[hidden] { display: none; }");
 	expect(css).toContain(".tour-shield[hidden] { display: none; }");
+	expect(css.match(/[^\n]*#input:focus-visible[^\n]*/g)).toEqual(['body[data-tour-step="input"] #input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }']);
 	const drawerAt = css.indexOf(".app.tour-drawer .sidebar {");
 	const media = css.lastIndexOf("@media (max-width: 640px)", drawerAt);
 	expect(media).toBeGreaterThan(-1);
@@ -87,7 +88,7 @@ test("gate review T23-B1/T23-B2: the whole tour can be walked with Tab and Enter
 	};
 	const enter = () => { press(page.doc, page.doc.activeElement, "Enter"); page.win.flush(); };
 	tour.start();
-	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/7", "input", ["text-btn tour-skip", "input"]]);
+	expect([count(), name(page.doc.activeElement), cycle()]).toEqual(["1/7", "input", ["text-btn tour-next", "text-btn tour-skip", "input"]]);
 	enter();
 	expect([count(), page.sent()]).toEqual(["1/7", []]);
 	typeText(page.doc, page.input, "ㄱ");

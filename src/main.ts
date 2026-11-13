@@ -484,8 +484,10 @@ async function agentToolOwnerHttp(req: Request, trusted: boolean): Promise<Respo
 		editGrant: (agentId, grantId, input, principal) => store.editAgentToolGrant(agentId, grantId, input, principal), policyChanged: publishToolPolicy });
 }
 // C10 agent.tool_permissions.updated: after a 200 grant edit, revoke or revoke-all, and after the inbox card of a widening edit is answered.
+// The agent's live sessions apply the new policy at once (an added tool runs, a revoked one is held again).
 function publishToolPolicy(data: PolicyUpdatedData): void {
 	publish({ v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "agent.tool_permissions.updated", data });
+	void hub.refreshAgentToolPolicy(data.agentId);
 }
 hub.attachDecisions(decisions);
 // 294 C3 internal routes (/internal/agent-tools/*): bearer + shared managed-call proof + the agent session binding.

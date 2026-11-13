@@ -8,7 +8,13 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.0-beta.2 발행 준비 (2026-11-12)
+## 1.1.0-beta.3 발행 준비 (2026-11-13)
+
+- 발행할 버전은 `1.1.0-beta.3`(2026-11-13 사용자 지시 "배포해"), Android `versionCode`는 35입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
+- 이번 버전에 들어가는 항목: 버그 337 수정(등록 에이전트의 도구 권한 요청), `@` Mac 파일 선택의 폴더 탐색과 **Mac 파일** 버튼 제거, 첫 사용 안내의 입력 칸 단계 수정, 버그 334~336, 338, 339 기록. 내용은 CHANGELOG의 1.1.0-beta.3 절에 있습니다. 버그 337 항목은 이 문서에서 지웠습니다.
+- 알려진 문제로 남는 항목: 버그 321, 322, 327, 328, 331, 332, 333, 334, 335, 336, 338, 339, 340, 341, 개선 294의 살아남은 변이, 버그 278~281, 319, 320, 325, 329와 아래의 미착수 항목.
+
+## 1.1.0-beta.2 발행 완료 (2026-11-12)
 
 - 발행할 버전은 `1.1.0-beta.2`(핫픽스, 2026-11-12 사용자 지시), Android `versionCode`는 34입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
 - 이번 버전에 들어가는 항목: 공통 규칙 파일 정리(규칙 17번 ASD-STE100 정리본, 매 요청 규칙 정리본, 지칭 문장 정리). 코드 변경은 없습니다. 내용은 CHANGELOG의 1.1.0-beta.2 절에 있습니다.
@@ -216,6 +222,99 @@
 - **영향 범위:** 설계 문서만 틀립니다. 제품 동작과 사용자 문서(매뉴얼)에는 영향이 없습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
+
+### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
+
+- **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/security-scan-cli.test.ts`가 24개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `src/cli/scan.ts:265`의 `let renamed = false;`를 `let renamed = true;`로 바꾼 것입니다(시드 649863585).
+- **원인(추정):** 감시 시험이 이 초기값이 바뀜 때의 동작을 확인하지 않습니다. `src/cli/scan.ts`는 1.1.0-beta.2 뒤 바뀌지 않았습니다(확인됨, `git diff v1.1.0-beta.2 release/1.1.0-beta.3 -- src/cli/scan.ts` 없음). 표본에 이 변이가 뽑힌 때만 드러나는 기존 약점으로 봅니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 84db503b의 test:mutation(릴리스 브랜치 b033ce34, 2026-11-13 09:58 KST). 재현: `ZGW_MUTATION_SEED=649863585 bun test test/mutation/security-scan-cli.test.ts`(추정).
+
+### 340. Aside 도구 뮤테이션 시험에서 agent-aside.ts의 `sessionEnded` 호출 삭제 변이가 살아남음
+
+- **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/agent-tool-aside.test.ts`가 20개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `host/omo-bridge/agent-aside.ts:300`의 `this.sessionEnded(current);` 삭제입니다(시드 793823899).
+- **원인(추정):** 감시 시험이 이 호출이 빠졌을 때의 세션 정리를 확인하지 않습니다. 같은 감시 파일의 다른 생존 변이는 버그 331에 있습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 84db503b의 test:mutation(릴리스 브랜치 b033ce34, 2026-11-13 09:33 KST). 재현: `ZGW_MUTATION_SEED=793823899 bun test test/mutation/agent-tool-aside.test.ts`(추정).
+
+### 339. attachment-api의 host-file capability 시험이 엔진 연결 실패(omo_requester_unavailable)로 실패함
+
+- **증상(확인됨, 2026-11-13 01:2x~01:4x KST):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"가 시험 게이트웨이를 띄울 때 `omo connect failed: omo_requester_unavailable`로 실패합니다. 같은 파일의 나머지 34개는 통과합니다.
+- **재현(확인됨):** 작업 f93e1399 트리, 순수 origin/dev dc48226f, 순수 dev f02a93f8 모두에서 같은 오류로 실패했습니다. 같은 f02a93f8 코드는 같은 밤 00:3x KST의 test:all에서 통과했습니다.
+- **원인(확인됨, 2026-11-13 작업 84db503b):** 시험이 엔진을 지정하지 않으면(`ZGW_OMO_BIN` 없음) 시험 하네스(`test/contract/harness.ts:579-583` `omoUnderTest`)가 `~/.zigmini-gateway/omo/current`를 찾습니다. 이 폴더가 없으면 경로 없는 이름 `omo`를 브리지에 넘기고, 이때 연결이 `omo_requester_unavailable`로 실패합니다. 지금 `~/.zigmini-gateway/omo`는 없습니다. 엔진을 절대 경로로 지정하면 같은 코드가 통과합니다. 시험용 엔진과 운영 엔진(`~/.zigmini/omo/5.1.51-zgw.6`, 내용 같음) 모두 통과합니다. test:all의 contract 단계와 GitHub CI는 엔진을 지정하므로 이 실패가 없습니다.
+- **원인(추정):** `~/.zigmini-gateway` 폴더가 2026-11-13 01:15 KST에 Finder 작업으로 바뀌었습니다(수정 시각과 `.DS_Store` 확인됨). 이때 옛 폴더 정리로 `omo` 폴더가 없어져 00:3x에는 통과하던 시험이 01:2x부터 실패한 것으로 봅니다. 경로 없는 `omo`일 때 브리지 연결이 실패하는 정확한 지점은 확인하지 않았습니다.
+- **같은 원인의 다른 실패(확인됨):** test:mutation의 대조 실행도 엔진을 지정하지 않아, 협업 계약 시험 파일 3개(`agent-collaboration-gaps-counterexample`, `-engine`, `-restart`)의 12건과 `harness-mcp-isolation`이 같은 오류로 실패합니다. 깨끗한 origin/dev f8c88a7a에서 엔진 미지정 12건 실패, 시험용 엔진 지정 12건 통과를 확인했습니다.
+- **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3에서는 이 맥의 시험 환경 문제로 실패 표에 적고, 하네스는 고치지 않습니다.
+- **영향 범위:** dev 머지 전 test:all이 이 시험 하나로 실패합니다. 기능 동작 영향은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 f93e1399의 test:all 4회차와 단독 재현 세 번(작업 트리, dc48226f, f02a93f8). 기록은 그 작업의 `/tmp/f93-gate/` 로그(임시)와 검증 기록 `.omo/evidence/agent-tool-request-f93e1399/verification.md`.
+
+### 338. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
+
+- **증상(확인됨, 작업 f93e1399 끝에서 끝 시험 1회차):** 시험 게이트웨이를 패키지 기본값 `ZGW_OMO_PERMISSION_PRESET=read-only`로 띄웠습니다. legacy 에이전트의 `zgw_aside` 카드를 허용하자 게이트웨이가 그 호출을 한 번 실행했지만, 결과는 "The user rejected permission to use this specific tool call."이었고 페이지는 열리지 않았습니다.
+- **원인(추정):** legacy 세션은 게이트웨이 프리셋으로 열립니다(`src/hub.ts` `agentSessionPreset`). 에이전트 권한(authority)이 허용한 뒤에도 read-only 프리셋이 나머지 도구에 권한을 묻고, 전달 실행에는 답할 화면이 없어 거절된 것으로 보입니다. managed 세션은 full-access로 열려 이 문제가 없습니다.
+- **영향 범위:** 운영 설치는 `zigmini setup`이 full-access를 써 두므로(`src/cli/setup.ts:372`, `docs/operator.md`) 해당하지 않습니다. 이 맥의 설치도 full-access입니다(확인됨). 프리셋을 read-only나 ask로 바꾼 설치의 legacy 에이전트만 해당합니다.
+- **수정 방향(제안, 미결정):** legacy 세션도 authority가 단일 관문이므로 managed처럼 full-access로 여는 방안과, legacy 도구의 기존 프리셋 동작을 지키는 방안 중 하나를 고릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 f93e1399의 끝에서 끝 시험 1회차 모델 요청 기록(continuation 결과 `state: failed`, 2026-11-12 23:59 KST). 2회차부터 시험 게이트웨이를 운영과 같은 full-access로 띄웠습니다.
+
+### 335. 정리 기능이 정해진 조건 밖의 오래 멈춘 작업을 정리하지 않음
+
+- **증상(확인됨):** 설치 1.1.0-beta.2(버그 282 포함)에서 작업 10099181(beta.3 배포)이 남아 있습니다. 이 작업은 2026-11-04 게이트웨이 업데이트 재시작 때 엔진 연결이 끊겼습니다(상태 `unknown`, 이유 `omo_disconnected`). 그 뒤 보고 없이 8일이 지났습니다. 정리 기록(`~/.zigmini/logs/housekeeping.jsonl`)에는 이 작업 줄이 없습니다. 같은 시험용 작업 a2a758aa는 2026-11-12 22:24 KST에 `reconcile_cancel_unreachable`(D1 행)로 닫혔습니다. 정리 기록의 줄은 이 1줄뿐입니다.
+- **원인 1(확인됨, main 조회): 명령 쪽 근거가 없습니다.** 10099181의 명령 9개는 모두 `accepted`입니다. 거부되거나 닿지 않은 명령이 없습니다.
+- **원인 2(확인됨, 코드): 판정표에 이 상태를 닫는 행이 없습니다.** 판정(`src/housekeeping/reconcile/work.ts`)은 시간으로 닫지 않게 설계했습니다(`:4-7`). 닫는 행은 D1과 D2뿐이고, 나머지는 main 확인(A1~A4)입니다. 마지막 명령이 받아들여진 일반 지시이면 행마다 다음과 같습니다.
+
+| 행 | 조건 | 10099181에 맞는지 |
+| --- | --- | --- |
+| D1 닫기 | 마지막 명령이 받아들여지지 않은 취소(`:105`) | 맞지 않음(취소 아님, accepted) |
+| D2 닫기 | 이번 엔진 세대의 실제 세션 닫힘 기록이 마지막 명령 뒤에 있음(`:107`, `:122-126`) | 맞지 않음(아래 설명) |
+| A3 확인 | 명령 거부 또는 재시도 불가 거절(`:111`) | 맞지 않음 |
+| A1·A4 확인 | 명령이 pending 또는 unknown(`:112-115`) | 맞지 않음 |
+| A2 확인 | 세션을 읽었고 쉬는 중이며, 마지막 명령에 보고가 없고, 하위 작업 수를 앎(`:76`, `:116-117`) | 남은 유일한 행. 닫지 않고 main에 알리기만 함 |
+
+- D2가 맞지 않는 이유(확인됨, 코드): 세션 닫힘 기록은 메모리에만 있습니다. 엔진 연결이 끊기면 지웁니다(`src/work.ts:795` `clearEvidence`). 게이트웨이를 다시 띄워도 사라집니다. `generation_ended`와 합성 닫힘은 기록하지 않습니다(`src/work.ts:770`). 2026-11-04의 끊김은 세션 닫힘이 아니라 엔진 연결 끊김입니다. 이때는 상태만 `unknown`/`omo_disconnected`로 바꿉니다(`src/work.ts:799-807`).
+- **원인 3(확인됨, 코드): "남김" 판정은 정리 기록에 남지 않습니다.** 판정이 `keep`이면 기록 없이 돌아갑니다(`src/work.ts:936-944`). 정리 기록에는 닫기(`:951`)와 확인(`:963`)만 씁니다. 정리 목록의 상태 정리 수집기도 WorkRouter가 이미 닫거나 확인한 항목만 보입니다(`src/housekeeping/collectors/reconcile-work.ts:41-46`). 그래서 정리 기록에 줄이 없어도 검사하지 않았다는 뜻은 아닙니다. 엔진이 준비되면 끝나지 않은 작업마다 세션을 읽고 판정합니다(`src/work.ts:816-853`, `:923-933`). 그러나 남김 결과와 그 이유는 어디에도 남지 않습니다.
+- **원인 4(추정): A2에도 들지 않은 이유.** 10099181이 A2 확인 알림도 받지 않은 이유는 확인하지 않았습니다. 후보는 다음과 같습니다.
+  - 하위 작업 수를 모름: 연결마다 `omo.task.list`를 한 번 묻습니다. 답이 없거나 목록이 없으면 수를 모르는 채로 남고, A2 판정을 막습니다(`src/work.ts:549-560`, `reconcile/work.ts:76`).
+  - 세션 읽기 실패 또는 재시도 가능한 거절(`reconcile/work.ts:71`).
+  - 마지막 명령의 순번에 보고가 있음(`src/work.ts:900-901`). 작업 감시자의 상태 요청(`src/work-watch.ts:285-288`)이 마지막 명령이면 그 요청에 대한 답만 봅니다.
+- **고칠 방향(형님 지시, 2026-11-12):**
+  - 판정표의 조건에 맞지 않아도 오래 멈춘 작업은 정리 기능이 그 작업의 세션 기록을 직접 읽고 정리 대상인지 판단합니다.
+  - 읽을 것: 마지막 보고, 마지막 활동 시각, 남은 하위 작업과 프로세스, 목표 달성 여부.
+  - 닫으면 판단 근거를 정리 기록에 남깁니다. 판단이 애매하면 main에 알립니다.
+  - 구현 때 정할 점(기록만): "오래 멈춘"의 기준과 "시간만으로 닫지 않는다"는 기존 원칙(`reconcile/work.ts:4-7`, 2026-11-04 형님 결정)과의 관계. 남김 판정과 그 이유를 정리 기록에 남길지.
+- **확인 사례:** 작업 10099181은 닫지 않고 둡니다. 배포 뒤 새 기능이 이 작업을 정리하는지 확인하는 데 씁니다.
+- **영향 범위(확인됨):** 명령이 모두 받아들여진 뒤 보고 없이 멈춘 작업은 정리 기능이 닫지 않습니다. 이런 작업은 작업 상태 화면과 main의 작업 목록에 계속 남습니다. 코드는 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `src/housekeeping/reconcile/work.ts:4-7`, `:59-126`, `src/work.ts:770`, `:795-807`, `:816-853`, `:923-967`, `src/housekeeping/collectors/reconcile-work.ts:41-46`, `src/work-watch.ts:285-288`(dev 390b82a4 기준). `~/.zigmini/logs/housekeeping.jsonl`(1줄, a2a758aa D1, 2026-11-12 22:24 KST). 형님 원문(2026-11-12): "저런거 정리할 근거를 찾아서 정리하라고 만든 기능인데 시발 근거 없다고 안하냐? 없으면 저거 관련 세션을 직접 뒤져보고 정리 대상 여부를 판단을 하던가 해야지". 기록 작업 e74dd92a.
+
+
+### 336. 전체 뮤테이션 실행에서 기존 감시 테스트 3개 파일의 변이가 살아남음
+
+- **증상(확인됨):** 2026-11-12 로컬 `bun run test:mutation`(작업 24c0c101, 브랜치 feat/at-folder-browse)에서 파일 244개 중 3개가 살아남은 변이로 실패했습니다.
+  - `agent-collaboration-web.test.ts`(대상 `web/collaboration.js`, 시드 1920989960)
+  - `agent-tool-permissions-ledger.test.ts`(대상 `src/agent/tool-permissions.ts` 등, 시드 1226431333)
+  - `gc.test.ts`(대상 `src/gc.ts`, `src/housekeeping/collectors/` 등, 시드 492866861)
+- **원인(추정):** 이 세 감시 테스트가 시드에 따라 뽑히는 일부 변이를 잡지 못합니다. 이 작업의 변경은 세 대상 파일을 건드리지 않았습니다(`git diff --name-only origin/dev...HEAD`). origin/dev에서 같은 시드로 재현하지는 않았습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드들에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 같은 시드로 `ZGW_MUTATION_SEED=<시드> bun test test/mutation/<파일>`을 실행하면 재현합니다(추정). 실행 기록은 `.omo/evidence/at-folder-browse/README.md`에 있습니다.
+
+### 334. 작업 시작 문구가 채팅창 에이전트와 관계없이 "zigmini"로 나옴
+
+- **증상(확인됨, 2026-11-12 KST 형님 화면):** 등록 에이전트(예: 땅콩이) 채팅창에서 작업을 시키면 "zigmini가 작업을 시작했습니다."가 나옵니다. 그 채팅창의 에이전트 이름이 나오지 않습니다.
+- **원인(확인됨):** `web/i18n/main.js:129`의 `chat.turnStarted` 문구에 "zigmini"가 고정 문자열로 들어 있습니다(영어 "zigmini started working.", 한국어 "zigmini가 작업을 시작했습니다."). 웹은 `turn.started` 이벤트를 받으면 이 문구를 이름 값 없이 그대로 보입니다(`web/app.js:1424`, `systemLine(t("chat.turnStarted"))`). 버그 265(세션마다 이름 전달)와 버그 271(기본 에이전트 이름 고정)의 수정 범위에 이 문구는 없었습니다.
+- **수정 방향(형님이 고른 제안):**
+  - 시작 문구에 지금 채팅창의 에이전트 이름을 넣습니다. 땅콩이 창은 "땅콩이가 작업을 시작했습니다.", main 창은 "지그가 작업을 시작했습니다."입니다. main 이름은 프로필의 에이전트 이름을 씁니다.
+  - 한국어 조사(이/가)는 이름 끝 글자의 받침에 맞춥니다.
+  - 영어 문구도 같은 방식으로 이름을 넣습니다(예: "Peanut started working.").
+  - 지금 채팅창의 말하는 쪽 정보는 웹에 이미 있습니다(`web/app.js:202`의 `speakerView(currentConversation(), agentState.list, { name: agentName, ... })`). 이 값을 쓸 수 있는지는 구현 때 확인합니다(추정).
+- **구현 때 정할 점(기록만):** 끝 글자가 한글이 아닌 이름(영문·숫자)의 조사 처리.
+- **영향 범위(확인됨):** 웹 채팅창의 작업 시작 줄만 해당합니다. Android 앱 코드(`android/`)에는 같은 문구가 없습니다(`turnStarted`, `turn_started`, "작업을 시작했습니다", "started working" grep 결과 0건). 서버 코드(`src/`)에도 같은 문구가 없습니다(grep 0건). 개발 로그의 "작업 시작"(`web/i18n/devlog.js:7`, `:36`)은 이름이 없는 다른 문구이므로 이 항목에 넣지 않습니다. 관련 항목: 버그 284(에이전트 대화창의 말풍선 이름·아바타가 지그로 보임).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `web/i18n/main.js:129`, `web/app.js:1424`, `web/app.js:202`(dev 49c3689b 기준), 2026-11-12 형님 화면 확인. 기록 작업 216525a6.
 
 ### 325. visual-engineering 범주 하위 작업이 재개될 때 유료 API 모델로 바뀜
 

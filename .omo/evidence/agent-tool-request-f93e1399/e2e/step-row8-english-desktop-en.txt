@@ -1,0 +1,21 @@
+attempts=1
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53006/api/health)
+CHECK {"name":"viewport row8-english-desktop-en","pass":true}
+CHECK {"name":"the pending grant card is listed in English","pass":true}
+CHECK {"name":"English card: Aside browser control - Open a work tab","pass":true,"detail":{"values":["새 요청 에이전트","Direct request","Aside browser control - Open a work tabzgw_aside","No narrower scope","Open a new tab for its own work","Until revoked"]}}
+SHOT grant-card-desktop-en 2880x1800 -> 1440x900
+MASKED grant-card-desktop-en 0
+CHECK {"name":"an empty search box shows no results","pass":true}
+CHECK {"name":"search browser lists zgw_aside","pass":true,"detail":{"rows":[["zgw_aside","read","Aside browser control","Read tab · Read the page text and images","Add"],["zgw_aside","view","Aside browser control","Capture tab · Capture the page as an image","Add"],["zgw_aside","open_owned","Aside browser control","Open a work tab · Open a new tab for its own work","Allowed"],["zgw_aside","navigate","Aside browser control","Move a tab · Move its tab to a page","Add"],["zgw_aside","click","Aside browser control","Click · Click the chosen element","Add"],["zgw_aside","fill","Aside browser control","Type · Type into the chosen field","Add"],["zgw_aside","close","Aside browser control","Close a tab · Close its tab","Add"]]}}
+SHOT editor-search-browser-desktop-en 2880x1800 -> 1440x900
+MASKED editor-search-browser-desktop-en 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored row8-english-desktop-en","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53006/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53006 (http://127.0.0.1:53006/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 59899E51553A5AC3A5B9987B31EB77FB
+[2m[ok | 8648ms][0m
+

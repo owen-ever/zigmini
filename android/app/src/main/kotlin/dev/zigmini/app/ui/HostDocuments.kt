@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,7 +87,6 @@ internal fun HostFileSheet(
 ) {
     val draft = state.hostDraft ?: return
     val list = rememberLazyListState()
-    val hiddenLabel = hostLabel("Show hidden files", "숨김 파일 표시")
     LaunchedEffect(activeToken, draft.listing.entries) {
         val index = draft.listing.entries.indexOfFirst { it.entryToken == activeToken }
         if (index >= 0) list.scrollToItem(index)
@@ -103,33 +99,12 @@ internal fun HostFileSheet(
                 modifier = Modifier.weight(1f).semantics { heading() })
             PillButton(hostLabel("Close", "닫기"), Zig.neutral, modifier = Modifier.testTag("host-close"), onClick = close)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            draft.picker?.rootEntries?.forEach { entry ->
-                PillButton(entry.name, Zig.neutral, enabled = !draft.busy, modifier = Modifier.testTag("host-root")) {
-                    actions.listHostFiles(entry.entryToken, "", null, false)
-                }
-            }
-            draft.listing.parentToken?.let { parent ->
-                PillButton(hostLabel("Parent", "상위 폴더"), Zig.neutral, enabled = !draft.busy, modifier = Modifier.testTag("host-parent")) {
-                    actions.listHostFiles(parent, "", null, false)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(draft.query, { actions.listHostFiles(null, it, null, false) },
-                label = { Text(hostLabel("Search this directory", "현재 폴더 검색"), fontSize = 12.sp) },
-                singleLine = true, colors = fieldColors(), textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
-                modifier = Modifier.weight(1f).testTag("host-query"))
-            Checkbox(draft.showHidden, { actions.listHostFiles(null, draft.query, it, false) },
-                modifier = Modifier.testTag("host-hidden").semantics { contentDescription = hiddenLabel })
-            Text(hiddenLabel, color = Zig.muted, fontSize = 12.sp)
-        }
         if (draft.busy) Text(hostLabel("Loading or selecting...", "불러오거나 선택 중입니다."), color = Zig.muted,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-loading"))
         draft.error?.let { error ->
             Text(error, color = Zig.errorText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("host-error"))
             PillButton(hostLabel("Retry", "다시 시도"), Zig.neutral, enabled = !draft.busy) {
-                actions.listHostFiles(null, draft.query, null, false)
+                actions.browseHostFiles(draft.query, false)
             }
         }
         LazyColumn(Modifier.weight(1f, fill = false).testTag("host-list").semantics {
@@ -141,11 +116,11 @@ internal fun HostFileSheet(
                 }
             }
         }
-        if (!draft.busy && draft.listing.entries.isEmpty()) Text(hostLabel("No matching files", "일치하는 파일이 없습니다."),
+        if (!draft.busy && draft.listing.entries.isEmpty()) Text(hostLabel("No items", "항목이 없습니다."),
             color = Zig.muted, modifier = Modifier.testTag("host-empty"))
         draft.listing.nextCursor?.let {
             PillButton(hostLabel("More", "더 보기"), Zig.neutral, enabled = !draft.busy, modifier = Modifier.testTag("host-more")) {
-                actions.listHostFiles(null, draft.query, null, true)
+                actions.browseHostFiles(draft.query, true)
             }
         }
     }

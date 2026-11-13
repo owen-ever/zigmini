@@ -8,13 +8,15 @@ for (const guard of GUARDS) test(`agent tool held guard: ${guard.name}`, () => g
 
 type ToolsHandler = (data: unknown) => unknown;
 
-test("D1: an agent session registers zgw_aside and offers it only once the Hub applied a policy", async () => withAgent(control, async (f) => {
-	// Given: a started agent session (legacy until the Hub pushes a policy).
-	expect(f.api.tools.has("zgw_aside")).toBe(true);
-	expect(f.api.active).not.toContain("zgw_aside");
-	// When: the Hub exposes the first policy revision (a managed agent).
+test("D1: an agent session without any policy already offers zgw_aside and the permission tools, so a first call can ask", async () => withAgent(control, async (f) => {
+	// Given: a started legacy agent session; the Hub has pushed no policy (revision 0).
+	for (const name of ["zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"]) expect(f.api.tools.has(name)).toBe(true);
+	// Then: they are offered before any policy, so the call reaches the authority (a card) instead of the extension refusal.
+	expect(f.api.active).toEqual(expect.arrayContaining(["zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"]));
+	// A legacy session keeps its web tools behind its web setting.
+	expect(f.api.active).not.toContain("webfetch");
+	// When: the Hub exposes a policy revision, the offer stays.
 	const tools = f.api.rpcHandlers.get("zgw.agent_tool_tools") as unknown as ToolsHandler;
 	expect(tools({ revision: 1, names: [] })).toEqual({ revision: 1, applied: true });
-	// Then: zgw_aside is offered, so the engine authority holds or allows it instead of the extension refusing it.
 	expect(f.api.active).toContain("zgw_aside");
 }));

@@ -53,8 +53,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.delivery.withSessionBaseline(denied), { revision: 5, grants: [], missing: "deny" });
 		for (const tool of COLLABORATION_TOOLS) strictEqual(starts(m.delivery.withSessionBaseline(denied), tool), false, tool);
 	} },
-	{ name: "F3-D2: a non-collaboration tool still needs a grant: the baseline is exactly ask, attachment read and the collaboration tools", run: async (m) => {
-		deepStrictEqual([...m.delivery.SESSION_BASELINE_TOOLS].sort(), ["ask_user_question", "zgw_attachment_read", ...COLLABORATION_TOOLS].sort());
+	{ name: "F3-D2: a non-collaboration tool still needs a grant: the baseline is exactly ask, attachment read, the collaboration and the permission tools", run: async (m) => {
+		deepStrictEqual([...m.delivery.SESSION_BASELINE_TOOLS].sort(),
+			["ask_user_question", "zgw_attachment_read", ...COLLABORATION_TOOLS, "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"].sort());
 		const policy = await pushed(m, view(), []);
 		for (const tool of ["zgw_aside", "edit", "write", "bash", "webfetch", "zgw_agent_history_search", "zgw_work_report", "task"]) strictEqual(starts(policy, tool), false, tool);
 		// The baseline is never exposed as a granted schema, and the recipient check still needs the recipient's own grant.
@@ -76,8 +77,8 @@ export const BASELINE_MUTANTS: readonly { readonly id: string; readonly anchor: 
 	{ id: "baseline-drops-result", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_result", ', replace: "" },
 	{ id: "baseline-drops-cancel", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_cancel", ', replace: "" },
 	{ id: "baseline-drops-files", anchor: "export const SESSION_BASELINE_TOOLS", remove: ', "zgw_agent_files"', replace: "" },
-	{ id: "baseline-adds-aside", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_files"]', replace: '"zgw_agent_files", "zgw_aside"]' },
-	{ id: "blocked-gets-baseline", anchor: 'if (policy.missing === "deny") return policy;', remove: 'policy.missing === "deny"', replace: 'policy.missing === "deny" && policy.grants.length > 0' },
-	{ id: "baseline-drops-own-grants", anchor: "grants: [...policy.grants, ...SESSION_BASELINE_TOOLS", remove: "...policy.grants, ", replace: "" },
-	{ id: "baseline-names-owner", anchor: "grants: [...policy.grants, ...SESSION_BASELINE_TOOLS", remove: "({ toolName, resources: [] })", replace: '({ toolName, owner: "gateway", resources: [] })' },
+	{ id: "baseline-adds-aside", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_files",', replace: '"zgw_agent_files", "zgw_aside",' },
+	{ id: "blocked-gets-baseline", anchor: 'if (policy.missing === "deny" && !legacy) return rest;', remove: 'policy.missing === "deny" && !legacy', replace: 'policy.missing === "deny" && !legacy && policy.grants.length > 0' },
+	{ id: "baseline-drops-own-grants", anchor: "grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS]", remove: "...policy.grants, ", replace: "" },
+	{ id: "baseline-names-owner", anchor: "grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS]", remove: "({ toolName, resources: [] })", replace: '({ toolName, owner: "gateway", resources: [] })' },
 ];

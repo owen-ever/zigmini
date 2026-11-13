@@ -1,0 +1,19 @@
+attempts=1
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53006/api/health)
+CHECK {"name":"viewport row5-editor-ko","pass":true}
+CHECK {"name":"Tool permissions lists the grant row with the readable name Aside 브라우저 제어 (switch on)","pass":true,"detail":[{"tool":"Aside 브라우저 제어","internal":"zgw_aside","sub":"작업 탭 열기 · 더 좁힌 범위 없음","chip":"허가됨","switch":"true"}]}
+SHOT editor-tool-permissions-desktop-ko 2880x1800 -> 1440x900
+MASKED editor-tool-permissions-desktop-ko 0
+CHECK {"name":"the switch revoked the grant on the real screen (회수됨)","pass":true,"detail":{"status":"권한을 회수했습니다. 이 에이전트는 이 도구를 더 쓰지 못합니다."}}
+SHOT editor-tool-permissions-revoked-desktop-ko 2880x1800 -> 1440x900
+MASKED editor-tool-permissions-revoked-desktop-ko 0
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored row5-editor-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53006/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53006 (http://127.0.0.1:53006/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED E9022979B525ECF2B73FC444DA73CC2A
+[2m[ok | 7831ms][0m
+

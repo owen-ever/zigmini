@@ -4,10 +4,18 @@ import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.ToolGrantProposal
 import dev.zigmini.core.ToolGrantRevokeResult
+import dev.zigmini.core.ToolMigrationGrant
+import dev.zigmini.core.ToolMigrationProposal
+import dev.zigmini.core.resourceText
 import dev.zigmini.core.toolAnswerAllowed
 import dev.zigmini.core.toolGrantProposal
 import dev.zigmini.core.toolGrantRevokeOf
+import dev.zigmini.core.toolMigrationProposal
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -29,12 +37,54 @@ internal class ToolRule(
     val allowed: (DecisionInfo, String, DecisionResponse?) -> Boolean,
     val proposal: (DecisionInfo) -> ToolGrantProposal?,
     val revoke: (Int, JsonObject) -> ToolGrantRevokeResult,
+    val migration: (DecisionInfo) -> ToolMigrationProposal? = { it.toolMigrationProposal() },
+    val resource: (String) -> String = ::resourceText,
 )
 
 internal val shippedToolRule = ToolRule(::toolAnswerAllowed, { it.toolGrantProposal() }, ::toolGrantRevokeOf)
 
 private val A = "a".repeat(64)
 private val B = "b".repeat(64)
+
+/** A knowledge root outside any home folder; the card shows paths from `knowledge/` on. */
+private const val ROOT = "/opt/zigmini/agents/agent-1/knowledge"
+
+private fun legacyGrant(tool: String?, operations: List<String>? = emptyList(), resources: List<String>? = emptyList()) = buildJsonObject {
+    putJsonObject("toolKey") { tool?.let { put("originalName", it) } }
+    operations?.let { put("operations", JsonArray(it.map { op -> JsonPrimitive(op) })) }
+    resources?.let { put("resources", JsonArray(it.map { r -> JsonPrimitive(r) })) }
+}
+
+private fun legacyItem(id: String?, source: String?, vararg grants: JsonElement) = buildJsonObject {
+    id?.let { put("id", it) }
+    source?.let { put("source", it) }
+    put("grants", JsonArray(grants.toList()))
+}
+
+private val WRITABLE = listOf("path:$ROOT/MEMORY.md", "path:$ROOT/notes", "path:$ROOT/outputs")
+
+private fun legacyItems() = JsonArray(
+    listOf(
+        legacyItem("knowledge_read", "implicit", legacyGrant("read", listOf("read", "list"), listOf("path:$ROOT"))),
+        legacyItem("knowledge_write", "implicit", legacyGrant("write", listOf("write"), WRITABLE), legacyGrant("edit", listOf("write"), WRITABLE)),
+        legacyItem("history_search", "implicit", legacyGrant("zgw_agent_history_search", listOf("search"))),
+        legacyItem("web", "defaults", legacyGrant("web_search", listOf("search"), listOf("provider:engine/web_search"))),
+    ),
+)
+
+private fun migrationDecision(
+    items: JsonElement = legacyItems(), digest: String = A, agentId: String? = "agent-1", purpose: String = "agent_tool_migration",
+    status: String = "pending", allowed: List<String> = listOf("answer"), extra: JsonObjectBuilder.() -> Unit = {},
+) = DecisionInfo(
+    id = "m1", revision = 2, method = "confirm", bindingState = "live", status = status, allowedActions = allowed,
+    payload = buildJsonObject {
+        put("purpose", purpose)
+        agentId?.let { put("agentId", it) }
+        put("items", items)
+        put("proposalDigest", digest)
+        extra()
+    },
+)
 
 private fun toolDecision(
     digest: String = A, status: String = "pending", allowed: List<String> = listOf("answer"),
@@ -114,6 +164,77 @@ internal fun guardRevoke(rule: ToolRule) {
     assertEquals(ToolGrantRevokeResult.Refused(411, null), rule.revoke(411, body()))
 }
 
+/** Watch 4 (core aMigrationAnswerMissingAnItemOrForAnotherDigestIsNeverSent): the migration card is read exactly and answered only whole. */
+internal fun guardMigration(rule: ToolRule) {
+    val live = migrationDecision()
+    val p = rule.migration(live)!!
+    assertEquals(listOf("agent-1", A), listOf(p.agentId, p.proposalDigest))
+    assertEquals(listOf("knowledge_read", "knowledge_write", "history_search", "web"), p.items.map { it.id })
+    assertEquals(listOf("implicit", "implicit", "implicit", "defaults"), p.items.map { it.source })
+    assertEquals(listOf(ToolMigrationGrant("read", listOf("read", "list"), listOf("path:$ROOT"))), p.items[0].grants)
+    assertEquals(listOf(ToolMigrationGrant("write", listOf("write"), WRITABLE), ToolMigrationGrant("edit", listOf("write"), WRITABLE)), p.items[1].grants)
+    assertEquals(listOf(ToolMigrationGrant("zgw_agent_history_search", listOf("search"), emptyList())), p.items[2].grants)
+    val one = JsonArray(listOf(legacyItem("web", null, legacyGrant("web_search", null, null))))
+    assertEquals("implicit", rule.migration(migrationDecision(items = one))!!.items.single().source)
+    assertEquals(listOf(ToolMigrationGrant("web_search", emptyList(), emptyList())), rule.migration(migrationDecision(items = one))!!.items.single().grants)
+    assertEquals("agent", rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem("web", "agent", legacyGrant("web_search"))))))!!.items.single().source)
+    val all = mapOf("knowledge_read" to true, "knowledge_write" to false, "history_search" to true, "web" to false)
+    assertEquals(true, rule.allowed(live, "answer", DecisionResponse.ToolMigration(A, all)))
+    assertEquals("other digest", false, rule.allowed(live, "answer", DecisionResponse.ToolMigration(B, all)))
+    assertEquals("missing item", false, rule.allowed(live, "answer", DecisionResponse.ToolMigration(A, all - "web")))
+    assertEquals("extra item", false, rule.allowed(live, "answer", DecisionResponse.ToolMigration(A, all + ("extra" to true))))
+    assertEquals("no items", false, rule.allowed(live, "answer", DecisionResponse.ToolMigration(A, emptyMap())))
+    assertEquals("grant answer", false, rule.allowed(live, "answer", DecisionResponse.ToolGrant(true, A)))
+    assertEquals("plain confirm", false, rule.allowed(live, "answer", DecisionResponse.Confirmed(true)))
+    assertEquals("cancel", false, rule.allowed(live, "answer", DecisionResponse.Deferred))
+    assertEquals("no body", false, rule.allowed(live, "answer", null))
+    assertEquals("resume mode", false, rule.allowed(live, "resume", DecisionResponse.ToolMigration(A, all)))
+    assertEquals("submitted", false, rule.allowed(migrationDecision(status = "submitted"), "answer", DecisionResponse.ToolMigration(A, all)))
+    assertEquals("not answerable", false, rule.allowed(migrationDecision(allowed = emptyList()), "answer", DecisionResponse.ToolMigration(A, all)))
+    assertEquals("migration answer for a grant card", false, rule.allowed(toolDecision(), "answer", DecisionResponse.ToolMigration(A, all)))
+    val ordinary = DecisionInfo(id = "o", revision = 1, method = "confirm", bindingState = "live", allowedActions = listOf("answer"))
+    assertEquals("migration answer for an ordinary decision", false, rule.allowed(ordinary, "answer", DecisionResponse.ToolMigration(A, all)))
+    // a migration card is never read as a grant card, even when its payload also carries a tool and an operation
+    val mixed = migrationDecision { putJsonObject("toolKey") { put("originalName", "read") }; put("operation", "read") }
+    assertEquals(null, rule.proposal(mixed))
+    assertEquals("grant answer for a mixed migration card", false, rule.allowed(mixed, "answer", DecisionResponse.ToolGrant(true, A)))
+    assertEquals(true, rule.allowed(mixed, "answer", DecisionResponse.ToolMigration(A, all)))
+    assertEquals(null, rule.migration(migrationDecision(digest = "short")))
+    assertEquals(null, rule.migration(migrationDecision(digest = "A".repeat(64))))
+    assertEquals(null, rule.migration(migrationDecision(agentId = null)))
+    assertEquals(null, rule.migration(migrationDecision(agentId = "")))
+    assertEquals(null, rule.migration(migrationDecision(purpose = "agent_tool_grant")))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(emptyList()))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonPrimitive("items"))))
+    val web = legacyItem("web", "agent", legacyGrant("web_search"))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(web, web)))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(JsonPrimitive("web"))))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem(null, "agent", legacyGrant("web_search")))))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem("", "agent", legacyGrant("web_search")))))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(buildJsonObject { put("id", "web") })))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem("web", "agent", JsonPrimitive("grant")))))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem("web", "agent", legacyGrant(null)))))))
+    assertEquals(null, rule.migration(migrationDecision(items = JsonArray(listOf(legacyItem("web", "agent", legacyGrant("")))))))
+    assertEquals(null, rule.migration(DecisionInfo(id = "o", revision = 1)))
+    assertEquals(null, rule.migration(toolDecision()))
+}
+
+/** Watch 5 (core resourcesShowFromTheKnowledgeFolderOnAndNeverTheHomePath): a target shows from `knowledge/` on, never the folders above. */
+internal fun guardResource(rule: ToolRule) {
+    assertEquals("knowledge/", rule.resource("path:$ROOT"))
+    assertEquals("knowledge/", rule.resource("path:$ROOT/"))
+    assertEquals("knowledge/outputs", rule.resource("path:$ROOT/outputs"))
+    assertEquals("knowledge/MEMORY.md", rule.resource("path:$ROOT/MEMORY.md"))
+    assertEquals("knowledge/notes/today.md", rule.resource("path:$ROOT/notes/today.md"))
+    assertEquals("knowledge/notes", rule.resource("path:knowledge/notes"))
+    assertEquals("reports", rule.resource("path:/opt/data/reports"))
+    assertEquals("reports", rule.resource("path:/opt/data/reports/"))
+    assertEquals("knowledgebase", rule.resource("path:/opt/data/knowledgebase"))
+    assertEquals("-", rule.resource("path:"))
+    assertEquals("engine/web_search", rule.resource("provider:engine/web_search"))
+    assertEquals("own_history", rule.resource("own_history"))
+}
+
 /** As [NotificationMutator.reason]: a return-null replacement of an existing literal null return cannot change behavior. */
 private fun CodeMutator.reason(mutant: CodeMutator.Mutant): String? {
     excludedReason(mutant)?.let { return it }
@@ -132,14 +253,27 @@ private fun call(method: Method, vararg args: Any?): Any? = try {
     throw e.targetException
 }
 
+/** Every rule of one loaded `DecisionsKt` (the shipped class or a mutant), so a mutant is exercised through each entry point that reaches it. */
+private fun decisionsRule(decisions: Class<*>): ToolRule {
+    val methods = decisions.declaredMethods
+    val allowed = methods.single { it.name == "toolAnswerAllowed" }
+    val proposal = methods.single { it.name == "toolGrantProposal" }
+    val migration = methods.single { it.name == "toolMigrationProposal" }
+    val resource = methods.single { it.name == "resourceText" }
+    return ToolRule(
+        { d, m, b -> call(allowed, d, m, b) as Boolean }, { call(proposal, it) as ToolGrantProposal? }, ::toolGrantRevokeOf,
+        { call(migration, it) as ToolMigrationProposal? }, { call(resource, it) as String },
+    )
+}
+
 /** The in-house bytecode mutator ([CodeMutator]) on the tool answer rule and the proposal reader in `DecisionsKt`. */
 internal object ToolAnswerMutator : CodeMutator("dev.zigmini.core.DecisionsKt", { it == "toolAnswerAllowed" || it == "toolGrantProposal" }, emptyMap()) {
-    fun ruleOf(bytes: ByteArray): ToolRule {
-        val methods = load(bytes).declaredMethods
-        val allowed = methods.single { it.name == "toolAnswerAllowed" }
-        val proposal = methods.single { it.name == "toolGrantProposal" }
-        return ToolRule({ d, m, b -> call(allowed, d, m, b) as Boolean }, { call(proposal, it) as ToolGrantProposal? }, ::toolGrantRevokeOf)
-    }
+    fun ruleOf(bytes: ByteArray): ToolRule = decisionsRule(load(bytes))
+}
+
+/** The same mutator on the migration card reader and the resource text in `DecisionsKt` (work f93e1399). */
+internal object ToolMigrationMutator : CodeMutator("dev.zigmini.core.DecisionsKt", { it == "toolMigrationProposal" || it == "resourceText" }, emptyMap()) {
+    fun ruleOf(bytes: ByteArray): ToolRule = decisionsRule(load(bytes))
 }
 
 /** The same mutator on the revoke reply mapping in `ProtocolKt`. */
@@ -156,11 +290,15 @@ class AgentToolPermissionGuardTest {
     @Test fun anAnswerForAnotherProposalIsNeverSent() = guardOldProposal(shippedToolRule)
 
     @Test fun revokeRepliesMapToOneResult() = guardRevoke(shippedToolRule)
+
+    @Test fun aMigrationCardIsReadExactlyAndAnsweredOnlyWhole() = guardMigration(shippedToolRule)
+
+    @Test fun aTargetShowsFromTheKnowledgeFolderOn() = guardResource(shippedToolRule)
 }
 
 /**
  * Mutation run for the 294 tool permission rules, local only like [InboxRulesMutationTest]: each run picks [MUTANTS] code
- * mutants per target at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the three
+ * mutants per target at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the five
  * watch guards against each one. A surviving mutant fails the run; the log goes to build/mutation/agent-tool-permissions.txt.
  */
 class AgentToolPermissionMutationTest {
@@ -172,10 +310,15 @@ class AgentToolPermissionMutationTest {
             guardToolAnswer(rule)
             guardOldProposal(rule)
             guardRevoke(rule)
+            guardMigration(rule)
+            guardResource(rule)
         }
         guards(ToolAnswerMutator.ruleOf(ToolAnswerMutator.original))
         guards(ToolRevokeMutator.ruleOf(ToolRevokeMutator.original))
-        val targets = listOf(ToolAnswerMutator to ToolAnswerMutator::ruleOf, ToolRevokeMutator to ToolRevokeMutator::ruleOf)
+        guards(ToolMigrationMutator.ruleOf(ToolMigrationMutator.original))
+        val targets = listOf(
+            ToolAnswerMutator to ToolAnswerMutator::ruleOf, ToolRevokeMutator to ToolRevokeMutator::ruleOf, ToolMigrationMutator to ToolMigrationMutator::ruleOf,
+        )
         // build.sh reads the seed from the one line starting with `seed=`; each target gets its own `target=` line.
         val log = StringBuilder("seed=$seed\n")
         val survivors = mutableListOf<String>()

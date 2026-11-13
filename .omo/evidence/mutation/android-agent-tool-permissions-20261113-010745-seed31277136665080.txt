@@ -1,0 +1,103 @@
+seed=31277136665080
+target=ToolAnswerMutator mutants=58 excluded=15 chosen=12
+excluded toolGrantProposal@ARETURN#0:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#1:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#2:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#3:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#4:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#5:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#6:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#7:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#8:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#9:returnNull: existing literal null return remains null
+excluded toolGrantProposal@ARETURN#10:returnNull: existing literal null return remains null
+excluded toolAnswerAllowed@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolAnswerAllowed@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolAnswerAllowed@ICONST_0#3:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolAnswerAllowed$1, never read
+excluded toolAnswerAllowed@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolAnswerAllowed$1, never read
+toolAnswerAllowed@ICONST_0#4:0to-1 killed: AssertionError: other digest expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_1#2:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#4:0to1 killed: AssertionError: other digest expected:<false> but was:<true>
+toolAnswerAllowed@ICONST_1#1:1to0 killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#1:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFEQ#2:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNONNULL#3:negate killed: AssertionError: expected:<true> but was:<false>
+toolAnswerAllowed@ICONST_0#0:0to-1 killed: AssertionError: grant for an ordinary decision expected:<false> but was:<true>
+toolGrantProposal@IFEQ#5:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@IFNE#0:negate killed: AssertionError: expected:<true> but was:<false>
+toolGrantProposal@ARETURN#11:returnNull killed: AssertionError: expected:<true> but was:<false>
+target=ToolRevokeMutator mutants=55 excluded=19 chosen=12
+excluded toolGrantRevokeOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded toolGrantRevokeOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$toolGrantRevokeOf$1$1, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-let-ProtocolKt$toolGrantRevokeOf$2, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#5:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#6:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#7:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#8:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-mapNotNull-ProtocolKt$toolGrantRevokeOf$2$running$1, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded toolGrantRevokeOf@ICONST_0#10:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+toolGrantRevokeOf@IFNULL#3:negate killed: AssertionError: expected:<[inv-1]> but was:<[]>
+toolGrantRevokeOf@IF_ICMPGE#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IF_ICMPNE#1:negate killed: AssertionError: expected:<Gone(error=null)> but was:<Refused(status=410, error=null)>
+toolGrantRevokeOf@SIPUSH#1:300to301 killed: AssertionError: expected:<Refused(status=300, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+toolGrantRevokeOf@SIPUSH#2:409to408 killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.ToolGrantRevokeResult
+toolGrantRevokeOf@IF_ICMPNE#0:negate killed: AssertionError: expected:<Conflict(error=grant_conflict)> but was:<Refused(status=409, error=grant_conflict)>
+toolGrantRevokeOf@SIPUSH#0:200to201 killed: AssertionError: null
+toolGrantRevokeOf@IF_ICMPGT#0:negate killed: AssertionError: null
+toolGrantRevokeOf@IF_ICMPGT#0:boundary killed: AssertionError: null
+toolGrantRevokeOf@SIPUSH#3:404to405 killed: AssertionError: expected:<Gone(error=grant_not_found)> but was:<Refused(status=404, error=grant_not_found)>
+toolGrantRevokeOf@ICONST_0#1:0to1 killed: AssertionError: expected:<Refused(status=199, error=null)> but was:<Revoked(grant=AgentToolGrant(id=g1, agentId=, incarnation=0, authorityEpoch=0, toolKey=ToolKeyInfo(sourceKind=, ownerId=, originalName=, registrationDigest=), operations=[], scope=null, originDecisionId=, state=revoked, revision=4), running=[])>
+target=ToolMigrationMutator mutants=81 excluded=29 chosen=12
+excluded toolMigrationProposal@ARETURN#0:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#1:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#2:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#3:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#4:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#5:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#6:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#1:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1, never read
+excluded toolMigrationProposal@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1, never read
+excluded toolMigrationProposal@ARETURN#7:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#8:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#9:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#10:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded toolMigrationProposal@ICONST_0#3:0to1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1$grants$1, never read
+excluded toolMigrationProposal@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-mapTo-DecisionsKt$toolMigrationProposal$items$1$grants$1, never read
+excluded toolMigrationProposal@ARETURN#11:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#12:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ARETURN#13:returnNull: existing literal null return remains null
+excluded toolMigrationProposal@ICONST_0#4:0to1: dead store to the inline marker $i$f$distinctBy, never read
+excluded toolMigrationProposal@ICONST_0#4:0to-1: dead store to the inline marker $i$f$distinctBy, never read
+excluded toolMigrationProposal@ICONST_0#5:0to1: dead store to the inline marker $i$a$-distinctBy-DecisionsKt$toolMigrationProposal$1, never read
+excluded toolMigrationProposal@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-distinctBy-DecisionsKt$toolMigrationProposal$1, never read
+excluded toolMigrationProposal@ARETURN#14:returnNull: existing literal null return remains null
+excluded resourceText@ICONST_0#0:0to1: dead store to the inline marker $i$a$-let-DecisionsKt$resourceText$1, never read
+excluded resourceText@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-let-DecisionsKt$resourceText$1, never read
+toolMigrationProposal@IFEQ#0:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#7:negate killed: NullPointerException: null
+resourceText@IFNULL#6:negate killed: ComparisonFailure: expected:<[reports]> but was:<[-]>
+toolMigrationProposal@IFEQ#11:negate killed: NullPointerException: null
+resourceText@ICONST_1#3:1to0 killed: ComparisonFailure: expected:<[]reports> but was:<[/opt/data/]reports>
+toolMigrationProposal@IFNONNULL#2:negate killed: NullPointerException: null
+toolMigrationProposal@IFNULL#0:negate killed: NullPointerException: null
+resourceText@IFNULL#5:negate killed: ComparisonFailure: expected:<[reports]> but was:<[-]>
+resourceText@IFNONNULL#0:negate killed: ComparisonFailure: expected:<[knowledge/]> but was:<[/opt/zigmini/agents/agent-1/knowledge]>
+toolMigrationProposal@IFEQ#3:negate killed: NullPointerException: null
+toolMigrationProposal@IFNONNULL#3:negate killed: NullPointerException: null
+resourceText@ICONST_1#0:1to2 killed: IndexOutOfBoundsException: No group 2

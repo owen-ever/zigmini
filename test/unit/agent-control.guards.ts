@@ -25,7 +25,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: 'pi.on("tool_result"' },
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return blocked(WRITE_DOTDOT_REASON)", lines: 1 },
 	// agent-ux todo 9: the agent's nickname line is the agent variant (its role instructions may set another form of address).
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 	// 294 C6 / 293 J01: a managed (full-access) session asks the owner external_directory before refusing outside knowledge.
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (reason === OUTSIDE_KNOWLEDGE_REASON && pi.sessionContext.zgw_tool_authority === \"managed\")", lines: 3 },
@@ -33,9 +33,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
-		// Given: the package-default tool configuration.
+		// Given: the package-default tool configuration; Aside and the permission tools are offered so a first call can ask.
+		const requestable = ["zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
 		deepStrictEqual(f.api.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search",
-			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files"]);
+			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files", ...requestable]);
 		// When: disallowed tool names are dispatched, including deferred/nested names.
 		for (const name of ["bash", "eval", "task", "apply_patch", "zgw_work_start", "zgw_precomment", "web_search", "webfetch"]) {
 			strictEqual(isBlocked(await f.call(f.api, name, {})), true);
@@ -45,7 +46,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const web = await f.start("web");
 		// Then: web adds exactly two tools.
 		deepStrictEqual(web.active, ["read", "write", "edit", "ask_user_question", "zgw_agent_history_search",
-			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files", "web_search", "webfetch"]);
+			"zgw_agent_request", "zgw_agent_result", "zgw_agent_requests", "zgw_agent_cancel", "zgw_agent_files", "web_search", "webfetch", ...requestable]);
 		for (const name of web.active.slice(3)) strictEqual(await f.call(web, name, {}), undefined);
 	}) },
 	{ name: "new daily files are allowed but traversal and symlink escapes are blocked", run: m => withAgent(m, async f => {

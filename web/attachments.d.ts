@@ -38,6 +38,8 @@ export interface AttachmentDrafts {
 	ready(draft: AttachmentDraft): boolean;
 }
 export function attachmentQuery(text: string, caret: number): AttachmentSpan | null;
+export function attachmentPath(query: string): { segments: string[]; prefix: string };
+export function matchesPrefix(name: string, prefix: string): boolean;
 export function replaceAttachmentQuery(text: string, span: AttachmentSpan | null): string;
 export function hostFilesSupported(snapshot: unknown): boolean;
 export function validDocument(value: unknown): value is OwnerDocument;
@@ -58,7 +60,6 @@ export interface HostFileUI {
 	readonly menu: HTMLElement;
 	readonly tray: HTMLElement;
 	readonly note: HTMLElement;
-	readonly button: HTMLButtonElement;
 }
 export interface HostFileContext {
 	readonly conv: () => string;
@@ -66,6 +67,8 @@ export interface HostFileContext {
 	readonly request: (path: string, body?: unknown) => Promise<unknown>;
 	readonly closeSlash: () => void;
 	readonly selected: (draft: AttachmentDraft, span: AttachmentSpan | null) => void;
+	/** Replaces the typed "@" path with a chosen folder's path, then fires the input event. */
+	readonly rewrite: (span: AttachmentSpan, text: string) => void;
 	readonly retry: (draft: AttachmentDraft) => void;
 	readonly changed?: () => void;
 	readonly locked?: () => boolean;
