@@ -2,7 +2,7 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import type { DecisionService } from "./decisions.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import type { OmoRpc } from "./omo/generations.ts";
+import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
 import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -1357,6 +1357,12 @@ export class Hub {
 				void this.notifyWorkUpdates(conv.id);
 				void this.dispatchCollaboration(conv.id);
 			} catch (error) {
+				// Bug 345: a draining generation that is not connected still owns this session. The router reports it released
+				// (or back) and recover() runs again then (src/main.ts releaseRecovery), so this is not a recovery failure.
+				if (error instanceof GenerationUnavailableError) {
+					console.log(`recovery: conversation ${conv.id} waits for runtime slot ${error.slot} to release its session`);
+					continue;
+				}
 				if (generation === this.generation && activityRecovery === this.activityRecoveryGeneration) {
 					this.activityRecoveryFailedGeneration = activityRecovery;
 					this.publishAllActivities();

@@ -1,0 +1,273 @@
+bun test v1.4.2 (744846f84)
+recovery: conversation main waits for runtime slot a to release its session
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"full","entries":4}
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+
+test/unit/generation-recovery.test.ts:
+(pass) bug 345 guard: bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation [42.33ms]
+(pass) bug 345 guard: bug345-a-failure-on-the-active-generation-still-shows-recovery-failed [15.75ms]
+(pass) bug 345 guard: bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it [0.47ms]
+(pass) bug 345 guard: bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable [0.19ms]
+(pass) bug 345 guard: bug345-a-refused-generation-reports-released-once-when-its-omo-exits-and-not-on-each-reconnect [0.20ms]
+(pass) bug 345 guard: bug345-a-refused-generation-that-owns-nothing-still-reports-released-when-its-omo-exits [0.23ms]
+(pass) bug 345 guard: bug345-a-refused-generation-that-comes-back-reports-released-so-recovery-runs-again [0.13ms]
+(pass) bug 345 guard: bug345-a-removed-generation-that-refused-a-command-reports-released [0.11ms]
+
+test/unit/runtime-generations.test.ts:
+(pass) improvement 77 guard: registry-accepts-one-active-and-distinct-slots-only [0.20ms]
+(pass) improvement 77 guard: registry-file-is-null-when-missing-an-error-when-broken-and-round-trips [1.45ms]
+(pass) improvement 77 guard: a-slot-bridge-runs-only-when-starting-or-active [0.08ms]
+(pass) improvement 77 guard: a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest [8.40ms]
+(pass) improvement 77 guard: one-generation-forwards-ready-at-once-and-sends-everything-to-it [0.34ms]
+(pass) improvement 77 guard: ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect [0.19ms]
+(pass) improvement 77 guard: promote-needs-a-connected-generation-and-moves-only-new-sessions [0.30ms]
+(pass) improvement 77 guard: a-park-on-the-old-generation-releases-the-file-to-the-active-one [0.13ms]
+(pass) improvement 77 guard: an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed [0.11ms]
+(pass) improvement 77 guard: a-relisted-old-generation-parks-only-the-sessions-it-no-longer-has [0.16ms]
+(pass) improvement 77 guard: a-down-active-generation-never-reports-ready-and-another-generation-cannot-take-a-session [0.07ms]
+(pass) improvement 77 guard: removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down [0.05ms]
+(pass) improvement 77 guard: an-old-generation-whose-omo-exited-releases-its-sessions-but-a-running-one-keeps-them [0.17ms]
+(pass) improvement 77 guard: a-stale-liveness-reply-cannot-release-a-replacement-generation [0.12ms]
+(pass) improvement 77 guard: the-active-generation-dropping-is-reported-at-once-and-its-return-waits-for-the-gate [0.09ms]
+(pass) improvement 77 guard: bridge-liveness-reads-the-generation-status-and-treats-failures-as-unreachable [0.23ms]
+(pass) improvement 77 guard: bug118-open-retries-while-another-host-holds-the-path-then-opens [0.12ms]
+(pass) improvement 77 guard: bug118-open-gives-up-at-the-wait-limit-with-the-refusal [0.06ms]
+(pass) improvement 77 guard: bug118-open-waits-with-one-millisecond-left-and-accepts-the-retry [0.08ms]
+(pass) improvement 77 guard: bug118-other-open-failures-are-not-retried [0.05ms]
+(pass) improvement 77 guard: bug118-a-refusal-without-a-usable-hint-waits-the-default [0.05ms]
+(pass) improvement 77 guard: bug134-startup-reads-the-registry-when-the-omo-url-is-the-local-bridge [0.08ms]
+(pass) improvement 77 guard: bug134-startup-keeps-one-generation-for-another-omo-url-or-without-a-registry [0.04ms]
+(pass) improvement 77 guard: bug134-open-retries-while-a-live-host-holds-the-session-then-opens [0.05ms]
+(pass) improvement 77 guard: bug134-a-held-session-is-never-taken-and-fails-at-the-wait-limit [0.09ms]
+
+test/unit/work-question-handoff.test.ts:
+(pass) bug 127 guard: a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer [15.43ms]
+(pass) bug 127 guard: a-live-detached-question-refuses-a-resume-answer [11.88ms]
+(pass) bug 127 guard: a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision [10.43ms]
+(pass) bug 127 guard: a-waiting-work-question-closed-by-the-engine-stays-recheck-only [11.02ms]
+(pass) bug 127 guard: a-detached-question-that-times-out-expires-as-before [10.36ms]
+(pass) bug 127 guard: a-detached-question-answered-live-keeps-the-receipt-review [9.94ms]
+(pass) bug 127 guard: a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it [11.24ms]
+(pass) bug 127 guard: a-detached-question-missing-from-the-reopened-session-stays-resumable [15.03ms]
+(pass) bug 127 guard: a-recheck-turn-that-ends-without-a-replacement-leaves-the-question-resumable [15.10ms]
+(pass) bug 127 guard: a-permission-whose-recheck-ended-without-a-replacement-is-never-resumed [10.75ms]
+(pass) bug 127 guard: a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question [12.32ms]
+(pass) bug 127 guard: a-question-report-on-an-ordinary-command-keeps-its-string-details [9.73ms]
+(pass) bug 127 guard: a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again [12.02ms]
+
+test/unit/update-handoff.test.ts:
+(pass) improvement 77 handoff guard: a-legacy-install-hands-off-to-slot-b-and-drains-slot-a-to-the-end [0.83ms]
+(pass) improvement 77 handoff guard: the-next-handoff-goes-back-to-slot-a-and-keeps-the-previous-snapshot [0.11ms]
+(pass) improvement 77 handoff guard: an-unfinished-drain-or-too-few-resources-refuses-before-anything-starts [0.08ms]
+(pass) improvement 77 handoff guard: a-draining-slot-whose-omo-is-gone-is-cleaned-before-the-next-handoff [0.10ms]
+(pass) improvement 77 handoff guard: a-new-generation-that-does-not-start-or-is-unhealthy-is-removed-and-nothing-running-was-touched [0.17ms]
+(pass) improvement 77 handoff guard: a-preflight-incompatibility-refuses-before-the-registry-or-a-bridge-changes [0.05ms]
+(pass) improvement 77 handoff guard: a-current-attempt-startup-refusal-fails-at-once-with-its-exact-cause [0.23ms]
+(pass) improvement 77 handoff guard: a-gateway-that-does-not-come-back-is-a-full-failure-after-the-new-generation-is-removed [0.12ms]
+(pass) improvement 77 handoff guard: a-promotion-the-gateway-refuses-reverts-the-registry [0.19ms]
+(pass) improvement 77 handoff guard: the-overlap-deadline-terminates-the-old-generation-and-says-so [0.24ms]
+(pass) improvement 77 handoff guard: a-shortened-deadline-is-announced-once-and-ends-the-drain-earlier [0.07ms]
+(pass) improvement 77 handoff guard: the-helper-picks-the-handoff-only-when-the-installed-package-lists-it [0.94ms]
+(pass) improvement 77 handoff guard: the-external-handoff-maps-its-output-lines-to-the-strategy-result [0.46ms]
+
+test/unit/hub.test.ts:
+(pass) agent snapshot guard: snapshot-omits-hidden-conversation-and-activity-but-id-lookup-recovers-it [10.43ms]
+compaction_failed {"failureKind":"invalid_model","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_missing","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"auth_expired","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"quota","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"org_denied","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"model_unavailable","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"timeout","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"incomplete","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"empty","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"context_budget","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"stale","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"account_blocked","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: all-structured-failures-use-safe-recovery-actions [25.69ms]
+(pass) compaction notice guard: request-dedup-survives-a-new-hub-and-separates-requests [14.02ms]
+(pass) compaction notice guard: warmup-never-emits-chat-or-completion-records [9.76ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) compaction notice guard: actual-abort-differs-from-failed-extension-and-old-engine [13.27ms]
+(pass) native completed-turn statistics > native stats persist once on the matching final and stay out of answer text [8.28ms]
+(pass) native completed-turn statistics > foreign sessions and timestamps cannot bind statistics to a registered answer [7.15ms]
+(pass) native completed-turn statistics > aborted and failed final answers cannot receive successful statistics [14.59ms]
+(pass) native completed-turn statistics > a gateway publication cannot inherit the preceding native answer's statistics [11.47ms]
+(pass) native completed-turn statistics > a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics [10.65ms]
+(pass) native completed-turn statistics > same-millisecond tool and final replies attach statistics to the final position only [8.16ms]
+(pass) native main reply notifications > live completion reconciles every native message including identical tool-use replies [11.61ms]
+(pass) native main reply notifications > post-persistence entry hook closes message_end identity gap and ignores foreign sessions [8.72ms]
+(pass) native main reply notifications > recovery includes enabled downtime entries once and excludes native failures [12.15ms]
+(pass) native main reply notifications > activation snapshots historical main entries even when the ledger was already populated [8.74ms]
+(pass) native main reply notifications > synthetic work publication and failed chat finals do not create reply notifications [8.82ms]
+(pass) Hub message references > resolves canonical text in the current conversation and deduplicates selected identities [10.76ms]
+(pass) Hub message references > rejects a missing source before accepting a message [7.10ms]
+(pass) Hub message references > rejects a other-conversation source before accepting a message [9.59ms]
+(pass) Hub message references > rejects a delta source before accepting a message [7.49ms]
+(pass) Hub message references > rejects a notice source before accepting a message [7.50ms]
+(pass) Hub message references > rejects a empty source before accepting a message [8.48ms]
+(pass) Hub message references > rejects malformed references null [7.98ms]
+(pass) Hub message references > rejects malformed references "1" [13.32ms]
+(pass) Hub message references > rejects malformed references -1 [11.95ms]
+(pass) Hub message references > rejects malformed references 1.5 [10.04ms]
+(pass) Hub message references > rejects malformed references "1" [7.51ms]
+(pass) Hub message references > rejects malformed references {"seq":1,"text":"forged"} [6.07ms]
+(pass) Hub message references > rejects more than four distinct references [6.42ms]
+(pass) Hub message references > allows reference-only input without recursively expanding older references [6.77ms]
+(pass) Hub message references > treats slash text with references as user input rather than a gateway command [7.01ms]
+(pass) Hub message references > recovers definitely-unsent input with the same canonical reference snapshots [7.34ms]
+(pass) Hub message references > bug 99: recovery sends every definitely-unsent input once, in order, and never an already dispatched one [9.10ms]
+(pass) Hub message references > forwards referenced images once while preserving their original message identity [7.33ms]
+(pass) Hub message references > rejects a reference whose image is unavailable instead of silently dropping context [6.54ms]
+(pass) Hub message references > rejects reference images exceeding the existing attachment bound [10.19ms]
+(pass) Hub conversation activity > publishes initial activity after conversation creation [6.81ms]
+(pass) Hub conversation activity > activity follows main and durable worker state without changing turn authority [8.98ms]
+(pass) Hub conversation activity > activity recovery rejects stale completion and keeps snapshot observation separate from publication [6.78ms]
+(pass) Hub (native omo RPC) > native reload replaces an unanswered question from the same owning tool without losing required intent [12.61ms]
+(pass) Hub (native omo RPC) > native identity binds transformed skill/template messages, not started ACK or equal prose [10.05ms]
+(pass) Hub (native omo RPC) > manual rotation retires an ambiguous input only on a proven-idle engine and never replays it [8.78ms]
+(pass) Hub (native omo RPC) > bootstrap settle cannot complete an acknowledged user input before native consumption [8.30ms]
+(pass) Hub (native omo RPC) > identical user inputs keep separate identities and carry the unconsumed input [10.56ms]
+(pass) Hub (native omo RPC) > reconnect cannot use an unrelated old final to complete an acknowledged input [7.94ms]
+(pass) Hub (native omo RPC) > reconnect completes the exact consumed input once without replay [7.92ms]
+(pass) Hub (native omo RPC) > native commands keep their syntax and handled receipts do not claim model consumption [7.24ms]
+(pass) Hub (native omo RPC) > /version is answered by the gateway as a notice and never reaches omo [7.22ms]
+(pass) Hub (native omo RPC) > /usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu [6.97ms]
+(pass) Hub (native omo RPC) > without a usage reporter /usage stays ordinary input [6.53ms]
+(pass) Hub (native omo RPC) > without a version reporter /version stays ordinary input [6.63ms]
+(pass) Hub (native omo RPC) > an absolute path is ordinary user text, not a native command [7.93ms]
+(pass) Hub (native omo RPC) > first message opens a retained read-only session, then prompts; a running turn is steered [7.13ms]
+(pass) Hub (native omo RPC) > a fresh session keeps native effective automatic compaction before the first prompt [10.02ms]
+(pass) Hub (native omo RPC) > interrupt aborts the turn and cancels a pending permission prompt so the turn can end [7.09ms]
+(pass) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [7.42ms]
+(pass) Hub (native omo RPC) > assistant streaming maps to delta/final and settle completes the turn [9.76ms]
+(pass) Hub (native omo RPC) > a legacy app-server thread id is replaced by an absolute session path [6.85ms]
+(pass) Hub (native omo RPC) > thinking streams and finalizes under the same item as the answer [8.51ms]
+(pass) Hub (native omo RPC) > events of unknown sessions are ignored [7.94ms]
+(pass) Hub (native omo RPC) > permission select is relayed and the chosen option goes back as extension_ui_response [9.15ms]
+(pass) Hub (native omo RPC) > confirm and input dialogs map to confirmed / value responses [7.81ms]
+(pass) Hub (native omo RPC) > an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it [8.59ms]
+(pass) Hub (native omo RPC) > native dialog and question cards carry their observed durable decision identities [11.22ms]
+(pass) Hub (native omo RPC) > main and worker questions displayed in one conversation keep independent identities and answer routes [7.40ms]
+(pass) Hub (native omo RPC) > main settle, interrupt, and rotation leave worker-owned UI requests answerable [10.07ms]
+(pass) Hub (native omo RPC) > disconnect rejects stale worker handles, then replay binds the card to the reconnected owner [6.76ms]
+(pass) Hub (native omo RPC) > generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles [8.08ms]
+(pass) Hub (native omo RPC) > a raw alias shared by a generic dialog and grouped question is rejected before dispatch [8.37ms]
+(pass) Hub (native omo RPC) > released stale events and pending sync cannot establish authority before a legitimate reattachment [6.50ms]
+(pass) Hub (native omo RPC) > disconnected events cannot bind an unstarted transport or consume generic cards [6.49ms]
+(pass) Hub (native omo RPC) > connecting with no unfinished turn opens no session [8.00ms]
+(pass) Hub (native omo RPC) > voice input is transcribed and marked with the voice trust tier [8.26ms]
+(pass) Hub recovery after a gateway restart > a turn still running in omo is reattached, missed answers are filled, and live events finish it [9.61ms]
+(pass) Hub recovery after a gateway restart > a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor [7.45ms]
+(pass) Hub recovery after a gateway restart > a legacy continuation with uncertain consumption is not dispatched again [9.08ms]
+(pass) Hub recovery after a gateway restart > a prompt that never reached omo is sent again as the original instruction [7.03ms]
+(pass) Hub recovery after a gateway restart > failed activity recovery remains unknown instead of claiming idle [6.40ms]
+(pass) Hub recovery after a gateway restart > a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed [6.77ms]
+(pass) Hub recovery after a gateway restart > an open question card alone reattaches the session after a restart, even with no unfinished turn [8.59ms]
+(pass) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [9.18ms]
+(pass) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [8.98ms]
+(pass) Hub ask_user_question whose card never arrives > a card that arrives normally cancels the recovery [7.03ms]
+(pass) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [13.26ms]
+(pass) Hub session rotation > the hand-off names the agent's lines with the agent name the gateway keeps [9.21ms]
+(pass) Hub session rotation > missing or unknown readiness retains the exact source without closing it [9.72ms]
+(pass) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [10.31ms]
+(pass) Hub session rotation > input admitted after close starts waits and dispatches once on the successor [24.90ms]
+(pass) Hub session rotation > uncertain close pins queued input until inventory confirms retirement [13.02ms]
+(pass) Hub session rotation > uncertain retirement close-error reconciles ownership before input replay [11.39ms]
+(pass) Hub session rotation > uncertain retirement retained-attachment reconciles ownership before input replay [12.25ms]
+(pass) Hub session rotation > uncertain retirement malformed-registry reconciles ownership before input replay [10.40ms]
+(pass) Hub session rotation > gateway reports and pending approvals hold ordinary manual retirement [7.57ms]
+(pass) Hub session rotation > an admitted model change holds retirement until its native mutation finishes [9.29ms]
+(pass) Hub session rotation > rotation is refused while a turn is running [7.77ms]
+(pass) Hub session rotation > a session file over the old size limit stays on the same session [10.46ms]
+(pass) Hub session rotation > the automatic sweep treats six hours as eligibility and rotates only a used quiet session [9.75ms]
+(pass) Hub session rotation > a synchronous overflow failure keeps the session and never replays the prompt [8.46ms]
+(pass) Hub session rotation > an asynchronous overflow failure keeps the session and never replays the prompt [7.78ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > public Android envelopes match notices emitted by the real Hub [9.75ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > blocking compaction deduplicates safe progress and structured failure through reconnect [8.28ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction cancellation and failure are surfaced without replacing the session [8.02ms]
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [9.40ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [9.44ms]
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [10.89ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [8.87ms]
+compaction_failed {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown"}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [9.13ms]
+(pass) Hub image attachments > attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped [9.79ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [8.10ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [6.61ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [6.54ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [8.54ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [6.60ms]
+(pass) Hub model choice > explicit model selection still changes an attached session [6.01ms]
+(pass) Hub model choice > the list is what omo offers, without dated snapshots of an offered alias, and names the current model [8.62ms]
+(pass) Hub model choice > choosing a model switches the open session, tells every client, and survives a restart [8.32ms]
+(pass) Hub model choice > a switch held until compaction is reported as pending, not as the current model, and clears once it applies [6.82ms]
+(pass) Hub model choice > a hold found by reading the model (e.g. after a gateway restart) is announced once it applies [8.29ms]
+(pass) Hub model choice > an immediate switch reports no pending model [6.96ms]
+(pass) Hub model choice > a model omo does not offer is refused and nothing is remembered [9.02ms]
+(pass) Hub security check (improvement 165) > receipt write failure rolls back accepted input before recovery and restart [16.50ms]
+(pass) Hub security check (improvement 165) > a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it [7.94ms]
+(pass) Hub security check (improvement 165) > a dropped held message never reaches omo or the store [7.07ms]
+(pass) Hub security check (improvement 165) > a referenced message with a finding blocks the new message too [7.81ms]
+(pass) Hub security check (improvement 165) > a clean message and a guarded message with the check off reach omo [13.85ms]
+(pass) Hub security check (improvement 165) > held dispatch uses inspected references and never resolves edited reference ids [6.54ms]
+(pass) Hub security check (improvement 165) > same message submission returns its held identity before any second dispatch [6.73ms]
+(pass) Hub security check (improvement 165) > held provider errors never copy sensitive exception text into general events [7.03ms]
+
+ 187 pass
+ 0 fail
+ 502 expect() calls
+Ran 187 tests across 5 files. [1417.00ms]

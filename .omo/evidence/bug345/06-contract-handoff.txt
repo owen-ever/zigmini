@@ -1,0 +1,34 @@
+bun test v1.4.2 (744846f84)
+HANDOFF_STEP T+1151ms harness ready
+HANDOFF_STEP T+1978ms slot b bridge ready
+HANDOFF_STEP T+4383ms main first turn done
+HANDOFF_STEP T+4430ms promoted b
+HANDOFF_STEP T+5556ms main parked
+HANDOFF_STEP T+6024ms reopened main turn done
+HANDOFF_STEP T+6201ms peer parked after its turn
+HANDOFF_STEP T+6221ms drained OMO exited
+$ bun host/heavy-slot.ts run test -- bun test test/contract/startup-generations.contract.test.ts test/contract/generation-handoff.contract.test.ts
+
+test/contract/startup-generations.contract.test.ts:
+(pass) bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every generation and never opens a held session [14201.43ms]
+
+test/contract/generation-handoff.contract.test.ts:
+(pass) a session parks on the draining generation and reopens on the promoted one with the same file; a running turn is not cut [7178.52ms]
+
+ 2 pass
+ 0 fail
+ 27 expect() calls
+Ran 2 tests across 2 files. [21.40s]
+
+=== rerun after merging origin/dev 08821af0, with the BUG345 evidence line ===
+bun test v1.4.2 (744846f84)
+BUG345 reconnects=2 releases=0 errors=0
+$ bun host/heavy-slot.ts run test -- bun test test/contract/startup-generations.contract.test.ts
+
+test/contract/startup-generations.contract.test.ts:
+(pass) bug 134: a gateway restarted with ZGW_OMO_URL during a handoff keeps every generation and never opens a held session [8236.25ms]
+
+ 1 pass
+ 0 fail
+ 8 expect() calls
+Ran 1 test across 1 file. [8.25s]
