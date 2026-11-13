@@ -20,8 +20,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +34,12 @@ private val TABLE_SHAPE = RoundedCornerShape(4.dp)
 
 /** A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. */
 @Composable
-fun AnswerMarkdown(text: String, streaming: Boolean = false) {
+fun AnswerMarkdown(
+    text: String,
+    streaming: Boolean = false,
+    maxLines: Int = Int.MAX_VALUE,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+) {
     val blocks = remember(text) { markdownBlocks(text) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
@@ -40,7 +47,7 @@ fun AnswerMarkdown(text: String, streaming: Boolean = false) {
     val lite = remember { MarkdownLiteCache() }
     if (only != null) {
         val shown = only.text + cursor
-        AnswerParagraph(remember(shown) { lite.render(shown) })
+        AnswerParagraph(remember(shown) { lite.render(shown) }, maxLines, onTextLayout)
         return
     }
     Column {
@@ -57,8 +64,13 @@ fun AnswerMarkdown(text: String, streaming: Boolean = false) {
 private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text))
 
 @Composable
-private fun AnswerParagraph(text: AnnotatedString) {
-    Text(text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+private fun AnswerParagraph(
+    text: AnnotatedString,
+    maxLines: Int = Int.MAX_VALUE,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+) {
+    Text(text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp,
+        maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = { onTextLayout?.invoke(it) })
 }
 
 /**
