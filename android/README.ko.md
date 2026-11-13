@@ -43,6 +43,8 @@
 
 1.1.0-beta.2(`versionCode` 34)는 게이트웨이 핫픽스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.1.0-beta.2.ko.md](../docs/releases/1.1.0-beta.2.ko.md).
 
+1.1.0-beta.3(`versionCode` 35)에서는 `@` Mac 파일 시트가 입력한 경로로 폴더를 탐색하고, Mac 파일 버튼이 없어지고, 도구 권한 카드가 읽기 쉬운 도구 이름을 보입니다. 릴리스 노트: [docs/releases/1.1.0-beta.3.ko.md](../docs/releases/1.1.0-beta.3.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

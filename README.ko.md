@@ -217,6 +217,8 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 1.1.0-beta.2(2026-11-12 KST, Android `versionCode` 34)는 공통 에이전트 규칙만 바꾸는 핫픽스입니다. 노트: [docs/releases/1.1.0-beta.2.ko.md](docs/releases/1.1.0-beta.2.ko.md).
 
+1.1.0-beta.3(2026-11-13 KST, Android `versionCode` 35)에서는 등록 에이전트가 필요한 도구 권한을 요청하고, `@` Mac 파일 선택이 폴더를 탐색합니다. 노트: [docs/releases/1.1.0-beta.3.ko.md](docs/releases/1.1.0-beta.3.ko.md).
+
 - **이 Mac의 파일:** 게이트웨이 Mac의 파일을 대화에 첨부합니다(개선 293).
 - **도구 권한:** 등록 에이전트는 도구 권한 없이 시작하고, 확인함에서 허가합니다(개선 294).
 - **에이전트 협업:** main과 에이전트가 허용된 에이전트에게 요청하고 결과 파일을 받습니다.
