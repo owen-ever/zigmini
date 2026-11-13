@@ -8,7 +8,13 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.0-beta.2 발행 준비 (2026-11-12)
+## 1.1.0-beta.3 발행 준비 (2026-11-13)
+
+- 발행할 버전은 `1.1.0-beta.3`(2026-11-13 사용자 지시 "배포해"), Android `versionCode`는 35입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
+- 이번 버전에 들어가는 항목: 버그 337 수정(등록 에이전트의 도구 권한 요청), `@` Mac 파일 선택의 폴더 탐색과 **Mac 파일** 버튼 제거, 첫 사용 안내의 입력 칸 단계 수정, 버그 334~336, 338, 339 기록. 내용은 CHANGELOG의 1.1.0-beta.3 절에 있습니다. 버그 337 항목은 이 문서에서 지웠습니다.
+- 알려진 문제로 남는 항목: 버그 321, 322, 327, 328, 331, 332, 333, 334, 335, 336, 338, 339, 340, 341, 개선 294의 살아남은 변이, 버그 278~281, 319, 320, 325, 329와 아래의 미착수 항목.
+
+## 1.1.0-beta.2 발행 완료 (2026-11-12)
 
 - 발행할 버전은 `1.1.0-beta.2`(핫픽스, 2026-11-12 사용자 지시), Android `versionCode`는 34입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
 - 이번 버전에 들어가는 항목: 공통 규칙 파일 정리(규칙 17번 ASD-STE100 정리본, 매 요청 규칙 정리본, 지칭 문장 정리). 코드 변경은 없습니다. 내용은 CHANGELOG의 1.1.0-beta.2 절에 있습니다.
@@ -217,11 +223,30 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
+
+- **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/security-scan-cli.test.ts`가 24개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `src/cli/scan.ts:265`의 `let renamed = false;`를 `let renamed = true;`로 바꾼 것입니다(시드 649863585).
+- **원인(추정):** 감시 시험이 이 초기값이 바뀜 때의 동작을 확인하지 않습니다. `src/cli/scan.ts`는 1.1.0-beta.2 뒤 바뀌지 않았습니다(확인됨, `git diff v1.1.0-beta.2 release/1.1.0-beta.3 -- src/cli/scan.ts` 없음). 표본에 이 변이가 뽑힌 때만 드러나는 기존 약점으로 봅니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 84db503b의 test:mutation(릴리스 브랜치 b033ce34, 2026-11-13 09:58 KST). 재현: `ZGW_MUTATION_SEED=649863585 bun test test/mutation/security-scan-cli.test.ts`(추정).
+
+### 340. Aside 도구 뮤테이션 시험에서 agent-aside.ts의 `sessionEnded` 호출 삭제 변이가 살아남음
+
+- **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/agent-tool-aside.test.ts`가 20개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `host/omo-bridge/agent-aside.ts:300`의 `this.sessionEnded(current);` 삭제입니다(시드 793823899).
+- **원인(추정):** 감시 시험이 이 호출이 빠졌을 때의 세션 정리를 확인하지 않습니다. 같은 감시 파일의 다른 생존 변이는 버그 331에 있습니다.
+- **영향 범위:** dev 머지 전 로컬 뮤테이션 검사가 이 시드에서 실패합니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 84db503b의 test:mutation(릴리스 브랜치 b033ce34, 2026-11-13 09:33 KST). 재현: `ZGW_MUTATION_SEED=793823899 bun test test/mutation/agent-tool-aside.test.ts`(추정).
+
 ### 339. attachment-api의 host-file capability 시험이 엔진 연결 실패(omo_requester_unavailable)로 실패함
 
 - **증상(확인됨, 2026-11-13 01:2x~01:4x KST):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"가 시험 게이트웨이를 띄울 때 `omo connect failed: omo_requester_unavailable`로 실패합니다. 같은 파일의 나머지 34개는 통과합니다.
 - **재현(확인됨):** 작업 f93e1399 트리, 순수 origin/dev dc48226f, 순수 dev f02a93f8 모두에서 같은 오류로 실패했습니다. 같은 f02a93f8 코드는 같은 밤 00:3x KST의 test:all에서 통과했습니다.
-- **원인(추정):** 코드가 아니라 이 맥의 실행 환경 변화로 보입니다. `host/omo-bridge/bridge.ts:485`가 엔진 소켓 연결 실패를 이 코드로 바꾸어 실제 오류가 남지 않습니다. `~/.zigmini/omo/current`는 22:24 이후 바뀌지 않았습니다(확인됨).
+- **원인(확인됨, 2026-11-13 작업 84db503b):** 시험이 엔진을 지정하지 않으면(`ZGW_OMO_BIN` 없음) 시험 하네스(`test/contract/harness.ts:579-583` `omoUnderTest`)가 `~/.zigmini-gateway/omo/current`를 찾습니다. 이 폴더가 없으면 경로 없는 이름 `omo`를 브리지에 넘기고, 이때 연결이 `omo_requester_unavailable`로 실패합니다. 지금 `~/.zigmini-gateway/omo`는 없습니다. 엔진을 절대 경로로 지정하면 같은 코드가 통과합니다. 시험용 엔진과 운영 엔진(`~/.zigmini/omo/5.1.51-zgw.6`, 내용 같음) 모두 통과합니다. test:all의 contract 단계와 GitHub CI는 엔진을 지정하므로 이 실패가 없습니다.
+- **원인(추정):** `~/.zigmini-gateway` 폴더가 2026-11-13 01:15 KST에 Finder 작업으로 바뀌었습니다(수정 시각과 `.DS_Store` 확인됨). 이때 옛 폴더 정리로 `omo` 폴더가 없어져 00:3x에는 통과하던 시험이 01:2x부터 실패한 것으로 봅니다. 경로 없는 `omo`일 때 브리지 연결이 실패하는 정확한 지점은 확인하지 않았습니다.
+- **같은 원인의 다른 실패(확인됨):** test:mutation의 대조 실행도 엔진을 지정하지 않아, 협업 계약 시험 파일 3개(`agent-collaboration-gaps-counterexample`, `-engine`, `-restart`)의 12건과 `harness-mcp-isolation`이 같은 오류로 실패합니다. 깨끗한 origin/dev f8c88a7a에서 엔진 미지정 12건 실패, 시험용 엔진 지정 12건 통과를 확인했습니다.
+- **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3에서는 이 맥의 시험 환경 문제로 실패 표에 적고, 하네스는 고치지 않습니다.
 - **영향 범위:** dev 머지 전 test:all이 이 시험 하나로 실패합니다. 기능 동작 영향은 확인하지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 f93e1399의 test:all 4회차와 단독 재현 세 번(작업 트리, dc48226f, f02a93f8). 기록은 그 작업의 `/tmp/f93-gate/` 로그(임시)와 검증 기록 `.omo/evidence/agent-tool-request-f93e1399/verification.md`.
@@ -234,21 +259,6 @@
 - **수정 방향(제안, 미결정):** legacy 세션도 authority가 단일 관문이므로 managed처럼 full-access로 여는 방안과, legacy 도구의 기존 프리셋 동작을 지키는 방안 중 하나를 고릅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 f93e1399의 끝에서 끝 시험 1회차 모델 요청 기록(continuation 결과 `state: failed`, 2026-11-12 23:59 KST). 2회차부터 시험 게이트웨이를 운영과 같은 full-access로 띄웠습니다.
-
-### 337. 등록 에이전트가 필요한 도구 권한을 요청하지 못함
-
-- **증상(확인됨, 2026-11-12 KST 형님 화면과 main의 dev 코드 확인):** 땅콩이가 Aside 브라우저를 쓰려 해도 도구 목록에 `zgw_aside`가 없어 부르지 못하고, 확인함 권한 카드도 생기지 않았습니다. 에이전트는 없는 설정 화면을 켜 달라고 안내했습니다. 전환 카드는 항목 없이 예/아니오만 보였고, 형님이 지운 뒤에는 다시 생기지 않았습니다. 편집 화면 '도구 권한'에는 권한을 더하는 길이 없었고, 도구는 내부 이름으로 보였습니다.
-- **원인(확인됨, dev 599c1b44 코드):**
-  - `src/agent/tool-catalog.ts:81-83`: 요청 도구 `zgw_tool_catalog`, `zgw_tool_request`, `zgw_tool_status`가 `planned`로만 있고 구현이 없었습니다.
-  - `host/omo-bridge/agent-control.ts:381-382`: `zgw_aside`는 정책 개정 1 이상(managed)에서만 도구 목록에 들어갔습니다. legacy 에이전트는 정책을 받지 않아(`src/agent/tool-delivery.ts` `pushSessionPolicy`의 `legacy` 반환) 부를 수 없었습니다.
-  - legacy 에이전트에서 첫 허용이 일어나면 전달 경로가 grant만 든 엔진 정책을 넣어, 그 에이전트의 읽기·쓰기·기록 검색·웹까지 보류되었습니다. 허용은 `bumpPolicy`로 에이전트를 managed로 바꿔 기존 도구를 잃게 했습니다.
-  - 회수·편집은 이벤트만 보내고 열린 세션의 엔진 정책을 바꾸지 않았습니다.
-  - `web/decisions.js` `toolGrantPayload`와 Android `Decisions.kt`가 `agent_tool_migration` 카드의 항목을 읽지 않았습니다.
-  - `Store.dismissDecision`은 결정만 닫고 `agent_tool_migrations`를 `pending`으로 남겨, `currentMigration`이 지운 카드를 계속 돌려주었습니다.
-- **수정(작업 f93e1399):** 모든 에이전트 세션에 Aside 브라우저 제어와 요청 도구 세 개를 보이고, 첫 호출을 확인함 카드로 바꿉니다. legacy 에이전트는 자기 도구를 이름으로 계속 쓰고, 전환 카드에 답하기 전까지 legacy로 남습니다. 지운 전환 카드는 다음 세션 열기 때 다시 만듭니다. 웹·Android 카드와 편집 화면은 사람이 읽는 이름을 보입니다. 편집 화면에 권한 검색과 바로 추가를 넣었습니다. 형님의 추가·회수·편집은 열린 세션에 바로 적용됩니다. 에이전트 안내에 "없는 도구는 요청하고, 설정을 켜 달라고 하지 않는다"를 넣었습니다.
-- **영향 범위:** 등록 에이전트의 도구 권한 전체(게이트웨이, 브리지 확장, 웹, Android). 엔진 패치는 바꾸지 않았습니다(`5.1.51-zgw.6` 그대로).
-- **담당 / 예정 버전 / 상태:** 작업 f93e1399 / 미정 / 수정 완료·배포 대기(dev 머지 뒤).
-- **근거:** 위 파일:행(dev 599c1b44), 설계 `.omo/evidence/agent-tool-request-f93e1399/design.md`, 땅콩이 전환 카드 결정 22be7923(cancelled, 정책 개정 0; main 확인).
 
 ### 335. 정리 기능이 정해진 조건 밖의 오래 멈춘 작업을 정리하지 않음
 
