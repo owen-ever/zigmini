@@ -1,0 +1,1086 @@
+{
+  "task": "f93e1399: agent tool request flow, end-to-end acceptance (e2e-brief.md rows 1-10)",
+  "browser": {
+    "rank": 1,
+    "engine": "Aside official CLI (aside repl)",
+    "reason": "rank 1 reachable; no lower rank used"
+  },
+  "preflight": {
+    "asideBin": "~/.local/bin/aside",
+    "account": "<account>",
+    "userTabs": 15,
+    "lanOrigin": "<lan-host>:<port> (non-loopback fixture page server)"
+  },
+  "engine": {
+    "stock": {
+      "omo": "5.1.51",
+      "senpi": "2026.10.27-1"
+    },
+    "built": "5.1.51-zgw.6",
+    "manifestRevision": 6,
+    "patches": 10,
+    "manifestSha256": "9599397d70814c79797d9763d53cbfdd536e001436b6157a16300bf5924e0e3a",
+    "buildMs": 7719,
+    "home": "<engine-temp>/home (temp, trashed at the end)"
+  },
+  "asideLink": {
+    "bridgeHome": "<harness-temp>/home",
+    "link": ".local/bin/aside -> ~/.local/bin/aside"
+  },
+  "checks": [
+    {
+      "step": "setup",
+      "name": "engine built from the patch manifest into a temp home",
+      "pass": true,
+      "detail": {
+        "stock": {
+          "omo": "5.1.51",
+          "senpi": "2026.10.27-1"
+        },
+        "built": "5.1.51-zgw.6",
+        "manifestRevision": 6,
+        "patches": 10,
+        "manifestSha256": "9599397d70814c79797d9763d53cbfdd536e001436b6157a16300bf5924e0e3a",
+        "buildMs": 7719,
+        "home": "<engine-temp>/home (temp, trashed at the end)"
+      }
+    },
+    {
+      "step": "setup",
+      "name": "isolated gateway up with the built engine and the scripted model",
+      "pass": true,
+      "detail": {
+        "web": "127.0.0.1:<port>",
+        "language": 200
+      }
+    },
+    {
+      "step": "setup",
+      "name": "three agents created through POST /api/agents",
+      "pass": true,
+      "detail": {
+        "agents": 3
+      }
+    },
+    {
+      "step": "setup",
+      "name": "NEW and SEARCH are managed; LEGACY is legacy after its epochs row was deleted in the isolated DB",
+      "pass": true,
+      "detail": {
+        "deleted": 1,
+        "modes": {
+          "NEW": {
+            "status": 200,
+            "mode": "managed"
+          },
+          "LEGACY": {
+            "status": 200,
+            "mode": "legacy"
+          },
+          "SEARCH": {
+            "status": 200,
+            "mode": "managed"
+          }
+        }
+      }
+    },
+    {
+      "step": "row1",
+      "name": "NEW: the first model request lists zgw_aside and zgw_tool_request",
+      "pass": true,
+      "detail": {
+        "tools": [
+          "read",
+          "write",
+          "edit",
+          "ask_user_question",
+          "zgw_agent_history_search",
+          "zgw_agent_request",
+          "zgw_agent_result",
+          "zgw_agent_requests",
+          "zgw_agent_cancel",
+          "zgw_agent_files",
+          "zgw_attachment_read",
+          "zgw_aside",
+          "zgw_tool_catalog",
+          "zgw_tool_request",
+          "zgw_tool_status",
+          "web_search",
+          "webfetch"
+        ]
+      }
+    },
+    {
+      "step": "row2",
+      "name": "ZGW_OPEN on NEW makes exactly one pending agent_tool_grant card (zgw_aside open_owned) and the page is not fetched yet",
+      "pass": true,
+      "detail": {
+        "pending": [
+          {
+            "tool": "zgw_aside",
+            "operation": "open_owned"
+          }
+        ],
+        "pageGets": 0
+      }
+    },
+    {
+      "step": "row2",
+      "name": "[row2-new-card-ko] viewport row2-new-card-ko",
+      "pass": true
+    },
+    {
+      "step": "row2",
+      "name": "[row2-new-card-ko] the NEW agent's grant card is on the real inbox screen",
+      "pass": true
+    },
+    {
+      "step": "row2",
+      "name": "[row2-new-card-ko] the card names the tool readably: Aside 브라우저 제어 and 작업 탭 열기 (agent 새 요청 에이전트)",
+      "pass": true,
+      "detail": {
+        "values": [
+          "새 요청 에이전트",
+          "직접 요청",
+          "Aside 브라우저 제어 - 작업 탭 열기zgw_aside",
+          "더 좁힌 범위 없음",
+          "자기 작업용 새 탭 열기",
+          "권한을 회수할 때까지"
+        ]
+      }
+    },
+    {
+      "step": "row2",
+      "name": "[row2-new-card-ko] the real allow button answered the card",
+      "pass": true
+    },
+    {
+      "step": "row2",
+      "name": "[row2-new-card-ko] viewport restored row2-new-card-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row2",
+      "name": "Aside step row2-new-card-ko completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row3",
+      "name": "after the screen allow the page was fetched exactly once, one continuation ran and the answer contains DONE",
+      "pass": true,
+      "detail": {
+        "pageGets": 1,
+        "continuations": 1,
+        "answer": "DONE {\"ok\":false,\"refused\":\"target_identity_unclear\"}"
+      }
+    },
+    {
+      "step": "row3",
+      "name": "the allow created one active zgw_aside grant with open_owned",
+      "pass": true,
+      "detail": [
+        {
+          "id": "4947c1c6-f676-41e6-a3cd-31418bb47b99",
+          "state": "active",
+          "tool": "zgw_aside",
+          "operations": [
+            "open_owned"
+          ]
+        }
+      ]
+    },
+    {
+      "step": "row4",
+      "name": "a second ZGW_OPEN makes no new card and the page is fetched again once (count 2)",
+      "pass": true,
+      "detail": {
+        "pending": 0,
+        "pageGets": 2,
+        "answer": "DONE {\"ok\":true,\"targetHandle\":\"ash_8c5e5706-226b-48f7-9fb4-ccaa7830ddc6\",\"origin\":\"http://<lan-host>:52746\",\"background"
+      }
+    },
+    {
+      "step": "row5",
+      "name": "[row5-editor-ko] viewport row5-editor-ko",
+      "pass": true
+    },
+    {
+      "step": "row5",
+      "name": "[row5-editor-ko] Tool permissions lists the grant row with the readable name Aside 브라우저 제어 (switch on)",
+      "pass": true,
+      "detail": [
+        {
+          "tool": "Aside 브라우저 제어",
+          "internal": "zgw_aside",
+          "sub": "작업 탭 열기 · 더 좁힌 범위 없음",
+          "chip": "허가됨",
+          "switch": "true"
+        }
+      ]
+    },
+    {
+      "step": "row5",
+      "name": "[row5-editor-ko] the switch revoked the grant on the real screen (회수됨)",
+      "pass": true,
+      "detail": {
+        "status": "권한을 회수했습니다. 이 에이전트는 이 도구를 더 쓰지 못합니다."
+      }
+    },
+    {
+      "step": "row5",
+      "name": "[row5-editor-ko] viewport restored row5-editor-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row5",
+      "name": "Aside step row5-editor-ko completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row5",
+      "name": "after the screen revoke the NEW agent has no active grant",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "step": "row5",
+      "name": "after the revoke a third ZGW_OPEN makes exactly one new card and the page is not fetched (count stays 2)",
+      "pass": true,
+      "detail": {
+        "pending": 1,
+        "pageGets": 2
+      }
+    },
+    {
+      "step": "row7",
+      "name": "zgw_tool_request makes exactly one agent_tool_grant card for web_search search",
+      "pass": true,
+      "detail": [
+        {
+          "tool": "web_search",
+          "operation": "search"
+        }
+      ]
+    },
+    {
+      "step": "row1",
+      "name": "LEGACY: the first model request lists zgw_aside and zgw_tool_request",
+      "pass": true,
+      "detail": {
+        "tools": [
+          "read",
+          "write",
+          "edit",
+          "ask_user_question",
+          "zgw_agent_history_search",
+          "zgw_agent_request",
+          "zgw_agent_result",
+          "zgw_agent_requests",
+          "zgw_agent_cancel",
+          "zgw_agent_files",
+          "zgw_attachment_read",
+          "zgw_aside",
+          "zgw_tool_catalog",
+          "zgw_tool_request",
+          "zgw_tool_status"
+        ]
+      }
+    },
+    {
+      "step": "row6",
+      "name": "LEGACY: the zgw_aside open_owned card is allowed (owner route) and the work tab opens once",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "pageGets": 1,
+        "answer": "DONE {\"ok\":true,\"targetHandle\":\"ash_c9da2197-43f0-4f30-87e7-6a8063a15a1d\",\"origin\":\"http://<lan-host>:52746\",\"background"
+      }
+    },
+    {
+      "step": "row6",
+      "name": "LEGACY: ZGW_READ runs read with no card (the result reaches the model and is not held)",
+      "pass": true,
+      "detail": {
+        "answer": "DONE QA-READ-54031051f6d1\n",
+        "newCards": 0,
+        "readResultKind": "tool_result"
+      }
+    },
+    {
+      "step": "row6",
+      "name": "LEGACY: the agent's mode stays legacy after the allow (GET .../tool-permissions/catalog mode)",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "mode": "legacy"
+      }
+    },
+    {
+      "step": "row9",
+      "name": "the LEGACY session open made one pending agent_tool_migration card",
+      "pass": true,
+      "detail": {
+        "found": true
+      }
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] viewport row9-migration-card-ko",
+      "pass": true
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] the migration card is on the real inbox screen",
+      "pass": true
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] each migration item shows its readable label with its own allow/deny (지식 폴더 읽기 first)",
+      "pass": true,
+      "detail": [
+        {
+          "id": "knowledge_read",
+          "label": "지식 폴더 읽기",
+          "choices": [
+            [
+              "allow",
+              "허용"
+            ],
+            [
+              "deny",
+              "허용하지 않음"
+            ]
+          ]
+        },
+        {
+          "id": "knowledge_write",
+          "label": "지식 폴더에 쓰기(outputs, notes, MEMORY.md)",
+          "choices": [
+            [
+              "allow",
+              "허용"
+            ],
+            [
+              "deny",
+              "허용하지 않음"
+            ]
+          ]
+        },
+        {
+          "id": "history_search",
+          "label": "대화 기록 검색",
+          "choices": [
+            [
+              "allow",
+              "허용"
+            ],
+            [
+              "deny",
+              "허용하지 않음"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] the migration card title is 기존 도구 권한 확인",
+      "pass": true
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] the 웹 검색 request card of the NEW agent is listed",
+      "pass": true
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] the zgw_tool_request card names 웹 검색",
+      "pass": true,
+      "detail": {
+        "values": [
+          "새 요청 에이전트",
+          "직접 요청",
+          "웹 검색 - 검색web_search",
+          "더 좁힌 범위 없음",
+          "웹 검색",
+          "권한을 회수할 때까지"
+        ]
+      }
+    },
+    {
+      "step": "row9",
+      "name": "[row9-migration-card-ko] viewport restored row9-migration-card-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row9",
+      "name": "Aside step row9-migration-card-ko completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row7",
+      "name": "after the allow the continuation text contains \"granted\":[\"search\"]",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "answer": "DONE {\"blocked\":false,\"tools\":[{\"tool\":\"web_search\",\"label\":\"Web search\",\"granted\":[\"search\"]}]}"
+      }
+    },
+    {
+      "step": "row9",
+      "name": "the migration card is deleted through POST /api/decisions/:id/dismiss",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "stillOpen": false
+      }
+    },
+    {
+      "step": "row9",
+      "name": "after the dismiss and a gateway restart a NEW migration card exists (different decision id)",
+      "pass": true,
+      "detail": {
+        "reopenedBy": "gateway start",
+        "differentId": true
+      }
+    },
+    {
+      "step": "row9",
+      "name": "the new migration card is dismissed again (cancelled state, like the operator's agent)",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "step": "row6",
+      "name": "LEGACY stays legacy after the dismissals and the restart",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] viewport row8-search-desktop-ko",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] an empty search box shows no results",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] search 브라우저 lists zgw_aside",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "zgw_aside",
+            "read",
+            "Aside 브라우저 제어",
+            "탭 읽기 · 페이지 본문과 이미지 읽기",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "view",
+            "Aside 브라우저 제어",
+            "탭 화면 캡처 · 페이지 화면을 이미지로 캡처",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "open_owned",
+            "Aside 브라우저 제어",
+            "작업 탭 열기 · 자기 작업용 새 탭 열기",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "navigate",
+            "Aside 브라우저 제어",
+            "탭 이동 · 자기 탭을 페이지로 이동",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "click",
+            "Aside 브라우저 제어",
+            "클릭 · 선택한 요소 클릭",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "fill",
+            "Aside 브라우저 제어",
+            "입력 · 선택한 입력란에 입력",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "close",
+            "Aside 브라우저 제어",
+            "탭 닫기 · 자기 탭 닫기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] search 웹 lists web_search, webfetch",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "web_search",
+            "search",
+            "웹 검색",
+            "검색 · 웹 검색",
+            "추가"
+          ],
+          [
+            "webfetch",
+            "fetch",
+            "웹 페이지 가져오기",
+            "가져오기 · 주소로 웹 페이지 한 장 가져오기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] search 파일 lists edit, read, write",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "read",
+            "read",
+            "지식 폴더 읽기",
+            "읽기 · 지식 폴더의 파일 읽기",
+            "추가"
+          ],
+          [
+            "read",
+            "list",
+            "지식 폴더 읽기",
+            "목록 보기 · 지식 폴더의 파일 목록 보기",
+            "추가"
+          ],
+          [
+            "write",
+            "write",
+            "지식 폴더에 파일 쓰기",
+            "쓰기 · outputs, notes, MEMORY.md에 파일 쓰기",
+            "추가"
+          ],
+          [
+            "edit",
+            "write",
+            "지식 폴더 파일 고치기",
+            "쓰기 · outputs, notes, MEMORY.md의 파일 고치기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] 작업 탭 열기 shows 추가 before the add",
+      "pass": true,
+      "detail": {
+        "sub": "작업 탭 열기 · 자기 작업용 새 탭 열기"
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] after 추가 the row shows 허용됨",
+      "pass": true,
+      "detail": {
+        "status": "Aside 브라우저 제어 · 작업 탭 열기 권한을 추가했습니다. 바로 적용됩니다."
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-desktop-ko] viewport restored row8-search-desktop-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "Aside step row8-search-desktop-ko completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row8",
+      "name": "the owner add created an active zgw_aside open_owned grant without an inbox card",
+      "pass": true,
+      "detail": [
+        {
+          "id": "19a29847-7755-4e4f-9bd2-f890ed304cf3",
+          "state": "active",
+          "tool": "zgw_aside",
+          "operations": [
+            "open_owned"
+          ]
+        }
+      ]
+    },
+    {
+      "step": "row8",
+      "name": "after the add a ZGW_OPEN runs with no card (page fetched once, answer DONE)",
+      "pass": true,
+      "detail": {
+        "pageGets": 1,
+        "answer": "DONE {\"ok\":true,\"targetHandle\":\"ash_ab0cd435-f22f-441a-aa29-0fd720cf8042\",\"origin\":\"http://<lan-host>:52746\",\"background"
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] viewport row8-search-phone-ko",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] an empty search box shows no results",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] search 브라우저 lists zgw_aside",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "zgw_aside",
+            "read",
+            "Aside 브라우저 제어",
+            "탭 읽기 · 페이지 본문과 이미지 읽기",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "view",
+            "Aside 브라우저 제어",
+            "탭 화면 캡처 · 페이지 화면을 이미지로 캡처",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "open_owned",
+            "Aside 브라우저 제어",
+            "작업 탭 열기 · 자기 작업용 새 탭 열기",
+            "허용됨"
+          ],
+          [
+            "zgw_aside",
+            "navigate",
+            "Aside 브라우저 제어",
+            "탭 이동 · 자기 탭을 페이지로 이동",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "click",
+            "Aside 브라우저 제어",
+            "클릭 · 선택한 요소 클릭",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "fill",
+            "Aside 브라우저 제어",
+            "입력 · 선택한 입력란에 입력",
+            "추가"
+          ],
+          [
+            "zgw_aside",
+            "close",
+            "Aside 브라우저 제어",
+            "탭 닫기 · 자기 탭 닫기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] search 웹 lists web_search, webfetch",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "web_search",
+            "search",
+            "웹 검색",
+            "검색 · 웹 검색",
+            "추가"
+          ],
+          [
+            "webfetch",
+            "fetch",
+            "웹 페이지 가져오기",
+            "가져오기 · 주소로 웹 페이지 한 장 가져오기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] search 파일 lists edit, read, write",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "read",
+            "read",
+            "지식 폴더 읽기",
+            "읽기 · 지식 폴더의 파일 읽기",
+            "추가"
+          ],
+          [
+            "read",
+            "list",
+            "지식 폴더 읽기",
+            "목록 보기 · 지식 폴더의 파일 목록 보기",
+            "추가"
+          ],
+          [
+            "write",
+            "write",
+            "지식 폴더에 파일 쓰기",
+            "쓰기 · outputs, notes, MEMORY.md에 파일 쓰기",
+            "추가"
+          ],
+          [
+            "edit",
+            "write",
+            "지식 폴더 파일 고치기",
+            "쓰기 · outputs, notes, MEMORY.md의 파일 고치기",
+            "추가"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-search-phone-ko] viewport restored row8-search-phone-ko",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "Aside step row8-search-phone-ko completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row8",
+      "name": "UI language switched to English",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] viewport row8-english-desktop-en",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] the pending grant card is listed in English",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] English card: Aside browser control - Open a work tab",
+      "pass": true,
+      "detail": {
+        "values": [
+          "새 요청 에이전트",
+          "Direct request",
+          "Aside browser control - Open a work tabzgw_aside",
+          "No narrower scope",
+          "Open a new tab for its own work",
+          "Until revoked"
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] an empty search box shows no results",
+      "pass": true
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] search browser lists zgw_aside",
+      "pass": true,
+      "detail": {
+        "rows": [
+          [
+            "zgw_aside",
+            "read",
+            "Aside browser control",
+            "Read tab · Read the page text and images",
+            "Add"
+          ],
+          [
+            "zgw_aside",
+            "view",
+            "Aside browser control",
+            "Capture tab · Capture the page as an image",
+            "Add"
+          ],
+          [
+            "zgw_aside",
+            "open_owned",
+            "Aside browser control",
+            "Open a work tab · Open a new tab for its own work",
+            "Allowed"
+          ],
+          [
+            "zgw_aside",
+            "navigate",
+            "Aside browser control",
+            "Move a tab · Move its tab to a page",
+            "Add"
+          ],
+          [
+            "zgw_aside",
+            "click",
+            "Aside browser control",
+            "Click · Click the chosen element",
+            "Add"
+          ],
+          [
+            "zgw_aside",
+            "fill",
+            "Aside browser control",
+            "Type · Type into the chosen field",
+            "Add"
+          ],
+          [
+            "zgw_aside",
+            "close",
+            "Aside browser control",
+            "Close a tab · Close its tab",
+            "Add"
+          ]
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "[row8-english-desktop-en] viewport restored row8-english-desktop-en",
+      "pass": true,
+      "detail": {
+        "normal": [
+          1440,
+          900
+        ],
+        "restored": [
+          1440,
+          900
+        ]
+      }
+    },
+    {
+      "step": "row8",
+      "name": "Aside step row8-english-desktop-en completed, its tab closed, viewport restored",
+      "pass": true,
+      "detail": {
+        "exit": 0,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    {
+      "step": "row8",
+      "name": "UI language back to Korean",
+      "pass": true
+    },
+    {
+      "step": "row10",
+      "name": "gateway, bridge and engine children stopped",
+      "pass": true,
+      "detail": {
+        "gateway": "stopped (gateway, bridge, engine, scripted model)"
+      }
+    },
+    {
+      "step": "row10",
+      "name": "every fixture tab closed and the tab count restored",
+      "pass": true,
+      "detail": {
+        "baseline": 15,
+        "afterStop": 16,
+        "fixtureTabsOpenAfterStop": 1,
+        "closedByFixture": [
+          {
+            "target": "tid:809400",
+            "closed": true,
+            "how": "window.close"
+          }
+        ],
+        "after": 15,
+        "fixtureTabsLeft": 0,
+        "countRestored": true,
+        "activeTabRestored": true
+      }
+    },
+    {
+      "step": "row10",
+      "name": "temp folders (engine home and harness root) moved to the Trash",
+      "pass": true,
+      "detail": {
+        "receipts": 3
+      }
+    },
+    {
+      "step": "row10",
+      "name": "no new entry under ~/.zigmini (depth 2, heavy-slots excepted)",
+      "pass": true,
+      "detail": {
+        "depth": 2,
+        "excluded": "heavy-slots",
+        "before": 103,
+        "after": 103,
+        "added": []
+      }
+    }
+  ],
+  "screenshots": [
+    "new-agent-grant-card-desktop-ko.png",
+    "editor-tool-permissions-desktop-ko.png",
+    "editor-tool-permissions-revoked-desktop-ko.png",
+    "legacy-migration-card-desktop-ko.png",
+    "new-agent-web-search-card-desktop-ko.png",
+    "editor-search-browser-desktop-ko.png",
+    "editor-search-web-desktop-ko.png",
+    "editor-search-file-desktop-ko.png",
+    "editor-search-added-desktop-ko.png",
+    "editor-search-browser-phone-ko.png",
+    "editor-search-web-phone-ko.png",
+    "editor-search-file-phone-ko.png",
+    "grant-card-desktop-en.png",
+    "editor-search-browser-desktop-en.png"
+  ],
+  "cleanup": {
+    "gateway": "stopped (gateway, bridge, engine, scripted model)",
+    "asideTabs": {
+      "baseline": 15,
+      "afterStop": 16,
+      "fixtureTabsOpenAfterStop": 1,
+      "closedByFixture": [
+        {
+          "target": "tid:809400",
+          "closed": true,
+          "how": "window.close"
+        }
+      ],
+      "after": 15,
+      "fixtureTabsLeft": 0,
+      "countRestored": true,
+      "activeTabRestored": true
+    },
+    "zigmini": {
+      "depth": 2,
+      "excluded": "heavy-slots",
+      "before": 103,
+      "after": 103,
+      "added": []
+    },
+    "trash": [
+      {
+        "source": "$TMPDIR/zgw-contract-vJ8kOu",
+        "destination": "~/.Trash/zgw-contract-vJ8kOu-08c66f2a-9165-40f6-966d-fb802f9ce881",
+        "action": "move_to_trash"
+      },
+      {
+        "source": "$TMPDIR/zgw-inbox-server-GjPCv7",
+        "destination": "~/.Trash/zgw-inbox-server-GjPCv7-74f09a26-d656-4eef-8764-16ac38d61a45",
+        "action": "move_to_trash"
+      },
+      {
+        "source": "/tmp/zgw-f93-engine-cfLEra",
+        "destination": "~/.Trash/zgw-f93-engine-cfLEra-09425200-8aa6-46bb-ba68-ee3861390c7c",
+        "action": "move_to_trash"
+      }
+    ]
+  },
+  "failed": [],
+  "pass": true,
+  "at": "2026-11-12T15:12:43.296Z"
+}

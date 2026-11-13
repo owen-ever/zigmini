@@ -19,6 +19,7 @@ import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldAsideScope, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
 import { canonicalJson } from "../../src/agent/tool-permissions.ts";
+import { registerToolRequest, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
@@ -377,9 +378,16 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { ok: false, refused: "action_ticket_required", targetHandle: prepared.target.handle, reason: error instanceof Error ? error.message : "unknown" };
 		}
 	}
-	// zgw_aside is offered once the Hub pushed a policy (a managed agent): the engine authority then holds or allows it.
-	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names,
-		...(grantedTools.revision >= 1 ? [ASIDE_TOOL] : [])])];
+	registerToolRequest(pi as unknown as Parameters<typeof registerToolRequest>[0], {
+		gateway: (route, toolCallId, body) => gateway(route, toolCallId, body),
+		info: (name) => { const tool = pi.getAllTools?.().find((entry) => entry.name === name); return tool ? { parameters: tool.parameters, source: tool.sourceInfo?.source } : undefined; },
+	});
+	// Every agent session offers the tools it may ask for, so a first call becomes a card instead of an unknown tool: zgw_aside
+	// and the permission tools always, web tools too when the agent authority governs the session. The engine authority holds
+	// a call without a grant, and zgw_aside also checks the operation against the live policy (a legacy session without an
+	// authority holds it there).
+	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS, ...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch"] : [])];
+	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names, ...requestable()])];
 	// D2: a call the engine authority held becomes one gateway request card; the stored operation runs after the allow.
 	const requested = new Set<string>();
 	pi.on("tool_execution_end", async (event, ctx) => {
@@ -521,7 +529,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		}
 		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
 		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint: createHash("sha256").update(JSON.stringify({ prompt, model: ctx.model, thinking: ctx.thinkingLevel, appliedSha })).digest("hex") });
-		pi.setActiveTools(tools);
+		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", () => {
 		collaboration?.revoke();
@@ -558,7 +566,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
 		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
-		return { systemPrompt: [base, prompt, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
+		return { systemPrompt: [base, prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(profile.nickname), reminder].filter(Boolean).join("\n\n") };
 	});
 	pi.on("input", (event) => {
 		if (!ready) { warn("agent_not_ready"); return { action: "handled" }; }

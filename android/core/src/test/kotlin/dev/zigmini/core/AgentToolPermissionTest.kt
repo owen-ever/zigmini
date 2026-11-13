@@ -1,7 +1,11 @@
 package dev.zigmini.core
 
 import dev.zigmini.core.strings.ScreensStrings
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -16,6 +20,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -41,6 +46,45 @@ private fun toolDecision(revision: Int = 1, digest: String = DIGEST_A, status: S
     DecisionInfo(
         id = "t1", revision = revision, scope = "conv:main", sourceRequestId = "src-t1", legacyActionId = "card-t1",
         method = "confirm", payload = toolPayload(digest), bindingState = "live", status = status, allowedActions = allowed,
+    )
+
+/** A knowledge root outside any home folder: the card must show paths from `knowledge/` on, never the folders above. */
+private const val KNOWLEDGE_ROOT = "/opt/zigmini/agents/agent-1/knowledge"
+private val WRITABLE = listOf("path:$KNOWLEDGE_ROOT/MEMORY.md", "path:$KNOWLEDGE_ROOT/notes", "path:$KNOWLEDGE_ROOT/outputs")
+
+private fun legacyGrant(tool: String, operations: List<String>, resources: List<String>) = buildJsonObject {
+    putJsonObject("toolKey") { put("sourceKind", "builtin"); put("ownerId", "engine"); put("originalName", tool); put("registrationDigest", "legacy:unbound") }
+    put("operations", JsonArray(operations.map { JsonPrimitive(it) }))
+    put("resources", JsonArray(resources.map { JsonPrimitive(it) }))
+}
+
+private fun legacyItem(id: String, source: String, vararg grants: JsonElement) = buildJsonObject {
+    put("id", id)
+    put("source", source)
+    put("grants", JsonArray(grants.toList()))
+}
+
+/** The items gateway definition.ts legacyToolScopes lists for an agent whose defaults.md sets `tools.web: true`. */
+private fun legacyItems() = JsonArray(
+    listOf(
+        legacyItem("knowledge_read", "implicit", legacyGrant("read", listOf("read", "list"), listOf("path:$KNOWLEDGE_ROOT"))),
+        legacyItem("knowledge_write", "implicit", legacyGrant("write", listOf("write"), WRITABLE), legacyGrant("edit", listOf("write"), WRITABLE)),
+        legacyItem("history_search", "implicit", legacyGrant("zgw_agent_history_search", listOf("search"), emptyList())),
+        legacyItem("web", "defaults", legacyGrant("web_search", listOf("search"), listOf("provider:engine/web_search"))),
+    ),
+)
+
+private fun migrationPayload(digest: String = DIGEST_A, items: JsonArray = legacyItems()) = buildJsonObject {
+    put("purpose", "agent_tool_migration")
+    put("agentId", "agent-1")
+    put("items", items)
+    put("proposalDigest", digest)
+}
+
+private fun migrationDecision(revision: Int = 1, payload: JsonObject = migrationPayload(), answer: JsonElement = JsonNull) =
+    DecisionInfo(
+        id = "m1", revision = revision, scope = "conv:main", sourceRequestId = "src-m1", legacyActionId = "card-m1", method = "confirm",
+        payload = payload, bindingState = "live", status = "pending", allowedActions = listOf("answer"), answer = answer,
     )
 
 class AgentToolPermissionTest {
@@ -210,6 +254,154 @@ class AgentToolPermissionTest {
             val pair = assertNotNull(ScreensStrings[key], key)
             assertTrue(pair.first.isNotBlank() && pair.second.isNotBlank(), key)
             assertTrue(pair.first != ScreensStrings["screens.tool.untilRevoked"]?.first, key)
+        }
+    }
+
+    @Test fun aMigrationCardListsEveryItemWithItsToolsOperationsAndTargets() {
+        val d = migrationDecision()
+        assertEquals("agent_tool_migration", d.toolPurpose)
+        assertNull(d.toolGrantProposal())
+        val p = assertNotNull(d.toolMigrationProposal())
+        assertEquals("agent-1", p.agentId)
+        assertEquals(DIGEST_A, p.proposalDigest)
+        assertEquals(listOf("knowledge_read", "knowledge_write", "history_search", "web"), p.items.map { it.id })
+        assertEquals(listOf("implicit", "implicit", "implicit", "defaults"), p.items.map { it.source })
+        assertEquals(listOf(ToolMigrationGrant("read", listOf("read", "list"), listOf("path:$KNOWLEDGE_ROOT"))), p.items[0].grants)
+        assertEquals(listOf("write", "edit"), p.items[1].grants.map { it.tool })
+        assertEquals(DecisionKind.Live, d.view().kind)
+        assertEquals("answer", d.view().mode)
+        val write = p.items[1].displayLines(UiLanguage.KO)
+        assertEquals("지식 폴더에 파일 쓰기, 지식 폴더 파일 고치기", write.tools)
+        assertEquals("쓰기", write.operations)
+        assertEquals("knowledge/MEMORY.md, knowledge/notes, knowledge/outputs", write.resources)
+        assertEquals(ToolMigrationLines("Read the knowledge folder", "Read, List", "knowledge/"), p.items[0].displayLines(UiLanguage.EN))
+        assertEquals("", p.items[2].displayLines(UiLanguage.EN).resources)
+        assertEquals("engine/web_search", p.items[3].displayLines(UiLanguage.EN).resources)
+        assertEquals("웹 검색", migrationItemLabel("web", UiLanguage.KO))
+        assertEquals("Write in the knowledge folder (outputs, notes, MEMORY.md)", migrationItemLabel("knowledge_write", UiLanguage.EN))
+        assertEquals("Set in defaults.md", migrationSourceLabel("defaults", UiLanguage.EN))
+        assertEquals("기본 제공", migrationSourceLabel("implicit", UiLanguage.KO))
+        assertEquals("later", migrationItemLabel("later", UiLanguage.KO))
+    }
+
+    @Test fun aMigrationAnswerCarriesOneChoicePerItemForTheShownDigest() {
+        val d = migrationDecision(revision = 3)
+        val inbox = InboxState().applyDecision(d)
+        val choices = mapOf("knowledge_read" to true, "knowledge_write" to true, "history_search" to false, "web" to true)
+        val request = assertNotNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_A, choices)) { "sub-m" })
+        val json = GatewayJson.parseToJsonElement(request.toJson()).jsonObject
+        assertEquals(3, json["expectedRevision"]!!.jsonPrimitive.content.toInt())
+        assertEquals("sub-m", json["submissionId"]!!.jsonPrimitive.content)
+        assertEquals("answer", json["mode"]!!.jsonPrimitive.content)
+        val response = json["response"]!!.jsonObject
+        assertEquals(setOf("toolMigration"), response.keys)
+        val migration = response["toolMigration"]!!.jsonObject
+        assertEquals(setOf("proposalDigest", "items"), migration.keys)
+        assertEquals(DIGEST_A, migration["proposalDigest"]!!.jsonPrimitive.content)
+        assertEquals(
+            mapOf("knowledge_read" to "allow", "knowledge_write" to "allow", "history_search" to "deny", "web" to "allow"),
+            migration["items"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content },
+        )
+        assertEquals(DecisionResponse.ToolMigration(DIGEST_A, choices), responseOf(response))
+        assertEquals(DecisionResponse.ToolMigration(DIGEST_A, choices), responseOf(migrationDecision(answer = DecisionResponse.ToolMigration(DIGEST_A, choices).toJson()).answer))
+        assertNull(responseOf(buildJsonObject { putJsonObject("toolMigration") { put("proposalDigest", DIGEST_A); putJsonObject("items") { put("web", "maybe") } } }))
+        assertNull(responseOf(buildJsonObject { putJsonObject("toolMigration") { putJsonObject("items") { put("web", "allow") } } }))
+    }
+
+    /** Mutation watch: a migration answer goes out only whole, for exactly the items on screen and the shown digest; a grant answer never does. */
+    @Test fun aMigrationAnswerMissingAnItemOrForAnotherDigestIsNeverSent() {
+        val d = migrationDecision()
+        val inbox = InboxState().applyDecision(d)
+        val all = mapOf("knowledge_read" to true, "knowledge_write" to false, "history_search" to true, "web" to false)
+        assertNotNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_A, all)) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_B, all)) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_A, all - "web")) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_A, all + ("extra" to true))) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.ToolMigration(DIGEST_A, emptyMap())) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.ToolGrant(true, DIGEST_A)) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.Confirmed(true)) { "s" })
+        assertNull(inbox.requestFor(d, "answer", DecisionResponse.Deferred) { "s" })
+        assertNull(inbox.requestFor(d, "resume", DecisionResponse.ToolMigration(DIGEST_A, all)) { "s" })
+        val grant = toolDecision()
+        assertNull(InboxState().applyDecision(grant).requestFor(grant, "answer", DecisionResponse.ToolMigration(DIGEST_A, all)) { "s" })
+        val ordinary = DecisionInfo(id = "o1", revision = 1, method = "confirm", allowedActions = listOf("answer"), bindingState = "live")
+        assertNull(InboxState().applyDecision(ordinary).requestFor(ordinary, "answer", DecisionResponse.ToolMigration(DIGEST_A, all)) { "s" })
+        assertFalse(ordinary.asActionRequest().accepts(DecisionResponse.ToolMigration(DIGEST_A, all)))
+        assertIs<CardGate.Elsewhere>(inbox.bindDisplayedCards(listOf(d.asActionRequest())).cardGate(d.asActionRequest()))
+    }
+
+    @Test fun aMalformedMigrationIsReviewedOnTheWebOnly() {
+        fun kind(payload: JsonObject) = migrationDecision(payload = payload).view().kind
+        assertEquals(DecisionKind.Terminal, kind(migrationPayload(digest = "short")))
+        assertEquals(DecisionKind.Terminal, kind(migrationPayload(items = JsonArray(emptyList()))))
+        val web = legacyItem("web", "agent", legacyGrant("web_search", listOf("search"), emptyList()))
+        assertEquals(DecisionKind.Terminal, kind(migrationPayload(items = JsonArray(listOf(web, web)))))
+        assertEquals(DecisionKind.Terminal, kind(migrationPayload(items = JsonArray(listOf(legacyItem("web", "agent", buildJsonObject { put("operations", JsonArray(emptyList())) }))))))
+        assertEquals(DecisionKind.Terminal, kind(migrationPayload(items = JsonArray(listOf(buildJsonObject { put("id", "web") })))))
+        assertEquals(DecisionKind.Terminal, kind(buildJsonObject { put("purpose", "agent_tool_migration"); put("agentId", "agent-1"); put("proposalDigest", DIGEST_A) }))
+        val d = migrationDecision(payload = migrationPayload(digest = "short"))
+        assertNull(d.toolMigrationProposal())
+        assertNull(InboxState().applyDecision(d).requestFor(d, "answer", DecisionResponse.ToolMigration("short", emptyMap())) { "s" })
+        // operations and resources are optional: an item without them still names its tool
+        val bare = legacyItem("web", "agent", buildJsonObject { putJsonObject("toolKey") { put("originalName", "web_search") } })
+        val parsed = assertNotNull(migrationDecision(payload = migrationPayload(items = JsonArray(listOf(bare)))).toolMigrationProposal())
+        assertEquals(listOf(ToolMigrationGrant("web_search", emptyList(), emptyList())), parsed.items.single().grants)
+    }
+
+    @Test fun everyCatalogToolAndOperationHasAReadableNameInBothLanguages() {
+        val names = mapOf(
+            "zgw_aside" to ("Aside browser control" to "Aside 브라우저 제어"),
+            "web_search" to ("Web search" to "웹 검색"),
+            "webfetch" to ("Web page fetch" to "웹 페이지 가져오기"),
+            "read" to ("Read the knowledge folder" to "지식 폴더 읽기"),
+            "write" to ("Write files in the knowledge folder" to "지식 폴더에 파일 쓰기"),
+            "edit" to ("Edit files in the knowledge folder" to "지식 폴더 파일 고치기"),
+            "zgw_agent_history_search" to ("Conversation history search" to "대화 기록 검색"),
+        )
+        assertEquals(names.keys.toList(), AGENT_TOOL_NAMES)
+        for (tool in AGENT_TOOL_NAMES) {
+            val pair = assertNotNull(ScreensStrings["screens.tool.name.$tool"], tool)
+            assertTrue(pair.first.isNotBlank() && pair.second.isNotBlank(), tool)
+            assertEquals(names.getValue(tool), pair, tool)
+            assertEquals(pair.first, toolDisplayName(tool, UiLanguage.EN))
+            assertEquals(pair.second, toolDisplayName(tool, UiLanguage.KO))
+        }
+        val operations = mapOf(
+            "zgw_aside" to listOf("read", "view", "open_owned", "navigate", "click", "fill", "close"),
+            "web_search" to listOf("search"), "webfetch" to listOf("fetch"), "read" to listOf("read", "list"),
+            "write" to listOf("write"), "edit" to listOf("write"), "zgw_agent_history_search" to listOf("search"),
+        )
+        assertEquals(AGENT_TOOL_NAMES.toSet(), operations.keys)
+        for ((tool, ops) in operations) for (op in ops) for (lang in UiLanguage.entries) {
+            val label = operationLabel(tool, op, lang)
+            assertTrue(label.isNotBlank() && label != op, "$tool.$op $lang")
+        }
+        assertEquals("탭 읽기", operationLabel("zgw_aside", "read", UiLanguage.KO))
+        assertEquals("Read", operationLabel("read", "read", UiLanguage.EN))
+        assertEquals("목록 보기", operationLabel("read", "list", UiLanguage.KO))
+        assertEquals("some_tool", toolDisplayName("some_tool", UiLanguage.KO))
+        assertEquals("dance", operationLabel("read", "dance", UiLanguage.EN))
+        for (id in listOf("knowledge_read", "knowledge_write", "history_search", "web")) for (lang in UiLanguage.entries) {
+            assertTrue(migrationItemLabel(id, lang) != id, "$id $lang")
+        }
+    }
+
+    /** Mutation watch: a path resource shows from `knowledge/` on and never the folders above it. */
+    @Test fun resourcesShowFromTheKnowledgeFolderOnAndNeverTheHomePath() {
+        assertEquals("knowledge/", resourceText("path:$KNOWLEDGE_ROOT"))
+        assertEquals("knowledge/", resourceText("path:$KNOWLEDGE_ROOT/"))
+        assertEquals("knowledge/outputs", resourceText("path:$KNOWLEDGE_ROOT/outputs"))
+        assertEquals("knowledge/MEMORY.md", resourceText("path:$KNOWLEDGE_ROOT/MEMORY.md"))
+        assertEquals("knowledge/notes/today.md", resourceText("path:$KNOWLEDGE_ROOT/notes/today.md"))
+        assertEquals("knowledge/notes", resourceText("path:knowledge/notes"))
+        assertEquals("reports", resourceText("path:/opt/data/reports"))
+        assertEquals("reports", resourceText("path:/opt/data/reports/"))
+        assertEquals("knowledgebase", resourceText("path:/opt/data/knowledgebase"))
+        assertEquals("-", resourceText("path:"))
+        assertEquals("engine/web_search", resourceText("provider:engine/web_search"))
+        assertEquals("own_history", resourceText("own_history"))
+        for (resource in listOf("path:$KNOWLEDGE_ROOT", "path:$KNOWLEDGE_ROOT/notes/today.md", "path:/opt/data/reports")) {
+            assertFalse(resourceText(resource).contains("/opt/"), resource)
         }
     }
 }

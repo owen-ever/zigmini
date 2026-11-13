@@ -1,0 +1,18 @@
+attempts=1
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:53006/api/health)
+CHECK {"name":"viewport row2-new-card-ko","pass":true}
+CHECK {"name":"the NEW agent's grant card is on the real inbox screen","pass":true}
+CHECK {"name":"the card names the tool readably: Aside 브라우저 제어 and 작업 탭 열기 (agent 새 요청 에이전트)","pass":true,"detail":{"values":["새 요청 에이전트","직접 요청","Aside 브라우저 제어 - 작업 탭 열기zgw_aside","더 좁힌 범위 없음","자기 작업용 새 탭 열기","권한을 회수할 때까지"]}}
+SHOT new-agent-grant-card-desktop-ko 2880x1800 -> 1440x900
+MASKED new-agent-grant-card-desktop-ko 0
+CHECK {"name":"the real allow button answered the card","pass":true}
+✔︎ Opened a new tab and set it active: tabs[1], page →  (about:blank)
+CHECK {"name":"viewport restored row2-new-card-ko","pass":true,"detail":{"normal":[1440,900],"restored":[1440,900]}}
+[system] tab closed. `page` is changed to the last tab: http://127.0.0.1:53006/
+[system] current open tabs in this session (1):
+ - `tabs[0]`: (active) 127.0.0.1:53006 (http://127.0.0.1:53006/)
+[system] last tab closed. `page` is now null. call openTab(url) to open a new one.
+[system] no current open tabs in this session.
+CLOSED 5E7CF6B093C359B235A6E5262782AD9F
+[2m[ok | 7545ms][0m
+

@@ -398,7 +398,7 @@ export function questionTitle(q) {
  * Empty for free-text methods, whose question is the title and detail.
  */
 export function originalChoices(decision) {
-	if (isToolGrant(decision)) return [];
+	if (isToolCard(decision)) return [];
 	const payload = record(decision.payload) ? decision.payload : {};
 	const options = (list) => (Array.isArray(list) ? list : []).map((o) => (record(o)
 		? { label: typeof o.label === "string" ? o.label : "", description: typeof o.description === "string" ? o.description : "" }
@@ -420,8 +420,8 @@ export function originalChoices(decision) {
 
 /** Builds the typed response for the decision's method; grouped questions need every required answer. */
 export function composeResponse(decision, form = {}) {
-	// A tool grant (294 C3) takes only the structured toolGrant answer; a confirm, value or free text never becomes one.
-	if (isToolGrant(decision)) return { ok: false, reason: "unsupported" };
+	// A tool card (294 C3: grant, action, migration) takes only its structured answer; a confirm, value or free text never becomes one.
+	if (isToolCard(decision)) return { ok: false, reason: "unsupported" };
 	const payload = record(decision.payload) ? decision.payload : {};
 	switch (decision.method) {
 		case "select": {
@@ -617,8 +617,10 @@ export function waitReason(decision) {
 export const TOOL_GRANT_PURPOSE = "agent_tool_grant";
 /** C8: the one-shot confirmation of one click/fill; same structured answer, no lasting grant. */
 const TOOL_ACTION_PURPOSE = "agent_tool_action";
+/** C9: the migration card of a legacy agent; every existing scope is one item with its own allow or deny. */
+export const TOOL_MIGRATION_PURPOSE = "agent_tool_migration";
 /** Every 294 tool card the gateway answers only for the verified owner (src/agent/tool-permissions.ts TOOL_PURPOSES). */
-const OWNER_ANSWER_PURPOSES = new Set([TOOL_GRANT_PURPOSE, TOOL_ACTION_PURPOSE, "agent_tool_migration"]);
+const OWNER_ANSWER_PURPOSES = new Set([TOOL_GRANT_PURPOSE, TOOL_ACTION_PURPOSE, TOOL_MIGRATION_PURPOSE]);
 export const AGENT_TOOL_FEATURE = "agent-tool-permissions-v1";
 export const AGENT_TOOL_CLIENT_PATH = "/api/agent-tool-client";
 export const AGENT_TOOL_CLIENT_HEADER = "x-zigmini-agent-tool-client";
@@ -671,6 +673,23 @@ export function isToolGrant(decision) {
 	return toolGrantPayload(decision) !== null;
 }
 
+/** The migration payload (purpose, digest and the item list src/agent/definition.ts legacyToolScopes builds), or null. */
+export function toolMigrationPayload(decision) {
+	const payload = record(decision?.payload) ? decision.payload : null;
+	if (!payload || payload.purpose !== TOOL_MIGRATION_PURPOSE || typeof payload.proposalDigest !== "string" || !PROPOSAL_DIGEST.test(payload.proposalDigest) || !Array.isArray(payload.items)) return null;
+	if (!payload.items.every((item) => record(item) && typeof item.id === "string" && item.id !== "" && Array.isArray(item.grants))) return null;
+	return payload;
+}
+
+export function isToolMigration(decision) {
+	return toolMigrationPayload(decision) !== null;
+}
+
+/** Every 294 tool card the screen draws with its own form instead of the generic answer form: grant, action and migration. */
+export function isToolCard(decision) {
+	return isToolGrant(decision) || isToolMigration(decision);
+}
+
 /** The answer of this card carries the owner client headers (cookie, page nonce, x-zigmini-agent-tool-client). */
 export function ownerAnswerRequired(decision) {
 	return record(decision?.payload) && OWNER_ANSWER_PURPOSES.has(decision.payload.purpose);
@@ -685,10 +704,25 @@ function dictionaryText(key) {
 	return text === key ? null : text;
 }
 
-/** The display name of a tool: the dictionary's name for the tools it knows, else the registered identifier. */
+/** The display name of a tool by its registered identifier: the dictionary's name for the tools it knows, else the identifier. */
+export function toolDisplayName(name) {
+	return typeof name === "string" && name !== "" ? dictionaryText(`decisions.tool.name.${name}`) ?? name : "";
+}
+
+/** The display name of a tool key. */
 export function toolName(toolKey) {
-	const name = toolIdentifier(toolKey);
-	return name ? dictionaryText(`decisions.tool.name.${name}`) ?? name : "";
+	return toolDisplayName(toolIdentifier(toolKey));
+}
+
+/** One line on what the tool does, for the tools the dictionary describes; empty for any other name. */
+export function toolAbout(name) {
+	return dictionaryText(`decisions.tool.about.${name}`) ?? "";
+}
+
+/** The search words of a tool (both languages, a comma list in the dictionary); none for any other name. */
+export function toolAliases(name) {
+	const text = dictionaryText(`decisions.tool.aliases.${name}`);
+	return text ? text.split(",").map((entry) => entry.trim()).filter(Boolean) : [];
 }
 
 export function operationLabel(toolKey, operation) {
@@ -697,9 +731,27 @@ export function operationLabel(toolKey, operation) {
 	return (name ? dictionaryText(`decisions.tool.op.${name}.${operation}`) : null) ?? dictionaryText(`decisions.tool.op.${operation}`) ?? operation;
 }
 
-function operationDescription(toolKey, operation) {
-	const name = toolIdentifier(toolKey);
-	return (name && operation ? dictionaryText(`decisions.tool.desc.${name}.${operation}`) : null) ?? operationLabel(toolKey, operation);
+/** The sentence of one operation of a tool, else its label. */
+export function operationDescription(toolKey, operation) {
+	return dictionaryText(`decisions.tool.desc.${toolIdentifier(toolKey)}.${operation}`) ?? operationLabel(toolKey, operation);
+}
+
+/**
+ * A grant resource in the owner's words. A `path:` resource reads from the agent's knowledge folder on (knowledge,
+ * knowledge/notes, knowledge/MEMORY.md); the absolute home path never shows. Other kinds (provider:...) show nothing.
+ */
+export function resourceLabel(resource) {
+	if (typeof resource !== "string" || !resource.startsWith("path:")) return null;
+	const path = resource.slice("path:".length);
+	const marker = path.lastIndexOf("/knowledge/");
+	if (marker >= 0) return path.slice(marker + 1);
+	// The folder itself, or a path outside it: only the last segment.
+	return path.slice(path.lastIndexOf("/") + 1) || null;
+}
+
+export function resourcesText(resources) {
+	if (!Array.isArray(resources)) return "";
+	return [...new Set(resources.map(resourceLabel).filter((label) => label !== null))].join(", ");
 }
 
 /** The readable lines of a scope: the user's target label first, then every string or string-list value; opaque handles never show. */
@@ -742,6 +794,7 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const action = payload.purpose === TOOL_ACTION_PURPOSE;
 	const targetNeeded = targetSelectionNeeded(payload);
 	const operation = typeof payload.operation === "string" ? payload.operation : "";
+	const internalName = toolIdentifier(payload.toolKey);
 	const tool = toolName(payload.toolKey);
 	const op = operationLabel(payload.toolKey, operation);
 	// F3 D4: a collaboration the owner started has no origin agent; it is named as the owner's own request, never as an unnamed peer.
@@ -764,7 +817,118 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 		restriction: t(action ? "decisions.tool.action.restriction" : READ_OPERATIONS.has(operation) ? "decisions.tool.restriction.read" : "decisions.tool.restriction.other"),
 		choices: [{ choice: "allow", label: t("decisions.tool.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.tool.deny"), cls: "danger" }],
 		targetNeeded,
+		// The registered identifier, for the small secondary text; empty when it is what the main text already says.
+		internalName: internalName !== tool ? internalName : "",
 	};
+}
+
+/** The title of any tool card (grant, action, migration); null for an ordinary decision. */
+export function toolCardTitle(decision) {
+	if (isToolMigration(decision)) return t("decisions.tool.migration.title");
+	return isToolGrant(decision) ? toolGrantView(decision).title : null;
+}
+
+/** The recorded answer of a migration card: item id -> allow | deny; null before the answer or for a cancel. */
+export function toolMigrationChoices(decision) {
+	const answer = record(decision?.answer) && record(decision.answer.toolMigration) && record(decision.answer.toolMigration.items) ? decision.answer.toolMigration.items : null;
+	if (!answer) return null;
+	const choices = {};
+	for (const [id, choice] of Object.entries(answer)) if (choice === "allow" || choice === "deny") choices[id] = choice;
+	return choices;
+}
+
+function migrationGrantLine(grant) {
+	const operations = Array.isArray(grant.operations) ? grant.operations.filter((operation) => typeof operation === "string" && operation !== "") : [];
+	const labels = operations.map((operation) => operationLabel(grant.toolKey, operation)).join(", ");
+	const tool = toolName(grant.toolKey);
+	return labels ? `${tool} - ${labels}` : tool;
+}
+
+/**
+ * The migration card (C9): the agent row, then every existing scope as an item with its readable label, the tools and
+ * operations it covers by display name, where it applies and where it came from, and the recorded choice once answered.
+ */
+export function toolMigrationView(decision, { agentName = (id) => id } = {}) {
+	const payload = toolMigrationPayload(decision) ?? {};
+	const recorded = toolMigrationChoices(decision);
+	const items = (Array.isArray(payload.items) ? payload.items : []).map((item) => {
+		const grants = item.grants.filter(record);
+		const choice = recorded?.[item.id];
+		return {
+			id: item.id,
+			label: dictionaryText(`decisions.tool.migration.item.${item.id}`) ?? item.id,
+			tools: grants.map(migrationGrantLine).filter(Boolean).join("; "),
+			internalNames: [...new Set(grants.map((grant) => toolIdentifier(grant.toolKey)).filter(Boolean))],
+			resources: resourcesText(grants.flatMap((grant) => (Array.isArray(grant.resources) ? grant.resources : []))),
+			source: typeof item.source === "string" ? dictionaryText(`decisions.tool.migration.source.${item.source}`) ?? "" : "",
+			recorded: choice === "allow" || choice === "deny" ? choice : null,
+			recordedLabel: choice === "allow" || choice === "deny" ? t(`decisions.tool.migration.chip.${choice}`) : "",
+		};
+	});
+	return {
+		title: t("decisions.tool.migration.title"),
+		note: t("decisions.tool.migration.note"),
+		rows: [{ key: "agent", label: t("decisions.tool.label.agent"), value: agentName(typeof payload.agentId === "string" ? payload.agentId : "") }],
+		labels: { tools: t("decisions.tool.migration.label.tools"), resources: t("decisions.tool.migration.label.resources"), source: t("decisions.tool.migration.label.source") },
+		items,
+		choices: [{ choice: "allow", label: t("decisions.tool.migration.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.tool.migration.deny"), cls: "danger" }],
+		submitLabel: t("decisions.tool.migration.submit"),
+		cancelLabel: t("decisions.tool.migration.cancel"),
+	};
+}
+
+/** The structured answer of a migration card: the digest and one allow or deny per listed item, nothing else (parseToolGrantAnswer). */
+export function composeToolMigrationResponse(decision, form = {}) {
+	const payload = toolMigrationPayload(decision);
+	if (!payload) return { ok: false, reason: "unsupported" };
+	const draft = record(form.items) ? form.items : {};
+	const items = {};
+	for (const item of payload.items) {
+		const choice = draft[item.id];
+		if (choice !== "allow" && choice !== "deny") return { ok: false, reason: "incomplete" };
+		items[item.id] = choice;
+	}
+	return { ok: true, response: { toolMigration: { proposalDigest: payload.proposalDigest, items } } };
+}
+
+export function toolMigrationOutcome(decision) {
+	if (!isToolMigration(decision) || !record(decision.answer)) return null;
+	if (decision.answer.cancelled === true) return "cancelled";
+	const choices = toolMigrationChoices(decision);
+	if (!choices) return null;
+	return Object.values(choices).includes("allow") ? "allowed" : "denied";
+}
+
+export function toolMigrationOutcomeText(decision) {
+	const outcome = toolMigrationOutcome(decision);
+	return outcome === null ? null : t(`decisions.tool.migration.outcome.${outcome}`);
+}
+
+/**
+ * The (tool, operation) rows of the owner catalog (GET /api/agents/:id/tool-permissions/catalog) that match a query,
+ * case-insensitively, by display name, description, operation label and description, the dictionary aliases and the
+ * internal tool name. An empty query lists nothing; `granted` marks an operation the agent already holds.
+ */
+export function searchToolCatalog(catalog, query) {
+	const needle = typeof query === "string" ? query.trim().toLowerCase() : "";
+	if (needle === "" || !record(catalog) || !Array.isArray(catalog.tools)) return [];
+	const rows = [];
+	for (const tool of catalog.tools) {
+		if (!record(tool) || typeof tool.toolName !== "string" || tool.toolName === "" || !Array.isArray(tool.operations)) continue;
+		const key = record(tool.toolKey) ? tool.toolKey : { originalName: tool.toolName };
+		const name = toolDisplayName(tool.toolName);
+		const about = toolAbout(tool.toolName);
+		const granted = new Set(Array.isArray(tool.granted) ? tool.granted : []);
+		const toolTerms = [name, about, tool.toolName, ...toolAliases(tool.toolName)];
+		for (const operation of tool.operations) {
+			if (typeof operation !== "string" || operation === "") continue;
+			const label = operationLabel(key, operation);
+			const description = operationDescription(key, operation);
+			if (![...toolTerms, label, description].some((term) => term.toLowerCase().includes(needle))) continue;
+			rows.push({ toolName: tool.toolName, operation, tool: name, operationLabel: label, description, about, granted: granted.has(operation) });
+		}
+	}
+	return rows;
 }
 
 /** The structured answer (C3): exactly the choice and the digest. Allow needs the chosen tab first; deny never does. */
