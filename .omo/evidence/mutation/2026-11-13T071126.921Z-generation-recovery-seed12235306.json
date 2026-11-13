@@ -1,0 +1,234 @@
+{
+  "target": "bug 345 (src/omo/generations.ts handoff gap, src/hub.ts recover)",
+  "seed": 12235306,
+  "count": 20,
+  "candidates": 39,
+  "excluded": {},
+  "ms": 2661,
+  "results": [
+    {
+      "id": "src/omo/generations.ts#number-shift#0#if (gone.length > 0 || retry) this.handlers.onReleased?.(slot);",
+      "file": "src/omo/generations.ts",
+      "line": 349,
+      "operator": "number-shift",
+      "before": "\t\tif (gone.length > 0 || retry) this.handlers.onReleased?.(slot);",
+      "after": "\t\tif (gone.length > 1 || retry) this.handlers.onReleased?.(slot);",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 73
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "file": "src/omo/generations.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "after": "\t\t\t\tif (liveness === \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/omo/generations.ts#logical-flip#0#if (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "file": "src/omo/generations.ts",
+      "line": 400,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "after": "\t\t\t\tif (liveness !== \"exited\" && gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "killedBy": "bug345-a-refused-generation-that-comes-back-reports-released-so-recovery-runs-again: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.deps.log(`runtime: slot ${slot} OMO has exited; releasing its sessions`);",
+      "file": "src/omo/generations.ts",
+      "line": 403,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tthis.deps.log(`runtime: slot ${slot} OMO has exited; releasing its sessions`);",
+      "after": "",
+      "killedBy": "bug345-a-refused-generation-reports-released-once-when-its-omo-exits-and-not-on-each-reconnect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#return error instanceof Error && (error.message === \"omo_not_connected\" || error.message === \"omo_disconnected\");",
+      "file": "src/omo/generations.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\treturn error instanceof Error && (error.message === \"omo_not_connected\" || error.message === \"omo_disconnected\");",
+      "after": "",
+      "killedBy": "bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 84
+    },
+    {
+      "id": "src/omo/generations.ts#number-shift#0#if (ids.length === 0 && !gen.refused) return;",
+      "file": "src/omo/generations.ts",
+      "line": 360,
+      "operator": "number-shift",
+      "before": "\t\tif (ids.length === 0 && !gen.refused) return;",
+      "after": "\t\tif (ids.length === 1 && !gen.refused) return;",
+      "killedBy": "bug345-a-refused-generation-that-owns-nothing-still-reports-released-when-its-omo-exits: removing a generation that owns nothing releases nothing",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#2#if (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "file": "src/omo/generations.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "after": "\t\t\t\tif (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) === gen) return;",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#return [...this.owner.values()].includes(slot);",
+      "file": "src/omo/generations.ts",
+      "line": 260,
+      "operator": "statement-deletion",
+      "before": "\t\treturn [...this.owner.values()].includes(slot);",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 80
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (typeof opened?.sessionId === \"string\") this.remember(slot, opened.sessionId, path);",
+      "file": "src/omo/generations.ts",
+      "line": 298,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof opened?.sessionId === \"string\") this.remember(slot, opened.sessionId, path);",
+      "after": "\t\tif (typeof opened?.sessionId !== \"string\") this.remember(slot, opened.sessionId, path);",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/omo/generations.ts#boolean-flip#0#this.handlers.onEvent({ type, sessionId, reason, synthetic: true });",
+      "file": "src/omo/generations.ts",
+      "line": 358,
+      "operator": "boolean-flip",
+      "before": "\t\t\tthis.handlers.onEvent({ type, sessionId, reason, synthetic: true });",
+      "after": "\t\t\tthis.handlers.onEvent({ type, sessionId, reason, synthetic: false });",
+      "killedBy": "bug345-a-refused-generation-reports-released-once-when-its-omo-exits-and-not-on-each-reconnect: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.handlers.onReleased?.(slot);",
+      "file": "src/omo/generations.ts",
+      "line": 362,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.handlers.onReleased?.(slot);",
+      "after": "",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.forget(sessionId);",
+      "file": "src/omo/generations.ts",
+      "line": 357,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.forget(sessionId);",
+      "after": "",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#if (gen.status !== \"ready\") return Promise.reject(this.refuse(gen));",
+      "file": "src/omo/generations.ts",
+      "line": 248,
+      "operator": "statement-deletion",
+      "before": "\t\tif (gen.status !== \"ready\") return Promise.reject(this.refuse(gen));",
+      "after": "",
+      "killedBy": "bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it: nothing is sent to the dropped generation",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#1#if (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "file": "src/omo/generations.ts",
+      "line": 400,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (liveness !== \"exited\" || gen.status === \"ready\" || this.generations.get(slot) !== gen) return;",
+      "after": "\t\t\t\tif (liveness !== \"exited\" || gen.status !== \"ready\" || this.generations.get(slot) !== gen) return;",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.handlers.onEvent({ type, sessionId, reason, synthetic: true });",
+      "file": "src/omo/generations.ts",
+      "line": 358,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.handlers.onEvent({ type, sessionId, reason, synthetic: true });",
+      "after": "",
+      "killedBy": "bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation: main reopens on the active generation with the same session file",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/omo/generations.ts#logical-flip#1#return error instanceof Error && (error.message === \"omo_not_connected\" || error.message === \"omo_disconnected\");",
+      "file": "src/omo/generations.ts",
+      "line": 114,
+      "operator": "logical-flip",
+      "before": "\treturn error instanceof Error && (error.message === \"omo_not_connected\" || error.message === \"omo_disconnected\");",
+      "after": "\treturn error instanceof Error && (error.message === \"omo_not_connected\" && error.message === \"omo_disconnected\");",
+      "killedBy": "bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#const slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;",
+      "file": "src/omo/generations.ts",
+      "line": 296,
+      "operator": "equality-flip",
+      "before": "\t\tconst slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;",
+      "after": "\t\tconst slot = (path === undefined ? this.pathOwner(path) : undefined) ?? this.active;",
+      "killedBy": "bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (gen.status !== \"ready\") return Promise.reject(this.refuse(gen));",
+      "file": "src/omo/generations.ts",
+      "line": 248,
+      "operator": "equality-flip",
+      "before": "\t\tif (gen.status !== \"ready\") return Promise.reject(this.refuse(gen));",
+      "after": "\t\tif (gen.status === \"ready\") return Promise.reject(this.refuse(gen));",
+      "killedBy": "bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it: nothing is sent to the dropped generation",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/omo/generations.ts#logical-flip#0#if (!gen.refused && !this.owns(slot)) return;",
+      "file": "src/omo/generations.ts",
+      "line": 402,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!gen.refused && !this.owns(slot)) return;",
+      "after": "\t\t\t\tif (!gen.refused || !this.owns(slot)) return;",
+      "killedBy": "bug345-a-refused-generation-that-owns-nothing-still-reports-released-when-its-omo-exits: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#if (slot === this.active) return run(gen.client);",
+      "file": "src/omo/generations.ts",
+      "line": 247,
+      "operator": "statement-deletion",
+      "before": "\t\tif (slot === this.active) return run(gen.client);",
+      "after": "",
+      "killedBy": "bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": [
+    "src/omo/generations.ts#number-shift#0#if (gone.length > 0 || retry) this.handlers.onReleased?.(slot);",
+    "src/omo/generations.ts#statement-deletion#0#return [...this.owner.values()].includes(slot);"
+  ]
+}

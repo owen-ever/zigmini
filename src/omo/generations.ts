@@ -98,6 +98,22 @@ export function sessionPathRetryMs(error: unknown): number | null {
 	return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;
 }
 
+/**
+ * Bug 345: a command for a session that a non-active generation owns while that generation is not connected. The session
+ * stays owned there (safety rule above) until that generation comes back or is released; the router then reports
+ * onReleased, so the caller tries again. It is not a failure to show the user. The message stays omo_not_connected.
+ */
+export class GenerationUnavailableError extends Error {
+	constructor(readonly slot: RuntimeSlot) {
+		super("omo_not_connected");
+	}
+}
+
+/** The client's errors for a link that is down or dropped while the command waited. */
+function lostLink(error: unknown): boolean {
+	return error instanceof Error && (error.message === "omo_not_connected" || error.message === "omo_disconnected");
+}
+
 export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
 	try {
 		const res = await fetcher(new URL("/internal/generation", url.replace(/^ws/, "http")), {
@@ -118,6 +134,8 @@ class Generation {
 	seeded = false;
 	/** It has connected or failed once; an unsettled non-active slot holds the gateway's ready. */
 	settled = false;
+	/** Bug 345: it refused a command since it last reported released, so a caller waits for that report. */
+	refused = false;
 	client!: OmoRpc;
 	constructor(readonly endpoint: GenerationEndpoint) {}
 }
@@ -184,7 +202,7 @@ export class GenerationRouter implements OmoRpc {
 		if (!gen) return;
 		this.generations.delete(slot);
 		gen.client.stop();
-		this.release(slot, "session_closed", "generation_ended");
+		this.release(gen, "session_closed", "generation_ended");
 		this.checkReady();
 	}
 
@@ -205,7 +223,7 @@ export class GenerationRouter implements OmoRpc {
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		if (type === "list_sessions") return this.listAll(params) as Promise<T>;
 		if (type === "open_session") return this.open(params) as Promise<T>;
-		return this.generation(this.route(params.sessionId)).client.command<T>(type, params);
+		return this.forward(this.route(params.sessionId), (client) => client.command<T>(type, params));
 	}
 
 	send(record: Record<string, unknown>): void {
@@ -221,6 +239,25 @@ export class GenerationRouter implements OmoRpc {
 		const gen = this.generations.get(slot);
 		if (!gen) throw new Error(`generation_unknown:${slot}`);
 		return gen;
+	}
+
+	/** Bug 345: a non-active generation takes commands for its sessions only while it is connected. */
+	private forward<T>(slot: RuntimeSlot, run: (client: OmoRpc) => Promise<T>): Promise<T> {
+		const gen = this.generation(slot);
+		if (slot === this.active) return run(gen.client);
+		if (gen.status !== "ready") return Promise.reject(this.refuse(gen));
+		return run(gen.client).catch((error: unknown) => {
+			throw lostLink(error) ? this.refuse(gen) : error;
+		});
+	}
+
+	private refuse(gen: Generation): GenerationUnavailableError {
+		gen.refused = true;
+		return new GenerationUnavailableError(gen.endpoint.slot);
+	}
+
+	private owns(slot: RuntimeSlot): boolean {
+		return [...this.owner.values()].includes(slot);
 	}
 
 	private route(sessionId: unknown): RuntimeSlot {
@@ -257,7 +294,7 @@ export class GenerationRouter implements OmoRpc {
 	private async open(params: Record<string, unknown>): Promise<unknown> {
 		const path = typeof params.sessionPath === "string" ? params.sessionPath : undefined;
 		const slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;
-		const opened = await this.openWaiting(slot, params);
+		const opened = await this.forward(slot, () => this.openWaiting(slot, params));
 		if (typeof opened?.sessionId === "string") this.remember(slot, opened.sessionId, path);
 		return opened;
 	}
@@ -306,15 +343,22 @@ export class GenerationRouter implements OmoRpc {
 			this.handlers.onEvent({ type: "session_parked", sessionId, reason: "handoff_parked", synthetic: true });
 		}
 		gen.seeded = true;
-		if (gone.length > 0 && slot !== this.active) this.handlers.onReleased?.(slot);
+		if (slot === this.active) return;
+		const retry = gen.refused;
+		gen.refused = false;
+		if (gone.length > 0 || retry) this.handlers.onReleased?.(slot);
 	}
 
-	private release(slot: RuntimeSlot, type: "session_closed" | "session_parked", reason: string): void {
+	/** Bug 345: a generation that owned no session and refused no command gives the active one nothing to reopen. */
+	private release(gen: Generation, type: "session_closed" | "session_parked", reason: string): void {
+		const slot = gen.endpoint.slot;
 		const ids = [...this.owner].filter(([, owner]) => owner === slot).map(([id]) => id);
 		for (const sessionId of ids) {
 			this.forget(sessionId);
 			this.handlers.onEvent({ type, sessionId, reason, synthetic: true });
 		}
+		if (ids.length === 0 && !gen.refused) return;
+		gen.refused = false;
 		this.handlers.onReleased?.(slot);
 	}
 
@@ -354,8 +398,10 @@ export class GenerationRouter implements OmoRpc {
 		if (status === "disconnected") {
 			void this.deps.liveness(gen.endpoint).then((liveness) => {
 				if (liveness !== "exited" || gen.status === "ready" || this.generations.get(slot) !== gen) return;
+				// Bug 345: the exited generation's client keeps reconnecting; only the first exit has sessions to release.
+				if (!gen.refused && !this.owns(slot)) return;
 				this.deps.log(`runtime: slot ${slot} OMO has exited; releasing its sessions`);
-				this.release(slot, "session_closed", "generation_ended");
+				this.release(gen, "session_closed", "generation_ended");
 			}).catch((error) => this.deps.log(`runtime: slot ${slot} liveness failed: ${String(error)}`))
 				.finally(() => this.checkReady());
 		}

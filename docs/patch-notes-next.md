@@ -223,6 +223,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
+
+- **증상(확인됨, 2026-11-13 KST, 작업 8a608d9c):** 기능 브랜치 worktree에서 `bun run test:all`을 한 번 돌리자 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌었고, 추적되지 않는 `.omo/evidence/attachments-293/runtime/model-logs/`가 생겼습니다(`git status`).
+- **원인(확인됨, 코드):** contract 시험과 시험 도구가 저장소 안 증거 위치에 바로 씁니다(`test/contract/agent-collaboration-read-engine.contract.test.ts:10`, `test/fixtures/attachments/runtime/world.ts:226`).
+- **영향 범위:** test:all을 돌린 모든 작업 트리가 더러집니다. 작업이 경로를 골라 스테이징하지 않으면 다른 작업의 증거가 바뀐 채 커밋될 수 있습니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 8a608d9c) / 미정 / 미착수.
+- **근거:** 작업 8a608d9c의 test:all 뒤 `git status --short`(위 두 경로), 위 코드 위치.
+
 ### 347. 상단 모델 선택창을 바꾸면 에이전트 전용 모델이 덮어써짐
 
 - **증상(코드로 확인, 재현 안 함, 2026-11-13 KST):**
@@ -269,7 +277,13 @@
   - `recover()`가 끊긴 슬롯 소유 세션을 건너뛰고, release 뒤 다시 시도합니다.
   - 일시적인 `omo_not_connected`는 사용자 오류로 띄우지 않습니다.
   - 끝난 배수 슬롯에는 다시 연결하지 않습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정(2026-11-13, 작업 8a608d9c, 브랜치 `fix/bug-345-handoff-recovery`):** 두 번째 후보로 고쳤습니다. 첫 번째 후보는 고르지 않았습니다. 끊긴 슬롯을 바로 넘기면 맨 위 안전 규칙(살아 있을 수 있는 이전 세대가 파일을 쥔 동안 다른 세대가 열지 않음)을 깹니다.
+  - `src/omo/generations.ts`: 연결되지 않은 비활성 세대가 소유한 세션의 명령은 그 클라이언트로 보내지 않고 `GenerationUnavailableError`(문구는 그대로 `omo_not_connected`)로 거절합니다. 비활성 세대에서 대기 중에 끊긴 명령(`omo_disconnected`)도 같은 오류로 바꿉니다. 활성 세대의 오류는 바꾸지 않습니다.
+  - 거절한 세대가 release되거나 다시 연결되어 세션 목록을 읽으면 `onReleased`를 한 번 보냅니다. 그래서 `src/main.ts`의 `releaseRecovery()`가 `recover()`를 다시 돌립니다.
+  - `src/hub.ts` `recover()`: 이 오류는 복구 실패로 보이지 않고 그 대화를 건너뜁니다(게이트웨이 로그에 한 줄). 다른 오류는 전과 같이 "이전 작업 복구 실패"로 보입니다.
+  - 반복 release(같은 원인 묶음): 끝난 세대가 세션을 소유하지 않고 거절한 명령도 없으면, liveness가 exited여도 release·`onReleased`·로그를 하지 않습니다. 세대를 뺄 때(`removeSlot`)도 같습니다. 끝난 세대 클라이언트의 재연결 시도(1·2·4…초 간격) 자체는 그대로입니다. 이 시도는 이제 release와 복구를 다시 돌리지 않습니다.
+  - 시험: `test/unit/generation-recovery.guards.ts`(실제 Hub와 실제 라우터로 틈을 재현, 9개)와 `test/unit/runtime-generations.guards.ts`의 1개(모두 뮤테이션 감시), `test/mutation/generation-recovery.test.ts`, `test/contract/startup-generations.contract.test.ts`(실제 게이트웨이·브리지·OMO 두 세대 handoff에서 오류 이벤트 0개, 재연결 2번에 release 로그 최대 1번).
+- **담당 / 예정 버전 / 상태:** 작업 8a608d9c / 미정 / 수정 완료·배포 대기.
 - **근거:** `~/.zigmini/logs/gateway.log`의 zgw.native_lifecycle·zgw.recovery_receipt 줄(at 1794551474611~1794551507020, 2026-11-13 15:31:14~15:31:47 KST; at 1794489860922~1794489891948, 2026-11-12 22:24:20~22:24:51 KST)과 "releasing its sessions" 줄, `~/.zigmini/logs/updater.log`(2026-11-13T06:31:08Z~06:32:15Z, 2026-11-12T13:24:12Z~13:25:20Z), `src/hub.ts:265`, `:1320`, `:1364`, `src/omo/client.ts:139-141`, `src/omo/generations.ts:226-228`, `:252`, `:257-263`, `:312-319`, `:331-361`, `src/main.ts:340`, `:374-388`.
 
 ### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함

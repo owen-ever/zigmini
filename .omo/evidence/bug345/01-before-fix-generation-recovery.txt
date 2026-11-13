@@ -1,0 +1,138 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/generation-recovery.test.ts:
+175 | 			// The draining generation drops; its liveness answer (and so the release) is still pending.
+176 | 			t.a().status("disconnected");
+177 | 			await flush();
+178 | 			strictEqual(t.h.liveness.length, 1);
+179 | 			await t.hub.recover();
+180 | 			deepStrictEqual(t.errors(), [], "no recovery error in the gap before the release");
+         ^
+AssertionError: no recovery error in the gap before the release
++ actual - expected
+
++ [
++   {
++     conv: 'main',
++     data: {
++       message: 'Could not recover the previous work: omo_not_connected'
++     },
++     id: 'emwen0ilc5',
++     seq: 7,
++     ts: '2026-11-13T07:10:26.592Z',
++     type: 'error',
++     v: 1
++   }
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [
+  [Object ...]
+],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:180:4
+(fail) bug 345 guard: bug345-recovery-in-the-handoff-gap-shows-no-error-and-reopens-main-on-the-active-generation [32.37ms]
+(pass) bug 345 guard: bug345-a-failure-on-the-active-generation-still-shows-recovery-failed [8.09ms]
+121 | 	await h.r.promote("b");
+122 | 	return h;
+123 | }
+124 | 
+125 | function unavailable(router: typeof RouterModule, slot: string) {
+126 | 	return (error: unknown) => error instanceof router.GenerationUnavailableError && error.slot === slot && error.message === "omo_not_connected";
+                                                   ^
+TypeError: Right hand side of instanceof is not an object
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:126:46)
+      at expectedException (node:assert:309:30)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:219:9)
+(fail) bug 345 guard: bug345-a-command-for-a-dropped-draining-generation-is-refused-without-reaching-it [0.46ms]
+121 | 	await h.r.promote("b");
+122 | 	return h;
+123 | }
+124 | 
+125 | function unavailable(router: typeof RouterModule, slot: string) {
+126 | 	return (error: unknown) => error instanceof router.GenerationUnavailableError && error.slot === slot && error.message === "omo_not_connected";
+                                                   ^
+TypeError: Right hand side of instanceof is not an object
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:126:46)
+      at expectedException (node:assert:309:30)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:233:9)
+(fail) bug 345 guard: bug345-only-the-draining-generation-turns-a-lost-link-into-unavailable [0.17ms]
+121 | 	await h.r.promote("b");
+122 | 	return h;
+123 | }
+124 | 
+125 | function unavailable(router: typeof RouterModule, slot: string) {
+126 | 	return (error: unknown) => error instanceof router.GenerationUnavailableError && error.slot === slot && error.message === "omo_not_connected";
+                                                   ^
+TypeError: Right hand side of instanceof is not an object
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:126:46)
+      at expectedException (node:assert:309:30)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:256:9)
+(fail) bug 345 guard: bug345-a-refused-generation-reports-released-once-when-its-omo-exits-and-not-on-each-reconnect [0.14ms]
+121 | 	await h.r.promote("b");
+122 | 	return h;
+123 | }
+124 | 
+125 | function unavailable(router: typeof RouterModule, slot: string) {
+126 | 	return (error: unknown) => error instanceof router.GenerationUnavailableError && error.slot === slot && error.message === "omo_not_connected";
+                                                   ^
+TypeError: Right hand side of instanceof is not an object
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:126:46)
+      at expectedException (node:assert:309:30)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:278:9)
+(fail) bug 345 guard: bug345-a-refused-generation-that-owns-nothing-still-reports-released-when-its-omo-exits [0.10ms]
+121 | 	await h.r.promote("b");
+122 | 	return h;
+123 | }
+124 | 
+125 | function unavailable(router: typeof RouterModule, slot: string) {
+126 | 	return (error: unknown) => error instanceof router.GenerationUnavailableError && error.slot === slot && error.message === "omo_not_connected";
+                                                   ^
+TypeError: Right hand side of instanceof is not an object
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:126:46)
+      at expectedException (node:assert:309:30)
+      at expectsError (node:assert:395:20)
+      at assert.rejects (node:assert:434:17)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:299:9)
+(fail) bug 345 guard: bug345-a-refused-generation-that-comes-back-reports-released-so-recovery-runs-again [0.09ms]
+319 | 		h.a().event({ type: "session_closed", sessionId: "a1", reason: "handoff_parked" });
+320 | 		deepStrictEqual(h.released, ["a"]);
+321 | 		h.a().status("disconnected");
+322 | 		await h.r.command("open_session", { sessionPath: "/s/other.jsonl" });
+323 | 		h.r.removeSlot("a");
+324 | 		deepStrictEqual(h.released, ["a"]);
+        ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'a',
++   'a'
+  ]
+
+ generatedMessage: true,
+     actual: [ "a", "a" ],
+   expected: [ "a" ],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at ~/Developer/zigmini-gateway-wt/bug-345-handoff-recovery/test/unit/generation-recovery.guards.ts:324:3
+(fail) bug 345 guard: bug345-a-removed-generation-that-refused-a-command-reports-released [0.24ms]
+
+ 1 pass
+ 7 fail
+Ran 8 tests across 1 file. [55.00ms]
