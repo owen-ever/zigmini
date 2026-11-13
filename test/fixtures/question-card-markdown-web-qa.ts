@@ -71,7 +71,7 @@ if (import.meta.main) {
 	process.once("SIGTERM", shutdown);
 	try {
 		for (const frame of QUESTION_FRAMES) server.injectRpc(frame);
-		const ids = QUESTION_FRAMES.map((frame) => frame.id);
+		const ids: string[] = QUESTION_FRAMES.map((frame) => frame.id);
 		const until = Date.now() + 30_000;
 		let found: string[] = [];
 		while (Date.now() < until) {
