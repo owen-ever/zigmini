@@ -475,6 +475,7 @@
 - **증상(확인됨):** `test/mutation/agent-tool-aside-targets.test.ts`가 시드 `1444423061`에서 실패합니다. `src/agent/aside-target-routes.ts:265`의 `BODY_LIMIT` 검사(`Buffer.byteLength(text) > BODY_LIMIT`)를 지운 변이를 감시 시험이 잡지 못합니다.
 - **원인(추정):** 감시 시험에 본문 크기 상한을 넘는 경우가 없습니다. 바로 앞 줄(`:263`)의 `content-length` 검사가 같은 요청을 먼저 막아, 실제 본문만 큰 요청이 없으면 이 변이를 볼 수 없을 수 있습니다. 협업 292 작업(56c69b17)은 이 파일과 감시 시험이 origin/dev와 같다고 확인했습니다. dev에서 같은 시드로 다시 돌린 결과는 아직 없습니다.
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패할 수 있습니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
+- **갱신(확인됨, 작업 72f919fe):** 버그 351 수정에서 탭 고르기 경로와 함께 `src/agent/aside-target-routes.ts`와 `test/mutation/agent-tool-aside-targets.test.ts`를 지웠습니다. 이 변이의 대상 코드가 없어지므로, 그 수정이 배포되면 이 항목을 닫습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/mutation/2026-11-11T201749.287Z-agent-tool-aside-targets-seed1444423061.json`. 이 파일은 그 작업 worktree에만 있습니다.
 
