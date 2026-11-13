@@ -18,15 +18,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -36,13 +32,7 @@ private val TABLE_SHAPE = RoundedCornerShape(4.dp)
 
 /** A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. */
 @Composable
-fun AnswerMarkdown(
-    text: String,
-    streaming: Boolean = false,
-    maxLines: Int = Int.MAX_VALUE,
-    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    style: AnswerTextStyle = AnswerTextStyle.Body,
-) {
+fun AnswerMarkdown(text: String, streaming: Boolean = false) {
     val blocks = remember(text) { markdownBlocks(text) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
@@ -50,12 +40,12 @@ fun AnswerMarkdown(
     val lite = remember { MarkdownLiteCache() }
     if (only != null) {
         val shown = only.text + cursor
-        AnswerParagraph(remember(shown) { lite.render(shown) }, maxLines, onTextLayout, style)
+        AnswerParagraph(remember(shown) { lite.render(shown) })
         return
     }
     Column {
         for ((index, block) in blocks.withIndex()) when (block) {
-            is MarkdownBlock.Text -> AnswerParagraph(markdownLite(block.text + if (index == blocks.lastIndex) cursor else ""), style = style)
+            is MarkdownBlock.Text -> AnswerParagraph(block.text + if (index == blocks.lastIndex) cursor else "")
             is MarkdownBlock.Table -> MarkdownTable(block)
             is MarkdownBlock.Diagram -> MarkdownDiagram(block)
         }
@@ -66,22 +56,9 @@ fun AnswerMarkdown(
 @Composable
 private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text))
 
-/** The paragraph text of [AnswerMarkdown]: chat body by default; a question card's option description uses a smaller one. */
-data class AnswerTextStyle(val fontSize: TextUnit, val lineHeight: TextUnit, val color: Color? = null) {
-    companion object {
-        val Body = AnswerTextStyle(15.sp, 22.sp)
-    }
-}
-
 @Composable
-private fun AnswerParagraph(
-    text: AnnotatedString,
-    maxLines: Int = Int.MAX_VALUE,
-    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    style: AnswerTextStyle = AnswerTextStyle.Body,
-) {
-    Text(text, color = style.color ?: Zig.text, fontSize = style.fontSize, lineHeight = style.lineHeight,
-        maxLines = maxLines, overflow = TextOverflow.Ellipsis, onTextLayout = { onTextLayout?.invoke(it) })
+private fun AnswerParagraph(text: AnnotatedString) {
+    Text(text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
 }
 
 /**

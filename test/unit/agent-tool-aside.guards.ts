@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import type * as Adapter from "../../host/omo-bridge/agent-aside.ts";
 import type * as Targets from "../../src/agent/aside-targets.ts";
+import { asidePermits } from "../../host/omo-bridge/agent-aside-tool.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guards for 294 todo 7 (Aside capabilities). Both modules are parameters so the mutation run can use mutated
@@ -18,10 +19,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/agent/aside-targets.ts", anchor: "export function classifyRef(" },
 	{ file: "src/agent/aside-targets.ts", anchor: "export function checkObservation(" },
 	{ file: "src/agent/aside-targets.ts", anchor: "\tresolve(handle: string" },
-	{ file: "src/agent/aside-targets.ts", anchor: "\tconsume(ticket" },
+	{ file: "src/agent/aside-targets.ts", anchor: "\tfind(input:" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate verify(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync invoke(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate async act(" },
+	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate async listTabs(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tasync cleanup(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate sessionFor(" },
 	{ file: "host/omo-bridge/agent-aside.ts", anchor: "\tprivate sessionEnded(" },
@@ -110,7 +112,7 @@ export class FakeAside {
 		const head = script.slice(0, script.indexOf("\n"));
 		ok(head.startsWith("const A = ") && head.endsWith(";"));
 		const values = JSON.parse(head.slice("const A = ".length, -1)) as Record<string, unknown>;
-		const body = (["open_owned", "read", "screenshot", "navigate_owned", "act", "close_owned"] as const).find((name) => this.m.aside.asideScript(name, values) === script);
+		const body = (["list_tabs", "open_owned", "read", "screenshot", "navigate_owned", "act", "close_owned"] as const).find((name) => this.m.aside.asideScript(name, values) === script);
 		if (!body) throw new Error("script is not a fixed template");
 		this.calls.push({ bin, argv: proc.argv, body, values, session: proc.id });
 		if (this.hang) return null;
@@ -135,6 +137,7 @@ export class FakeAside {
 	}
 
 	private exec(body: string, a: Record<string, unknown>, session: number): unknown {
+		if (body === "list_tabs") return { tabs: [...this.tabs].map(([targetId, tab]) => ({ targetId, url: tab.url, title: tab.title })) };
 		const id = a.targetId as string;
 		if (body === "open_owned") {
 			const targetId = `T${this.next++}`;
@@ -182,23 +185,165 @@ export function setup(m: Modules, opts: { grants?: Targets.AsidePermission[]; ac
 	fake.tabs.set("T1", threadsTab("NONCE-A"));
 	fake.tabs.set("T2", { ...threadsTab("NONCE-B"), url: "https://www.threads.com/@other/post/2" });
 	const registry = new m.targets.AsideTargetRegistry(() => new Date("2026-11-11T00:00:00Z"));
-	const tickets = new m.targets.ActionTickets();
 	const grants = new Set(opts.grants ?? ["browser.aside.read"]);
-	const adapter = new m.aside.AsideAdapter({ registry, tickets, host: "local", gatewayOrigins: [GATEWAY], confirmedAccount: async () => (opts.account ?? (() => "acct-1"))(),
-		authorize: (permission) => grants.has(permission), spawn: fake.spawn, bin: "~/.local/bin/aside", exists: () => opts.exists ?? true, ...(opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}) });
+	const adapter = new m.aside.AsideAdapter({ registry, host: "local", gatewayOrigins: [GATEWAY], confirmedAccount: async () => (opts.account ?? (() => "acct-1"))(),
+		authorize: (permission) => asidePermits([...grants], permission), spawn: fake.spawn, bin: "~/.local/bin/aside", exists: () => opts.exists ?? true, ...(opts.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}) });
 	const ctx = { agentId: "a1", incarnation: 3 };
 	const designate = (targetId = "T1") => {
 		const tab = fake.tabs.get(targetId) as FakeTab;
-		const target = registry.designate({ host: "local", account: "acct-1", targetId, url: tab.url, agentId: "a1", incarnation: 3, selectionSeq: 42, gatewayOrigins: [GATEWAY] });
+		const target = registry.designate({ host: "local", account: "acct-1", targetId, url: tab.url, agentId: "a1", incarnation: 3, gatewayOrigins: [GATEWAY] });
 		if ("refused" in target) throw new Error(target.refused);
 		return target;
 	};
-	return { fake, registry, tickets, adapter, ctx, designate, grants };
+	return { fake, registry, adapter, ctx, designate, grants };
 }
 
 type Res = Adapter.AsideResult & Record<string, unknown>;
 
+async function listed(s: ReturnType<typeof setup>, ctx = s.ctx): Promise<readonly Adapter.AsideListedTab[]> {
+	const result = await s.adapter.invoke(ctx, { operation: "list_tabs" });
+	ok(result.ok);
+	ok(Array.isArray(result.tabs));
+	return result.tabs as Adapter.AsideListedTab[];
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "list_tabs accepts no fields and uses the fixed read-authorized account script", run: async (m) => {
+		deepStrictEqual(m.targets.parseAsideRequest({ operation: "list_tabs" }), { operation: "list_tabs" });
+		for (const extra of [{ targetHandle: "h" }, { url: "https://a.example/" }, { account: "other" }, { code: "x" }])
+			deepStrictEqual(m.targets.parseAsideRequest({ operation: "list_tabs", ...extra }), { refused: "invalid_input" });
+		strictEqual(m.targets.permissionFor("list_tabs"), "browser.aside.read");
+		const s = setup(m);
+		const tabs = await listed(s);
+		strictEqual(tabs.length, 2);
+		deepStrictEqual(s.fake.calls.map(({ body, values, argv }) => ({ body, values, argv })), [
+			{ body: "list_tabs", values: {}, argv: ["repl", "--account", "acct-1"] },
+		]);
+		deepStrictEqual(s.fake.touched, []);
+		ok(m.aside.asideScript("list_tabs", {}).includes("await listBrowserTabs()"));
+	} },
+	{ name: "list_tabs skips gateway, loopback, internal, credential and non-web tabs", run: async (m) => {
+		const s = setup(m);
+		s.fake.tabs.clear();
+		const blocked = [`${GATEWAY}/settings`, "http://localhost:3000/", "http://127.0.0.1/", "http://[::1]/", "http://0.0.0.0/",
+			["https://device", ".local/"].join(""), ["https://host", ".internal/"].join(""), "https://a.example/login", "https://a.example/oauth/authorize",
+			"chrome://settings", "about:blank", "file:///etc/hosts", "data:text/html,x", "javascript:void(0)", "aside://tabs", "not a URL"];
+		for (const [i, url] of blocked.entries()) s.fake.tabs.set(`B${i}`, { ...threadsTab(""), url });
+		s.fake.tabs.set("safe", { ...threadsTab(""), url: "http://public.example/article" });
+		const tabs = await listed(s);
+		strictEqual(tabs.length, 1);
+		deepStrictEqual(tabs.map(({ kind, title, url }) => ({ kind, title, url })), [
+			{ kind: "borrowed", title: "Threads", url: "http://public.example/article" },
+		]);
+		for (const [i] of blocked.entries()) strictEqual(s.registry.find({ account: "acct-1", targetId: `B${i}`, ...s.ctx }), null);
+	} },
+	{ name: "list_tabs keeps known handles on the same origin and lists owned tabs as owned", run: async (m) => {
+		const s = setup(m);
+		const known = s.designate();
+		const opened = await s.adapter.invoke(s.ctx, { operation: "open_owned", url: "https://owned.example/a" });
+		ok(opened.ok);
+		const first = await listed(s);
+		strictEqual(first[0]?.targetHandle, known.handle);
+		strictEqual(first[2]?.targetHandle, opened.targetHandle);
+		strictEqual(first[2]?.kind, "owned");
+		(s.fake.tabs.get("T1") as FakeTab).url = "https://www.threads.com/changed?q=private#secret";
+		const second = await listed(s);
+		deepStrictEqual(second.map((tab) => tab.targetHandle), first.map((tab) => tab.targetHandle));
+		strictEqual(second[0]?.url, "https://www.threads.com/changed");
+		strictEqual(known.state, "active");
+	} },
+	{ name: "list_tabs suspends a known tab after an origin change and binds a new handle", run: async (m) => {
+		const s = setup(m);
+		const known = s.designate();
+		await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: known.handle });
+		(s.fake.tabs.get("T1") as FakeTab).url = "https://new.example/page?q=private#secret";
+		const tabs = await listed(s);
+		strictEqual(known.state, "suspended");
+		strictEqual(known.snapshotRevision, null);
+		ok(tabs[0]?.targetHandle !== known.handle);
+		strictEqual(tabs[0]?.url, "https://new.example/page");
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: known.handle }),
+			{ ok: false, refused: "target_suspended", targetHandle: known.handle });
+		strictEqual(s.registry.find({ account: "acct-1", targetId: "T1", ...s.ctx })?.handle, tabs[0]?.targetHandle);
+	} },
+	{ name: "list_tabs trims titles, falls back to hostname and limits titles to 200 characters", run: async (m) => {
+		const s = setup(m);
+		s.fake.tabs.clear();
+		for (const [id, title, url] of [
+			["trim", " \t A title \n ", "https://trim.example/a?query=secret#fragment"],
+			["empty", " \n\t ", "https://fallback.example:8443/?secret=x"],
+			["long", `  ${"x".repeat(201)}  `, "https://long.example/"],
+			["exact", "y".repeat(200), "https://exact.example/"],
+		]) s.fake.tabs.set(id as string, { ...threadsTab(""), title: title as string, url: url as string });
+		const tabs = await listed(s);
+		deepStrictEqual(tabs.map(({ title, url }) => ({ title, url })), [
+			{ title: "A title", url: "https://trim.example/a" },
+			{ title: "fallback.example", url: "https://fallback.example:8443/" },
+			{ title: "x".repeat(200), url: "https://long.example/" },
+			{ title: "y".repeat(200), url: "https://exact.example/" },
+		]);
+	} },
+	{ name: "list_tabs skips malformed entries and falls back for missing or non-string titles", run: async (m) => {
+		const s = setup(m);
+		s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${JSON.stringify({ tabs: [null, {}, { targetId: 1, url: "https://a.example/" },
+			{ targetId: "", url: "https://a.example/" }, { targetId: "no-url", url: null },
+			{ targetId: "valid", url: "https://valid.example/path?secret=x#f" },
+			{ targetId: "numeric-title", url: "https://other.example/", title: 123 }] })}`;
+		const tabs = await listed(s);
+		deepStrictEqual(tabs.map(({ title, url }) => ({ title, url })), [
+			{ title: "valid.example", url: "https://valid.example/path" }, { title: "other.example", url: "https://other.example/" },
+		]);
+	} },
+	{ name: "list_tabs denies missing permission before account lookup and refuses an unconfirmed account before CLI", run: async (m) => {
+		let checks = 0;
+		const denied = setup(m, { grants: [], account: () => { checks++; return null; } });
+		deepStrictEqual(await denied.adapter.invoke(denied.ctx, { operation: "list_tabs" }), { ok: false, refused: "permission_denied" });
+		strictEqual(checks, 0);
+		strictEqual(denied.fake.calls.length, 0);
+		denied.grants.add("browser.aside.read");
+		deepStrictEqual(await denied.adapter.invoke(denied.ctx, { operation: "list_tabs" }), { ok: false, refused: "target_identity_unclear" });
+		strictEqual(checks, 1);
+		strictEqual(denied.fake.calls.length, 0);
+		const permissions: { permission: Targets.AsidePermission; target: Targets.AsideTarget | null }[] = [];
+		const adapter = new m.aside.AsideAdapter({ registry: denied.registry, host: "local", gatewayOrigins: [], confirmedAccount: async () => "acct-1",
+			authorize: (permission, target) => { permissions.push({ permission, target }); return false; } });
+		deepStrictEqual(await adapter.invoke(denied.ctx, { operation: "list_tabs" }), { ok: false, refused: "permission_denied" });
+		deepStrictEqual(permissions, [{ permission: "browser.aside.read", target: null }]);
+	} },
+	{ name: "list_tabs rejects non-array output and preserves CLI error refusals", run: async (m) => {
+		const s = setup(m);
+		for (const tabs of [undefined, null, {}, "tabs", 1]) {
+			s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}${JSON.stringify({ tabs })}`;
+			deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "list_tabs" }), { ok: false, refused: "aside_output_invalid" });
+		}
+		s.fake.stdoutOverride = `${m.aside.RESULT_PREFIX}{"tabs":[]}`;
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "list_tabs" }), { ok: true, tabs: [] });
+		s.fake.stdoutOverride = "garbage";
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "list_tabs" }), { ok: false, refused: "aside_output_invalid" });
+		const missing = setup(m, { exists: false });
+		deepStrictEqual(await missing.adapter.invoke(missing.ctx, { operation: "list_tabs" }), { ok: false, refused: "aside_cli_unavailable" });
+		const failed = new m.aside.AsideAdapter({ registry: s.registry, host: "local", gatewayOrigins: [], confirmedAccount: async () => "acct-1",
+			authorize: () => true, exists: () => true, run: async () => ({ code: 1, stdout: "" }) });
+		deepStrictEqual(await failed.invoke(s.ctx, { operation: "list_tabs" }), { ok: false, refused: "aside_failed" });
+	} },
+	{ name: "list_tabs registry lookup separates account, agent, incarnation, target and inactive handles", run: async (m) => {
+		const s = setup(m);
+		const known = s.designate();
+		const bound = { account: "acct-1", targetId: "T1", ...s.ctx };
+		strictEqual(s.registry.find(bound), known);
+		for (const delta of [{ account: "other" }, { targetId: "other" }, { agentId: "other" }, { incarnation: 4 }])
+			strictEqual(s.registry.find({ ...bound, ...delta }), null);
+		const other = await listed(s, { agentId: "a2", incarnation: 3 });
+		ok(other[0]?.targetHandle !== known.handle);
+		s.registry.suspend(known);
+		strictEqual(s.registry.find(bound), null);
+		const active = (await listed(s))[0];
+		ok(active?.targetHandle !== known.handle);
+		const target = s.registry.find(bound);
+		ok(target);
+		s.registry.recordClose(target, "test", "closed");
+		strictEqual(s.registry.find(bound), null);
+	} },
 	{ name: "input union refuses code, selector, account, host, evaluate and unknown operations", run: (m) => {
 		const bad: unknown[] = [null, [], {}, { operation: "evaluate", targetHandle: "h" }, { operation: "read", targetHandle: "h", code: "x" },
 			{ operation: "read", targetHandle: "h", selector: "a" }, { operation: "open_owned", url: "https://a.example", account: "x" },
@@ -234,7 +379,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(s.fake.touched, ["T1"]);
 		strictEqual(s.fake.calls[0]?.argv[2], "acct-1");
 		strictEqual(s.fake.calls[0]?.bin, "~/.local/bin/aside");
-		strictEqual(target.selectionSeq, 42);
+		strictEqual(s.registry.find({ account: "acct-1", targetId: "T1", ...s.ctx }), target);
 	} },
 	{ name: "Q13: another agent or incarnation cannot use the handle", run: async (m) => {
 		const s = setup(m);
@@ -289,10 +434,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const target = s.designate();
 		const read = await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res;
 		const rev = String(read.snapshotRevision);
-		const ask = (ref: string, revision: string) => {
-			const ticket = s.tickets.issue(m.targets.actionDigest(target.handle, "click", ref, revision, null));
-			return s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, { operation: "click", targetHandle: target.handle, snapshotRevision: revision, ref });
-		};
+		const ask = (ref: string, revision: string) => s.adapter.invoke(s.ctx, { operation: "click", targetHandle: target.handle, snapshotRevision: revision, ref });
 		deepStrictEqual(await ask("f1e1", rev), { ok: false, refused: "excluded_frame", targetHandle: target.handle });
 		deepStrictEqual(await ask("e0", "old"), { ok: false, refused: "stale_ref", targetHandle: target.handle });
 		deepStrictEqual(await ask("e7", rev), { ok: false, refused: "stale_ref", targetHandle: target.handle });
@@ -300,30 +442,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await ask("e0", rev), { ok: false, refused: "stale_ref", targetHandle: target.handle });
 		deepStrictEqual(s.fake.actions, []);
 	} },
-	{ name: "Q15: a read grant cannot click, fill or navigate; control needs a one-shot ticket", run: async (m) => {
+	{ name: "Q15: any held tool operation permits click and fill without tickets; no grant denies control", run: async (m) => {
 		const s = setup(m);
 		const target = s.designate();
 		const rev = String((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).snapshotRevision);
 		const fill = { operation: "fill", targetHandle: target.handle, snapshotRevision: rev, ref: "e1", text: "hi" };
+		s.grants.clear();
 		deepStrictEqual(await s.adapter.invoke(s.ctx, fill), { ok: false, refused: "permission_denied", targetHandle: target.handle });
-		s.grants.add("browser.aside.control");
-		deepStrictEqual(await s.adapter.invoke(s.ctx, fill), { ok: false, refused: "action_ticket_required", targetHandle: target.handle });
-		const ticket = s.tickets.issue(m.targets.actionDigest(target.handle, "fill", "e1", rev, "hi"));
-		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, { ...fill, text: "changed" }), { ok: false, refused: "action_ticket_required", targetHandle: target.handle });
-		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, fill), { ok: true, targetHandle: target.handle, acted: "fill" });
+		strictEqual(s.fake.calls.length, 1);
+		s.grants.add("browser.aside.read");
+		deepStrictEqual(await s.adapter.invoke(s.ctx, fill), { ok: true, targetHandle: target.handle, acted: "fill" });
 		deepStrictEqual(s.fake.actions, ["T1:1:fill=hi"]);
-		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, fill), { ok: false, refused: "action_ticket_required", targetHandle: target.handle });
+		strictEqual(target.snapshotRevision, null);
+		deepStrictEqual(await s.adapter.invoke(s.ctx, fill), { ok: false, refused: "stale_ref", targetHandle: target.handle });
 		const rev2 = String((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).snapshotRevision);
-		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: ticket }, { ...fill, snapshotRevision: rev2 }),
-			{ ok: false, refused: "action_ticket_required", targetHandle: target.handle });
-		strictEqual(s.fake.actions.length, 1);
+		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "click", targetHandle: target.handle, snapshotRevision: rev2, ref: "e0" }),
+			{ ok: true, targetHandle: target.handle, acted: "click" });
+		deepStrictEqual(s.fake.actions, ["T1:1:fill=hi", "T1:0:click"]);
 	} },
 	{ name: "Q15: click acts on the first element; a moved tab, missing output pre or CLI failure never acts", run: async (m) => {
 		const s = setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
 		const target = s.designate();
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "evaluate", targetHandle: target.handle }), { ok: false, refused: "invalid_input" });
 		const readRev = async () => String((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).snapshotRevision);
-		const click = (ref: string, rev: string) => s.adapter.invoke({ ...s.ctx, actionTicket: s.tickets.issue(m.targets.actionDigest(target.handle, "click", ref, rev, null)) },
+		const click = (ref: string, rev: string) => s.adapter.invoke(s.ctx,
 			{ operation: "click", targetHandle: target.handle, snapshotRevision: rev, ref });
 		deepStrictEqual(await click("e0", await readRev()), { ok: true, targetHandle: target.handle, acted: "click" });
 		deepStrictEqual(s.fake.actions, ["T1:0:click"]);
@@ -339,14 +481,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const t2 = s2.designate();
 		const rev2 = String((await s2.adapter.invoke(s2.ctx, { operation: "read", targetHandle: t2.handle }) as Res).snapshotRevision);
 		(s2.fake.tabs.get("T1") as FakeTab).url = "https://evil.example/";
-		deepStrictEqual(await s2.adapter.invoke({ ...s2.ctx, actionTicket: s2.tickets.issue(m.targets.actionDigest(t2.handle, "click", "e0", rev2, null)) },
+		deepStrictEqual(await s2.adapter.invoke(s2.ctx,
 			{ operation: "click", targetHandle: t2.handle, snapshotRevision: rev2, ref: "e0" }), { ok: false, refused: "origin_changed", targetHandle: t2.handle });
 		deepStrictEqual(s.fake.actions.length + s2.fake.actions.length, 1);
 		const s3 = setup(m, { grants: ["browser.aside.read", "browser.aside.control"] });
 		const t3 = s3.designate();
 		const rev3 = String((await s3.adapter.invoke(s3.ctx, { operation: "read", targetHandle: t3.handle }) as Res).snapshotRevision);
 		s3.fake.midway = () => { (s3.fake.tabs.get("T1") as FakeTab).url = "https://evil.example/landing"; };
-		deepStrictEqual(await s3.adapter.invoke({ ...s3.ctx, actionTicket: s3.tickets.issue(m.targets.actionDigest(t3.handle, "click", "e0", rev3, null)) },
+		deepStrictEqual(await s3.adapter.invoke(s3.ctx,
 			{ operation: "click", targetHandle: t3.handle, snapshotRevision: rev3, ref: "e0" }), { ok: false, refused: "origin_changed", targetHandle: t3.handle });
 		strictEqual(t3.state, "suspended");
 	} },
@@ -355,7 +497,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		(s.fake.tabs.get("T1") as FakeTab).items = [{ ref: "zz", tag: "button", role: "", name: "Post" }];
 		const target = s.designate();
 		const rev = String((await s.adapter.invoke(s.ctx, { operation: "read", targetHandle: target.handle }) as Res).snapshotRevision);
-		deepStrictEqual(await s.adapter.invoke({ ...s.ctx, actionTicket: s.tickets.issue(m.targets.actionDigest(target.handle, "click", "zz", rev, null)) },
+		deepStrictEqual(await s.adapter.invoke(s.ctx,
 			{ operation: "click", targetHandle: target.handle, snapshotRevision: rev, ref: "zz" }), { ok: false, refused: "stale_ref", targetHandle: target.handle });
 		deepStrictEqual(s.fake.actions, []);
 	} },
@@ -365,9 +507,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "navigate_owned", targetHandle: target.handle, url: "https://a.example/" }), { ok: false, refused: "borrowed_target", targetHandle: target.handle });
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "close_owned", targetHandle: target.handle }), { ok: false, refused: "borrowed_target", targetHandle: target.handle });
 		deepStrictEqual(await s.adapter.invoke(s.ctx, { operation: "open_owned", url: `${GATEWAY}/settings` }), { ok: false, refused: "protected_target" });
-		deepStrictEqual(s.registry.designate({ host: "local", account: "acct-1", targetId: "T9", url: `${GATEWAY}/`, agentId: "a1", incarnation: 3, selectionSeq: 1, gatewayOrigins: [GATEWAY] }),
+		deepStrictEqual(s.registry.designate({ host: "local", account: "acct-1", targetId: "T9", url: `${GATEWAY}/`, agentId: "a1", incarnation: 3, gatewayOrigins: [GATEWAY] }),
 			{ refused: "protected_target" });
-		deepStrictEqual(s.registry.designate({ host: "local", account: "", targetId: "T1", url: "https://www.threads.com/", agentId: "a1", incarnation: 3, selectionSeq: 1, gatewayOrigins: [GATEWAY] }),
+		deepStrictEqual(s.registry.designate({ host: "local", account: "", targetId: "T1", url: "https://www.threads.com/", agentId: "a1", incarnation: 3, gatewayOrigins: [GATEWAY] }),
 			{ refused: "target_identity_unclear" });
 		strictEqual(s.fake.calls.length, 0);
 		ok(s.fake.tabs.has("T1"));

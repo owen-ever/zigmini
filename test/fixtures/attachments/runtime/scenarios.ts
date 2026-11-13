@@ -677,17 +677,17 @@ async function attachToAgent(world: RuntimeWorld, conv: string): Promise<string>
 	return id;
 }
 
-// A read outside knowledge stops at an owner prompt. The proof is that no bytes reach the model while that prompt is unanswered.
-async function promptedRead(world: RuntimeWorld, conv: string, source: string, path: string): Promise<{ title: string; detail: string; results: string[] }> {
+// A read outside knowledge is refused at once (work 72f919fe: no owner card that could only say Deny). The proof is the
+// refusal reason in the tool result, no owner card for the turn, and no attachment bytes in any tool result.
+async function refusedRead(world: RuntimeWorld, conv: string, source: string, path: string): Promise<{ results: string[]; cards: number }> {
 	const socket = world.web.socket!;
 	const mark = socket.events.length;
-	const prompted = socket.wait(event => event.type === "action.request" && event.conv === conv, mark, 60_000);
+	// The newest request carries the whole conversation; the results before this turn (the owning agent's attachment read) are skipped.
+	const earlier = toolResults(world).length;
+	const done = socket.wait(event => event.type === "turn.completed" && event.conv === conv, mark, 90_000);
 	world.send(conv, script({ calls: [{ name: "read", args: { path: source } }, { name: "read", args: { path } }] }), []);
-	const card = await prompted;
-	const decisionId = (card.data as { decisionId?: string }).decisionId;
-	assert(decisionId, "the permission card has no decision");
-	const decision = await (await fetch(`${world.server.webUrl}/api/decisions/${decisionId}`)).json() as { payload: { title?: string; detail?: string } };
-	return { title: decision.payload.title ?? "", detail: decision.payload.detail ?? "", results: toolResults(world) };
+	await done;
+	return { results: toolResults(world).slice(earlier), cards: socket.events.slice(mark).filter(event => event.type === "action.request" && event.conv === conv).length };
 }
 
 export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> = {
@@ -723,25 +723,24 @@ export const J01_SCENARIOS: Record<string, (trace: Trace) => Promise<Outcome>> =
 		const clone = await cloned.json() as { id: string };
 		assert(!carries(await tree(world, clone.id)), "the attachment appeared in a clone's files list");
 		const absolute = join(world.server.harness.home, "attachments", id, "original");
-		const stopped = await promptedRead(world, a.convId, a.source, absolute);
-		assert(/external_directory/.test(stopped.title), `unexpected prompt: ${stopped.title}`);
-		assert(stopped.detail.includes(id), "the prompt does not name the attachment path");
-		assert(stopped.results.some(text => text.includes("J01_SOURCE_BYTES")), "the read tool does not work on knowledge");
-		assert.equal(stopped.results.length, 2, "a result for the outside read reached the model before the owner answered");
-		assert(!stopped.results.slice(1).some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "knowledge read reached the attachment without an owner prompt");
+		const refused = await refusedRead(world, a.convId, a.source, absolute);
+		assert(refused.results.some(text => text.includes("J01_SOURCE_BYTES")), "the read tool does not work on knowledge");
+		assert(refused.results.some(text => text.includes("agent_path_outside_knowledge")), "the outside read was not refused as outside knowledge");
+		assert(!refused.results.some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a read reached the attachment");
+		assert.equal(refused.cards, 0, "the refused outside read opened an owner card");
 		const byName = await agentApi(world, a.id, `/files/download?path=${encodeURIComponent(`source/${J01_NAME}`)}`);
 		assert.notEqual(byName.status, 200, "the attachment was downloadable through the agent files API");
-		return { status: "passed", proof: { promptTitle: stopped.title, toolResultsBeforeAnswer: stopped.results.length, byNameStatus: byName.status } };
+		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length, byNameStatus: byName.status } };
 	}),
 	"J01-traversal": () => withWorld(async world => {
 		await connected(world);
 		const a = await seededAgent(world, "J01 Traversal");
 		const id = await attachToAgent(world, a.convId);
-		const stopped = await promptedRead(world, a.convId, a.source, `../../../attachments/${id}/original`);
-		assert(/external_directory/.test(stopped.title), `unexpected prompt: ${stopped.title}`);
-		assert.equal(stopped.results.length, 2, "a result for the traversal read reached the model before the owner answered");
-		assert(!stopped.results.slice(1).some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a traversal read reached the attachment without an owner prompt");
-		return { status: "passed", proof: { promptTitle: stopped.title, toolResultsBeforeAnswer: stopped.results.length } };
+		const refused = await refusedRead(world, a.convId, a.source, `../../../attachments/${id}/original`);
+		assert(refused.results.some(text => text.includes("agent_path_outside_knowledge")), "the traversal read was not refused as outside knowledge");
+		assert(!refused.results.some(text => text.includes("J01_ATTACHMENT_SENTINEL")), "a traversal read reached the attachment");
+		assert.equal(refused.cards, 0, "the refused traversal read opened an owner card");
+		return { status: "passed", proof: { refused: true, cards: refused.cards, toolResults: refused.results.length } };
 	}),
 	"J01-revoke": () => withWorld(async world => {
 		await connected(world);

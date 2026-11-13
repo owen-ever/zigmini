@@ -713,12 +713,11 @@ class ScreensTest {
         val list = rule.onNodeWithTag("inbox-list")
 
         // a stale question reads its questions, options and descriptions in place, as tags that cannot be picked
-        list.performScrollToNode(hasText("어디까지 진행할까요?") and inItem("d-stale"))
-        rule.onNode(hasText("[범위]") and inItem("d-stale")).assertIsDisplayed()
+        list.performScrollToNode(hasText("[범위] 어디까지 진행할까요?") and inItem("d-stale"))
         rule.onAllNodes(hasTestTag("decision-choice") and inItem("d-stale")).assertCountEquals(4)
         rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-stale")).assertCountEquals(0)
         rule.onAllNodes(hasText("MVP") and hasClickAction() and inItem("d-stale")).assertCountEquals(0)
-        rule.onNode(hasText("어디까지 진행할까요?") and inItem("d-stale")).assertIsDisplayed().performClick()
+        rule.onNode(hasText("[범위] 어디까지 진행할까요?") and inItem("d-stale")).assertIsDisplayed().performClick()
         list.performScrollToNode(hasText("로그인과 세션 유지만 먼저 바꿉니다") and inItem("d-stale"))
         rule.onNode(hasText("로그인과 세션 유지만 먼저 바꿉니다") and inItem("d-stale")).assertIsDisplayed()
         shoot("inbox-stale-choices")

@@ -1512,9 +1512,9 @@ export function toolCatalogRequest(agentId) {
 	return { method: "GET", path: `${toolPermissionsPath(agentId)}/catalog` };
 }
 
-/** POST .../tool-permissions/grant: the owner adds one operation of a tool at once; idempotent by operationId. */
-export function toolGrantRequest(agentId, toolName, operation, operationId) {
-	return { method: "POST", path: `${toolPermissionsPath(agentId)}/grant`, body: { operationId, toolName, operations: [operation] } };
+/** POST .../tool-permissions/grant: the owner adds every catalog operation of the tool; idempotent by operationId. */
+export function toolGrantRequest(agentId, toolName, operations, operationId) {
+	return { method: "POST", path: `${toolPermissionsPath(agentId)}/grant`, body: { operationId, toolName, operations: [...operations] } };
 }
 
 /** The design states (C8): a revoked grant stays revoked; blocked access hides every other state; applying means the sessions have not acknowledged the policy yet. */
@@ -1553,7 +1553,6 @@ export function toolGrantRows(page, describe = IDENTITY_DESCRIBE) {
 			tool,
 			// The registered identifier as small secondary text; empty when the display name is the identifier itself.
 			internalName: internalName !== tool ? internalName : "",
-			operation: operations.map((operation) => describe.operationLabel(grant.toolKey, operation) || operation).join(", "),
 			target: describe.scopeText(grant.scope),
 			state,
 			stateLabel: grantStateLabel(state),
@@ -1584,7 +1583,7 @@ function cloneScope(scope) {
 export function editRequest(agentId, grant, draft, operationId) {
 	return {
 		method: "POST", path: `${toolPermissionsPath(agentId)}/${encodeURIComponent(grant.id)}/edit`,
-		body: { operationId, expectedRevision: grant.revision, operations: [...draft.operations], scope: cloneScope(draft.scope) },
+		body: { operationId, expectedRevision: grant.revision, operations: [...grant.operations], scope: cloneScope(draft.scope) },
 	};
 }
 

@@ -21,10 +21,16 @@ export const TOOL_REQUEST_RULES = "Tool permissions: when you need a tool that y
 
 const STATUS_TOOL = "zgw_tool_status";
 
-/** The catalog operation a request names: one of the tool's catalog operations; zgw_aside also takes its input names. */
+/**
+ * The catalog operation a request card records. A permission is per tool (owner decision 2026-11-13), so the operation is
+ * optional: none means the tool's first catalog operation; a given one must be one of the tool's operations (zgw_aside also
+ * takes its input names). Null for an unknown tool or operation.
+ */
 export function requestOperation(tool: string, operation: unknown): string | null {
 	const known = agentToolKey(tool);
-	if (!known || typeof operation !== "string") return null;
+	if (!known) return null;
+	if (operation === undefined) return known.operations[0]!;
+	if (typeof operation !== "string") return null;
 	const catalog = tool === "zgw_aside" && Object.hasOwn(ASIDE_OPERATIONS, operation) ? ASIDE_OPERATIONS[operation]! : operation;
 	return known.operations.includes(catalog) ? catalog : null;
 }
@@ -71,22 +77,23 @@ export function registerToolRequest(pi: { registerTool(tool: RequestTool): void;
 	const names = AGENT_TOOLS.map((row) => row.name);
 	pi.registerTool({
 		name: "zgw_tool_catalog", label: "Tool catalog",
-		description: "List the tools you can ask the owner for, with their operations and the operations you already hold.",
+		description: "List the tools you can ask the owner for, with their operations and the operations you already hold. A permission covers the whole tool.",
 		parameters: { type: "object", properties: {}, additionalProperties: false },
 		async execute(toolCallId) { return answer(catalogView(await deps.gateway("policy", toolCallId, null))); },
 	});
 	pi.registerTool({
 		name: STATUS_TOOL, label: "Tool permission status",
-		description: "Show which operations of a tool (or of every tool you can ask for) you hold now.",
+		description: "Show which tools (and their operations) you hold now. Holding a tool means every operation of it.",
 		parameters: { type: "object", properties: { tool: { type: "string", enum: names } }, additionalProperties: false },
 		async execute(toolCallId, params) { return answer(statusView(await deps.gateway("policy", toolCallId, null), params.tool)); },
 	});
 	const requested = new Set<string>();
 	pi.registerTool({
 		name: "zgw_tool_request", label: "Tool permission request",
-		description: "Ask the owner for permission to use a tool operation. The owner sees a card in the inbox; after an allow your work continues " +
-			"with the new permission. Use it when you need a tool you do not hold. Do not ask the owner to change settings instead.",
-		parameters: { type: "object", required: ["tool", "operation"], additionalProperties: false, properties: {
+		description: "Ask the owner for permission to use a tool. The permission covers every operation of that tool. The owner sees one card in " +
+			"the inbox; after an allow your work continues with the new permission. Use it when you need a tool you do not hold. Do not ask the owner " +
+			"to change settings instead.",
+		parameters: { type: "object", required: ["tool"], additionalProperties: false, properties: {
 			tool: { type: "string", enum: names },
 			operation: { type: "string", minLength: 1, maxLength: 64 },
 			reason: { type: "string", minLength: 1, maxLength: 500 },
@@ -96,7 +103,8 @@ export function registerToolRequest(pi: { registerTool(tool: RequestTool): void;
 			const operation = requestOperation(tool, params.operation);
 			if (operation === null) return answer({ ok: false, refused: "unknown_tool_operation", tools: catalogView(null).tools.map((row) => ({ tool: row.tool, operations: row.operations })) });
 			const policy = await deps.gateway("policy", toolCallId, null);
-			if ((heldOperations(policy)[tool] ?? []).includes(operation)) return answer({ ok: true, state: "granted", tool, operation });
+			// Any operation of the tool held means the whole tool is held: no second card.
+			if ((heldOperations(policy)[tool] ?? []).length > 0) return answer({ ok: true, state: "granted", tool });
 			if ((policy as { missing?: unknown } | null)?.missing === "deny") return answer({ ok: false, refused: "permission_denied", reason: "agent_access_blocked" });
 			const operationId = agentToolOperationId(toolCallId);
 			if (!requested.has(operationId)) {

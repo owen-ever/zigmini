@@ -387,22 +387,9 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * One question's parts for a card: the header and the multi-select / optional hints are plain text, the question text
- * itself is drawn as Markdown.
- */
-export function questionParts(q) {
-	return {
-		header: q.header ? String(q.header) : "",
-		text: typeof q.question === "string" ? q.question : "",
-		hints: `${q.multiSelect === true ? t("decisions.question.multi") : ""}${q.required === false ? t("decisions.question.optional") : ""}`,
-	};
-}
-
 /** One question's line in the inbox: its header, text and the multi-select / optional hints. */
 export function questionTitle(q) {
-	const { header, text, hints } = questionParts(q);
-	return `${header ? `[${header}] ` : ""}${text}${hints}`;
+	return `${q.header ? `[${q.header}] ` : ""}${typeof q.question === "string" ? q.question : ""}${q.multiSelect === true ? t("decisions.question.multi") : ""}${q.required === false ? t("decisions.question.optional") : ""}`;
 }
 
 /**
@@ -425,7 +412,7 @@ export function originalChoices(decision) {
 			return [{ title: "", options: [{ label: t("decisions.confirm.yes"), description: "" }, { label: t("decisions.confirm.no"), description: "" }] }];
 		case "question":
 			return (Array.isArray(payload.questions) ? payload.questions : []).filter(record)
-				.map((q) => ({ title: questionTitle(q), parts: questionParts(q), options: options(q.options) }));
+				.map((q) => ({ title: questionTitle(q), options: options(q.options) }));
 		default:
 			return [];
 	}
@@ -641,9 +628,6 @@ export const AGENT_TOOL_NONCE_HEADER = "x-zigmini-page-nonce";
 export const AGENT_TOOL_FEATURE_HEADER = "x-zigmini-features";
 const PROPOSAL_DIGEST = /^[0-9a-f]{64}$/;
 const EXPIRED_CLIENT = new Set(["agent_tool_client_required", "page_nonce_invalid"]);
-const BROWSER_TOOL = "zgw_aside";
-const OWNED_TAB_OPERATIONS = new Set(["open_owned"]);
-const READ_OPERATIONS = new Set(["read", "screenshot", "list", "search", "fetch"]);
 const OPAQUE_SCOPE_KEYS = new Set(["kind", "selection", "targetHandle", "targetId", "targetLabel", "targetTitle", "account", "host"]);
 const TOOL_ERROR_KEYS = {
 	tool_grant_response_required: "response", tool_grant_principal_required: "principal", proposal_digest_mismatch: "digest", agent_access_blocked: "blocked",
@@ -792,24 +776,11 @@ export function scopeText(scope) {
 	return rest.length ? `${target.value} (${rest.join(", ")})` : target.value;
 }
 
-/** C7: a borrowed browser tab must be chosen by the user before allow; an owned tab the agent opens itself needs none. */
-export function targetSelectionNeeded(payload) {
-	if (!record(payload)) return false;
-	const scope = record(payload.scope) ? payload.scope : null;
-	if (scope?.selection === "user") return true;
-	const browser = toolIdentifier(payload.toolKey) === BROWSER_TOOL || scope?.kind === "browser_target";
-	if (!browser || OWNED_TAB_OPERATIONS.has(payload.operation)) return false;
-	return typeof scope?.targetHandle !== "string" || scope.targetHandle === "";
-}
-
 export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const payload = toolGrantPayload(decision) ?? {};
 	const action = payload.purpose === TOOL_ACTION_PURPOSE;
-	const targetNeeded = targetSelectionNeeded(payload);
-	const operation = typeof payload.operation === "string" ? payload.operation : "";
 	const internalName = toolIdentifier(payload.toolKey);
 	const tool = toolName(payload.toolKey);
-	const op = operationLabel(payload.toolKey, operation);
 	// F3 D4: a collaboration the owner started has no origin agent; it is named as the owner's own request, never as an unnamed peer.
 	const originAgentId = typeof payload.originAgentId === "string" ? payload.originAgentId : "";
 	const source = payload.originKind !== "agent_collaboration" ? t("decisions.tool.source.user")
@@ -818,18 +789,16 @@ export function toolGrantView(decision, { agentName = (id) => id } = {}) {
 	const rows = [
 		{ key: "agent", label: t("decisions.tool.label.agent"), value: agentName(typeof payload.agentId === "string" ? payload.agentId : "") },
 		{ key: "source", label: t("decisions.tool.label.source"), value: source },
-		{ key: "tool", label: t("decisions.tool.label.tool"), value: op ? `${tool} - ${op}` : tool },
-		{ key: "target", label: t("decisions.tool.label.target"), value: targetNeeded ? t("decisions.tool.target.select") : scopeText(payload.scope) },
-		{ key: "operation", label: t("decisions.tool.label.operation"), value: operationDescription(payload.toolKey, operation) },
+		{ key: "tool", label: t("decisions.tool.label.tool"), value: tool },
+		{ key: "target", label: t("decisions.tool.label.target"), value: scopeText(payload.scope) },
 		{ key: "duration", label: t("decisions.tool.label.duration"), value: t(action ? "decisions.tool.action.duration" : "decisions.tool.duration") },
 	];
 	return {
 		title: t(action ? "decisions.tool.action.title" : "decisions.tool.title"),
 		rows,
 		note: t(action ? "decisions.tool.action.note" : "decisions.tool.note"),
-		restriction: t(action ? "decisions.tool.action.restriction" : READ_OPERATIONS.has(operation) ? "decisions.tool.restriction.read" : "decisions.tool.restriction.other"),
+		restriction: t(action ? "decisions.tool.action.restriction" : "decisions.tool.restriction"),
 		choices: [{ choice: "allow", label: t("decisions.tool.allow"), cls: "ok" }, { choice: "deny", label: t("decisions.tool.deny"), cls: "danger" }],
-		targetNeeded,
 		// The registered identifier, for the small secondary text; empty when it is what the main text already says.
 		internalName: internalName !== tool ? internalName : "",
 	};
@@ -851,15 +820,12 @@ export function toolMigrationChoices(decision) {
 }
 
 function migrationGrantLine(grant) {
-	const operations = Array.isArray(grant.operations) ? grant.operations.filter((operation) => typeof operation === "string" && operation !== "") : [];
-	const labels = operations.map((operation) => operationLabel(grant.toolKey, operation)).join(", ");
-	const tool = toolName(grant.toolKey);
-	return labels ? `${tool} - ${labels}` : tool;
+	return toolName(grant.toolKey);
 }
 
 /**
  * The migration card (C9): the agent row, then every existing scope as an item with its readable label, the tools and
- * operations it covers by display name, where it applies and where it came from, and the recorded choice once answered.
+ * it covers by display name, where it applies and where it came from, and the recorded choice once answered.
  */
 export function toolMigrationView(decision, { agentName = (id) => id } = {}) {
 	const payload = toolMigrationPayload(decision) ?? {};
@@ -918,9 +884,9 @@ export function toolMigrationOutcomeText(decision) {
 }
 
 /**
- * The (tool, operation) rows of the owner catalog (GET /api/agents/:id/tool-permissions/catalog) that match a query,
+ * The tool rows of the owner catalog (GET /api/agents/:id/tool-permissions/catalog) that match a query,
  * case-insensitively, by display name, description, operation label and description, the dictionary aliases and the
- * internal tool name. An empty query lists nothing; `granted` marks an operation the agent already holds.
+ * internal tool name. An empty query lists nothing; any granted operation marks the whole tool as granted.
  */
 export function searchToolCatalog(catalog, query) {
 	const needle = typeof query === "string" ? query.trim().toLowerCase() : "";
@@ -931,26 +897,21 @@ export function searchToolCatalog(catalog, query) {
 		const key = record(tool.toolKey) ? tool.toolKey : { originalName: tool.toolName };
 		const name = toolDisplayName(tool.toolName);
 		const about = toolAbout(tool.toolName);
-		const granted = new Set(Array.isArray(tool.granted) ? tool.granted : []);
-		const toolTerms = [name, about, tool.toolName, ...toolAliases(tool.toolName)];
-		for (const operation of tool.operations) {
-			if (typeof operation !== "string" || operation === "") continue;
-			const label = operationLabel(key, operation);
-			const description = operationDescription(key, operation);
-			if (![...toolTerms, label, description].some((term) => term.toLowerCase().includes(needle))) continue;
-			rows.push({ toolName: tool.toolName, operation, tool: name, operationLabel: label, description, about, granted: granted.has(operation) });
-		}
+		const operations = tool.operations.filter((operation) => typeof operation === "string" && operation !== "");
+		const terms = [name, about, tool.toolName, ...toolAliases(tool.toolName),
+			...operations.flatMap((operation) => [operationLabel(key, operation), operationDescription(key, operation)])];
+		if (!terms.some((term) => term.toLowerCase().includes(needle))) continue;
+		rows.push({ toolName: tool.toolName, operations, tool: name, about, granted: Array.isArray(tool.granted) && tool.granted.length > 0 });
 	}
 	return rows;
 }
 
-/** The structured answer (C3): exactly the choice and the digest. Allow needs the chosen tab first; deny never does. */
+/** The structured answer (C3): exactly the tool choice and the digest; no target selection is needed. */
 export function composeToolGrantResponse(decision, form = {}) {
 	const payload = toolGrantPayload(decision);
 	if (!payload) return { ok: false, reason: "unsupported" };
 	const choice = form.choice;
 	if (choice !== "allow" && choice !== "deny") return { ok: false, reason: "incomplete" };
-	if (choice === "allow" && targetSelectionNeeded(payload)) return { ok: false, reason: "target_required" };
 	return { ok: true, response: { toolGrant: { choice, proposalDigest: payload.proposalDigest } } };
 }
 
@@ -972,49 +933,6 @@ export function toolGrantOutcomeText(decision) {
 export function toolErrorText(error, status = 0) {
 	const key = typeof error === "string" ? TOOL_ERROR_KEYS[error] : undefined;
 	return t(`decisions.tool.error.${key ?? (status === 403 && error ? "forbidden" : "generic")}`);
-}
-
-function httpOrigin(url) {
-	try {
-		const parsed = new URL(url);
-		return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed : null;
-	} catch {
-		return null;
-	}
-}
-
-/** The open tabs the gateway listed for the user's screen (never for the model): suggested ones first, no local or non-web pages. */
-export function targetCandidates(body) {
-	if (!record(body) || !Array.isArray(body.candidates)) return [];
-	const list = [];
-	for (const entry of body.candidates) {
-		if (!record(entry) || typeof entry.id !== "string" || entry.id === "" || typeof entry.url !== "string") continue;
-		const parsed = httpOrigin(entry.url);
-		if (!parsed || parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]" || parsed.hostname === "0.0.0.0") continue;
-		const title = typeof entry.title === "string" && entry.title.trim() ? entry.title.trim() : parsed.hostname;
-		list.push({ id: entry.id, title, url: entry.url, origin: parsed.origin, suggested: entry.suggested === true });
-	}
-	return [...list.filter((entry) => entry.suggested), ...list.filter((entry) => !entry.suggested)];
-}
-
-export function candidatesPath(decision) {
-	return `/api/decisions/${encodeURIComponent(decision.id)}/aside-targets`;
-}
-
-/** Binds the chosen tab to the proposal; the gateway answers with the re-proposed decision whose digest allow then confirms. */
-export function designateRequest(decision, candidateId, newId = () => crypto.randomUUID()) {
-	return { method: "POST", path: `/api/decisions/${encodeURIComponent(decision.id)}/aside-target`, body: { operationId: newId(), expectedRevision: decision.revision, candidateId } };
-}
-
-export function interpretDesignate(status, body) {
-	const decision = record(body) && typeof body.id === "string" && typeof body.revision === "number" ? body : null;
-	const latest = record(body) && record(body.decision) ? body.decision : null;
-	const error = record(body) && typeof body.error === "string" ? body.error : null;
-	if (status === 200 && decision) return { kind: "accepted", decision };
-	if (status === 409) return { kind: "conflict", decision: latest };
-	if (status === 404) return { kind: "unsupported", error, status };
-	if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: "refused", error, status };
-	return { kind: "unavailable", error, status };
 }
 
 // Artifact review holds (agent-collaboration-292 owner gap, hold UI): the inbox card of a security decision whose payload

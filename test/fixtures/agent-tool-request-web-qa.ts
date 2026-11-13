@@ -340,7 +340,6 @@ const click = (s) => owned.locator(s).first().click();
 const fill = (s, v) => owned.locator(s).first().fill(v);
 const MASK_LAN = ${JSON.stringify(PAGE_ORIGIN)}, MASKED = "http://<lan-host>:<port>";
 const maskOn = "(() => { const LAN = " + q(MASK_LAN) + ", M = " + q(MASKED) + ", list = []; window.__zgwMask = list;" +
-  " for (const b of document.querySelectorAll('.inbox-tool-target')) { const u = b.querySelector('.inbox-tool-target-url'); const own = (u?.textContent ?? '').startsWith(LAN + '/'); const t = b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild : null; if (t) { list.push([t, t.textContent]); if (!own) t.textContent = '<user tab>'; } if (u) { list.push([u, u.textContent]); u.textContent = own ? u.textContent.replaceAll(LAN, M) : '<user tab url>'; } }" +
   " for (const el of document.querySelectorAll('.inbox-tool dd, .pe-tool-sub, .msg-text, .approval-detail, .inbox-note')) { if (el.textContent.includes(LAN)) { list.push([el, el.innerHTML]); el.textContent = el.textContent.replaceAll(LAN, M); } } return list.length; })()";
 const maskOff = "(() => { for (const [n, s] of (window.__zgwMask ?? [])) { if (n.nodeType === 3) n.textContent = s; else n.innerHTML = s; } window.__zgwMask = []; })()";
 const shot = async (name, selector) => {
@@ -442,7 +441,8 @@ finally {
   await openInbox();
   check("the NEW agent's grant card is on the real inbox screen", await findCard(${JSON.stringify(NSEL)}));
   const values = ${cardValues(NSEL)};
-  check("the card names the tool readably: Aside 브라우저 제어 and 작업 탭 열기 (agent 새 요청 에이전트)", String(values[0]) === "새 요청 에이전트" && String(values[2]).includes("Aside 브라우저 제어") && String(values[2]).includes("작업 탭 열기"), { values: values.map((v) => String(v).replaceAll(MASK_LAN, MASKED)) });
+  check("the card names the whole tool: Aside 브라우저 제어 (agent 새 요청 에이전트)", String(values[0]) === "새 요청 에이전트" && String(values[2]) === "Aside 브라우저 제어", { values: values.map((v) => String(v).replaceAll(MASK_LAN, MASKED)) });
+  check("the allow button names the whole tool", (await text(${JSON.stringify(NSEL)} + " .inbox-tool-choices button[data-choice=allow]")) === "이 도구 허용");
   await shot("new-agent-grant-card-desktop-ko", ${JSON.stringify(NSEL)});
   await click(${JSON.stringify(NSEL)} + " .inbox-tool-choices button[data-choice=allow]");
   await until("allow resolved", "!document.querySelector(" + q(${JSON.stringify(NSEL)}) + ") || /허용했습니다/.test(document.querySelector(" + q(${JSON.stringify(NSEL)}) + ")?.textContent ?? '')", 40000);
@@ -590,8 +590,8 @@ finally {
   }
   ${add ? `
   await typeSearch("브라우저");
-  const addSel = "#pe-tool-search-results li.pe-tool-result[data-tool=zgw_aside][data-operation=open_owned]";
-  check("작업 탭 열기 shows 추가 before the add", (await text(addSel + " .pe-tool-add")) === "추가" && (await text(addSel + " .pe-tool-sub")).includes("작업 탭 열기"), { sub: await text(addSel + " .pe-tool-sub") });
+  const addSel = "#pe-tool-search-results li.pe-tool-result[data-tool=zgw_aside]";
+  check("Aside 브라우저 제어 shows 추가 before the add", (await count(addSel)) === 1 && (await text(addSel + " .pe-tool-add")) === "추가" && (await text(addSel + " .pe-tool-name")).includes("Aside 브라우저 제어"), { sub: await text(addSel + " .pe-tool-sub") });
   await click(addSel + " .pe-tool-add");
   await until("added", "(document.querySelector(" + q(addSel + " .chip-allowed") + ")?.textContent ?? '') === '허용됨'", 30000);
   check("after 추가 the row shows 허용됨", (await text(addSel + " .chip-allowed")) === "허용됨", { status: await text("#pe-tools .pe-tool-status") });
@@ -600,7 +600,7 @@ finally {
 `;
 		await asideStep("row8-search-desktop-ko", 1440, 900, searchBody("desktop-ko", [["브라우저", "editor-search-browser-desktop-ko"], ["웹", "editor-search-web-desktop-ko"], ["파일", "editor-search-file-desktop-ko"]], true, "#agent-manage"), 300);
 		const searchGrants = await ownerList(SEARCH.id);
-		check("row8", "the owner add created an active zgw_aside open_owned grant without an inbox card", searchGrants.items.some((item) => item.state === "active" && item.tool === "zgw_aside" && JSON.stringify(item.operations) === JSON.stringify(["open_owned"])) && (await grantCards(SEARCH.id)).length === 0, searchGrants.items);
+		check("row8", "the owner add created an active whole-tool zgw_aside grant without an inbox card", searchGrants.items.some((item) => item.state === "active" && item.tool === "zgw_aside" && Array.isArray(item.operations) && JSON.stringify(item.operations.slice().sort()) === JSON.stringify(["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"])) && (await grantCards(SEARCH.id)).length === 0, searchGrants.items);
 		mark = sock.events.length;
 		send(SEARCH.conv, `ZGW_OPEN ${tokens.s} 추가한 권한으로 열어 주세요.`);
 		const doneSearch = await waitFinal(SEARCH.conv, mark, /DONE|HELD/, 120_000);
@@ -615,7 +615,8 @@ finally {
   await openInbox();
   check("the pending grant card is listed in English", await findCard(${JSON.stringify(TSEL)}));
   const values = ${cardValues(TSEL)};
-  check("English card: Aside browser control - Open a work tab", String(values[2]).includes("Aside browser control") && String(values[2]).includes("Open a work tab"), { values: values.map((v) => String(v).replaceAll(MASK_LAN, MASKED)) });
+  check("English card names the whole tool: Aside browser control", String(values[2]) === "Aside browser control", { values: values.map((v) => String(v).replaceAll(MASK_LAN, MASKED)) });
+  check("English allow button names the whole tool", (await text(${JSON.stringify(TSEL)} + " .inbox-tool-choices button[data-choice=allow]")) === "Allow this tool");
   await shot("grant-card-desktop-en", ${JSON.stringify(TSEL)});
   await click("#inbox-close");
 ${searchBody("desktop-en", [["browser", "editor-search-browser-desktop-en"]], false, "#agent-manage")}
@@ -664,13 +665,13 @@ ${searchBody("desktop-en", [["browser", "editor-search-browser-desktop-en"]], fa
 		if (existsSync(modelLogPath)) writeFileSync(modelLogPath, tilde(readFileSync(modelLogPath, "utf8")));
 		const ROWS: Record<string, string> = {
 			row1: "NEW and LEGACY: the first model request lists zgw_aside and zgw_tool_request",
-			row2: "ZGW_OPEN -> exactly one pending agent_tool_grant card; the inbox card shows Aside 브라우저 제어 / 작업 탭 열기",
+			row2: "ZGW_OPEN -> exactly one pending agent_tool_grant card; the inbox card shows Aside 브라우저 제어",
 			row3: "Allow on the real screen -> page fetched once, one continuation, answer contains DONE",
 			row4: "A second ZGW_OPEN -> no new card; page fetched again once (count 2)",
 			row5: "Editor Tool permissions shows the readable grant row; revoke on the real screen -> a third ZGW_OPEN makes one new card",
 			row6: "LEGACY: after its zgw_aside allow, ZGW_READ runs with no card; mode stays legacy",
 			row7: "ZGW_REQUEST web_search search -> one card naming 웹 검색; allow -> continuation contains \"granted\":[\"search\"]",
-			row8: "Editor search (empty, 브라우저, 웹, 파일), Add 작업 탭 열기 -> 허용됨, then ZGW_OPEN with no card; desktop/phone ko and en",
+			row8: "Editor search (empty, 브라우저, 웹, 파일), Add Aside 브라우저 제어 -> 허용됨 for the whole tool, then ZGW_OPEN with no card; desktop/phone ko and en",
 			row9: "Migration card shows each item with its own allow/deny; dismiss, restart, new card, dismissed again",
 			row10: "Cleanup: children stopped, fixture tabs closed, temp folders in the Trash, nothing new under ~/.zigmini",
 		};

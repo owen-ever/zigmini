@@ -12,7 +12,6 @@
  */
 import { createHash } from "node:crypto";
 import type { AgentAccessView } from "./tool-permission-types.ts";
-import type { SessionAsideTarget } from "./aside-target-routes.ts";
 
 export interface GrantView {
 	readonly id: string;
@@ -41,8 +40,6 @@ const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>
 
 /** The engine's operation id of a held direct call (agent-session.js `agent-op:${toolCall.id}`). The ledger stores it as the logical call. */
 export const agentToolOperationId = (toolCallId: string) => `agent-op:${toolCallId}`;
-/** The engine operation the session records for a click/fill awaiting its one-shot confirmation (C8); the ledger stores it as the logical call. */
-export const agentToolActionId = (toolCallId: string) => `agent-action:${toolCallId}`;
 
 /**
  * Tools an agent session runs without a persistent grant: ask_user_question (bootstrap communication, C1) and
@@ -105,7 +102,8 @@ export type RecipientToolOutcome =
 	| { readonly decision: "deny"; readonly reason: "agent_access_blocked" | "authority_epoch_mismatch" | "agent_mismatch" | "no_recipient_grant" };
 
 /**
- * 292 recipient check. Order (C10): access state -> authority epoch -> the recipient's own exact grant. Read the view and
+ * 292 recipient check. Order (C10): access state -> authority epoch -> the recipient's own grant of the exact tool (a permission is
+ * per tool, so the operation is not compared). Read the view and
  * grants in the same Store transaction as the start or release; the result is a snapshot, not a lease.
  */
 export function authorizeRecipientTool(view: AgentAccessView, grants: readonly GrantView[], call: RecipientToolCall): RecipientToolOutcome {
@@ -114,7 +112,7 @@ export function authorizeRecipientTool(view: AgentAccessView, grants: readonly G
 	if (view.authorityEpoch !== call.authorityEpoch) return { decision: "deny", reason: "authority_epoch_mismatch" };
 	const grant = grants.find((g) => usable(view, g, call.recipientAgentId) &&
 		g.toolKey.originalName === call.toolKey.originalName && g.toolKey.registrationDigest === call.toolKey.registrationDigest &&
-		g.toolKey.ownerId === call.toolKey.ownerId && g.toolKey.sourceKind === call.toolKey.sourceKind && g.operations.includes(call.operation));
+		g.toolKey.ownerId === call.toolKey.ownerId && g.toolKey.sourceKind === call.toolKey.sourceKind);
 	return grant ? { decision: "allow", grantId: grant.id, grantRevision: grant.revision, authorityEpoch: grant.authorityEpoch }
 		: { decision: "deny", reason: "no_recipient_grant" };
 }
@@ -161,7 +159,7 @@ export const resultRef = (result: unknown) => `sha256:${createHash("sha256").upd
  * success only re-delivers the stored continuation (the engine deduplicates by continuation id); nothing re-runs.
  */
 export async function deliverGrantedOperation(
-	ports: { ledger: AgentToolLedgerPort; engine: AgentToolEnginePort; beforeExecute?: () => Promise<unknown> },
+	ports: { ledger: AgentToolLedgerPort; engine: AgentToolEnginePort },
 	input: { invocationId: string; operationId: string; generation: number; collaboration: boolean },
 ): Promise<DeliveryOutcome> {
 	const { ledger, engine } = ports;
@@ -189,8 +187,6 @@ export async function deliverGrantedOperation(
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);
 	if (started.state === "cancelled") return { state: "cancelled", reason: started.reason };
-	// C8: an action's one-shot confirmation reaches the session only after start consumed its ticket.
-	await ports.beforeExecute?.();
 	let executed: Awaited<ReturnType<AgentToolEnginePort["execute"]>>;
 	try {
 		executed = await engine.execute(input.operationId);
@@ -283,15 +279,10 @@ export function createAgentToolDeliverer(deps: {
 	ledger: DeliveryLedger;
 	engine: (convId: string) => ((type: string, params: Record<string, unknown>) => Promise<unknown>) | null;
 	generation: number;
-	/** D4: the tab the owner bound to the call (sessionAsideTarget over the gateway registry); null for other calls. */
-	target?: (invocationId: string) => { args: unknown; target: SessionAsideTarget } | { unavailable: string } | null;
-	/** C8: the stored args and ticket of an action execution (ledger actionCarry); null for other executions. */
-	action?: (invocationId: string) => { args: unknown; ticket: string } | null;
 	/** C5: an outcome that cannot be proven goes to the owner's needs_review surface (Store.reviewAgentToolOutcome). */
 	review?: (invocationId: string, reason: string) => void;
 }) {
 	const flying = new Set<string>();
-	const bindings = new Map<string, Promise<unknown>>();
 	const deliver = async (invocationId: string): Promise<ProductionDelivery> => {
 		const target = deps.ledger.deliveryTarget(invocationId);
 		if (!target) return { state: "not_deliverable", reason: "invocation_not_found" };
@@ -313,44 +304,17 @@ export function createAgentToolDeliverer(deps: {
 	const deliverOnce = async (invocationId: string, target: NonNullable<ReturnType<DeliveryLedger["deliveryTarget"]>>,
 		command: (type: string, params: Record<string, unknown>) => Promise<unknown>): Promise<ProductionDelivery> => {
 		const { ledger } = deps;
-		const action = deps.action?.(invocationId) ?? null;
-		const carry = (data: unknown) => command("extension_request", { name: "zgw.aside_action", data });
-		const run = async () => {
-			try {
-				return await deliverGrantedOperation({
-					engine: engineCommands(command),
-					ledger: {
-						invocation: (id) => ledger.invocation(id),
-						policy: (agentId) => ledger.policyGrants(agentId),
-						policyAck: (revision) => { ledger.ackPolicy(target.durableSessionId, target.agentId, revision); },
-						reserve: (id, generation) => ledger.reserve(id, generation),
-						start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
-						result: (id, generation, outcome) => ledger.result(id, generation, outcome),
-					},
-					...(action ? { beforeExecute: () => carry(action) } : {}),
-				}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
-			} finally {
-				if (action) await carry({ args: action.args, ticket: null })
-					.catch((error: unknown) => console.error(`aside action clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
-			}
-		};
-		const bound = deps.target?.(invocationId) ?? null;
-		if (bound === null) return await run();
-		// A bound tab that can no longer be used never starts the call; the execution stays ready for a new selection.
-		if ("unavailable" in bound) return { state: "not_deliverable", reason: `target_${bound.unavailable}` };
-		// The engine runs the stored args unchanged; the session matches the carried tab to the call by those args, so
-		// target-bound deliveries of one conversation run one at a time.
-		const turn = (bindings.get(target.convId) ?? Promise.resolve()).then(async () => {
-			await command("extension_request", { name: "zgw.aside_target", data: bound });
-			try {
-				return await run();
-			} finally {
-				await command("extension_request", { name: "zgw.aside_target", data: { args: bound.args, target: null } })
-					.catch((error: unknown) => console.error(`aside target clear failed (${target.convId}): ${error instanceof Error ? error.message : String(error)}`));
-			}
-		});
-		bindings.set(target.convId, turn.then(() => undefined, () => undefined));
-		return await turn;
+		return await deliverGrantedOperation({
+			engine: engineCommands(command),
+			ledger: {
+				invocation: (id) => ledger.invocation(id),
+				policy: (agentId) => ledger.policyGrants(agentId),
+				policyAck: (revision) => { ledger.ackPolicy(target.durableSessionId, target.agentId, revision); },
+				reserve: (id, generation) => ledger.reserve(id, generation),
+				start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
+				result: (id, generation, outcome) => ledger.result(id, generation, outcome),
+			},
+		}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
 	};
 	/**
 	 * When the conversation's session opens: every execution still owed a delivery (ready, a dead reservation, a stored

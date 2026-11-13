@@ -1,0 +1,3 @@
+- before-fix comparison worktree /private/tmp/zgw-72f919fe-before (detached 08821af0): moved to ~/.Trash, git worktree prune done (2026-11-13T07:54:34.611Z)
+- trashed source files: src/agent/aside-target-routes.ts, host/omo-bridge/aside-tabs.ts (removed by this change)
+- trashed test files of removed features: test/unit/agent-tool-aside-bind.guards.ts, test/unit/agent-tool-aside-bind.test.ts, test/mutation/agent-tool-aside-bind.test.ts, test/unit/agent-tool-aside-targets.guards.ts, test/unit/agent-tool-aside-targets.test.ts, test/mutation/agent-tool-aside-targets.test.ts

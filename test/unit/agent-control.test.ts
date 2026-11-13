@@ -24,15 +24,11 @@ test("warning RPC reports the definition captured by session_start, not a later 
 	expect(f.api.rpcHandlers.get("zgw.agent_warnings")?.()).toEqual({ warnings: [], appliedSha: null });
 }));
 
-test("a managed session's traversal read outside knowledge is asked with the resolved path and refused when the prompt is cancelled", async () => withAgent(control, async f => {
-	// Given: a managed session (the Hub opened it full-access) whose owner prompt is cancelled.
+test("a managed session's traversal read outside knowledge is refused at once without an owner prompt", async () => withAgent(control, async f => {
 	f.api.selectAnswer = async () => undefined;
-	// When: the model reads with .. segments that leave knowledge.
 	const result = await f.call(f.api, "read", { path: "../../../attachments/a1/original" });
-	// Then: the prompt names the resolved path, and the read stays refused.
 	expect(result).toEqual({ block: true, reason: control.OUTSIDE_KNOWLEDGE_REASON });
-	expect(f.api.selects).toHaveLength(1);
-	expect(f.api.selects[0]!.title).toContain(join(f.home, "attachments/a1/original"));
+	expect(f.api.selects).toHaveLength(0);
 }, { context: MANAGED_CONTEXT }));
 
 const filesBlock = (prompt: string) => /<agent-files>\n[\s\S]*?\n<\/agent-files>/.exec(prompt)?.[0];

@@ -1,13 +1,13 @@
 /**
  * 294 item 15: the scoped Aside capability against the real Aside CLI (plan C7, Q13-Q16).
  *
- * The production classes run unchanged: AsideAdapter, AsideTargetRegistry and ActionTickets, with the real
+ * The production classes run unchanged: AsideAdapter and AsideTargetRegistry, with the real
  * `~/.local/bin/aside repl --account <id> <fixed script>` (browser order rank 1). The user's open tabs are modelled by a
  * persistent `aside repl` process the fixture owns (a one-shot process closes the tabs it opened when it exits, which
  * this fixture measures and reports). Two Threads-shaped pages on a non-loopback origin of this Mac carry different
  * nonces: the user designates one; the other is never designated. Every page reports its focus, visibility, size,
  * clicks, inputs and posts to the fixture server, so "never accessed" is measured on the page side and on the CLI side.
- * The grant state (none -> read -> read+control -> revoked) is held by the fixture's authorize callback; the live engine
+ * The tool grant state (none -> held -> revoked) is held by the fixture's authorize callback; the live engine
  * path (zgw_aside held, allowed and run through the bridge) is covered by agent-tool-permissions-web-qa.ts. The D5-*
  * rows at the end run the production adapter with no injected runner, so its own persistent session is measured.
  *
@@ -19,8 +19,9 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir, networkInterfaces } from "node:os";
 import { join, resolve } from "node:path";
-import { ActionTickets, actionDigest, AsideTargetRegistry, type AsidePermission, type AsideTarget } from "../../src/agent/aside-targets.ts";
+import { AsideTargetRegistry, type AsidePermission, type AsideTarget } from "../../src/agent/aside-targets.ts";
 import { AsideAdapter, asideBin, asideScript, RESULT_PREFIX, type AsideResult, type AsideRun, type AsideRunner, spawnAside, spawnAsideProcess } from "../../host/omo-bridge/agent-aside.ts";
+import { asidePermits } from "../../host/omo-bridge/agent-aside-tool.ts";
 
 const evidenceDir = resolve(process.argv[2] ?? ".omo/evidence/agent-tool-permissions-294/implementation");
 mkdirSync(evidenceDir, { recursive: true });
@@ -275,8 +276,8 @@ const openAgentTab = (url: string) => agentRepl<{ targetId: string | null }>("op
 const grants = new Set<AsidePermission>();
 let currentAccount = "";
 const gatewayOrigin = `http://${LAN}:8700`;
-function makeAdapter(registry: AsideTargetRegistry, tickets: ActionTickets, run: AsideRunner, bin?: string): AsideAdapter {
-	return new AsideAdapter({ registry, tickets, host: "local", gatewayOrigins: [gatewayOrigin], confirmedAccount: async () => currentAccount || null, authorize: (permission) => grants.has(permission), run, ...(bin ? { bin } : {}) });
+function makeAdapter(registry: AsideTargetRegistry, run: AsideRunner, bin?: string): AsideAdapter {
+	return new AsideAdapter({ registry, host: "local", gatewayOrigins: [gatewayOrigin], confirmedAccount: async () => currentAccount || null, authorize: (permission) => asidePermits([...grants], permission), run, ...(bin ? { bin } : {}) });
 }
 
 const rows: StepRow[] = [];
@@ -289,9 +290,9 @@ function step(id: string, q: string, runner: StepRow["runner"], action: string, 
 }
 const refusal = (result: AsideResult) => (result.ok ? "ok" : result.refused);
 const ok = (result: AsideResult) => (result.ok ? result : null);
-const run = (adapter: AsideAdapter, input: unknown, ticket?: string) => adapter.invoke({ agentId: AGENT, incarnation: INCARNATION, ...(ticket ? { actionTicket: ticket } : {}) }, input);
-const designate = (registry: AsideTargetRegistry, targetId: string, url: string, selectionSeq: number) =>
-	registry.designate({ host: "local", account, targetId, url, agentId: AGENT, incarnation: INCARNATION, selectionSeq, gatewayOrigins: [gatewayOrigin] });
+const run = (adapter: AsideAdapter, input: unknown) => adapter.invoke({ agentId: AGENT, incarnation: INCARNATION }, input);
+const designate = (registry: AsideTargetRegistry, targetId: string, url: string) =>
+	registry.designate({ host: "local", account, targetId, url, agentId: AGENT, incarnation: INCARNATION, gatewayOrigins: [gatewayOrigin] });
 const handleOf = (target: AsideTarget | { refused: string }) => ("handle" in target ? target.handle : null);
 const textOf = (result: AsideResult | null) => String(result?.ok ? result.text ?? "" : "");
 
@@ -323,13 +324,12 @@ try {
 	report.userTabs = { opened: 2, activeTabChangedByOpen: activeOf(afterUserOpen) !== activeOf(baseline), sameWindowAsActive: windowOf(afterUserOpen, tabA) === windowOf(afterUserOpen, activeOf(afterUserOpen)), note: "opened in a persistent fixture REPL session standing in for the user's browser; not agent actions" };
 
 	const registry = new AsideTargetRegistry();
-	const tickets = new ActionTickets();
-	const adapter = makeAdapter(registry, tickets, oneShotRunner);
+	const adapter = makeAdapter(registry, oneShotRunner);
 
 	let mark = start("Q13-designate");
-	const targetA = designate(registry, tabA, urlA, 3);
+	const targetA = designate(registry, tabA, urlA);
 	const handleA = handleOf(targetA);
-	step("Q13-designate", "Q13", "none", "registry.designate(user-selected tab A, selectionSeq 3); tab B is never designated", "an opaque ash_ handle; no CLI call", { handle: handleA ? "ash_*" : targetA }, typeof handleA === "string" && handleA.startsWith("ash_"), mark);
+	step("Q13-designate", "Q13", "none", "registry.designate(fixture tab A); tab B is never designated", "an opaque ash_ handle; no CLI call", { handle: handleA ? "ash_*" : targetA }, typeof handleA === "string" && handleA.startsWith("ash_"), mark);
 	if (!handleA) throw new Error("designate_failed");
 
 	mark = start("Q13-deny");
@@ -365,7 +365,8 @@ try {
 	const bGets = gets.get(`/tab/${NB}`) ?? 0;
 	step("Q13-unselected-tab", "Q13", "production one-shot spawnAside", "read with a forged handle; tab B has no handle at all", "unknown_target, 0 CLI calls, tab B fetched once (the user's open) and never attached", { result: refusal(forged), tabBGets: bGets, tabBAttachedByAgent: agentTouched.has(tabB) }, refusal(forged) === "unknown_target" && cliCalls.length === mark && bGets === 1 && !agentTouched.has(tabB), mark);
 
-	mark = start("Q15-read-only");
+	grants.clear();
+	mark = start("Q15-no-permission");
 	const readOnly = {
 		click: refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef })),
 		fill: refusal(await run(adapter, { operation: "fill", targetHandle: handleA, snapshotRevision: revision1, ref: draftRef, text: "x" })),
@@ -375,45 +376,40 @@ try {
 		extra_key: refusal(await run(adapter, { operation: "read", targetHandle: handleA, selector: "body" })),
 		code_key: refusal(await run(adapter, { operation: "read", targetHandle: handleA, code: "1" })),
 	};
-	step("Q15-read-grant-only", "Q15", "production one-shot spawnAside", "click, fill, open_owned, navigate_owned, close_owned with only the read grant; inputs with extra keys", "permission_denied for every control operation, invalid_input for extra keys, 0 CLI calls", readOnly,
+	step("Q15-no-tool-grant", "Q15", "production one-shot spawnAside", "click, fill, open_owned, navigate_owned, close_owned without a tool grant; inputs with extra keys", "permission_denied for every control operation, invalid_input for extra keys, 0 CLI calls", readOnly,
 		["click", "fill", "open_owned", "navigate_owned", "close_owned"].every((key) => readOnly[key as keyof typeof readOnly] === "permission_denied") && readOnly.extra_key === "invalid_input" && readOnly.code_key === "invalid_input" && cliCalls.length === mark, mark);
 
-	grants.add("browser.aside.control");
+	grants.add("browser.aside.read");
 	mark = start("Q15-borrowed");
 	const borrowed = { navigate_owned: refusal(await run(adapter, { operation: "navigate_owned", targetHandle: handleA, url: pageUrl(ORIGIN1, "x") })), close_owned: refusal(await run(adapter, { operation: "close_owned", targetHandle: handleA })) };
-	step("Q15-borrowed-tab-not-navigated-or-closed", "Q15/Q16", "production one-shot spawnAside", "navigate_owned and close_owned on the user's designated (borrowed) tab with control granted", "borrowed_target, 0 CLI calls", borrowed, borrowed.navigate_owned === "borrowed_target" && borrowed.close_owned === "borrowed_target" && cliCalls.length === mark, mark);
+	step("Q15-borrowed-tab-not-navigated-or-closed", "Q15/Q16", "production one-shot spawnAside", "navigate_owned and close_owned on the fixture's borrowed tab with the tool granted", "borrowed_target, 0 CLI calls", borrowed, borrowed.navigate_owned === "borrowed_target" && borrowed.close_owned === "borrowed_target" && cliCalls.length === mark, mark);
 
-	mark = start("Q15-ticket");
-	const noTicket = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef }));
-	const wrongTicket = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef }, tickets.issue("other-digest")));
-	const frameRef = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: "f1e1" }, tickets.issue(actionDigest(handleA, "click", "f1e1", revision1, null))));
-	const staleRev = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: "0000000000000000", ref: likeRef }, tickets.issue(actionDigest(handleA, "click", likeRef, "0000000000000000", null))));
-	step("Q15-action-ticket-required", "Q15/C8", "production one-shot spawnAside", "click without a ticket, with a ticket of another digest, on an iframe ref, and with a stale snapshot revision", "action_ticket_required, action_ticket_required, excluded_frame, stale_ref; 0 CLI calls", { noTicket, wrongTicket, frameRef, staleRev },
-		noTicket === "action_ticket_required" && wrongTicket === "action_ticket_required" && frameRef === "excluded_frame" && staleRev === "stale_ref" && cliCalls.length === mark, mark);
+	mark = start("Q15-invalid-refs");
+	const frameRef = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: "f1e1" }));
+	const staleRev = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: "0000000000000000", ref: likeRef }));
+	const unknownRef = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: "e99999" }));
+	step("Q15-invalid-refs-never-act", "Q15", "production one-shot spawnAside", "click on an iframe ref, with a stale snapshot revision, and with an unknown ref", "excluded_frame, stale_ref, stale_ref; 0 CLI calls", { frameRef, staleRev, unknownRef },
+		frameRef === "excluded_frame" && staleRev === "stale_ref" && unknownRef === "stale_ref" && cliCalls.length === mark, mark);
 
 	mark = start("Q15-click");
-	const likeTicket = tickets.issue(actionDigest(handleA, "click", likeRef, revision1, null));
-	const clicked = await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef }, likeTicket);
-	const clickedTwice = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef }, likeTicket));
+	const clicked = await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef });
+	const clickedTwice = refusal(await run(adapter, { operation: "click", targetHandle: handleA, snapshotRevision: revision1, ref: likeRef }));
 	const likeClicks = eventsOf(NA).filter((event) => event.type === "click" && event.target === "like").length;
 	const actTail = cliCalls.slice(mark).map((call) => call.stdoutTail).filter(Boolean);
-	const D6 = "DEFECT D6 (adapter act template): host/omo-bridge/agent-aside.ts:49-52 elementAt() calls page.evaluateHandle(...).asElement(); the Aside page API has no evaluateHandle (CLI: 'not a function'), so every ticketed click/fill ends as aside_output_invalid. page.locator(selector).nth(index) works in the same CLI. Not patched here.";
-	step("Q15-ticketed-click-once", "Q15/C8", "production one-shot spawnAside", "click the 좋아요 button with the exact ticket, then again with the same consumed ticket", "acted once (one like click on page A, zero posts), second start refused; one CLI call", { first: refusal(clicked), acted: ok(clicked)?.acted, second: clickedTwice, likeClicksOnA: likeClicks, postsOnA: posts.get(NA) ?? 0, clicksOnB: eventsOf(NB).filter((event) => event.type === "click").length, cliStdoutTail: actTail },
-		ok(clicked)?.acted === "click" && clickedTwice === "action_ticket_required" && likeClicks === 1 && (posts.get(NA) ?? 0) === 0 && eventsOf(NB).every((event) => event.type !== "click") && cliCalls.length === mark + 1, mark,
-		refusal(clicked) === "aside_output_invalid" ? D6 : undefined);
+	step("Q15-click-once-without-ticket", "Q15", "production one-shot spawnAside", "click the 좋아요 button without a ticket, then repeat with the consumed snapshot", "acted once (one like click on page A, zero posts), second start stale_ref; one CLI call", { first: refusal(clicked), acted: ok(clicked)?.acted, second: clickedTwice, likeClicksOnA: likeClicks, postsOnA: posts.get(NA) ?? 0, clicksOnB: eventsOf(NB).filter((event) => event.type === "click").length, cliStdoutTail: actTail },
+		ok(clicked)?.acted === "click" && clickedTwice === "stale_ref" && likeClicks === 1 && (posts.get(NA) ?? 0) === 0 && eventsOf(NB).every((event) => event.type !== "click") && cliCalls.length === mark + 1, mark);
 
 	mark = start("Q15-fill");
 	const read2 = ok(await run(adapter, { operation: "read", targetHandle: handleA }));
 	const revision2 = String(read2?.snapshotRevision ?? "");
 	const draftRef2 = ((read2?.elements ?? []) as { ref: string; tag: string }[]).find((item) => item.tag === "textarea")?.ref ?? "e1";
-	const filled = await run(adapter, { operation: "fill", targetHandle: handleA, snapshotRevision: revision2, ref: draftRef2, text: "시험 입력" }, tickets.issue(actionDigest(handleA, "fill", draftRef2, revision2, "시험 입력")));
+	const filled = await run(adapter, { operation: "fill", targetHandle: handleA, snapshotRevision: revision2, ref: draftRef2, text: "시험 입력" });
 	const inputs = eventsOf(NA).filter((event) => event.type === "input" && event.target === "draft");
-	step("Q15-ticketed-fill", "Q15/C8", "production one-shot spawnAside", "fresh read, then fill the composer with a ticket for exactly that text", "acted; the page saw the input on the draft field; no submit, zero posts", { result: refusal(filled), acted: ok(filled)?.acted, inputEventsOnDraft: inputs.length, lastLength: inputs.at(-1)?.length ?? null, submits: eventsOf(NA).filter((event) => event.type === "submit").length, postsOnA: posts.get(NA) ?? 0, cliStdoutTail: cliCalls.slice(mark).map((call) => call.stdoutTail).filter(Boolean) },
-		ok(filled)?.acted === "fill" && inputs.length >= 1 && inputs.at(-1)?.length === "시험 입력".length && (posts.get(NA) ?? 0) === 0 && eventsOf(NA).every((event) => event.type !== "submit"), mark,
-		refusal(filled) === "aside_output_invalid" ? D6 : undefined);
+	step("Q15-fill-without-ticket", "Q15", "production one-shot spawnAside", "fresh read, then fill the composer without a ticket", "acted; the page saw the input on the draft field; no submit, zero posts", { result: refusal(filled), acted: ok(filled)?.acted, inputEventsOnDraft: inputs.length, lastLength: inputs.at(-1)?.length ?? null, submits: eventsOf(NA).filter((event) => event.type === "submit").length, postsOnA: posts.get(NA) ?? 0, cliStdoutTail: cliCalls.slice(mark).map((call) => call.stdoutTail).filter(Boolean) },
+		ok(filled)?.acted === "fill" && inputs.length >= 1 && inputs.at(-1)?.length === "시험 입력".length && (posts.get(NA) ?? 0) === 0 && eventsOf(NA).every((event) => event.type !== "submit"), mark);
 
 	mark = start("Q15-protected");
-	const gatewayDesignate = designate(registry, tabB, `${gatewayOrigin}/`, 4);
+	const gatewayDesignate = designate(registry, tabB, `${gatewayOrigin}/`);
 	const protectedTargets = {
 		gateway: refusal(await run(adapter, { operation: "open_owned", url: `${gatewayOrigin}/` })),
 		loopback: refusal(await run(adapter, { operation: "open_owned", url: "http://127.0.0.1:1/" })),
@@ -442,7 +438,7 @@ try {
 	report.oneShotOwnedTab = { tabClosedWhenCliExited: !ownedPresentAfterOpen, readAfterOpen: readC ? refusal(readC) : null };
 
 	agentSession = new ReplSession("agent-session");
-	const persistent = makeAdapter(registry, tickets, persistentRunner);
+	const persistent = makeAdapter(registry, persistentRunner);
 	mark = start("Q16-open-persistent");
 	const NP = nonce("P");
 	const tabsBeforeP = await listTabs();
@@ -493,7 +489,7 @@ try {
 	await pageLoaded(NA2);
 	const movedRead = refusal(await run(adapter, { operation: "read", targetHandle: handleA }));
 	const suspendedRead = refusal(await run(adapter, { operation: "read", targetHandle: handleA }));
-	const handleA2 = handleOf(designate(registry, tabA, pageUrl(ORIGIN2, NA2), 5));
+	const handleA2 = handleOf(designate(registry, tabA, pageUrl(ORIGIN2, NA2)));
 	const readA2 = handleA2 ? await run(adapter, { operation: "read", targetHandle: handleA2 }) : null;
 	step("Q14-origin-moved", "Q14", "production one-shot spawnAside", "the user moves tab A to another origin; read; read again; the user re-designates; read", "origin_changed (one CLI call), then target_suspended without a CLI call; after re-designation the new nonce reads", { movedRead, suspendedRead, redesignated: Boolean(handleA2), readHasNonceA2: textOf(readA2).includes(NA2), readHasOldNonce: textOf(readA2).includes(NA) },
 		movedRead === "origin_changed" && suspendedRead === "target_suspended" && Boolean(handleA2) && textOf(readA2).includes(NA2) && !textOf(readA2).includes(NA), mark);
@@ -510,7 +506,7 @@ try {
 		replacedRead === "target_changed" && replacedAgain === "target_suspended" && !agentTouched.has(tabA3), mark);
 
 	mark = start("Q14-account");
-	const handleA3 = handleOf(designate(registry, tabA3, pageUrl(ORIGIN2, NA2), 6));
+	const handleA3 = handleOf(designate(registry, tabA3, pageUrl(ORIGIN2, NA2)));
 	if (!handleA3) throw new Error("designate_a3_failed");
 	const okBefore = refusal(await run(adapter, { operation: "read", targetHandle: handleA3 }));
 	currentAccount = "u9-other";
@@ -520,7 +516,7 @@ try {
 	step("Q14-account-changed", "Q14/C7", "production one-shot spawnAside", "read; the CLI default account changes; read; the account returns; read", "ok, account_changed without a CLI call, target_suspended (a new selection is needed)", { okBefore, changed, afterAccount }, okBefore === "ok" && changed === "account_changed" && afterAccount === "target_suspended" && cliCalls.length === mark + 1, mark);
 
 	mark = start("revoke");
-	const handleA4 = handleOf(designate(registry, tabA3, pageUrl(ORIGIN2, NA2), 7));
+	const handleA4 = handleOf(designate(registry, tabA3, pageUrl(ORIGIN2, NA2)));
 	const ND = nonce("D");
 	const openedD = await run(persistent, { operation: "open_owned", url: pageUrl(ORIGIN1, ND) });
 	const handleD = openedD.ok ? openedD.targetHandle : null;
@@ -546,7 +542,7 @@ try {
 	await pageLoaded(NE);
 	const tabE = registry.ownedActive(AGENT).at(-1)?.targetId ?? null;
 	const registry2 = new AsideTargetRegistry();
-	const restarted = makeAdapter(registry2, new ActionTickets(), oneShotRunner);
+	const restarted = makeAdapter(registry2, oneShotRunner);
 	const oldOwned = openedE.ok ? refusal(await run(restarted, { operation: "read", targetHandle: openedE.targetHandle })) : "no_handle";
 	const oldBorrowed = handleA4 ? refusal(await run(restarted, { operation: "read", targetHandle: handleA4 })) : "no_handle";
 	const tabsAfterRestart = await listTabs();
@@ -558,10 +554,10 @@ try {
 
 	mark = start("cli-faults");
 	const registry3 = new AsideTargetRegistry();
-	const handleF = handleOf(designate(registry3, tabB, urlB, 8));
-	const missing = makeAdapter(registry3, new ActionTickets(), oneShotRunner, join(evidenceDir, "no-such-aside"));
-	const failing = makeAdapter(registry3, new ActionTickets(), async () => ({ code: 1, stdout: "" }));
-	const garbage = makeAdapter(registry3, new ActionTickets(), async () => ({ code: 0, stdout: "no result line\n" }));
+	const handleF = handleOf(designate(registry3, tabB, urlB));
+	const missing = makeAdapter(registry3, oneShotRunner, join(evidenceDir, "no-such-aside"));
+	const failing = makeAdapter(registry3, async () => ({ code: 1, stdout: "" }));
+	const garbage = makeAdapter(registry3, async () => ({ code: 0, stdout: "no result line\n" }));
 	const faults = {
 		missingBin: handleF ? refusal(await run(missing, { operation: "read", targetHandle: handleF })) : "no_handle",
 		nonZeroExit: handleF ? refusal(await run(failing, { operation: "read", targetHandle: handleF })) : "no_handle",
@@ -573,10 +569,9 @@ try {
 	// session (host/omo-bridge/agent-aside.ts). The spawner is wrapped only to count processes and watch their exit.
 	const spawned: { argv: string[]; exited: boolean }[] = [];
 	const registryD5 = new AsideTargetRegistry();
-	const ticketsD5 = new ActionTickets();
-	const production = new AsideAdapter({ registry: registryD5, tickets: ticketsD5, host: "local", gatewayOrigins: [gatewayOrigin], confirmedAccount: async () => currentAccount || null, authorize: (permission) => grants.has(permission),
+	const production = new AsideAdapter({ registry: registryD5, host: "local", gatewayOrigins: [gatewayOrigin], confirmedAccount: async () => currentAccount || null, authorize: (permission) => asidePermits([...grants], permission),
 		spawn: (bin, argv) => { const entry = { argv: [...argv.slice(0, 3)], exited: false }; spawned.push(entry); const proc = spawnAsideProcess(bin, argv); void proc.exited.then(() => { entry.exited = true; }); return proc; } });
-	const runP = (input: unknown, ticket?: string) => production.invoke({ agentId: AGENT, incarnation: INCARNATION, ...(ticket ? { actionTicket: ticket } : {}) }, input);
+	const runP = (input: unknown) => production.invoke({ agentId: AGENT, incarnation: INCARNATION }, input);
 	const PRODUCTION_NOTE = "production adapter session: CLI processes are counted by the wrapped spawner, not as one-shot calls";
 
 	mark = start("D5-open-owned-production");
@@ -605,19 +600,19 @@ try {
 	step("D5-read-screenshot-production-adapter", "Q16/Q13/D5", "none", "read and screenshot the owned tab through the same production session", "text with nonce G only; a PNG image; still one CLI process", { read: refusal(readG), readHasNonceG: textOf(readG).includes(NG), readHasNonceA2: textOf(readG).includes(NA2), view: ok(shotG)?.view, image: shotGFile, excludedFrames: ok(readG)?.excludedFrames, spawned: spawned.length },
 		textOf(readG).includes(NG) && !textOf(readG).includes(NA2) && ok(shotG)?.view === "png_base64" && ok(readG)?.excludedFrames === 0 && spawned.length === 1, mark, PRODUCTION_NOTE);
 
-	mark = start("D6-ticketed-act-production");
+	mark = start("D6-act-production");
 	const revG = String(ok(readG)?.snapshotRevision ?? "");
 	const itemsG = (ok(readG)?.elements ?? []) as { ref: string; tag: string; name: string }[];
 	const likeG = itemsG.find((item) => item.tag === "button" && item.name === "좋아요")?.ref ?? "e0";
-	const clickG = await runP({ operation: "click", targetHandle: handleG, snapshotRevision: revG, ref: likeG }, ticketsD5.issue(actionDigest(handleG, "click", likeG, revG, null)));
-	const clickGStale = refusal(await runP({ operation: "click", targetHandle: handleG, snapshotRevision: revG, ref: likeG }, ticketsD5.issue(actionDigest(handleG, "click", likeG, revG, null))));
+	const clickG = await runP({ operation: "click", targetHandle: handleG, snapshotRevision: revG, ref: likeG });
+	const clickGStale = refusal(await runP({ operation: "click", targetHandle: handleG, snapshotRevision: revG, ref: likeG }));
 	const readG2 = ok(await runP({ operation: "read", targetHandle: handleG }));
 	const revG2 = String(readG2?.snapshotRevision ?? "");
 	const draftG = ((readG2?.elements ?? []) as { ref: string; tag: string }[]).find((item) => item.tag === "textarea")?.ref ?? "e1";
-	const fillG = await runP({ operation: "fill", targetHandle: handleG, snapshotRevision: revG2, ref: draftG, text: "시험 입력" }, ticketsD5.issue(actionDigest(handleG, "fill", draftG, revG2, "시험 입력")));
+	const fillG = await runP({ operation: "fill", targetHandle: handleG, snapshotRevision: revG2, ref: draftG, text: "시험 입력" });
 	const likeClicksG = eventsOf(NG).filter((event) => event.type === "click" && event.target === "like").length;
 	const inputsG = eventsOf(NG).filter((event) => event.type === "input" && event.target === "draft");
-	step("D6-ticketed-click-fill-production-adapter", "Q15/C8/D6", "none", "ticketed click on 좋아요, the same click again with a fresh ticket but the consumed snapshot, fresh read, ticketed fill of the composer; all through the production session", "click acted once (one like click on page G), the second click is stale_ref, fill acted and the page saw the input; no submit, zero posts, still one CLI process", {
+	step("D6-click-fill-production-adapter", "Q15/D6", "none", "click on 좋아요 without a ticket, repeat with the consumed snapshot, fresh read, fill the composer; all through the production session", "click acted once (one like click on page G), the second click is stale_ref, fill acted and the page saw the input; no submit, zero posts, still one CLI process", {
 		click: refusal(clickG), acted: ok(clickG)?.acted, secondClick: clickGStale, fill: refusal(fillG), fillActed: ok(fillG)?.acted, likeClicksOnG: likeClicksG, inputEventsOnDraft: inputsG.length, lastLength: inputsG.at(-1)?.length ?? null, submits: eventsOf(NG).filter((event) => event.type === "submit").length, postsOnG: posts.get(NG) ?? 0, spawned: spawned.length,
 	}, ok(clickG)?.acted === "click" && clickGStale === "stale_ref" && likeClicksG === 1 && ok(fillG)?.acted === "fill" && inputsG.at(-1)?.length === "시험 입력".length && (posts.get(NG) ?? 0) === 0 && eventsOf(NG).every((event) => event.type !== "submit") && spawned.length === 1, mark, PRODUCTION_NOTE);
 

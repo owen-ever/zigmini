@@ -236,10 +236,6 @@ private fun dictionaryText(key: String, lang: UiLanguage): String? = if (key in 
 /** The readable name of a tool (design display names, `screens.tool.name.<tool>`); a tool the dictionary does not know shows its identifier. */
 fun toolDisplayName(tool: String, lang: UiLanguage): String = dictionaryText("screens.tool.name.$tool", lang) ?: tool
 
-/** The readable label of a catalog operation: the tool's own label (`screens.tool.op.<tool>.<op>`), else the shared one, else the operation itself. */
-fun operationLabel(tool: String, operation: String, lang: UiLanguage): String =
-    dictionaryText("screens.tool.op.$tool.$operation", lang) ?: dictionaryText("screens.tool.op.$operation", lang) ?: operation
-
 /** The readable label of a migration item (`screens.tool.migration.<id>`); an id this app does not know shows as it is. */
 fun migrationItemLabel(id: String, lang: UiLanguage): String = dictionaryText("screens.tool.migration.$id", lang) ?: id
 
@@ -265,12 +261,11 @@ fun resourceText(resource: String): String {
     return LAST_NAME.matchEntire(path)?.groupValues?.get(1) ?: "-"
 }
 
-/** What a migration item shows under its label: the tools, operations and targets it covers, each once, by display text. */
-data class ToolMigrationLines(val tools: String, val operations: String, val resources: String)
+/** What a migration item shows under its label: the tools and targets it covers, each once, by display text. */
+data class ToolMigrationLines(val tools: String, val resources: String)
 
 fun ToolMigrationItem.displayLines(lang: UiLanguage): ToolMigrationLines = ToolMigrationLines(
     tools = grants.map { toolDisplayName(it.tool, lang) }.distinct().joinToString(", "),
-    operations = grants.flatMap { grant -> grant.operations.map { operationLabel(grant.tool, it, lang) } }.distinct().joinToString(", "),
     resources = grants.flatMap { it.resources }.map(::resourceText).distinct().joinToString(", "),
 )
 

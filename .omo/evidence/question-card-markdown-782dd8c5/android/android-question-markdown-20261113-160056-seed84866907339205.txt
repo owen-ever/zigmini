@@ -1,5 +1,0 @@
-seed=84866907339205 candidates=3 chosen=3 excluded=0
-QuestionMarkdown:delete-renderer-call killed: AssertionError
-QuestionMarkdown:replace-text-with-empty killed: AssertionError
-QuestionMarkdown:replace-text-with-plain killed: AssertionError
-killed=3 survived=0

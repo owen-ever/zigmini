@@ -153,7 +153,6 @@
 | 284 | [에이전트 대화창의 말풍선 이름·아바타와 프로필이 그 에이전트가 아니라 지그(main)로 보임](#284-에이전트-대화창의-말풍선-이름아바타와-프로필이-그-에이전트가-아니라-지그main로-보임) | 미착수 | 미정 | 미배정 |
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
 | 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
-| 346 | [설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음](#346-설치된-세대의-zigmini-scan이-scriptssecret-rulests를-찾지-못해-바로-죽음) | 미착수 | 미정 | 미배정 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -224,6 +223,19 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 351. 도구 권한을 준 에이전트도 도구 안의 동작마다 다시 확인을 받음
+
+- **증상(사용자 보고, 2026-11-13 KST):** 등록 에이전트(톨킨)에 Aside 브라우저 제어 권한을 줬는데도, 클릭할 때마다 확인함에 **동작 한 번 확인** 카드가 떴습니다(예: threads.com 링크 클릭). 권한도 동작 단위라서 읽기, 탭 열기, 이동, 클릭마다 새 **도구 사용 허가** 카드가 떴고, 형님 탭을 쓰려면 카드에서 탭을 직접 골라야 했습니다.
+- **원인(확인됨, 코드, origin/dev 08821af0):**
+  - 카드를 허용하면 그 동작 하나만 권한에 저장했습니다(`src/agent/tool-permissions.ts` `answer()`의 `operations_json` = `[row.operation]`). 세션은 정책에 그 동작이 없으면 새 카드를 열었습니다(`host/omo-bridge/agent-aside-tool.ts` `asideCallDecision`).
+  - 클릭·입력은 권한이 있어도 1회용 표가 필요했습니다(`host/omo-bridge/agent-control.ts` `requestAction`, `host/omo-bridge/agent-aside.ts` `act()`의 표 검사, `src/hub.ts` `/internal/agent-tools/action`).
+  - 형님 탭은 카드의 탭 고르기를 거쳐야 했습니다(`src/agent/aside-target-routes.ts`).
+  - 지식 폴더 밖 읽기·쓰기는 막는 것과 별도로 "거절"만 있는 카드를 열었습니다(`host/omo-bridge/agent-control.ts`의 `ctx.ui.select(..., ["Deny"])`).
+- **영향 범위:** 권한을 준 모든 등록 에이전트. 브라우저 작업은 동작마다 멈췄습니다.
+- **처리(형님 결정 2026-11-13 "도구 권한 주면 이게 다 승인", "도구 권한 전체로 생각하라고"):** 권한의 단위를 도구로 바꿨습니다. 권한이 있으면 그 도구 안에서는 다시 묻지 않습니다. 1회용 동작 확인, 탭 고르기 카드, 거절만 있는 카드를 없앴고, 에이전트는 `list_tabs`로 탭을 직접 고릅니다. 시작할 때 저장된 동작별 권한을 도구 전체 권한으로 넓히고, 열려 있는 1회용 동작 확인 카드는 대체됨으로 닫습니다. 고정 차단(게이트웨이 주소, 로그인·비밀번호 화면, iframe, 지식 폴더 밖, 권한을 줄 수 없는 도구)은 그대로입니다.
+- **담당 / 예정 버전 / 상태:** 작업 72f919fe(브랜치 `fix/aside-action-no-reconfirm`) / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 코드 위치, 증거 `.omo/evidence/tool-unit-permissions-72f919fe/`(수정 전 실패: `contract-aside-hold-before-fix.txt`, 수정 뒤 통과: `contract-aside-hold-run1.txt`).
+
 ### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
 
 - **증상(확인됨, 2026-11-13 KST, 작업 8a608d9c):** 기능 브랜치 worktree에서 `bun run test:all`을 한 번 돌리자 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌었고, 추적되지 않는 `.omo/evidence/attachments-293/runtime/model-logs/`가 생겼습니다(`git status`).
@@ -247,14 +259,6 @@
 - **처리 방법(형님 지시):** [개선 348](#348-에이전트-전용-모델을-글-입력-대신-목록에서-고르게-하고-상단-모델-선택창에-전용-모델을-지정모델로-표시)과 같은 작업에서 함께 고칩니다. 에이전트 대화에서 상단 선택창을 바꿀 때의 동작은 미정입니다(개선 348 참조).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `src/hub.ts:1165`, `:1191-1201`, `:3576-3595`, `src/main.ts:1061`, `src/agent/fields.ts:20-22`, main의 톨킨 세션 첫 모델 기록 확인(2026-11-13 15:46:03 KST).
-### 346. 설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음
-
-- **증상(확인됨, 2026-11-13 KST 작업 782dd8c5):** 설치된 세대 `~/.zigmini/generations/1.1.0-beta.3-*/bin/zigmini scan <저장소>`가 검사 전에 `Cannot find module '../../scripts/secret-rules.ts' from '.../src/security/repo-scan.ts'`로 끝납니다. 종료 코드는 1이라 "발견"과 구분되지 않습니다. 1.1.0-beta.2 세대 폴더에도 `scripts/`가 없습니다.
-- **원인(확인됨, 코드):** 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. `src/security/repo-scan.ts:21`은 `../../scripts/secret-rules.ts`를 가져오고, npm 패키지에는 이 파일이 들어 있습니다(`package.json`의 `files`). 그래서 세대에서만 빠집니다.
-- **영향 범위:** 설치된 게이트웨이의 `zigmini scan`(작업의 dev 머지 전 보안검사, 규칙 10)이 동작하지 않습니다. 대신 저장소 체크아웃의 `./bin/zigmini scan`은 동작합니다. 게이트웨이의 다른 보안검사 경로(결과물 검사 등)가 같은 모듈을 여는지는 확인하지 않았습니다(추정: CLI만 영향).
-- **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 `scripts`(패키지에 든 규칙 파일)를 넣거나, 규칙 모듈을 `src/` 아래로 옮깁니다. 세대 폴더에서 `zigmini scan`을 실제로 돌리는 시험을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 782dd8c5) / 미정 / 미착수.
-- **근거:** `src/runtime/generations.ts:13`, `src/security/repo-scan.ts:21`, `package.json`의 `files`, 작업 782dd8c5의 실행 출력(커밋하지 않은 임시 로그).
 
 ### 345. 업데이트(세대 교체) 직후 채팅에 "오류: 이전 작업 복구 실패: omo_not_connected"가 뜸
 

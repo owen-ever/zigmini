@@ -3,13 +3,14 @@ import { createHash, randomUUID } from "node:crypto";
 // 294 C7: server-side registry of Aside browser targets for registered agents. The model only ever sees an opaque
 // targetHandle. A handle is bound to the local host, the confirmed CLI account, the CDP targetId (the official CLI
 // exposes no other tab generation token, so a recreated tab gets a new targetId and never inherits a handle), the
-// allowed origin, and the owning agent incarnation. Borrowed tabs are user-designated; owned tabs are opened by the
-// adapter and closed by it.
+// allowed origin, and the owning agent incarnation. Borrowed tabs are open tabs the agent listed (list_tabs); owned tabs
+// are opened by the adapter and closed by it.
 
-export type AsideOperation = "open_owned" | "read" | "screenshot" | "navigate_owned" | "click" | "fill" | "close_owned";
+export type AsideOperation = "list_tabs" | "open_owned" | "read" | "screenshot" | "navigate_owned" | "click" | "fill" | "close_owned";
 export type AsidePermission = "browser.aside.read" | "browser.aside.control";
 
 export type AsideRequest =
+	| { readonly operation: "list_tabs" }
 	| { readonly operation: "open_owned"; readonly url: string }
 	| { readonly operation: "read" | "screenshot" | "close_owned"; readonly targetHandle: string }
 	| { readonly operation: "navigate_owned"; readonly targetHandle: string; readonly url: string }
@@ -19,7 +20,7 @@ export type AsideRequest =
 export type AsideRefusal =
 	| "invalid_input" | "protected_target" | "unknown_target" | "target_closed" | "target_suspended" | "target_changed"
 	| "origin_changed" | "account_changed" | "target_identity_unclear" | "borrowed_target" | "stale_ref" | "excluded_frame"
-	| "permission_denied" | "action_ticket_required" | "aside_cli_unavailable" | "aside_output_invalid" | "aside_failed";
+	| "permission_denied" | "aside_cli_unavailable" | "aside_output_invalid" | "aside_failed";
 
 export interface AsideTarget {
 	readonly handle: string;
@@ -30,7 +31,6 @@ export interface AsideTarget {
 	origin: string;
 	readonly agentId: string;
 	readonly incarnation: number;
-	readonly selectionSeq: number | null;
 	state: "active" | "suspended" | "closed";
 	snapshotRevision: string | null;
 }
@@ -44,6 +44,7 @@ export interface CleanupReceipt {
 }
 
 const FIELDS: Record<AsideOperation, readonly string[]> = {
+	list_tabs: [],
 	open_owned: ["url"],
 	read: ["targetHandle"],
 	screenshot: ["targetHandle"],
@@ -71,7 +72,7 @@ export function parseAsideRequest(input: unknown): AsideRequest | { readonly ref
 }
 
 export function permissionFor(operation: AsideOperation): AsidePermission {
-	return operation === "read" || operation === "screenshot" ? "browser.aside.read" : "browser.aside.control";
+	return operation === "list_tabs" || operation === "read" || operation === "screenshot" ? "browser.aside.read" : "browser.aside.control";
 }
 
 /** Normalized http(s) origin, or null for anything else (about:, chrome:, file:, data:, javascript:, aside:, ...). */
@@ -130,36 +131,35 @@ export class AsideTargetRegistry {
 
 	constructor(private readonly now: () => Date = () => new Date()) {}
 
-	/** Binds a user-selected open tab. Only the handle goes to the model; the tab list stays on the user's screen. */
-	designate(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number; selectionSeq: number;
+	/**
+	 * Binds an open tab the agent listed (list_tabs). The tool permission covers it; protected tabs are never bound. Only the
+	 * handle and the tab's title and address go to the model.
+	 */
+	designate(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number;
 		gatewayOrigins: readonly string[] }): AsideTarget | { readonly refused: AsideRefusal } {
 		if (!input.account || !input.targetId || !input.host) return { refused: "target_identity_unclear" };
 		if (isProtectedUrl(input.url, input.gatewayOrigins)) return { refused: "protected_target" };
-		return this.add("borrowed", input, input.selectionSeq);
+		return this.add("borrowed", input);
 	}
 
-	/**
-	 * D4: a target the gateway registry bound (C7 picker), carried to the session that executes the granted call under the
-	 * same handle. A handle this registry already knows keeps its own record, so a suspension or close here is never undone.
-	 */
-	adopt(input: Pick<AsideTarget, "handle" | "kind" | "host" | "account" | "targetId" | "origin" | "agentId" | "incarnation" | "selectionSeq">): AsideTarget {
-		const known = this.targets.get(input.handle);
-		if (known) return known;
-		const target: AsideTarget = { ...input, state: "active", snapshotRevision: null };
-		this.targets.set(target.handle, target);
-		return target;
+	/** The active target of this agent incarnation for one tab under one account, so a new listing keeps its handle. */
+	find(input: { account: string; targetId: string; agentId: string; incarnation: number }): AsideTarget | null {
+		for (const target of this.targets.values()) {
+			if (target.state === "active" && target.account === input.account && target.targetId === input.targetId &&
+				target.agentId === input.agentId && target.incarnation === input.incarnation) return target;
+		}
+		return null;
 	}
 
 	registerOwned(input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number }): AsideTarget {
-		return this.add("owned", input, null);
+		return this.add("owned", input);
 	}
 
-	private add(kind: AsideTarget["kind"], input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number },
-		selectionSeq: number | null): AsideTarget {
+	private add(kind: AsideTarget["kind"], input: { host: string; account: string; targetId: string; url: string; agentId: string; incarnation: number }): AsideTarget {
 		const origin = originOf(input.url);
 		if (origin === null) throw new Error("aside_target_origin_invalid");
 		const target: AsideTarget = { handle: `ash_${randomUUID()}`, kind, host: input.host, account: input.account, targetId: input.targetId, origin,
-			agentId: input.agentId, incarnation: input.incarnation, selectionSeq, state: "active", snapshotRevision: null };
+			agentId: input.agentId, incarnation: input.incarnation, state: "active", snapshotRevision: null };
 		this.targets.set(target.handle, target);
 		return target;
 	}
@@ -193,23 +193,3 @@ export class AsideTargetRegistry {
 	}
 }
 
-/** One-shot external action tickets (C8). The adapter consumes a ticket at start; a second start with it is refused. */
-export class ActionTickets {
-	private readonly open = new Map<string, string>();
-
-	issue(digest: string): string {
-		const ticket = `act_${randomUUID()}`;
-		this.open.set(ticket, digest);
-		return ticket;
-	}
-
-	consume(ticket: string | undefined, digest: string): boolean {
-		if (!ticket || this.open.get(ticket) !== digest) return false;
-		this.open.delete(ticket);
-		return true;
-	}
-}
-
-export function actionDigest(handle: string, operation: "click" | "fill", ref: string, revision: string, text: string | null): string {
-	return createHash("sha256").update(JSON.stringify([handle, operation, ref, revision, text])).digest("hex");
-}

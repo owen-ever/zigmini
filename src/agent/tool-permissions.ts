@@ -12,12 +12,21 @@ import type { Database } from "bun:sqlite";
 import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
-import { AGENT_TOOLS, agentToolKey } from "./tool-catalog.ts";
+import { AGENT_TOOLS, agentToolKey, toolOperations } from "./tool-catalog.ts";
 import { grantedOperations } from "./tool-delivery.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
 
+// agent_tool_action stays a known purpose: closed one-shot action cards from before tool-unit permissions keep rendering.
 export const TOOL_PURPOSES = ["agent_tool_grant", "agent_tool_action", "agent_tool_migration"] as const;
+
+/**
+ * A permission is per tool (owner decision 2026-11-13): a grant of a catalogued tool holds every operation of that tool,
+ * whatever operation the card or the owner named. A tool the catalog does not know keeps the named operations.
+ */
+export function grantOperations(toolKey: ToolKey, named: readonly string[]): string[] {
+	return [...new Set(toolOperations(toolKey) ?? named)].sort();
+}
 export type DecisionPurpose = "ordinary" | "native_permission" | (typeof TOOL_PURPOSES)[number];
 
 /** Verified owner of a permission answer or edit. Built only at the caller boundary (AgentToolClients.principal). */
@@ -433,7 +442,38 @@ export class AgentToolPermissionStore {
 				);
 				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_grant ON agent_tool_grant_edits(grant_id, state);
 			`);
+			this.normalizeToolUnit();
 		}).immediate();
+	}
+
+	/**
+	 * Step 5 (tool-unit permissions, owner decision 2026-11-13), on every start and idempotent:
+	 * - every active or suspended grant of a catalogued tool holds all operations of that tool, so a permission the owner
+	 *   gave for one operation now covers the tool and nothing he gave is lost;
+	 * - a zgw_aside grant moves to the current registration key (its schema gained list_tabs), so it stays one permission;
+	 * - a pending one-shot action card (agent_tool_action) is closed as superseded: the agent holds the tool, so its next
+	 *   call runs at once, and allowing an old click or input later would act on a page that has moved on.
+	 */
+	private normalizeToolUnit(): void {
+		const now = new Date().toISOString();
+		const aside = agentToolKey("zgw_aside")!.toolKey;
+		const rows = this.db.query<{ id: string; tool_key_json: string; operations_json: string }, []>(
+			"SELECT id, tool_key_json, operations_json FROM agent_tool_grants WHERE state IN ('active','suspended')").all();
+		for (const row of rows) {
+			const key = JSON.parse(row.tool_key_json) as ToolKey;
+			const toolKey = key.sourceKind === aside.sourceKind && key.ownerId === aside.ownerId && key.originalName === aside.originalName ? aside : key;
+			const operations = grantOperations(toolKey, JSON.parse(row.operations_json) as string[]);
+			if (canonicalJson(toolKey) === row.tool_key_json && JSON.stringify(operations) === row.operations_json) continue;
+			this.db.query("UPDATE agent_tool_grants SET tool_key_json = ?, operations_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+				.run(canonicalJson(toolKey), JSON.stringify(operations), now, row.id);
+		}
+		const actions = this.db.query<{ id: string; decision_id: string }, []>(`SELECT r.id, r.decision_id FROM agent_tool_requests r
+			JOIN decision_purposes p ON p.decision_id = r.decision_id WHERE p.purpose = 'agent_tool_action' AND r.state = 'pending'`).all();
+		for (const action of actions) {
+			this.db.query("UPDATE agent_tool_requests SET state = 'superseded', revision = revision + 1 WHERE id = ?").run(action.id);
+			this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'tool_action_superseded', revision = revision + 1, updated_at = ?
+				WHERE id = ? AND status IN ('pending','needs_review')`).run(now, action.decision_id);
+		}
 	}
 
 	purpose(decisionId: string): DecisionPurpose | null {
@@ -485,11 +525,8 @@ export class AgentToolPermissionStore {
 		return requestRecord(row);
 	}
 
-	/**
-	 * Validates the request and computes the server proposal. The digest binds agent, lifecycle, tool, operation, scope and args;
-	 * an external action card (C8) also binds its purpose, so a grant answer can never confirm an action or the reverse.
-	 */
-	proposal(input: AgentToolRequestInput, purpose: "agent_tool_grant" | "agent_tool_action" = "agent_tool_grant"): { requestId: string; incarnation: number; argsDigest: string; proposalDigest: string; payload: Record<string, unknown> } {
+	/** Validates the request and computes the server proposal. The digest binds agent, lifecycle, tool, operation, scope and args. */
+	proposal(input: AgentToolRequestInput): { requestId: string; incarnation: number; argsDigest: string; proposalDigest: string; payload: Record<string, unknown> } {
 		if (!input.agentId || !input.convId || !Number.isSafeInteger(input.originInputSeq) || input.originInputSeq < 1 ||
 			!input.durableSessionId || !input.logicalCallId || !input.sourceToolCallId || !input.operation ||
 			!record(input.toolKey) || !input.toolKey.originalName || !input.toolKey.registrationDigest ||
@@ -503,22 +540,21 @@ export class AgentToolPermissionStore {
 		const argsDigest = sha256(canonicalJson(input.args));
 		const proposalDigest = sha256(canonicalJson({
 			agentId: input.agentId, incarnation, authorityEpoch: view.authority_epoch, toolKey: input.toolKey,
-			operation: input.operation, scope: input.scope ?? null, argsDigest, ...(purpose === "agent_tool_action" ? { purpose } : {}),
+			operation: input.operation, scope: input.scope ?? null, argsDigest,
 		}));
 		return {
 			requestId: crypto.randomUUID(), incarnation, argsDigest, proposalDigest,
 			payload: {
-				purpose, agentId: input.agentId, toolKey: input.toolKey, operation: input.operation,
+				purpose: "agent_tool_grant", agentId: input.agentId, toolKey: input.toolKey, operation: input.operation,
 				scope: input.scope ?? null, proposalDigest, originKind: input.originKind,
 				...(input.originAgentId ? { originAgentId: input.originAgentId } : {}),
 			},
 		};
 	}
 
-	insertRequest(input: AgentToolRequestInput, proposal: ReturnType<AgentToolPermissionStore["proposal"]>, decisionId: string,
-		purpose: "agent_tool_grant" | "agent_tool_action" = "agent_tool_grant"): AgentToolRequestRecord {
-		this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, ?)").run(decisionId, purpose);
-		this.db.query("UPDATE decisions SET reason = ? WHERE id = ?").run(purpose === "agent_tool_action" ? "agent_tool_action" : "agent_tool_permission", decisionId);
+	insertRequest(input: AgentToolRequestInput, proposal: ReturnType<AgentToolPermissionStore["proposal"]>, decisionId: string): AgentToolRequestRecord {
+		this.db.query("INSERT INTO decision_purposes (decision_id, purpose) VALUES (?, 'agent_tool_grant')").run(decisionId);
+		this.db.query("UPDATE decisions SET reason = 'agent_tool_permission' WHERE id = ?").run(decisionId);
 		this.db.query(`INSERT INTO agent_tool_requests (id, agent_id, incarnation, conv_id, origin_input_seq, origin_kind, origin_agent_id,
 			collaboration_request_id, activation_id, durable_session_id, logical_call_id, source_tool_call_id, tool_key_json, operation,
 			args_json, args_digest, scope_json, proposal_digest, decision_id, state, revision)
@@ -558,9 +594,7 @@ export class AgentToolPermissionStore {
 		let grantId: string | null = null;
 		let invocationId: string | null = null;
 		const now = new Date().toISOString();
-		if (outcome === "allowed" && this.purpose(decisionId) === "agent_tool_action") {
-			({ grantId, invocationId } = this.issueActionTicket(row, decisionId, view));
-		} else if (outcome === "allowed") {
+		if (outcome === "allowed") {
 			// An explicit allow after a revoke-all re-opens access at the current epoch; older grants stay revoked.
 			if (view.access_state === "blocked") this.db.query("UPDATE agent_permission_epochs SET access_state = 'open' WHERE agent_id = ?").run(row.agent_id);
 			const policyRevision = this.bumpPolicy(row.agent_id);
@@ -569,17 +603,22 @@ export class AgentToolPermissionStore {
 				`SELECT * FROM agent_tool_grants WHERE agent_id = ? AND incarnation = ? AND authority_epoch = ? AND tool_key_json = ?
 				AND scope_json = ? AND state = 'active' ORDER BY created_at LIMIT 1`,
 			).get(row.agent_id, row.incarnation, view.authority_epoch, row.tool_key_json, row.scope_json);
+			// The permission is the whole tool: an existing grant of the tool already covers this call.
+			const operations = JSON.stringify(grantOperations(JSON.parse(row.tool_key_json) as ToolKey, [row.operation]));
 			let grantRevision: number;
-			if (existing && (JSON.parse(existing.operations_json) as string[]).includes(row.operation)) {
+			if (existing) {
 				grantId = existing.id;
-				grantRevision = existing.revision;
+				if (existing.operations_json !== operations) {
+					this.db.query("UPDATE agent_tool_grants SET operations_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?").run(operations, now, existing.id);
+				}
+				grantRevision = this.grant(existing.id)!.revision;
 			} else {
 				grantId = crypto.randomUUID();
 				grantRevision = 1;
 				this.db.query(`INSERT INTO agent_tool_grants (id, agent_id, incarnation, authority_epoch, tool_key_json, operations_json,
 					scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at, resources_json)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`).run(grantId, row.agent_id, row.incarnation, view.authority_epoch,
-					row.tool_key_json, JSON.stringify([row.operation]), row.scope_json, decisionId, answer.submissionId, now, now,
+					row.tool_key_json, operations, row.scope_json, decisionId, answer.submissionId, now, now,
 					resourcesJson(JSON.parse(row.scope_json)));
 			}
 			invocationId = crypto.randomUUID();
@@ -603,47 +642,6 @@ export class AgentToolPermissionStore {
 		return { outcome, grantId, invocationId };
 	}
 
-	/**
-	 * The active grant of this exact tool registration that names the catalog operation, at the agent's current lifecycle
-	 * and authority epoch; null when there is none. An external action needs it on top of its one-shot ticket (C8).
-	 */
-	actionGrant(agentId: string, toolKey: unknown, operation: string): AgentToolGrantRow | null {
-		const view = this.epochs(agentId);
-		if (view.access_state === "blocked") return null;
-		return this.db.query<GrantRow, [string, number, number, string]>(
-			`SELECT * FROM agent_tool_grants WHERE agent_id = ? AND incarnation = ? AND authority_epoch = ? AND tool_key_json = ? AND state = 'active'
-			ORDER BY created_at, id`,
-		).all(agentId, lifecycleEpoch(this.db, agentId), view.authority_epoch, canonicalJson(toolKey)).map(grantRecord)
-			.find((grant) => grant.operations.includes(operation)) ?? null;
-	}
-
-	/**
-	 * C8 owner allow of an agent_tool_action card, in the answer transaction: one unused ticket bound to the exact args and
-	 * target digest and one ready execution that names it. No grant or policy revision changes; start consumes the ticket.
-	 */
-	private issueActionTicket(row: RequestRow, decisionId: string, view: { authority_epoch: number; policy_revision: number; access_state: "open" | "blocked" }):
-		{ grantId: string; invocationId: string } {
-		if (view.access_state === "blocked") throw new AgentToolPermissionError("agent_access_blocked");
-		const grant = this.actionGrant(row.agent_id, JSON.parse(row.tool_key_json), row.operation);
-		if (!grant) throw new AgentToolPermissionError("grant_conflict");
-		const ticketId = `act_${crypto.randomUUID()}`;
-		this.db.query(`INSERT INTO agent_tool_action_tickets (id, origin_decision_id, agent_id, incarnation, authority_epoch, args_digest, target_digest, state, revision)
-			VALUES (?, ?, ?, ?, ?, ?, ?, 'unused', 1)`).run(ticketId, decisionId, row.agent_id, row.incarnation, view.authority_epoch, row.args_digest, sha256(row.scope_json));
-		const invocationId = crypto.randomUUID();
-		this.db.query(`INSERT INTO agent_tool_invocations (id, request_id, agent_id, incarnation, logical_operation_key, tool_key_json,
-			args_json, args_digest, target_identity_json, authority_source, authority_ref, grant_id, grant_revision, policy_revision,
-			authority_epoch, action_ticket_id, state, revision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'action_ticket', ?, ?, ?, ?, ?, ?, 'ready', 1)`).run(
-			invocationId, row.id, row.agent_id, row.incarnation, `request:${row.id}`, row.tool_key_json, row.args_json, row.args_digest,
-			row.scope_json, ticketId, grant.id, grant.revision, view.policy_revision, view.authority_epoch, ticketId);
-		return { grantId: grant.id, invocationId };
-	}
-
-	/** What the delivery carries to the session for an action execution: the stored args and the ticket id; null for other executions. */
-	actionCarry(invocationId: string): { args: unknown; ticket: string } | null {
-		const row = this.db.query<{ args_json: string; action_ticket_id: string | null }, [string]>(
-			"SELECT args_json, action_ticket_id FROM agent_tool_invocations WHERE id = ?").get(invocationId);
-		return row?.action_ticket_id ? { args: JSON.parse(row.args_json), ticket: row.action_ticket_id } : null;
-	}
 
 	mode(agentId: string): "legacy" | "managed" {
 		return this.db.query<{ mode: "legacy" | "managed" }, [string]>("SELECT mode FROM agent_permission_epochs WHERE agent_id = ?").get(agentId)?.mode ?? "legacy";
@@ -721,7 +719,7 @@ export class AgentToolPermissionStore {
 				this.db.query(`INSERT INTO agent_tool_grants (id, agent_id, incarnation, authority_epoch, tool_key_json, operations_json,
 					scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at, resources_json)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`).run(crypto.randomUUID(), row.agent_id, row.incarnation, view.authority_epoch,
-					canonicalJson(grant.toolKey), JSON.stringify(grant.operations), canonicalJson({ migration: item.id, resources: grant.resources }),
+					canonicalJson(grant.toolKey), JSON.stringify(grantOperations(grant.toolKey, grant.operations)), canonicalJson({ migration: item.id, resources: grant.resources }),
 					decisionId, answer.submissionId, now, now, JSON.stringify(grant.resources));
 			}
 		}
@@ -885,8 +883,8 @@ export class AgentToolPermissionStore {
 
 	/**
 	 * The owner adds a permission from the agent editor. It is the owner's own action, so it applies at once without an inbox
-	 * card: the operations join the agent's active grant of that tool for its own targets (scope null, as a held call's card),
-	 * or a new grant starts. Like an inbox allow it re-opens access after a revoke-all. The same operation id returns the
+	 * card: the agent's active grant of that tool for its own targets (scope null, as a held call's card) holds the whole tool,
+	 * or a new grant of the whole tool starts. Like an inbox allow it re-opens access after a revoke-all. The same operation id returns the
 	 * stored result.
 	 */
 	ownerGrant(agentId: string, input: { operationId: string; toolName: string; operations: readonly string[] }, principal: OwnerPrincipal):
@@ -905,16 +903,16 @@ export class AgentToolPermissionStore {
 			const existing = this.db.query<GrantRow, [string, number, number, string, string]>(
 				`SELECT * FROM agent_tool_grants WHERE agent_id = ? AND incarnation = ? AND authority_epoch = ? AND tool_key_json = ?
 				AND scope_json = ? AND state = 'active' ORDER BY created_at LIMIT 1`).get(agentId, incarnation, view.authority_epoch, toolKey, scope);
+			const whole = JSON.stringify(grantOperations(known.toolKey, operations));
 			if (existing) {
-				const merged = [...new Set([...(JSON.parse(existing.operations_json) as string[]), ...operations])].sort();
-				this.db.query("UPDATE agent_tool_grants SET operations_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?").run(JSON.stringify(merged), now, existing.id);
+				this.db.query("UPDATE agent_tool_grants SET operations_json = ?, revision = revision + 1, updated_at = ? WHERE id = ?").run(whole, now, existing.id);
 				return { grant: this.grant(existing.id)!, policyRevision };
 			}
 			const grantId = crypto.randomUUID();
 			this.db.query(`INSERT INTO agent_tool_grants (id, agent_id, incarnation, authority_epoch, tool_key_json, operations_json,
 				scope_json, origin_decision_id, origin_submission_id, state, revision, created_at, updated_at, resources_json)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)`).run(grantId, agentId, incarnation, view.authority_epoch, toolKey,
-				JSON.stringify(operations), scope, `owner-grant:${input.operationId}`, input.operationId, now, now, resourcesJson(null));
+				whole, scope, `owner-grant:${input.operationId}`, input.operationId, now, now, resourcesJson(null));
 			return { grant: this.grant(grantId)!, policyRevision };
 		})).immediate();
 	}
@@ -988,6 +986,8 @@ export class AgentToolPermissionStore {
 				throw new AgentToolPermissionError("tool_request_invalid");
 			}
 			approvedResources(input.scope);
+			// The permission is the whole tool: an edit changes the scope only, never the operations.
+			const operations = grantOperations(grant.toolKey, grant.operations);
 			const kind = classifyGrantEdit(grant, { operations, scope: input.scope });
 			if (kind === "same") return { status: 200, body: { grant, policyRevision: view.policy_revision, cancelled: [], running: [] } };
 			this.supersedeEdits("grant_id = ?", grantId);
@@ -1142,25 +1142,13 @@ export class AgentToolPermissionStore {
 					: view.lifecycleEpoch !== current.incarnation ? "lifecycle_epoch_mismatch"
 						: !grant || grant.state !== "active" || grant.revision !== current.grantRevision ? "grant_not_active" : null;
 			const now = new Date().toISOString();
-			if (reason || !this.consumeActionTicket(invocationId, current)) {
+			if (reason) {
 				this.db.query("UPDATE agent_tool_invocations SET state = 'cancelled', revision = revision + 1, settled_at = ? WHERE id = ?").run(now, invocationId);
-				return { state: "cancelled" as const, reason: reason ?? "action_ticket_required" };
+				return { state: "cancelled" as const, reason };
 			}
 			this.db.query("UPDATE agent_tool_invocations SET state = 'started', revision = revision + 1, started_at = ? WHERE id = ?").run(now, invocationId);
 			return { state: "started" as const };
 		}).immediate();
-	}
-
-	/**
-	 * C8, inside the start transaction: an execution without a ticket passes; an action execution passes only by consuming its
-	 * own unused ticket of the same agent, lifecycle and authority epoch. A used, revoked or foreign ticket refuses the start.
-	 */
-	private consumeActionTicket(invocationId: string, current: AgentToolInvocation): boolean {
-		const ticketId = this.db.query<{ action_ticket_id: string | null }, [string]>("SELECT action_ticket_id FROM agent_tool_invocations WHERE id = ?").get(invocationId)?.action_ticket_id;
-		if (!ticketId) return true;
-		return this.db.query(`UPDATE agent_tool_action_tickets SET state = 'consumed', invocation_id = ?, revision = revision + 1
-			WHERE id = ? AND state = 'unused' AND invocation_id IS NULL AND agent_id = ? AND incarnation = ? AND authority_epoch = ?`)
-			.run(invocationId, ticketId, current.agentId, current.incarnation, current.authorityEpoch).changes === 1;
 	}
 
 	/** Records the owned result once and the resume intent (queued continuation) in the same transaction. */

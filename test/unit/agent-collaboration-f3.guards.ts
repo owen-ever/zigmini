@@ -262,7 +262,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			inLanguage(m, lang, () => {
 				deepStrictEqual(COLLABORATION_TOOLS.map(name => m.decisions.toolName({ originalName: name })), [...expected], lang);
 				const row = m.decisions.toolGrantView(toolDecision({}), { agentName }).rows.find(r => r.key === "tool")?.value ?? "";
-				ok(row.startsWith(`${expected[1]} - `), `${lang}: ${row}`);
+				// A permission is per tool: the card names the tool only, never "Tool - operation".
+				strictEqual(row, expected[1], lang);
 				ok(!row.includes("zgw_agent_result"), `${lang}: ${row}`);
 			});
 		}

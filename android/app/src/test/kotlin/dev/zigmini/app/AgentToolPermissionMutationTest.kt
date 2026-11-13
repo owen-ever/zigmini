@@ -5,7 +5,11 @@ import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.ToolGrantProposal
 import dev.zigmini.core.ToolGrantRevokeResult
 import dev.zigmini.core.ToolMigrationGrant
+import dev.zigmini.core.ToolMigrationItem
+import dev.zigmini.core.ToolMigrationLines
 import dev.zigmini.core.ToolMigrationProposal
+import dev.zigmini.core.UiLanguage
+import dev.zigmini.core.displayLines
 import dev.zigmini.core.resourceText
 import dev.zigmini.core.toolAnswerAllowed
 import dev.zigmini.core.toolGrantProposal
@@ -39,6 +43,7 @@ internal class ToolRule(
     val revoke: (Int, JsonObject) -> ToolGrantRevokeResult,
     val migration: (DecisionInfo) -> ToolMigrationProposal? = { it.toolMigrationProposal() },
     val resource: (String) -> String = ::resourceText,
+    val display: (ToolMigrationItem, UiLanguage) -> ToolMigrationLines = { item, lang -> item.displayLines(lang) },
 )
 
 internal val shippedToolRule = ToolRule(::toolAnswerAllowed, { it.toolGrantProposal() }, ::toolGrantRevokeOf)
@@ -235,6 +240,21 @@ internal fun guardResource(rule: ToolRule) {
     assertEquals("own_history", rule.resource("own_history"))
 }
 
+/** Watch 6: tool-only migration display keeps each tool and sanitized target once, independent of its operations. */
+internal fun guardToolDisplay(rule: ToolRule) {
+    val grants = listOf(
+        ToolMigrationGrant("zgw_aside", listOf("read", "click"), listOf("path:$ROOT/notes", "provider:engine/web_search")),
+        ToolMigrationGrant("zgw_aside", listOf("fill", "future_operation"), listOf("path:$ROOT/notes")),
+        ToolMigrationGrant("unknown_tool", emptyList(), listOf("path:$ROOT")),
+    )
+    val item = ToolMigrationItem("aside", "agent", grants)
+    assertEquals(ToolMigrationLines("Aside browser control, unknown_tool", "knowledge/notes, engine/web_search, knowledge/"), rule.display(item, UiLanguage.EN))
+    assertEquals(ToolMigrationLines("Aside 브라우저 제어, unknown_tool", "knowledge/notes, engine/web_search, knowledge/"), rule.display(item, UiLanguage.KO))
+    assertEquals(rule.display(item, UiLanguage.EN), rule.display(item.copy(grants = grants.map { it.copy(operations = emptyList()) }), UiLanguage.EN))
+    assertEquals(ToolMigrationLines("", ""), rule.display(item.copy(grants = emptyList()), UiLanguage.EN))
+    assertEquals(ToolMigrationLines("unknown_tool", ""), rule.display(item.copy(grants = listOf(ToolMigrationGrant("unknown_tool", emptyList(), emptyList()))), UiLanguage.EN))
+}
+
 /** As [NotificationMutator.reason]: a return-null replacement of an existing literal null return cannot change behavior. */
 private fun CodeMutator.reason(mutant: CodeMutator.Mutant): String? {
     excludedReason(mutant)?.let { return it }
@@ -260,9 +280,11 @@ private fun decisionsRule(decisions: Class<*>): ToolRule {
     val proposal = methods.single { it.name == "toolGrantProposal" }
     val migration = methods.single { it.name == "toolMigrationProposal" }
     val resource = methods.single { it.name == "resourceText" }
+    val display = methods.single { it.name == "displayLines" }
     return ToolRule(
         { d, m, b -> call(allowed, d, m, b) as Boolean }, { call(proposal, it) as ToolGrantProposal? }, ::toolGrantRevokeOf,
         { call(migration, it) as ToolMigrationProposal? }, { call(resource, it) as String },
+        { item, lang -> call(display, item, lang) as ToolMigrationLines },
     )
 }
 
@@ -273,6 +295,18 @@ internal object ToolAnswerMutator : CodeMutator("dev.zigmini.core.DecisionsKt", 
 
 /** The same mutator on the migration card reader and the resource text in `DecisionsKt` (work f93e1399). */
 internal object ToolMigrationMutator : CodeMutator("dev.zigmini.core.DecisionsKt", { it == "toolMigrationProposal" || it == "resourceText" }, emptyMap()) {
+    fun ruleOf(bytes: ByteArray): ToolRule = decisionsRule(load(bytes))
+}
+
+/** Actual bytecode mutations of the tool-only migration display. */
+internal object ToolDisplayMutator : CodeMutator("dev.zigmini.core.DecisionsKt", { it == "displayLines" }, mapOf(
+    // grants and flatMap's ArrayList are Collections: collectionSizeOrDefault always reads size, never its fallback.
+    Regex("displayLines@BIPUSH#[02]:10to(9|11)") to "map capacity fallback is unused for the List grants and flatMap ArrayList",
+    // The supplied separator and joinToString's default separator are both exactly comma-space.
+    Regex("displayLines@BIPUSH#[13]:62to63") to "default mask changes only the separator to the same comma-space value",
+    // Bit 8 of mask 62 supplies default limit -1; the passed limit (0, 1 or -1) is never read.
+    Regex("displayLines@ICONST_0#(3|10):0to(1|-1)") to "joinToString default mask always replaces the passed limit with -1",
+)) {
     fun ruleOf(bytes: ByteArray): ToolRule = decisionsRule(load(bytes))
 }
 
@@ -294,11 +328,13 @@ class AgentToolPermissionGuardTest {
     @Test fun aMigrationCardIsReadExactlyAndAnsweredOnlyWhole() = guardMigration(shippedToolRule)
 
     @Test fun aTargetShowsFromTheKnowledgeFolderOn() = guardResource(shippedToolRule)
+
+    @Test fun migrationDisplayShowsOnlyDistinctToolsAndTargets() = guardToolDisplay(shippedToolRule)
 }
 
 /**
  * Mutation run for the 294 tool permission rules, local only like [InboxRulesMutationTest]: each run picks [MUTANTS] code
- * mutants per target at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the five
+ * mutants per target at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the six
  * watch guards against each one. A surviving mutant fails the run; the log goes to build/mutation/agent-tool-permissions.txt.
  */
 class AgentToolPermissionMutationTest {
@@ -312,12 +348,15 @@ class AgentToolPermissionMutationTest {
             guardRevoke(rule)
             guardMigration(rule)
             guardResource(rule)
+            guardToolDisplay(rule)
         }
         guards(ToolAnswerMutator.ruleOf(ToolAnswerMutator.original))
         guards(ToolRevokeMutator.ruleOf(ToolRevokeMutator.original))
         guards(ToolMigrationMutator.ruleOf(ToolMigrationMutator.original))
+        guards(ToolDisplayMutator.ruleOf(ToolDisplayMutator.original))
         val targets = listOf(
             ToolAnswerMutator to ToolAnswerMutator::ruleOf, ToolRevokeMutator to ToolRevokeMutator::ruleOf, ToolMigrationMutator to ToolMigrationMutator::ruleOf,
+            ToolDisplayMutator to ToolDisplayMutator::ruleOf,
         )
         // build.sh reads the seed from the one line starting with `seed=`; each target gets its own `target=` line.
         val log = StringBuilder("seed=$seed\n")

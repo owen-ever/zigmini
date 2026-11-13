@@ -1,0 +1,120 @@
+{
+  "before": [
+    {
+      "id": "7deb9d19-338e-4006-81d5-c6fbd0cd7358",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "4b87cc7b-d18b-43aa-8425-fab2d4759876",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "41cde51c-3643-47e6-86b9-02431323cd05",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    }
+  ],
+  "after": [
+    {
+      "id": "0eae4370-aeac-400e-b1e7-72975e3eb263",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "purpose": "agent_tool_grant",
+        "agentId": "642b1989",
+        "toolKey": {
+          "sourceKind": "gateway",
+          "ownerId": "gateway",
+          "originalName": "zgw_aside",
+          "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a"
+        },
+        "operation": "open_owned",
+        "scope": null,
+        "proposalDigest": "1e7af6fed305e54eb47419e04437cbc63595fc7d0204b78d0b5c4f6ad0246117",
+        "originKind": "user"
+      }
+    },
+    {
+      "id": "7deb9d19-338e-4006-81d5-c6fbd0cd7358",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "4b87cc7b-d18b-43aa-8425-fab2d4759876",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "41cde51c-3643-47e6-86b9-02431323cd05",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    }
+  ],
+  "newCards": [
+    {
+      "id": "0eae4370-aeac-400e-b1e7-72975e3eb263",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "purpose": "agent_tool_grant",
+        "agentId": "642b1989",
+        "toolKey": {
+          "sourceKind": "gateway",
+          "ownerId": "gateway",
+          "originalName": "zgw_aside",
+          "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a"
+        },
+        "operation": "open_owned",
+        "scope": null,
+        "proposalDigest": "1e7af6fed305e54eb47419e04437cbc63595fc7d0204b78d0b5c4f6ad0246117",
+        "originKind": "user"
+      }
+    }
+  ]
+}

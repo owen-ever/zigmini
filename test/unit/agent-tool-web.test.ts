@@ -55,48 +55,37 @@ function inboxWith(...items: DecisionInfo[]): InboxContext {
 }
 
 const INBOX_FUNCTIONS = [
-	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions", "renderToolTargetPicker",
+	"make", "formFor", "noteFor", "agentDisplayName", "conversationTitle", "renderAnswerFields", "renderSavedChoices", "renderReference", "renderDecisionActions",
 	"renderToolGrantFields", "renderInboxItem",
 ] as const;
 
 type Rendered = (...args: unknown[]) => FakeNode | FakeNode[];
-interface Targets {
-	status: string;
-	note: { text: string; error: boolean } | null;
-	candidates: { id: string; title: string; url: string; origin: string; suggested: boolean }[];
-}
-
 interface InboxHarness {
 	document: FakeDocument;
 	inbox: InboxContext;
 	submitDecision: Spy;
 	submitDecisionForm: Spy;
-	loadToolTargets: Spy;
-	designateToolTarget: Spy;
 	syncDecisionSurfaces: Spy;
-	toolTargets: Map<string, Targets>;
 	fns: Record<(typeof INBOX_FUNCTIONS)[number], Rendered>;
 }
 
-function inboxHarness(inbox: InboxContext, targets: Map<string, Targets> = new Map()): InboxHarness {
+function inboxHarness(inbox: InboxContext): InboxHarness {
 	const document = new FakeDocument();
 	const submitDecision = spy(Promise.resolve());
 	const submitDecisionForm = spy(Promise.resolve());
-	const loadToolTargets = spy(Promise.resolve());
-	const designateToolTarget = spy(Promise.resolve());
 	const syncDecisionSurfaces = spy();
 	const context = {
-		document, t, inbox, toolTargets: targets, OPTION_STYLE: {},
+		document, t, inbox, OPTION_STYLE: {},
 		agentState: { list: [{ id: "abcdef01", name: "조사 에이전트" }] },
 		state: { conversations: [{ id: "c1", title: "조사 에이전트", agentId: "abcdef01" }] },
-		submitDecision: submitDecision.fn, submitDecisionForm: submitDecisionForm.fn, loadToolTargets: loadToolTargets.fn, designateToolTarget: designateToolTarget.fn,
+		submitDecision: submitDecision.fn, submitDecisionForm: submitDecisionForm.fn,
 		syncDecisionSurfaces: syncDecisionSurfaces.fn, reviewLatest: () => {}, openDismiss: () => {}, showOriginal: () => {},
 		renderSourceContext: () => null, renderDismissConfirm: () => new FakeNode("div"), renderSecurityInboxItem: () => new FakeNode("li"),
 		describeAnswer: () => "", dateTimeLabel: () => "", optionLabel: (value: string) => value,
 		...decisionsModule,
 	};
 	const fns = appFunctions<InboxHarness["fns"]>(app, INBOX_FUNCTIONS, context);
-	return { document, inbox, submitDecision, submitDecisionForm, loadToolTargets, designateToolTarget, syncDecisionSurfaces, toolTargets: targets, fns };
+	return { document, inbox, submitDecision, submitDecisionForm, syncDecisionSurfaces, fns };
 }
 
 const labelsOf = (dl: FakeNode) => dl.querySelectorAll("dt").map((node) => node.textContent);
@@ -104,21 +93,21 @@ const labelsOf = (dl: FakeNode) => dl.querySelectorAll("dt").map((node) => node.
 const mainText = (node: FakeNode) => (node.childNodes.length ? node.childNodes.filter((child) => !child.classList.contains("tool-internal-name")).map((child) => child.textContent).join("") : node.textContent);
 const valuesOf = (dl: FakeNode) => dl.querySelectorAll("dd").map(mainText);
 
-test("Q02: the inbox item of a tool grant shows the design card with agent, source, tool, target, operation and duration, and allow sends only the server choice and digest", () => {
+test("Q02: the inbox grant card shows the tool alone and allow sends only the server choice and digest", () => {
 	const decision = toolDecision();
 	const harness = inboxHarness(inboxWith(decision));
 	const li = harness.fns.renderInboxItem(decision) as FakeNode;
 	harness.document.body.append(li);
 	expect(li.querySelector(".inbox-question")?.textContent).toBe("도구 사용 허가");
 	const dl = li.querySelector("dl.inbox-tool")!;
-	expect(labelsOf(dl)).toEqual(["에이전트", "요청 경로", "도구", "대상", "동작", "유지 기간"]);
-	expect(valuesOf(dl)).toEqual(["조사 에이전트", "직접 요청", "Aside 브라우저 제어 - 탭 읽기", "Threads (https://www.threads.net)", "페이지 본문과 이미지 읽기", "권한을 회수할 때까지"]);
+	expect(labelsOf(dl)).toEqual(["에이전트", "요청 경로", "도구", "대상", "유지 기간"]);
+	expect(valuesOf(dl)).toEqual(["조사 에이전트", "직접 요청", "Aside 브라우저 제어", "Threads (https://www.threads.net)", "권한을 회수할 때까지"]);
 	// The registered identifier shows only as small secondary text in the tool row.
 	expect(dl.querySelectorAll("dd small.tool-internal-name").map((node) => node.textContent)).toEqual(["zgw_aside"]);
-	expect(li.querySelector(".inbox-tool-note")?.textContent).toBe("허용하면 같은 대상과 동작에서는 다음부터 다시 묻지 않습니다.");
-	expect(li.querySelector(".inbox-tool-restriction")?.textContent).toBe("게시, 입력, 다른 탭의 조작은 허용하지 않습니다.");
+	expect(li.querySelector(".inbox-tool-note")?.textContent).toBe(t("decisions.tool.note"));
+	expect(li.querySelector(".inbox-tool-restriction")?.textContent).toBe(t("decisions.tool.restriction"));
 	const choices = li.querySelectorAll(".inbox-tool-choices .btn");
-	expect(choices.map((button) => [button.textContent, button.className, button.disabled])).toEqual([["이 범위 허용", "btn ok", false], ["허용하지 않음", "btn danger", false]]);
+	expect(choices.map((button) => [button.textContent, button.className, button.disabled])).toEqual([["이 도구 허용", "btn ok", false], ["허용하지 않음", "btn danger", false]]);
 	expect(li.text).not.toContain("예");
 	expect(li.text).not.toContain(DIGEST);
 	expect(li.text).not.toContain("ash_");
@@ -155,7 +144,7 @@ test("Q03: deny sends the deny choice, a locked card takes no click, and a resol
 	expect(closed.querySelectorAll(".inbox-tool-choices .btn")).toEqual([]);
 	expect(closed.querySelectorAll(".inbox-note").map((node) => node.textContent)).toContain("권한을 허용하지 않았습니다. 도구는 실행하지 않았습니다.");
 	expect(closed.querySelector(".inbox-choices")).toBeNull();
-	expect(labelsOf(closed.querySelector("dl.inbox-tool")!)).toHaveLength(6);
+	expect(labelsOf(closed.querySelector("dl.inbox-tool")!)).toHaveLength(5);
 });
 
 test("Q19: an ordinary confirm keeps its yes/no form and primary button; only the tool purpose gets the grant card", () => {
@@ -168,44 +157,14 @@ test("Q19: an ordinary confirm keeps its yes/no form and primary button; only th
 	expect(li.querySelector(".inbox-question")?.textContent).toBe("Continue?");
 });
 
-test("C7: a borrowed tab without a handle shows the tab picker, keeps allow disabled until a tab is chosen, and designating sends the chosen candidate", () => {
+test("an old pending tab-selection card has no picker and allow grants the tool directly", () => {
 	const decision = toolDecision({ scope: { kind: "browser_target", selection: "user" } });
 	const idle = inboxHarness(inboxWith(decision));
 	const li = idle.fns.renderInboxItem(decision) as FakeNode;
-	expect(valuesOf(li.querySelector("dl.inbox-tool")!)[3]).toBe("선택한 탭");
-	const picker = li.querySelector(".inbox-tool-targets")!;
-	expect(picker.getAttribute("role")).toBe("group");
-	expect(picker.getAttribute("aria-label")).toBe("대상 탭 선택");
-	const load = picker.querySelector("button.text-btn")!;
-	expect(load.textContent).toBe("열린 탭 불러오기");
-	expect(li.querySelectorAll(".inbox-tool-choices .btn").map((button) => [button.textContent, button.disabled])).toEqual([["이 범위 허용", true], ["허용하지 않음", false]]);
-	load.click();
-	expect(idle.loadToolTargets.calls).toEqual([[decision]]);
-	const targets = new Map<string, Targets>([["d-tool", { status: "ready", note: null, candidates: [
-		{ id: "t1", title: "Threads", url: "https://www.threads.net/@someone", origin: "https://www.threads.net", suggested: true },
-		{ id: "t2", title: "Docs", url: "https://docs.example.com/a", origin: "https://docs.example.com", suggested: false },
-	] }]]);
-	const ready = inboxHarness(inboxWith(decision), targets);
-	const list = ready.fns.renderInboxItem(decision) as FakeNode;
-	const candidates = list.querySelectorAll(".inbox-tool-target");
-	expect(candidates.map((button) => button.dataset.candidate)).toEqual(["t1", "t2"]);
-	expect(candidates[0]!.text).toContain("Threads");
-	expect(candidates[0]!.text).toContain("추천");
-	expect(candidates[0]!.querySelector(".inbox-tool-target-url")?.textContent).toBe("https://www.threads.net/@someone");
-	expect(candidates[1]!.text).not.toContain("추천");
-	expect(list.querySelector(".inbox-tool-targets button.text-btn")?.textContent).toBe("다시 불러오기");
-	candidates[0]!.click();
-	expect(ready.designateToolTarget.calls).toEqual([[decision, targets.get("d-tool")!.candidates[0]]]);
-	const empty = inboxHarness(inboxWith(decision), new Map([["d-tool", { status: "ready", note: null, candidates: [] }]]));
-	expect((empty.fns.renderInboxItem(decision) as FakeNode).querySelector(".inbox-tool-targets-empty")?.textContent).toBe("열린 탭 중 지정할 수 있는 탭이 없습니다. 읽을 탭을 먼저 열어 주세요.");
-	const failed = inboxHarness(inboxWith(decision), new Map([["d-tool", { status: "failed", note: { text: "실패 설명", error: true }, candidates: [] }]]));
-	const status = (failed.fns.renderInboxItem(decision) as FakeNode).querySelector(".inbox-tool-targets [role=\"status\"]")!;
-	expect(status.textContent).toBe("실패 설명");
-	expect(status.classList.contains("error")).toBe(true);
-	const selected = toolDecision({ scope: { kind: "browser_target", origin: "https://www.threads.net", targetLabel: "Threads", targetHandle: "ash_1" } }, { revision: 2 });
-	const after = inboxHarness(inboxWith(selected)).fns.renderInboxItem(selected) as FakeNode;
-	expect(after.querySelector(".inbox-tool-targets")).toBeNull();
-	expect(after.querySelectorAll(".inbox-tool-choices .btn").map((button) => button.disabled)).toEqual([false, false]);
+	expect(li.querySelector(".inbox-tool-targets")).toBeNull();
+	expect(li.querySelectorAll(".inbox-tool-choices .btn").map((button) => button.disabled)).toEqual([false, false]);
+	li.querySelector(".inbox-tool-choices .btn.ok")!.click();
+	expect(idle.submitDecision.calls).toEqual([["d-tool", "answer", { toolGrant: { choice: "allow", proposalDigest: DIGEST } }]]);
 });
 
 test("the English card renders the English dictionary labels on the same DOM", () => {
@@ -214,8 +173,8 @@ test("the English card renders the English dictionary labels on the same DOM", (
 		const decision = toolDecision();
 		const li = inboxHarness(inboxWith(decision)).fns.renderInboxItem(decision) as FakeNode;
 		expect(li.querySelector(".inbox-question")?.textContent).toBe("Tool access request");
-		expect(labelsOf(li.querySelector("dl.inbox-tool")!)).toEqual(["Agent", "Request source", "Tool", "Target", "Operation", "Duration"]);
-		expect(li.querySelectorAll(".inbox-tool-choices .btn").map((button) => button.textContent)).toEqual(["Allow this scope", "Do not allow"]);
+		expect(labelsOf(li.querySelector("dl.inbox-tool")!)).toEqual(["Agent", "Request source", "Tool", "Target", "Duration"]);
+		expect(li.querySelectorAll(".inbox-tool-choices .btn").map((button) => button.textContent)).toEqual(["Allow this tool", "Do not allow"]);
 	} finally {
 		i18n.setLanguage("ko");
 	}
@@ -331,7 +290,7 @@ test("C3: a refused client issue explains itself and sends no answer; an expired
 		(url) => (url === "/api/decisions/d-tool/answer" ? { status: 400, body: { error: "tool_grant_response_required", decision } } : null),
 	], [decision]);
 	await rejected.fns.submitDecision("d-tool", "answer", { toolGrant: { choice: "allow", proposalDigest: DIGEST } });
-	expect(rejected.notes.get("d-tool")?.text).toBe("이 요청은 '이 범위 허용' 또는 '허용하지 않음' 버튼으로만 답할 수 있습니다.");
+	expect(rejected.notes.get("d-tool")?.text).toBe(t("decisions.tool.error.response"));
 	expect(rejected.notes.get("d-tool")?.text).not.toContain("tool_grant");
 	const plain = transportHarness([
 		(url) => (url === "/api/decisions/d-plain/answer" ? { status: 400, body: { error: "invalid_value" } } : null),
@@ -406,7 +365,7 @@ function editorHarness(view: Partial<EditorView> = {}): EditorHarness {
 	};
 }
 
-test("Q17: the editor lists every grant with tool, operations, target, state chip and an accessible switch; switching off revokes at once without a second confirmation", () => {
+test("Q17: the editor lists every grant with tool, target, state chip and an accessible switch; switching off revokes at once without a second confirmation", () => {
 	const harness = editorHarness();
 	const section = harness.render();
 	expect(section.id).toBe("pe-tools");
@@ -417,7 +376,7 @@ test("Q17: the editor lists every grant with tool, operations, target, state chi
 	const first = rows[0]!;
 	expect(first.querySelector(".pe-tool-name")?.text).toContain("Aside 브라우저 제어");
 	expect(first.querySelector(".pe-tool-name small.tool-internal-name")?.textContent).toBe("zgw_aside");
-	expect(first.querySelector(".pe-tool-sub")?.textContent).toBe("탭 읽기, 탭 화면 캡처 · Threads (https://www.threads.net)");
+	expect(first.querySelector(".pe-tool-sub")?.textContent).toBe("Threads (https://www.threads.net)");
 	expect(first.querySelector(".inbox-chip")?.textContent).toBe("허가됨");
 	expect(first.querySelector(".inbox-chip")?.className).toBe("inbox-chip chip-allowed");
 	expect(first.querySelector(".pe-tool-meta")?.textContent).toBe("원래 확인 d-tool · 개정 3");
@@ -468,27 +427,15 @@ test("Q17: scope editing narrows at once and announces a widening before the req
 	expect(harness.view.editing.has("g1")).toBe(true);
 	const opened = harness.document.body.querySelector("#pe-tools")!;
 	const editor = opened.querySelector(".pe-tool-row[data-grant=\"g1\"] .pe-tool-edit")!;
-	const boxes = editor.querySelectorAll(".pe-tool-op [role=\"switch\"]");
-	expect(boxes.map((box) => [box.dataset.operation, box.getAttribute("aria-checked"), box.tagName])).toEqual([["read", "true", "button"], ["screenshot", "true", "button"]]);
-	expect(editor.querySelectorAll(".pe-tool-op .switch-label").map((label) => [label.textContent, label.htmlFor])).toEqual([["탭 읽기", boxes[0]!.id], ["탭 화면 캡처", boxes[1]!.id]]);
+	expect(editor.querySelectorAll("[role=\"switch\"]")).toEqual([]);
+	expect(editor.querySelector(".pe-tool-ops")).toBeNull();
 	expect(editor.querySelectorAll("input")).toEqual([]);
 	expect(editor.querySelector(".pe-tool-diff")?.textContent).toBe("바뀐 내용이 없습니다.");
 	const save = editor.querySelector(".pe-tool-edit-actions .text-btn.primary")!;
 	expect(save.textContent).toBe("저장");
 	expect(save.disabled).toBe(true);
-	boxes[1]!.click();
-	const narrowed = harness.document.body.querySelector("#pe-tools .pe-tool-row[data-grant=\"g1\"] .pe-tool-edit")!;
-	expect(harness.view.editing.get("g1")?.operations).toEqual(["read"]);
-	expect(switchState(boxes[1]!)).toEqual({ checked: "false", on: false, disabled: false });
-	boxes[1]!.click();
 	expect(harness.view.editing.get("g1")?.operations).toEqual(["read", "screenshot"]);
-	expect(narrowed.querySelector(".pe-tool-diff")?.textContent).toBe("바뀐 내용이 없습니다.");
-	boxes[1]!.click();
-	expect(narrowed.querySelector(".pe-tool-diff")?.textContent).toBe("범위를 줄입니다. 저장하면 바로 적용됩니다. 빼는 동작: 탭 화면 캡처");
-	expect(narrowed.querySelector(".pe-tool-edit-actions .text-btn.primary")?.disabled).toBe(false);
-	expect(narrowed.querySelectorAll("textarea.pe-tool-scope")).toEqual([]);
-	narrowed.querySelector(".pe-tool-edit-actions .text-btn.primary")!.click();
-	expect(harness.submitScopeEdit.calls).toEqual([["abcdef01", harness.view.page!.items[0]]]);
+	expect(editor.querySelectorAll("textarea.pe-tool-scope")).toEqual([]);
 	harness.view.editing.set("g2", { operations: ["read"], scope: { paths: ["knowledge/source"] }, text: { paths: "knowledge/source" } });
 	const wide = harness.render().querySelector(".pe-tool-row[data-grant=\"g2\"] .pe-tool-edit")!;
 	const area = wide.querySelector("textarea.pe-tool-scope")!;
@@ -500,6 +447,18 @@ test("Q17: scope editing narrows at once and announces a widening before the req
 	expect(harness.view.editing.get("g2")?.scope.paths).toEqual(["knowledge/source", "knowledge/outputs"]);
 	expect(widened.querySelector(".pe-tool-diff")?.textContent).toBe("추가 범위를 확인합니다. 확인 전까지는 기존 범위만 유효합니다. 추가 범위: paths knowledge/outputs");
 	expect(widened.querySelector(".pe-tool-diff")?.classList.contains("widen")).toBe(true);
+	area.value = "knowledge/source";
+	area.dispatch("input");
+	expect(widened.querySelector(".pe-tool-edit-actions .text-btn.primary")?.disabled).toBe(true);
+	harness.view.editing.set("g2", { operations: ["read"], scope: { paths: ["knowledge/source", "knowledge/outputs"] }, text: { paths: "knowledge/source, knowledge/outputs" } });
+	const narrowed = harness.render().querySelector(".pe-tool-row[data-grant=\"g2\"] .pe-tool-edit")!;
+	const narrowArea = narrowed.querySelector("textarea.pe-tool-scope")!;
+	narrowArea.value = "";
+	narrowArea.dispatch("input");
+	expect(narrowed.querySelector(".pe-tool-diff")?.classList.contains("widen")).toBe(false);
+	expect(narrowed.querySelector(".pe-tool-edit-actions .text-btn.primary")?.disabled).toBe(false);
+	narrowed.querySelector(".pe-tool-edit-actions .text-btn.primary")!.click();
+	expect(harness.submitScopeEdit.calls).toEqual([["abcdef01", harness.view.page!.items[1]]]);
 	widened.querySelectorAll(".pe-tool-edit-actions .text-btn")[1]!.click();
 	expect(harness.view.editing.has("g2")).toBe(false);
 	harness.view.editing.set("g1", { operations: ["read"], scope: {}, text: {} });
@@ -507,8 +466,8 @@ test("Q17: scope editing narrows at once and announces a widening before the req
 	const conflicted = harness.render();
 	expect(conflicted.querySelector(".pe-tool-status")?.textContent).toBe("이 권한이 그사이 바뀌었습니다. 최신 내용을 다시 불러왔습니다.");
 	expect(conflicted.querySelector(".pe-tool-status")?.getAttribute("role")).toBe("status");
-	expect(conflicted.querySelector(".pe-tool-row[data-grant=\"g1\"] .pe-tool-edit [data-operation=\"read\"]")?.getAttribute("aria-checked")).toBe("true");
-	expect(conflicted.querySelector(".pe-tool-row[data-grant=\"g1\"] .pe-tool-edit [data-operation=\"screenshot\"]")?.getAttribute("aria-checked")).toBe("false");
+	expect(conflicted.querySelectorAll(".pe-tool-row[data-grant=\"g1\"] .pe-tool-edit [role=\"switch\"]")).toEqual([]);
+	expect(harness.view.editing.get("g1")?.operations).toEqual(["read"]);
 });
 
 test("C10: revoke all asks once inline, keeps the keep action first, and only the danger confirmation calls the request; pending requests link to the inbox", () => {
@@ -591,8 +550,7 @@ test("app.js wiring: detail loads send the feature header, the policy event relo
 	expect(fn("revokeGrant")).toContain("revokeRequest(");
 	expect(fn("revokeAllGrants")).toContain("revokeAllRequest(");
 	expect(fn("submitScopeEdit")).toContain("editRequest(");
-	expect(fn("loadToolTargets")).toContain("candidatesPath(");
-	expect(fn("designateToolTarget")).toContain("designateRequest(");
+	expect(app).not.toMatch(/renderToolTargetPicker|loadToolTargets|designateToolTarget|aside-targets|aside-target/);
 	expect(app.split("\n").filter((line) => /[\u3131-\uD79D]/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))).toEqual([]);
 });
 
@@ -661,7 +619,8 @@ function inLanguage<T>(lang: "en" | "ko", body: () => T): T {
 test("every new key exists in both languages with natural polite Korean and natural English", () => {
 	for (const [file, prefix] of [["web/i18n/decisions.js", "decisions.tool."], ["web/i18n/agents.js", "agents.tool."], ["web/i18n/main.js", "toolGrant."]] as const) {
 		const keys = dictionaryKeys(file, prefix);
-		expect(keys.length, prefix).toBeGreaterThan(10);
+		if (prefix === "toolGrant.") expect(keys.sort()).toEqual(["toolGrant.clientOffline", "toolGrant.clientUnavailable"]);
+		else expect(keys.length, prefix).toBeGreaterThan(10);
 		for (const key of keys) {
 			const ko = inLanguage("ko", () => t(key));
 			const en = inLanguage("en", () => t(key));

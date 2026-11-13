@@ -1,0 +1,12 @@
+{
+  "test": "test/contract/agent-tool-aside-hold.contract.test.ts (act)",
+  "engine": "~/.zigmini/omo/5.1.51-zgw.4 (APFS clone, manifest patches applied)",
+  "model": "local scripted HTTP fixture (no paid or subscription model)",
+  "aside": "fake CLI script in the fixture home (no real browser)",
+  "evidence": {
+    "toolEnds": 3,
+    "clicks": 1,
+    "cards": 1,
+    "finalModelTurn": "{\"ok\":true,\"targetHandle\":\"ash_e2e40ea4-9b0f-417c-89bb-d2d39db104b5\",\"acted\":\"click\"}"
+  }
+}

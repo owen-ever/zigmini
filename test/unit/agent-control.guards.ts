@@ -28,8 +28,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-control.ts", anchor: "return { systemPrompt: [base, prompt, TOOL_REQUEST_RULES, selected, files, agentNamePrompt(agentName), agentNicknamePrompt(", lines: 1 },
 	{ file: "src/profile-prompt.ts", anchor: "export function agentNicknamePrompt" },
 	// 294 C6 / 293 J01: a managed (full-access) session asks the owner external_directory before refusing outside knowledge.
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "if (reason === OUTSIDE_KNOWLEDGE_REASON && pi.sessionContext.zgw_tool_authority === \"managed\")", lines: 3 },
-	{ file: "host/omo-bridge/agent-control.ts", anchor: "export function outsideKnowledgePrompt(" },
+	{ file: "host/omo-bridge/agent-control.ts", anchor: "const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);", lines: 2 },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "tool allowlist is exact with web disabled and enabled", run: m => withAgent(m, async f => {
@@ -234,31 +233,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(prompt.includes("as the rules say"), false);
 		strictEqual(prompt.indexOf("ROLE_FIXTURE") < prompt.indexOf("unless your role instructions"), true);
 	}) },
-	{ name: "a managed session asks the owner external_directory and still refuses a read outside knowledge", run: async m => {
-		// Given: a legacy session (its native preset asks). Then: refused without a second prompt.
-		await withAgent(m, async f => {
-			deepStrictEqual(await f.call(f.api, "read", { path: join(f.home, "attachments/a1/original") }), { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
-			strictEqual(f.api.selects.length, 0);
-		});
-		// Given: the Hub opened the session full-access for a managed agent.
-		await withAgent(m, async f => {
-		const outside = join(f.home, "attachments/a1/original");
-		let answer: (value: string) => void = () => undefined;
-		f.api.selectAnswer = () => new Promise((resolve) => { answer = resolve; });
-		// When: the model reads outside knowledge.
-		const pending = f.api.emit("tool_call", { toolName: "read", toolCallId: "outside", input: { path: outside } });
-		// Then: the call waits on one native-form owner prompt that names the path; nothing is decided before the answer.
-		strictEqual(await Promise.race([pending, Promise.resolve("open")]), "open");
-		deepStrictEqual(f.api.selects.map(({ options, toolCallId }) => ({ options, toolCallId })), [{ options: ["Deny"], toolCallId: "outside" }]);
-		strictEqual(f.api.selects[0]!.title.split("\n")[0], "Permission required: external_directory");
-		strictEqual(f.api.selects[0]!.title.includes(outside), true);
-		answer("Deny");
-		deepStrictEqual(await pending, { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
-		// And: a read inside knowledge is not asked.
-		f.api.selectAnswer = async () => "Deny";
-		strictEqual(await f.call(f.api, "read", { path: "MEMORY.md" }), undefined);
-		strictEqual(f.api.selects.length, 1);
-		}, { context: MANAGED_CONTEXT });
+	{ name: "a read outside knowledge is refused at once in a legacy and a managed session; no owner prompt opens (it could only say Deny)", run: async m => {
+		for (const options of [{}, { context: MANAGED_CONTEXT }]) {
+			await withAgent(m, async f => {
+				f.api.selectAnswer = async () => "Deny";
+				deepStrictEqual(await f.call(f.api, "read", { path: join(f.home, "attachments/a1/original") }), { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
+				deepStrictEqual(await f.call(f.api, "read", { path: "../../../attachments/a1/original" }), { block: true, reason: m.OUTSIDE_KNOWLEDGE_REASON });
+				strictEqual(await f.call(f.api, "read", { path: "MEMORY.md" }), undefined);
+				strictEqual(f.api.selects.length, 0);
+			}, options);
+		}
 	} },
 	{ name: "a waiting session acquires knowledge when the previous owner releases it", run: m => withAgent(m, async f => {
 		// Given: session-b started while session-a owned the knowledge lock.

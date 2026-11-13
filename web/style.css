@@ -215,17 +215,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .approval-options .btn { text-align: left; }
 .approval-options .btn small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; }
 .approval-options .btn.picked { background: var(--ok); }
-/* Question-card text (question, detail, option description) is Markdown drawn like a chat message (.msg-text). */
-.approval-detail.msg-text { font-family: inherit; font-size: inherit; white-space: normal; }
-/* The head flows inline, so "[header] question (hint)" stays one line when the question is one paragraph. */
-.approval-qheader { margin-right: 4px; }
-.approval-qhint { margin-left: 4px; }
-.approval-qtext { display: inline; font-weight: 400; }
-.approval-qtext > p:first-child, .approval-qtext > p:last-child { display: inline; }
-.approval-qtext p { font-weight: 600; }
-.approval-qtext strong { font-weight: 800; }
-.approval-options .btn { max-width: 100%; min-width: 0; }
-.approval .msg-text table, .inbox-item .msg-text table { max-width: 100%; }
 /* 에이전트 협업 카드 (292 C-10): one card per request, aligned with message text (68px), the state as a dot plus a word, never colour alone. */
 .collaboration-card { margin: 8px 16px 8px 68px; max-width: 640px; border: 1px solid #4e5058; border-radius: 6px; background: var(--bg-card); padding: 12px; font-size: 14px; }
 .collab-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }

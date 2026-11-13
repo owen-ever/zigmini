@@ -13,14 +13,12 @@ import { ATTACHMENT_READ_TOOL, installAttachmentRead, type AttachmentExtension }
 import { AsyncLocalStorage } from "node:async_hooks";
 import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExtension, type AgentToolRoute } from "./agent-tool-permissions.ts";
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
-import { ActionTickets, AsideTargetRegistry, actionDigest } from "../../src/agent/aside-targets.ts";
-import { agentToolActionId, agentToolOperationId } from "../../src/agent/tool-delivery.ts";
+import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
+import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
 import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
-import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldAsideScope, carriedAsideTarget, heldOperation, withCarriedTarget } from "./agent-aside-tool.ts";
-import { canonicalJson } from "../../src/agent/tool-permissions.ts";
+import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
-import type { SessionAsideTarget } from "../../src/agent/aside-target-routes.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
@@ -77,16 +75,6 @@ export function writeInstructionsAllowed(granted: { readonly revision: number; r
 	return granted.revision < 1 || granted.names.includes("write") || granted.names.includes("edit");
 }
 export const OUTSIDE_KNOWLEDGE_REASON = "agent_path_outside_knowledge";
-/**
- * 294 C6: a managed agent session opens full-access (the agent authority is its single gate), so the native preset no longer
- * asks external_directory before a file tool leaves knowledge/. The adapter asks the owner in the same native form instead,
- * and the call stays refused whatever the answer: no file outside knowledge/ is ever read or written, and nothing reaches the
- * model while the prompt is open (293 J01). Only "Deny" is offered because no answer can let the call run.
- */
-export function outsideKnowledgePrompt(lexical: string, canonical: string): string {
-	const patterns = [...new Set([lexical, canonical])].map((path) => `  - ${path}`).join("\n");
-	return `Permission required: external_directory\n\nDirectory: ${dirname(lexical)}\n\nPatterns:\n${patterns}`;
-}
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
@@ -264,64 +252,30 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// 294 D1/C7: one adapter per session (it owns the persistent `aside repl` process and the tabs it opened).
 	let aside: AsideAdapter | null = null;
 	let asideRegistry = new AsideTargetRegistry();
-	// D4: owner-bound tabs the gateway carried for granted calls, by the call's stored args; consumed by that execution.
-	const carried = new Map<string, SessionAsideTarget>();
-	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.aside_target", (data) => {
-		const { key, target } = carriedAsideTarget(data, id);
-		if (target === null) carried.delete(key);
-		else carried.set(key, target);
-		return { ok: true };
-	});
-	// C8: the one-shot confirmation the gateway carries for an action execution, by the call's stored args (zgw.aside_action).
-	// The gateway sends it only after its start transaction consumed the ledger ticket; the execution consumes it once.
-	const asideTickets = new ActionTickets();
-	const carriedActions = new Map<string, string>();
-	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.aside_action", (data) => {
-		const value = data as { args?: unknown; ticket?: unknown } | null;
-		if (!value || typeof value !== "object" || !("args" in value) || (value.ticket !== null && (typeof value.ticket !== "string" || value.ticket === ""))) {
-			throw new Error("aside_action_invalid");
-		}
-		const key = canonicalJson(value.args);
-		if (value.ticket === null) carriedActions.delete(key);
-		else carriedActions.set(key, value.ticket as string);
-		return { ok: true };
-	});
-	// Click/fill calls of this session already sent to the gateway as a confirmation card, by engine operation id.
-	const actionRequested = new Set<string>();
 	const asideScope = new AsyncLocalStorage<readonly string[]>();
 	const asideAdapter = () => aside ??= new AsideAdapter({
-		registry: asideRegistry, tickets: asideTickets, host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
+		registry: asideRegistry, host: "local", gatewayOrigins: [new URL(gatewayBase()).origin],
 		confirmedAccount: () => asideAccount(asideBin()),
-		// The adapter asks per permission class; the call's scope is the grant read for this exact call.
+		// The call's scope is the policy read for this exact call: holding the tool allows every class (permission per tool).
 		authorize: (permission) => asidePermits(asideScope.getStore() ?? [], permission),
 	});
 	pi.registerTool({
 		name: ASIDE_TOOL, label: "Aside browser", description: ASIDE_DESCRIPTION, parameters: ASIDE_PARAMETERS,
 		async execute(toolCallId, params) {
-			// The engine authority already allowed the tool; the operation must also be one the current grant names.
+			// The engine authority already allowed the tool by name; the live policy must also name the tool for this agent.
 			const policy = await gateway("policy", toolCallId, null);
 			const granted = asideGrantedOperations(policy);
 			const decision = asideCallDecision(policy, params.operation);
-			const key = canonicalJson(params);
-			const bound = carried.get(key);
-			carried.delete(key);
-			const adapter = asideAdapter();
-			if (bound) asideRegistry.adopt(bound);
-			const input = bound ? withCarriedTarget(params, bound) : params;
 			const ctx = { agentId: id, incarnation: toolBinding.lifecycleEpoch() ?? 0 };
-			const carriedTicket = carriedActions.get(canonicalJson(input));
-			carriedActions.delete(canonicalJson(input));
 			let result: unknown;
 			if (decision === "refuse") {
 				result = { ok: false, refused: "permission_denied" };
 			} else if (decision === "hold") {
-				result = await holdOperation(toolCallId, ctx, input);
-			} else if ((input.operation === "click" || input.operation === "fill") && carriedTicket === undefined) {
-				result = await asideScope.run(granted, () => requestAction(toolCallId, ctx, adapter, input));
+				result = await holdOperation(toolCallId, params);
 			} else {
-				const actionTicket = carriedTicket === undefined ? undefined : asideTickets.issue(actionDigest(String(input.targetHandle), input.operation as "click" | "fill",
-					String(input.ref), String(input.snapshotRevision), input.operation === "fill" ? String(input.text) : null));
-				result = await asideScope.run(granted, () => adapter.invoke({ ...ctx, ...(actionTicket ? { actionTicket } : {}) }, input));
+				// The tool permission is the approval: every operation, click and fill included, runs without another card.
+				const adapter = asideAdapter();
+				result = await asideScope.run(granted, () => adapter.invoke(ctx, params));
 			}
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
@@ -329,53 +283,27 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// Operations of this session already sent to the gateway as a grant card, by engine operation id.
 	const heldRequested = new Set<string>();
 	/**
-	 * C1/C7: an operation the current zgw_aside grant does not name. The engine allows zgw_aside by name, so the session holds
-	 * the call the way the engine holds an ungranted one: recorded once as agent-op:<toolCallId> with its exact input and sent
-	 * to the gateway as one new grant card. After the owner allows, the gateway executes that operation once and continues.
+	 * C1/C7: a zgw_aside call without the tool permission. The engine allows zgw_aside by name, so the session holds the call
+	 * the way the engine holds an ungranted one: recorded once as agent-op:<toolCallId> with its exact input and sent to the
+	 * gateway as one tool card (no scope: the permission is per tool). After the owner allows, the gateway executes that
+	 * call once and continues; later calls of any operation run at once.
 	 */
-	async function holdOperation(toolCallId: string, ctx: { agentId: string; incarnation: number }, input: Record<string, unknown>): Promise<unknown> {
+	async function holdOperation(toolCallId: string, input: Record<string, unknown>): Promise<unknown> {
 		const operationId = agentToolOperationId(toolCallId);
 		if (!heldRequested.has(operationId)) {
 			heldRequested.add(operationId);
 			pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: ASIDE_TOOL, toolCallId, input, path: "direct" });
 		}
-		const known = typeof input.targetHandle === "string" ? asideRegistry.resolve(input.targetHandle, ctx.agentId, ctx.incarnation) : null;
-		const scope = heldAsideScope(known && !("refused" in known) ? known : null);
 		const info = pi.getAllTools?.().find((tool) => tool.name === ASIDE_TOOL);
 		const source = info?.sourceInfo?.source;
 		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
 		const { toolKey, operation } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
 		try {
-			const card = await gateway("request", toolCallId, { operation, toolKey, args: input, scope }) as { requestId?: unknown };
+			const card = await gateway("request", toolCallId, { operation, toolKey, args: input, scope: null }) as { requestId?: unknown };
 			return { ok: false, state: "permission_pending", requestId: card.requestId, operationId };
 		} catch (error) {
 			heldRequested.delete(operationId);
 			return { ok: false, refused: "permission_denied", reason: error instanceof Error ? error.message : "unknown" };
-		}
-	}
-	/**
-	 * C8: a click/fill without its confirmation. The call is checked and described (never run), recorded once as the engine
-	 * operation agent-action:<toolCallId> with its exact input, and sent to the gateway as one agent_tool_action card. After
-	 * the owner allows, the gateway executes that operation once with the consumed ticket and continues the original work.
-	 */
-	async function requestAction(toolCallId: string, ctx: { agentId: string; incarnation: number }, adapter: AsideAdapter, input: Record<string, unknown>): Promise<unknown> {
-		const prepared = adapter.prepareAction(ctx, input);
-		if (!prepared.ok) return prepared;
-		const operationId = agentToolActionId(toolCallId);
-		if (!actionRequested.has(operationId)) {
-			actionRequested.add(operationId);
-			pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: ASIDE_TOOL, toolCallId, input, path: "operation" });
-		}
-		const info = pi.getAllTools?.().find((tool) => tool.name === ASIDE_TOOL);
-		const source = info?.sourceInfo?.source;
-		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
-		const { toolKey } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
-		try {
-			const card = await gateway("action", toolCallId, { operation: input.operation, toolKey, args: input, target: { origin: prepared.target.origin, kind: prepared.target.kind }, element: prepared.element }) as
-				{ requestId?: unknown; decisionId?: unknown };
-			return { ok: false, state: "action_confirmation_pending", targetHandle: prepared.target.handle, requestId: card.requestId, operationId };
-		} catch (error) {
-			return { ok: false, refused: "action_ticket_required", targetHandle: prepared.target.handle, reason: error instanceof Error ? error.message : "unknown" };
 		}
 	}
 	registerToolRequest(pi as unknown as Parameters<typeof registerToolRequest>[0], {
@@ -538,7 +466,6 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		void aside?.shutdown("session_shutdown");
 		aside = null;
 		asideRegistry = new AsideTargetRegistry();
-		carried.clear();
 	});
 	pi.on("agent_settled", () => { collaboration?.settle(); });
 	const requestRules = loadRequestRules();
@@ -597,10 +524,6 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const lexical = resolve(root, expanded);
 			const path = agentPath(lexical);
 			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
-			// A managed session (the Hub opened it full-access) has no native external_directory prompt; the owner sees this one.
-			if (reason === OUTSIDE_KNOWLEDGE_REASON && pi.sessionContext.zgw_tool_authority === "managed") {
-				await ctx.ui.select(outsideKnowledgePrompt(lexical, path), ["Deny"], { toolCallId: event.toolCallId });
-			}
 			if (reason) return blocked(reason);
 			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
 			// Canonicalize the actual argument too; do not leave a checked symlink for the native tool to follow.

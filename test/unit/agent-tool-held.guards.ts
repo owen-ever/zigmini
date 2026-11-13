@@ -12,6 +12,7 @@ type Modules = typeof Held;
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function asidePermits(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function asideGrantedOperations(" },
+	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function asideCallDecision(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function parseAsideAccount(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export async function asideAccount(" },
 	{ file: "host/omo-bridge/agent-aside-tool.ts", anchor: "export function heldOperation(" },
@@ -33,13 +34,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.heldOperation(pending("c1", "{not json")), null);
 		strictEqual(m.heldOperation({ toolCallId: "c1", isError: true, result: { content: [pending("c1", held).result.content[0], { type: "text", text: "x" }] } }), null);
 	} },
-	{ name: "D1: read needs read or view; control needs one control operation", run: (m) => {
-		strictEqual(m.asidePermits(["read"], "browser.aside.read"), true);
-		strictEqual(m.asidePermits(["view"], "browser.aside.read"), true);
-		strictEqual(m.asidePermits(["click"], "browser.aside.read"), false);
-		strictEqual(m.asidePermits(["read", "view"], "browser.aside.control"), false);
-		for (const operation of ["open_owned", "navigate", "click", "fill", "close"]) strictEqual(m.asidePermits([operation], "browser.aside.control"), true);
-		strictEqual(m.asidePermits([], "browser.aside.control"), false);
+	{ name: "tool unit: any held zgw_aside operation allows every permission class; none allows nothing", run: (m) => {
+		for (const permission of ["browser.aside.read", "browser.aside.control"] as const) {
+			for (const operation of ["read", "view", "list", "open_owned", "navigate", "click", "fill", "close"]) strictEqual(m.asidePermits([operation], permission), true);
+			strictEqual(m.asidePermits([], permission), false);
+		}
+	} },
+	{ name: "tool unit: holding zgw_aside runs every operation; without it the call is held for one card, or refused when blocked", run: (m) => {
+		const held = { operations: { zgw_aside: ["read"] }, missing: "hold" };
+		for (const operation of ["list_tabs", "read", "screenshot", "open_owned", "navigate_owned", "click", "fill", "close_owned"]) strictEqual(m.asideCallDecision(held, operation), "run");
+		strictEqual(m.asideCallDecision({ operations: { edit: ["write"] }, missing: "hold" }, "click"), "hold");
+		strictEqual(m.asideCallDecision({ operations: {}, missing: "deny" }, "click"), "refuse");
+		strictEqual(m.asideCallDecision(held, "evaluate"), "refuse");
+		strictEqual(m.asideCallDecision(held, 7), "refuse");
+		strictEqual(m.asideCallDecision(null, "read"), "refuse");
 	} },
 	{ name: "D1: only well-formed zgw_aside operations of the policy read count", run: (m) => {
 		deepStrictEqual(m.asideGrantedOperations({ operations: { zgw_aside: ["read", 3, "view"], edit: ["edit"] } }), ["read", "view"]);
