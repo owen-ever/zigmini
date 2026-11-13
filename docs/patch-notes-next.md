@@ -231,6 +231,15 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 353. GitHub CI에서 Aside 도구 계약 시험이 macOS 전용 `cp -c` 때문에 엔진 복제 단계에서 실패함
+
+- **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.4 PR #31의 CI(run 43415697999)와 main push CI(run 43419102450)의 contract job에서 Aside 시험 3개가 `error: engine_clone_failed:cp: invalid option -- 'c'`로 실패했습니다. 실패한 시험은 "D1/D2 (full-access): a fresh agent session lists zgw_aside ...", "D1/D2 (read-only): ...", "tool unit: with the Aside permission from one allowed card, open, read and click run in one turn ..."입니다. 1.1.0-beta.3 PR #30의 CI(run 43343905327)에서도 같은 파일을 쓰는 옛 Aside 시험이 같은 오류로 실패했습니다(배포 작업 보고: 4개). 이 맥의 로컬 contract 단계에서는 통과합니다.
+- **원인(확인됨, 코드·로그):** 시험 도구 `buildEngineClone`(`test/fixtures/agent-tool-engine.ts:43`)이 엔진을 `cp -cR`로 복사합니다. `-c`는 macOS cp의 APFS 복제 옵션입니다. GitHub CI의 Linux(GNU cp)에는 이 옵션이 없어서 cp가 바로 실패하고, 시험은 엔진을 만들기 전에 끝납니다. 같은 `cp -cR`를 `test/mutation/attachment-engine.test.ts:98`도 씁니다. 이 뮤테이션 시험은 CI의 기본 job에서 돌지 않으므로 이번 실패와는 관계가 없습니다. CI 뮤테이션 job(수동 실행)에서 같은 오류가 나는지는 확인하지 않았습니다.
+- **영향 범위:** 제품 동작 영향은 없습니다. GitHub CI의 contract job이 이 시험 도구를 쓰는 시험마다 실패합니다.
+- **관련 사실(확인됨, 원인 미확인):** 같은 CI들의 unit job에서 시험 91개가 실패합니다. 세 실행(43415697999, 43419102450, 43343905327)의 실패 이름 91개가 모두 같습니다. 이 91개를 한데 적은 항목은 이 노트에 없습니다. CI에서만 나는 unit 실패의 기존 기록은 버그 278~280입니다. 91개의 원인은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 1.1.0-beta.4 배포 작업) / 미정 / 미착수.
+- **근거:** `test/fixtures/agent-tool-engine.ts:43`(dev fad22c01), `test/mutation/attachment-engine.test.ts:98`, GitHub Actions 실행 43415697999·43419102450·43343905327의 contract job 실패 로그(`engine_clone_failed:cp: invalid option -- 'c'`)와 unit job 실패 로그.
+
 ### 352. scan CLI 뮤테이션 시험에서 revision-probe.ts의 `settled` 반환값 변이가 살아남음
 
 - **증상(확인됨, 2026-11-13 KST 1.1.0-beta.4 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/security-scan-cli.test.ts`가 24개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `src/security/revision-probe.ts:90`의 `if (settled) return false;`를 `return true;`로 바꾼 것입니다(시드 2106003060). 같은 시드로 깨끗한 origin/dev(2f265322)에서도 같게 살아남았습니다.

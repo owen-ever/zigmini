@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 353 in docs/patch-notes-next.md. On GitHub CI (Linux), the Aside tool contract tests fail with `engine_clone_failed:cp: invalid option -- 'c'`, because the test helper `test/fixtures/agent-tool-engine.ts:43` copies the engine with the macOS-only `cp -cR` (confirmed in code and CI logs of runs 43415697999, 43419102450 and 43343905327). The entry also notes the 91 unit tests that fail only on CI, with the same names in all three runs (cause not confirmed). Record only; no behavior change.
+
 ## 1.1.0-beta.4 - 2026-11-13
 
 Release scope: **1.1.0-beta.4** (fourth candidate of target 1.1.0, operator instruction), Android versionCode **36**. Engine unchanged (`5.1.51-zgw.6`).
