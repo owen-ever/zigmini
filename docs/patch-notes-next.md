@@ -223,6 +223,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
+
+- **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.3 PR #30의 CI(run 43343905327, contract job)에서 `test/contract/agent-list-tool.contract.test.ts`의 "main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text"가 실패했습니다. 51행의 `POST /api/agents/<id>/delete`가 200 대신 409를 돌려줍니다.
+- **재현(확인됨):** 같은 트리의 로컬 contract 단계(작업 84db503b)에서는 통과했습니다. 1.1.0-beta.1 PR CI(run 43198675111)에서도 통과했습니다. 이 시험 파일은 그 뒤 바뀌지 않았습니다.
+- **원인(추정):** CI 로그에 응답 본문이 남지 않아 확인하지 못했습니다. 후보는 `src/agent/api.ts`의 `agent_busy`(496행, 532행 `hub.deleteAgentConversation`)와 `agent_collaboration_busy`(498행)입니다. 같은 CI에서 협업 관련 시험 152건이 1.1.0-beta.1 때와 같이 실패합니다. 버그 337 변경(세션 열기 때 전환 카드 생성 등)과의 관계도 확인하지 않았습니다.
+- **영향 범위:** GitHub CI contract job이 이 시험으로 하나 더 실패합니다. 로컬에서는 재현하지 않았고, 제품 동작 영향은 확인하지 않았습니다.
+- **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3은 이 릴리스에 한해 실패한 CI를 로컬 검사로 대체해 발행했습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`.
+
 ### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
 
 - **증상(확인됨, 2026-11-13 KST 1.1.0-beta.3 발행 검사):** 로컬 `bun run test:mutation`에서 `test/mutation/security-scan-cli.test.ts`가 24개 표본 중 1개를 죽이지 못했습니다. 살아남은 변이는 `src/cli/scan.ts:265`의 `let renamed = false;`를 `let renamed = true;`로 바꾼 것입니다(시드 649863585).

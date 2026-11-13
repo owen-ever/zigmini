@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 342 in docs/patch-notes-next.md (on GitHub CI only, the agent list contract test gets 409 instead of 200 when it deletes an agent; it passes locally; cause not confirmed) and added the 1.1.0-beta.3 local check record that replaced the failed PR CI. Record only; no behavior change.
+
 ## 1.1.0-beta.3 - 2026-11-13
 
 Release scope: **1.1.0-beta.3** (third candidate of target 1.1.0, operator instruction), Android versionCode **35**. Engine unchanged (`5.1.51-zgw.6`).
