@@ -15,7 +15,7 @@ for (const guard of GUARDS) test(`question card markdown guard: ${guard.name}`, 
 
 test("question-card text reaches the page only through the sanitizing chat renderer, never as raw HTML", () => {
 	expect(appFunction(app, "renderMarkdown")).toContain("renderDiagramMarkdown(el, text, marked, DOMPurify);");
-	for (const name of ["cardMarkdown", "questionHead", "renderAnswerFields", "renderSavedChoices", "renderLegacyBody", "renderCardBody", "renderInboxItem"]) {
+	for (const name of ["cardMarkdown", "detailBlock", "questionHead", "renderAnswerFields", "renderSavedChoices", "renderLegacyBody", "renderCardBody", "renderInboxItem"]) {
 		const body = appFunction(app, name);
 		expect(body, name).not.toMatch(/innerHTML|insertAdjacentHTML|outerHTML/);
 		expect(body, name).not.toMatch(/textContent = (?:q\.question|o\.description|req\.detail|payload\.detail)/);
@@ -24,9 +24,9 @@ test("question-card text reaches the page only through the sanitizing chat rende
 });
 
 test("every question-card surface draws the detail, the question and option descriptions as Markdown", () => {
-	expect(appFunction(app, "renderCardBody")).toContain('cardMarkdown("div", "approval-detail", payload.detail)');
-	expect(appFunction(app, "renderInboxItem")).toContain('cardMarkdown("div", "approval-detail", payload.detail)');
-	expect(appFunction(app, "renderLegacyBody")).toContain('cardMarkdown("div", "approval-detail", req.detail)');
+	expect(appFunction(app, "renderCardBody")).toContain("detailBlock(decision.permission, payload.detail)");
+	expect(appFunction(app, "renderInboxItem")).toContain("detailBlock(decision.permission, payload.detail)");
+	expect(appFunction(app, "renderLegacyBody")).toContain("detailBlock(req.permission, req.detail)");
 	for (const name of ["renderAnswerFields", "renderLegacyBody", "renderSavedChoices"]) {
 		expect(appFunction(app, name), name).toContain('cardMarkdown("small", "approval-option-desc", o.description)');
 		expect(appFunction(app, name), name).toContain("questionHead(");

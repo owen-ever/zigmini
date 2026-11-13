@@ -29,7 +29,7 @@ const PURIFY = { name: "DOMPurify" };
 interface Rendered { el: FakeNode; text: string; markdown: unknown; purify: unknown }
 
 const FUNCTIONS = [
-	"make", "renderMarkdown", "cardMarkdown", "questionHead", "formFor", "renderAnswerFields", "renderSavedChoices", "renderReference",
+	"make", "renderMarkdown", "cardMarkdown", "detailBlock", "questionHead", "formFor", "renderAnswerFields", "renderSavedChoices", "renderReference",
 	"renderDecisionActions", "renderInboxItem", "renderLegacyBody",
 ] as const;
 type Fn = (...args: unknown[]) => FakeNode | FakeNode[] | null | undefined;
@@ -54,7 +54,7 @@ export function harness(m: Modules) {
 		submitDecision: () => Promise.resolve(), submitDecisionForm: () => Promise.resolve(), loadToolTargets: () => Promise.resolve(),
 		designateToolTarget: () => Promise.resolve(), syncDecisionSurfaces: () => {}, reviewLatest: () => {}, openDismiss: () => {}, showOriginal: () => {},
 		renderSourceContext: () => null, renderDismissConfirm: () => new FakeNode("div"), renderSecurityInboxItem: () => new FakeNode("li"),
-		renderToolGrantFields: () => [], toolCardTitle: () => "", agentDisplayName: (id: string) => id, conversationTitle: (id: string) => id,
+		renderToolGrantFields: () => [], agentDisplayName: (id: string) => id, conversationTitle: (id: string) => id,
 		describeAnswer: () => "", dateTimeLabel: () => "", deadlineLabel: () => "", optionLabel: (value: string) => value, noteFor: () => null,
 		answer: (...args: unknown[]) => { answers.push(args); },
 		...m.decisions,
@@ -108,6 +108,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(h.rendered[0]!.purify, PURIFY);
 		strictEqual(el.dataset.raw, "<img src=x onerror=alert(1)> **b**");
 	} },
+	{ name: "a-permission-detail-stays-literal-and-every-other-detail-is-markdown", run: (m) => {
+		const h = harness(m);
+		const command = "rm -rf **/build && echo `done`";
+		const literal = h.fns.detailBlock(true, command) as FakeNode;
+		deepStrictEqual([literal.className, literal.textContent, h.rendered.length], ["approval-detail", command, 0]);
+		const prose = h.fns.detailBlock(false, "**prose**") as FakeNode;
+		deepStrictEqual([prose.className, h.rendered.map((r) => r.text)], ["approval-detail msg-text", ["**prose**"]]);
+		const permission = toolDecision({}, { id: "d-perm", method: "select", permission: true, payload: { title: "권한 요청: bash", detail: command, options: ["Allow once", "Deny"] } });
+		m.decisions.applyDecision(h.inbox.state, permission);
+		const li = h.fns.renderInboxItem(permission) as FakeNode;
+		strictEqual(li.querySelector(".approval-detail")?.textContent, command);
+		strictEqual(li.querySelector(".approval-detail")?.classList.contains("msg-text"), false);
+		const card = new FakeNode("div");
+		h.fns.renderLegacyBody(card, { actionId: "a-perm", method: "select", permission: true, title: "권한 요청: bash", detail: command, options: ["Allow once"] });
+		strictEqual(card.querySelector(".approval-detail")?.textContent, command);
+		deepStrictEqual(renderedBy(h.rendered, "approval-detail"), ["**prose**"]);
+	} },
 	{ name: "question-head-draws-header-and-hints-as-text-and-only-the-question-as-markdown", run: (m) => {
 		const h = harness(m);
 		const head = h.fns.questionHead({ header: "범위", text: "**어디**?", hints: " (선택)" }) as FakeNode;
@@ -154,11 +171,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(li.querySelector(".inbox-question")?.textContent, "번역 범위");
 		const detail = li.querySelector(".approval-detail")!;
 		strictEqual(detail.className, "approval-detail msg-text");
-		deepStrictEqual(renderedBy(h.rendered, "approval-detail"), [decision.payload.detail]);
+		const payload = decision.payload as Record<string, unknown>;
+		deepStrictEqual(renderedBy(h.rendered, "approval-detail"), [payload.detail]);
 		deepStrictEqual(renderedBy(h.rendered, "approval-qtext").length, 2);
 		ok(!h.rendered.some((r) => r.text === "번역 범위"), "the title is never Markdown");
 		// A question without a detail draws no empty detail box.
-		const bare = { ...decision, id: "d-q-bare", payload: { ...decision.payload, detail: "" } };
+		const bare = { ...decision, id: "d-q-bare", payload: { ...payload, detail: "" } };
 		m.decisions.applyDecision(h.inbox.state, bare);
 		const before = h.rendered.length;
 		const bareLi = h.fns.renderInboxItem(bare) as FakeNode;
@@ -207,12 +225,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/decisions.js", anchor: "export function questionParts(" },
 	{ file: "web/decisions.js", anchor: "export function questionTitle(" },
 	{ file: "web/decisions.js", anchor: ".map((q) => ({ title: questionTitle(q), parts: questionParts(q)", lines: 1 },
-	{ file: "web/app.js", anchor: "\tif (req.detail) card.append(cardMarkdown(", lines: 1 },
+	{ file: "web/app.js", anchor: "function detailBlock(" },
+	{ file: "web/app.js", anchor: "\tif (req.detail) card.append(detailBlock(", lines: 1 },
 	{ file: "web/app.js", anchor: "const head = questionHead({ header: q.header", lines: 1 },
 	{ file: "web/app.js", anchor: "block.append(questionHead(questionParts(q)));", lines: 1 },
 	{ file: "web/app.js", anchor: "if (group.parts) block.append(questionHead(group.parts));", lines: 2 },
 	{ file: "web/app.js", anchor: "if (o.description) item.append(cardMarkdown(", lines: 1 },
-	{ file: "web/app.js", anchor: "if (!tool && payload.detail) li.append(cardMarkdown(", lines: 1 },
+	{ file: "web/app.js", anchor: "if (!tool && payload.detail) li.append(detailBlock(", lines: 1 },
 ];
 
 /** The shared operators barely touch these lines, so this run also turns Markdown back into plain text and drops statements. */
@@ -225,6 +244,8 @@ export const EXTRA_OPERATORS: readonly MutationOperator[] = [
 	{ name: "ternary-swap", pattern: /\? String\(q\.header\) : ""/g, replace: () => '? "" : String(q.header)' },
 	{ name: "header-bracket-drop", pattern: /`\[\$\{parts\.header\}\]`/g, replace: () => "parts.header" },
 	{ name: "hint-trim-drop", pattern: /parts\.hints\.trim\(\)/g, replace: () => "parts.hints" },
+	{ name: "permission-flip", pattern: /return permission \?/g, replace: () => "return !permission ?" },
+	{ name: "permission-drop", pattern: /detailBlock\((?:decision|req)\.permission,/g, replace: () => "detailBlock(false," },
 ];
 
 /** The app.js text and the web modules of a mutant tree (runMutant copies web/app.js, web/decisions.js and the i18n files). */

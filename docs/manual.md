@@ -234,7 +234,7 @@ Expand 대화 맥락 (conversation context) to see the related chat. Deleting a 
 
 You can also answer from the question card in chat. Both places show the same state.
 
-A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text.
+A question card shows its text like a chat message, on the web and in the Android app. The question, the detail and each choice's description use Markdown: lists, bold, inline code and tables. A wide table scrolls sideways inside the card. The card title, the [header] tag and the choice names stay plain text. A permission request shows its command as plain text, exactly as written.
 
 ### 2.7 Work status view
 

@@ -711,6 +711,11 @@ function cardMarkdown(tag, className, text) {
 	return el;
 }
 
+/** A card's detail: Markdown prose, except a permission request's tool input (a command), which stays literal text. */
+function detailBlock(permission, text) {
+	return permission ? make("div", "approval-detail", text) : cardMarkdown("div", "approval-detail", text);
+}
+
 /** A question's head on a card: the [header] chip and the hints stay plain text around the question drawn as Markdown. */
 function questionHead(parts) {
 	const head = make("div", "approval-qtitle");
@@ -943,7 +948,7 @@ function renderCardBody(card, decision) {
 	card.setAttribute("aria-busy", String(busy));
 	const tool = isToolCard(decision);
 	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
-	if (!tool && payload.detail) nodes.push(cardMarkdown("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) nodes.push(detailBlock(decision.permission, payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
 	if (tool) nodes.push(...renderToolGrantFields(decision, p, locked));
@@ -1002,7 +1007,7 @@ function renderLegacyBody(card, req) {
 	title.className = "approval-title";
 	title.textContent = req.title || t("approval.confirmRequest");
 	card.append(title);
-	if (req.detail) card.append(cardMarkdown("div", "approval-detail", req.detail));
+	if (req.detail) card.append(detailBlock(req.permission, req.detail));
 	const meta = document.createElement("div");
 	meta.className = "approval-meta";
 	meta.textContent = `${deadlineLabel(req.deadlineAt)} · ${req.permission ? t("approval.permission") : req.method === "question" ? t("approval.question") : req.method}`;
@@ -4539,7 +4544,7 @@ function renderInboxItem(decision) {
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
-	if (!tool && payload.detail) li.append(cardMarkdown("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));
 	const context = renderSourceContext(payload);
 	if (context) li.append(context);
 	if (decision.answer && !tool) li.append(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));

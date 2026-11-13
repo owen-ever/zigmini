@@ -395,7 +395,7 @@ internal fun PillButton(
         } else {
             Column {
                 Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
-                QuestionMarkdown(description)
+                OptionMarkdown(description, Color.White.copy(alpha = 0.85f))
             }
         }
         trailing?.invoke(this)
@@ -413,7 +413,7 @@ internal fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifi
 private fun ChoiceTag(label: String, description: String? = null, modifier: Modifier = Modifier) {
     Column(modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         Text(label, color = Zig.muted, fontSize = 13.sp)
-        if (!description.isNullOrBlank()) QuestionMarkdown(description)
+        if (!description.isNullOrBlank()) OptionMarkdown(description, Zig.muted)
     }
 }
 
@@ -1350,7 +1350,8 @@ fun ActionCard(item: ChatItem.Action, inbox: InboxState, online: Boolean, action
         Column(Modifier.padding(12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(req.title.ifBlank { sx("screens.card.title") }, color = Zig.text, fontWeight = FontWeight.Bold)
             if (req.detail.isNotBlank()) {
-                if (req.method == "question") QuestionMarkdown(req.detail)
+                // A permission request's detail is the tool input (a command), shown literally; other details are prose.
+                if (!req.permission) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp)) { QuestionMarkdown(req.detail) }
                 else Text(req.detail, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp))
             }
             val kind = if (req.permission) sx("screens.permission") else if (req.method == "question") sx("screens.question") else req.method
@@ -1694,7 +1695,7 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         Text(workLabel(decision, lang), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(req.title.ifBlank { if (decision.permission) sx("screens.permissionRequest") else sx("screens.question") }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (req.detail.isNotBlank()) {
-            DetailText(req.detail, markdown = req.method == "question")
+            DetailText(req.detail, markdown = !req.permission)
         }
         SourceContext(decision.sourceContext())
         timesLabel(decision, lang).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }

@@ -51,6 +51,28 @@ class QuestionMarkdownTest {
         captureQuestion(rule, "plain-dark")
     }
 
+    @Test fun permissionDetailStaysLiteralCommandText() {
+        val command = "rm -rf **/build && echo `done`"
+        val permission = ActionRequest(actionId = "perm", method = "select", permission = true, title = "Permission",
+            detail = command, options = listOf("Allow once", "Deny"))
+        rule.setContent { QuestionCardSurface(permission) }
+        rule.onNodeWithText(command, useUnmergedTree = true).assertIsDisplayed()
+        rule.onAllNodesWithTag("md-table").assertCountEquals(0)
+    }
+
+    @Test fun optionDescriptionIsSmallerThanTheOptionName() {
+        val req = ActionRequest(actionId = "size", method = "question", title = "Sizes",
+            questions = listOf(Question("one", question = "Pick", options = listOf(QuestionOption("Plan A", "**Keep** the plan.")))))
+        rule.setContent { QuestionCardSurface(req) }
+        fun size(text: String): Float {
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(results)
+            return results.single().layoutInput.style.fontSize.value
+        }
+        assertTrue("description is smaller than the name", size("Keep the plan.") < size("Plan A"))
+    }
+
     @Test fun htmlAndScriptAreVisibleLiteralTextOnTheRealCard() {
         val html = "<img src=x onerror=alert(1)>"
         val script = "<script>alert(1)</script>"
