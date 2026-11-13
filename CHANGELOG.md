@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bugs 343 and 344 in docs/patch-notes-next.md and added to bug 342. Bug 343: work reconcile (row A2) alerts "stopped without a report" for a work that waits on background monitors or eval cells, because it reads only the session's streaming flag (guess: the engine reports not streaming while it waits). Bug 344: the bug 118 restart contract test failed on main push CI with ESRCH when it sent SIGSTOP to a bridge child that had already exited (guess: timing). Bug 342 passed on main push CI and failed only on PR CI. Record only; no behavior change.
 - Docs: recorded bug 342 in docs/patch-notes-next.md (on GitHub CI only, the agent list contract test gets 409 instead of 200 when it deletes an agent; it passes locally; cause not confirmed) and added the 1.1.0-beta.3 local check record that replaced the failed PR CI. Record only; no behavior change.
 
 ## 1.1.0-beta.3 - 2026-11-13

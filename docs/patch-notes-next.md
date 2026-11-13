@@ -223,10 +223,37 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함
+
+- **증상(확인됨, 2026-11-13 KST):** main push CI(run 43347297347, 머지 커밋 73c8b223, contract job)에서 `test/contract/update-restart-continuity.contract.test.ts`의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"이 실패했습니다(11:02:53 KST, 5708.95ms). 오류는 `SystemError: kill() failed: ESRCH: No such process`이고, 위치는 185행 38열 `process.kill(pid, "SIGSTOP")`입니다.
+- **재현(확인됨):** 같은 트리의 PR CI(run 43343905327, 5d92cda7)에서는 통과했습니다(10:36:01 KST, 10701.30ms). 1.1.0-beta.1 PR CI(run 43198675111, b119f0cd)에서도 통과했습니다. 로컬에서는 다시 돌려 보지 않았습니다.
+- **원인(일부 확인됨):** 시험은 `descendants()`(132-142행)로 `ps` 한 번의 결과에서 브리지의 자식 PID 목록을 만듭니다. 그 뒤 185행에서 목록의 모든 PID에 SIGSTOP을 보냅니다. 그 사이에 목록의 프로세스 하나가 이미 없어서 ESRCH가 났습니다(스택으로 확인됨).
+- **원인(추정):** 브리지의 짧게 사는 자식 프로세스가 `ps` 뒤, SIGSTOP 전에 끝났을 수 있습니다. 같은 실행의 브리지 로그에 `senpi rpc host stall: event loop blocked 892ms`가 있어, CI 부하에서 시간 차가 커졌을 수 있습니다. 둘 다 확인하지 않았습니다. 시간에 따라 결과가 바뀌는 시험으로 봅니다. 버그 264(같은 파일, 이전 브리지 종료 30초 대기)와는 실패 위치가 다릅니다.
+- **영향 범위:** GitHub CI contract job이 이 시험으로 실패할 수 있습니다. 시험 준비 단계의 실패이므로 제품 동작 영향은 확인되지 않았습니다. 같은 contract job에는 협업 관련 실패 등 다른 실패도 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `gh run view 43347297347 --log-failed`의 contract job 줄(2026-11-13T02:02:53Z, `update-restart-continuity.contract.test.ts:185:38`, `:214:13`), `gh run view 43343905327 --log-failed`의 통과 줄(2026-11-13T01:36:01Z), `gh run view 43198675111 --log-failed`의 통과 줄(2026-11-12T10:36:37Z), `test/contract/update-restart-continuity.contract.test.ts:132-142`, `:183-185`.
+
+### 343. 작업 정리(reconcile)가 백그라운드 대기 중인 작업을 "보고 없이 멈춤"으로 알림
+
+- **증상(확인됨, 2026-11-13 KST):** 배포 작업 84db503b에서 게이트웨이가 두 번 확인 알림을 만들었습니다. 09:41:55(명령 4)와 10:16:38(명령 6)입니다. 알림 문구는 "작업 세션이 명령을 받은 뒤 보고 없이 멈췄습니다"입니다. 두 기록 모두 `reconcile_confirm_no_report`, 행 A2, 명령 종류 instruct, 전달 accepted, 세션 `isStreaming: false`입니다.
+- **증상(main 확인, 이 작업에서는 다시 확인하지 않음):** 알림의 kind는 failed였습니다. 그때 작업 세션 파일은 약 10초 전에 바뀌었고, 세션 상태는 waiting_background(터미널 monitor·eval 셀 대기)였습니다. 작업 상태는 running과 unknown/runtime_not_running 사이를 몇 번 오갔습니다.
+- **원인(확인됨, 코드):** 알림은 작업 감시자의 `judge()`(`src/work-watch.ts`)가 아니라 작업 정리 분류(`src/housekeeping/reconcile/work.ts`)의 A2 행에서 나왔습니다. A2 조건(`:116-117`)은 다음과 같습니다.
+  - 마지막 명령이 accepted이고 cancel이 아닙니다.
+  - 세션 상태를 명령 수락 뒤에 읽었고 `isStreaming`이 false입니다(`idle`, `:101`).
+  - 마지막 명령 번호에 작업의 보고가 없습니다(`reported`, `src/work.ts:900-901`).
+  - 보류 조건(`:64-72`)은 OMO 준비 안 됨, 스트리밍 중, 하위 작업 실행 중, 열린 결정, 전달 중, 끝난 상태 등입니다. 정리 근거(`src/work.ts:904-919`)에는 터미널 monitor·eval 셀 같은 백그라운드 대기를 나타내는 값이 없습니다.
+  - 상태가 오가는 이유: `src/work.ts:704-710`은 세션 상태가 스트리밍이면 running(streaming_state)으로, 스트리밍이 아니면 unknown(runtime_not_running)으로 기록합니다.
+- **원인(추정):** OMO는 세션이 waiting_background일 때 턴이 끝난 것으로 보고 `isStreaming: false`를 줄 수 있습니다. 그러면 백그라운드 결과를 기다리는 작업도 A2 조건을 채웁니다. OMO 소스에서 이 대응은 확인하지 않았습니다. `judge()`의 `stopped_without_report`(`src/work-watch.ts:281-289`)도 "스트리밍 아님"을 멈춤으로 보지만, 이번 알림의 출처는 아닙니다.
+- **영향 범위:** 알림 문구(`RECONCILE_CONFIRM_SUMMARIES`, `src/work-watch.ts:126-138`)는 main에게 운영자에게 취소나 새 지시를 물으라고 합니다. 그래서 main이 멀쩡한 작업을 취소하거나 불필요한 지시를 보낼 수 있습니다. 이번에는 main이 세션 기록을 확인해 막았습니다. 저장된 작업 상태는 이 알림으로 바뀌지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입).
+
 ### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
 
 - **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.3 PR #30의 CI(run 43343905327, contract job)에서 `test/contract/agent-list-tool.contract.test.ts`의 "main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text"가 실패했습니다. 51행의 `POST /api/agents/<id>/delete`가 200 대신 409를 돌려줍니다.
 - **재현(확인됨):** 같은 트리의 로컬 contract 단계(작업 84db503b)에서는 통과했습니다. 1.1.0-beta.1 PR CI(run 43198675111)에서도 통과했습니다. 이 시험 파일은 그 뒤 바뀌지 않았습니다.
+- **추가 재현(확인됨, 2026-11-13 KST):** 같은 트리의 머지 커밋 73c8b223에 대한 main push CI(run 43347297347, contract job)에서는 통과했습니다(10:52:05 KST, 137.26ms). 실패는 PR CI에서만 나왔습니다.
+- **원인(추정, 추가):** 같은 트리에서 결과가 달라지므로, 시간이나 실행 순서에 따라 결과가 바뀌는 시험일 수 있습니다. 확인하지 않았습니다.
 - **원인(추정):** CI 로그에 응답 본문이 남지 않아 확인하지 못했습니다. 후보는 `src/agent/api.ts`의 `agent_busy`(496행, 532행 `hub.deleteAgentConversation`)와 `agent_collaboration_busy`(498행)입니다. 같은 CI에서 협업 관련 시험 152건이 1.1.0-beta.1 때와 같이 실패합니다. 버그 337 변경(세션 열기 때 전환 카드 생성 등)과의 관계도 확인하지 않았습니다.
 - **영향 범위:** GitHub CI contract job이 이 시험으로 하나 더 실패합니다. 로컬에서는 재현하지 않았고, 제품 동작 영향은 확인하지 않았습니다.
 - **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3은 이 릴리스에 한해 실패한 CI를 로컬 검사로 대체해 발행했습니다.
