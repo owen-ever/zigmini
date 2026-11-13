@@ -34,6 +34,16 @@ are not listed.
 - Without `ZGW_OMO_BIN` the attachment-api host-file capability test fails with `omo_requester_unavailable` (known
   bug 339, not caused by this change).
 
+## Final gate on the branch tree that includes origin/dev e20018e3 (commit 2f2d26ee)
+
+- `env -u ZIGMINI_HOME -u ZGW_HOME ZGW_OMO_BIN=<test engine from test/fixtures/contract-engine.ts> bun run heavy test -- bun run test:all`: exit 0.
+  Unit: shared 307 files, 4 alone, none failed (5101 + 8 + 9 + 28 + 21 pass, 0 fail; private-strings 28 pass). Contract:
+  shared 91 files, 3 alone, none failed (286 pass, 1 skip, 0 fail in the shared run).
+- `./android/build.sh test`: BUILD SUCCESSFUL (one app test waited on an async sheet without a signal; it now waits for
+  that exact node with a bounded `waitUntil`).
+- Web mutation after the merge: agent-tool-web seed 1476023261 24/24, agent-tool-web-names seed 1652680388 24/24.
+- Files under `~`/.zigmini newer than the worktree start (excluding heavy-slots, logs, data): 1 before the runs, 1 after.
+
 ## Mutation (new random seed per file; surviving mutants are failures)
 
 | File | Seed | Killed | Notes |
