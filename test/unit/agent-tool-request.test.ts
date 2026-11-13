@@ -40,9 +40,12 @@ test("zgw_tool_request: an operation the agent lacks becomes one card and one he
 	expect(s.entries).toHaveLength(1);
 });
 
-test("zgw_tool_request: a held operation needs no card; blocked access and an unknown operation are refused without a card", async () => {
-	const held = session({ missing: "hold", operations: { web_search: ["search"] } });
-	expect((await held.tool("zgw_tool_request").execute("tc-2", { tool: "web_search", operation: "search" })).details).toEqual({ ok: true, state: "granted", tool: "web_search", operation: "search" });
+test("zgw_tool_request: a held tool needs no card for any of its operations; blocked access and an unknown operation are refused without a card", async () => {
+	const held = session({ missing: "hold", operations: { web_search: ["search"], read: ["list"] } });
+	expect((await held.tool("zgw_tool_request").execute("tc-2", { tool: "web_search", operation: "search" })).details).toEqual({ ok: true, state: "granted", tool: "web_search" });
+	// A permission is per tool: holding one operation of read means read is held, so asking for another operation opens no card.
+	expect((await held.tool("zgw_tool_request").execute("tc-2b", { tool: "read", operation: "read" })).details).toEqual({ ok: true, state: "granted", tool: "read" });
+	expect((await held.tool("zgw_tool_request").execute("tc-2c", { tool: "read" })).details).toEqual({ ok: true, state: "granted", tool: "read" });
 	const blocked = session({ missing: "deny", operations: {} });
 	expect((await blocked.tool("zgw_tool_request").execute("tc-3", { tool: "read", operation: "read" })).details).toEqual({ ok: false, refused: "permission_denied", reason: "agent_access_blocked" });
 	const unknown = await held.tool("zgw_tool_request").execute("tc-4", { tool: "bash", operation: "execute" });
@@ -54,9 +57,12 @@ test("zgw_tool_request: a held operation needs no card; blocked access and an un
 test("zgw_tool_request: a refused card lets the same call ask again; catalog and status read the live policy", async () => {
 	let fail = true;
 	const s = session({ missing: "hold", operations: { read: ["list"] } }, async () => { if (fail) throw new Error("tool_request_invalid"); return { requestId: "req-2" }; });
-	expect((await s.tool("zgw_tool_request").execute("tc-5", { tool: "read", operation: "read" })).details).toMatchObject({ refused: "permission_request_failed", reason: "tool_request_invalid" });
+	expect((await s.tool("zgw_tool_request").execute("tc-5", { tool: "write", operation: "write" })).details).toMatchObject({ refused: "permission_request_failed", reason: "tool_request_invalid" });
 	fail = false;
-	expect((await s.tool("zgw_tool_request").execute("tc-5", { tool: "read", operation: "read" })).details).toMatchObject({ state: "permission_pending", requestId: "req-2" });
+	expect((await s.tool("zgw_tool_request").execute("tc-5", { tool: "write", operation: "write" })).details).toMatchObject({ state: "permission_pending", requestId: "req-2" });
+	// Without an operation the card records the tool's first catalog operation; the permission still covers the whole tool.
+	expect((await s.tool("zgw_tool_request").execute("tc-5b", { tool: "zgw_aside" })).details).toMatchObject({ state: "permission_pending", requestId: "req-2" });
+	expect(s.sent.filter(([route]) => route === "request").map(([, , body]) => (body as { operation: string }).operation)).toEqual(["write", "write", "read"]);
 	const listed = (await s.tool("zgw_tool_catalog").execute("tc-6", {})).details as { tools: { tool: string; granted: string[] }[] };
 	expect(listed.tools.map((row) => [row.tool, row.granted])).toEqual(catalog.AGENT_TOOLS.map((row) => [row.name, row.name === "read" ? ["list"] : []]));
 	expect(((await s.tool("zgw_tool_status").execute("tc-7", { tool: "read" })).details as { tools: unknown[] }).tools).toEqual([{ tool: "read", label: "Read the knowledge folder", granted: ["list"] }]);
@@ -89,7 +95,7 @@ test("owner routes: catalog GET and grant POST check the principal, method and b
 	expect((await call("grant", "POST", { operationId: crypto.randomUUID(), toolName: "nope", operations: ["read"] })).status).toBe(404);
 	expect(changed).toEqual([]);
 	const added = await call("grant", "POST", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"] });
-	expect([added.status, ((await added.json()) as { grant: { operations: string[] } }).grant.operations, changed]).toEqual([200, ["read"], ["changed", "policy:1"]]);
+	expect([added.status, ((await added.json()) as { grant: { operations: string[] } }).grant.operations, changed]).toEqual([200, [...catalog.agentToolKey("zgw_aside")!.operations].sort(), ["changed", "policy:1"]]);
 	principal = Response.json({ error: "agent_tool_client_required" }, { status: 403 });
 	expect((await call("catalog")).status).toBe(403);
 }));

@@ -161,10 +161,8 @@ export function toolMigrationOutcome(decision: unknown): "allowed" | "denied" | 
 export function toolMigrationOutcomeText(decision: unknown): string | null;
 export interface ToolCatalogRow {
 	readonly toolName: string;
-	readonly operation: string;
+	readonly operations: string[];
 	readonly tool: string;
-	readonly operationLabel: string;
-	readonly description: string;
 	readonly about: string;
 	readonly granted: boolean;
 }

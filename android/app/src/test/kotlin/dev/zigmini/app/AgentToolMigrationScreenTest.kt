@@ -30,6 +30,8 @@ import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.AgentToolGrant
+import dev.zigmini.core.AgentToolPermissions
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionCounters
@@ -40,6 +42,8 @@ import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.ToolGrantRevokeResult
+import dev.zigmini.core.ToolKeyInfo
 import dev.zigmini.core.UiLanguage
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.parseEnvelope
@@ -100,6 +104,19 @@ private fun migration(status: String = "pending", allowed: List<String> = listOf
 
 private fun inItem(id: String) = hasAnyAncestor(hasTestTag("tool-migration-$id"))
 
+private fun grantDecision() = DecisionInfo(
+    id = "g1", revision = 1, scope = "conv:main", sourceRequestId = "src-g1", legacyActionId = "card-g1",
+    method = "confirm", bindingState = "live", status = "pending", allowedActions = listOf("answer"),
+    payload = buildJsonObject {
+        put("purpose", "agent_tool_grant")
+        put("agentId", "agent-1")
+        putJsonObject("toolKey") { put("originalName", "zgw_aside") }
+        put("operation", "future_operation")
+        put("scope", "work tabs")
+        put("proposalDigest", DIGEST)
+    },
+)
+
 /** The migration card (work f93e1399): every legacy scope readable, one choice each, one toolMigration answer. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -145,6 +162,60 @@ class AgentToolMigrationScreenTest {
     }
 
     @Test
+    fun aGrantCardShowsTheToolWithoutItsHeldOperationAndStillSendsItsAnswer() {
+        val inbox = Inbox(grantDecision(), UiLanguage.KO)
+        val list = rule.onNodeWithTag("inbox-list")
+        list.performScrollToNode(hasTestTag("tool-proposal"))
+        rule.onNodeWithText("Aside 브라우저 제어").assertIsDisplayed()
+        rule.onAllNodesWithTag("tool-web-only").assertCountEquals(0)
+        rule.onAllNodesWithTag("tool-proposal").assertCountEquals(1)
+        rule.onAllNodes(hasText("future_operation", substring = true)).assertCountEquals(0)
+        rule.onAllNodes(hasText("동작")).assertCountEquals(0)
+        shoot("agent-tool-grant-ko-tool-only")
+        list.performScrollToNode(hasTestTag("tool-allow"))
+        rule.onNodeWithTag("tool-allow").assertIsEnabled().performClick()
+        assertEquals(DecisionResponse.ToolGrant(true, DIGEST), inbox.sent.single().second.response)
+    }
+
+    @Test
+    fun aRecordedGrantAndItsManagementSheetShowTheToolWithoutOperations() {
+        val decision = grantDecision().copy(
+            status = "closed", bindingState = "closed", allowedActions = emptyList(),
+            answer = DecisionResponse.ToolGrant(true, DIGEST).toJson(),
+        )
+        val grant = AgentToolGrant(
+            id = "grant-1", agentId = "agent-1", toolKey = ToolKeyInfo(originalName = "zgw_aside"),
+            operations = listOf("read", "click", "fill", "future_operation"), originDecisionId = decision.id, revision = 1,
+        )
+        val card = parseEnvelope(
+            """{"v":1,"id":"${decision.id}","ts":"2026-11-13T07:00:00.000Z","conv":"main","type":"action.request","data":${GatewayJson.encodeToJsonElement(ActionRequest.serializer(), decision.asActionRequest())}}""",
+        )!!
+        val chat = ChatState(omo = "ready").withHistory(listOf(card))
+        val inbox = InboxState().applyDetail(decision).bindDisplayedCards(chat.pendingActions.map { it.request })
+        val actions = AppActions(
+            toolPermissions = { AgentToolPermissions(listOf(grant)) },
+            revokeToolGrant = { _, _, _, _ -> ToolGrantRevokeResult.Revoked(grant.copy(state = "revoked"), emptyList()) },
+        )
+        rule.setContent {
+            ZigTheme { ZigApp(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inbox = inbox, uiLanguage = UiLanguage.EN), actions) }
+        }
+        chatNode(hasText("Aside browser control")).assertIsDisplayed()
+        rule.onAllNodesWithTag("tool-allow").assertCountEquals(0)
+        rule.onAllNodes(hasText("Operation")).assertCountEquals(0)
+        rule.onAllNodes(hasText("future_operation", substring = true)).assertCountEquals(0)
+        chatNode(hasTestTag("tool-manage")).performClick()
+        // The sheet loads the grants off the main thread: wait for that exact node, bounded, before scrolling to it.
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("tool-revoke")).fetchSemanticsNodes().isNotEmpty() }
+        chatNode(hasTestTag("tool-revoke")).assertIsDisplayed()
+        val inSheet = hasAnyAncestor(hasTestTag("tool-manage-sheet"))
+        rule.onNode(hasText("Aside browser control") and inSheet).assertIsDisplayed()
+        for (operation in grant.operations + "Operation") {
+            rule.onAllNodes(hasText(operation) and inSheet).assertCountEquals(0)
+        }
+        shoot("agent-tool-grant-management-en-tool-only")
+    }
+
+    @Test
     fun theMigrationCardListsEveryItemReadablyAndSendsOneChoicePerItem() {
         val inbox = Inbox(migration(), UiLanguage.KO)
         val list = rule.onNodeWithTag("inbox-list")
@@ -159,6 +230,8 @@ class AgentToolMigrationScreenTest {
         rule.onNode(hasText("기본 제공") and inItem("knowledge_write")).assertIsDisplayed()
         list.performScrollToNode(hasText("지식 폴더에 파일 쓰기, 지식 폴더 파일 고치기"))
         rule.onNodeWithText("지식 폴더에 파일 쓰기, 지식 폴더 파일 고치기").assertIsDisplayed()
+        rule.onAllNodes(hasText("동작") and inItem("knowledge_write")).assertCountEquals(0)
+        rule.onAllNodes(hasText("쓰기") and inItem("knowledge_write")).assertCountEquals(0)
         list.performScrollToNode(hasText("knowledge/MEMORY.md, knowledge/notes, knowledge/outputs"))
         rule.onNodeWithText("knowledge/MEMORY.md, knowledge/notes, knowledge/outputs").assertIsDisplayed()
         list.performScrollToNode(hasText("defaults.md 설정"))
@@ -220,7 +293,9 @@ class AgentToolMigrationScreenTest {
         val inClosed = hasAnyAncestor(hasTestTag("action-card-m1"))
         chatNode(hasText("Confirm existing tool access") and inClosed).assertIsDisplayed()
         chatNode(hasText("Write files in the knowledge folder, Edit files in the knowledge folder") and inClosed).assertIsDisplayed()
-        chatNode(hasText("Read, List") and inClosed).assertIsDisplayed()
+        chatNode(hasText("knowledge/") and inClosed).assertIsDisplayed()
+        rule.onAllNodes(hasText("Read, List") and inClosed).assertCountEquals(0)
+        rule.onAllNodes(hasText("Operation") and inClosed).assertCountEquals(0)
         chatNode(hasText("Set in defaults.md") and inClosed).assertIsDisplayed()
         chatNode(hasText("Allowed 3 of 4 items.") and inClosed).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("tool-migration-send") and inClosed).assertCountEquals(0)

@@ -1,0 +1,108 @@
+{
+  "browser": "Aside official CLI (aside repl), rank 1",
+  "model": "scripted localhost fake/fake-1",
+  "target": {
+    "url": "https://the-internet.herokuapp.com/add_remove_elements/#QA-4d2601a96706",
+    "publicFallback": true,
+    "reason": "src/agent/aside-targets.ts:90-100 blocks all localhost tool targets; authorized harmless public-page fallback"
+  },
+  "engine": {
+    "path": "/private/tmp/zgw-tool-unit-engine-yrnQ6H/omo/5.1.51-zgw.6/node_modules/omo-ai/bin/omo.js",
+    "supplied": false
+  },
+  "isolation": {
+    "gateway": "http://localhost:60419",
+    "home": "$TMPDIR/zgw-contract-zuazwe/gateway",
+    "data": "$TMPDIR/zgw-inbox-server-T1jrF0/data",
+    "page": "http://localhost:60171",
+    "productionHomeRead": "directory entry names only"
+  },
+  "error": "Error: check_failed:registered agent holds the whole Aside tool after one allow\n    at check (~/Developer/zigmini-gateway-wt/aside-action-no-reconfirm-72f919fe/test/fixtures/agent-tool-permissions-web-qa.ts:132:24)\n    at <anonymous> (~/Developer/zigmini-gateway-wt/aside-action-no-reconfirm-72f919fe/test/fixtures/agent-tool-permissions-web-qa.ts:316:4)\n    at async runQa (~/Developer/zigmini-gateway-wt/aside-action-no-reconfirm-72f919fe/test/fixtures/agent-tool-permissions-web-qa.ts:350:210)",
+  "checks": [
+    {
+      "name": "fresh agent gets exactly one tool card",
+      "pass": true,
+      "detail": {
+        "newCards": 1
+      }
+    },
+    {
+      "name": "inbox offers Allow this tool without operation picker",
+      "pass": true,
+      "detail": {
+        "allow": "Allow this tool"
+      }
+    },
+    {
+      "name": "registered agent holds the whole Aside tool after one allow",
+      "pass": false,
+      "detail": {
+        "grants": [
+          {
+            "id": "1b49c4c3-b057-42bb-a1a4-5eed33c171a8",
+            "agentId": "99b9cb84",
+            "incarnation": 1,
+            "authorityEpoch": 1,
+            "toolKey": {
+              "originalName": "zgw_aside",
+              "ownerId": "gateway",
+              "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a",
+              "sourceKind": "gateway"
+            },
+            "operations": [
+              "click",
+              "close",
+              "fill",
+              "list",
+              "navigate",
+              "open_owned",
+              "read",
+              "view"
+            ],
+            "scope": null,
+            "originDecisionId": "cd521c22-4748-4c0d-9f8a-8bb4c6af73bc",
+            "state": "active",
+            "revision": 1,
+            "resources": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "owned processes and tabs cleaned; no production-home additions",
+      "pass": true,
+      "detail": {
+        "processes": "isolated gateway, bridge, OMO and scripted model stopped by harness",
+        "tabs": {
+          "ownedRemaining": 0,
+          "beforeCount": 15,
+          "afterCount": 15,
+          "activeUnchanged": true
+        },
+        "productionHome": {
+          "beforeEntries": 133319,
+          "afterEntries": 133319,
+          "added": [],
+          "heavySlotsExcluded": true,
+          "method": "recursive directory names; no file contents read"
+        },
+        "trash": [
+          {
+            "source": "$TMPDIR/zgw-contract-zuazwe",
+            "destination": "~/.Trash/zgw-contract-zuazwe-30789491-8b30-426c-b11b-5fc9794b86d4"
+          },
+          {
+            "source": "$TMPDIR/zgw-inbox-server-T1jrF0",
+            "destination": "~/.Trash/zgw-inbox-server-T1jrF0-635d071d-91b8-4caa-914e-2d195cf6a1dd"
+          },
+          {
+            "source": "/tmp/zgw-tool-unit-engine-yrnQ6H",
+            "destination": "~/.Trash/zgw-tool-unit-engine-yrnQ6H-f05f0022-1552-4e6d-acea-f7933f5f1524"
+          }
+        ]
+      }
+    }
+  ],
+  "pass": false,
+  "at": "2026-11-13T08:10:21.956Z"
+}

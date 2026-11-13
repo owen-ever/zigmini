@@ -1,0 +1,26 @@
+{
+  "processes": "isolated gateway, bridge, OMO and scripted model stopped by harness",
+  "tabs": {
+    "ownedRemaining": 0,
+    "beforeCount": 15,
+    "afterCount": 15,
+    "activeUnchanged": true
+  },
+  "productionHome": {
+    "beforeEntries": 133319,
+    "afterEntries": 133319,
+    "added": [],
+    "heavySlotsExcluded": true,
+    "method": "recursive directory names; no file contents read"
+  },
+  "trash": [
+    {
+      "source": "$TMPDIR/zgw-contract-1JVw4I",
+      "destination": "~/.Trash/zgw-contract-1JVw4I-5c3b5da2-a8cd-4e70-98dd-aea5f4f6551f"
+    },
+    {
+      "source": "$TMPDIR/zgw-inbox-server-3pw6dE",
+      "destination": "~/.Trash/zgw-inbox-server-3pw6dE-0480b6d1-82f8-4371-90c1-ee220276b282"
+    }
+  ]
+}

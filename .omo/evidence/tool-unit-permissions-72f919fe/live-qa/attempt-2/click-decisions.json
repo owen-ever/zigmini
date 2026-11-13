@@ -1,0 +1,93 @@
+{
+  "before": [
+    {
+      "id": "7deb9d19-338e-4006-81d5-c6fbd0cd7358",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "4b87cc7b-d18b-43aa-8425-fab2d4759876",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "41cde51c-3643-47e6-86b9-02431323cd05",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    }
+  ],
+  "after": [
+    {
+      "id": "7deb9d19-338e-4006-81d5-c6fbd0cd7358",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "4b87cc7b-d18b-43aa-8425-fab2d4759876",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "41cde51c-3643-47e6-86b9-02431323cd05",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    }
+  ],
+  "decisionEvents": [],
+  "clickFrame": {
+    "v": 1,
+    "id": "emwep712l1d",
+    "ts": "2026-11-13T08:11:29.709Z",
+    "conv": "cmwep6x694",
+    "type": "message.final",
+    "data": {
+      "itemId": "mmwep712l1b",
+      "text": "ASIDE_RESULT Skip to content\nAdd/Remove Elements\n\n\nAdd Element\nDelete\nPowered by Elemental Selenium and Sauce Labs"
+    },
+    "seq": 35
+  }
+}

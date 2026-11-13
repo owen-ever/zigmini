@@ -376,8 +376,8 @@ export function fileTrashRows(entries: unknown): FileTrashRow[];
 export function fileTrashLabel(count: number): string;
 export function uploadedLine(saved: readonly SavedUpload[]): string;
 export function lastDailyLine(lastDaily: string | null | undefined): string;
-/** f93e1399 permission search: the owner catalog and the owner grant of one operation (design.md). */
+/** Tool permission search: the owner catalog and the owner grant of every catalog operation. */
 export function toolCatalogRequest(agentId: string): { readonly method: "GET"; readonly path: string };
-export function toolGrantRequest(agentId: string, toolName: string, operation: string, operationId: string): {
+export function toolGrantRequest(agentId: string, toolName: string, operations: readonly string[], operationId: string): {
 	readonly method: "POST"; readonly path: string; readonly body: { readonly operationId: string; readonly toolName: string; readonly operations: string[] };
 };

@@ -25,13 +25,21 @@ Bun.serve({
 		const systemSeen = body.messages.some((message) => (message.role === "system" || message.role === "developer") && text(message).includes("ROLE_FIXTURE"));
 		let kind: string;
 		let response: Response;
-		// ASIDE_ACT: open a work tab, read it, then click its first element (294 C8 action confirmation).
+		// ASIDE_ACT: open a work tab, read it, then click its first element.
 		const act = body.messages.some((message) => message.role === "user" && text(message).includes("ASIDE_ACT"));
 		const handle = /"targetHandle":"(ash_[^"]+)"/.exec(text(last))?.[1];
 		const revision = /"snapshotRevision":"([0-9a-f]+)"/.exec(text(last))?.[1];
 		const call = (id: string, args: object) => respond(chunk({ role: "assistant", tool_calls: [{ index: 0, id, type: "function",
 			function: { name: "zgw_aside", arguments: JSON.stringify(args) } }] }, null) + chunk({}, "tool_calls"));
-		if (act && last?.role === "tool" && handle && revision && !text(last).includes("action_confirmation_pending")) {
+		// ASIDE_LIST: list the open tabs, then read the first listed one (tool unit: no owner tab picker).
+		const list = body.messages.some((message) => message.role === "user" && text(message).includes("ASIDE_LIST"));
+		if (list && last?.role === "tool" && handle && text(last).includes("\"tabs\"")) {
+			kind = "call";
+			response = call("call_list_2", { operation: "read", targetHandle: handle });
+		} else if (list && last?.role !== "tool" && text(last).includes("ASIDE_LIST")) {
+			kind = "call";
+			response = call("call_list_1", { operation: "list_tabs" });
+		} else if (act && last?.role === "tool" && handle && revision && !text(last).includes("action_confirmation_pending")) {
 			kind = "call";
 			response = call("call_act_3", { operation: "click", targetHandle: handle, snapshotRevision: revision, ref: "e0" });
 		} else if (act && last?.role === "tool" && handle && text(last).includes("\"origin\"")) {

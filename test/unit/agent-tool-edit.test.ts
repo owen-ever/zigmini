@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as decisions from "../../src/decisions.ts";
 import * as store from "../../src/store.ts";
 import * as tools from "../../src/agent/tool-permissions.ts";
-import { GUARDS, ORIGIN, SCOPE, answer, edit, granted, withWorld } from "./agent-tool-edit.guards.ts";
+import { GUARDS, ORIGIN, SCOPE, WIDE, answer, edit, granted, withWorld } from "./agent-tool-edit.guards.ts";
 import { OWNER } from "./agent-tool-permissions.guards.ts";
 
 const modules = { store, decisions, tools };
@@ -56,7 +56,7 @@ describe("POST /api/agents/:agentId/tool-permissions/:grantId/edit", () => {
 		const events: tools.PolicyUpdatedData[] = [];
 		const handle = http(t, clients, events, { n: 0 });
 		const { grantId } = granted(t);
-		const response = await handle(webRequest(editPath(grantId), auth, { body: JSON.stringify({ operationId: crypto.randomUUID(), expectedRevision: 1, operations: ["read", "write"], scope: SCOPE }) }));
+		const response = await handle(webRequest(editPath(grantId), auth, { body: JSON.stringify({ operationId: crypto.randomUUID(), expectedRevision: 1, operations: ["read", "write"], scope: WIDE }) }));
 		expect(response.status).toBe(202);
 		const out = await response.json() as { decisionId: string; proposalDigest: string; oldGrant: { id: string; revision: number } };
 		expect([out.oldGrant.id, out.oldGrant.revision, /^[0-9a-f]{64}$/.test(out.proposalDigest)]).toEqual([grantId, 1, true]);
@@ -98,7 +98,7 @@ describe("POST /api/agents/:agentId/tool-permissions/:grantId/edit", () => {
 		const { grantId } = granted(t);
 		const before = [t.count("decisions"), t.count("agent_tool_operations")];
 		t.db().exec("CREATE TRIGGER fail_edit BEFORE INSERT ON agent_tool_grant_edits BEGIN SELECT RAISE(ABORT, 'boom'); END");
-		expect(() => edit(t, grantId, ["read", "write"], SCOPE)).toThrow("boom");
+		expect(() => edit(t, grantId, ["read", "write"], WIDE)).toThrow("boom");
 		expect([t.count("decisions"), t.count("agent_tool_operations"), t.count("decision_purposes", "purpose = 'agent_tool_grant'")]).toEqual([...before, 1]);
 	}));
 });

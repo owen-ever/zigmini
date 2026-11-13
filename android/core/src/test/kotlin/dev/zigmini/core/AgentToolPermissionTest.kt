@@ -229,7 +229,7 @@ class AgentToolPermissionTest {
     @Test fun theToolCardTextsExistInBothLanguages() {
         val keys = listOf(
             "screens.tool.title", "screens.tool.agent", "screens.tool.source", "screens.tool.sourceDirect", "screens.tool.sourceCollaboration",
-            "screens.tool.tool", "screens.tool.target", "screens.tool.operation", "screens.tool.duration", "screens.tool.untilRevoked",
+            "screens.tool.tool", "screens.tool.target", "screens.tool.duration", "screens.tool.untilRevoked",
             "screens.tool.notAgain", "screens.tool.notOther", "screens.tool.allow", "screens.tool.deny", "screens.tool.denied",
             "screens.tool.allowed", "screens.tool.webOnly", "screens.tool.manage", "screens.tool.revoke", "screens.tool.revoking",
             "screens.tool.revoked", "screens.tool.revokedRunning", "screens.tool.conflict", "screens.tool.noGrant", "screens.tool.loadFailed",
@@ -240,8 +240,8 @@ class AgentToolPermissionTest {
             assertTrue(pair.first.isNotBlank() && pair.second.isNotBlank(), key)
         }
         assertEquals("Do not allow", ScreensStrings["screens.tool.deny"]?.first)
-        assertEquals("Allow this scope", ScreensStrings["screens.tool.allow"]?.first)
-        assertEquals("이 범위 허용", ScreensStrings["screens.tool.allow"]?.second)
+        assertEquals("Allow this tool", ScreensStrings["screens.tool.allow"]?.first)
+        assertEquals("이 도구 허용", ScreensStrings["screens.tool.allow"]?.second)
     }
 
     @Test fun anActionCardConfirmsOneActionOnceAndAGrantCardLastsUntilRevoked() {
@@ -257,7 +257,7 @@ class AgentToolPermissionTest {
         }
     }
 
-    @Test fun aMigrationCardListsEveryItemWithItsToolsOperationsAndTargets() {
+    @Test fun aMigrationCardListsEveryItemWithItsToolsAndTargets() {
         val d = migrationDecision()
         assertEquals("agent_tool_migration", d.toolPurpose)
         assertNull(d.toolGrantProposal())
@@ -272,9 +272,8 @@ class AgentToolPermissionTest {
         assertEquals("answer", d.view().mode)
         val write = p.items[1].displayLines(UiLanguage.KO)
         assertEquals("지식 폴더에 파일 쓰기, 지식 폴더 파일 고치기", write.tools)
-        assertEquals("쓰기", write.operations)
         assertEquals("knowledge/MEMORY.md, knowledge/notes, knowledge/outputs", write.resources)
-        assertEquals(ToolMigrationLines("Read the knowledge folder", "Read, List", "knowledge/"), p.items[0].displayLines(UiLanguage.EN))
+        assertEquals(ToolMigrationLines("Read the knowledge folder", "knowledge/"), p.items[0].displayLines(UiLanguage.EN))
         assertEquals("", p.items[2].displayLines(UiLanguage.EN).resources)
         assertEquals("engine/web_search", p.items[3].displayLines(UiLanguage.EN).resources)
         assertEquals("웹 검색", migrationItemLabel("web", UiLanguage.KO))
@@ -348,7 +347,7 @@ class AgentToolPermissionTest {
         assertEquals(listOf(ToolMigrationGrant("web_search", emptyList(), emptyList())), parsed.items.single().grants)
     }
 
-    @Test fun everyCatalogToolAndOperationHasAReadableNameInBothLanguages() {
+    @Test fun everyCatalogToolHasAReadableNameInBothLanguages() {
         val names = mapOf(
             "zgw_aside" to ("Aside browser control" to "Aside 브라우저 제어"),
             "web_search" to ("Web search" to "웹 검색"),
@@ -366,24 +365,19 @@ class AgentToolPermissionTest {
             assertEquals(pair.first, toolDisplayName(tool, UiLanguage.EN))
             assertEquals(pair.second, toolDisplayName(tool, UiLanguage.KO))
         }
-        val operations = mapOf(
-            "zgw_aside" to listOf("read", "view", "open_owned", "navigate", "click", "fill", "close"),
-            "web_search" to listOf("search"), "webfetch" to listOf("fetch"), "read" to listOf("read", "list"),
-            "write" to listOf("write"), "edit" to listOf("write"), "zgw_agent_history_search" to listOf("search"),
-        )
-        assertEquals(AGENT_TOOL_NAMES.toSet(), operations.keys)
-        for ((tool, ops) in operations) for (op in ops) for (lang in UiLanguage.entries) {
-            val label = operationLabel(tool, op, lang)
-            assertTrue(label.isNotBlank() && label != op, "$tool.$op $lang")
-        }
-        assertEquals("탭 읽기", operationLabel("zgw_aside", "read", UiLanguage.KO))
-        assertEquals("Read", operationLabel("read", "read", UiLanguage.EN))
-        assertEquals("목록 보기", operationLabel("read", "list", UiLanguage.KO))
         assertEquals("some_tool", toolDisplayName("some_tool", UiLanguage.KO))
-        assertEquals("dance", operationLabel("read", "dance", UiLanguage.EN))
         for (id in listOf("knowledge_read", "knowledge_write", "history_search", "web")) for (lang in UiLanguage.entries) {
             assertTrue(migrationItemLabel(id, lang) != id, "$id $lang")
         }
+    }
+
+    @Test fun anUnlistedOperationStillParsesWithoutBecomingDisplayText() {
+        val payload = JsonObject(toolPayload(DIGEST_A) + ("operation" to JsonPrimitive("future_operation")))
+        val decision = toolDecision().copy(payload = payload)
+        assertEquals("future_operation", assertNotNull(decision.toolGrantProposal()).operation)
+        assertEquals(DecisionKind.Live, decision.view().kind)
+        val grant = ToolMigrationGrant("zgw_aside", listOf("future_operation"), emptyList())
+        assertEquals(ToolMigrationLines("Aside browser control", ""), ToolMigrationItem("aside", "agent", listOf(grant)).displayLines(UiLanguage.EN))
     }
 
     /** Mutation watch: a path resource shows from `knowledge/` on and never the folders above it. */

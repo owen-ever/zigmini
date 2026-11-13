@@ -77,7 +77,7 @@ export const CATALOG: readonly CatalogEntry[] = [
 	gateway("zgw_agent_history_search", "agent_history", "read", ["search"], "own_history", "gateway_agent"),
 	gateway("zgw_attachment_read", "attachment", "read", ["read"], "attachment_selection", "gateway_agent"),
 	// 294 C7: the narrow Aside browser tool of a registered agent (host/omo-bridge/agent-control.ts registers it).
-	gateway("zgw_aside", "browser", "control", ["read", "view", "open_owned", "navigate", "click", "fill", "close"], "browser_target", "gateway_agent"),
+	gateway("zgw_aside", "browser", "control", ["read", "view", "list", "open_owned", "navigate", "click", "fill", "close"], "browser_target", "gateway_agent"),
 	// The agent's own permission tools (host/omo-bridge/agent-tool-request.ts registers them in every agent session).
 	gateway("zgw_tool_catalog", "bootstrap", "control", ["list_metadata"], "metadata_only", "gateway_agent", { bootstrap: true }),
 	gateway("zgw_tool_request", "bootstrap", "control", ["request"], "metadata_only", "gateway_agent", { bootstrap: true }),
@@ -93,7 +93,7 @@ export const TOOL_REQUEST_TOOLS: readonly string[] = ["zgw_tool_catalog", "zgw_t
  * English name the agent itself reads in zgw_tool_catalog.
  */
 export const AGENT_TOOLS: readonly { readonly name: string; readonly label: string; readonly about: string }[] = [
-	{ name: "zgw_aside", label: "Aside browser control", about: "Open work tabs in the Aside browser, read and capture pages; click and type after a one-time confirmation." },
+	{ name: "zgw_aside", label: "Aside browser control", about: "List open tabs, open work tabs, read and capture pages, click, type and close work tabs in the Aside browser." },
 	{ name: "web_search", label: "Web search", about: "Search the web." },
 	{ name: "webfetch", label: "Web page fetch", about: "Fetch one web page by URL." },
 	{ name: "read", label: "Read the knowledge folder", about: "Read and list files in this agent's knowledge folder." },
@@ -144,9 +144,17 @@ export function reconcileGrant(grant: ToolGrant, descriptor: ToolDescriptor): Gr
 	return { state: "active" };
 }
 
-/** zgw_aside input operation -> catalog operation (C7). A grant names catalog operations. */
+/**
+ * The catalog operations of a tool by its key: a permission is per tool, so every grant of a catalogued tool holds all of
+ * them (owner decision 2026-11-13). Null for a tool the catalog does not know (an opaque tool keeps its asked operation).
+ */
+export function toolOperations(toolKey: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string }): readonly string[] | null {
+	return BY_IDENTITY.get(identity(toolKey.sourceKind, toolKey.ownerId, toolKey.originalName))?.operations ?? null;
+}
+
+/** zgw_aside input operation -> catalog operation (C7). */
 export const ASIDE_OPERATIONS: Readonly<Record<string, string>> = {
-	read: "read", screenshot: "view", open_owned: "open_owned", navigate_owned: "navigate", click: "click", fill: "fill", close_owned: "close",
+	list_tabs: "list", read: "read", screenshot: "view", open_owned: "open_owned", navigate_owned: "navigate", click: "click", fill: "fill", close_owned: "close",
 };
 
 /** C7 input of zgw_aside: a closed union checked again by parseAsideRequest. No code, selector, account or host option. */

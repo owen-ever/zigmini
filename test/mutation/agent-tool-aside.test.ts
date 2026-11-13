@@ -42,6 +42,6 @@ test("agent tool aside guard tests kill a seeded sample of code mutants of the A
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-tool-aside-seed${seed}.json`);
 	writeFileSync(file, `${JSON.stringify({ target: "agent tool aside (src/agent/aside-targets.ts, host/omo-bridge/agent-aside.ts)", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
-	console.log(`MUTATION_EVIDENCE ${file}`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\u0000", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
 }, 180_000);

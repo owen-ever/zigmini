@@ -1,0 +1,166 @@
+{
+  "browser": "Aside official CLI (aside repl), rank 1",
+  "model": "scripted localhost fake/fake-1",
+  "target": {
+    "url": "https://the-internet.herokuapp.com/add_remove_elements/#QA-644ff2cfe243",
+    "publicFallback": true,
+    "reason": "src/agent/aside-targets.ts:90-100 blocks all localhost tool targets; authorized harmless public-page fallback"
+  },
+  "engine": {
+    "path": "~/.Trash/zgw-tool-unit-engine-yrnQ6H-f05f0022-1552-4e6d-acea-f7933f5f1524/omo/5.1.51-zgw.6/node_modules/omo-ai/bin/omo.js",
+    "supplied": true
+  },
+  "isolation": {
+    "gateway": "http://localhost:60557",
+    "home": "$TMPDIR/zgw-contract-1JVw4I/gateway",
+    "data": "$TMPDIR/zgw-inbox-server-3pw6dE/data",
+    "page": "http://localhost:60554",
+    "productionHomeRead": "directory entry names only"
+  },
+  "tabs": {
+    "baselineCount": 15,
+    "ownedOpen": 1,
+    "activeUnchanged": true
+  },
+  "checks": [
+    {
+      "name": "fresh agent gets exactly one tool card",
+      "pass": true,
+      "detail": {
+        "newCards": 1
+      }
+    },
+    {
+      "name": "inbox offers Allow this tool without operation picker",
+      "pass": true,
+      "detail": {
+        "allow": "Allow this tool"
+      }
+    },
+    {
+      "name": "registered agent holds the whole Aside tool after one allow",
+      "pass": true,
+      "detail": {
+        "grants": [
+          {
+            "id": "810fcb4a-0fa6-4770-94b4-34580ebe263d",
+            "agentId": "642b1989",
+            "incarnation": 1,
+            "authorityEpoch": 1,
+            "toolKey": {
+              "originalName": "zgw_aside",
+              "ownerId": "gateway",
+              "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a",
+              "sourceKind": "gateway"
+            },
+            "operations": [
+              "click",
+              "close",
+              "fill",
+              "list",
+              "navigate",
+              "open_owned",
+              "read",
+              "view"
+            ],
+            "scope": null,
+            "originDecisionId": "0eae4370-aeac-400e-b1e7-72975e3eb263",
+            "state": "active",
+            "revision": 1,
+            "resources": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "allowed tool opens and reads without another card",
+      "pass": true,
+      "detail": {
+        "readFrame": {
+          "v": 1,
+          "id": "emwep70bsu",
+          "ts": "2026-11-13T08:11:28.743Z",
+          "conv": "cmwep6x694",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmwep70brs",
+            "text": "ASIDE_RESULT Skip to content\nAdd/Remove Elements\n\n\nAdd Element\nPowered by Elemental Selenium and Sauce Labs",
+            "engineTurn": {
+              "id": "70ca9808-4622-4bbf-9f30-418c80121edc",
+              "sessionId": "01a1d3f6-1e7d-780c-bc0c-3e7c5258ae5a",
+              "messageTimestamp": 1794557488738,
+              "messageIndex": 2
+            }
+          },
+          "seq": 19
+        }
+      }
+    },
+    {
+      "name": "permitted click creates no inbox card or action card",
+      "pass": true,
+      "detail": {
+        "decisionEvents": 0
+      }
+    },
+    {
+      "name": "real Aside click changes page marker and reads it back",
+      "pass": true,
+      "detail": {
+        "pageEvents": [],
+        "clickMarker": "Delete",
+        "clickFrame": {
+          "v": 1,
+          "id": "emwep712l1d",
+          "ts": "2026-11-13T08:11:29.709Z",
+          "conv": "cmwep6x694",
+          "type": "message.final",
+          "data": {
+            "itemId": "mmwep712l1b",
+            "text": "ASIDE_RESULT Skip to content\nAdd/Remove Elements\n\n\nAdd Element\nDelete\nPowered by Elemental Selenium and Sauce Labs"
+          },
+          "seq": 35
+        }
+      }
+    },
+    {
+      "name": "whole run has exactly one grant and zero action requests",
+      "pass": true,
+      "detail": {
+        "distinctAgentCards": 1
+      }
+    },
+    {
+      "name": "owned processes and tabs cleaned; no production-home additions",
+      "pass": true,
+      "detail": {
+        "processes": "isolated gateway, bridge, OMO and scripted model stopped by harness",
+        "tabs": {
+          "ownedRemaining": 0,
+          "beforeCount": 15,
+          "afterCount": 15,
+          "activeUnchanged": true
+        },
+        "productionHome": {
+          "beforeEntries": 133319,
+          "afterEntries": 133319,
+          "added": [],
+          "heavySlotsExcluded": true,
+          "method": "recursive directory names; no file contents read"
+        },
+        "trash": [
+          {
+            "source": "$TMPDIR/zgw-contract-1JVw4I",
+            "destination": "~/.Trash/zgw-contract-1JVw4I-5c3b5da2-a8cd-4e70-98dd-aea5f4f6551f"
+          },
+          {
+            "source": "$TMPDIR/zgw-inbox-server-3pw6dE",
+            "destination": "~/.Trash/zgw-inbox-server-3pw6dE-0480b6d1-82f8-4371-90c1-ee220276b282"
+          }
+        ]
+      }
+    }
+  ],
+  "pass": true,
+  "at": "2026-11-13T08:11:49.775Z"
+}

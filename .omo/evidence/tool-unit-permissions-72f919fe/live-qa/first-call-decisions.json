@@ -1,0 +1,120 @@
+{
+  "before": [
+    {
+      "id": "6400889f-ec66-4172-a0ef-a9d3b0fbcde8",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    },
+    {
+      "id": "45b2679a-c3b9-44bb-aaff-39ccd3dbb76b",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "3c5cebec-52a9-4ef3-9dde-40829c084da8",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    }
+  ],
+  "after": [
+    {
+      "id": "cd521c22-4748-4c0d-9f8a-8bb4c6af73bc",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "purpose": "agent_tool_grant",
+        "agentId": "99b9cb84",
+        "toolKey": {
+          "sourceKind": "gateway",
+          "ownerId": "gateway",
+          "originalName": "zgw_aside",
+          "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a"
+        },
+        "operation": "open_owned",
+        "scope": null,
+        "proposalDigest": "4d967548abc7ecb4fb0241cec896ba1ed61eaf807e55b993ee370642c62e37a8",
+        "originKind": "user"
+      }
+    },
+    {
+      "id": "6400889f-ec66-4172-a0ef-a9d3b0fbcde8",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Required permission display fixture",
+        "options": [
+          "Allow once",
+          "Allow always",
+          "Deny"
+        ]
+      }
+    },
+    {
+      "id": "45b2679a-c3b9-44bb-aaff-39ccd3dbb76b",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Expired ordinary fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "3c5cebec-52a9-4ef3-9dde-40829c084da8",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "title": "Pending display fixture",
+        "options": [
+          "A",
+          "B"
+        ]
+      }
+    }
+  ],
+  "newCards": [
+    {
+      "id": "cd521c22-4748-4c0d-9f8a-8bb4c6af73bc",
+      "revision": 1,
+      "status": "pending",
+      "payload": {
+        "purpose": "agent_tool_grant",
+        "agentId": "99b9cb84",
+        "toolKey": {
+          "sourceKind": "gateway",
+          "ownerId": "gateway",
+          "originalName": "zgw_aside",
+          "registrationDigest": "928be23c7aa147f4ee579a7eec4eacdc488191e84c5aa9917964cb473787ed0a"
+        },
+        "operation": "open_owned",
+        "scope": null,
+        "proposalDigest": "4d967548abc7ecb4fb0241cec896ba1ed61eaf807e55b993ee370642c62e37a8",
+        "originKind": "user"
+      }
+    }
+  ]
+}

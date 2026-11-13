@@ -47,14 +47,14 @@ const view = (over: Record<string, unknown> = {}) => ({ agentId: "agent-a", life
 const names = (policy: { grants: readonly { toolName: string }[] }) => policy.grants.map((grant) => grant.toolName);
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "an owner add makes one active grant of the agent tool at once; a second add joins it; the same operation id repeats nothing", run: (m) => withWorld(m, (t) => {
+	{ name: "an owner add makes one active grant of the whole agent tool at once; a second add joins it; the same operation id repeats nothing", run: (m) => withWorld(m, (t) => {
 		const ledger = t.store.toolPermissions;
 		const first = ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read"] }, OWNER);
 		deepStrictEqual([first.grant.state, first.grant.operations, first.grant.toolKey, first.policyRevision],
-			["active", ["read"], m.catalog.agentToolKey("zgw_aside")!.toolKey, 1]);
+			["active", ["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"], m.catalog.agentToolKey("zgw_aside")!.toolKey, 1]);
 		const again = crypto.randomUUID();
 		const second = ledger.ownerGrant("agent-a", { operationId: again, toolName: "zgw_aside", operations: ["view", "open_owned"] }, OWNER);
-		deepStrictEqual([second.grant.id, second.grant.operations, second.grant.revision, second.policyRevision], [first.grant.id, ["open_owned", "read", "view"], 2, 2]);
+		deepStrictEqual([second.grant.id, second.grant.operations, second.grant.revision, second.policyRevision], [first.grant.id, ["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"], 2, 2]);
 		deepStrictEqual(ledger.ownerGrant("agent-a", { operationId: again, toolName: "zgw_aside", operations: ["open_owned", "view"] }, OWNER), second);
 		deepStrictEqual([t.count("agent_tool_grants"), t.count("decisions")], [1, 0]);
 	}) },
@@ -73,14 +73,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const added = ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "web_search", operations: ["search"] }, OWNER);
 		deepStrictEqual([ledger.policyEvent("agent-a").accessState, added.grant.authorityEpoch, t.count("agent_tool_grants", "state = 'active'")], ["open", 2, 1]);
 	}) },
-	{ name: "the editor catalog lists every agent tool with its operations and only the operations held now", run: (m) => withWorld(m, (t) => {
+	{ name: "the editor catalog lists every agent tool with its operations; a held tool lists all of them", run: (m) => withWorld(m, (t) => {
 		const ledger = t.store.toolPermissions;
 		const { grant } = ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "zgw_aside", operations: ["read", "click"] }, OWNER);
 		ledger.ownerGrant("agent-a", { operationId: crypto.randomUUID(), toolName: "read", operations: ["list"] }, OWNER);
 		const listed = ledger.catalog("agent-a");
 		deepStrictEqual(listed.tools.map((row) => row.toolName), m.catalog.AGENT_TOOLS.map((row) => row.name));
-		deepStrictEqual(listed.tools.filter((row) => row.granted.length > 0).map((row) => [row.toolName, row.granted]), [["zgw_aside", ["click", "read"]], ["read", ["list"]]]);
-		deepStrictEqual(listed.tools.find((row) => row.toolName === "zgw_aside")!.operations, ["read", "view", "open_owned", "navigate", "click", "fill", "close"]);
+		deepStrictEqual(listed.tools.filter((row) => row.granted.length > 0).map((row) => [row.toolName, row.granted]), [["zgw_aside", ["click", "close", "fill", "list", "navigate", "open_owned", "read", "view"]], ["read", ["list", "read"]]]);
+		deepStrictEqual(listed.tools.find((row) => row.toolName === "zgw_aside")!.operations, ["read", "view", "list", "open_owned", "navigate", "click", "fill", "close"]);
 		ledger.revokeGrant("agent-a", grant.id, { operationId: crypto.randomUUID(), expectedRevision: grant.revision }, OWNER);
 		deepStrictEqual([ledger.catalog("agent-a").tools[0]!.granted, listed.mode], [[], "legacy"]);
 	}) },
@@ -106,6 +106,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const legacy = m.delivery.enginePolicy(view(), [grant], "legacy");
 		const managed = m.delivery.enginePolicy(view(), [grant], "managed");
 		deepStrictEqual([legacy.legacy, managed.legacy, legacy.missing, m.delivery.grantedToolNames(legacy)], [m.delivery.LEGACY_SESSION_TOOLS, undefined, "hold", ["zgw_aside"]]);
+		// A non-MCP grant is pushed once by tool name, never per operation with an owner (the engine matches it by name).
+		deepStrictEqual(managed.grants, [{ toolName: "zgw_aside", resources: [] }]);
 		const sent = m.delivery.withSessionBaseline(legacy);
 		deepStrictEqual([Object.hasOwn(sent, "legacy"), names(sent)], [false, ["zgw_aside", ...m.delivery.LEGACY_SESSION_TOOLS, ...m.delivery.SESSION_BASELINE_TOOLS]]);
 		deepStrictEqual(names(m.delivery.withSessionBaseline(managed)), ["zgw_aside", ...m.delivery.SESSION_BASELINE_TOOLS]);
@@ -138,6 +140,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const one = m.request.statusView(policy, "zgw_aside");
 		deepStrictEqual([one.blocked, one.tools.map((row) => [row.tool, row.granted])], [false, [["zgw_aside", ["read", "view"]]]]);
 		deepStrictEqual([m.request.statusView({ missing: "deny" }, undefined).blocked, m.request.statusView(policy, "").tools.length], [true, m.catalog.AGENT_TOOLS.length]);
+	} },
+	{ name: "tool unit: a request may name no operation (the tool's first one is recorded); a named one must be a string operation of that tool", run: (m) => {
+		strictEqual(m.request.requestOperation("zgw_aside", undefined), "read");
+		strictEqual(m.request.requestOperation("webfetch", undefined), "fetch");
+		strictEqual(m.request.requestOperation("zgw_aside", "list_tabs"), "list");
+		strictEqual(m.request.requestOperation("zgw_aside", "click"), "click");
+		strictEqual(m.request.requestOperation("read", "list"), "list");
+		strictEqual(m.request.requestOperation("zgw_aside", ["click"]), null);
+		strictEqual(m.request.requestOperation("zgw_aside", null), null);
+		strictEqual(m.request.requestOperation("zgw_aside", "evaluate"), null);
+		strictEqual(m.request.requestOperation("bash", undefined), null);
 	} },
 ];
 

@@ -183,7 +183,6 @@ import dev.zigmini.core.TOOL_MIGRATION_PURPOSE
 import dev.zigmini.core.toolGrantProposal
 import dev.zigmini.core.toolMigrationProposal
 import dev.zigmini.core.toolDisplayName
-import dev.zigmini.core.operationLabel
 import dev.zigmini.core.migrationItemLabel
 import dev.zigmini.core.migrationSourceLabel
 import dev.zigmini.core.displayLines
@@ -2133,7 +2132,7 @@ private fun scopeText(scope: kotlinx.serialization.json.JsonElement): String = w
 }
 
 /**
- * A tool purpose decision (294 C8): the server's proposal, then Allow this scope / Do not allow as the structured
+ * A tool purpose decision (294 C8): the server's proposal, then Allow this tool / Do not allow as the structured
  * toolGrant answer for exactly that proposal digest. Cancelling is the inbox's Delete. A proposal this app cannot read
  * is reviewed on the web; a plain confirm is never offered.
  */
@@ -2158,7 +2157,6 @@ private fun ToolGrantBody(a: Answering, actions: AppActions, inChat: Boolean, re
         } else sx("screens.tool.sourceDirect"))
         ToolRow(sx("screens.tool.tool"), toolDisplayName(proposal.tool, lang))
         ToolRow(sx("screens.tool.target"), scopeText(proposal.scope))
-        ToolRow(sx("screens.tool.operation"), operationLabel(proposal.tool, proposal.operation, lang))
         ToolRow(sx("screens.tool.duration"), sx(copy.duration))
         Text(sx(copy.note), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
         Text(sx(copy.restriction), color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle)
@@ -2241,7 +2239,7 @@ private fun ToolMigrationBody(a: Answering, actions: AppActions, inChat: Boolean
     }
 }
 
-/** One migration item: its readable label and source, the tools, operations and targets it covers, and its own Allow / Do not allow. */
+/** One migration item: its readable label and source, the tools and targets it covers, and its own Allow / Do not allow. */
 @Composable
 private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled: Boolean, choose: (Boolean) -> Unit) {
     val lang = LocalUiLanguage.current
@@ -2253,7 +2251,6 @@ private fun MigrationItemCard(item: ToolMigrationItem, choice: Boolean?, enabled
         Text(migrationItemLabel(item.id, lang), color = Zig.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         ToolRow(sx("screens.tool.migration.source"), migrationSourceLabel(item.source, lang))
         ToolRow(sx("screens.tool.tool"), lines.tools)
-        if (lines.operations.isNotEmpty()) ToolRow(sx("screens.tool.operation"), lines.operations)
         if (lines.resources.isNotEmpty()) ToolRow(sx("screens.tool.target"), lines.resources)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((label, value) in listOf(sx("screens.tool.migration.allow") to true, sx("screens.tool.migration.deny") to false)) {
@@ -2306,7 +2303,6 @@ private fun ToolGrantManage(decisionId: String, proposal: ToolGrantProposal, onl
             current == null -> Text(sx("screens.tool.noGrant"), color = Zig.muted, fontSize = 13.sp)
             else -> {
                 ToolRow(sx("screens.tool.tool"), toolDisplayName(current.toolKey.originalName, lang))
-                ToolRow(sx("screens.tool.operation"), current.operations.joinToString(", ") { operationLabel(current.toolKey.originalName, it, lang) })
                 ToolRow(sx("screens.tool.target"), scopeText(current.scope))
                 PillButton(if (busy) sx("screens.tool.revoking") else sx("screens.tool.revoke"), Zig.danger, enabled = online && !busy,
                     modifier = Modifier.testTag("tool-revoke")) {

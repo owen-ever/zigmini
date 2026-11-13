@@ -224,6 +224,19 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 351. 도구 권한을 준 에이전트도 도구 안의 동작마다 다시 확인을 받음
+
+- **증상(사용자 보고, 2026-11-13 KST):** 등록 에이전트(톨킨)에 Aside 브라우저 제어 권한을 줬는데도, 클릭할 때마다 확인함에 **동작 한 번 확인** 카드가 떴습니다(예: threads.com 링크 클릭). 권한도 동작 단위라서 읽기, 탭 열기, 이동, 클릭마다 새 **도구 사용 허가** 카드가 떴고, 형님 탭을 쓰려면 카드에서 탭을 직접 골라야 했습니다.
+- **원인(확인됨, 코드, origin/dev 08821af0):**
+  - 카드를 허용하면 그 동작 하나만 권한에 저장했습니다(`src/agent/tool-permissions.ts` `answer()`의 `operations_json` = `[row.operation]`). 세션은 정책에 그 동작이 없으면 새 카드를 열었습니다(`host/omo-bridge/agent-aside-tool.ts` `asideCallDecision`).
+  - 클릭·입력은 권한이 있어도 1회용 표가 필요했습니다(`host/omo-bridge/agent-control.ts` `requestAction`, `host/omo-bridge/agent-aside.ts` `act()`의 표 검사, `src/hub.ts` `/internal/agent-tools/action`).
+  - 형님 탭은 카드의 탭 고르기를 거쳐야 했습니다(`src/agent/aside-target-routes.ts`).
+  - 지식 폴더 밖 읽기·쓰기는 막는 것과 별도로 "거절"만 있는 카드를 열었습니다(`host/omo-bridge/agent-control.ts`의 `ctx.ui.select(..., ["Deny"])`).
+- **영향 범위:** 권한을 준 모든 등록 에이전트. 브라우저 작업은 동작마다 멈췄습니다.
+- **처리(형님 결정 2026-11-13 "도구 권한 주면 이게 다 승인", "도구 권한 전체로 생각하라고"):** 권한의 단위를 도구로 바꿨습니다. 권한이 있으면 그 도구 안에서는 다시 묻지 않습니다. 1회용 동작 확인, 탭 고르기 카드, 거절만 있는 카드를 없앴고, 에이전트는 `list_tabs`로 탭을 직접 고릅니다. 시작할 때 저장된 동작별 권한을 도구 전체 권한으로 넓히고, 열려 있는 1회용 동작 확인 카드는 대체됨으로 닫습니다. 고정 차단(게이트웨이 주소, 로그인·비밀번호 화면, iframe, 지식 폴더 밖, 권한을 줄 수 없는 도구)은 그대로입니다.
+- **담당 / 예정 버전 / 상태:** 작업 72f919fe(브랜치 `fix/aside-action-no-reconfirm`) / 다음 배포 / 수정 완료·배포 대기.
+- **근거:** 위 코드 위치, 증거 `.omo/evidence/tool-unit-permissions-72f919fe/evidence-summary.md`(수정 전 0 통과·5 실패, 수정 뒤 5 통과·0 실패)와 `live-qa/RESULT.md`.
+
 ### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
 
 - **증상(확인됨, 2026-11-13 KST, 작업 8a608d9c):** 기능 브랜치 worktree에서 `bun run test:all`을 한 번 돌리자 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌었고, 추적되지 않는 `.omo/evidence/attachments-293/runtime/model-logs/`가 생겼습니다(`git status`).
@@ -471,6 +484,7 @@
 - **증상(확인됨):** `test/mutation/agent-tool-aside-targets.test.ts`가 시드 `1444423061`에서 실패합니다. `src/agent/aside-target-routes.ts:265`의 `BODY_LIMIT` 검사(`Buffer.byteLength(text) > BODY_LIMIT`)를 지운 변이를 감시 시험이 잡지 못합니다.
 - **원인(추정):** 감시 시험에 본문 크기 상한을 넘는 경우가 없습니다. 바로 앞 줄(`:263`)의 `content-length` 검사가 같은 요청을 먼저 막아, 실제 본문만 큰 요청이 없으면 이 변이를 볼 수 없을 수 있습니다. 협업 292 작업(56c69b17)은 이 파일과 감시 시험이 origin/dev와 같다고 확인했습니다. dev에서 같은 시드로 다시 돌린 결과는 아직 없습니다.
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패할 수 있습니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
+- **갱신(확인됨, 작업 72f919fe):** 버그 351 수정에서 탭 고르기 경로와 함께 `src/agent/aside-target-routes.ts`와 `test/mutation/agent-tool-aside-targets.test.ts`를 지웠습니다. 이 변이의 대상 코드가 없어지므로, 그 수정이 배포되면 이 항목을 닫습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/mutation/2026-11-11T201749.287Z-agent-tool-aside-targets-seed1444423061.json`. 이 파일은 그 작업 worktree에만 있습니다.
 
