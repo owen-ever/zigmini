@@ -45,6 +45,8 @@ Release 1.1.0-beta.2 (`versionCode` 34) is a gateway hotfix. The app has no beha
 
 Release 1.1.0-beta.3 (`versionCode` 35) makes the `@` Mac file sheet browse folders by typed path, removes the Mac files button and shows readable tool names on tool permission cards. Release notes: [docs/releases/1.1.0-beta.3.md](../docs/releases/1.1.0-beta.3.md).
 
+Release 1.1.0-beta.4 (`versionCode` 36) draws question cards with chat Markdown and shows tool permission cards per tool (no per-action confirm card, no tab picker). Release notes: [docs/releases/1.1.0-beta.4.md](../docs/releases/1.1.0-beta.4.md).
+
 ## Build (only inside Docker)
 
 ```sh

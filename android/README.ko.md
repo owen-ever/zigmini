@@ -45,6 +45,8 @@
 
 1.1.0-beta.3(`versionCode` 35)에서는 `@` Mac 파일 시트가 입력한 경로로 폴더를 탐색하고, Mac 파일 버튼이 없어지고, 도구 권한 카드가 읽기 쉬운 도구 이름을 보입니다. 릴리스 노트: [docs/releases/1.1.0-beta.3.ko.md](../docs/releases/1.1.0-beta.3.ko.md).
 
+1.1.0-beta.4(`versionCode` 36)에서는 질문 카드를 채팅과 같은 Markdown으로 그리고, 도구 권한 카드를 도구 단위로 보입니다(동작 한 번 확인 카드와 탭 고르기 없음). 릴리스 노트: [docs/releases/1.1.0-beta.4.ko.md](../docs/releases/1.1.0-beta.4.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

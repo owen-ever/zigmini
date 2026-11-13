@@ -8,7 +8,14 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.0-beta.3 발행 준비 (2026-11-13)
+## 1.1.0-beta.4 발행 준비 (2026-11-13)
+
+- 발행할 버전은 `1.1.0-beta.4`(2026-11-13 사용자 지시 "배포해"), Android `versionCode`는 36입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
+- 이번 버전에 들어가는 항목: 버그 351 수정(도구 권한을 도구 단위로 바꿈, 공통 규칙 9번 문장 변경 포함), 질문 카드 Markdown 표시(웹·앱), 버그 345 수정(업데이트 직후 복구 오류), 버그 342~344, 346, 347, 350과 개선 348, 349 기록. 내용은 CHANGELOG의 1.1.0-beta.4 절에 있습니다. 버그 351, 345 항목은 이 문서에서 지웠습니다.
+- 버그 321은 닫았습니다. 버그 351 수정에서 대상 코드(`src/agent/aside-target-routes.ts`)와 그 뮤테이션 시험을 지웠기 때문입니다.
+- 알려진 문제로 남는 항목: 버그 322, 327, 328, 331, 332, 333, 334, 335, 336, 338, 339, 340, 341, 342, 343, 344, 346, 347, 350, 개선 294의 살아남은 변이, 버그 278~281, 319, 320, 325, 329와 아래의 미착수 항목.
+
+## 1.1.0-beta.3 발행 완료 (2026-11-13)
 
 - 발행할 버전은 `1.1.0-beta.3`(2026-11-13 사용자 지시 "배포해"), Android `versionCode`는 35입니다. 엔진은 `5.1.51-zgw.6`로 바뀌지 않습니다.
 - 이번 버전에 들어가는 항목: 버그 337 수정(등록 에이전트의 도구 권한 요청), `@` Mac 파일 선택의 폴더 탐색과 **Mac 파일** 버튼 제거, 첫 사용 안내의 입력 칸 단계 수정, 버그 334~336, 338, 339 기록. 내용은 CHANGELOG의 1.1.0-beta.3 절에 있습니다. 버그 337 항목은 이 문서에서 지웠습니다.
@@ -224,19 +231,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
-### 351. 도구 권한을 준 에이전트도 도구 안의 동작마다 다시 확인을 받음
-
-- **증상(사용자 보고, 2026-11-13 KST):** 등록 에이전트(톨킨)에 Aside 브라우저 제어 권한을 줬는데도, 클릭할 때마다 확인함에 **동작 한 번 확인** 카드가 떴습니다(예: threads.com 링크 클릭). 권한도 동작 단위라서 읽기, 탭 열기, 이동, 클릭마다 새 **도구 사용 허가** 카드가 떴고, 형님 탭을 쓰려면 카드에서 탭을 직접 골라야 했습니다.
-- **원인(확인됨, 코드, origin/dev 08821af0):**
-  - 카드를 허용하면 그 동작 하나만 권한에 저장했습니다(`src/agent/tool-permissions.ts` `answer()`의 `operations_json` = `[row.operation]`). 세션은 정책에 그 동작이 없으면 새 카드를 열었습니다(`host/omo-bridge/agent-aside-tool.ts` `asideCallDecision`).
-  - 클릭·입력은 권한이 있어도 1회용 표가 필요했습니다(`host/omo-bridge/agent-control.ts` `requestAction`, `host/omo-bridge/agent-aside.ts` `act()`의 표 검사, `src/hub.ts` `/internal/agent-tools/action`).
-  - 형님 탭은 카드의 탭 고르기를 거쳐야 했습니다(`src/agent/aside-target-routes.ts`).
-  - 지식 폴더 밖 읽기·쓰기는 막는 것과 별도로 "거절"만 있는 카드를 열었습니다(`host/omo-bridge/agent-control.ts`의 `ctx.ui.select(..., ["Deny"])`).
-- **영향 범위:** 권한을 준 모든 등록 에이전트. 브라우저 작업은 동작마다 멈췄습니다.
-- **처리(형님 결정 2026-11-13 "도구 권한 주면 이게 다 승인", "도구 권한 전체로 생각하라고"):** 권한의 단위를 도구로 바꿨습니다. 권한이 있으면 그 도구 안에서는 다시 묻지 않습니다. 1회용 동작 확인, 탭 고르기 카드, 거절만 있는 카드를 없앴고, 에이전트는 `list_tabs`로 탭을 직접 고릅니다. 시작할 때 저장된 동작별 권한을 도구 전체 권한으로 넓히고, 열려 있는 1회용 동작 확인 카드는 대체됨으로 닫습니다. 고정 차단(게이트웨이 주소, 로그인·비밀번호 화면, iframe, 지식 폴더 밖, 권한을 줄 수 없는 도구)은 그대로입니다.
-- **담당 / 예정 버전 / 상태:** 작업 72f919fe(브랜치 `fix/aside-action-no-reconfirm`) / 다음 배포 / 수정 완료·배포 대기.
-- **근거:** 위 코드 위치, 증거 `.omo/evidence/tool-unit-permissions-72f919fe/evidence-summary.md`(수정 전 0 통과·5 실패, 수정 뒤 5 통과·0 실패)와 `live-qa/RESULT.md`.
-
 ### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
 
 - **증상(확인됨, 2026-11-13 KST, 작업 8a608d9c):** 기능 브랜치 worktree에서 `bun run test:all`을 한 번 돌리자 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌었고, 추적되지 않는 `.omo/evidence/attachments-293/runtime/model-logs/`가 생겼습니다(`git status`).
@@ -268,45 +262,6 @@
 - **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 `scripts`(패키지에 든 규칙 파일)를 넣거나, 규칙 모듈을 `src/` 아래로 옮깁니다. 세대 폴더에서 `zigmini scan`을 실제로 돌리는 시험을 넣습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 782dd8c5) / 미정 / 미착수.
 - **근거:** `src/runtime/generations.ts:13`, `src/security/repo-scan.ts:21`, `package.json`의 `files`, 작업 782dd8c5의 실행 출력(커밋하지 않은 임시 로그).
-
-### 345. 업데이트(세대 교체) 직후 채팅에 "오류: 이전 작업 복구 실패: omo_not_connected"가 뜸
-
-- **증상(사용자 보고, main 확인, 2026-11-13 KST):** 1.1.0-beta.2 → 1.1.0-beta.3 업데이트 뒤 채팅에 이 오류가 떴습니다. 업데이트는 15:31:08~15:32:15 KST입니다(`~/.zigmini/logs/updater.log`의 handoff umwellxft). main 대화는 바로 다음 복구에서 슬롯 a에 다시 열렸고 지금 정상 동작합니다.
-- **오류 위치(확인됨, 코드):**
-  - 문구는 `src/hub.ts:265`의 `HUB_TEXT.recoveryFailed`입니다.
-  - 오류는 `src/hub.ts:1364`, `recover()`의 catch에서 냅니다. `AgentSessionError`가 아닌 오류는 모두 대화에 오류로 띄웁니다.
-  - `omo_not_connected`는 `src/omo/client.ts:139-141`의 `command()`가 소켓이 OPEN이 아닐 때 냅니다.
-- **원인(확인됨, 코드):**
-  - 세대 라우터는 세션을 `owner` 맵으로 슬롯에 보냅니다(`src/omo/generations.ts:226-228` `route()`, `:257-263` `open()`의 `pathOwner()`).
-  - 배수 슬롯의 OMO가 끊기면 `onStatus()`(`:331` 시작, 끊김 처리 `:354-361`)는 `liveness()` 확인을 비동기로 기다립니다. 결과가 exited일 때만 `release()`(`:312-319`)로 그 슬롯 소유 세션을 지웁니다.
-  - 그래서 끊김과 release 사이에는 배수 슬롯 소유로 남은 세션의 명령이 끊긴 클라이언트로 갑니다. 이 명령은 `omo_not_connected`로 실패합니다.
-  - `release()`는 `onReleased`를 부르고, `src/main.ts:340`, `:374-388`의 `releaseRecovery()`는 `hub.recover()`를 다시 돌립니다.
-- **로그 순서(확인됨, `~/.zigmini/logs/gateway.log`, 게이트웨이 pid 17525):**
-  - 15:31:14.611 KST: 슬롯 b 클라이언트(bridgeEpoch 021bf112)가 open_session을 요청했고, 15:31:15.559에 응답을 받았습니다.
-  - 15:31:15.568: 승격, 슬롯 a 활성·슬롯 b 배수(updater.log). 게이트웨이 로그에는 "runtime: active generation is now slot a"가 있습니다.
-  - 15:31:15.970: 슬롯 b 클라이언트가 disconnected입니다.
-  - 15:31:16.976 뒤: 첫 "runtime: slot b OMO has exited; releasing its sessions"가 찍힙니다. 끊김에서 release까지 약 1초입니다.
-  - 15:31:16.290, 15:31:17.119: 슬롯 a 클라이언트(bridgeEpoch 8d661104)가 open_session을 요청했고, 15:31:18.494와 15:31:18.931에 응답을 받았습니다.
-  - 그 뒤 슬롯 b 클라이언트는 connectionGeneration 2~6으로 다시 연결을 시도합니다(간격 약 1·2·4·8·16초, 마지막 15:31:47.020). 시도마다 "releasing its sessions"가 2번 찍힙니다. 즉 release와 `recover()`가 시도마다 다시 돕니다. connectionGeneration 6 뒤에는 슬롯 b 줄이 없습니다.
-- **같은 패턴의 이전 업데이트(확인됨, 로그):** 2026-11-12 22:24 KST의 1.1.0-beta.1 → 1.1.0-beta.2 업데이트(updater.log handoff umwdkx3he, 게이트웨이 pid 98170)에서도 같은 순서가 있습니다. 슬롯 b 승격(22:24:20.665) 뒤 슬롯 a가 끊기고(22:24:20.922), "slot a OMO has exited; releasing its sessions"가 나오며, connectionGeneration 2~6 재연결이 22:24:51.948까지 이어집니다. 그때 채팅에 오류가 떴는지는 확인하지 않았습니다.
-- **원인(추정):**
-  - 오류가 뜬 대화가 main이고, 시각이 15:31:15~17 KST라는 점은 로그 순서로 본 추정입니다. 오류 이벤트는 로그에 남지 않습니다(운영 DB는 열지 않음).
-  - 오류를 낸 `recover()`가 승격 때의 복구인지 `releaseRecovery()`의 복구인지는 확인하지 않았습니다.
-  - 새 게이트웨이가 시작 때 main 세션을 배수가 될 슬롯 b에 연 이유(`pathOwner()`가 슬롯 b를 고른 이유)는 확인하지 않았습니다.
-- **영향 범위:** 업데이트 때 일시 오류 문구가 대화에 뜹니다. 운영자는 이를 복구 실패로 오해할 수 있습니다. 실제 대화는 다음 복구에서 이어집니다. 위의 두 업데이트에서 같은 로그 패턴이 있어, 업데이트마다 재현될 수 있습니다(추정). 끝난 배수 슬롯에 다시 연결을 5번 시도하고 그때마다 복구를 다시 돌리는 것도 같은 묶음 후보입니다.
-- **고칠 방향 후보(미정, 기록만):**
-  - 배수 슬롯이 끊기면 바로 그 슬롯 소유 세션을 활성 슬롯으로 넘깁니다.
-  - `recover()`가 끊긴 슬롯 소유 세션을 건너뛰고, release 뒤 다시 시도합니다.
-  - 일시적인 `omo_not_connected`는 사용자 오류로 띄우지 않습니다.
-  - 끝난 배수 슬롯에는 다시 연결하지 않습니다.
-- **수정(2026-11-13, 작업 8a608d9c, 브랜치 `fix/bug-345-handoff-recovery`):** 두 번째 후보로 고쳤습니다. 첫 번째 후보는 고르지 않았습니다. 끊긴 슬롯을 바로 넘기면 맨 위 안전 규칙(살아 있을 수 있는 이전 세대가 파일을 쥔 동안 다른 세대가 열지 않음)을 깹니다.
-  - `src/omo/generations.ts`: 연결되지 않은 비활성 세대가 소유한 세션의 명령은 그 클라이언트로 보내지 않고 `GenerationUnavailableError`(문구는 그대로 `omo_not_connected`)로 거절합니다. 비활성 세대에서 대기 중에 끊긴 명령(`omo_disconnected`)도 같은 오류로 바꿉니다. 활성 세대의 오류는 바꾸지 않습니다.
-  - 거절한 세대가 release되거나 다시 연결되어 세션 목록을 읽으면 `onReleased`를 한 번 보냅니다. 그래서 `src/main.ts`의 `releaseRecovery()`가 `recover()`를 다시 돌립니다.
-  - `src/hub.ts` `recover()`: 이 오류는 복구 실패로 보이지 않고 그 대화를 건너뜁니다(게이트웨이 로그에 한 줄). 다른 오류는 전과 같이 "이전 작업 복구 실패"로 보입니다.
-  - 반복 release(같은 원인 묶음): 끝난 세대가 세션을 소유하지 않고 거절한 명령도 없으면, liveness가 exited여도 release·`onReleased`·로그를 하지 않습니다. 세대를 뺄 때(`removeSlot`)도 같습니다. 끝난 세대 클라이언트의 재연결 시도(1·2·4…초 간격) 자체는 그대로입니다. 이 시도는 이제 release와 복구를 다시 돌리지 않습니다.
-  - 시험: `test/unit/generation-recovery.guards.ts`(실제 Hub와 실제 라우터로 틈을 재현, 9개)와 `test/unit/runtime-generations.guards.ts`의 1개(모두 뮤테이션 감시), `test/mutation/generation-recovery.test.ts`, `test/contract/startup-generations.contract.test.ts`(실제 게이트웨이·브리지·OMO 두 세대 handoff에서 오류 이벤트 0개, 재연결 2번에 release 로그 최대 1번).
-- **담당 / 예정 버전 / 상태:** 작업 8a608d9c / 미정 / 수정 완료·배포 대기.
-- **근거:** `~/.zigmini/logs/gateway.log`의 zgw.native_lifecycle·zgw.recovery_receipt 줄(at 1794551474611~1794551507020, 2026-11-13 15:31:14~15:31:47 KST; at 1794489860922~1794489891948, 2026-11-12 22:24:20~22:24:51 KST)과 "releasing its sessions" 줄, `~/.zigmini/logs/updater.log`(2026-11-13T06:31:08Z~06:32:15Z, 2026-11-12T13:24:12Z~13:25:20Z), `src/hub.ts:265`, `:1320`, `:1364`, `src/omo/client.ts:139-141`, `src/omo/generations.ts:226-228`, `:252`, `:257-263`, `:312-319`, `:331-361`, `src/main.ts:340`, `:374-388`.
 
 ### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함
 
@@ -478,15 +433,6 @@
 - **영향 범위:** 전체 뮤테이션 게이트가 부하에 따라 실패할 수 있습니다. 제품 동작 영향은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 협업 292 작업 worktree의 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/final/` 아래 `mutation3.log`(3491-3530행), `fail3-host-head.log`·`fail3-host-dev.log`(101-102행). 협업 작업 56c69b17의 확인(2026-11-12).
-
-### 321. Aside 대상 경로의 본문 크기 검사 삭제 변이가 살아남음
-
-- **증상(확인됨):** `test/mutation/agent-tool-aside-targets.test.ts`가 시드 `1444423061`에서 실패합니다. `src/agent/aside-target-routes.ts:265`의 `BODY_LIMIT` 검사(`Buffer.byteLength(text) > BODY_LIMIT`)를 지운 변이를 감시 시험이 잡지 못합니다.
-- **원인(추정):** 감시 시험에 본문 크기 상한을 넘는 경우가 없습니다. 바로 앞 줄(`:263`)의 `content-length` 검사가 같은 요청을 먼저 막아, 실제 본문만 큰 요청이 없으면 이 변이를 볼 수 없을 수 있습니다. 협업 292 작업(56c69b17)은 이 파일과 감시 시험이 origin/dev와 같다고 확인했습니다. dev에서 같은 시드로 다시 돌린 결과는 아직 없습니다.
-- **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패할 수 있습니다. 기능 동작 영향은 확인되지 않았습니다. 개선 294(도구 권한) 영역입니다.
-- **갱신(확인됨, 작업 72f919fe):** 버그 351 수정에서 탭 고르기 경로와 함께 `src/agent/aside-target-routes.ts`와 `test/mutation/agent-tool-aside-targets.test.ts`를 지웠습니다. 이 변이의 대상 코드가 없어지므로, 그 수정이 배포되면 이 항목을 닫습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 협업 292 작업 worktree의 `.omo/evidence/mutation/2026-11-11T201749.287Z-agent-tool-aside-targets-seed1444423061.json`. 이 파일은 그 작업 worktree에만 있습니다.
 
 ### 322. 첨부 OCR 읽기 뮤테이션 시험이 dev에서 실패함
 
