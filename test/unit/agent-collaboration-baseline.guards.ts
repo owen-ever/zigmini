@@ -77,8 +77,8 @@ export const BASELINE_MUTANTS: readonly { readonly id: string; readonly anchor: 
 	{ id: "baseline-drops-result", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_result", ', replace: "" },
 	{ id: "baseline-drops-cancel", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_cancel", ', replace: "" },
 	{ id: "baseline-drops-files", anchor: "export const SESSION_BASELINE_TOOLS", remove: ', "zgw_agent_files"', replace: "" },
-	{ id: "baseline-adds-aside", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_files"]', replace: '"zgw_agent_files", "zgw_aside"]' },
-	{ id: "blocked-gets-baseline", anchor: 'if (policy.missing === "deny") return policy;', remove: 'policy.missing === "deny"', replace: 'policy.missing === "deny" && policy.grants.length > 0' },
-	{ id: "baseline-drops-own-grants", anchor: "grants: [...policy.grants, ...SESSION_BASELINE_TOOLS", remove: "...policy.grants, ", replace: "" },
-	{ id: "baseline-names-owner", anchor: "grants: [...policy.grants, ...SESSION_BASELINE_TOOLS", remove: "({ toolName, resources: [] })", replace: '({ toolName, owner: "gateway", resources: [] })' },
+	{ id: "baseline-adds-aside", anchor: "export const SESSION_BASELINE_TOOLS", remove: '"zgw_agent_files",', replace: '"zgw_agent_files", "zgw_aside",' },
+	{ id: "blocked-gets-baseline", anchor: 'if (policy.missing === "deny" && !legacy) return rest;', remove: 'policy.missing === "deny" && !legacy', replace: 'policy.missing === "deny" && !legacy && policy.grants.length > 0' },
+	{ id: "baseline-drops-own-grants", anchor: "grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS]", remove: "...policy.grants, ", replace: "" },
+	{ id: "baseline-names-owner", anchor: "grants: [...policy.grants, ...[...legacy ?? [], ...SESSION_BASELINE_TOOLS]", remove: "({ toolName, resources: [] })", replace: '({ toolName, owner: "gateway", resources: [] })' },
 ];
