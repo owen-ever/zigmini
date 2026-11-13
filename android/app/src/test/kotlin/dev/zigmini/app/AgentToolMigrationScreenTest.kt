@@ -204,6 +204,8 @@ class AgentToolMigrationScreenTest {
         rule.onAllNodes(hasText("Operation")).assertCountEquals(0)
         rule.onAllNodes(hasText("future_operation", substring = true)).assertCountEquals(0)
         chatNode(hasTestTag("tool-manage")).performClick()
+        // The sheet loads the grants off the main thread: wait for that exact node, bounded, before scrolling to it.
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("tool-revoke")).fetchSemanticsNodes().isNotEmpty() }
         chatNode(hasTestTag("tool-revoke")).assertIsDisplayed()
         val inSheet = hasAnyAncestor(hasTestTag("tool-manage-sheet"))
         rule.onNode(hasText("Aside browser control") and inSheet).assertIsDisplayed()
