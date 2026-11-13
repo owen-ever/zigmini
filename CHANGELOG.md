@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 345 in docs/patch-notes-next.md. Right after an update (generation switch), the chat can show "Could not recover the previous work: omo_not_connected": a session still owned by the draining slot is sent to its disconnected client during the about 1 second before the router releases that slot's sessions (confirmed in code and logs); the next recovery opens the conversation on the active slot. The same log pattern appears in the 1.1.0-beta.2 and 1.1.0-beta.3 updates. Record only; no behavior change.
 - Docs: recorded bugs 343 and 344 in docs/patch-notes-next.md and added to bug 342. Bug 343: work reconcile (row A2) alerts "stopped without a report" for a work that waits on background monitors or eval cells, because it reads only the session's streaming flag (guess: the engine reports not streaming while it waits). Bug 344: the bug 118 restart contract test failed on main push CI with ESRCH when it sent SIGSTOP to a bridge child that had already exited (guess: timing). Bug 342 passed on main push CI and failed only on PR CI. Record only; no behavior change.
 - Docs: recorded bug 342 in docs/patch-notes-next.md (on GitHub CI only, the agent list contract test gets 409 instead of 200 when it deletes an agent; it passes locally; cause not confirmed) and added the 1.1.0-beta.3 local check record that replaced the failed PR CI. Record only; no behavior change.
 
