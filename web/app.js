@@ -10,7 +10,7 @@ import {
 	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
+	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionParts, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 	AGENT_TOOL_CLIENT_HEADER, AGENT_TOOL_CLIENT_PATH, candidatesPath, clientExpired, composeToolGrantResponse, designateRequest, featureHeaders, interpretClientIssue,
@@ -703,6 +703,28 @@ function renderMarkdown(el, text) {
 	}
 }
 
+/** Question-card text (the question, the detail, an option's description) drawn like a chat message: Markdown through DOMPurify. */
+function cardMarkdown(tag, className, text) {
+	const el = document.createElement(tag);
+	el.className = `${className} msg-text`;
+	renderMarkdown(el, text);
+	return el;
+}
+
+/** A card's detail: Markdown prose, except a permission request's tool input (a command), which stays literal text. */
+function detailBlock(permission, text) {
+	return permission ? make("div", "approval-detail", text) : cardMarkdown("div", "approval-detail", text);
+}
+
+/** A question's head on a card: the [header] chip and the hints stay plain text around the question drawn as Markdown. */
+function questionHead(parts) {
+	const head = make("div", "approval-qtitle");
+	if (parts.header) head.append(make("span", "approval-qheader", `[${parts.header}]`));
+	head.append(cardMarkdown("div", "approval-qtext", parts.text));
+	if (parts.hints) head.append(make("span", "approval-qhint", parts.hints.trim()));
+	return head;
+}
+
 function textBlock(parent, text, streaming = false) {
 	const div = document.createElement("div");
 	div.className = `msg-text${streaming ? " streaming" : ""}`;
@@ -926,7 +948,7 @@ function renderCardBody(card, decision) {
 	card.setAttribute("aria-busy", String(busy));
 	const tool = isToolCard(decision);
 	const nodes = [make("div", "approval-title", tool ? toolCardTitle(decision) : payload.title || request?.title || t(decision.permission ? "approval.permissionRequest" : "approval.question"))];
-	if (!tool && payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) nodes.push(detailBlock(decision.permission, payload.detail));
 	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
 	if (decision.answer && !tool && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
 	if (tool) nodes.push(...renderToolGrantFields(decision, p, locked));
@@ -985,12 +1007,7 @@ function renderLegacyBody(card, req) {
 	title.className = "approval-title";
 	title.textContent = req.title || t("approval.confirmRequest");
 	card.append(title);
-	if (req.detail) {
-		const detail = document.createElement("div");
-		detail.className = "approval-detail";
-		detail.textContent = req.detail;
-		card.append(detail);
-	}
+	if (req.detail) card.append(detailBlock(req.permission, req.detail));
 	const meta = document.createElement("div");
 	meta.className = "approval-meta";
 	meta.textContent = `${deadlineLabel(req.deadlineAt)} · ${req.permission ? t("approval.permission") : req.method === "question" ? t("approval.question") : req.method}`;
@@ -1009,9 +1026,7 @@ function renderLegacyBody(card, req) {
 		for (const q of req.questions) {
 			const block = document.createElement("div");
 			block.className = "approval-question";
-			const head = document.createElement("div");
-			head.className = "approval-qtitle";
-			head.textContent = `${q.header ? `[${q.header}] ` : ""}${q.question}${q.multiSelect ? t("approval.multiSelect") : ""}`;
+			const head = questionHead({ header: q.header ?? "", text: q.question, hints: q.multiSelect ? t("approval.multiSelect") : "" });
 			const opts = document.createElement("div");
 			opts.className = "approval-options";
 			const chosen = new Set();
@@ -1026,11 +1041,7 @@ function renderLegacyBody(card, req) {
 					for (const el of opts.children) el.classList.toggle("picked", chosen.has(el.dataset.label));
 				});
 				b.dataset.label = o.label;
-				if (o.description) {
-					const small = document.createElement("small");
-					small.textContent = o.description;
-					b.append(small);
-				}
+				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
 			const other = document.createElement("input");
@@ -4046,7 +4057,7 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 		for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
 			const block = make("div", "approval-question");
 			const given = (form.answers[q.id] ??= { selected: [], text: "" });
-			block.append(make("div", "approval-qtitle", questionTitle(q)));
+			block.append(questionHead(questionParts(q)));
 			const opts = make("div", "approval-options");
 			const chosen = new Set(given.selected);
 			for (const o of Array.isArray(q.options) ? q.options : []) {
@@ -4063,7 +4074,7 @@ function renderAnswerFields(decision, form, locked, onEdit) {
 				b.dataset.label = o.label;
 				b.classList.toggle("picked", chosen.has(o.label));
 				b.setAttribute("aria-pressed", String(chosen.has(o.label)));
-				if (o.description) b.append(make("small", null, o.description));
+				if (o.description) b.append(cardMarkdown("small", "approval-option-desc", o.description));
 				opts.append(b);
 			}
 			const other = make("input", "approval-input");
@@ -4101,11 +4112,12 @@ function renderSavedChoices(decision) {
 	box.append(make("div", "inbox-choices-label", t("decision.originalChoices")));
 	for (const group of saved) {
 		const block = make("div", "approval-question");
-		if (group.title) block.append(make("div", "approval-qtitle", group.title));
+		if (group.parts) block.append(questionHead(group.parts));
+		else if (group.title) block.append(make("div", "approval-qtitle", group.title));
 		const list = make("ul", "inbox-choice-list");
 		for (const o of group.options) {
 			const item = make("li", null, decision.method === "select" ? optionLabel(o.label) : o.label);
-			if (o.description) item.append(make("small", null, o.description));
+			if (o.description) item.append(cardMarkdown("small", "approval-option-desc", o.description));
 			list.append(item);
 		}
 		block.append(list);
@@ -4532,7 +4544,7 @@ function renderInboxItem(decision) {
 	question.id = `inbox-q-${decision.id}`;
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
-	if (!tool && payload.detail) li.append(make("div", "approval-detail", payload.detail));
+	if (!tool && payload.detail) li.append(detailBlock(decision.permission, payload.detail));
 	const context = renderSourceContext(payload);
 	if (context) li.append(context);
 	if (decision.answer && !tool) li.append(make("div", "inbox-note", t("decision.myAnswer", { answer: describeAnswer(decision.answer) })));
