@@ -223,6 +223,14 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 350. test:all이 저장소에 추적 중인 증거 파일을 바꾸고 새 증거 폴더를 만듦
+
+- **증상(확인됨, 2026-11-13 KST, 작업 8a608d9c):** 기능 브랜치 worktree에서 `bun run test:all`을 한 번 돌리자 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌었고, 추적되지 않는 `.omo/evidence/attachments-293/runtime/model-logs/`가 생겼습니다(`git status`).
+- **원인(확인됨, 코드):** contract 시험과 시험 도구가 저장소 안 증거 위치에 바로 씁니다(`test/contract/agent-collaboration-read-engine.contract.test.ts:10`, `test/fixtures/attachments/runtime/world.ts:226`).
+- **영향 범위:** test:all을 돌린 모든 작업 트리가 더러집니다. 작업이 경로를 골라 스테이징하지 않으면 다른 작업의 증거가 바뀐 채 커밋될 수 있습니다. 제품 동작에는 영향이 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 8a608d9c) / 미정 / 미착수.
+- **근거:** 작업 8a608d9c의 test:all 뒤 `git status --short`(위 두 경로), 위 코드 위치.
+
 ### 347. 상단 모델 선택창을 바꾸면 에이전트 전용 모델이 덮어써짐
 
 - **증상(코드로 확인, 재현 안 함, 2026-11-13 KST):**
