@@ -1,3 +1,4 @@
+import { LIFECYCLE_ACTIVE, LIFECYCLE_ENDED, LIFECYCLE_ENTRY, TODO_DONE, TODO_ENTRY } from "../../engine/session-record.ts";
 import type { ReconcileEvidence, ReconcileVerdict } from "./work.ts";
 
 /**
@@ -12,11 +13,6 @@ export const STALL_MS = 24 * 60 * 60 * 1000;
 
 /** Keep verdicts of `classify` the stall check takes over: no row matched, or a row waited only for the child count. */
 const TAKEOVER: ReadonlySet<string> = new Set(["no_row", "children_unknown"]);
-/** Session lifecycle states (senpi SessionLifecycleState) in which a run, a sub-task or a background process still runs. */
-const ACTIVE: ReadonlySet<string> = new Set(["running", "waiting_children", "waiting_background"]);
-/** States in which nothing runs: the run ended, waits for a human, or is held. Any other value is unknown. */
-const ENDED: ReadonlySet<string> = new Set(["waiting_human", "paused", "held", "done", "failed", "cancelled"]);
-const DONE_TODO: ReadonlySet<string> = new Set(["completed", "abandoned"]);
 
 export interface SessionEntry {
 	readonly type: string;
@@ -69,8 +65,8 @@ export function sessionRecord(entries: readonly SessionEntry[], workId: string):
 		const report = entry.type === "custom" && entry.customType === "zgw.work_report";
 		if ((entry.type === "message" || report) && time !== null && (lastActivityAt === null || at(time) > at(lastActivityAt))) lastActivityAt = time;
 		if (entry.type !== "custom" || data === null) continue;
-		if (entry.customType === "session-lifecycle" && typeof data.state === "string") lifecycle = data.state;
-		if (entry.customType === "senpi.todo-state" && Array.isArray(data.phases)) todo = countTodo(data.phases);
+		if (entry.customType === LIFECYCLE_ENTRY && typeof data.state === "string") lifecycle = data.state;
+		if (entry.customType === TODO_ENTRY && Array.isArray(data.phases)) todo = countTodo(data.phases);
 		if (report && data.work_id === workId && typeof data.kind === "string" && Number.isSafeInteger(data.command_seq)) {
 			lastReport = { kind: data.kind, commandSeq: data.command_seq as number, at: time };
 		}
@@ -84,7 +80,7 @@ function countTodo(phases: readonly unknown[]): { open: number; done: number } {
 	for (const phase of phases) {
 		if (!object(phase) || !Array.isArray(phase.tasks)) continue;
 		for (const task of phase.tasks) {
-			if (object(task) && typeof task.status === "string" && DONE_TODO.has(task.status)) done++;
+			if (object(task) && typeof task.status === "string" && TODO_DONE.has(task.status)) done++;
 			else open++;
 		}
 	}
@@ -103,9 +99,9 @@ export function classifyStall(e: ReconcileEvidence, record: SessionRecord | null
 	if (record === null) return { verdict: keep("stall_session_unread"), recheckAt: null };
 	const last = Math.max(at(storeActivityAt), record.lastActivityAt === null ? -Infinity : at(record.lastActivityAt));
 	if (now - last < stallMs) return { verdict: keep("stall_recent_activity"), recheckAt: last + stallMs };
-	if (record.lifecycle !== null && ACTIVE.has(record.lifecycle)) return { verdict: keep("stall_still_running"), recheckAt: null };
+	if (record.lifecycle !== null && LIFECYCLE_ACTIVE.has(record.lifecycle)) return { verdict: keep("stall_still_running"), recheckAt: null };
 	const ambiguous = e.children === null ? "children_unknown"
-		: record.lifecycle === null || !ENDED.has(record.lifecycle) ? "lifecycle_unknown"
+		: record.lifecycle === null || !LIFECYCLE_ENDED.has(record.lifecycle) ? "lifecycle_unknown"
 		: record.todo !== null && record.todo.open === 0 && record.todo.done > 0 ? "todo_done_without_report"
 		: null;
 	const evidence: Record<string, unknown> = {

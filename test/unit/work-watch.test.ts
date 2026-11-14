@@ -590,7 +590,7 @@ test("every reconcile confirm reason has a ko and en alert summary, and the firs
 		expect(text.ko).toContain("prior_command_unknown");
 		seen.add(text.en);
 	}
-	expect(seen.size).toBe(3);
+	expect(seen.size).toBe(4);
 });
 
 test("a reconcile confirm alert is not the work's own report: the stopped work still draws a status request (bug 282)", () => {
