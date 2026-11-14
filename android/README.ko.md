@@ -47,6 +47,8 @@
 
 1.1.0-beta.4(`versionCode` 36)에서는 질문 카드를 채팅과 같은 Markdown으로 그리고, 도구 권한 카드를 도구 단위로 보입니다(동작 한 번 확인 카드와 탭 고르기 없음). 릴리스 노트: [docs/releases/1.1.0-beta.4.ko.md](../docs/releases/1.1.0-beta.4.ko.md).
 
+1.1.0-beta.5(`versionCode` 37)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.1.0-beta.5.ko.md](../docs/releases/1.1.0-beta.5.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh

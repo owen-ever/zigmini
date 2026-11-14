@@ -47,6 +47,8 @@ Release 1.1.0-beta.3 (`versionCode` 35) makes the `@` Mac file sheet browse fold
 
 Release 1.1.0-beta.4 (`versionCode` 36) draws question cards with chat Markdown and shows tool permission cards per tool (no per-action confirm card, no tab picker). Release notes: [docs/releases/1.1.0-beta.4.md](../docs/releases/1.1.0-beta.4.md).
 
+Release 1.1.0-beta.5 (`versionCode` 37) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.1.0-beta.5.md](../docs/releases/1.1.0-beta.5.md).
+
 ## Build (only inside Docker)
 
 ```sh
