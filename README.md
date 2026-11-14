@@ -221,6 +221,8 @@ Release 1.1.0-beta.3 (2026-11-13 KST, Android `versionCode` 35) lets registered 
 
 Release 1.1.0-beta.4 (2026-11-13 KST, Android `versionCode` 36) makes an agent's tool permission cover the whole tool, draws question cards as Markdown and removes the recovery error shown right after an update. Notes: [docs/releases/1.1.0-beta.4.md](docs/releases/1.1.0-beta.4.md).
 
+Release 1.1.0-beta.5 (2026-11-14 KST, Android `versionCode` 37) makes work reconcile read the session record of a long-stalled work and close it or ask main (bug 335). Notes: [docs/releases/1.1.0-beta.5.md](docs/releases/1.1.0-beta.5.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
