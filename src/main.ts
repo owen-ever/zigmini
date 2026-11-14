@@ -1043,13 +1043,22 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "GET") {
+		const conv = url.searchParams.get("conv");
+		if (conv !== null && conv !== "main" && !requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
 		try {
-			return Response.json(await hub.models());
+			const info = await hub.models(conv ?? "main");
+			return Response.json(conv === "main" ? { ...info, conv, source: "global", dedicated: null, sessionActive: hub.hasSession("main") } : info);
 		} catch (error) {
+			if (conv !== null) {
+				const missing = error instanceof Error && error.message === "unknown_conversation";
+				return Response.json({ error: missing ? "unknown_conversation" : "model_state_unavailable" }, { status: missing ? 404 : 503 });
+			}
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "PUT") {
+		const conv = url.searchParams.get("conv");
+		if (conv !== null && conv !== "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
 		const body = (await req.json().catch(() => null)) as { provider?: unknown; modelId?: unknown } | null;
 		if (typeof body?.provider !== "string" || typeof body.modelId !== "string") return Response.json({ error: "provider_and_model_required" }, { status: 400 });
 		try {

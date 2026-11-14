@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix (improvement 348 / bug 347, server increment): global model changes target main and sessions proven to inherit the gateway default. Dedicated models, including common-default and same-valued models, and sessions with unknown model sources are protected. Model definition changes apply to new sessions, not sessions that stay open or reconnect. Conversation-scoped model reads do not start an unstarted agent; non-main scoped writes are rejected. Existing no-query main GET/PUT responses and `model.changed` data stay unchanged. No data migration. The editor model picker and top-bar designation/lock are not part of this increment.
+
 - Docs: added the 1.1.0-beta.5 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.5/local-ci-5e743c5e.md`; operator permission for this release only, no new CI failure compared with 1.1.0-beta.4). Record only; no behavior change.
 
 ## 1.1.0-beta.5 - 2026-11-14

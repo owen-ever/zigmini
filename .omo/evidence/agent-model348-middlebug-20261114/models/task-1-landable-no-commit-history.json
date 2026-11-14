@@ -1,0 +1,19 @@
+{
+  "kind": "LandableHandoffHistory",
+  "task": 1,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "result": "no_commit",
+  "commit_sha": null,
+  "exact_committed_paths": [],
+  "adversarial_verdict_at_that_time": "needs-human-review",
+  "permits_following_commit_at_that_time": false,
+  "increment_docs_status_at_that_time": "missing",
+  "scan_status_at_that_time": "prior scan excluded that handoff",
+  "recorded_blockers_at_that_time": [
+    "Independent AdversarialVerify verdict was needs-human-review and permitsFollowingCommit was false.",
+    "Required task-1-increment-docs.json was missing.",
+    "The successful security scan predated the handoff."
+  ],
+  "superseded_by": "The current task-1-landable.json records the later verified commit result."
+}

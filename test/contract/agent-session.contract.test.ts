@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { enrollDevice } from "../fixtures/enroll-device.ts";
 import { startSessionRpc } from "../fixtures/agent-session.ts";
+import { deepStrictEqual } from "node:assert/strict";
 import { definition } from "../unit/agent-session.guards.ts";
 import { connectSocket, freePort, startQuestionGateway, stopQuestionGateway, type GatewayProcess, type SocketClient } from "./question-notifications.harness.ts";
 
@@ -15,6 +16,151 @@ interface Agent {
 	readonly appliedSha: string | null;
 	readonly staleReason?: string;
 }
+
+async function curlModel(base: string, path = "/api/model", payload?: unknown) {
+	const child = Bun.spawn(["curl", "-sS", "-i", "--max-time", "10",
+		...(payload === undefined ? [] : ["-X", "PUT", "-H", "content-type: application/json", "--data", JSON.stringify(payload)]),
+		`${base}${path}`], { stdout: "pipe", stderr: "pipe" });
+	const [code, raw, error] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+	expect([code, error]).toEqual([0, ""]);
+	const [headers, body] = raw.split("\r\n\r\n");
+	console.log("MODEL_HTTP", JSON.stringify({ path, payload, raw }));
+	return { status: Number(headers?.split(" ")[1]), data: JSON.parse(body ?? "") };
+}
+
+test("A12 main model HTTP and event data preserve the captured contract", async () => {
+	await fixture(async t => {
+		// Given the same synthetic catalog and clean main session on both sides of the change.
+		const web = await t.web();
+		const before = await curlModel(t.base);
+		const changed = web.wait("main model changed", e => e.type === "model.changed");
+		// When the original no-query JSON PUT chooses the exact provider/model pair.
+		const put = await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" });
+		const event = await changed;
+		const after = await curlModel(t.base);
+		// Then neither the API nor any field in model.changed.data differs from the pinned capture.
+		const capture = { before, put, after, eventData: event.data };
+		console.log("MAIN_CONTRACT_CAPTURE", JSON.stringify(capture));
+		const baseline = join(import.meta.dir, "../../.omo/evidence/agent-model348-middlebug-20261114/models/main-contract-before.json");
+		expect(existsSync(baseline)).toBe(true);
+		deepStrictEqual(capture, JSON.parse(await Bun.file(baseline).text()).capture);
+		expect(put.status).toBe(200);
+		expect(after.data.current).toEqual({ provider: "provider-a", id: "model-y", name: "Model Y A" });
+	});
+}, 30_000);
+
+test("A01 A02 A03 A05 scoped HTTP reads and global PUT isolate live session models", async () => {
+	await fixture(async t => {
+		// Given main, inherited, own, same-valued, cleared and common dedicated sessions.
+		const web = await t.web();
+		const global = await t.create();
+		await barrier(t, "main");
+		await barrier(t, global.convId);
+		const own = await t.create("model: { provider: provider-b, modelId: model-x }");
+		const same = await t.create("model: { provider: provider-a, modelId: model-x }");
+		const cleared = await t.create("model: { provider: provider-b, modelId: model-x }");
+		for (const agent of [own, same, cleared]) await barrier(t, agent.convId);
+		expect((await t.api(`/api/agents/${cleared.id}`, "PUT", { source: definition() })).status).toBe(200);
+		expect((await t.api("/api/agents/defaults", "PUT", { source: "---\nmodel: { provider: provider-b, modelId: model-x }\n---\n" })).status).toBe(200);
+		const common = await t.create();
+		await barrier(t, common.convId);
+		const unstarted = await t.create("model: { modelId: model-y }");
+		const unstartedInfo = await curlModel(t.base, `/api/model?conv=${unstarted.convId}`);
+		expect(unstartedInfo.data).toMatchObject({ conv: unstarted.convId, source: "dedicated", current: null,
+			pending: null, sessionActive: false, dedicated: { provider: "provider-b", id: "model-y" } });
+		expect(opens(t.rpc).filter(c => typeof c.context === "object" && c.context !== null &&
+			"zgw_conv" in c.context && c.context.zgw_conv === unstarted.convId)).toHaveLength(0);
+		const initial = await curlModel(t.base, "/api/model");
+		const scopedBefore = [];
+		for (const agent of [global, own, same, cleared, common]) {
+			scopedBefore.push(await curlModel(t.base, `/api/model?conv=${agent.convId}`));
+		}
+		const frameMark = t.rpc.calls.length;
+		const changed = web.wait("global change", e => e.type === "model.changed", web.events.length);
+		// When the original global JSON PUT is used.
+		const result = await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" });
+		expect(result.status).toBe(200);
+		await changed;
+		// Then both RPC recipients and actual subsequent state prove the same isolation.
+		const frames = t.rpc.calls.slice(frameMark).filter(c => c.name === "zgw.set_model");
+		expect(frames.map(c => c.sessionId).sort()).toEqual(["rpc-main", `rpc-${global.convId}`].sort());
+		const scopedAfter = [];
+		for (const agent of [global, own, same, cleared, common]) {
+			const response = await curlModel(t.base, `/api/model?conv=${agent.convId}`);
+			expect(response.data).toMatchObject({ conv: agent.convId, sessionActive: true,
+				source: agent === global ? "global" : "dedicated", current: { id: agent === global ? "model-y" : "model-x" } });
+			scopedAfter.push(response);
+		}
+		expect((await curlModel(t.base)).data.current.id).toBe("model-y");
+		console.log("MODEL_HAPPY", JSON.stringify({ convs: { global: global.convId, own: own.convId, same: same.convId,
+			cleared: cleared.convId, common: common.convId, unstarted: unstarted.convId }, initial, scopedBefore, scopedAfter, frames,
+			states: Object.fromEntries(["main", global.convId, own.convId, same.convId, cleared.convId, common.convId]
+				.map(conv => [conv, t.rpc.modelState(conv)])) }));
+	});
+}, 30_000);
+
+test("A11 model HTTP failures preserve scope, current and pending without fallback", async () => {
+	await fixture(async t => {
+		// Given an unstarted private agent; rejected scope writes must precede every RPC.
+		await t.web();
+		const agent = await t.create();
+		const mark = t.rpc.calls.length;
+		const scoped = await curlModel(t.base, `/api/model?conv=${agent.convId}`, { provider: "provider-a", modelId: "model-y" });
+		expect(scoped).toEqual({ status: 400, data: { error: "model_change_scope_unsupported" } });
+		expect(t.rpc.calls).toHaveLength(mark);
+		const missing = await curlModel(t.base, "/api/model?conv=invalid-conv");
+		expect(missing.status).toBe(404);
+		expect(t.rpc.calls).toHaveLength(mark);
+		expect((await t.api(`/api/agents/${agent.id}/delete`, "POST", { name: "Coach" })).status).toBe(200);
+		const archived = await curlModel(t.base, `/api/model?conv=${agent.convId}`);
+		expect(archived.status).toBe(404);
+		expect(t.rpc.calls).toHaveLength(mark);
+		const active = await t.create();
+		await barrier(t, active.convId);
+		// A fresh open proves no rejected scoped write changed the persistent creation default.
+		expect(opens(t.rpc)[0]?.provider).toBeUndefined();
+		const badPair = await curlModel(t.base, "/api/model", { provider: "provider-b", modelId: "model-y" });
+		expect(badPair.status).toBe(400);
+		const malformed = await curlModel(t.base, "/api/model", { provider: {}, modelId: "model-y" });
+		expect(malformed).toEqual({ status: 400, data: { error: "provider_and_model_required" } });
+		t.rpc.switchMode("main", "pending");
+		const held = await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" });
+		expect(held.data).toMatchObject({ current: { id: "model-x" }, pending: { id: "model-y" } });
+		t.rpc.switchMode("main", "reject");
+		// When native authentication refuses the next valid choice.
+		const rejected = await curlModel(t.base, "/api/model", { provider: "provider-b", modelId: "model-x" });
+		expect(rejected.status).toBe(503);
+		const actual = await curlModel(t.base);
+		expect(actual.data).toMatchObject({ current: { id: "model-x" }, pending: { id: "model-y" } });
+		t.rpc.failState(active.convId);
+		const failedRead = await curlModel(t.base, `/api/model?conv=${active.convId}`);
+		expect(failedRead).toEqual({ status: 503, data: { error: "model_state_unavailable" } });
+		// Then failures never substitute main for the selected agent or claim a native rollback.
+		console.log("MODEL_FAILURE", JSON.stringify({ convs: { archived: agent.convId, active: active.convId },
+			scoped, missing, archived, badPair, malformed, held, rejected, actual, failedRead, calls: t.rpc.calls,
+			states: { main: t.rpc.modelState("main"), agent: t.rpc.modelState(active.convId) } }));
+	});
+}, 30_000);
+
+test("A05 private scoped model HTTP is absent on the enrolled app port", async () => {
+	await fixture(async t => {
+		// Given a valid app credential, which still grants no access to private agent conversations.
+		await t.web();
+		const agent = await t.create("model: { provider: provider-b, modelId: model-x }");
+		const userAgent = "zigmini-android/test (Android 16; Contract)";
+		const { credential } = await enrollDevice(t.base, t.app, t.home, userAgent);
+		const mark = t.rpc.calls.length;
+		// When the authenticated app requests a private conversation's scoped model.
+		const response = await fetch(`${t.app}/api/model?conv=${agent.convId}`, {
+			headers: { "user-agent": userAgent, cookie: `zgw_device=${credential}` }, signal: AbortSignal.timeout(10_000),
+		});
+		const body = await response.json();
+		// Then credentials do not expose the conversation or cause any native open/read.
+		expect([response.status, body]).toEqual([404, { error: "unknown_conversation" }]);
+		expect(t.rpc.calls).toHaveLength(mark);
+		console.log("MODEL_PRIVATE", JSON.stringify({ conv: agent.convId, status: response.status, body, rpcDelta: t.rpc.calls.length - mark }));
+	});
+}, 30_000);
 
 async function curlDetail(base: string, id: string): Promise<Agent> {
 	const child = Bun.spawn(["curl", "-sS", "-i", "--max-time", "10", `${base}/api/agents/${id}`], { stdout: "pipe", stderr: "pipe" });
@@ -145,11 +291,19 @@ async function fixture(run: (t: {
 		try { for (const client of clients) await client.close(); }
 		finally {
 			try { await stopQuestionGateway(gateway); }
-			finally { rpc.stop(); rmSync(home, { recursive: true, force: true }); }
+			finally {
+				rpc.stop();
+				for (const released of [port, appPort, Number(new URL(rpc.url).port)]) {
+					const probe = Bun.serve({ hostname: "127.0.0.1", port: released, fetch: () => new Response() });
+					probe.stop(true);
+				}
+				console.log("MODEL_CLEANUP", JSON.stringify({ ports: [port, appPort, Number(new URL(rpc.url).port)], released: true }));
+				renameSync(home, join(tmpdir(), `retired-${basename(home)}`));
+			}
 		}
 	}
 	expect(existsSync(home)).toBe(false);
-	console.log("AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-removed");
+	console.log("AGENT_SESSION_QA cleanup=gateway-exited,rpc-stopped,sockets-closed,temp-home-retired");
 }
 
 test("first web message opens the knowledge cwd with merged fake model and agent context", async () => {
