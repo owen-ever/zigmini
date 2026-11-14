@@ -121,6 +121,7 @@ const NOTE_ADMISSION_FAILED: Text = { en: "The command could not be delivered to
 const RECONCILE_NOTES: Readonly<Record<string, Text>> = {
 	reconcile_session_closed: { en: "Closed because the work session ended without a report", ko: "작업 세션이 보고 없이 닫혀 실패로 정리했습니다" },
 	reconcile_cancel_unreachable: { en: "Cancelled because the cancel command could not reach a work that was not running", ko: "실행 중이 아닌 작업에 취소 명령이 닿지 못해 취소로 정리했습니다" },
+	reconcile_stalled: { en: "Closed because the work session record shows it stopped for 24 hours without finishing", ko: "작업 세션 기록상 끝나지 않은 채 24시간 멈춰 실패로 정리했습니다" },
 };
 /** Confirm alerts from housekeeping reconcile (bug 282): main reads the summary and asks the operator; the stored reason stays the key. */
 const CONFIRM_TAIL: Text = {
@@ -139,6 +140,10 @@ export const RECONCILE_CONFIRM_SUMMARIES: Readonly<Record<string, Text>> = {
 	reconcile_confirm_unreachable: {
 		en: `The last command could not reach the work session. ${CONFIRM_TAIL.en}`,
 		ko: `마지막 명령이 작업 세션에 닿지 못했습니다. ${CONFIRM_TAIL.ko}`,
+	},
+	reconcile_confirm_stalled: {
+		en: `The work stopped for 24 hours, but its session record does not show clearly whether it can be closed. ${CONFIRM_TAIL.en}`,
+		ko: `작업이 24시간 멈췄지만, 세션 기록만으로는 정리해도 되는지 분명하지 않습니다. ${CONFIRM_TAIL.ko}`,
 	},
 };
 const NOTE_REPORT: Text = { en: "Report: {summary}", ko: "보고: {summary}" };

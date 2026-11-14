@@ -3,11 +3,12 @@ import type { WorkCommand, WorkStatus } from "../../store.ts";
 /**
  * Evidence-only reconcile classifier for unfinished works (bug 282, .omo/plans/submitted-work-gc.md "State transition
  * table", renamed by .omo/plans/housekeeping.md "Names"). Pure: no clock, no store, no OMO client. Timestamps are
- * compared only with each other, never with the current time, so no age can ever decide a closure.
+ * compared only with each other, never with the current time, so no age can ever decide a closure. A keep this table gives a
+ * long-stalled work goes on to the session-record check in ./stall.ts (bug 335), where age only opens the session read.
  */
 
-export type ReconcileReason = "reconcile_cancel_unreachable" | "reconcile_session_closed";
-export type ReconcileConfirmReason = "reconcile_confirm_undelivered" | "reconcile_confirm_no_report" | "reconcile_confirm_unreachable";
+export type ReconcileReason = "reconcile_cancel_unreachable" | "reconcile_session_closed" | "reconcile_stalled";
+export type ReconcileConfirmReason = "reconcile_confirm_undelivered" | "reconcile_confirm_no_report" | "reconcile_confirm_unreachable" | "reconcile_confirm_stalled";
 
 export type ReconcileSession =
 	| { readonly kind: "readable"; readonly isStreaming: boolean; readonly stateReadAt: string }
