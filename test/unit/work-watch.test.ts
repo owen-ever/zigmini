@@ -578,7 +578,7 @@ test("a work closed by reconcile shows a note for its reason; other terminal rea
 });
 
 test("every reconcile confirm reason has a ko and en alert summary, and the first line of both languages differs (bug 282)", () => {
-	expect(Object.keys(RECONCILE_CONFIRM_SUMMARIES).sort()).toEqual(["reconcile_confirm_no_report", "reconcile_confirm_undelivered", "reconcile_confirm_unreachable"]);
+	expect(Object.keys(RECONCILE_CONFIRM_SUMMARIES).sort()).toEqual(["reconcile_confirm_no_report", "reconcile_confirm_stalled", "reconcile_confirm_undelivered", "reconcile_confirm_unreachable"]);
 	const seen = new Set<string>();
 	for (const [reason, text] of Object.entries(RECONCILE_CONFIRM_SUMMARIES)) {
 		expect(text.en.length).toBeGreaterThan(0);

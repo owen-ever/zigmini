@@ -10,6 +10,7 @@ import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/r
 import { say } from "./server-text.ts";
 import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
+import { classifyStall, sessionRecord, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -71,6 +72,8 @@ export interface WorkRouterOptions {
 	audit?: AuditSink;
 	/** The reconcile items changed; housekeeping rescans its reconcile-work collector. */
 	onReconciled?(): void;
+	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
+	stallMs?: number;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -137,6 +140,9 @@ export class WorkRouter {
 	private readonly lifecycle = new Map<string, { kind: "closed"; reason: string; at: string }>();
 	private readonly lastState = new Map<string, StateRead>();
 	private readonly reconciled = new Map<string, ReconcileItem>();
+	// Bug 335: one stall re-check timer per work, and the last stall keep written to the audit log per work.
+	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
+	private readonly stallKept = new Map<string, string>();
 	private wholeReads: Promise<unknown> = Promise.resolve();
 	private generation = 0;
 	private stopped = false;
@@ -880,6 +886,9 @@ export class WorkRouter {
 		this.admissionFailed.clear();
 		this.lifecycle.clear();
 		this.lastState.clear();
+		for (const timer of this.stallTimers.values()) clearTimeout(timer);
+		this.stallTimers.clear();
+		this.stallKept.clear();
 	}
 
 	private refuse(workId: string, error: unknown): void {
@@ -929,8 +938,76 @@ export class WorkRouter {
 				try { await this.reconcile(workId); } catch (error) { if (generation === this.generation) this.refuse(workId, error); }
 			}
 			const evidence = this.collect(workId, generation);
-			if (evidence) this.applyVerdict(workId, evidence, classify(evidence));
+			if (!evidence) return;
+			const verdict = classify(evidence);
+			if (stallCandidate(verdict, evidence)) await this.stallCheck(workId, generation, evidence, verdict);
+			else this.applyVerdict(workId, evidence, verdict);
 		} catch (error) { this.fail(error); }
+	}
+
+	/**
+	 * Bug 335: a stalled work no evidence row decides. Before the stall time one timer re-runs the evaluation; after it the
+	 * whole work session is read (one whole-session read at a time) and decides (src/housekeeping/reconcile/stall.ts).
+	 */
+	private async stallCheck(workId: string, generation: number, evidence: ReconcileEvidence, verdict: ReconcileVerdict): Promise<void> {
+		const stallMs = this.options.stallMs ?? STALL_MS;
+		const due = stallDueAt(this.storeActivity(workId), stallMs);
+		if (Date.now() < due) {
+			this.armStall(workId, due);
+			this.applyVerdict(workId, evidence, verdict);
+			return;
+		}
+		let record: SessionRecord | null = null;
+		let readError: string | null = null;
+		try {
+			const binding = await this.ensure(this.work(workId));
+			const entries = await this.wholeSession(binding.sessionId, () => this.current(workId, binding));
+			if (entries) record = sessionRecord(entries, workId);
+		} catch (error) { readError = errorText(error); }
+		if (!this.ready || generation !== this.generation) return;
+		// The read takes time: decide from the evidence as it is now, and only while it is still a stall candidate.
+		const fresh = this.collect(workId, generation);
+		if (!fresh) return;
+		const base = classify(fresh);
+		if (!stallCandidate(base, fresh)) return this.applyVerdict(workId, fresh, base);
+		const result = classifyStall(fresh, record, this.storeActivity(workId), Date.now(), stallMs);
+		if (result.recheckAt !== null) this.armStall(workId, result.recheckAt);
+		if (result.verdict.kind === "keep") this.auditStallKeep(workId, fresh, result.verdict.why, record, readError);
+		this.applyVerdict(workId, fresh, result.verdict);
+	}
+
+	/** The latest activity the store knows: the latest command's acceptance (or creation) and the work's latest own report. */
+	private storeActivity(workId: string): string {
+		const latest = this.store.listWorkCommands(workId).at(-1);
+		const times = [latest?.acceptedAt ?? latest?.createdAt ?? this.work(workId).createdAt, ...this.store.listWorkUpdates(workId)
+			.filter((u) => reportKinds.has(u.kind) && !(record(u.details) && u.details.source === "watcher")).map((u) => u.receivedAt)];
+		return new Date(Math.max(...times.map((time) => Date.parse(time)))).toISOString();
+	}
+
+	private armStall(workId: string, at: number): void {
+		const previous = this.stallTimers.get(workId);
+		if (previous) clearTimeout(previous);
+		const timer = setTimeout(() => {
+			this.stallTimers.delete(workId);
+			if (!this.ready) return;
+			void this.reconcile(workId).then(() => this.schedule(workId), (error: unknown) => {
+				this.refuse(workId, error);
+				this.schedule(workId);
+			});
+		}, Math.max(0, at - Date.now()));
+		timer.unref?.();
+		this.stallTimers.set(workId, timer);
+	}
+
+	/** A stalled work past the stall time that is kept: one audit line per work, reason and command. */
+	private auditStallKeep(workId: string, evidence: ReconcileEvidence, why: string, session: SessionRecord | null, error: string | null): void {
+		const latest = evidence.latest!;
+		const key = `${why}:${latest.id}`;
+		if (this.stallKept.get(workId) === key) return;
+		this.stallKept.set(workId, key);
+		this.audit({ id: `reconcile:stall_keep:${latest.id}`, target: workId, verdict: "keep", method: null, ok: true, ...(error === null ? {} : { error }),
+			evidence: { why, commandId: latest.id, commandSeq: latest.seq, children: evidence.children, session: evidence.session,
+				storeActivityAt: this.storeActivity(workId), record: session } });
 	}
 
 	private applyVerdict(workId: string, evidence: ReconcileEvidence, verdict: ReconcileVerdict): void {

@@ -2760,3 +2760,61 @@ for (const [label, answer] of [
 		expect(t.errors).toEqual([]);
 	});
 }
+
+// Bug 335: work 10099181 after an update restart. Nine received commands, a progress report on the last one, the engine
+// connection cut (unknown/omo_disconnected), no session_closed, and a held session with open todo tasks for ten days.
+// The children come from OMO's `omo.task.list` answer through the real WorkWatcher, as src/main.ts wires them.
+async function stalledFixture(t: ReturnType<typeof watchedRig>) {
+	const { work, command } = await t.start();
+	await settled(t.router, work.id);
+	const sessionId = t.bound.at(-1)!.owner.sessionId;
+	for (let seq = 2; seq <= 9; seq++) {
+		const next = t.store.addWorkCommand(work.id, { kind: "instruct", requestKey: `stalled-${seq}`, sourceSessionPath: main, payload: { instructions: `step ${seq}` } });
+		t.store.setWorkCommandDelivery(next.id, "accepted");
+	}
+	t.store.recordWorkUpdate(work.id, { sourceKey: "stalled-report-9", kind: "progress", commandSeq: 9, summary: "updating", details: {} });
+	t.store.observeWork(work.id, "unknown", "omo_disconnected");
+	const at = Date.now() - 10 * 24 * 3_600_000;
+	const time = (offset: number) => new Date(at + offset).toISOString();
+	const db = Reflect.get(t.store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
+	db.query("UPDATE work_commands SET created_at = ?, accepted_at = ? WHERE work_id = ?").run(time(0), time(0), work.id);
+	db.query("UPDATE work_updates SET received_at = ? WHERE work_id = ?").run(time(7000), work.id);
+	t.omo.entries.set(sessionId, [
+		{ id: "todo", type: "custom", customType: "senpi.todo-state", timestamp: time(1000), data: { phases: [{ tasks: [{ status: "completed" }, { status: "pending" }] }] } },
+		{ id: "report-9", type: "custom", customType: "zgw.work_report", timestamp: time(7000), data: { work_id: work.id, kind: "progress", command_seq: 9 } },
+		{ id: "reply-9", type: "message", timestamp: time(47_000), message: { role: "assistant", content: [{ type: "text", text: "updating" }] } },
+		{ id: "held", type: "custom", customType: "session-lifecycle", timestamp: time(3 * 24 * 3_600_000), data: { state: "held" } },
+	]);
+	t.store.setWorkEntryCursor(work.id, "report-9");
+	return { work, command, latest: t.store.listWorkCommands(work.id).at(-1)! };
+}
+
+test("bug 335: the 10099181 stalled work closes as reconcile_stalled after a gateway restart, from its session record", async () => {
+	const t = watchedRig();
+	t.omo.taskList = { parent_session_id: "durable-worker-1", tasks: [] };
+	const { work, latest } = await stalledFixture(t);
+	const prompts = t.omo.count("prompt");
+	const router = await t.restart(t.router);
+	await settled(router, work.id);
+	expect(t.store.getWork(work.id)).toMatchObject({ status: "failed", statusReason: "reconcile_stalled" });
+	expect(t.audit.map((line) => [line.verdict, line.id])).toEqual([["act", `reconcile:reconcile_stalled:${latest.id}`]]);
+	expect(t.audit[0]?.evidence).toMatchObject({ row: "S1", commandSeq: 9, lifecycle: "held", children: 0, todo: { open: 1, done: 1 },
+		lastReport: { kind: "progress", commandSeq: 9 } });
+	expect(t.omo.count("prompt")).toBe(prompts);
+	expect(t.errors).toEqual([]);
+});
+
+test("bug 335: without a child-task answer the same stalled work is not closed and main is asked once", async () => {
+	const t = watchedRig();
+	t.omo.taskList = null;
+	const { work, latest } = await stalledFixture(t);
+	let router = await t.restart(t.router);
+	await settled(router, work.id);
+	router = await t.restart(router);
+	await settled(router, work.id);
+	expect(t.store.getWork(work.id)?.status).toBe("unknown");
+	const id = `reconcile:reconcile_confirm_stalled:${latest.id}`;
+	expect(t.store.listWorkUpdates(work.id).filter((u) => u.sourceKey === id)).toHaveLength(1);
+	expect(t.audit.map((line) => [line.verdict, line.id, line.evidence?.ambiguous])).toEqual([["confirm", id, "children_unknown"]]);
+	expect(t.errors).toEqual([]);
+});
