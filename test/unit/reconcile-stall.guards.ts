@@ -81,7 +81,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 	store.createConversation("main", "main");
 	const main = join(dir, "main.jsonl");
 	store.setThread("main", main);
-	const world = { streaming: false, entries: [] as Entry[], entriesError: null as Error | null, entriesGate: null as Promise<void> | null,
+	const world = { streaming: false, stateError: null as Error | null, entries: [] as Entry[], entriesError: null as Error | null, entriesGate: null as Promise<void> | null,
 		prompts: 0, wholeReads: 0, readStarted: Promise.withResolvers<void>() };
 	const audit: AuditLine[] = [];
 	const auditWaiters: (() => void)[] = [];
@@ -104,7 +104,10 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 					const at = world.entries.findIndex((entry) => entry.id === params.since);
 					result = { entries: at < 0 ? world.entries : world.entries.slice(at + 1) };
 				}
-			} else if (type === "get_state") result = { isStreaming: world.streaming };
+			} else if (type === "get_state") {
+				if (world.stateError) throw world.stateError;
+				result = { isStreaming: world.streaming };
+			}
 			else if (type === "prompt") { world.prompts++; result = { disposition: "started" }; }
 			return result as T;
 		},
@@ -117,13 +120,13 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 	const workId = created.work.id;
 	const db = Reflect.get(store, "db") as { query(sql: string): { run(...args: unknown[]): unknown } };
 	/** Nine received commands, the last one answered by a progress report, all at `at`; the engine connection then cut. */
-	const stall = (at: number) => {
+	const stall = (at: number, report = true) => {
 		store.setWorkCommandDelivery(created.command.id, "accepted");
 		for (let seq = 2; seq <= 9; seq++) {
 			const command = store.addWorkCommand(workId, { kind: "instruct", requestKey: `cmd-${seq}`, sourceSessionPath: main, payload: { instructions: `step ${seq}` } });
 			store.setWorkCommandDelivery(command.id, "accepted");
 		}
-		store.recordWorkUpdate(workId, { sourceKey: "report-9", kind: "progress", commandSeq: 9, summary: "updating", details: {} });
+		if (report) store.recordWorkUpdate(workId, { sourceKey: "report-9", kind: "progress", commandSeq: 9, summary: "updating", details: {} });
 		store.observeWork(workId, "unknown", "omo_disconnected");
 		db.query("UPDATE work_commands SET created_at = ?, accepted_at = ? WHERE work_id = ?").run(iso(at), iso(at), workId);
 		db.query("UPDATE work_updates SET received_at = ? WHERE work_id = ?").run(iso(at), workId);
@@ -147,7 +150,7 @@ function rig(m: Modules, wire: Partial<WorkRouterOptions> = {}) {
 	});
 	const alerts = () => store.listWorkUpdates(workId).filter((u) => (u.details as Record<string, unknown> | null)?.reconcile === true);
 	const cleanup = () => { router.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); };
-	return { store, router, world, audit, errors, workId, stall, latest, own, drain, ready, again, nextAudit, alerts, main, cleanup };
+	return { store, router, omo, world, audit, errors, workId, stall, latest, own, drain, ready, again, nextAudit, alerts, main, cleanup };
 }
 
 async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => Promise<void>, wire: Partial<WorkRouterOptions> = {}) {
@@ -176,6 +179,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		];
 		deepStrictEqual(read(odd, "w-1"), { lastActivityAt: iso(NOW - DAY), lifecycle: null, todo: { open: 2, done: 1 }, lastReport: null });
 		deepStrictEqual(read([], "w-1"), { lastActivityAt: null, lifecycle: null, todo: null, lastReport: null });
+		strictEqual(read([{ type: "message", timestamp: "not a time" }], "w-1").lastActivityAt, null, "an invalid time is no activity");
+		strictEqual(read([{ type: "message", timestamp: "2026-11-13T03:00:00.000Z" }, { type: "message", timestamp: "2026-11-13T03:00:00Z" }], "w-1").lastActivityAt,
+			"2026-11-13T03:00:00.000Z", "an equal time does not replace the first one");
+		deepStrictEqual(read([
+			{ type: "custom", customType: "session-lifecycle" },
+			{ type: "custom_message", customType: "session-lifecycle", data: { state: "running" } },
+			{ type: "custom", customType: "other", data: { phases: [{ tasks: [{ status: "pending" }] }] } },
+		], "w-1"), { lastActivityAt: null, lifecycle: null, todo: null, lastReport: null }, "only the engine's own custom entries count");
 	} },
 	{ name: "candidate-is-a-received-instruct-idle-keep-of-no-row-or-unknown-children", run: ({ stall: { stallCandidate } }) => {
 		strictEqual(stallCandidate(keep("no_row"), evidence()), true);
@@ -287,6 +298,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.ready();
 		deepStrictEqual(t.audit.map((l) => l.evidence?.why), ["stall_still_running", "stall_recent_activity", "stall_recent_activity"], "a new connection logs again");
 	}) },
+	{ name: "router-a-not-due-candidate-drops-an-older-confirm", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now() - 60_000, false);
+		await t.ready();
+		deepStrictEqual(t.router.reconcileItems().map((i) => i.reason), ["reconcile_confirm_no_report"], "row A2 first");
+		t.store.recordWorkUpdate(t.workId, { sourceKey: "report-9", kind: "progress", commandSeq: 9, summary: "working", details: {} });
+		await t.again();
+		deepStrictEqual([t.router.reconcileItems(), t.own.stallTimers.has(t.workId)], [[], true], "the report answers the confirm; the stall timer waits");
+	}) },
+	{ name: "router-store-activity-is-the-latest-commands-acceptance", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now() - 10 * DAY, false);
+		const next = t.store.addWorkCommand(t.workId, { kind: "instruct", requestKey: "cmd-10", sourceSessionPath: t.main, payload: { instructions: "more" } });
+		t.store.setWorkCommandDelivery(next.id, "accepted");
+		await t.ready();
+		deepStrictEqual([t.alerts(), t.audit, t.world.wholeReads, t.own.stallTimers.has(t.workId)], [[], [], 0, true], "a command received now is activity");
+	}, { children: () => null }) },
+	{ name: "router-a-timer-whose-read-is-refused-records-the-refusal-and-evaluates", run: (m) => withRig(m, async (t) => {
+		t.stall(Date.now());
+		t.world.entries = stalledEntries(t.workId, Date.now() - 60_000);
+		await t.ready();
+		strictEqual(t.own.stallTimers.has(t.workId), true);
+		const line = t.nextAudit();
+		t.world.stateError = new m.client.OmoCommandError("get_state", "session_file_corrupt");
+		await line;
+		await t.drain();
+		deepStrictEqual(t.audit.map((l) => [l.verdict, l.id]), [["confirm", `reconcile:reconcile_confirm_unreachable:${t.latest().id}`]]);
+	}, { stallMs: 200 }) },
 	{ name: "router-unknown-children-ask-main-once", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now() - 10 * DAY);
 		await t.ready();
@@ -295,6 +332,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.alerts().map((u) => u.sourceKey), [id]);
 		deepStrictEqual(t.audit.map((l) => [l.verdict, l.id, l.evidence?.ambiguous]), [["confirm", id, "children_unknown"]]);
 		strictEqual(t.store.getWork(t.workId)?.status, "unknown");
+		const gate = Promise.withResolvers<void>();
+		t.world.entriesGate = gate.promise;
+		t.world.readStarted = Promise.withResolvers<void>();
+		const done = t.again();
+		await t.world.readStarted.promise;
+		t.omo.currentStatus = "disconnected";
+		gate.resolve();
+		await done;
+		deepStrictEqual(t.router.reconcileItems().map((i) => i.reason), ["reconcile_confirm_stalled"], "a read that ends after the client left changes nothing held");
 	}, { children: () => null }) },
 	{ name: "router-an-unreadable-session-keeps-with-the-error", run: (m) => withRig(m, async (t) => {
 		t.stall(Date.now() - 10 * DAY);
@@ -323,11 +369,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.world.entriesGate = gate.promise;
 			const done = t.ready();
 			await t.world.readStarted.promise;
+			t.world.streaming = true;
+			await t.router.reconcile(t.workId);
+			gate.resolve();
+			await done;
+			deepStrictEqual([t.store.getWork(t.workId)?.status, t.audit], ["running", []], "a session that runs again is no stall candidate");
+		});
+		await withRig(m, async (t) => {
+			t.stall(Date.now() - 10 * DAY);
+			const gate = Promise.withResolvers<void>();
+			t.world.entriesGate = gate.promise;
+			const done = t.ready();
+			await t.world.readStarted.promise;
 			await t.router.onStatus("disconnected");
 			gate.resolve();
 			await done.catch(() => undefined);
 			await t.drain();
 			deepStrictEqual([t.store.getWork(t.workId)?.status, t.audit], ["unknown", []], "a lost connection during the read decides nothing");
+		});
+		await withRig(m, async (t) => {
+			t.stall(Date.now() - 10 * DAY);
+			const gate = Promise.withResolvers<void>();
+			t.world.entriesGate = gate.promise;
+			const done = t.ready();
+			await t.world.readStarted.promise;
+			t.omo.currentStatus = "disconnected";
+			gate.resolve();
+			await done;
+			deepStrictEqual([t.store.getWork(t.workId)?.status, t.audit], ["unknown", []], "a client that is no longer ready decides nothing, before the router hears of it");
 		});
 	} },
 ];
