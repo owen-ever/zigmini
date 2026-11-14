@@ -1,0 +1,109 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T14:54:00.362Z",
+  "status": "producer-evidence-complete",
+  "approval": false,
+  "kind": "FailureBoundaryEvidence",
+  "historical_report": "history/task-6-failure-pre-followup.json",
+  "first_harness_signature": "isolated real-UI startup | error: omo connect failed: omo_requester_unavailable",
+  "historical_harness_log": "recovery-runtime-failure.log",
+  "original_red": {
+    "artifact": "red-unit.log",
+    "exit_code": 1,
+    "passed": 67,
+    "failed": 5,
+    "first_product_failure": "B01 expected zero picks; actual picked 옵션",
+    "reused": true
+  },
+  "corrected_harness": {
+    "dependency": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/result.json",
+    "actual_ready": "omo.status ready",
+    "health_status": 200,
+    "model_status": 200,
+    "served_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+    "ports": [
+      62521,
+      62522,
+      62520
+    ],
+    "provider_requests": 0,
+    "native_engines": 0
+  },
+  "actual_event_evidence": "actual-dom-events.json",
+  "mutation": {
+    "artifact": "mutation-run.log",
+    "command": "bun test test/mutation/slash-ime.test.ts",
+    "exit_code": 0,
+    "seed": 407480509,
+    "killed": 12,
+    "total": 12,
+    "survivors": 0,
+    "ms": 1178,
+    "max_count": 12,
+    "budget_ms": 120000,
+    "surveillance_numerator": 6,
+    "new_test_denominator": 8,
+    "ratio": 0.75,
+    "reused": true,
+    "additional_historical_slices": {
+      "seed": 1132185063,
+      "killed": [
+        9,
+        8,
+        8
+      ],
+      "repeated": false
+    }
+  },
+  "adversarial": [
+    {
+      "class": "malformed_input",
+      "status": "PASS",
+      "evidence": "actual-dom-events.json: unsupported double-slash, missing command, embedded slash and argument queries; Escape never picks or sends."
+    },
+    {
+      "class": "stale_state",
+      "status": "PASS",
+      "evidence": "actual-dom-events.json: late character keyup keeps confirm protected; blur/new composition/mouse and distinct keys release at explicit boundaries."
+    },
+    {
+      "class": "dirty_worktree",
+      "status": "PASS",
+      "evidence": "Five predecessor source/test SHA-256 values match harness-repair/result.json; no product/test edits by follow-up. Tracked diff SHA bcd7c10ed04aa2f672bc827d607d1f5deab339a700aa8d67ca97ccfd59217fbf; git diff --check exit 0."
+    },
+    {
+      "class": "cancel_resume",
+      "status": "PASS_WITH_HISTORICAL_LIMIT",
+      "evidence": "Same attempt/time resumed from preserved cancelled writer; corrected runtime reached actual UI; SIGTERM cleanup receipt is followup-cleanup.json. Earlier default-startup missing port evidence remains missing."
+    },
+    {
+      "class": "repeated_interruptions",
+      "status": "NA",
+      "reason": "The changed IME state is synchronous and has no resumable job. No repeated product interruption occurred in this execution; no artificial runtime restart is counted as IME acceptance."
+    },
+    {
+      "class": "hung_or_long_commands",
+      "status": "BOUNDED_CANCELLATION",
+      "evidence": "Runtime bounded by Perl 1000s and helper 900s; Aside 900s. Explicit runtime SIGTERM exercises the same cleanup before deadlines; no hang was synthesized."
+    },
+    {
+      "class": "flaky_tests",
+      "status": "PASS",
+      "evidence": "Exact synchronous event sequences plus MutationObserver-before-trigger and fetch-response signals with bounded rejection; no fixed sleep/poll in product tests or UI sequence."
+    },
+    {
+      "class": "misleading_success_output",
+      "status": "PASS",
+      "evidence": "Discarded zero-size hidden-menu captures rather than count screenshots as PASS. Real positive pick/send controls validate zero-count instrumentation. Native collaboration-binding failure is disclosed, not a successful model reply."
+    },
+    {
+      "class": "prompt_injection",
+      "status": "NA",
+      "reason": "No new instruction-bearing untrusted surface was introduced; synthetic command labels are data."
+    }
+  ],
+  "capture_failures_preserved": "Aside initial en-*.png hidden-menu batch and absolute screenshot path rejection remain in raw session output; only current-* files are submitted.",
+  "raw_log_policy": "Historical raw logs remain uncommitted and unchanged. Use safe derivative JSON for proposed delivery; do not commit private raw predecessor logs."
+}

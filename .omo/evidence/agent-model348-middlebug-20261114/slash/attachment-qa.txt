@@ -1,0 +1,1 @@
+Synthetic text used only to verify file-picker key ownership.

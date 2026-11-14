@@ -1,0 +1,398 @@
+{
+  "kind": "ProducerArtifactBindingReceipt",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T16:11:05.574Z",
+  "status": "16-of-16-current-bindings-verified",
+  "producer_claim_approval": false,
+  "independent_approval": false,
+  "scope": "Metadata-only binding. No runtime/browser/unit/mutation/event/scan run; no product/test/manual edit; no verifier-owned file moved or edited.",
+  "manifest": {
+    "file": "actual-surface-matrix.json",
+    "sha256": "336419adeed691c3e71f6408b4027ecbd5eeb7ea81c656d07df1be8c143b0973",
+    "current_pngs": 16,
+    "new_verifier_desktop_originals": 8,
+    "recovered_historical_mobile_originals": 8,
+    "missing_current_artifacts": 0
+  },
+  "artifact_bindings": [
+    {
+      "slot": "screenshots/current-en-light-1280-option.png",
+      "file": "verify-task-6/screenshots/independent-en-light-1280-option.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "40e4388ac636743fde07934e1e981c1ba38a1df6e21da5610f213c11e83fb1b4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 470254,
+      "old_recorded_sha256": "22a93fbd2ebbcf91d73007006473484e90e8a132ae84eab49e9d4df2bd53d850",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T15:58:16.586Z"
+    },
+    {
+      "slot": "screenshots/current-en-light-1280-device.png",
+      "file": "verify-task-6/screenshots/independent-en-light-1280-device.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "1d3b92a6f12a8fe37b856e2fa356f3d4771861a66b63f5e1d28abe8d4f19b65e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 469137,
+      "old_recorded_sha256": "cf56417aedfed14fdfbcc30892cba5b11bd7fd7a2a0cf29c38203e553dff6ab1",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T15:58:16.717Z"
+    },
+    {
+      "slot": "screenshots/current-en-light-390-option.png",
+      "file": "screenshots/current-en-light-390-option.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 68000,
+      "old_recorded_sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:43:47.838Z"
+    },
+    {
+      "slot": "screenshots/current-en-light-390-device.png",
+      "file": "screenshots/current-en-light-390-device.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 74489,
+      "old_recorded_sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:43:47.838Z"
+    },
+    {
+      "slot": "screenshots/current-en-dark-1280-option.png",
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-option.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "b96607e41f780a71fde8ba5ccd3731da10347ac2ed8d876a79f474f42fa7f5a1",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 452884,
+      "old_recorded_sha256": "2ee888bd5cbafd59a63a4672fafcc437a65025476c06df195ad3e9e9b2d98213",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T15:58:16.840Z"
+    },
+    {
+      "slot": "screenshots/current-en-dark-1280-device.png",
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-device.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "691eea3f22b283106ddfbecf2d4f995b98d4abf9370cf647b84003a96a51ead9",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 457226,
+      "old_recorded_sha256": "380ef9586280ad7a7c2350492f88f5b12b2ed67a7c8f939e0c3642f786f9b1fa",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T15:58:16.966Z"
+    },
+    {
+      "slot": "screenshots/current-en-dark-390-option.png",
+      "file": "screenshots/current-en-dark-390-option.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 67815,
+      "old_recorded_sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:44:13.356Z"
+    },
+    {
+      "slot": "screenshots/current-en-dark-390-device.png",
+      "file": "screenshots/current-en-dark-390-device.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 74423,
+      "old_recorded_sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:44:13.356Z"
+    },
+    {
+      "slot": "screenshots/current-ko-light-1280-option.png",
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-option.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "2a1786c05f5e9565d90a3ffab9a925ab9f811da80103bb8badc6429c0a0823a4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435321,
+      "old_recorded_sha256": "8e353dba7472630eb8ba75da496bba8cd1834f7a63d1f0de85766d12815dea09",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T16:00:29.577Z"
+    },
+    {
+      "slot": "screenshots/current-ko-light-1280-device.png",
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-device.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "b04755663b38af94fb81c8c7b74c0b83b7671685f2974dc94a51c5b9479006bb",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440594,
+      "old_recorded_sha256": "c85a90177c6858d2d7e47d4f194d84eb6b22ac0cf4be6d75ba0b68a370211970",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T16:00:29.699Z"
+    },
+    {
+      "slot": "screenshots/current-ko-light-390-option.png",
+      "file": "screenshots/current-ko-light-390-option.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 56587,
+      "old_recorded_sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:45:18.793Z"
+    },
+    {
+      "slot": "screenshots/current-ko-light-390-device.png",
+      "file": "screenshots/current-ko-light-390-device.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 59936,
+      "old_recorded_sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:45:18.793Z"
+    },
+    {
+      "slot": "screenshots/current-ko-dark-1280-option.png",
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-option.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "732df632e5427babd31760cc35372d32ccf1dfbad05eb31553db1460d532c04b",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435369,
+      "old_recorded_sha256": "6b5acbe182c67374b5cf9684f5875b1b1c166b143f01e2c09963de4935244ed5",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T16:00:29.822Z"
+    },
+    {
+      "slot": "screenshots/current-ko-dark-1280-device.png",
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-device.png",
+      "kind": "new_verifier_desktop_original",
+      "sha256": "e657dfad4dd16c6f88d30e3cae1d131156a9f13d255805e7be652af60561520e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440579,
+      "old_recorded_sha256": "cb7f5f53682fa3653ed0cb20d97aaf7192c903751b4569f7ea00b684e8aa4e1a",
+      "new_capture": true,
+      "original_sha_match": false,
+      "observed_at": "2026-11-14T16:00:29.949Z"
+    },
+    {
+      "slot": "screenshots/current-ko-dark-390-option.png",
+      "file": "screenshots/current-ko-dark-390-option.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 56524,
+      "old_recorded_sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:45:47.003Z"
+    },
+    {
+      "slot": "screenshots/current-ko-dark-390-device.png",
+      "file": "screenshots/current-ko-dark-390-device.png",
+      "kind": "recovered_historical_mobile_original",
+      "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "png_width": 780,
+      "png_height": 1688,
+      "bytes": 60009,
+      "old_recorded_sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "new_capture": false,
+      "original_sha_match": true,
+      "observed_at": "2026-11-14T14:45:47.003Z"
+    }
+  ],
+  "independent_surface": {
+    "result": "verify-task-6/current-surface-result.json",
+    "result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+    "index": "verify-task-6/screenshots/capture-index.json",
+    "index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+    "probe": "verify-task-6/current-input-probes.json",
+    "probe_sha256": "ce529d3c7466eb984ca43a15564aad8d6a8ad524019acd3f2d7b622f9a257143",
+    "probe_checkpoints": 11,
+    "ime_pass": true,
+    "attachment_pass": true,
+    "recall_pass": true,
+    "producer_claim_approved": false,
+    "verdict_refreshed": false,
+    "cleanup_receipt": "verify-task-6/ui-run-resources.json",
+    "all_owned_resources_closed": true,
+    "exact_emulation_reference_match": true,
+    "ports_rebound": [
+      64253,
+      64254,
+      64252
+    ],
+    "production_metadata": {
+      "fresh_added": 0,
+      "fresh_removed": 0,
+      "prior_added": 1,
+      "prior_removed": 0,
+      "prior_writer": "UNPROVEN",
+      "prior_record_preserved": true
+    }
+  },
+  "preservation": {
+    "source": {
+      "web/app.js": {
+        "sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "unchanged": true
+      },
+      "web/slash.js": {
+        "sha256": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+        "unchanged": true
+      },
+      "test/unit/slash-ime.test.ts": {
+        "sha256": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+        "unchanged": true
+      },
+      "test/unit/slash-ime.guards.ts": {
+        "sha256": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+        "unchanged": true
+      },
+      "test/mutation/slash-ime.test.ts": {
+        "sha256": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6",
+        "unchanged": true
+      },
+      "docs/manual.md": {
+        "sha256": "e57778e074488c7624a36ee2d9a9b2f0f21db89942b69a99ffaea2c0434e5cf2",
+        "unchanged": true
+      },
+      "docs/manual.ko.md": {
+        "sha256": "4da88d5247539ab3fc80221abb14b835e8d39971000e764018223cd3a958df2b",
+        "unchanged": true
+      },
+      "CHANGELOG.md": {
+        "sha256": "406329dd670309117688da7acc85b0ecdf129537a378b29adb43f89c4d084921",
+        "unchanged": true
+      }
+    },
+    "proof": {
+      "actual-dom-events.json": {
+        "sha256": "74988b61608a41784647a5b0bf87697a5b5d7b72a51cd0b751d209665e288d6e",
+        "unchanged": true
+      },
+      "baseline-unit.log": {
+        "sha256": "66f3002cdb97d0caafb7287e0852190fa1e9d38456babbf3588ac6270021b2e2",
+        "unchanged": true
+      },
+      "red-unit.log": {
+        "sha256": "3e6dc25be07a78e3f090da763de9d3b2fc5f04b4f385e1fd6435b6d92294f860",
+        "unchanged": true
+      },
+      "green-unit.log": {
+        "sha256": "b940f0eb757d819487df19f46d7bc4335296db068d6402960b1830feec194126",
+        "unchanged": true
+      },
+      "mutation-run.log": {
+        "sha256": "8f0a8d0e11a267c22cd284fea163227196647b2d828ccdf71e01ea0ace4d565a",
+        "unchanged": true
+      },
+      "mutation-slice-1of3.log": {
+        "sha256": "4eb5a0c1a409f9a4b93be14a2f0ed77abbc2dd04c3801534c89894eb614ec4fc",
+        "unchanged": true
+      },
+      "mutation-slice-2of3.log": {
+        "sha256": "c8d6f249c53565fb1e25a065a39014c567b447112b4ff743055cd2cf59b04518",
+        "unchanged": true
+      },
+      "mutation-slice-3of3.log": {
+        "sha256": "93f2a1ea12756fbd2f309375dc103e5c4e2ba080bdeebe96e58e50f7ac5c1420",
+        "unchanged": true
+      },
+      "task-6-happy.json": {
+        "sha256": "865f6eecb27773a42b92c93d0d06bcf15b400cf55ea50ff3e1d848f178747c1c",
+        "unchanged": true
+      },
+      "task-6-failure.json": {
+        "sha256": "3369c64b1199ef88cdf2a8f00f90d20f4ac9a226c959c2abc8561b61953dad0d",
+        "unchanged": true
+      },
+      "capture-recovery-result.json": {
+        "sha256": "1cb09229a1e15905f30add8179b5d0a96a51f816ab8281e33bbd44a9dfb90925",
+        "unchanged": true
+      }
+    },
+    "history": {
+      "history/actual-surface-matrix-before-verifier-image-binding.json": {
+        "sha256": "a3c87674dee0312da20428154eddcc00632e8cf4e603047d794705e68721ad51",
+        "byte_identical": true
+      },
+      "history/task-6-done-blocked-before-verifier-image-binding.json": {
+        "sha256": "e816f9073a571b31c092d263f1fbf97b61772a7570c824a71bb50bbca6c2fcd0",
+        "byte_identical": true
+      }
+    },
+    "verifier": {
+      "verify-task-6/current-surface-result.json": {
+        "sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "unchanged": true,
+        "read_only": true
+      },
+      "verify-task-6/screenshots/capture-index.json": {
+        "sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "unchanged": true,
+        "read_only": true
+      },
+      "verify-task-6/current-input-probes.json": {
+        "sha256": "ce529d3c7466eb984ca43a15564aad8d6a8ad524019acd3f2d7b622f9a257143",
+        "unchanged": true,
+        "read_only": true
+      }
+    }
+  },
+  "historical_failure_policy": "The earlier missing-image, production +1 and exit142 records remain untouched. New desktop PNGs have new provenance; they are not claimed as recovered historical desktops. Fresh additions0/removals0 does not erase or reattribute the prior +1.",
+  "interface_receipt": "interfaces.md; product/event contracts unchanged, only evidence bindings changed.",
+  "limits": [
+    "These are new independent desktop originals,not recovered historical images. Original historical desktop PNG hashes remain unavailable and are not reused.",
+    "No genuine historical pre-edit images exist. None fabricated;current plan V does not add before-images as an acceptance prerequisite.",
+    "Existing fixed-dark tokens under both media emulations and existing30/30.5px menu targets remain unchanged;no light-theme/touch-target redesign or broad accessibility certification claimed.",
+    "Actual browser events were synthetic;no live Safari,OS IME or physical-device claim.",
+    "Synthetic ordinary send was echoed and recalled;known wire-fixture native_binding_unavailable remains visible. No successful model answer or real provider call claimed.",
+    "Recorded72-case unit,mutation and scan results reused;no rerun. New artifacts need later staged security handling under root.",
+    "Current stale producer claim is not approved by this result. Producer6 must bind these images before final evidence-only AdversarialVerify refresh."
+  ],
+  "metadata_step_cleanup": {
+    "processes_started": 0,
+    "browser_tabs_opened": 0,
+    "ports_opened": 0,
+    "temporary_roots_created": 0,
+    "resources_left_running": 0,
+    "unit_mutation_event_scan_reruns": 0,
+    "commits_integration_redelegation": 0
+  },
+  "changed_evidence_paths": [
+    "history/actual-surface-matrix-before-verifier-image-binding.json",
+    "history/task-6-done-blocked-before-verifier-image-binding.json",
+    "actual-surface-matrix.json",
+    "final-artifact-binding.json",
+    "task-6-done.json"
+  ],
+  "verifier_paths_modified": [],
+  "next": "Producer writes task-6-done.json last with status producer-complete and approval false. Root then requests a fresh metadata-only independent verdict; no additional run is authorized."
+}

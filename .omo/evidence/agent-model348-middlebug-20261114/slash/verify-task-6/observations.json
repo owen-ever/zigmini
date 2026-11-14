@@ -1,0 +1,102 @@
+{
+  "kind": "IndependentObservations",
+  "task": 6,
+  "attempt": 1,
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "Actual JavaScript eval environment",
+    "bun": "1.4.2"
+  },
+  "unit": {
+    "command": "cd ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6 && perl -e 'alarm shift; exec @ARGV' 300 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/private/tmp/zgw-t6-verify.LCpWwp LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/private/tmp/zgw-t6-verify.LCpWwp/node-compile-cache BUN_RUNTIME_TRANSPILER_CACHE_PATH=/private/tmp/zgw-t6-verify.LCpWwp/bun-transpiler bun test test/unit/slash.test.ts test/unit/slash-ime.test.ts test/unit/attachment-compose.test.ts",
+    "monitor": "mon_MX8NPPE3C6EXSF9G",
+    "terminal": "bash_5",
+    "exit_code": 0,
+    "sentinel": "VERIFY_UNIT_EXIT=0",
+    "passed": 72,
+    "failed": 0,
+    "expect_calls": 81,
+    "elapsed_ms": 109,
+    "B01_B06": "All six actual-app-wiring guards passed in the fake DOM. This is not a browser result."
+  },
+  "actual_runtime": {
+    "command": "Same clean heavy test environment as unit, outer alarm 240 seconds, bun .omo/evidence/agent-model348-middlebug-20261114/slash/verify-task-6/runtime-probe.ts",
+    "monitor": "mon_C77H44T9NFC5VF00",
+    "terminal": "bash_7",
+    "exit_code": 1,
+    "sentinel": "VERIFY_RUNTIME_EXIT=1",
+    "first_error_signature": "isolated real-UI startup | error: omo connect failed: omo_requester_unavailable",
+    "source": "test/contract/harness.ts:501-508",
+    "stack": [
+      "test/contract/harness.ts:503:39",
+      "src/omo/client.ts:166:17",
+      "src/omo/client.ts:220:9",
+      "src/omo/frame-socket.ts:307:4",
+      "src/omo/frame-socket.ts:328:8",
+      "src/omo/frame-socket.ts:269:9",
+      "src/omo/frame-socket.ts:251:9",
+      "src/omo/frame-socket.ts:227:9"
+    ],
+    "ready_sentinel_seen": false,
+    "browser_tabs_opened": 0,
+    "actual_input_replay": "BLOCKED before the web gateway and #input existed. No browser, HTTP or RPC success is claimed.",
+    "underlying_native_exception": "UNPROVEN; the generic connection failure does not identify the underlying requester exception.",
+    "repair_attempted": false,
+    "fixture_cleanup": [
+      {"root": "/private/tmp/zgw-t6-verify.LCpWwp/zgw-contract-R4YssN", "trash_exit": 0},
+      {"root": "/private/tmp/zgw-t6-verify.LCpWwp/zgw-inbox-server-6nLQJ7", "trash_exit": 0}
+    ]
+  },
+  "binding_probes": {
+    "method": "Evaluate branch/diff/exit/DoneClaim conjunction with one invalid field at a time; do not alter product files.",
+    "wrong_branch_rejected": true,
+    "wrong_diff_digest_rejected": true,
+    "exit_one_with_success_claim_rejected": true,
+    "exit_zero_without_DoneClaim_rejected": true,
+    "actual_missing_DoneClaim": "task-6-done.json: ENOENT",
+    "actual_document_writer_status": "task-6-increment-docs.json:9-11 blocked/FAIL/harness"
+  },
+  "mutation_audit": {
+    "rerun": false,
+    "reason": "The assignment permits reuse of unchanged complete mutation evidence.",
+    "fresh_seed_generation_source": "test/mutation/slash-ime.test.ts:19",
+    "initial_seed": 407480509,
+    "initial_killed": 12,
+    "initial_total": 12,
+    "initial_survivors": 0,
+    "additional_seed": 1132185063,
+    "additional_slice_sizes": [9, 8, 8],
+    "additional_total": 25,
+    "additional_survivors": 0,
+    "slice_contract": "test/fixtures/mutation.ts:160-174: ZGW_MUTATION_SLICE partitions the whole seeded shuffle and ignores count. JSON count=12 is configured count, not actual slice size.",
+    "guard_drop": "mutation/2026-11-14T131539.648Z-slash-ime-seed1132185063.json:20-29: web/app.js:2775 guard removed, killed by B01.",
+    "compositionend_listener_drop": "Same artifact:64-73: web/app.js:2813 listener removed, killed by B01.",
+    "keyup_listener_drop": "mutation/2026-11-14T131537.848Z-slash-ime-seed1132185063.json:54-63: web/app.js:2798 listener removed, killed by B03.",
+    "new_top_level_tests": 8,
+    "designated_surveillance_tests": 6,
+    "designated_ratio": 0.75,
+    "distinct_guards_observed_killing_mutants": ["B01", "B03", "B04", "B05"],
+    "observed_killer_ratio": 0.5,
+    "threshold": 0.2,
+    "actual_source_mutations": "test/fixtures/mutation.ts:307-322 copies product source, checks original line, replaces it, and runs guards in a child.",
+    "equivalent_exclusions": 0,
+    "historical_provenance_limit": "Producer logs lack a full execution-time source manifest. Current five source/test hashes match the blocked and writer receipts. This cannot reconstruct missing historical provenance."
+  },
+  "telemetry": {
+    "free_kib_before_unit": 136307440,
+    "fseventsd_rss_kib_before_unit": 5344,
+    "free_kib_before_runtime": 136303676,
+    "fseventsd_rss_kib_before_runtime": 5360,
+    "free_kib_after_runtime": 136235580,
+    "fseventsd_rss_kib_after_runtime": 7024,
+    "production_home_inventory": "NOT PROVEN. No production data contents were read. Producer and verifier do not have complete before/after production-home metadata evidence.",
+    "remaining_matching_runtime_processes": 0,
+    "independent_per_port_release": "Unavailable: fixture failed before emitting gateway ports or PID."
+  },
+  "diagnostics": {
+    "runtime_probe": "Unavailable: workspace TypeScript 7.0.2 provides no tsserver.js. The probe was executed by Bun and reached the fixture connection failure.",
+    "product_or_test_edits": 0,
+    "commits_pushes_merges_settings_changes": 0
+  }
+}

@@ -80,6 +80,8 @@ The sidebar lists only the main conversation and one conversation per agent. For
 
 Type `/` in the input box to open the command and skill menu. Keep typing to narrow the list. The menu holds skills, commands, templates and web Zig commands.
 
+While the slash menu is open, Enter that confirms an IME composition doesn't select a command or send the message. Press Enter or Tab separately after confirming the composition to select the highlighted command.
+
 Web Zig commands:
 
 | Command | What it does |
@@ -461,7 +463,7 @@ Zig can hand a request to an agent, and an agent can ask another agent a questio
 | ArrowUp | Input box, first line | Recalls an earlier sent message. |
 | ArrowDown | Input box, last line, while recalling | Goes to a newer message or back to your draft. |
 | ArrowUp / ArrowDown | Slash menu | Moves through items. |
-| Tab, Enter | Slash menu | Puts the chosen item in the input box. |
+| Tab, Enter | Slash menu | Puts the highlighted item in the input box. A key that confirms IME composition doesn't select or send; press Enter or Tab separately afterward. |
 | Esc | Slash menu | Closes the menu. |
 | Enter, Space | Last sent strip | Expands or collapses it. |
 | Delete, Backspace | Reference tag | Removes the reference. |

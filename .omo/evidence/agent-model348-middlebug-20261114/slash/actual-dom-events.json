@@ -1,0 +1,1206 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "kind": "ActualDomEventProof",
+  "source": "Real #input and .slash-item from unchanged served web/app.js; no helper-only replacement DOM",
+  "counter_method": "A configurable value descriptor on the actual textarea delegates to the native getter/setter. V8 stack frames count pickSlashCommand assignments and sendText value reads. A delegating WebSocket.send wrapper counts real input.text frames. Positive click and ordinary-send controls independently observed 1 pick and 1 send/transport. No function return value or event handler was replaced.",
+  "counter_limit": "sendText reads are observed after its existing transition/document early exits; these are effective send attempts, not all function entries. Zero transport plus unchanged input/menu corroborates every guarded case.",
+  "event_order_limit": "Synthetic CompositionEvent/KeyboardEvent replay in Aside Chromium, not live OS IME or Safari.",
+  "checkpoints": [
+    {
+      "name": "safari /옵션 Enter commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /옵션 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /옵션 Enter commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /옵션 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "standard /옵션 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /옵션 Tab commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /옵션 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /옵션 Tab commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /옵션 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "standard /옵션 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /기기 Enter commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /기기 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /기기 Enter commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /기기 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "standard /기기 distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /기기 Tab commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari /기기 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /기기 Tab commit",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome /기기 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "standard /기기 distinct Tab",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "late character keyup",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "ㄴ",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "late character distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keyup",
+          "key": "ㄴ",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "consecutive compositions",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "consecutive distinct Enter",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "arrows then Shift Enter",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": true,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "ArrowDown",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keydown",
+          "key": "ArrowUp",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        }
+      ]
+    },
+    {
+      "name": "Escape closes",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/기기",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "ArrowDown",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keydown",
+          "key": "ArrowUp",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "blur releases",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "blur",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "mouse commit input click releases",
+      "picks": 1,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "compositionstart",
+          "prevented": false
+        },
+        {
+          "type": "compositionend",
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "malformed or unsupported query /unknown-qa",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/unknown-qa",
+      "open": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "malformed or unsupported query //",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "//",
+      "open": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "malformed or unsupported query hello /옵션",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "hello /옵션",
+      "open": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": false
+        }
+      ]
+    },
+    {
+      "name": "malformed or unsupported query /옵션 argument",
+      "picks": 0,
+      "sends": 0,
+      "transport": 0,
+      "value": "/옵션 argument",
+      "open": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Escape",
+          "keyCode": 0,
+          "isComposing": false,
+          "prevented": false
+        }
+      ]
+    }
+  ],
+  "click": {
+    "picks": 1,
+    "sends": 0,
+    "value": "/기기",
+    "hidden": true
+  },
+  "normal_send_and_recall": {
+    "value": "Synthetic recall QA",
+    "picks": 0,
+    "sends": 1,
+    "transport": 1
+  },
+  "attachment": {
+    "status": 202,
+    "commit": {
+      "picks": 0,
+      "sends": 0,
+      "selects": 0,
+      "menuOpen": true
+    },
+    "distinct": {
+      "picks": 0,
+      "sends": 0,
+      "selects": [
+        {
+          "operation": "select",
+          "status": 202
+        }
+      ],
+      "menuOpen": false
+    },
+    "calls": [
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "list",
+        "status": 200
+      },
+      {
+        "operation": "select",
+        "status": 202
+      }
+    ]
+  },
+  "attachment_scope": "Only the synthetic attachment-qa.txt in this owned worktree was selected; /select returned 202 exactly once after the distinct Enter. The chip was removed through its real UI control; no attachment submitted to an engine.",
+  "send_scope": "Synthetic plain input generated one actual input.text frame and was echoed/recallable. The wire fixture emitted native_binding_unavailable for later collaboration delivery; no successful model response is claimed or required for key ownership.",
+  "untrusted_content": "No raw account, credential, private message, request body token or production DB content is included."
+}
