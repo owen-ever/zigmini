@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: added the 1.1.0-beta.5 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.5/local-ci-5e743c5e.md`; operator permission for this release only, no new CI failure compared with 1.1.0-beta.4). Record only; no behavior change.
+
 ## 1.1.0-beta.5 - 2026-11-14
 
 Release scope: **1.1.0-beta.5** (fifth candidate of target 1.1.0, operator instruction), Android versionCode **37**. Engine unchanged (`5.1.51-zgw.6`).
