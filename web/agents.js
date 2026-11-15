@@ -64,8 +64,11 @@ export const FIELD_PRESENTATION = Object.freeze({
 	name: { label: "agents.field.name.label", help: "agents.field.name.help" },
 	description: { label: "agents.field.description.label", help: "agents.field.description.help" },
 	icon: { label: "agents.field.icon.label", help: "agents.field.icon.help" },
-	model: { label: "agents.field.model.label", help: "agents.field.model.help" },
-	"model.provider": { label: "agents.field.model.provider.label" }, "model.modelId": { label: "agents.field.model.modelId.label" },
+	// Improvement 348: the dedicated model is one choice from the models the gateway can run (GET /api/model), drawn by the local
+	// `model-select` widget over the registry's `model` pair; the pair's children stay in the registry and the saved source
+	// (model.provider, model.modelId, merged per key as before) but are not drawn - the choice writes both at once.
+	model: { label: "agents.field.model.label", help: "agents.field.model.help", widget: "model-select" },
+	"model.provider": { label: "agents.field.model.provider.label", hidden: true }, "model.modelId": { label: "agents.field.model.modelId.label", hidden: true },
 	thinking: { label: "agents.field.thinking.label", options: THINKING_LEVELS },
 	skills: { label: "agents.field.skills.label", help: "agents.field.skills.help" },
 	// The gateway marks the collaboration rows hidden for older webs; this web draws them (292 C-10) as a directional check list.
@@ -582,7 +585,8 @@ export function editorRows(state) {
 		// (package defaults, then defaults.md), so a cleared override falls back to the shared or package value (gate review B3).
 		const fromServer = state.kind === "agent" && !own && !state.touched.has(top);
 		const inheritedValue = state.kind === "defaults" ? field.default : fieldAt(fromServer ? state.merged : state.inherited, field.name);
-		const value = own ? ownValue : inheritedValue;
+		// A keyed object drawn as one field (the model pair, improvement 348) shows what the gateway runs: its own keys over the inherited ones.
+		const value = own ? (field.merge === "keys" && isObject(ownValue) && isObject(inheritedValue) ? { ...inheritedValue, ...ownValue } : ownValue) : inheritedValue;
 		let origin;
 		if (own) origin = state.kind === "defaults" ? "defaults" : "agent";
 		else if (fromServer) origin = state.origins[field.name] ?? (value === undefined ? "none" : "package");
@@ -684,6 +688,12 @@ export function capabilities(merged) {
 /** The value a widget's input means for its field; `undefined` clears an optional override; `{ error }` refuses it. */
 export function widgetValue(field, input) {
 	if (field.widget === "toggle") return { value: Boolean(input) };
+	if (field.widget === "model-select") {
+		// Improvement 348: the select hands in the chosen option's pair (modelSelectValue) or "" for the empty entry; a bare key or half a pair is refused.
+		if (input === "" || input === null || input === undefined) return { value: undefined };
+		if (isObject(input) && typeof input.provider === "string" && input.provider.trim() !== "" && typeof input.modelId === "string" && input.modelId.trim() !== "") return { value: { provider: input.provider, modelId: input.modelId } };
+		return { error: t("agents.error.model.option") };
+	}
 	const text = typeof input === "string" ? input : input === null || input === undefined ? "" : String(input);
 	if (field.widget === "number") {
 		if (text.trim() === "") return field.required ? { error: t("agents.error.required", { label: field.label }) } : { value: undefined };
@@ -703,6 +713,66 @@ export function widgetValue(field, input) {
 	}
 	if (field.required) return { value: text };
 	return { value: text.trim() === "" ? undefined : text };
+}
+
+/** The value of a model option in the select (the header's selector uses the same `provider/id` key). */
+export function modelOptionKey(option) {
+	return `${option.provider}/${option.id}`;
+}
+
+/** The select value of a saved pair the list cannot name (outside it, half of it, or no list yet): one disabled entry, never a real option's key. */
+const SAVED_MODEL_KEY = "saved";
+
+function modelOptions(options) {
+	return (Array.isArray(options) ? options : []).filter((option) => isObject(option) && typeof option.provider === "string" && option.provider !== "" && typeof option.id === "string" && option.id !== "");
+}
+
+/**
+ * The model row's select (improvement 348): the row's pair (what the gateway runs, see editorRows) against the models the
+ * gateway offers (GET /api/model `options`, grouped by provider in list order). `status` is the list's state as the editor
+ * holds it ("ready", "loading", "idle", "failed"); `state` is what the row shows: "ready" enables choosing, "loading", "failed"
+ * and "empty" (a ready list with nothing in it) disable the select alone, so the saved pair is neither dropped nor replaced by
+ * the first entry. `current` is the saved pair as the select shows it: a listed pair is its option ("listed"); a complete pair
+ * the ready list does not carry ("unknown"), half a pair ("partial", a legacy entry) and a pair while there is no list to check
+ * it against ("saved") are one selected, disabled entry named after what is saved. `value` is the select's value.
+ */
+export function modelSelection(row, options, status = "ready") {
+	const list = modelOptions(options);
+	const state = status === "ready" ? (list.length === 0 ? "empty" : "ready") : status === "failed" ? "failed" : "loading";
+	const groups = [];
+	for (const option of list) {
+		let group = groups.find((candidate) => candidate.provider === option.provider);
+		if (!group) {
+			group = { provider: option.provider, options: [] };
+			groups.push(group);
+		}
+		group.options.push({ key: modelOptionKey(option), provider: option.provider, id: option.id, name: typeof option.name === "string" && option.name !== "" ? option.name : option.id });
+	}
+	const pair = isObject(row.value) ? row.value : {};
+	const provider = typeof pair.provider === "string" && pair.provider.trim() !== "" ? pair.provider : null;
+	const modelId = typeof pair.modelId === "string" && pair.modelId.trim() !== "" ? pair.modelId : null;
+	let current = null;
+	if (provider !== null || modelId !== null) {
+		const listed = provider !== null && modelId !== null ? list.find((option) => option.provider === provider && option.id === modelId) : undefined;
+		if (listed) current = { kind: "listed", key: modelOptionKey(listed), label: typeof listed.name === "string" && listed.name !== "" ? listed.name : listed.id, provider, modelId };
+		else if (provider === null || modelId === null) current = { kind: "partial", key: SAVED_MODEL_KEY, label: t("agents.model.partial", { model: `${provider ?? "?"}/${modelId ?? "?"}` }), provider, modelId };
+		else if (state === "ready") current = { kind: "unknown", key: SAVED_MODEL_KEY, label: t("agents.model.outside", { model: `${provider}/${modelId}` }), provider, modelId };
+		else current = { kind: "saved", key: SAVED_MODEL_KEY, label: `${provider}/${modelId}`, provider, modelId };
+	}
+	return { state, disabled: state !== "ready", value: current === null ? "" : current.key, groups, current };
+}
+
+/**
+ * What a choice in the model select means for the `model` field: the chosen option's exact `{ provider, modelId }` pair (the
+ * same id under another provider is another option), `undefined` for the empty entry (the override goes), and a refusal for
+ * any other value - nothing is read from the text, and a key two options share (a provider name with a slash) picks neither.
+ */
+export function modelSelectValue(options, key) {
+	if (key === "") return { value: undefined };
+	if (typeof key !== "string") return { error: t("agents.error.model.option") };
+	const hits = modelOptions(options).filter((option) => modelOptionKey(option) === key);
+	if (hits.length !== 1) return { error: t("agents.error.model.option") };
+	return { value: { provider: hits[0].provider, modelId: hits[0].id } };
 }
 
 /**
@@ -784,7 +854,9 @@ export function validateEditor(state) {
 	if (maxBytes !== undefined && (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > MEMORY_MAX_BYTES)) errors.push({ name: "memory.maxBytes", message: t("agents.validation.memory.range", { max: MEMORY_MAX_BYTES }) });
 	if (own.schema !== undefined && own.schema !== 1) errors.push({ name: "schema", message: t("agents.validation.schema") });
 	if (own.thinking !== undefined && !THINKING_LEVELS.includes(own.thinking)) errors.push({ name: "thinking", message: t("agents.validation.thinking", { levels: THINKING_LEVELS.join(", ") }) });
-	if (own.model !== undefined) {
+	// The pair is checked once this editor touched it: an untouched half pair of an older file is kept as written (improvement 348),
+	// shown as such by the model row, and saved verbatim beside other edits; the gateway merges it per key as before.
+	if (state.touched.has("model") && own.model !== undefined) {
 		const provider = fieldAt(own, "model.provider");
 		const modelId = fieldAt(own, "model.modelId");
 		if (typeof provider !== "string" || !provider.trim() || typeof modelId !== "string" || !modelId.trim()) errors.push({ name: "model", message: t("agents.validation.model.pair") });

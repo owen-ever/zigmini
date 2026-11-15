@@ -1,0 +1,319 @@
+{
+  "task": 2,
+  "command_seq": 5,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "phase": "BEFORE_NEW_OPERATIONAL_RUN",
+  "metadata": {
+    "started_at": "2026-11-15T04:51:05.055Z",
+    "finished_at": "2026-11-15T04:51:05.784Z",
+    "count": 133333,
+    "types": {
+      "d": 13633,
+      "f": 119646,
+      "l": 53,
+      "o": 1
+    },
+    "sha256": "1888f3b0c92b1be3cc328fb04c09ec6c88bdee00112cd35a930f1759722325ce",
+    "errors": [],
+    "method": "readdir withFileTypes, no symlink traversal, no data contents opened"
+  },
+  "host": {
+    "utc": "2026-11-15T04:51:05Z",
+    "disk_available_kib": 125772256,
+    "rows": [
+      {
+        "pid": 345,
+        "ppid": 1,
+        "rss_kib": 5856,
+        "comm": "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd"
+      },
+      {
+        "pid": 8432,
+        "ppid": 1,
+        "rss_kib": 500176,
+        "comm": "/Applications/Aside.app/Contents/MacOS/Aside"
+      },
+      {
+        "pid": 8434,
+        "ppid": 1,
+        "rss_kib": 6464,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/chrome_crashpad_handler"
+      },
+      {
+        "pid": 8436,
+        "ppid": 1,
+        "rss_kib": 4464,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/chrome_crashpad_handler"
+      },
+      {
+        "pid": 8439,
+        "ppid": 8432,
+        "rss_kib": 169312,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper.app/Contents/MacOS/Aside Helper"
+      },
+      {
+        "pid": 8440,
+        "ppid": 8432,
+        "rss_kib": 99968,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper.app/Contents/MacOS/Aside Helper"
+      },
+      {
+        "pid": 8441,
+        "ppid": 8432,
+        "rss_kib": 32832,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper.app/Contents/MacOS/Aside Helper"
+      },
+      {
+        "pid": 8451,
+        "ppid": 8432,
+        "rss_kib": 292848,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8464,
+        "ppid": 8432,
+        "rss_kib": 156672,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8466,
+        "ppid": 8432,
+        "rss_kib": 392496,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8505,
+        "ppid": 8432,
+        "rss_kib": 32656,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper.app/Contents/MacOS/Aside Helper"
+      },
+      {
+        "pid": 8506,
+        "ppid": 8432,
+        "rss_kib": 115440,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8626,
+        "ppid": 8432,
+        "rss_kib": 106192,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8627,
+        "ppid": 8432,
+        "rss_kib": 418736,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8629,
+        "ppid": 8432,
+        "rss_kib": 125136,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8630,
+        "ppid": 8432,
+        "rss_kib": 99584,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8631,
+        "ppid": 8432,
+        "rss_kib": 65152,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8632,
+        "ppid": 8432,
+        "rss_kib": 92240,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 8760,
+        "ppid": 8432,
+        "rss_kib": 31344,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper.app/Contents/MacOS/Aside Helper"
+      },
+      {
+        "pid": 8840,
+        "ppid": 8432,
+        "rss_kib": 383808,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 53290,
+        "ppid": 1,
+        "rss_kib": 87024,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 53291,
+        "ppid": 53290,
+        "rss_kib": 1498912,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 53364,
+        "ppid": 1,
+        "rss_kib": 182480,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 57851,
+        "ppid": 53291,
+        "rss_kib": 89744,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 57854,
+        "ppid": 57851,
+        "rss_kib": 1024992,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 58083,
+        "ppid": 53291,
+        "rss_kib": 29776,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 58899,
+        "ppid": 8432,
+        "rss_kib": 129216,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 58904,
+        "ppid": 8432,
+        "rss_kib": 447824,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 59158,
+        "ppid": 8432,
+        "rss_kib": 168464,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 61156,
+        "ppid": 8432,
+        "rss_kib": 362912,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 61379,
+        "ppid": 8432,
+        "rss_kib": 794816,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 61749,
+        "ppid": 8432,
+        "rss_kib": 86176,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 62365,
+        "ppid": 53291,
+        "rss_kib": 20656,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 62390,
+        "ppid": 53291,
+        "rss_kib": 47184,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 62395,
+        "ppid": 62390,
+        "rss_kib": 418528,
+        "comm": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun"
+      },
+      {
+        "pid": 62877,
+        "ppid": 8432,
+        "rss_kib": 276192,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 63492,
+        "ppid": 8432,
+        "rss_kib": 108896,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 63521,
+        "ppid": 1,
+        "rss_kib": 21216,
+        "comm": "AsideUpdater"
+      },
+      {
+        "pid": 63523,
+        "ppid": 1,
+        "rss_kib": 11920,
+        "comm": "~/Library/Application Support/Aside/AsideUpdater/1.0.1022.1/AsideUpdater.app/Contents/MacOS/AsideUpdater"
+      },
+      {
+        "pid": 63854,
+        "ppid": 8432,
+        "rss_kib": 413520,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 63947,
+        "ppid": 8432,
+        "rss_kib": 139520,
+        "comm": "Aside Daemon"
+      },
+      {
+        "pid": 64852,
+        "ppid": 8432,
+        "rss_kib": 107184,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 98982,
+        "ppid": 8432,
+        "rss_kib": 101456,
+        "comm": "/Applications/Aside.app/Contents/Frameworks/Aside Framework.framework/Versions/1.0.1022.1/Helpers/Aside Helper (Renderer).app/Contents/MacOS/Aside Helper (Renderer)"
+      },
+      {
+        "pid": 9530,
+        "ppid": 8509,
+        "rss_kib": 39936,
+        "comm": "bun"
+      }
+    ],
+    "exit_code": 0
+  },
+  "source_binding": {
+    "test/mutation/agent-web.test.ts": {
+      "sha256": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "match": true
+    },
+    "test/unit/agent-web.guards.ts": {
+      "sha256": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "match": true
+    },
+    "test/unit/agent-web.test.ts": {
+      "sha256": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "match": true
+    },
+    "web/agents.js": {
+      "sha256": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "match": true
+    },
+    "web/app.js": {
+      "sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "match": true
+    },
+    "web/i18n/agents.js": {
+      "sha256": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "match": true
+    }
+  },
+  "run_tmp": "/tmp/zgw-ui-harness-repair-ops5-I74KjU"
+}

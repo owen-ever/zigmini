@@ -1,0 +1,98 @@
+{
+  "type": "AuthorizedGuardRepairResults",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "classification": "CONFIRMED",
+  "status": "checks_passed_ui_visual_tail_blocked",
+  "source_binding": "current-guard-repair.json#/source_binding",
+  "canonical_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+  "original_failed_run": {
+    "seed": 1994930762,
+    "exit_code": 1,
+    "whole_killed": 23,
+    "whole_count": 24,
+    "retained": "mutation/2026-11-14T134905.365Z-agent-web-seed1994930762.json",
+    "diagnostic_controls_retained": "mutation-diagnosis/result.json and probe.ts / probe.guards.ts unchanged",
+    "relabeled": false
+  },
+  "exact_seed_replay": {
+    "monitor": "mon_GPAB27EFYBNXMJXW",
+    "exit_code": 0,
+    "command_invocations": 1,
+    "whole": {"seed":1994930762,"count":24,"candidates":599,"killed":24,"survivors":0,"ms":1427},
+    "model": {"seed":1002892056,"count":12,"candidates":111,"killed":12,"survivors":0,"ms":780},
+    "artifacts": [
+      "mutation-guard-repair/replay/2026-11-14T151929.938Z-agent-web-seed1994930762.json",
+      "mutation-guard-repair/replay/2026-11-14T151930.719Z-agent-web-model-select-seed1002892056.json"
+    ],
+    "exact_mutant": {
+      "id": "web/agents.js#boolean-flip#0#if (!lane) return true;",
+      "line": 958,
+      "before": "if (!lane) return true;",
+      "after": "if (!lane) return false;",
+      "killedBy": "draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state: Expected values to be strictly equal:",
+      "registered_guard": "test/unit/agent-web.guards.ts:467",
+      "diagnostic_assertion_substitution": false
+    }
+  },
+  "affected_unit": {
+    "monitor": "mon_GHNREYBFK9K5HAY2",
+    "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+    "command_invocations": 1,
+    "exit_code": 0,
+    "pass": 105,
+    "fail": 0,
+    "bun_expect_calls": 1273,
+    "ms": 180
+  },
+  "fresh_full_assigned_mutation": {
+    "monitor": "mon_9BBMBY7SD7WQMRHD",
+    "command": "bun test test/mutation/agent-web.test.ts",
+    "command_invocations": 1,
+    "seed_or_count_overrides": false,
+    "exit_code": 0,
+    "pass": 2,
+    "fail": 0,
+    "whole": {"seed":498470687,"count":24,"candidates":599,"killed":24,"survivors":0,"ms":1366},
+    "model": {"seed":2105917820,"count":12,"candidates":111,"killed":12,"survivors":0,"ms":775},
+    "artifacts": [
+      "mutation-guard-repair/fresh/2026-11-14T152232.235Z-agent-web-seed498470687.json",
+      "mutation-guard-repair/fresh/2026-11-14T152233.011Z-agent-web-model-select-seed2105917820.json"
+    ]
+  },
+  "surveillance_audit": {
+    "new_explicit_unit_registrations": 4,
+    "new_registered_guard_cases": 4,
+    "new_behavior_cases_total": 8,
+    "guard_repair_new_cases": 0,
+    "guard_repair_new_surveillance_cases": 0,
+    "registered_surveillance_ratio": 0.5,
+    "distinct_new_killers_original_and_replay": 2,
+    "original_and_replay_observed_ratio": 0.25,
+    "distinct_new_killers_fresh": 3,
+    "fresh_observed_ratio": 0.375,
+    "distinct_new_killers_all_rounds": 4,
+    "cumulative_observed_ratio": 0.5,
+    "cumulative_names": [
+      "model-row-is-one-select-over-the-hidden-pair-and-shows-the-pair-the-gateway-merges",
+      "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing",
+      "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused",
+      "an-untouched-partial-model-entry-is-saved-verbatim-beside-other-edits-and-validated-only-once-the-model-is-touched"
+    ],
+    "counting_note": "The new assertion belongs to an existing registered case and adds zero cases. Inner loops are not test.each registrations. Counting the added mutation orchestration case gives 4/9 registered and 3/9 fresh observed, still above 20 percent.",
+    "actual_code_mutations": 72,
+    "actual_code_mutations_note": "36 exact-seed replay plus 36 fresh. The original failed 36 mutations remain separate historical evidence.",
+    "equivalent_entries": 0,
+    "stale_equivalent_entries": 0,
+    "sample_or_deadline_changes": false,
+    "paid_requests_or_production_state_changes": false
+  },
+  "cleanup_pending": [],
+  "temporary_roots_preserved_in_trash": [
+    "~/.Trash/zgw-task2-replay.Q8SAjV-task2-20261114",
+    "~/.Trash/zgw-task2-unit.GjpzPn-task2-20261114",
+    "~/.Trash/zgw-task2-fresh.CYmVzh-task2-20261114"
+  ],
+  "not_a_done_claim": true
+}

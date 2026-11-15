@@ -1,0 +1,238 @@
+{
+  "kind": "AEditorTypesRepair",
+  "classification": "CONFIRMED",
+  "status": "typing_repair_verified",
+  "completed_at": "2026-11-15T07:32:34.092Z",
+  "scope": "task2 editor type-contract repair only; not independent approval, merge readiness, whole-wave completion or deployment",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+  "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+  "merge_remains_uncommitted": true,
+  "index_entries_sha256_before_and_after": "a22d9ed08550cb967e41bcd7e001a392e9539adcba1b05be3bdde1d2fb7faccc",
+  "index_changed_by_this_repair": false,
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "실제 eval 프로세스 환경에서 직접 읽었습니다. 모델이나 계정을 바꾸거나 다른 모델을 호출하지 않았습니다."
+  },
+  "old_red_preserved": {
+    "command": "bun run typecheck",
+    "exit_code": 1,
+    "error_count": 26,
+    "diagnostics": "a-integration-submission.json#/typecheck/diagnostics",
+    "original_output_sha256": "f8dcd99f86fd5d54e7eba8a887219c63478915c83058628e2c149e1be6fd3062",
+    "submission_sha256_unchanged": "2a2caa3cff0fd3933588c4b89bcc137cee83549d50f0f0cdf4f2f606e3471583",
+    "preflight_sha256_unchanged": "de49d2e5b7cd2257df72b1ca115c49812e65eda809d6aae0851cfa614ce6d299",
+    "red_command_repeated": false,
+    "diagnostics_rewritten": false
+  },
+  "mechanism": {
+    "classification": "CONFIRMED",
+    "references": [
+      "web/agents.js:70",
+      "web/agents.js:689",
+      "web/agents.js:721",
+      "web/agents.js:739",
+      "web/agents.js:777",
+      "web/app.js:6144",
+      "web/app.js:6165",
+      "test/unit/agent-web.guards.ts:1039",
+      "test/unit/agent-web.test.ts:2678"
+    ],
+    "cause": "既存 JS が公開する modelSelection・modelSelectValue・modelOptionKey と表示用 model-select が d.ts にありませんでした。欠落した戻り型が callback の暗黙型エラーにもつながりました。既存 ApiRequest.body は省略可能なのにテストが確認せず JSON.parse に渡していました。",
+    "resolution": "실제 JS의 입력 필터, 옵션 그룹, 현재 선택 상태와 선택 결과를 선언했습니다. 표시용 EditorWidget을 서버 registry의 FieldWidget과 분리했습니다. 테스트는 body와 파싱한 source를 실제 검사하여 타입을 좁힙니다."
+  },
+  "changes": [
+    {
+      "path": "web/agents.d.ts",
+      "before_sha256": "282b2f62bca1ba1a47b92fdb591d4df7635bfbb8f376d68dfc96c08a31281eee",
+      "after_sha256": "d2c5bca71f12a47f983c422522c582a4eaa2dc8274250ad8680f049d41dda1e2",
+      "added_lines": 22,
+      "removed_lines": 3,
+      "details": "EditorWidget and actual model-selection exports; readonly model options, groups, current selection and checked-choice result."
+    },
+    {
+      "path": "test/unit/agent-web.test.ts",
+      "before_sha256": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "after_sha256": "9d3a3df5117888a0f58f2080479db132256ff4cbc36adb19e12bce2733d3a9c1",
+      "added_lines": 4,
+      "removed_lines": 1,
+      "details": "One existing case now checks a string body and object/string source instead of asserting a JSON result type. Its behavior assertion is unchanged."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "before_sha256": "431b2d6b70522112f9e49a8a6079dc0ebe89e71da45d0d5340a4bc083efc4ab6",
+      "after_sha256": "6f3938ca9dc2e350db1075a90b66cc3693bc916a8406ab9994e559bcd50ec953",
+      "added_lines": 1,
+      "removed_lines": 0,
+      "details": "Same-increment Unreleased typing repair note; existing resolved entries remain."
+    }
+  ],
+  "diagnostics": {
+    "before_builds": true,
+    "files": ["web/agents.d.ts", "test/unit/agent-web.test.ts"],
+    "lsp_status": "unavailable",
+    "reason": "TypeScript 7.0.2 supplies no tsserver.js; the existing language server cannot initialize. JSON LSP also lacks biome.",
+    "tool_installations": 0,
+    "typecheck_is_authoritative": true,
+    "diff_check_exit_code": 0
+  },
+  "checks": {
+    "typecheck": {
+      "command": "bun run typecheck",
+      "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+      "monitor": "mon_564RSTMGR97Z4W9E",
+      "invocations": 1,
+      "exit_code": 0,
+      "diagnostic_count": 0,
+      "terminal_evidence": "tsc --noEmit; EDITOR_TYPES_EXIT=0; watcher completed exit code 0",
+      "before": {
+        "utc": "2026-11-15T07:31:18.067Z",
+        "disk_available_kib": 113162260,
+        "fseventsd": {"count": 1, "rss_kib": 6576},
+        "bun": {"count": 10, "rss_kib": 4521072},
+        "aside": {"count": 25, "rss_kib": 4255696}
+      },
+      "after": {
+        "utc": "2026-11-15T07:31:31.941Z",
+        "disk_available_kib": 113156480,
+        "fseventsd": {"count": 1, "rss_kib": 5504},
+        "bun": {"count": 10, "rss_kib": 4441936},
+        "aside": {"count": 25, "rss_kib": 4293248}
+      },
+      "production_added_paths": 0,
+      "production_removed_paths": 0
+    },
+    "affected_tests": {
+      "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+      "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+      "monitor": "mon_GSEQRWGB8CF2X2Q3",
+      "invocations": 1,
+      "exit_code": 0,
+      "pass": 105,
+      "fail": 0,
+      "expect_calls": 1273,
+      "milliseconds": 205,
+      "terminal_receipt_text_sha256": "5cd8c67ac2e9c14a1fe50e16b0ef43216f1844eb5af88b0fa2bedadd6fc834a6",
+      "before": {
+        "utc": "2026-11-15T07:31:32.270Z",
+        "disk_available_kib": 113156468,
+        "fseventsd": {"count": 1, "rss_kib": 5504},
+        "bun": {"count": 10, "rss_kib": 4448240},
+        "aside": {"count": 25, "rss_kib": 4293248}
+      },
+      "after": {
+        "utc": "2026-11-15T07:31:56.838Z",
+        "disk_available_kib": 113137540,
+        "fseventsd": {"count": 1, "rss_kib": 5600},
+        "bun": {"count": 10, "rss_kib": 4486688},
+        "aside": {"count": 25, "rss_kib": 4293680}
+      },
+      "production_added_paths": 0,
+      "production_removed_paths": 0
+    }
+  },
+  "execution": {
+    "journal": "a-editor-types-journal.json",
+    "outer_environment": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 NODE_COMPILE_CACHE BUN_RUNTIME_TRANSPILER_CACHE_PATH BUN_INSTALL_CACHE_DIR",
+    "real_HOME_PATH_USER_LOGNAME_SHELL_preserved": true,
+    "shared_slot_command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env ZIGMINI_HOME=<owned-runtime> ZGW_HOME=<owned-runtime> <single check>",
+    "fresh_shared_total_and_test_lease_per_check": true,
+    "fresh_lease_preserved_in_child": true,
+    "inherited_session_or_bypass_env": false,
+    "owned_tmp_and_caches": true,
+    "bound_seconds_per_command": 1800,
+    "monitor_deadline_ms": 1900000,
+    "checks_separate_and_sequential": true,
+    "baseline_or_scanner_changes": false,
+    "production_file_contents_opened": false,
+    "production_metadata_method": "Directory-entry names only; no production DB or data-file contents were read.",
+    "production_path_count_before_and_after_each_check_and_cleanup": 166421,
+    "production_path_list_sha256_before_and_after": "1f74c3737fa184781a900970a636b7b64e4f7052d6a41bf148b6959c935bb5b4",
+    "minimum_observed_available_disk_kib": 113134972,
+    "all_disk_observations_above_15_GiB": true,
+    "tool_failures": [
+      "Initial hash helper rejected ArrayBuffer input before any mutation; converted it to Buffer.",
+      "Initial awk size expression was invalid; zero output was rejected and the corrected expression measured 385 and 2504 lines.",
+      "One invalid monitor filter was rejected before command registration; no test process started. Corrected filter then launched the sole affected-test invocation."
+    ]
+  },
+  "dependencies": {
+    "recovered_only_exact_owned_frozen_directory": true,
+    "from": "~/.Trash/node_modules 16-18-38-362",
+    "to": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules",
+    "recovery_exit_code": 0,
+    "install_invocations": 0,
+    "bun": "1.4.2",
+    "typescript": "7.0.2",
+    "tsc_realpath": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules/typescript/bin/tsc",
+    "lock_sha256_unchanged": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "retained_for_independent_reviewer": true,
+    "package_or_version_changes": false
+  },
+  "unchanged_runtime_and_guard_binding": {
+    "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+    "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+    "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+    "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7"
+  },
+  "reused_verification": {
+    "exact_binding_receipt": "current-guard-repair.json#/source_binding/files",
+    "mutation_receipt": "current-guard-results.json#/fresh_full_assigned_mutation",
+    "mutation_exit_code": 0,
+    "whole": {"seed": 498470687, "count": 24, "killed": 24, "survivors": 0},
+    "model": {"seed": 2105917820, "count": 12, "killed": 12, "survivors": 0},
+    "mutation_reruns": 0,
+    "guard_executable_changes": 0,
+    "new_cases": 0,
+    "new_case_surveillance_requirement": "No new registrations. Existing cumulative observed surveillance remains 4/8 (50 percent), as recorded in current-guard-results.json; no new ratio is invented.",
+    "ui_receipts": ["current-ui-result.json", "verify-task-2/current-surface-result.json"],
+    "ui_reuse_reason": "Runtime JS and registered guard hashes exactly match the recorded source bindings. Only declarations, checked test payload typing and the change note differ.",
+    "live_browser_runs": 0,
+    "limits_preserved": "Latest independent surface receipt is PASS_SCOPED_WITH_LIMITS, not final approval. Native select English suffix clipping and the shipped dark-only palette remain disclosed. Page-fetch 503 injection is not wire HTTP failure evidence. Historical overlay captures, exit 142 and old mutation failure remain historical failures; none is relabeled."
+  },
+  "self_review": {
+    "responsibility": "Existing editor declaration contract and one test payload boundary only.",
+    "boundary": "Raw model-list inputs stay unknown at the existing filtering boundary; selected options and results are typed. The JSON test source is narrowed by real checks.",
+    "new_unsafe_assertions_or_suppressions": 0,
+    "new_tagged_variant_branches_or_runtime_helpers": 0,
+    "new_logging_or_error_handlers": 0,
+    "test_assertions_removed_or_weakened": 0,
+    "changed_file_nonblank_non_line_comment_counts": {"web/agents.d.ts": 385, "test/unit/agent-web.test.ts": 2504},
+    "size_scope": "Both files already exceeded the skill size threshold. The explicit minimal allowed-file repair scope takes priority; no unrelated split or runtime refactor was introduced."
+  },
+  "cleanup": {
+    "all_started_checks_terminal": true,
+    "typecheck_exit_code": 0,
+    "affected_tests_exit_code": 0,
+    "trash_exit_code": 0,
+    "scratch_root_basename": "a-editor-types-repair-GWpdct",
+    "trash_destination": "~/.Trash/a-editor-types-repair-GWpdct",
+    "whole_owned_scratch_root_moved": true,
+    "permanent_deletion": false,
+    "owned_runtime_process_matches": 0,
+    "gateway_or_browser_started": false,
+    "owned_active_runtime": 0,
+    "needed_node_modules_preserved": true,
+    "final_host": {
+      "utc": "2026-11-15T07:32:33.884Z",
+      "disk_available_kib": 113134972,
+      "fseventsd": {"count": 1, "rss_kib": 5712},
+      "bun": {"count": 10, "rss_kib": 4510128},
+      "aside": {"count": 25, "rss_kib": 4358080}
+    },
+    "production_added_paths_across_checks_and_cleanup": 0,
+    "production_removed_paths_across_checks_and_cleanup": 0
+  },
+  "handoff": {
+    "typing_blocker_resolved": true,
+    "independent_review_still_required": true,
+    "security_scan_not_rerun": "No stage, commit or integration requested; the parent owns the later submission-set security gate.",
+    "stage_commit_merge_reset_stash_push_performed": false,
+    "root_plan_or_boulder_changes": false,
+    "server_schema_registry_runtime_scanner_baseline_allowlist_model_account_OMO_APK_changes": false,
+    "repair_evidence_written_last": true
+  }
+}

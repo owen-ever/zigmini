@@ -54,7 +54,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
-	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
+	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, modelSelection, modelSelectValue, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
@@ -5453,9 +5453,10 @@ const agentEls = {
 // (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
 // the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
 // todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
-// While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere.
+// While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere. `models` is the list the
+// model row chooses from (improvement 348): GET /api/model `options`, asked once per editor load (`load` names the load that asked).
 let editorSaving = false;
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, models: { status: "idle", options: null, load: -1 }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
 // The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
 // request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
 const draftAutosave = createDraftSaver(saveDraft);
@@ -6133,6 +6134,48 @@ function renderEditorRow(row) {
 		input.value = typeof row.value === "string" ? row.value : "";
 		input.addEventListener("change", () => apply(input.value));
 		line.append(input);
+	} else if (row.widget === "model-select") {
+		// Improvement 348: the dedicated model is one choice among the models the gateway can run now (the header's list and its
+		// provider groups), never typed. The chosen option's exact provider/id pair is written in one change and the empty entry
+		// removes the override in one change (web/agents.js modelSelectValue). While the list loads or failed, or came back empty,
+		// this row alone is disabled, with a status line and a retry; the saved pair stays, as a disabled entry when the list
+		// cannot name it (outside the list, half a pair, no list yet). The list is asked once per editor load.
+		if (agentView.models.load !== agentView.load) loadModelOptions();
+		const view = modelSelection(row, agentView.models.options, agentView.models.status);
+		input = document.createElement("select");
+		input.className = "pe-input pe-select pe-model-select";
+		input.id = id;
+		input.append(new Option(t(row.own ? "agents.clearOption" : "agents.inheritOption"), ""));
+		if (view.current && view.current.kind !== "listed") {
+			const saved = new Option(view.current.label, view.current.key);
+			saved.disabled = true;
+			input.append(saved);
+		}
+		for (const group of view.groups) {
+			const optgroup = document.createElement("optgroup");
+			optgroup.label = PROVIDER_LABELS[group.provider] ?? group.provider;
+			for (const option of group.options) optgroup.append(new Option(option.name, option.key));
+			input.append(optgroup);
+		}
+		input.value = view.value;
+		input.disabled = view.disabled;
+		input.addEventListener("change", () => {
+			// The choice is resolved against the loaded list first (web/agents.js modelSelectValue): the option's exact pair, "" for
+			// the empty entry, or the unknown key itself, which widgetValue refuses on the row without touching the state.
+			const chosen = modelSelectValue(agentView.models.options, input.value);
+			apply(chosen.error ? input.value : chosen.value ?? "");
+		});
+		line.append(input);
+		if (view.state !== "ready") {
+			const status = document.createElement("p");
+			status.className = "pe-skills-status";
+			status.id = `${id}-status`;
+			status.setAttribute("role", "status");
+			status.append(peSpan("", t(`agents.model.${view.state}`)));
+			if (view.state !== "loading") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
+			input.setAttribute("aria-describedby", status.id);
+			line.append(status);
+		}
 	} else if (row.widget === "skills") {
 		// The check list is a group named by the row label, not a labelable control (todo 10).
 		label.removeAttribute("for");
@@ -6196,6 +6239,31 @@ function refreshSkillRows() {
 	if (!agentView.open || !agentView.editor) return;
 	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="skills"]')) {
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "skills");
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}
+}
+
+/**
+ * The models the gateway can run now, for the open editor's model row (improvement 348): GET /api/model, the list and
+ * provider groups the header's selector shows, asked once per editor load. The answer lands only while the load that asked
+ * is still the open one (agentView.load): an editor opened meanwhile asks for its own list and a late answer, success or
+ * failure, is dropped, so it can neither redraw nor touch the new editor. A failed list disables the row alone; the saved
+ * pair and every other field stay as they are.
+ */
+function loadModelOptions() {
+	const load = agentView.load;
+	agentView.models = { status: "loading", options: null, load };
+	agentApi({ method: "GET", path: "/api/model" }).then(
+		(body) => { if (load === agentView.load) agentView.models = { status: "ready", options: Array.isArray(body?.options) ? body.options : [], load }; },
+		() => { if (load === agentView.load) agentView.models = { status: "failed", options: null, load }; },
+	).finally(() => { if (load === agentView.load) refreshModelRows(); });
+}
+
+/** The open editor's model row drawn again from the loaded (or failed) list; the editor state is untouched. */
+function refreshModelRows() {
+	if (!agentView.open || !agentView.editor) return;
+	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="model"]')) {
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "model");
 		if (row) wrap.replaceWith(renderEditorRow(row));
 	}
 }
