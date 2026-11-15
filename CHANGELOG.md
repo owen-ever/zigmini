@@ -6,6 +6,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 - Fix (bug 298, web slash menu): Enter that confirms an IME composition no longer selects a command or sends the message while the slash menu is open. A separate Enter or Tab selects the highlighted command. No migration is needed.
 
+- Docs (bug 298): checked the paired English and Korean slash-key instructions against the verified implementation and kept the correct text. Updated the bug record with the confirmed cause, owner and QA evidence; the fix is implemented and awaiting release, with no version assigned. No behavior change or migration.
+
 - Docs: added the 1.1.0-beta.5 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.5/local-ci-5e743c5e.md`; operator permission for this release only, no new CI failure compared with 1.1.0-beta.4). Record only; no behavior change.
 
 ## 1.1.0-beta.5 - 2026-11-14

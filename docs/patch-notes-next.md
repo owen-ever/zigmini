@@ -493,10 +493,13 @@
 
 ### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음
 
-- **증상(코드 검토로 확인됨, 실행 재현은 안 함):** `옵션`, `기기` 같은 한글 슬래시 명령을 입력할 때 Safari의 이벤트 순서와 macOS Chrome의 이중 keydown에서는 조합을 끝내는 Enter가 메뉴의 명령을 고를 수 있습니다.
-- **원인(검토로 확인됨):** `web/slash.js`와 `web/app.js`의 슬래시 키 처리 경로에는 조합을 끝내는 Enter를 막는 장치가 없습니다. `compositionend`가 다시 그린 슬래시 메뉴(`web/app.js:2522`)에서 `slashMenuKey`(`web/app.js:2486`)가 Enter로 항목을 고릅니다.
+- **증상(수정 전 실패 시험으로 확인됨):** `/옵션`, `/기기` 같은 한글 슬래시 명령을 입력할 때 Safari 순서(`compositionend` 뒤 Enter)와 macOS Chrome 순서(조합 keydown 229 뒤 두 번째 Enter)를 재생하면 조합 확정 Enter가 명령을 골랐습니다. 실제 Safari나 운영체제 IME를 직접 시험한 결과는 아닙니다.
+- **원인(코드와 실패 시험으로 확인됨):** 조합 종료 뒤 다시 열린 슬래시 메뉴에서 확정키와 별도 선택키를 구분하지 않았습니다. `isComposing`이 false인 확정 Enter가 `slashMenuKey`의 항목 선택으로 이어졌습니다.
 - **영향 범위:** 슬래시 메뉴만 해당합니다. 첨부 기능 293 이전부터 있던 결함입니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정 내용(확인됨):** `web/slash.js:71-89`의 조합키 상태를 `web/app.js:2769-2816`의 실제 입력 이벤트에 연결했습니다. 메뉴가 열린 동안 조합을 확정하는 Enter·Tab은 선택·전송하지 않고, 이후 별도 Enter·Tab은 강조된 항목을 한 번 선택합니다. 시간 제한은 쓰지 않으며 일반 메시지 전송, 화살표·Escape·Shift+Enter, 클릭, 파일 선택기와 이전 메시지 불러오기의 기존 동작을 유지합니다.
+- **담당 / 예정 버전 / 상태:** 작업 `2db2011d`의 독립 수정 B(task6 구현, task7 문서) / 미정 / 수정 완료·배포 대기.
+- **구현·검증 근거:** 커밋 `b1c00f0171d17f5db3489396111254bcc5afd9bf`; `.omo/evidence/agent-model348-middlebug-20261114/slash/task-6-done.json`의 소스 해시와 단위 시험 72 통과·0 실패, 실제 코드 변이 12개 중 12개 탐지(seed `407480509`).
+- **독립 검증 근거:** `.omo/evidence/agent-model348-middlebug-20261114/slash/task-6-verify.json`의 `confirmed` 판정과 `verify-task-6/current-surface-result.json`의 실제 입력·첨부·불러오기 결과. 브라우저 이벤트 재생 증거이며, 배포 완료를 뜻하지 않습니다.
 - **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t7.json`의 finding `SLASH-IME`.
 
 ### 297. 새 설치 점검의 `/api/gc` 요청이 약 23.7초 뒤 소켓 닫힘 오류로 실패함
