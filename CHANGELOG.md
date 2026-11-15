@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded improvement 357's plan to preserve request text in code during compaction, check its delivery, and respect newer user instructions. Record only; no behavior or compatibility change.
 - Docs: recorded bug 354 as highest priority: restore the existing continue path to automatic subscription-account rotation and recovery checks, without requiring a new retry button. Implementation is unassigned and not started; no behavior or compatibility change.
 - Docs: added the 1.1.0-beta.5 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.5/local-ci-5e743c5e.md`; operator permission for this release only, no new CI failure compared with 1.1.0-beta.4). Record only; no behavior change.
 
