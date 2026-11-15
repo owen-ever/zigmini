@@ -1,0 +1,34 @@
+{
+  "type": "CurrentActualSurfaceFailureProof",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "observed_not_done",
+  "classification": "CONFIRMED",
+  "source": "mon_F9SHENP1XMQF3A1C",
+  "initial_six_file_diff_before_guard_assertion": "fda64c3fb02832fbb697ecec692b4e612138f741bf3c3dc53510e88b90b4460a",
+  "current_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+  "binding_limit": "The initial UI observations preceded the assertion and some later observations followed it. No per-case historical six-file manifest is invented. All served product bytes are unchanged; current-guard-repair.json fixes the actual current six-file hashes before the replay/unit/fresh checks.",
+  "subsequent_test_only_change": "test/unit/agent-web.guards.ts:467 now asserts strictEqual(await saver.settle(\"nobody\"), true). Product bytes used by this UI are unchanged.",
+  "observations": [
+    {"event":"QA_PREPARED_MATRIX","cases":["http503","empty","unknown","partial","loading"],"captures_per_case":8,"widths":[1280,390],"languages":["en","ko"],"emulated_schemes":["light","dark"],"directly_opened":true},
+    {"event":"QA_LEGACY_FAILURE","agentKind":"half","mode":"503","model_select_disabled":true,"save_status":200,"reread_status":200,"model":{"modelId":"model-x"},"description_saved":true,"source_model_lines":["model:","  modelId: model-x"]},
+    {"event":"QA_LEGACY_FAILURE","agentKind":"half","mode":"empty","model_select_disabled":true,"save_status":200,"reread_status":200,"model":{"modelId":"model-x"},"description_saved":true,"source_model_lines":["model:","  modelId: model-x"]},
+    {"event":"QA_LEGACY_FAILURE","agentKind":"ghost","mode":"503","model_select_disabled":true,"save_status":200,"reread_status":200,"model":{"provider":"ghost","modelId":"ghost-9"},"description_saved":true,"source_model_lines":["model:","  provider: ghost","  modelId: ghost-9"]},
+    {"event":"QA_LEGACY_FAILURE","agentKind":"ghost","mode":"empty","model_select_disabled":true,"save_status":200,"reread_status":200,"model":{"provider":"ghost","modelId":"ghost-9"},"description_saved":true,"source_model_lines":["model:","  provider: ghost","  modelId: ghost-9"]},
+    {"event":"QA_LATE_AGENT","description":"new editor dirty","model_select_value":"","has_stale_provider":false,"old_response_finished":true},
+    {"event":"QA_LATE_DRAFT","description":"reopened dirty","model_select_value":"provider-b/model-x","has_stale_provider":false,"old_response_finished":true},
+    {"event":"QA_KEYBOARD","action":"Tab from the native model selector","focused_id":"pe-field-model-clear","focused_tag":"BUTTON","viewport_width":390,"document_width":390,"select_width":180,"select_height":32,"font_size":"13px","text_color":"rgb(219, 222, 225)","background_color":"rgb(56, 58, 64)","computed_text_contrast":8.41600162392949}
+  ],
+  "failed_observations_preserved": [
+    {"signature":"Timed out waiting for network response after 10000ms","cause":"The first late-response matcher searched the raw response body for stale-provider, but the fulfilled response was base64 encoded. The response actually finished with HTTP 200. Decode base64Encoded responses before matching. The existing editor was inspected after that completed response, not by releasing another duplicate response."},
+    {"signature":"Timed out waiting for network response after 10000ms","cause":"A later redundant common-default navigation occurred after the bounded launcher had already exited 0. Health could no longer connect and the editor showed Failed to fetch. This is not successful UI evidence and does not replace any earlier passing observation."}
+  ],
+  "visual_limits": [
+    "The shipped stylesheet uses dark tokens under both emulated schemes; these are not two implemented themes.",
+    "The initial same-open-editor locale-switch captures retain registry labels. Reopened per-locale captures are separate.",
+    "The existing 180 by 32 selector clips the English unsupported/partial status text. The complete selected option label remains in the DOM. No stylesheet change was made.",
+    "The 32-pixel native control height is below the platform checklist's 44-pixel target; no platform-wide compliance claim is made."
+  ],
+  "not_a_done_claim": true
+}

@@ -1,0 +1,160 @@
+{
+  "type": "TaskLandableHandoff",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_seq": 5,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "blocked",
+  "commit_made": false,
+  "commit_sha": null,
+  "intended_commit_message": "feat(agents): select dedicated models from available options",
+  "no_trailer_proof": "No commit was created, so no commit message or Co-authored-by trailer exists.",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-luna",
+    "source": "Actual values read from this session's persistent JavaScript eval environment."
+  },
+  "worktree": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "head": "cec84975f7f30ca979d391e495492748fb803926",
+    "approved_base_matches": true,
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "confirmed_verifier_sha256": "3393f2ac5c17c7edf519e3f4bf2357690c199d10bd8b509e1e65aaa75e00b572",
+    "confirmed_verifier_at": "2026-11-15T05:01:20.190Z"
+  },
+  "staged_submission": {
+    "status": "preserved_staged_no_commit",
+    "path_count": 132,
+    "exact_whitelist_match": true,
+    "extra_paths": [],
+    "missing_paths": [],
+    "path_inventory_sha256": "3a66faa2e1d97b11f12ff4bc03fc8e8db685fd23c8216d67f8742d3487285cb7",
+    "groups": {
+      "product_and_test": [
+        "web/agents.js",
+        "web/app.js",
+        "web/i18n/agents.js",
+        "test/unit/agent-web.test.ts",
+        "test/unit/agent-web.guards.ts",
+        "test/mutation/agent-web.test.ts"
+      ],
+      "paired_docs_and_changelog": [
+        "docs/manual.md",
+        "docs/manual.ko.md",
+        "CHANGELOG.md"
+      ],
+      "reviewed_evidence_receipts": [
+        "models/task-2-done.json",
+        "models/task-2-verify.json",
+        "models/task-2-increment-docs.json",
+        "models/current-guard-results.json",
+        "models/current-guard-repair.json",
+        "models/current-ui-result.json",
+        "models/current-happy-proof.json",
+        "models/current-failure-proof.json",
+        "models/current-final-ui.json",
+        "models/verify-task-2/current-surface-result.json",
+        "models/verify-task-2/pre-ui-readiness.json",
+        "models/verify-task-2/metadata-reconciliation.json",
+        "models/verify-task-2/operational-controls-plan.json",
+        "models/verify-task-2/operational-controls-before.json",
+        "models/verify-task-2/operational-controls-startup-failure.json",
+        "models/verify-task-2/operational-controls-run-before.json",
+        "models/verify-task-2/operational-controls-after.json",
+        "models/verify-task-2/operational-controls-result.json",
+        "models/mutation-guard-repair/replay/2026-11-14T151929.938Z-agent-web-seed1994930762.json",
+        "models/mutation-guard-repair/replay/2026-11-14T151930.719Z-agent-web-model-select-seed1002892056.json",
+        "models/mutation-guard-repair/fresh/2026-11-14T152232.235Z-agent-web-seed498470687.json",
+        "models/mutation-guard-repair/fresh/2026-11-14T152233.011Z-agent-web-model-select-seed2105917820.json",
+        "models/history/task-2-landable.blocked-20261114.json"
+      ],
+      "bound_original_pngs": {
+        "count": 100,
+        "producer_originals": 88,
+        "producer_inventory_sha256": "c52e193fc0793535d89a238c70ed793f976325c5350bec852a350dc176ba27f4",
+        "independent_originals": 12,
+        "independent_hashes_match_receipt": true,
+        "all_png_signatures_valid": true
+      }
+    },
+    "staged_diff_check_exit": 0,
+    "canonical_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "canonical_source_diff_matches_confirmed_receipts": true,
+    "paired_document_hashes_match_writer_receipt": true
+  },
+  "security_scan": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$WORKTREE/bin:$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node-compile-cache\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun-transpiler\" zigmini scan \"$WORKTREE\" --scope all",
+    "actual_cli_exit_code": 1,
+    "did_scan": true,
+    "source": "baseline",
+    "baseline_revision": 4,
+    "freshness": "verified",
+    "findings_total": 1,
+    "findings_by_rule": {
+      "email": 1
+    },
+    "allowed_repo": 0,
+    "hashes": 16,
+    "location": {
+      "path": "models/verify-task-2/spacing-1280-ko-light.png",
+      "line": "-",
+      "file_kind": "binary PNG"
+    },
+    "binary_match_diagnostic": {
+      "source": "Read-only evaluation of the scanner's printable-string decoding and the configured email pattern; no matched value was emitted.",
+      "result": "One 7-byte UTF-8 match maps to the PNG IDAT chunk at byte offset 137058. The image contains IHDR, iCCP, IDAT and IEND chunks.",
+      "does_not_override_scan": true
+    },
+    "matched_value": "not recorded or disclosed",
+    "coverage": "The exact 132 staged paths were scanned; no baseline, allowlist, scanner rule, or exemption was changed.",
+    "decision": "Exit 1 does not permit commit. The finding is preserved for review; it is not reclassified as a false positive."
+  },
+  "scan_host_telemetry": {
+    "before": {
+      "utc": "2026-11-15T05:15:23Z",
+      "disk_available_kib": 122850920,
+      "fseventsd_rss_kib": 6240,
+      "bun_process_count": 17,
+      "bun_rss_kib": 5153440,
+      "aside_process_count": 31,
+      "aside_rss_kib": 5213776
+    },
+    "after": {
+      "utc": "2026-11-15T05:17:27Z",
+      "disk_available_kib": 122836076,
+      "fseventsd_rss_kib": 4656,
+      "bun_process_count": 17,
+      "bun_rss_kib": 1981440,
+      "aside_process_count": 31,
+      "aside_rss_kib": 3709424
+    }
+  },
+  "reused_checks": {
+    "targeted_unit": "105 passed, 0 failed; reused from current-guard-results.json, not rerun.",
+    "mutation": "Exact replay 24/24 plus 12/12, fresh 24/24 plus 12/12; zero survivors, reused from current-guard-results.json, not rerun.",
+    "manual_surface": "100 bound original PNGs and current UI/API receipts reused; no UI rerun."
+  },
+  "cleanup": {
+    "owned_scan_processes_remaining": 0,
+    "owned_scan_handles_remaining": 0,
+    "owned_tmp_root": "moved to ~/.Trash/zgw-task2-commit.33u4OR",
+    "trash_move_exit_code": 0,
+    "source_root_absent": true,
+    "trash_destination_present": true,
+    "production_data_opened": false,
+    "staged_files_and_evidence_preserved": true
+  },
+  "commit": {
+    "created": false,
+    "author_and_committer": "Not applied because the required staged security scan exited 1.",
+    "parent": null,
+    "committed_paths": [],
+    "push_merge_or_integration": false
+  },
+  "historical_receipt": {
+    "previous_blocked_landable_preserved_at": "models/history/task-2-landable.blocked-20261114.json",
+    "current_landable_written_after_scan_completion_and_temp_cleanup": true
+  }
+}

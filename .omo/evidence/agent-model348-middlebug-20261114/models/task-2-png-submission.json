@@ -1,0 +1,91 @@
+{
+  "type": "LosslessPngSubmissionDerivative",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 2,
+  "command_seq": 5,
+  "attempt": 1,
+  "status": "verified_derivative_ready_for_independent_review",
+  "authorization": "User explicitly authorized only an evidence-format derivative for the one flagged PNG. This is not authorization to stage, scan, commit, or replace the original.",
+  "original": {
+    "path": "models/verify-task-2/spacing-1280-ko-light.png",
+    "sha256_before": "8ccc3220a851a7490fc3c5460a7a8911a32ab244dca5d526fb1654eae702c64a",
+    "sha256_after": "8ccc3220a851a7490fc3c5460a7a8911a32ab244dca5d526fb1654eae702c64a",
+    "size_bytes": 473025,
+    "preserved_byte_for_byte": true,
+    "removed_or_overwritten": false
+  },
+  "submission_derivative": {
+    "path": "models/submission/spacing-1280-ko-light.lossless.png",
+    "sha256": "0bccae6b615a29313576a07704eead26e52081b3d7ce6a2cde650322908bf5e8",
+    "size_bytes": 13828275,
+    "label": "DERIVATIVE; not the original capture",
+    "created_exclusively_at_new_path": true,
+    "staged": false,
+    "scanned": false
+  },
+  "encoding": {
+    "helper": "In-memory JavaScript in the Bun 1.4.2 eval runtime; no repository helper file or dependency was added.",
+    "operation": "Parse original PNG; concatenate all IDAT payloads; node:zlib inflateSync; node:zlib deflateSync with level 0 (stored, lossless stream); replace the IDAT chunk sequence with one new IDAT chunk.",
+    "write": "Write the generated codec artifact only to the new candidate path with exclusive-create semantics; no overwrite.",
+    "source_changes": 0,
+    "test_changes": 0,
+    "documentation_changes": 0
+  },
+  "verification": {
+    "png_signatures_valid": true,
+    "all_original_chunk_crcs_valid": true,
+    "all_candidate_chunk_crcs_valid": true,
+    "candidate_new_idat_crc32": "2a4fc23f",
+    "dimensions_original": [2560, 1800],
+    "dimensions_candidate": [2560, 1800],
+    "dimensions_match": true,
+    "original_idat_chunk_count": 117,
+    "candidate_idat_chunk_count": 1,
+    "decoded_idat_bytes": 13825800,
+    "decoded_idat_sha256_original": "1c6dc5a708d4854e3063764e31c49e2ddadfee316f4f21c04c5dfecfa72c0b27",
+    "decoded_idat_sha256_candidate": "1c6dc5a708d4854e3063764e31c49e2ddadfee316f4f21c04c5dfecfa72c0b27",
+    "decoded_idat_streams_byte_identical": true,
+    "pixel_and_filter_data_identical": true,
+    "non_idat_chunk_count_original": 3,
+    "non_idat_chunk_count_candidate": 3,
+    "non_idat_chunks_byte_identical_in_order": true,
+    "non_idat_chunks_sha256_original": "c08fb6226754dc5224206eab0656bbae42c683de454b50688a4bcff852e6b72d",
+    "non_idat_chunks_sha256_candidate": "c08fb6226754dc5224206eab0656bbae42c683de454b50688a4bcff852e6b72d",
+    "preserved_non_idat_chunks": ["IHDR", "iCCP", "IEND"],
+    "visual_equivalence_basis": "The decompressed PNG IDAT stream is byte-identical, including every filter and pixel byte, and the IHDR plus every other decoding/metadata chunk is byte-identical. No resize, redraw, color conversion, or metadata stripping occurred."
+  },
+  "original_evidence_set": {
+    "png_originals_count": 100,
+    "original_inventory_sha256_before": "61d15f4fdc50ab20735ce6183d65318e7d64e9a4c66cb086fa2f0b19e17ce685",
+    "original_inventory_sha256_after": "61d15f4fdc50ab20735ce6183d65318e7d64e9a4c66cb086fa2f0b19e17ce685",
+    "all_originals_unchanged": true
+  },
+  "git_state": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "head": "cec84975f7f30ca979d391e495492748fb803926",
+    "index_sha256_before": "b1d431e1b49a2cc11a34c2bad40991a34d12d69b5459de95e56b03d959178ec6",
+    "index_sha256_after": "b1d431e1b49a2cc11a34c2bad40991a34d12d69b5459de95e56b03d959178ec6",
+    "staged_path_count_before": 132,
+    "staged_path_count_after": 132,
+    "staged_path_inventory_sha256": "3a66faa2e1d97b11f12ff4bc03fc8e8db685fd23c8216d67f8742d3487285cb7",
+    "candidate_is_staged": false,
+    "security_scan_not_repeated": true,
+    "prior_default_baseline_scan": {
+      "exit_code": 1,
+      "did_scan": true,
+      "finding_rule": "email",
+      "finding_count": 1,
+      "location": "models/verify-task-2/spacing-1280-ko-light.png",
+      "value_disclosed": false
+    },
+    "commit_created": false
+  },
+  "cleanup": {
+    "helper_processes": 0,
+    "temporary_roots_created": 0,
+    "temporary_files_created": 0,
+    "candidate_artifact_retained": true
+  },
+  "boundary": "This receipt records a derivative for independent review only. The original remains authoritative and byte-identical. The staged index remains unchanged. No scan, staging, commit, integration, push, or deployment was performed."
+}

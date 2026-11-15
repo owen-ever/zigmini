@@ -1,0 +1,60 @@
+{
+  "type": "AuthorizedGuardRepair",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "verification_passed",
+  "results": "current-guard-results.json",
+  "authorization": "Root explicitly authorized only the existing saver.settle(\"nobody\") true-return assertion, with exact-seed proof, one affected unit invocation and one fresh full assigned mutation invocation after releasing the UI runtime.",
+  "change": {
+    "file": "test/unit/agent-web.guards.ts:467",
+    "before": "await saver.settle(\"nobody\");",
+    "after": "strictEqual(await saver.settle(\"nobody\"), true);",
+    "product_changes": [],
+    "new_cases_added_by_this_correction": 0,
+    "new_surveillance_cases_added_by_this_correction": 0
+  },
+  "source_binding": {
+    "observed_at": "2026-11-14T15:16:15.069Z",
+    "canonical_diff_recipe": "GIT_MASTER=1 git diff --no-ext-diff --no-color -- test/mutation/agent-web.test.ts test/unit/agent-web.guards.ts test/unit/agent-web.test.ts web/agents.js web/app.js web/i18n/agents.js",
+    "canonical_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "files": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "ui_evidence_reuse": "All three product-file hashes are unchanged. Preserve passing actual UI evidence without repeating it.",
+    "old_current_diff_sha256_before_assertion": "fda64c3fb02832fbb697ecec692b4e612138f741bf3c3dc53510e88b90b4460a",
+    "older_producer_diff_sha256": "7fbde6cf446c143bcf8efcefc708b7b5f85f78b1f19674e087dfce22b89a5e1b",
+    "older_producer_recipe": "Unexplained. No historical source-at-run manifest or generating recipe exists in the preserved evidence. Do not backfill one."
+  },
+  "ui_release": {
+    "monitor": "mon_F9SHENP1XMQF3A1C",
+    "launcher_exit_code": 0,
+    "repl_monitor_exit_code": 0,
+    "routes_disposed": true,
+    "snoop_disposed": true,
+    "emulation_cleared": true,
+    "reset_viewport": [756,469],
+    "browser_closed": true,
+    "owned_process_matches": 0,
+    "listener_probe_exit_code": 1,
+    "listeners": 0,
+    "ports": [62758,62759,62760,62959,62960,62961],
+    "temporary_roots_preserved_in_trash": [
+      "~/.Trash/zgw-ui-harness-repair-qYKCwp-task2-20261114",
+      "~/.Trash/zgw-ui-harness-repair-mwXGRN-task2-20261114"
+    ],
+    "disk_available_kib_before_checks": 133861972
+  },
+  "planned_checks": [
+    {"id":"original-seed-replay","kind":"mutation","command":"ZGW_MUTATION_SEED=1994930762 ZGW_MUTATION_MODEL_SEED=1002892056 bun test test/mutation/agent-web.test.ts","pass":"Real updated registered guard kills the exact original no-lane mutant; full 24 plus 12 samples, no exclusion or budget change."},
+    {"id":"affected-unit","kind":"test","command":"bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts","pass":"Exit 0; one invocation after the assertion changes the input hash."},
+    {"id":"fresh-assigned-mutation","kind":"mutation","command":"bun test test/mutation/agent-web.test.ts","pass":"Exit 0; one fresh random whole 24 plus model 12 sample, no seed or count overrides."}
+  ],
+  "execution_contract": "Sequential separate clean heavy slots; env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <kind> -- env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 with isolated cache/home values. Preserve original test deadlines, sample sizes, random generation and EQUIVALENT map. Keep original seed1994930762 exit1 and diagnosis unchanged.",
+  "diagnostics_limit": "TypeScript language server initialization failed because no valid TypeScript installation was found. JSON LSP also lacks biome. No dependencies/settings changed; run actual affected unit/mutation checks and parse evidence JSON."
+}

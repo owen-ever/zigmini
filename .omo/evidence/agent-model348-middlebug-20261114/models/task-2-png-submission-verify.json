@@ -1,0 +1,251 @@
+{
+  "type": "IndependentLosslessPngSubmissionVerify",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "verified_at": "2026-11-15T06:18:15.441Z",
+  "verdict": "confirmed",
+  "confirmed": true,
+  "needs_fix": false,
+  "scope": "사용자가 허가한 원본 한 장의 무손실 제출 DERIVATIVE 독립 검증이다. 기능·운영 통제 판정을 다시 쓰거나 원본 캡처를 교체한 검증이 아니다.",
+  "producer_receipt": {
+    "path": "task-2-png-submission.json",
+    "sha256": "b296979137591e04f7e54763bcfc052f9d9a8def85ba12fc8e00296c71b519d2"
+  },
+  "artifact_review": {
+    "path": "verify-task-2/png-submission-artifact-review.json",
+    "sha256": "bf47e0420a89c4c12633eafddb20caee4b763c4dd7be45d8facc269848e93c61",
+    "crc_rows_verified": 124
+  },
+  "original": {
+    "path": "verify-task-2/spacing-1280-ko-light.png",
+    "classification": "ORIGINAL_CAPTURE",
+    "sha256": "8ccc3220a851a7490fc3c5460a7a8911a32ab244dca5d526fb1654eae702c64a",
+    "bytes": 473025,
+    "dimensions": [
+      2560,
+      1800
+    ],
+    "preserved_byte_identical": true,
+    "deleted_or_overwritten_or_renamed": false,
+    "scanner_clean_claimed": false
+  },
+  "derivative": {
+    "path": "submission/spacing-1280-ko-light.lossless.png",
+    "classification": "DERIVATIVE_NOT_ORIGINAL_CAPTURE",
+    "sha256": "0bccae6b615a29313576a07704eead26e52081b3d7ce6a2cde650322908bf5e8",
+    "bytes": 13828275,
+    "dimensions": [
+      2560,
+      1800
+    ],
+    "encoding": "하나의 IDAT에 FLEVEL 0/BTYPE 0 stored DEFLATE blocks 421개",
+    "staged": false,
+    "scanned_in_this_review": false,
+    "scanner_clean": null
+  },
+  "binary_verification": {
+    "png_signatures_valid": true,
+    "all_original_chunk_crcs_valid": true,
+    "all_derivative_chunk_crcs_valid": true,
+    "original_chunk_count": 120,
+    "derivative_chunk_count": 4,
+    "original_IDAT_chunks": 117,
+    "derivative_IDAT_chunks": 1,
+    "derivative_IDAT_crc32": "2a4fc23f",
+    "zlib_stored_blocks": {
+      "blocks": 421,
+      "btype_all": 0,
+      "flevel": 0,
+      "decoded_payload_exact": true,
+      "adler32": "6a6c4238"
+    },
+    "exact_decompressed_stream": {
+      "byte_length": 13825800,
+      "original_sha256": "1c6dc5a708d4854e3063764e31c49e2ddadfee316f4f21c04c5dfecfa72c0b27",
+      "derivative_sha256": "1c6dc5a708d4854e3063764e31c49e2ddadfee316f4f21c04c5dfecfa72c0b27",
+      "byte_equal": true,
+      "all_pixel_and_filter_bytes_preserved": true
+    },
+    "every_non_IDAT_chunk": {
+      "types": [
+        "IHDR",
+        "iCCP",
+        "IEND"
+      ],
+      "count": 3,
+      "entire_chunk_bytes_equal_in_order": true,
+      "original_sha256": "c08fb6226754dc5224206eab0656bbae42c683de454b50688a4bcff852e6b72d",
+      "derivative_sha256": "c08fb6226754dc5224206eab0656bbae42c683de454b50688a4bcff852e6b72d",
+      "chunks": [
+        {
+          "index": 0,
+          "type": "IHDR",
+          "length": 13,
+          "crc32": "7fb20f22",
+          "raw_chunk_sha256": "0610ac028c54e69f893cf7f160066d7d278b981f3d5bb22b12ae0f678a4e3223",
+          "candidate_byte_equal": true
+        },
+        {
+          "index": 1,
+          "type": "iCCP",
+          "length": 295,
+          "crc32": "b482c93c",
+          "raw_chunk_sha256": "acfc99a61fdf42e413fcbcfd897dd9ea05dfa94be371b5d52eb0cbaf4cf75a07",
+          "candidate_byte_equal": true
+        },
+        {
+          "index": 2,
+          "type": "IEND",
+          "length": 0,
+          "crc32": "ae426082",
+          "raw_chunk_sha256": "819e72ef0050676b86160b6fbd0b39b47fbb13a8e10e69c299cbe1ad848d23df",
+          "candidate_byte_equal": true
+        }
+      ]
+    },
+    "dimensions_equal": true,
+    "bit_depth": 8,
+    "color_type": 2,
+    "interlace": 0,
+    "trailing_bytes": 0,
+    "no_resize_redraw_color_conversion_or_metadata_stripping": true
+  },
+  "visual_verification": {
+    "original_opened": true,
+    "derivative_opened": true,
+    "result": "동일한 한국어 agent editor spacing QA 장면을 직접 확인했다. 부분 모델, 실패 안내·retry, 다른 필드·origin·권한 영역이 같은 위치와 내용으로 보이며 blank/색상/배치 차이나 tour overlay가 없다.",
+    "preview_only_downscale": "두 파일을 각각 열고 메모리에서 1280px로 표시했다. 원본과 제출 파일은 모두 2560x1800 그대로다.",
+    "live_browser_or_new_capture": false,
+    "new_functional_QA_claimed": false
+  },
+  "original_100_retention": {
+    "count": 100,
+    "all_prior_88_and_12_hashes_match": true,
+    "inventory_sha256": "61d15f4fdc50ab20735ce6183d65318e7d64e9a4c66cb086fa2f0b19e17ce685",
+    "inventory_recipe": "models/ 기준 상대 경로를 오름차순 정렬해 각 relative-path + space + sha256 + LF를 결합한 UTF-8 SHA-256; 마지막 LF 포함",
+    "producer_88_inventory_sha256": "c52e193fc0793535d89a238c70ed793f976325c5350bec852a350dc176ba27f4",
+    "existing_100_originals_retained": true,
+    "one_derivative_is_additional_not_original": true
+  },
+  "unchanged_bindings": {
+    "six_sources": {
+      "test/mutation/agent-web.test.ts": {
+        "sha256": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+        "match": true
+      },
+      "test/unit/agent-web.guards.ts": {
+        "sha256": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+        "match": true
+      },
+      "test/unit/agent-web.test.ts": {
+        "sha256": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+        "match": true
+      },
+      "web/agents.js": {
+        "sha256": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+        "match": true
+      },
+      "web/app.js": {
+        "sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+        "match": true
+      },
+      "web/i18n/agents.js": {
+        "sha256": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+        "match": true
+      }
+    },
+    "paired_docs": [
+      {
+        "path": "docs/manual.md",
+        "sha256": "c78c741bf3696024c32518efc1017ba932d8359aeda6dfdf21365f20fd50c61e",
+        "match": true
+      },
+      {
+        "path": "docs/manual.ko.md",
+        "sha256": "8c67fb81469366ac1c2160b34111e63497af1bf2d321470e15a83c4133cc6002",
+        "match": true
+      },
+      {
+        "path": "CHANGELOG.md",
+        "sha256": "9af0e5a283e76afda5053d61693010de21b2e6340dcf6e1df5d3146c461f5cd7",
+        "match": true
+      }
+    ],
+    "functional_verdict": {
+      "path": "task-2-verify.json",
+      "sha256": "3393f2ac5c17c7edf519e3f4bf2357690c199d10bd8b509e1e65aaa75e00b572",
+      "rewritten": false
+    },
+    "index": {
+      "sha256_before": "b1d431e1b49a2cc11a34c2bad40991a34d12d69b5459de95e56b03d959178ec6",
+      "sha256_after": "b1d431e1b49a2cc11a34c2bad40991a34d12d69b5459de95e56b03d959178ec6",
+      "staged_paths": 132,
+      "staged_path_inventory_sha256": "3a66faa2e1d97b11f12ff4bc03fc8e8db685fd23c8216d67f8742d3487285cb7",
+      "inventory_recipe": "오름차순 staged 경로 LF 목록 + 마지막 LF의 UTF-8 SHA-256",
+      "same_as_producer_before_after": true,
+      "original_still_staged": true,
+      "candidate_not_staged": true,
+      "stage_actions_performed": 0,
+      "read_only_git_exit_code": 0
+    }
+  },
+  "old_scan_failure": {
+    "source": "task-2-png-submission.json#/git_state/prior_default_baseline_scan",
+    "exit_code": 1,
+    "did_scan": true,
+    "rule": "email",
+    "finding_count": 1,
+    "location": "verify-task-2/spacing-1280-ko-light.png",
+    "byte_scope": "원본의 압축 IDAT bytes에 대한 기존 finding",
+    "matched_value_exposed": false,
+    "original_labelled_scanner_clean": false,
+    "relabelled_as_pass": false,
+    "scan_rerun": false,
+    "raw_root_scan_log_opened": false,
+    "retention_limit": "원래 S failure는 root가 보존한 그대로다. 이 verifier는 그 기록이나 원본을 수정하지 않았고 producer receipt의 기존 exit1을 독립 새 scan 결과처럼 주장하지 않는다."
+  },
+  "submission_mapping": {
+    "status": "CONFIRMED_FOR_LATER_ROOT_EXACT_STAGE_S_ONLY",
+    "applied": false,
+    "remove_from_future_submission_only": "verify-task-2/spacing-1280-ko-light.png",
+    "include_in_future_submission": "submission/spacing-1280-ko-light.lossless.png",
+    "original_disk_action": "원본 캡처는 현재 경로·바이트로 유지한다. 삭제·덮어쓰기·재촬영하지 않는다.",
+    "affected_existing_submission_paths": 1,
+    "other_existing_paths_replaced": 0,
+    "derivative_label_required": true,
+    "future_submission_path_count": "추가 review evidence를 포함한 root의 실제 exact-stage 집합에서 다시 확정해야 한다. 현재 132개를 미래 최종 집합의 개수로 고정하지 않는다."
+  },
+  "eligible_for_submission_path_replacement": true,
+  "eligible_for_later_exact_stage_S": true,
+  "security_scan_passed": null,
+  "commit_allowed": false,
+  "conditions": [
+    "root가 허가된 한 경로 매핑과 이 새 검증 증거를 포함한 실제 최종 제출 집합을 exact-stage해야 한다.",
+    "실제 기본 기준 S를 그 최종 집합에 실행해 exit0을 확인해야 한다. 후보가 무손실이라는 사실만으로 scanner-clean 또는 commit 허용을 추정하지 않는다."
+  ],
+  "cleanup": {
+    "helper_processes_remaining": 0,
+    "read_only_git_process_exited": 0,
+    "temporary_roots_created": 0,
+    "temporary_files_created": 0,
+    "raw_buffers_released_before_final_publish": true
+  },
+  "boundaries": {
+    "new_browser_capture_test_scan_stage_commit_actions": 0,
+    "model_generation_or_dependency_install": 0,
+    "product_docs_sources_settings_baseline_allowlist_edits": 0,
+    "functional_verdict_rewrite": false,
+    "authored_files_only": [
+      "verify-task-2/png-submission-artifact-review.json",
+      "task-2-png-submission-verify.json"
+    ],
+    "official_apply_patch": true,
+    "root_create_watch": "mon_YSZKSGJ91HN759DS",
+    "root_watch_replaced_or_duplicated": false,
+    "json_syntax_validated_before_publish": true,
+    "language_server": "biome 미설치; 설치나 설정 변경 없이 JSON.parse로 형식을 검증했다."
+  },
+  "historical_limits": "기존 기능·운영 통제의 clipping/AX qualifications, 실패·NULL·과거 source binding 한계는 고정된 기능 판정에 그대로 남는다. 이 artifact 검토는 이를 다시 수락하거나 지우지 않는다."
+}

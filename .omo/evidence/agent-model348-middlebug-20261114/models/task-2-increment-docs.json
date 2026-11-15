@@ -1,0 +1,292 @@
+{
+  "type": "DocumentationReview",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "reviewed_at": "2026-11-14T16:05:22.932Z",
+  "classification": "CONFIRMED",
+  "status": "writer_complete_final_acceptance_pending",
+  "scope": "task2 편집기 증가분의 영문·한글 매뉴얼과 Unreleased 한 줄만 작성했습니다. 전체 task2, 계획, 통합 또는 배포의 완료 주장이 아닙니다.",
+  "authorization": "현재 인계 요청은 검증된 핵심 동작을 근거로 최종 producer DoneClaim 전의 문서 작성을 명시적으로 허용했습니다. 누락된 DoneClaim은 이 작성의 차단 사유가 아니며 최종 수락과 커밋은 계속 차단합니다.",
+  "runtime": {
+    "executor": "persistent Python eval kernel",
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "source": "이번 세션에서 실제 os.environ을 읽었습니다. 별도 모델 호출이나 재위임은 하지 않았습니다.",
+    "official_edit_tool": "apply_patch 공식 스키마를 확인했고 모든 작성에 해당 도구만 사용했습니다. 대체 편집기나 probe 파일은 없습니다."
+  },
+  "worktree": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "realpath_matches_exact_requested_path": true,
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "staged": false,
+    "committed": false,
+    "pushed_merged_reset": false
+  },
+  "plan_binding": {
+    "approved_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "live_sha256": "1d2747deab34878051570a5d2d900f27ddc11b60b8dd9603977cbdc1ee2f1f70",
+    "immutable_copy": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/approved-plan.md",
+    "contract": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-1-contract.md:9-43",
+    "full_plan_draft_and_worktree_rules_read": true,
+    "live_delta": "task1의 체크박스 한 개만 [ ]에서 [x]로 바뀌었습니다. 승인본의 내용 변경은 없습니다."
+  },
+  "changed_paths": [
+    "docs/manual.md",
+    "docs/manual.ko.md",
+    "CHANGELOG.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-increment-docs.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-increment-docs.history/20261114T144658-blocked-writer.json"
+  ],
+  "document_bindings": [
+    {
+      "path": "docs/manual.md",
+      "lines": "386-390",
+      "before_sha256": "eda44a9d7496c54abaa91c31c6571e848afaebc75357b225a02da69e9234576a",
+      "after_sha256": "c78c741bf3696024c32518efc1017ba932d8359aeda6dfdf21365f20fd50c61e"
+    },
+    {
+      "path": "docs/manual.ko.md",
+      "lines": "386-390",
+      "before_sha256": "27dbe7a994a46061f658b212e9137f0d4e85829a9f1125d6d571a67a0158a4bd",
+      "after_sha256": "8c67fb81469366ac1c2160b34111e63497af1bf2d321470e15a83c4133cc6002"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "lines": "7",
+      "before_sha256": "175b7f01a8f879eaa964e6a17f468a08188eea57cb85065db9f216e682445a31",
+      "after_sha256": "9af0e5a283e76afda5053d61693010de21b2e6340dcf6e1df5d3146c461f5cd7"
+    }
+  ],
+  "preserved_writer_history": {
+    "path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-increment-docs.history/20261114T144658-blocked-writer.json",
+    "sha256": "70cbaa4edcb132c1b547ae9c0f8500f9a0e36510cba8247d924eaf85e9a2b8fc",
+    "byte_identical_to_previous_current_receipt": true,
+    "previous_status": "blocked",
+    "previous_failure_signature": "producer-done-claim: task-2-done.json not found",
+    "previous_reviewed_at": "2026-11-14T14:46:58.120Z",
+    "interpretation": "이전 차단 판정은 당시의 기록으로 그대로 보존했습니다. 새로운 문서 작성 허가와 현재 핵심 동작 근거를 이전 기록에 소급하지 않았습니다."
+  },
+  "receipt_hash_policy": "이 receipt 자체의 최종 파일 SHA-256은 작성 뒤 최종 인계에 제공합니다. 자기 자신의 해시는 본문에 넣지 않습니다.",
+  "unchanged_code_and_tests": {
+    "canonical_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "canonical_diff_command": "GIT_MASTER=1 git -C ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2 diff --no-ext-diff --no-color -- test/mutation/agent-web.test.ts test/unit/agent-web.guards.ts test/unit/agent-web.test.ts web/agents.js web/app.js web/i18n/agents.js | shasum -a 256",
+    "before_and_after_sha256": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "matches_current_guard_repair": true,
+    "writer_product_or_test_edits": [],
+    "other_unchanged_sentinels": {
+      "docs/patch-notes-next.md": "5427506b90418d41f2f36869538845121c2ce9fdc55c3def4892ca1521646751",
+      "docs/operator.md": "efcafd70f6c95a2e53515724d4178fa246f8093bba83f432b2fbe1c03b3bcbaf",
+      "docs/operator.ko.md": "a8a33381c2c86c34aea3ab79acf9fe28b624fa2c3ddef1cc850c82a8aac4db55",
+      "package.json": "4b3da39dd6fed0ca116ca15126de733580660e67d84148e0ce38d4160e806787",
+      "test/unit/agent-editor-update.test.ts": "ac279759700f763ed6c568cf0d1e1cf5096cc0ec9bde27d1ec73388933ecdf3f"
+    }
+  },
+  "proof_bindings": {
+    "task-2-recovery-blocked.json": "202fbe8a4d165aab4dfc513156c6ae00f65e10ff25cc69e7a3b99851c2454c87",
+    "current-guard-repair.json": "54c8635357346bbded323c4586cb6ba4e7aca12f8760555486d4feee46ab2de9",
+    "current-guard-results.json": "f7a421759006a485fffb0aee295b3f28ad8a5da2e0c8ef623962ff87f5921a51",
+    "current-final-ui.json": "1698f66fc14103298987aa3699007fbfb55e5f02e81bfad49d940a4ce987c654",
+    "current-happy-proof.json": "542fe4e8cb5fbe1a0d7d837b17ac2c0a0df3fdb58d2b2520b50615d8524880c5",
+    "current-failure-proof.json": "1778bcd6cb12b91c26f6aa5779c66838150e8c3900f0291da80e20a67f017ef5",
+    "current-ui-result.json": "37d0949795d3c1261b0507c65fb28689fd44c1b9bdda0cef3efba3f6df5fd786"
+  },
+  "behavior_to_evidence": [
+    {
+      "behavior": "목록 하나, 제공자 직접 입력 없음, 같은 ID의 제공자 구분과 정확한 쌍 저장",
+      "status": "CONFIRMED",
+      "refs": [
+        "web/agents.js:739-775",
+        "web/app.js:6137-6168",
+        "current-happy-proof.json:11-20",
+        "current-ui-result.json:20-23"
+      ],
+      "document": "docs/manual.md:387; docs/manual.ko.md:387"
+    },
+    {
+      "behavior": "임시 저장·미리보기의 완전한 쌍, 신규·기존·공통 기본값·재개 draft",
+      "status": "CONFIRMED",
+      "refs": [
+        "current-happy-proof.json:15-18",
+        "current-final-ui.json:25-26",
+        "current-ui-result.json:23-29"
+      ],
+      "document": "docs/manual.md:387; docs/manual.ko.md:387"
+    },
+    {
+      "behavior": "자체 모델 해제 뒤 공통 모델 상속, 무조건 전역값으로 바꾸지 않음",
+      "status": "CONFIRMED",
+      "refs": [
+        "web/agents.js:800-810",
+        "current-ui-result.json:24,33-37"
+      ],
+      "document": "docs/manual.md:388; docs/manual.ko.md:388"
+    },
+    {
+      "behavior": "로딩·실패·빈 목록에서 선택 비활성, 재시도, 다른 항목 저장과 이전 응답 배제",
+      "status": "CONFIRMED",
+      "refs": [
+        "web/app.js:6169-6177,6253-6267",
+        "current-failure-proof.json:14-20",
+        "current-final-ui.json:19-26",
+        "current-ui-result.json:25-28"
+      ],
+      "document": "docs/manual.md:389; docs/manual.ko.md:389"
+    },
+    {
+      "behavior": "변경하지 않은 부분 지정과 목록 밖 값 보존, 필드별 병합 유지",
+      "status": "CONFIRMED",
+      "refs": [
+        "web/agents.js:739-762,821-834",
+        "current-failure-proof.json:15-18",
+        "current-ui-result.json:25"
+      ],
+      "document": "docs/manual.md:390; docs/manual.ko.md:390"
+    }
+  ],
+  "label_review": {
+    "status": "CONFIRMED",
+    "refs": [
+      "web/i18n/agents.js:38-42,164-168",
+      "web/i18n/main.js:490-491",
+      "docs/manual.md:384",
+      "docs/manual.ko.md:384"
+    ],
+    "english": [
+      "Model",
+      "Shared defaults",
+      "(clear)",
+      "Try again",
+      "(not in the list)",
+      "(cannot be checked)"
+    ],
+    "korean": [
+      "모델",
+      "공통 기본값",
+      "(지우기)",
+      "다시 시도",
+      "(목록에 없음)",
+      "(확인 불가)"
+    ],
+    "paired_scope_equal": true,
+    "new_english_text_uses_korean_labels": false
+  },
+  "reused_checks": {
+    "source": "current-guard-results.json:19-62",
+    "writer_reruns": 0,
+    "affected_unit": {
+      "pass": 105,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "exact_seed_replay": {
+      "whole_seed": 1994930762,
+      "whole_killed": 24,
+      "whole_count": 24,
+      "model_seed": 1002892056,
+      "model_killed": 12,
+      "model_count": 12,
+      "exit_code": 0
+    },
+    "fresh_mutation": {
+      "whole_seed": 498470687,
+      "whole_killed": 24,
+      "whole_count": 24,
+      "model_seed": 2105917820,
+      "model_killed": 12,
+      "model_count": 12,
+      "exit_code": 0
+    },
+    "surveillance": "current-guard-results.json:64-89에 기존 실제 감시 비율과 변이를 보존했습니다. 이 문서 작성은 시험 사례를 추가하지 않습니다."
+  },
+  "narrow_validation": {
+    "git_diff_check": {
+      "command": "GIT_MASTER=1 git -C ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2 diff --check -- docs/manual.md docs/manual.ko.md CHANGELOG.md",
+      "exit_code": 0
+    },
+    "markdown_targets": {
+      "docs/manual.md": {
+        "added_lines": 5,
+        "link_targets_changed": false,
+        "headings_and_fences_unchanged": true,
+        "added_inline_delimiters_balanced": true,
+        "added_em_or_en_dashes": 0
+      },
+      "docs/manual.ko.md": {
+        "added_lines": 5,
+        "link_targets_changed": false,
+        "headings_and_fences_unchanged": true,
+        "added_inline_delimiters_balanced": true,
+        "added_em_or_en_dashes": 0
+      },
+      "CHANGELOG.md": {
+        "added_lines": 1,
+        "link_targets_changed": false,
+        "headings_and_fences_unchanged": true,
+        "added_inline_delimiters_balanced": true,
+        "added_em_or_en_dashes": 0
+      }
+    },
+    "manual_review": "변경 절의 실제 diff를 읽고 위 UI 사전·저장·조회 근거와 두 언어를 대조했습니다. 헤더 잠금이나 새 전역 세션 보호를 완료했다고 쓰지 않았습니다.",
+    "markdown_diagnostics": "세 Markdown 파일 모두 No LSP server configured for extension: .md. 진단 통과로 세지 않습니다.",
+    "json_diagnostics": "공식 패치 도구의 진단에서 biome 미설치가 확인됐습니다. 설정·의존성을 바꾸지 않습니다. JSON은 Python json.loads로 검증합니다.",
+    "links": "추가·변경된 링크 대상, 제목, 코드 fence가 없습니다. 변경 파일의 구조만 대조했고 전체 링크 검사와 무관한 과거 anchor 수정은 하지 않았습니다.",
+    "prose_pinning_tests_added": 0,
+    "heavy_tests_scans_or_browser_runs": 0
+  },
+  "historical_failures_preserved": {
+    "raw_files_sha256": {
+      "mutation/2026-11-14T134905.365Z-agent-web-seed1994930762.json": "d7e216154204ad555c728485978b963947521d3ad4201f12c86eb92fea3278c5",
+      "logs/recovery-mutation.log": "b9f50c65ae8ce66ef4fd56db28b4808bee45b3f4f9bf89f26448d9e9e3f09750"
+    },
+    "original_mutation": "seed1994930762의 exit 1, 23/24 결과를 그대로 보존했습니다. 현재 통과 결과로 덮지 않았습니다.",
+    "ui_deadline": "current-final-ui.json:29-57의 REPL 오류, 탐색 실패, exit 142와 가려진 캡처는 실패로 남깁니다.",
+    "old_binding_gap": "이전 producer digest와 과거 source-at-run manifest 누락은 task-2-recovery-blocked.json:69-76에 남아 있습니다. 소급 재구성하지 않습니다."
+  },
+  "disclosed_limits": [
+    "직접 실행한 UI QA가 아니라 제공된 현재 핵심 UI/API 증거와 실제 소스를 대조한 문서 검토입니다.",
+    "최종 가림 없는 spacing/end-of-form 화면과 명시적인 UI 종료·emulation·held-route 정리 증거는 task-2-recovery-blocked.json:38-56 및 current-final-ui.json:34-57 기준으로 대기 중입니다.",
+    "기존 선택창의 일부 영문 상태 잘림, 32px 높이, dark-only 팔레트와 초기 locale 전환 관측 한계는 current-failure-proof.json:27-31에 남습니다. 폭넓은 WCAG·플랫폼 적합성은 주장하지 않습니다.",
+    "task-2-done.json은 이 작성 검토 시점에 없습니다. 최종 producer DoneClaim, 독립 verifier의 confirmed 판정과 root 수락은 별도입니다.",
+    "상단 지정모델 잠금, 전역 세션 보호, task4의 348/347 패치 노트, 버전·릴리스·전체 계획 완료는 이 작성 범위 밖입니다.",
+    "커밋 전 기본 보안검사와 최종 승인 절차는 실행하지 않았으며 이 문서 검토로 대신하지 않습니다."
+  ],
+  "cleanup": {
+    "owned_temporary_roots": [],
+    "owned_background_processes": [],
+    "owned_monitors": [],
+    "owned_browser_tabs": [],
+    "owned_ports": [],
+    "live_resources_remaining": 0,
+    "cleanup_required": false,
+    "trash_moves": [],
+    "retained_code_or_evidence_deleted": false,
+    "command_scope": "완료된 읽기 전용 Git 명령, 파일 읽기·해시, 공식 패치와 좁은 문서 진단만 사용했습니다. 테스트·브라우저·운영 접근·설정 변경은 없습니다."
+  },
+  "DoneClaim": {
+    "type": "WriterDoneClaim",
+    "task": 2,
+    "scope": "authorized task2 increment documentation only",
+    "documentation_complete": true,
+    "three_documents_ready_for_eventual_same_verified_implementation_commit": true,
+    "previous_blocked_receipt_preserved": true,
+    "code_test_hashes_unchanged": true,
+    "new_tests": 0,
+    "cleanup_complete": true,
+    "final_producer_acceptance": "pending",
+    "independent_verifier_acceptance": "pending",
+    "root_acceptance": "pending",
+    "whole_task_accepted": false,
+    "commit_ready": false,
+    "deployment_claimed": false
+  }
+}

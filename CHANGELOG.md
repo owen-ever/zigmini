@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Agents (improvement 348, editor): replaced separate provider/model-ID inputs with one provider-grouped model list. Saving keeps the selected `model.provider`/`model.modelId` pair together; clearing an agent's own setting reveals shared defaults. Failed or empty lists offer retry without discarding saved models, and other-field saves preserve untouched partial or out-of-list values. Updated both manuals. The definition format and field-by-field inheritance stay unchanged; no migration. Header locking and global-session protection are outside this increment.
 - Docs: added the 1.1.0-beta.5 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.5/local-ci-5e743c5e.md`; operator permission for this release only, no new CI failure compared with 1.1.0-beta.4). Record only; no behavior change.
 
 ## 1.1.0-beta.5 - 2026-11-14
