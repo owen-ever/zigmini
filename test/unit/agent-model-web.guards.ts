@@ -1,0 +1,214 @@
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
+
+export const A = { provider: "provider-a", id: "model-x", name: "Model X A" };
+export const B = { provider: "provider-b", id: "model-x", name: "Model X B" };
+export const Y = { provider: "provider-a", id: "model-y", name: "Model Y A" };
+export const main = { current: A, pending: null, thinkingLevel: "medium", options: [A, B, Y] };
+export const scoped = (conv: string, source = "dedicated") => ({
+	...main, conv, source, dedicated: source === "dedicated" ? B : null, sessionActive: true,
+});
+
+class Node {
+	readonly children: Node[] = [];
+	readonly attrs = new Map<string, string>();
+	readonly dataset: Record<string, string> = {};
+	readonly classList = { toggle() {}, add() {}, remove() {} };
+	private selection = "";
+	textContent = ""; title = ""; label = ""; hidden = false; disabled = false;
+	onchange: (() => Promise<void>) | null = null;
+	constructor(text = "", value = "", readonly isSelect = false) { this.textContent = text; this.value = value; }
+	get value(): string { return this.isSelect && !this.options.some(option => option.value === this.selection) ? "" : this.selection; }
+	set value(value: string) { this.selection = value; }
+	append(...nodes: Node[]): void { this.children.push(...nodes); }
+	replaceChildren(...nodes: Node[]): void { this.children.splice(0, this.children.length, ...nodes); this.value = ""; }
+	setAttribute(key: string, value: string): void { this.attrs.set(key, value); }
+	getAttribute(key: string): string | null { return this.attrs.get(key) ?? null; }
+	get options(): Node[] { return this.children.flatMap(node => node.children.length ? node.children : [node]); }
+}
+
+interface Request {
+	readonly url: string;
+	readonly init?: RequestInit;
+	readonly answer: (body: unknown, status?: number) => void;
+}
+interface Header {
+	loadModels(): Promise<void>;
+	renderModels(info: unknown): void;
+	selectConversation(conv: string, resume?: boolean): void;
+	onServerEvent(event: { readonly type: string; readonly conv?: string; readonly data?: unknown }): void;
+	setOmo(status: string): void;
+	rerenderLanguage(): void;
+}
+
+/** Run the actual model block and actual event/conversation entry points, not a replacement implementation. */
+export function wire(app: string, current = "agent-a") {
+	const select = new Node("", "", true), pending = new Node(), designated = new Node();
+	designated.hidden = true;
+	const requests: Request[] = [];
+	const arrivals = new Map<number, ReturnType<typeof Promise.withResolvers<Request>>>();
+	const state = { current, conversations: [{ id: "main" }, { id: "agent-a" }, { id: "agent-b" }], running: new Set<string>(),
+		sessionTransitions: new Set<string>(), pendingByConv: new Map<string, number>(), liveItems: new Map() };
+	const begin = app.indexOf('const modelSelect = $("model-select");');
+	const end = app.indexOf("\nfunction sendWebPresence", begin);
+	if (begin < 0 || end < begin) throw new TypeError("model_block_missing");
+	const names = ["selectConversation", "onServerEvent", "setOmo", "rerenderLanguage"];
+	const source = app.slice(begin, end) + "\n" + names.map(name => appFunction(app, name)).join("\n");
+	const wrapped = `function createHeader() {\n${source.split("\n").map(line => `\t${line}`).join("\n")}\n\treturn { loadModels, renderModels, ${names.join(",")} };\n}`;
+	const noop = () => {};
+	const context: Record<string, unknown> = Object.fromEntries([
+		"saveDocumentDraftView", "clearPendingReportSpeech", "clearReferences", "renderReferences", "resetSlashCommands",
+		"restoreDocumentDraftView", "renderAgentHeader", "renderConversations", "renderAgentProfile", "renderInterrupt",
+		"renderActivity", "renderSessionTransition", "clearMessages", "sendHistory", "devLog", "receiveAgentApplied",
+		"renderAgentGroup", "trackSeq", "renderEvent", "renderOmo", "renderLanguageSelect", "renderConn", "renderTtsToggle",
+		"renderClapToggle", "setWakeStatus", "renderVoiceToggle", "renderVoiceInstall", "setMicState", "renderSendButton",
+		"updateScrollNav", "renderStatusToggle", "syncStatusFold", "renderWorkStatusAll", "renderTray", "renderDeviceRequests",
+		"loadAgents", "recountPending", "applyActivitySnapshot", "applyWorkStatusSnapshot", "syncInbox",
+	].map(name => [name, noop]));
+	Object.assign(context, {
+		$: (id: string) => id === "model-select" ? select : id === "model-designated" ? designated : pending,
+		document: { createElement: () => new Node() }, Option: Node, state, omoStatus: "ready",
+		PROVIDER_LABELS: {}, t: (key: string, args?: unknown) => JSON.stringify({ key, args }),
+		fetch: (url: string, init?: RequestInit) => {
+			const result = Promise.withResolvers<Response>();
+			const request: Request = { url, init, answer: (body, status = 200) => result.resolve(Response.json(body, { status })) };
+			requests.push(request); arrivals.get(requests.length - 1)?.resolve(request);
+			return result.promise;
+		},
+		shownConversation: (_convs: unknown, id: string) => id,
+		hist: { conv: current, newest: 1, seen: new Set() }, refs: { state: {} },
+		documents: { close: noop, render: noop, snapshot: noop }, els: { title: new Node(), thread: new Node(), input: new Node() },
+		applyWaits: [], reconcileAgents: () => false, agentState: { list: [] }, agentView: { editor: null },
+		turnEndRefreshes: () => false, tts: { enabled: false, lastText: new Map() }, speechTextForTurn: () => null,
+		activity: {}, workStatus: {}, wake: {}, micState: "idle", lastSent: { el: new Node() }, HISTORY_PAGE: 50,
+	});
+	const header = appFunctions<{ createHeader(): Header }>(wrapped, ["createHeader"], context).createHeader();
+	return { header, select, pending, designated, state, requests,
+		requestAt(index: number): Promise<Request> {
+			const found = requests[index];
+			if (found) return Promise.resolve(found);
+			const signal = Promise.withResolvers<Request>(); arrivals.set(index, signal); return signal.promise;
+		},
+		async read(info: unknown): Promise<void> {
+			const index = requests.length, loaded = header.loadModels();
+			(await this.requestAt(index)).answer(info); await loaded;
+		},
+		async change(value: string): Promise<void> {
+			select.value = value;
+			if (!select.onchange) throw new TypeError("model_change_handler_missing");
+			await select.onchange();
+		},
+	};
+}
+
+export const GUARDS: readonly Guard<string>[] = [
+	{ name: "A08 dedicated blocks a programmatic change", run: async app => {
+		// Given a proven designation different from the actual model.
+		const rig = wire(app); await rig.read(scoped("agent-a"));
+		rig.select.disabled = false;
+		// When a script fires the real change handler.
+		const changed = rig.change("provider-b/model-x");
+		// Then no PUT occurs and the designation stays selected and locked.
+		deepStrictEqual(rig.requests.map(r => r.init?.method ?? "GET"), ["GET"]);
+		await changed;
+		strictEqual(rig.select.disabled, true); strictEqual(rig.select.value, "provider-b/model-x");
+		strictEqual(rig.designated.hidden, false);
+	} },
+	{ name: "A08 unknown blocks a programmatic change", run: async app => {
+		// Given an unproven origin.
+		const rig = wire(app); await rig.read(scoped("agent-a", "unknown"));
+		rig.select.disabled = false;
+		const forged = rig.select.options[0];
+		if (!forged) throw new TypeError("unknown_option_missing");
+		forged.value = "provider-a/model-y";
+		// When a script tries to change it.
+		const changed = rig.change("provider-a/model-y");
+		// Then no global request escapes.
+		strictEqual(rig.requests.length, 1);
+		await changed;
+		strictEqual(rig.select.disabled, true);
+		strictEqual(rig.designated.hidden, true);
+	} },
+	{ name: "A09 late GET cannot paint another conversation", run: async app => {
+		// Given two in-flight scoped reads.
+		const rig = wire(app), old = rig.header.loadModels();
+		rig.state.current = "agent-b"; const current = rig.header.loadModels();
+		(await rig.requestAt(1)).answer({ ...scoped("agent-b"), dedicated: Y }); await current;
+		// When the old conversation answers last.
+		(await rig.requestAt(0)).answer(scoped("agent-a")); await old;
+		// Then the new conversation remains visible.
+		strictEqual(rig.select.value, "provider-a/model-y");
+		deepStrictEqual(rig.requests.map(r => r.url), ["/api/model?conv=agent-a", "/api/model?conv=agent-b"]);
+	} },
+	{ name: "A09 older same-conversation GET cannot win", run: async app => {
+		// Given two reads of one conversation.
+		const rig = wire(app), old = rig.header.loadModels(), fresh = rig.header.loadModels();
+		(await rig.requestAt(1)).answer({ ...scoped("agent-a"), dedicated: Y }); await fresh;
+		// When the superseded read arrives.
+		(await rig.requestAt(0)).answer(scoped("agent-a")); await old;
+		// Then the newest read still owns the header.
+		strictEqual(rig.select.value, "provider-a/model-y");
+	} },
+	{ name: "A09 mismatched scoped response cannot unlock", run: async app => {
+		// Given a read of agent A answered with agent B.
+		const rig = wire(app);
+		// When the malformed scope crosses the response boundary.
+		await rig.read(scoped("agent-b", "global"));
+		// Then no selection is enabled.
+		strictEqual(rig.select.disabled, true);
+	} },
+	{ name: "A10 main event refreshes an agent instead of painting main", run: async app => {
+		// Given a dedicated agent on screen.
+		const rig = wire(app); await rig.read(scoped("agent-a"));
+		// When the actual event entry point receives a main event.
+		rig.header.onServerEvent({ type: "model.changed", conv: "*", data: { ...main, current: Y } });
+		// Then it requests this agent, never paints Y, and stays locked.
+		strictEqual(rig.requests[1]?.url, "/api/model?conv=agent-a");
+		strictEqual(rig.select.value, "provider-b/model-x"); strictEqual(rig.select.disabled, true);
+		(await rig.requestAt(1)).answer(scoped("agent-a"));
+	} },
+	{ name: "A12 main retains no-query PUT and exact provider pair", run: async app => {
+		// Given the unchanged main API shape.
+		const rig = wire(app, "main"); await rig.read(main);
+		// When the other provider's identically named ID is selected.
+		const changed = rig.change("provider-b/model-x");
+		strictEqual(rig.requests.length, 2);
+		const put = await rig.requestAt(1);
+		put.answer({ ...main, current: B }); await changed;
+		// Then the unchanged global endpoint receives the precise pair.
+		deepStrictEqual([put.url, put.init?.method, JSON.parse(String(put.init?.body))],
+			["/api/model", "PUT", { provider: "provider-b", modelId: "model-x" }]);
+		strictEqual(rig.select.value, "provider-b/model-x");
+		strictEqual(rig.designated.hidden, true);
+		strictEqual(rig.select.getAttribute("aria-describedby"), "model-pending");
+	} },
+	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
+		// Given a change whose engine partially advanced before refusing.
+		const rig = wire(app, "main"); await rig.read(main);
+		const refresh = rig.requestAt(2), changed = rig.change("provider-b/model-x");
+		// When the PUT fails and the real read reports Y, not cached A.
+		(await rig.requestAt(1)).answer({ error: "auth_rejected" }, 503);
+		const readback = await Promise.race([refresh, changed.then(() => null)]);
+		if (readback === null) throw new TypeError("actual_state_readback_missing");
+		readback.answer({ ...main, current: Y }); await changed;
+		// Then actual Y is displayed, not an invented rollback.
+		strictEqual(rig.select.value, "provider-a/model-y");
+		strictEqual(rig.requests[2]?.url, "/api/model");
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/app.js", anchor: 'case "model.changed":', lines: 6 },
+	{ file: "web/app.js", anchor: 'const designated = source === "dedicated"', lines: 1 },
+	{ file: "web/app.js", anchor: "modelDesignated.hidden = !designated;", lines: 1 },
+	{ file: "web/app.js", anchor: "if (load !== modelLoad || conv !== state.current) return;", lines: 1 },
+	{ file: "web/app.js", anchor: 'if (modelSelect.disabled || (state.current !== "main"', lines: 1 },
+	{ file: "web/app.js", anchor: "const chosen = modelInfo.options.find", lines: 1 },
+	{ file: "web/app.js", anchor: "body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id })", lines: 1 },
+];
+export async function load(_srcDir: string, rootDir: string): Promise<string> {
+	return readFileSync(join(rootDir, "web/app.js"), "utf8");
+}

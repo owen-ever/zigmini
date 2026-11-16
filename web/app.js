@@ -1567,6 +1567,7 @@ function selectConversation(requested, resume = false) {
 		resetSlashCommands();
 	}
 	state.current = id;
+	void loadModels();
 	if (changing) restoreDocumentDraftView();
 	documents.close();
 	documents.render();
@@ -1705,6 +1706,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	for (const wait of applyWaits) wait(e);
 	if (reconcileAgents(e, agentState.list)) void loadAgents();
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
+	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
 		case "state.snapshot":
 			documents.snapshot(e.data);
@@ -1836,7 +1838,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			else if (e.data?.state === "done") systemLine(t("voice.installDone"));
 			return;
 		case "model.changed":
-			renderModels(e.data);
+			if (state.current === "main") {
+				modelLoad += 1;
+				renderModels(e.data);
+			} else void loadModels();
 			return;
 		case "ui-language.updated":
 			applyUiLanguage(e.data);
@@ -2065,7 +2070,11 @@ function setOmo(status) {
 	omoStatus = status;
 	renderOmo();
 	if (status === "ready") void loadModels();
-	else modelSelect.disabled = true;
+	else {
+		modelLoad += 1;
+		modelReady = false;
+		modelSelect.disabled = true;
+	}
 }
 
 function renderOmo() {
@@ -2078,60 +2087,130 @@ function renderOmo() {
 
 // ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
 const modelSelect = $("model-select");
+const modelDesignated = $("model-designated");
 const modelPending = $("model-pending");
 const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
 let modelInfo = null;
+let modelConv = null;
+let modelLoad = 0;
+let modelReady = false;
 
 function renderModels(info) {
+	if ((info.conv ?? "main") !== state.current) return;
 	modelInfo = info;
+	modelConv = state.current;
+	modelReady = true;
 	modelSelect.replaceChildren();
-	const groups = new Map();
-	for (const m of info.options) {
-		if (!groups.has(m.provider)) groups.set(m.provider, []);
-		groups.get(m.provider).push(m);
+	const source = state.current === "main" ? "global" : info.source;
+	const designated = source === "dedicated" ? info.dedicated : null;
+	modelDesignated.hidden = !designated;
+	modelDesignated.textContent = t("model.designatedStatus");
+	const selected = designated ?? info.current;
+	if (source === "dedicated" && designated) {
+		modelSelect.append(new Option(designated.name, `${designated.provider}/${designated.id}`));
+	} else if (source !== "global") {
+		modelSelect.append(new Option(t("model.unknown"), ""));
+	} else {
+		const groups = new Map();
+		for (const m of info.options) {
+			if (!groups.has(m.provider)) groups.set(m.provider, []);
+			groups.get(m.provider).push(m);
+		}
+		if (!selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
+		for (const [provider, models] of groups) {
+			const group = document.createElement("optgroup");
+			group.label = PROVIDER_LABELS[provider] ?? provider;
+			for (const m of models) group.append(new Option(m.name, `${m.provider}/${m.id}`));
+			modelSelect.append(group);
+		}
+		if (selected && !info.options.some(m => m.provider === selected.provider && m.id === selected.id)) {
+			const existing = new Option(selected.name, `${selected.provider}/${selected.id}`);
+			existing.disabled = true;
+			modelSelect.append(existing);
+		}
 	}
-	for (const [provider, models] of groups) {
-		const group = document.createElement("optgroup");
-		group.label = PROVIDER_LABELS[provider] ?? provider;
-		for (const m of models) group.append(new Option(m.name, `${m.provider}/${m.id}`));
-		modelSelect.append(group);
+	modelSelect.value = selected && (source === "global" || designated) ? `${selected.provider}/${selected.id}` : "";
+	modelSelect.title = designated ? t("model.designated", { name: `${designated.name} (${designated.provider}/${designated.id})` })
+		: info.current ? t("model.current", { name: info.current.name }) : t("model.title");
+	const notices = [];
+	if (source !== "global" && !designated) notices.push(t("model.unknown"));
+	if (info.sessionActive === false) notices.push(t("model.notStarted"));
+	else if (designated && (!info.current || designated.provider !== info.current.provider || designated.id !== info.current.id)) {
+		notices.push(info.current ? t("model.current", { name: info.current.name }) : t("model.unknown"));
 	}
-	if (info.current) modelSelect.value = `${info.current.provider}/${info.current.id}`;
-	modelSelect.title = info.current ? t("model.current", { name: info.current.name }) : t("model.title");
-	// A held switch stays on the current model until the next message compacts the context for the target.
 	const pending = info.pending ?? null;
-	modelPending.hidden = !pending;
 	if (pending) {
-		modelPending.textContent = t("model.pending", { name: pending.name });
-		modelPending.title = t("model.pending.tip", { name: pending.name, current: info.current?.name ?? t("model.currentFallback") });
+		notices.push(t("model.pending", { name: pending.name }));
 		modelSelect.title += t("model.pendingSuffix", { name: pending.name });
 	}
-	modelSelect.disabled = info.options.length === 0;
+	modelPending.hidden = notices.length === 0;
+	modelPending.textContent = notices.join(" · ");
+	modelPending.title = pending
+		? `${notices.join(" · ")} · ${t("model.pending.tip", { name: pending.name, current: info.current?.name ?? t("model.currentFallback") })}`
+		: notices.join(" · ");
+	modelPending.setAttribute("role", "status");
+	modelSelect.setAttribute("aria-label", modelSelect.title);
+	modelSelect.setAttribute("aria-describedby", "model-pending");
+	modelSelect.disabled = source !== "global" || info.options.length === 0 || omoStatus !== "ready";
 }
 
 async function loadModels() {
+	const conv = state.current, load = ++modelLoad;
+	modelReady = false;
+	modelSelect.disabled = true;
+	if (modelConv !== conv) {
+		modelInfo = null;
+		modelConv = conv;
+		modelDesignated.hidden = true;
+		modelSelect.replaceChildren(new Option(t("model.loading"), ""));
+		modelSelect.title = t("model.loading");
+		modelPending.hidden = true;
+	}
 	try {
-		const res = await fetch("/api/model");
+		const res = await fetch(conv === "main" ? "/api/model" : `/api/model?conv=${encodeURIComponent(conv)}`);
 		const body = await res.json();
+		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
+		if ((body.conv ?? "main") !== conv) throw new Error("model_scope_mismatch");
 		renderModels(body);
 	} catch (error) {
+		if (load !== modelLoad || conv !== state.current) return;
 		modelSelect.disabled = true;
-		modelSelect.title = t("model.loadFailed", { error: error.message });
+		modelSelect.title = t("model.loadFailed", { error: error instanceof Error ? error.message : String(error) });
+		modelPending.hidden = false;
+		modelPending.textContent = modelSelect.title;
+		modelPending.title = modelSelect.title;
 	}
 }
 
 modelSelect.onchange = async () => {
-	const [provider, ...rest] = modelSelect.value.split("/");
+	if (!modelReady || modelConv !== state.current) return;
+	if (modelSelect.disabled || (state.current !== "main" && modelInfo.source !== "global")) {
+		renderModels(modelInfo);
+		return;
+	}
+	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
+	if (!chosen) { renderModels(modelInfo); return; }
+	const conv = state.current, load = ++modelLoad;
+	modelReady = false;
 	modelSelect.disabled = true;
 	try {
-		const res = await fetch("/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, modelId: rest.join("/") }) });
+		const res = await fetch("/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
 		const body = await res.json();
+		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
-		renderModels(body);
+		if (conv === "main") renderModels(body);
+		else await loadModels();
 	} catch (error) {
-		if (modelInfo) renderModels(modelInfo);
-		modelSelect.title = t("model.changeFailed", { error: error.message });
+		if (load !== modelLoad || conv !== state.current) return;
+		const refresh = modelLoad + 1;
+		await loadModels();
+		if (refresh !== modelLoad || conv !== state.current) return;
+		const message = t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) });
+		modelSelect.title = `${message} · ${modelSelect.title}`;
+		modelPending.textContent = modelPending.hidden ? message : `${message} · ${modelPending.textContent}`;
+		modelPending.hidden = false;
+		modelPending.title = modelPending.textContent;
 	}
 };
 
@@ -7824,7 +7903,7 @@ function rerenderLanguage() {
 	renderLanguageSelect();
 	renderConn();
 	renderOmo();
-	if (modelInfo) renderModels(modelInfo);
+	if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo);
 	renderTtsToggle();
 	renderClapToggle();
 	setWakeStatus(wake.status);

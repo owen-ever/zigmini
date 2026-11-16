@@ -1,0 +1,94 @@
+{
+  "kind": "Task3Cleanup",
+  "classification": "CONFIRMED_WITH_DISCLOSED_HISTORY",
+  "all_started_commands_terminal": true,
+  "current_owned_gateways": 0,
+  "current_owned_RPC_servers": 0,
+  "current_owned_browser_tabs": 0,
+  "production_services_changed": false,
+  "production_data_contents_opened": false,
+  "gateway_runs": [
+    {"log": "task-3-runtime.log", "command_exit": 1, "gateway_exit": 0, "released_ports": [53914, 53915, 53913], "trash": "~/.Trash/task3-ui-DS3Wtv"},
+    {"log": "task-3-runtime-valid-seed.log", "command_exit": 0, "gateway_exit": 0, "released_ports": [53938, 53939, 53937, 53947], "trash": "~/.Trash/task3-ui-ZN1cHJ"},
+    {"log": "task-3-ui-runtime.log", "command_exit": 0, "gateway_exit": 0, "released_ports": [53989, 53990, 53988, 53998], "trash": "~/.Trash/task3-ui-YE88i8"},
+    {"log": "task-3-recapture-runtime.log", "command_exit": 0, "gateway_exit": 0, "released_ports": [54946, 54947, 54945, 54955], "trash": "~/.Trash/task3-ui-YIlmgF"},
+    {"log": "task-3-retained-runtime.log", "command_exit": 0, "gateway_exit": 0, "released_ports": [55201, 55202, 55200, 55210], "trash": "~/.Trash/task3-ui-JOeHgB"}
+  ],
+  "browser": {
+    "original_session_exit": 142,
+    "first_recovery_session_exit": 142,
+    "history_relabelled": false,
+    "restoration_receipt": "task-3-browser-cleanup.log",
+    "restoration": {
+      "normal": {"width": 1440, "height": 900, "dpr": 2},
+      "restored": {"width": 1440, "height": 900, "dpr": 2},
+      "media_and_metrics_cleared": true,
+      "same_window": true,
+      "important_limit": "attachBrowserTab 뒤 closeTab은 실제 닫기가 아니라 연결 해제였습니다. 남은 2개를 닫았다고 계산하지 않았습니다."
+    },
+    "actual_original_tab_close": {
+      "receipt": "task-3-browser-close.log",
+      "exit": 0,
+      "scope": "이 작업이 만든 정확한 두 탭만 확인했습니다. 둘 다 history 길이 1이고 복원된 1440x900이었습니다.",
+      "method": "그 소유 탭에서 window.close",
+      "remaining": 0
+    },
+    "one_shot_recapture": {
+      "exit": 0,
+      "tabs_closed": 2,
+      "remaining": 0,
+      "receipt": "task-3-recapture-browser.log",
+      "original_png_retention": "정상 종료 뒤 임시 PNG 경로를 찾지 못했습니다. 그 원본을 보존했다고 주장하지 않습니다."
+    },
+    "retained_recapture": {
+      "exit": 0,
+      "tabs_closed": 2,
+      "remaining": 0,
+      "raw_receipt": "ui/task3-retained-final.json",
+      "normal": {"width": 1440, "height": 900, "dpr": 2},
+      "restored": {"width": 1440, "height": 900, "dpr": 2},
+      "media_and_metrics_cleared": true,
+      "originals_copied_before_close": true,
+      "fetch_restored": true
+    },
+    "user_tabs_or_shared_browser_shutdown": false
+  },
+  "outer_temp": {
+    "path": "/private/tmp/t3.0rs4OP",
+    "realpath_checked": true,
+    "symbolic_link": false,
+    "primary_group_ownership_checked": true,
+    "command": "/usr/bin/trash /private/tmp/t3.0rs4OP",
+    "command_completed_without_error_output": true,
+    "whole_folder_moved": true
+  },
+  "dependencies_retained": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/node_modules",
+    "owner": "task3 및 후속 검증자",
+    "reason": "같은 소유 frozen 의존성을 재사용하도록 남겼습니다."
+  },
+  "production_metadata": {
+    "method": "디렉터리 항목 이름만 읽었습니다. 내용·DB는 열지 않았으며 공용 heavy-slots는 비교에서 제외했습니다.",
+    "before_utc": "2026-11-15T12:13:15.300Z",
+    "after_utc": "2026-11-15T13:53:25.929Z",
+    "path_count_before_and_after": 166420,
+    "path_inventory_sha256_before_and_after": "8cce00367744a7dad4ef423c0c612d25092e6c3a2e00b1f917d05e3fec796b9e",
+    "slot_external_additions": 0,
+    "removed_paths": 0
+  },
+  "host_samples": {
+    "disk_available_kib_before": 112470744,
+    "disk_available_kib_after_heavy_commands": 112396872,
+    "both_above_15_GiB": true,
+    "before_RSS_KiB": {"bun": 41408, "aside": 166288, "fseventsd_reported_rows": 0},
+    "after_RSS_KiB": {"bun": 41824, "aside": 193312, "fseventsd_reported_rows": 0},
+    "limit": "도구 프로세스 목록의 표본입니다. fseventsd 행이 나오지 않은 것을 호스트 전체 프로세스 부재나 메모리 0의 증명으로 해석하지 않습니다. 모든 명령별 완전한 RSS 이력은 없습니다."
+  },
+  "mutation_temp_limit": "변경하지 않은 기존 mutation-safe.ts는 생성된 mutant 복사본을 rmSync로 정리합니다. 이를 휴지통 이동이라고 보고하지 않습니다. task-3-mutation.json에 같은 한계를 기록했습니다.",
+  "raw_submission_exclusions": [
+    "task-3-red.log: 첫 sanitizer가 홈 경로를 치환하지 못했습니다.",
+    "task-3-runtime.log: 원래 실패 프레임에는 격리 fixture의 임시 attachment binding secret이 있습니다.",
+    "Aside CLI raw logs: 도구의 계정 표시가 들어갈 수 있습니다.",
+    "qa/task3-runtime.ts: 실행용 evidence helper이며 제품 제출 파일이 아닙니다."
+  ]
+}

@@ -15,6 +15,7 @@ import { GUARDS } from "./agent-web.guards.ts";
 import { fixture as apiFixture, load as loadApi } from "./agent-api.guards.ts";
 import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
+import { main as mainModel, scoped as scopedModel, wire as wireModelHeader } from "./agent-model-web.guards.ts";
 
 // The expectations below are the Korean texts; English uses the same keys.
 setLanguage("ko");
@@ -2791,7 +2792,7 @@ test("improvement 348 (A07): the model list answer lands only on the editor load
 	expect([agentView.models, refreshed.length, refreshed.at(-1)]).toEqual([{ status: "ready", options: [], load: 11 }, 4, "ready:-@11"]);
 });
 
-test("improvement 348: both dictionaries carry the model row's status, retry, entry and refusal lines and app.js wires the row, the list loader and the row refresh", () => {
+test("improvement 348: both dictionaries carry the model row's status, retry, entry and refusal lines and app.js wires the row, the list loader and the row refresh", async () => {
 	for (const lang of ["en", "ko"] as const) {
 		for (const key of ["agents.model.loading", "agents.model.failed", "agents.model.empty", "agents.model.retry", "agents.model.keep", "agents.model.outside", "agents.model.partial", "agents.error.model.option", "agents.field.model.help", "agents.validation.model.pair"]) {
 			expect([lang, key, typeof agentStrings[lang][key as keyof typeof agentStrings.en]]).toEqual([lang, key, "string"]);
@@ -2809,7 +2810,18 @@ test("improvement 348: both dictionaries carry the model row's status, retry, en
 	expect(appFunction(app, "loadModelOptions")).toContain('agentApi({ method: "GET", path: "/api/model" })');
 	// The header's own selector is not touched by the editor's list: it keeps its own loader and change handler.
 	expect(app).toContain("modelSelect.onchange = async () => {");
-	expect(appFunction(app, "loadModels")).toContain('const res = await fetch("/api/model");');
+	// Given separate main and designated-conversation headers using the actual app code.
+	const mainHeader = wireModelHeader(app, "main");
+	const agentHeader = wireModelHeader(app, "agent-a");
+	// When each header reads its own model state.
+	await Promise.all([mainHeader.read(mainModel), agentHeader.read(scopedModel("agent-a"))]);
+	// Then main keeps the no-query GET while the agent uses its scoped GET and designation.
+	expect(mainHeader.requests.map(request => [request.url, request.init?.method ?? "GET"]))
+		.toEqual([["/api/model", "GET"]]);
+	expect(agentHeader.requests.map(request => [request.url, request.init?.method ?? "GET"]))
+		.toEqual([["/api/model?conv=agent-a", "GET"]]);
+	expect([mainHeader.select.value, mainHeader.select.disabled]).toEqual(["provider-a/model-x", false]);
+	expect([agentHeader.select.value, agentHeader.select.disabled]).toEqual(["provider-b/model-x", true]);
 });
 
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

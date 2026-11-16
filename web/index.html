@@ -72,7 +72,10 @@
       <span class="login-notice" id="schema-notice" role="alert" hidden></span>
       <button type="button" class="update-notice" id="update-notice" data-i18n-attr="title:head.updateNotice.tip" hidden></button>
       <div class="chat-actions">
-        <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
+        <span class="model-choice">
+          <select class="model-select" id="model-select" data-i18n-attr="title:model.select.tip" disabled><option data-i18n="model.loading">Loading models</option></select>
+          <span class="model-designated" id="model-designated" hidden></span>
+        </span>
         <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" data-tip-keep data-i18n="head.newSession" data-i18n-tip="head.newSession.tip">New session</button>
         <button class="text-btn" id="toggle-voice" data-tip-keep data-i18n-tip="head.voice.tip" aria-pressed="true">Voice on</button>
