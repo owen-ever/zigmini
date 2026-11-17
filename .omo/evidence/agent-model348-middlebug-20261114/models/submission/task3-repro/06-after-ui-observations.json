@@ -1,0 +1,3468 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 6,
+  "original": {
+    "logical_path": "models/ui/task3-after-observations.json",
+    "sha256": "58bc2b424216e72cfd74430a2acb1c26c519aa8443d5e40e2c8ae5757fda3cb0",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-observations.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "historical_task3_header_before_V3_01",
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "input": {
+      "rows": 48,
+      "cases": [
+        "main",
+        "global",
+        "own",
+        "common",
+        "unstarted",
+        "unknown"
+      ],
+      "languages": [
+        "en",
+        "ko"
+      ],
+      "widths": [
+        1280,
+        390
+      ],
+      "media": [
+        "light",
+        "dark"
+      ]
+    },
+    "command_or_surface": "원래 Aside after DOM/API 관찰 데이터",
+    "recorded_exit": "48개 기록의 HTTP status=200; process exit는 이 JSON에 없음"
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": [
+    {
+      "key": "main",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-main-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 705.3125,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-main-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 705.3125,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-main-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 79.765625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-main-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 79.765625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-global-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 970.890625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-global-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 970.890625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-global-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 80.890625,
+          "y": 65.59375,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-global-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "Engine model: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 80.890625,
+          "y": 65.59375,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-own-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 1064,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-own-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 1064,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-own-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 174,
+          "y": 65.59375,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-own-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 174,
+          "y": 65.59375,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-common-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (designated model)",
+        "label": "Model X A (provider-a/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 728.2265625,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-common-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (designated model)",
+        "label": "Model X A (provider-a/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 728.2265625,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-common-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (designated model)",
+        "label": "Model X A (provider-a/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 65.078125,
+          "y": 46,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-common-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (designated model)",
+        "label": "Model X A (provider-a/model-x) (designated model)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 65.078125,
+          "y": 46,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unstarted-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 746.8515625,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unstarted-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 746.8515625,
+          "y": 8,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unstarted-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 48.5859375,
+          "y": 46,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unstarted-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (designated model)",
+        "label": "Model X B (provider-b/model-x) (designated model)",
+        "tip": null,
+        "note": "Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 48.5859375,
+          "y": 46,
+          "width": 200,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unknown-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "Model source unconfirmed",
+        "label": "Engine model",
+        "tip": null,
+        "note": "Model source unconfirmed · Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 742.765625,
+          "y": 8,
+          "width": 181.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unknown-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "Model source unconfirmed",
+        "label": "Engine model",
+        "tip": null,
+        "note": "Model source unconfirmed · Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 742.765625,
+          "y": 8,
+          "width": 181.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unknown-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "Model source unconfirmed",
+        "label": "Engine model",
+        "tip": null,
+        "note": "Model source unconfirmed · Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 44.5,
+          "y": 46,
+          "width": 181.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unknown-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "Model source unconfirmed",
+        "label": "Engine model",
+        "tip": null,
+        "note": "Model source unconfirmed · Session not started",
+        "noteHidden": false,
+        "rect": {
+          "x": 44.5,
+          "y": 46,
+          "width": 181.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-main-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 605.1875,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-main-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 605.1875,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-main-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 130.2265625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "main",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-main-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 130.2265625,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-global-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 957.03125,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-global-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 957.03125,
+          "y": 8,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-global-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 67.03125,
+          "y": 65.59375,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "global",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-global-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "label": "엔진 모델: Model X A",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 67.03125,
+          "y": 65.59375,
+          "width": 102.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-own-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 914.03125,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-own-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 914.03125,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-own-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 24.03125,
+          "y": 65.59375,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "own",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-own-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 24.03125,
+          "y": 65.59375,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-common-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (지정모델)",
+        "label": "Model X A (provider-a/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 787.6953125,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-common-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (지정모델)",
+        "label": "Model X A (provider-a/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 787.6953125,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-common-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (지정모델)",
+        "label": "Model X A (provider-a/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 87.2265625,
+          "y": 46,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "common",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-common-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (지정모델)",
+        "label": "Model X A (provider-a/model-x) (지정모델)",
+        "tip": null,
+        "note": "",
+        "noteHidden": true,
+        "rect": {
+          "x": 87.2265625,
+          "y": 46,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unstarted-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 721.6015625,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unstarted-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 721.6015625,
+          "y": 8,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unstarted-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 21.1328125,
+          "y": 46,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unstarted",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unstarted-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "label": "Model X B (provider-b/model-x) (지정모델)",
+        "tip": null,
+        "note": "세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 21.1328125,
+          "y": 46,
+          "width": 145.5,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unknown-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "모델 지정 상태 확인 불가",
+        "label": "엔진 모델",
+        "tip": null,
+        "note": "모델 지정 상태 확인 불가 · 세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 717.703125,
+          "y": 8,
+          "width": 155,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unknown-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "모델 지정 상태 확인 불가",
+        "label": "엔진 모델",
+        "tip": null,
+        "note": "모델 지정 상태 확인 불가 · 세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 717.703125,
+          "y": 8,
+          "width": 155,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-after-unknown-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "모델 지정 상태 확인 불가",
+        "label": "엔진 모델",
+        "tip": null,
+        "note": "모델 지정 상태 확인 불가 · 세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 71,
+          "y": 46,
+          "width": 155,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    },
+    {
+      "key": "unknown",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-after-unknown-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "value": "",
+        "disabled": true,
+        "text": "모델 지정 상태 확인 불가",
+        "label": "엔진 모델",
+        "tip": null,
+        "note": "모델 지정 상태 확인 불가 · 세션 시작 전",
+        "noteHidden": false,
+        "rect": {
+          "x": 71,
+          "y": 46,
+          "width": 155,
+          "height": 25
+        },
+        "overflow": false,
+        "bg": "rgb(49, 51, 56)"
+      },
+      "api": {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    }
+  ],
+  "reference_map": [
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-main-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-main-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-global-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-global-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-own-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-own-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-common-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-common-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unstarted-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unstarted-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-after-unknown-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-unknown-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "원본 행 전체의 DOM/API 관찰은 포함합니다. reference_map의 retained_only PNG 전체를 포함한 휴대 가능한 픽셀 묶음은 아닙니다. final V3-01 캡처로 옛 PNG를 대체하지 않았습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

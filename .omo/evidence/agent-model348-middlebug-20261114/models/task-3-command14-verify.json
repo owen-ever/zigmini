@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "kind": "Task3Command14IndependentComparison",
+  "status": "confirmed",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_sequence": 14,
+  "independence": {
+    "producer": "st_01a1e464",
+    "separate_verifier": true,
+    "redelegations": 0,
+    "description": "생산자와 다른 실행에서 실제 입력과 Git 상태를 독립 비교했습니다."
+  },
+  "runtime_observed_before_authoring": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "official_apply_patch_exposed": true,
+    "authoring_tool": "functions.apply_patch",
+    "fallback_editor_used": false
+  },
+  "locations": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3",
+    "evidence_directory": ".omo/evidence/agent-model348-middlebug-20261114/models",
+    "report_relative_path": "models/task-3-command14-verify.json",
+    "contract": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task3-command14-submission.md"
+  },
+  "input_sha256": {
+    "submission_contract": "97558932e2ce727dccaad3741f57f5f4312f46050528c4920e5db58940f7f1a7",
+    "models/task-3-command14-representation.json": "c3dfdc394148dc58ec935df9aefa06aa0ebbd720f10e23fc4556af1d0e709e90",
+    "models/task-3-evidence-pack-verify.json": "d847b89bf35214c89c6f5987dabaaa162a3948614d88f67cac9cf1abf0f40dd2",
+    "models/submission/task3-repro/10-pack-verification.json": "4c663b4af9db4e2feeba6d1f8448b52f4f62a89a19cbb13aa0c171cb760fe56b",
+    "models/task-3-evidence-S.json": "b6770ed48500a8b3fa608d727f97b3c3a36570973e439738de188821228acade"
+  },
+  "reverse_comparison": {
+    "payload_json_pointer": "/verification",
+    "inverse_operation_count": 1,
+    "inverse_from": "/git_and_byte_preservation/report_relative_path",
+    "inverse_to": "/git_and_byte_preservation/only_authored_path",
+    "changed_payload_pointers": [
+      "/git_and_byte_preservation/only_authored_path",
+      "/git_and_byte_preservation/report_relative_path"
+    ],
+    "inverse_preconditions_confirmed": true,
+    "entire_parsed_object_deep_equal": true,
+    "compact_JSON_equal": true,
+    "original_compact_JSON_sha256": "40a1d046c2d62de7e95d1f1d9c9f98ce9a1db116be9ddfecedd739956cef67c2",
+    "reversed_compact_JSON_sha256": "40a1d046c2d62de7e95d1f1d9c9f98ce9a1db116be9ddfecedd739956cef67c2",
+    "relative_path_value_unchanged": true,
+    "other_payload_changes": 0,
+    "lost_observations_failures_or_limits": 0,
+    "description": "래퍼에서 verification 전체를 추출하고 지정 키 이름만 되돌렸습니다. 원본 전체와 깊은 동등 비교 및 JSON.stringify 비교가 모두 일치했습니다. 관찰·실패·제약을 일부 선택하거나 생략하지 않았습니다."
+  },
+  "provenance": {
+    "original_recorded_hash_retained": true,
+    "original_bytes": 28874,
+    "derivative_bytes": 33557,
+    "derivative_hash_matches_producer_receipt": true,
+    "wrapper_original_hash_and_byte_count_match": true,
+    "wrapper_original_logical_and_retained_paths_match": true,
+    "wrapper_contract_hash_and_path_match": true,
+    "wrapper_work_and_command_match_receipt": true,
+    "wrapper_transformation_matches_actual_difference": true,
+    "wrapper_preserves_historical_authority_limits": true,
+    "description": "원본은 기록된 SHA-256 그대로 남아 있습니다. 파생본의 실제 해시는 생산자 영수증과 일치하며 래퍼의 출처·경로·변환 선언도 실제 입력과 일치합니다."
+  },
+  "preservation": {
+    "HEAD": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+    "branch": "feat/designated-header348-2db2011d-w2-t3",
+    "HEAD_and_branch_match_failed_S_and_receipt": true,
+    "index_sha256": "3a08f532f57511de5dc8a0fc0b46f4304784baf273bb24d7b5efcc3e3c6e2d91",
+    "staged_binary_diff_sha256": "64da10e858d9203371a24e88838f2234020e25995122a90eb220f2d93c63a569",
+    "index_and_binary_diff_match_failed_S_and_receipt": true,
+    "staged_path_count": 12,
+    "exact_staged_paths_match_failed_S_and_receipt": true,
+    "staged_blob_and_working_file_hashes_and_sizes_matched": 12,
+    "staged_blob_or_working_file_mismatches": 0,
+    "source_test_doc_count": 11,
+    "source_file_hashes_match_receipt": true,
+    "source_digest_sha256": "ea931bce070cf8c0dc1c74de8d68fa3a5bff2f5d10466b18340e908eeaddad9a",
+    "source_digest_matches_failed_S_and_receipt": true,
+    "source_digest_recipe": "sha256(JSON.stringify(Object.entries(file_sha256).sort(([a],[b]) => a.localeCompare(b))))",
+    "tracked_working_diff_empty": true,
+    "description": "이전 S의 input_binding.files 12개를 기준으로 Git 인덱스 blob과 작업 파일의 실제 SHA-256·바이트 수를 각각 비교했습니다. 영수증의 11개 소스·시험·문서는 바이트 해시만 비교했으며 기능 내용을 다시 검토하지 않았습니다."
+  },
+  "read_only_git": {
+    "command_form": "GIT_MASTER=1 GIT_OPTIONAL_LOCKS=0 git -C \"$HOME/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3\" <read-only arguments>",
+    "HOME_expanded_before_execution": true,
+    "operations": [
+      "rev-parse HEAD",
+      "branch --show-current",
+      "rev-parse --git-path index",
+      "diff --cached --name-only -z",
+      "diff --cached --binary",
+      "diff --name-only",
+      "show :<each of the 12 staged paths>"
+    ],
+    "command_count": 18,
+    "all_exit_codes_zero": true,
+    "all_processes_exited": true
+  },
+  "limits": {
+    "previous_S_status": "failed",
+    "previous_S_actual_exit": 1,
+    "new_S_performed": false,
+    "task3_completion_claimed": false,
+    "historical_deviations_waived": false,
+    "source_or_input_report_edits": 0,
+    "staging_commit_merge_or_configuration_changes": 0,
+    "matched_values_or_private_data_copied": false,
+    "LSP": "공식 apply_patch의 진단에서 Biome 미설치가 확인되었습니다. 설치하거나 설정을 바꾸지 않고 메모리 내 JSON.parse 및 실제 비교값 대조로 검증합니다.",
+    "description": "이번 confirmed는 표현의 가역성과 지정 보존 범위만 확인한 결과입니다. 9행 기능 관찰을 다시 검토하지 않았고 기존 S 실패·과거 절차 위반·통합 HOLD를 해제하지 않았습니다. 생산자 영수증의 추가 28개 증거 전체 보존 주장은 별도로 재검증하지 않았습니다.",
+    "following_gate": "root가 독립 비교를 수락한 뒤 원본을 로컬에 유지하면서 파생본으로 대체할 새 exact input을 기록하고 별도 S를 제어합니다. 새 S 통과 전에는 후속 진행의 통과 근거로 사용하지 않습니다."
+  },
+  "cleanup": {
+    "new_temp_resources": 0,
+    "remaining_owned_resources": 0,
+    "background_sessions": 0,
+    "monitors": 0,
+    "tests_browser_mutation_scan_or_install_runs": 0,
+    "description": "메모리 내 비교와 종료된 짧은 읽기 전용 Git 명령만 사용했습니다. 정리할 임시 자원은 없습니다."
+  }
+}

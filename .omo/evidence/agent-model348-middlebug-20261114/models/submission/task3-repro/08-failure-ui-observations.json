@@ -1,0 +1,1453 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 8,
+  "original": {
+    "logical_path": "models/ui/task3-failures.json",
+    "sha256": "94f8797ba6ac6fd98d8a6526824519649b646b66ad61f73bb56f1f822655e61c",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-failures.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "historical_task3_header_before_V3_01",
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "input": {
+      "failure_case_count": 8,
+      "network_records": 30,
+      "stale_layer": "page-fetch Response Promise; wire request delay 아님"
+    },
+    "command_or_surface": "기존 HTTP/DOM/가짜 RPC 관찰",
+    "recorded_exit": "실제 200/503 응답을 각각 그대로 보존. process exit는 이 JSON에 없음"
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "pending": {
+      "reply": {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          }
+        }
+      },
+      "dom": {
+        "value": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "note": "→ Model Y A 대기"
+      }
+    },
+    "pendingCleared": {
+      "reply": {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      "dom": {
+        "value": "provider-a/model-y",
+        "disabled": false,
+        "text": "Model Y A",
+        "note": ""
+      }
+    },
+    "mainEvent": {
+      "reply": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      "dom": {
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "note": ""
+      }
+    },
+    "rejected": {
+      "reply": {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 503,
+        "body": {
+          "error": "extension_request: auth_rejected"
+        }
+      },
+      "dom": {
+        "value": "provider-a/model-y",
+        "disabled": false,
+        "text": "Model Y A",
+        "note": "모델을 바꾸지 못했습니다: extension_request: auth_rejected"
+      }
+    },
+    "readFailure": {
+      "reply": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 503,
+        "body": {
+          "error": "model_state_unavailable"
+        }
+      },
+      "dom": {
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)",
+        "note": "모델 목록을 불러오지 못했습니다: model_state_unavailable"
+      }
+    },
+    "mismatch": {
+      "wire": {
+        "type": "response",
+        "id": "task3-mismatch",
+        "command": "extension_request",
+        "success": true,
+        "data": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "pending": null
+        }
+      },
+      "proof": {
+        "reply": {
+          "url": "/api/model?conv=cmwht4u23b",
+          "method": "GET",
+          "status": 200,
+          "body": {
+            "current": {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            },
+            "thinkingLevel": "medium",
+            "options": [
+              {
+                "provider": "provider-a",
+                "id": "model-x",
+                "name": "Model X A"
+              },
+              {
+                "provider": "provider-b",
+                "id": "model-x",
+                "name": "Model X B"
+              },
+              {
+                "provider": "provider-a",
+                "id": "model-y",
+                "name": "Model Y A"
+              }
+            ],
+            "pending": null,
+            "conv": "cmwht4u23b",
+            "source": "dedicated",
+            "dedicated": {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            "sessionActive": true
+          }
+        },
+        "dom": {
+          "value": "provider-b/model-x",
+          "disabled": true,
+          "text": "Model X B (지정모델)",
+          "note": "엔진 모델: Model Y A"
+        }
+      }
+    },
+    "staleGet": {
+      "held": {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      "before": {
+        "reply": {
+          "url": "/api/model?conv=cmwht4u27j",
+          "method": "GET",
+          "status": 200,
+          "body": {
+            "current": {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            "thinkingLevel": "medium",
+            "options": [
+              {
+                "provider": "provider-a",
+                "id": "model-x",
+                "name": "Model X A"
+              },
+              {
+                "provider": "provider-b",
+                "id": "model-x",
+                "name": "Model X B"
+              },
+              {
+                "provider": "provider-a",
+                "id": "model-y",
+                "name": "Model Y A"
+              }
+            ],
+            "pending": null,
+            "conv": "cmwht4u27j",
+            "source": "dedicated",
+            "dedicated": {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            "sessionActive": true
+          }
+        },
+        "dom": {
+          "value": "provider-a/model-x",
+          "disabled": true,
+          "text": "Model X A (지정모델)",
+          "note": ""
+        }
+      },
+      "after": {
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "text": "Model X A (지정모델)"
+      }
+    },
+    "stalePut": {
+      "held": {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      "before": {
+        "reply": {
+          "url": "/api/model?conv=cmwht4u23b",
+          "method": "GET",
+          "status": 200,
+          "body": {
+            "current": {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            },
+            "thinkingLevel": "medium",
+            "options": [
+              {
+                "provider": "provider-a",
+                "id": "model-x",
+                "name": "Model X A"
+              },
+              {
+                "provider": "provider-b",
+                "id": "model-x",
+                "name": "Model X B"
+              },
+              {
+                "provider": "provider-a",
+                "id": "model-y",
+                "name": "Model Y A"
+              }
+            ],
+            "pending": null,
+            "conv": "cmwht4u23b",
+            "source": "dedicated",
+            "dedicated": {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            "sessionActive": true
+          }
+        },
+        "dom": {
+          "value": "provider-b/model-x",
+          "disabled": true,
+          "text": "Model X B (지정모델)",
+          "note": "엔진 모델: Model Y A"
+        }
+      },
+      "after": {
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "text": "Model X B (지정모델)"
+      }
+    },
+    "network": [
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u1z5",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u1z5",
+          "source": "global",
+          "dedicated": null,
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u2ap",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ap",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": false
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u2ct",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          }
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 503,
+        "body": {
+          "error": "extension_request: auth_rejected"
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 503,
+        "body": {
+          "error": "model_state_unavailable"
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u27j",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwht4u23b",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      }
+    ]
+  },
+  "reference_map": [],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "staleGet/stalePut은 원래 page-fetch 보류 경계입니다. 독립 native wire 지연 계측의 미확인 결과를 성공으로 바꾸지 않습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}
