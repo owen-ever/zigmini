@@ -1,0 +1,110 @@
+# 사용량 누락·낭비 15건 수정 계획 (작업 90f218a9)
+
+- 근거: `.omo/evidence/usage-leak-audit-20261118/report.md` (main 체크아웃 b0f7f6ba 기준). 이 계획은 origin/dev `ffd751c7`로 다시 대조했습니다. 줄 번호는 dev 기준입니다.
+- 브랜치: `fix/usage-leak-20261118`, worktree `~/Developer/zigmini-gateway-wt/usage-leak-90f218a9`.
+- dev 머지는 전체 완료 뒤 한 번만 합니다. `docs/patch-notes-next.md`는 작업 e21bf47b가 dev에 들어간 뒤 최신 dev를 합쳐서 고칩니다. 그 전에는 고치지 않습니다.
+- 엔진 쪽 항목은 기존 OMO 패치 체인(`host/omo-check/patches`, `src/engine/install.ts`)으로만 고칩니다. 설치본은 고치지 않습니다. 앞으로 지그미니 엔진으로 교체할 예정이므로, 엔진 원인이 확인되지 않거나 교체 결정이 필요한 항목은 구현하지 않고 근거와 함께 보고합니다.
+
+## 대조 결과 (dev ffd751c7)
+
+| 번호 | dev 위치 | 바뀐 점 |
+|---|---|---|
+| 1, 2 | `src/work.ts:319-325` (list) | 없음. 생략 = all, decisions 전체 |
+| 4 | `src/work.ts:344-349` (get) | 없음 |
+| 5 | `src/work.ts:295-298` (report 응답) | 없음 |
+| 6 | `src/hub.ts:1634` (알림 지시문) | 없음 |
+| 14 | `src/work.ts:472-475` | 없음 |
+| 15 | `src/work.ts:861` (stop 주석) | 없음 |
+| 도구 스키마 | `host/omo-bridge/task-control.ts:39-40` | list는 filter all/active만, get은 work_id만 |
+
+## 원인 정리 (확인됨: 코드)
+
+- 응답 크기에 상한이 없습니다. `listWorks`, `allDecisions(scope)`, `listWorkCommands`, `listWorkUpdates`는 모두 전체 행을 돌려주고, 라우터는 그대로 붙입니다.
+- `decisions`는 상태와 관계없이 과거 질문을 모두 담습니다. main과 작업자가 쓰는 결정 ID는 아직 열린 결정(교체·답변 대상)뿐입니다. 닫힌 결정은 쓸모가 없습니다.
+- 작업 알림 지시문은 `zgw_work_list`를 읽으라고 하지만, 미보고 갱신만 읽는 좁은 방법이 없습니다.
+- 큰 응답이 맥락을 채워 자동 요약을 부르고(3), 요약 직후 같은 지시로 또 큰 목록을 읽어 요약이 반복됩니다.
+
+## 설계 결정 (모두 확정)
+
+보낼 결정: 열린 결정(`pending`, `submitted`, `needs_review`) 전부와, 가장 오래된 열린 결정보다 늦게(같은 시각 포함) 만든, 교체되지 않은, legacy가 아닌 결정입니다. 열린 결정이 없으면 아무것도 보내지 않습니다.
+- 이유(구현 중 확인, 2026-11-18): 교체 보고는 이미 답한(delivered) 더 새 결정을 `replacement_decision_id`로 지정할 수 있습니다(`src/store.ts` replaceDecisionFromReport, 4040-4060행). 가짜 모델 계약 시험(`test/fixtures/fake-model.ts:73-85`)도 `zgw_work_list`의 delivered 권한 결정을 씁니다. 그래서 열린 결정만 보내면 교체 경로가 깨집니다. 교체 대상은 항상 교체되는 결정보다 새것이므로, 위 규칙은 쓸 수 있는 ID를 모두 남기고 과거 이력만 뺍니다.
+
+### 항목 1·2·6: `zgw_work_list`
+
+- filter 값: `active`(기본), `unreported`, `all`. 생략은 `active`입니다(지금은 all). 그 밖의 값은 `invalid_filter` 400 그대로.
+- 작업 행은 `workSummary`와 같은 짧은 필드(id, title, status, status_reason, latest_command_seq, updated_at)만 보냅니다. goal·payload 같은 긴 필드는 `zgw_work_get`으로 봅니다.
+- `active`: 끝나지 않은 작업 전부(짧은 행) + 미보고 갱신 + 열린 결정.
+- `unreported`: 작업 행 없음. 미보고 갱신 + 열린 결정만. 작업 알림 경로가 쓰는 좁은 읽기입니다.
+- `all`: 작업을 최신순으로 페이지에 나눕니다. `limit` 기본 20, 최대 50. `cursor`(이전 응답의 `next_cursor`, 작업 ID)를 받습니다. `total`, `next_cursor`를 함께 보냅니다. 미보고 갱신과 결정은 보내지 않습니다.
+- 미보고 갱신은 한 번에 오래된 것부터 최대 20건. 남은 수는 `unreported_remaining`으로 알립니다. 발행하면 다음 호출에서 나머지가 옵니다.
+- 알림 지시문(`src/hub.ts:1634`): "Read them with zgw_work_list filter unreported ..."로 바꿉니다. 알림 본문에 이미 있는 작업 요약과 갱신 요약은 그대로 둡니다.
+
+### 항목 4: `zgw_work_get`
+
+- 새 인자 `limit`(기본 20, 최대 100), `before`(update ID 커서), `include_observations`(기본 false).
+- commands는 최신 `limit`건, updates는 관찰(observation)을 빼고 최신 `limit`건을 시간순으로 보냅니다. `commands_total`, `updates_total`, `next_before`를 붙입니다.
+- reconcile 동작은 바꾸지 않습니다.
+
+### 항목 5: 작업 보고 응답
+
+- `decisions`를 그 작업의 열린 결정으로만 줄입니다. 주석이 말하는 목적(교체 보고용 ID)은 열린 결정만으로 충분합니다.
+
+### 항목 3: 요약 반복
+
+- 1·2·4·6이 원인입니다(확인됨: 10회 모두 직전 호출이 list all). 별도 코드 변경 없이 실제 재현 측정으로 확인합니다.
+
+### 항목 7: 요약 실패 뒤 같은 입력 재시도
+
+- 조사 단계에서 `src/hub.ts`의 compaction_failed 처리(실패 횟수, 새 세션)를 읽어 재시도 주체를 확정합니다. 게이트웨이가 같은 입력으로 다시 요청하면 고칩니다(실패 뒤 같은 맥락으로 재요약하지 않고 바로 세션 교대). 엔진이 재시도하면 엔진 항목으로 분류합니다.
+
+### 항목 8·10·11·12·13: 엔진
+
+- 조사 하위 작업이 엔진 5.1.51 소스에서 위치를 확인하고, 기존 패치 체인에 넣을 수 있는지 판정합니다. 원인이 확인되고 패치가 작고 시험 가능할 때만 구현합니다. 그 밖에는 보류하고 근거(파일:행)를 보고합니다. 지그미니 엔진 교체 예정을 판단 근거에 넣습니다.
+
+### 항목 9: 호출별 사용량 기록
+
+- 새 기록 저장소와 화면이 필요한 새 기능입니다. 이 작업 규칙(새 UI·설정 금지)에 맞지 않으므로 보류하고, 필요한 범위를 보고합니다. 결정이 필요하면 main 경유로 질문합니다.
+
+### 항목 14·15: 취소·정지 뒤 실행
+
+- 14: interrupt 취소의 `cleanupConfirmed: false`는 설계상 "작업자 정리 보고 전까지 취소 아님"을 뜻합니다(시험 `interrupt ACK and settled do not claim cancellation`). 조사 단계에서 실제로 남은 실행(cf642e05)이 있는지 확인하고, 남는 경로가 코드로 확인될 때만 고칩니다.
+- 15: `stop()` 주석이 업데이트 연속성을 위한 의도임을 밝힙니다. 낭비 근거가 없으면 보류합니다.
+
+## 하위 작업과 단계 (mass-ulw)
+
+| 단계 | 하위 작업 | 파일 | 병렬 |
+|---|---|---|---|
+| A | A1 게이트웨이 응답 상한(1·2·4·5·6) TDD 구현 | `src/work.ts`, `host/omo-bridge/task-control.ts`, `src/hub.ts`(지시문 1줄), 시험 | A2와 병렬 |
+| A | A2 조사: 7·8·10·11·12·13·14·15 원인 위치 확정 | 읽기만 | A1과 병렬 |
+| B | B1 A2에서 고칠 수 있다고 판정한 항목만 구현 | 판정에 따름. `src/hub.ts`는 A1 뒤 순서대로 | 순서대로 |
+| C | 격리 게이트웨이 실측, test:all, 뮤테이션, 보안검사 | - | - |
+| D | e21bf47b dev 반영 확인 뒤 최신 dev 머지, 노트 상태 갱신, CHANGELOG, dev 머지 | 노트, CHANGELOG | - |
+
+## 시험
+
+- TDD: 각 항목 시험을 먼저 쓰고 dev 코드에서 실패를 확인합니다.
+  - 단위(`test/unit/work.test.ts`에 추가): list 기본=active, unreported는 작업 행 없음, all 페이지·커서·total, 닫힌 결정 제외, 미보고 20건 상한과 remaining, get limit·before·관찰 제외·total, report 응답의 열린 결정만, 알림 지시문이 filter unreported를 말함.
+  - 크기 시험: 작업 500건·결정 300건(닫힘 위주)·갱신 600건을 만든 저장소에서 각 응답 JSON 길이가 상한(list active/unreported 60,000자, all 한 페이지 20,000자, get 60,000자) 이하.
+- 뮤테이션 감시: 새 시험의 20% 이상을 `test/unit/work-bounds.guards.ts` 감시로 지정하고 `test/mutation/work-bounds.test.ts`로 돌립니다. 대상 영역은 list·get·report 응답을 만드는 줄입니다. 새 무작위 시드, 생존 변이 0. 증거 `.omo/evidence/usage-leak-90f218a9/`.
+- 기존 계약 시험(`test/contract/work-routing.contract.test.ts`)은 filter all을 씁니다. 동작 계약이 그대로인지 함께 돌립니다.
+
+## 실제 재현 검증
+
+- 격리 홈·격리 포트 게이트웨이(fake model)에서 작업 수백 건, 닫힌 결정 수백 건, 갱신 수백 건을 만듭니다.
+- 수정 전(dev)과 수정 후 트리에서 같은 데이터로 list(active, 생략, all), get, 작업 알림 경로의 list unreported 응답 크기를 숫자로 기록합니다.
+- 요약 반복: 같은 조건에서 알림 처리 1회 뒤 세션 토큰 증가가 상한 안이고 compaction이 생기지 않는 것을 기록합니다.
+- 끝나면 게이트웨이·브리지·엔진 프로세스를 끄고 임시 폴더를 휴지통으로 옮깁니다.
+
+## 완료 기준
+
+- 1·2·4·5·6 구현, 시험 통과, 뮤테이션 생존 0, 실측 전후 숫자 기록.
+- 3은 실측으로 확인.
+- 7~15는 고침 또는 보류(근거 파일:행)로 판정.
+- 최신 dev를 합친 트리에서 `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` 통과(기존 알려진 실패는 깨끗한 dev에서 같은지 확인), 보안검사 종료 코드 0.
+- CHANGELOG Unreleased 기록, 노트 상태 갱신(e21bf47b 반영 뒤), dev 머지 1회와 push.
+
+## 하지 않을 것
+
+- 운영 DB 열기, 운영 게이트웨이 변경 API, 운영 업데이트·PR·npm 발행·버전 변경.
+- 엔진 설치본 직접 수정, 새 사용자 설정·UI.
+- 작업 2db2011d, e21bf47b 건드리기.

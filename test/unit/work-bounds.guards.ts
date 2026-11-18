@@ -1,0 +1,154 @@
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for the usage-leak fix (work 90f218a9, items 1, 2, 4): zgw_work_list and zgw_work_get stay bounded.
+
+export interface Modules {
+	readonly work: typeof import("../../src/work.ts");
+	readonly store: typeof import("../../src/store.ts");
+}
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/work.ts", anchor: "function pageLimit(", lines: 3 },
+	{ file: "src/work.ts", anchor: "function openDecisions(", lines: 6 },
+	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
+	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
+];
+
+const MAIN = "/sessions/main.jsonl";
+
+async function withRouter(m: Modules, run: (t: {
+	store: InstanceType<Modules["store"]["Store"]>;
+	call: (operation: "list" | "get", payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
+	works: (count: number) => string[];
+	decision: (id: string, minute: number, close: boolean) => string;
+}) => Promise<void>): Promise<void> {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-bounds-"));
+	const store = new m.store.Store(dir);
+	store.createConversation("main", "main");
+	store.setThread("main", MAIN);
+	const omo = {
+		currentStatus: "ready",
+		async command(type: string, params: Record<string, unknown> = {}) {
+			if (type === "list_sessions") return { sessions: [{ sessionId: "main", sessionPath: MAIN, status: "open" }] };
+			if (type === "extension_request" && params.name === "zgw.work_identity") return { role: "main", conv: "main", sessionPath: MAIN };
+			if (type === "get_entries") return { entries: [], leafId: null };
+			return {};
+		},
+		send() {},
+	};
+	const router = new m.work.WorkRouter(store, omo as never, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {}, onUpdate() {}, onError() {} });
+	let key = 0;
+	try {
+		await router.onStatus("ready");
+		await run({
+			store,
+			call: async (operation, payload) => await router.request({ operation, payload, sourceSessionPath: MAIN, requestKey: JSON.stringify([MAIN, `k${++key}`]) }) as Record<string, unknown>,
+			works: (count) => Array.from({ length: count }, (_, i) => {
+				const { work, command } = store.createWork({ ownerConv: "main", title: `w${i}`, goal: "g", cwd: "/work", sessionPath: `/sessions/b-${i}.jsonl`,
+					requestKey: `b-${i}`, sourceSessionPath: MAIN, payload: { instructions: "i" } });
+				if (i % 2 === 0) store.recordWorkUpdate(work.id, { sourceKey: `d-${i}`, kind: "completed", commandSeq: command.seq, summary: "done", details: {} });
+				return work.id;
+			}),
+			decision: (id, minute, close) => {
+				const realNow = Date.now;
+				Date.now = () => Date.UTC(2026, 10, 18, 1, minute);
+				const RealDate = globalThis.Date;
+				const fixed = new RealDate(Date.UTC(2026, 10, 18, 1, minute));
+				globalThis.Date = class extends RealDate { constructor(...args: unknown[]) { super(...(args.length ? args as [] : [fixed.getTime()]) as []); } static override now() { return fixed.getTime(); } } as DateConstructor;
+				try {
+					const d = store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAIN, sourceRequestId: id,
+						method: "select", payload: { title: id, options: ["A"] }, bindingState: "unknown" });
+					if (close) store.transitionDecision(d.id, d.revision, { status: "closed", reason: "answered" });
+					return d.id;
+				} finally { globalThis.Date = RealDate; Date.now = realNow; }
+			},
+		});
+	} finally {
+		router.stop();
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+const badRequest = (code: string) => (error: unknown) => (error as { code?: string; status?: number }).code === code && (error as { status?: number }).status === 400;
+const ids = (value: unknown) => (value as { id: string }[]).map((item) => item.id);
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "list-default-is-active-short-rows-and-unreported-is-narrow", run: (m) => withRouter(m, async (t) => {
+		const works = t.works(6);
+		const listing = await t.call("list", {});
+		deepStrictEqual(ids(listing.works).sort(), works.filter((_, i) => i % 2 === 1).sort(), "default lists unfinished works only");
+		deepStrictEqual(Object.keys((listing.works as object[])[0]!).sort(), ["id", "latest_command_seq", "status", "status_reason", "title", "updated_at"]);
+		strictEqual((await t.call("list", { filter: "unreported" })).unreported_remaining, 0, "nothing remains under the page size");
+		const seq = t.store.listWorkCommands(works[1]!)[0]!.seq;
+		for (let i = 0; i < 23; i++) t.store.recordWorkUpdate(works[1]!, { sourceKey: `p${i}`, kind: "progress", commandSeq: seq, summary: `p${i}`, details: {} });
+		const pending = t.store.unreportedWorkUpdates("main");
+		const narrow = await t.call("list", { filter: "unreported" });
+		strictEqual(narrow.works, undefined, "unreported carries no work rows");
+		deepStrictEqual(ids(narrow.unreported), pending.slice(0, 20).map((u) => u.id), "the oldest 20 unreported updates");
+		strictEqual(narrow.unreported_remaining, pending.length - 20);
+		await rejects(t.call("list", { filter: "everything" }), badRequest("invalid_filter"));
+	}) },
+	{ name: "list-decisions-are-open-or-newer-than-the-oldest-open", run: (m) => withRouter(m, async (t) => {
+		t.decision("old-a", 0, true);
+		t.decision("old-b", 0, true);
+		deepStrictEqual(ids((await t.call("list", {})).decisions), [], "closed history alone is left out");
+		const open = t.decision("open", 1, false);
+		const sameTime = t.decision("same-time", 1, true);
+		const newer = t.decision("newer", 2, true);
+		deepStrictEqual(ids((await t.call("list", { filter: "unreported" })).decisions).sort(), [open, sameTime, newer].sort(), "a decision as new as the oldest open one stays");
+	}) },
+	{ name: "list-all-pages-newest-first-with-cursor-and-limits", run: (m) => withRouter(m, async (t) => {
+		t.works(45);
+		const newest = [...t.store.listWorks("main")].reverse().map((w) => w.id);
+		const first = await t.call("list", { filter: "all" });
+		deepStrictEqual(ids(first.works), newest.slice(0, 20));
+		strictEqual(first.total, 45);
+		strictEqual(first.next_cursor, newest[19]);
+		const second = await t.call("list", { filter: "all", cursor: first.next_cursor, limit: 20 });
+		deepStrictEqual(ids(second.works), newest.slice(20, 40));
+		const last = await t.call("list", { filter: "all", cursor: second.next_cursor });
+		deepStrictEqual(ids(last.works), newest.slice(40));
+		strictEqual(last.next_cursor, null);
+		strictEqual((await t.call("list", { filter: "all", limit: 51 })).works instanceof Array && ((await t.call("list", { filter: "all", limit: 51 })).works as unknown[]).length, 45);
+		strictEqual(((await t.call("list", { filter: "all", limit: 3 })).works as unknown[]).length, 3);
+		strictEqual(((await t.call("list", { filter: "all", limit: 0 })).works as unknown[]).length, 20);
+		strictEqual(((await t.call("list", { filter: "all", limit: 1 })).works as unknown[]).length, 1);
+		await rejects(t.call("list", { filter: "all", cursor: "missing" }), badRequest("invalid_cursor"));
+		ok(first.decisions === undefined && first.unreported === undefined, "all carries no history fields");
+	}) },
+	{ name: "get-pages-latest-reports-and-hides-observations", run: (m) => withRouter(m, async (t) => {
+		const [id] = t.works(2).slice(1);
+		for (let i = 0; i < 24; i++) t.store.setWorkCommandDelivery(t.store.addWorkCommand(id!, { kind: "instruct", requestKey: `c${i}`, sourceSessionPath: MAIN, payload: { instructions: `c${i}` } }).id, "accepted");
+		const commands = t.store.listWorkCommands(id!);
+		const seq = commands.at(-1)!.seq;
+		for (let i = 0; i < 60; i++) {
+			t.store.recordWorkUpdate(id!, { sourceKey: `r${i}`, kind: "progress", commandSeq: seq, summary: `r${i}`, details: {} });
+			t.store.recordWorkUpdate(id!, { sourceKey: `o${i}`, kind: "observation", commandSeq: null, summary: `o${i}`, details: {} });
+		}
+		const reports = t.store.listWorkUpdates(id!).filter((u) => u.kind !== "observation");
+		const got = await t.call("get", { work_id: id });
+		deepStrictEqual(ids(got.updates), reports.slice(-20).map((u) => u.id));
+		strictEqual(got.updates_total, reports.length);
+		strictEqual(got.commands_total, 25);
+		deepStrictEqual(ids(got.commands), commands.slice(-20).map((c) => c.id), "the latest 20 commands");
+		strictEqual(got.next_before, reports.at(-20)!.id);
+		const older = await t.call("get", { work_id: id, before: got.next_before, limit: 100 });
+		deepStrictEqual(ids(older.updates), reports.slice(0, -20).map((u) => u.id));
+		strictEqual(older.next_before, null);
+		const oldest = await t.call("get", { work_id: id, before: reports[0]!.id });
+		deepStrictEqual([oldest.updates, oldest.next_before], [[], null], "nothing is older than the oldest report");
+		const all = await t.call("get", { work_id: id, include_observations: true, limit: 500 });
+		strictEqual((all.updates as unknown[]).length, 100);
+		await rejects(t.call("get", { work_id: id, before: "missing" }), badRequest("invalid_cursor"));
+	}) },
+];
+
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	work: await import(join(src, "work.ts")),
+	store: await import(join(src, "store.ts")),
+});

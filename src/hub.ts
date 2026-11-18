@@ -1634,7 +1634,7 @@ export class Hub {
 			content: JSON.stringify({
 				...source.input_ref, handoff, works: this.workSummary(convId),
 				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
-				instruction: "Read the latest unreported updates with zgw_work_list, then publish the result with zgw_work_publish. Do not repeat the published text.",
+				instruction: "Read the latest unreported updates with zgw_work_list filter unreported, then publish the result with zgw_work_publish. Do not repeat the published text.",
 			}),
 		}).then(() => {
 			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
