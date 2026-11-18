@@ -9,6 +9,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly work: typeof import("../../src/work.ts");
 	readonly store: typeof import("../../src/store.ts");
+	readonly watch: typeof import("../../src/work-watch.ts");
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -16,6 +17,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "function openDecisions(", lines: 6 },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
 	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
+	{ file: "src/work-watch.ts", anchor: "// Usage leak 14:", lines: 4 },
 ];
 
 const MAIN = "/sessions/main.jsonl";
@@ -78,6 +80,23 @@ const badRequest = (code: string) => (error: unknown) => (error as { code?: stri
 const ids = (value: unknown) => (value as { id: string }[]).map((item) => item.id);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-cancel-closes-only-with-a-known-zero-child-count", run: (m) => {
+		const t0 = Date.UTC(2026, 10, 18, 3, 0);
+		const work = { id: "w", status: "running", statusReason: null, updatedAt: new Date(t0).toISOString(), createdAt: new Date(t0).toISOString() };
+		const cancel = { id: "c", seq: 2, kind: "cancel", delivery: "accepted", error: null, payload: { mode: "cooperative" },
+			createdAt: new Date(t0 + 1000).toISOString(), acceptedAt: new Date(t0 + 1000).toISOString() };
+		const judge = (children: { active: number; at: number } | null, now: number) => {
+			const live = { ...m.watch.newLive(t0), streaming: false, stoppedAt: t0 + 2000, children };
+			return m.watch.judge({ work, commands: [cancel], updates: [], live, now, ready: true, openDecisions: 0 } as never);
+		};
+		const late = t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs + 1;
+		strictEqual(judge(null, late).reason, "children_unknown", "unknown children never close");
+		strictEqual(judge(null, late).state, "unknown");
+		deepStrictEqual([judge({ active: 0, at: t0 }, late).state, judge({ active: 0, at: t0 }, late).reason], ["cancelled", "cancel_stopped"]);
+		deepStrictEqual([judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs - 1).state, judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs - 1).reason], ["unknown", "cancel_settling"]);
+		strictEqual(judge({ active: 0, at: t0 }, t0 + 2000 + m.watch.DEFAULT_WATCH.settleMs).reason, "cancel_stopped");
+		strictEqual(judge({ active: 1, at: t0 }, late).reason, "children_running");
+	} },
 	{ name: "list-default-is-active-short-rows-and-unreported-is-narrow", run: (m) => withRouter(m, async (t) => {
 		const works = t.works(6);
 		const listing = await t.call("list", {});
@@ -151,4 +170,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	work: await import(join(src, "work.ts")),
 	store: await import(join(src, "store.ts")),
+	watch: await import(join(src, "work-watch.ts")),
 });

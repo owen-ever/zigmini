@@ -346,6 +346,8 @@ test("after a cancel the stopped runtime is stored as cancelled (bug 72), never 
 	const cancel = t.store.addWorkCommand(id, { kind: "cancel", requestKey: "cancel-1", sourceSessionPath: "/sessions/main.jsonl", payload: { reason: "stop", mode: "cooperative" } });
 	t.store.setWorkCommandDelivery(cancel.id, "accepted");
 	t.event(id, "agent_start");
+	// Usage leak 14: only a known child count of zero lets a cancel close the work.
+	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "completed" }] } });
 	t.event(id, "agent_settled");
 	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "cancel_settling" });
 	advance(DEFAULT_WATCH.settleMs + 1000);
@@ -354,6 +356,27 @@ test("after a cancel the stopped runtime is stored as cancelled (bug 72), never 
 	t.watcher.evaluate();
 	expect(t.calls.requests).toHaveLength(0);
 	expect(t.calls.alerts).toBe(0);
+	expect(t.store.getWork(id)).toMatchObject({ status: "cancelled", statusReason: "cancel_stopped" });
+});
+
+test("a cancel never closes the work while its child-task count is unknown (usage leak 14)", () => {
+	const t = setup();
+	const id = t.start();
+	t.report(id, "progress");
+	const cancel = t.store.addWorkCommand(id, { kind: "cancel", requestKey: "cancel-unknown", sourceSessionPath: "/sessions/main.jsonl", payload: { reason: "stop", mode: "cooperative" } });
+	t.store.setWorkCommandDelivery(cancel.id, "accepted");
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.settleMs + 1000);
+	t.watcher.evaluate();
+	expect(t.watcher.children(id)).toBeNull();
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "children_unknown" });
+	expect(t.store.getWork(id)?.status).not.toBe("cancelled");
+	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "running" }] } });
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children" });
+	t.event(id, "extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "cancelled" }] } });
+	advance(DEFAULT_WATCH.settleMs + 1000);
+	t.watcher.evaluate();
 	expect(t.store.getWork(id)).toMatchObject({ status: "cancelled", statusReason: "cancel_stopped" });
 });
 
