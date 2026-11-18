@@ -2950,3 +2950,28 @@ test("work tool responses stay under fixed size bounds with a large history (usa
 	expect(await size("list", { filter: "all" })).toBeLessThan(20_000);
 	expect(await size("get", { work_id: busy.id })).toBeLessThan(60_000);
 });
+
+test("a work notification carries at most the oldest 20 unreported updates and the rest wake main again after the turn (usage leak 6)", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	for (let i = 0; i < 24; i++) h.store.recordWorkUpdate(work.id, { sourceKey: `many-${i}`, kind: "progress", commandSeq: command.seq, summary: `m${i}`, details: {} });
+	const first = h.omo.wait("send_custom_message");
+	await hub.notifyWorkUpdates("main");
+	await first;
+	const wakes = () => h.omo.calls.filter((call) => call.type === "send_custom_message").map((call) => (call.params.details as { update_ids: string[] }).update_ids);
+	const pending = h.store.unreportedWorkUpdates("main");
+	expect(pending).toHaveLength(24);
+	expect(wakes()).toEqual([pending.slice(0, 20).map((u) => u.id)]);
+	const listed = await h.router.request(h.request("list", { filter: "unreported" })) as { unreported: { id: string }[] };
+	expect(listed.unreported.map((u) => u.id)).toEqual(wakes()[0]);
+	await h.router.request(h.request("publish", { update_ids: wakes()[0], text: "first twenty" }));
+	const second = h.omo.wait("send_custom_message", 2);
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	await second;
+	expect(wakes()[1]).toEqual(pending.slice(20).map((u) => u.id));
+	await h.router.request(h.request("publish", { update_ids: wakes()[1], text: "last four" }));
+	expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
+});

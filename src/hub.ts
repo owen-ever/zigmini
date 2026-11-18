@@ -210,6 +210,8 @@ export const UNCONSUMED_INPUT_RELEASE_TURNS = 2;
 export const REQUIRED_COMPACTION_REFUSAL = "Context remains above the compaction threshold because compaction did not complete";
 /** Bug 224 (user decision 2026-10-29): failed compactions in a row of one session that open a fresh session. */
 export const FRESH_SESSION_COMPACTION_FAILURES = 2;
+/** Usage leak 6: the most unreported updates one work notification carries; matches zgw_work_list's page. */
+const WORK_WAKE_UPDATES = 20;
 
 /** Bug 72: one condition that now holds a conversation's session rotation. */
 export interface RotationBlocker {
@@ -1613,7 +1615,9 @@ export class Hub {
 		const { sessionId } = await this.ensureSession(conv);
 		if (this.omoStatus !== "ready" || generation !== this.generation) return;
 		const rt = this.rt(convId);
-		const updates = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id));
+		// Usage leak 6: one wake carries the oldest WORK_WAKE_UPDATES, the page zgw_work_list filter unreported returns.
+		// The rest stay out of rt.notified, so notifyWorkUpdates wakes main again after this turn.
+		const updates = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id)).slice(0, WORK_WAKE_UPDATES);
 		if (updates.length === 0) return;
 		const sessionPath = this.store.getConversation(convId)?.threadId;
 		if (!sessionPath) return;
