@@ -80,6 +80,22 @@ const badRequest = (code: string) => (error: unknown) => (error as { code?: stri
 const ids = (value: unknown) => (value as { id: string }[]).map((item) => item.id);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-request-permission-wait-keeps-the-newer-delivered-permission", run: (m) => withRouter(m, async (t) => {
+		const MAINP = MAIN;
+		const store = t.store;
+		const old = store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-old", method: "select",
+			permission: true, required: true, payload: { title: "Permission", options: ["Allow once", "Deny"] }, bindingState: "unknown" });
+		store.claimDecision(old.id, { expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "request_permission" });
+		const fresh = store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-new", method: "select",
+			permission: true, required: true, payload: { title: "Permission", detail: "write permission-x.txt", options: ["Allow once", "Deny"] }, bindingState: "live" });
+		const submitted = store.submitDecision(fresh.id, { expectedRevision: fresh.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { value: "Allow once" }, liveBinding: { sourceSessionPath: MAINP, sourceRequestId: "perm-new" } });
+		store.transitionDecision(submitted.id, submitted.revision, { status: "delivered", reason: "native_permission_receipt" });
+		const listing = await t.call("list", { filter: "unreported" });
+		const decisions = listing.decisions as { id: string; permission: boolean; status: string }[];
+		deepStrictEqual(decisions.filter((d) => d.permission && d.status === "delivered").map((d) => d.id), [fresh.id]);
+		deepStrictEqual(decisions.map((d) => d.id), [old.id, fresh.id]);
+	}) },
 	{ name: "a-cancel-closes-only-with-a-known-zero-child-count", run: (m) => {
 		const t0 = Date.UTC(2026, 10, 18, 3, 0);
 		const work = { id: "w", status: "running", statusReason: null, updatedAt: new Date(t0).toISOString(), createdAt: new Date(t0).toISOString() };
@@ -131,8 +147,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const capped = await t.call("list", { filter: "unreported" });
 		deepStrictEqual(ids(capped.decisions), [...openAll.slice(0, 10), ...candidates.slice(-10)].map((d) => d.id), "ten oldest open and ten newest candidates");
 		strictEqual(capped.decisions_remaining, openAll.length - 10);
-		const newestLater = all.find((d) => d.sourceRequestId === "later-11")!;
-		ok(ids(capped.decisions).includes(newestLater.id));
 	}) },
 	{ name: "list-all-pages-newest-first-with-cursor-and-limits", run: (m) => withRouter(m, async (t) => {
 		t.works(45);

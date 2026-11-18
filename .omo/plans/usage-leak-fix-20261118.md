@@ -83,8 +83,8 @@
 | main 에이전트 세션 | 결정이 쌓인 상태(교체 대기 결정 1건 뒤 수백 건)에서도 list(생략·active·unreported) 60,000자 미만, list all 한 페이지 20,000자 미만, get 60,000자 미만. dev는 같은 데이터에서 수십만 자 이상 | A1 | 단위 크기 시험, 격리 실측(SIZE 줄, 수정 전후) |
 | main 에이전트 세션 | 작업 알림 1회 처리에 읽는 응답이 위 상한 안. 알림 경로가 list all을 부르지 않음 | A1 | 알림 지시문이 filter unreported를 말함, 격리 실측 |
 | main 채팅에서 결과를 받는 사람 | 미보고 갱신이 20건을 넘어도 빠짐없이 발행됨(미보고 0건으로 끝남) | A1 | 단위 시험(24건 → 20 + 4), 격리 실측의 알림 뒤 미보고 수 |
-| 작업자 | 보고 응답에 교체에 쓸 결정 ID(보낼 결정 규칙)가 계속 옴 | A1 | 단위 시험(보고 응답), 기존 교체 시험 |
-| main 에이전트 세션 | 교체 보고에 쓸 delivered 권한 결정을 list에서 계속 찾음 | A1 | 계약 시험 전체(`fake-model.ts` 권한 교체 경로) |
+| 작업자 | 보고 응답에 교체에 쓸 결정 ID(보낼 결정 규칙)가 계속 옴 | A1 | 단위 시험(보고 응답), test:all 밖의 `bun test ./test/runtime/task7-gateway.test.ts`를 C 단계에서 따로 실행(수정 전 dev와 결과 비교) |
+| main 에이전트 세션 | 교체 보고에 쓸 delivered 권한 결정을 list에서 계속 찾음 | A1 | 단위 시험 "main still finds the newer delivered permission…"(request_permission 대기 뒤 delivered 권한 결정이 list active·unreported에 옴)과 감시 `a-request-permission-wait-keeps-the-newer-delivered-permission`. main 경로를 끝에서 끝까지 도는 자동 시험은 없음(최종 보고에 밝힘) |
 | 운영자(사용량 부담) | 7~15번이 각각 고침 또는 보류(파일:행)로 판정됨 | A2, B1 | 최종 보고 표 |
 | 운영자 | 취소된 작업은 하위 작업 수가 0으로 확인될 때만 닫힘 | B1(14) | 단위 시험, 뮤테이션 감시 |
 
@@ -135,3 +135,7 @@
 - 운영 DB 열기, 운영 게이트웨이 변경 API, 운영 업데이트·PR·npm 발행·버전 변경.
 - 엔진 설치본 직접 수정, 새 사용자 설정·UI.
 - 작업 2db2011d, e21bf47b 건드리기.
+
+## C 단계 기록 (2026-11-18)
+
+- `test/runtime/task7-gateway.test.ts`: 3개 중 2개 통과, "real worker expires an unanswered permission…" 1개가 `inbox_event_timeout`으로 실패. 깨끗한 origin/dev(ffd751c7)에서도 같은 시험이 같은 오류로 실패하므로 이 작업이 만든 실패가 아닙니다(runtime-task7.log, runtime-task7-dev.log).

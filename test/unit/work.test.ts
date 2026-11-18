@@ -2989,3 +2989,22 @@ test("a work notification carries at most the oldest 20 unreported updates and t
 	await h.router.request(h.request("publish", { update_ids: wakes()[1], text: "last four" }));
 	expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
 });
+
+test("main still finds the newer delivered permission a replacement report names (usage leak 1, fake-model permission path)", async () => {
+	const h = setup();
+	const MAINP = main;
+	const old = h.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-old", method: "select",
+		permission: true, required: true, payload: { title: "Permission", options: ["Allow once", "Deny"] }, bindingState: "unknown" });
+	h.store.claimDecision(old.id, { expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "request_permission" });
+	const fresh = h.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-new", method: "select",
+		permission: true, required: true, payload: { title: "Permission", detail: "write permission-x.txt", options: ["Allow once", "Deny"] }, bindingState: "live" });
+	const submitted = h.store.submitDecision(fresh.id, { expectedRevision: fresh.revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { value: "Allow once" }, liveBinding: { sourceSessionPath: MAINP, sourceRequestId: "perm-new" } });
+	h.store.transitionDecision(submitted.id, submitted.revision, { status: "delivered", reason: "native_permission_receipt" });
+	for (const filter of ["active", "unreported"]) {
+		const listing = await h.router.request(h.request("list", { filter })) as { decisions: { id: string; permission: boolean; status: string }[] };
+		const found = listing.decisions.filter((d) => d.permission === true && d.status === "delivered");
+		expect(found.map((d) => d.id)).toEqual([fresh.id]);
+		expect(listing.decisions.map((d) => d.id)).toContain(old.id);
+	}
+});
