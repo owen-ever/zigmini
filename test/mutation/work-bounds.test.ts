@@ -20,10 +20,6 @@ const EQUIVALENT: Record<string, string> = {
 	// returns -1 and from is 0 either way.
 	'src/work.ts#logical-flip#0#const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;':
 		"no work id is undefined or null, so findIndex(...) + 1 is 0, the same as the guarded branch",
-	// With no open decision, since is undefined and every createdAt >= undefined comparison is false, so the final
-	// filter also returns [].
-	"src/work.ts#statement-deletion#0#if (since === undefined) return [];":
-		"without an open decision the final filter keeps nothing: no status is open and createdAt >= undefined is false",
 };
 
 test("usage-leak guard tests kill a seeded sample of work list and get bound mutants", async () => {

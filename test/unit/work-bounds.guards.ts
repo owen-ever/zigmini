@@ -14,7 +14,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "function pageLimit(", lines: 3 },
-	{ file: "src/work.ts", anchor: "function openDecisions(", lines: 6 },
+	{ file: "src/work.ts", anchor: "private actionableDecisions(", lines: 13 },
 	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
 	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
 	{ file: "src/work-watch.ts", anchor: "// Usage leak 14:", lines: 4 },
@@ -119,7 +119,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const open = t.decision("open", 1, false);
 		const sameTime = t.decision("same-time", 1, true);
 		const newer = t.decision("newer", 2, true);
-		deepStrictEqual(ids((await t.call("list", { filter: "unreported" })).decisions).sort(), [open, sameTime, newer].sort(), "a decision as new as the oldest open one stays");
+		const plain = await t.call("list", {});
+		deepStrictEqual([ids(plain.decisions), plain.decisions_remaining], [[open], 0], "no replacement awaited: open decisions only");
+		t.store.claimDecision(open, { expectedRevision: t.store.getDecision(open)!.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+		deepStrictEqual(ids((await t.call("list", { filter: "unreported" })).decisions).sort(), [open, sameTime, newer].sort(), "a decision as new as the awaited one stays");
+		for (let i = 0; i < 12; i++) t.decision(`later-${i}`, 3, true);
+		for (let i = 0; i < 11; i++) t.decision(`backlog-${i}`, 4, false);
+		const all = t.store.allDecisions("conv:main");
+		const openAll = all.filter((d) => ["pending", "submitted", "needs_review"].includes(d.status));
+		const candidates = all.filter((d) => d.status === "closed" && d.createdAt >= t.store.getDecision(open)!.createdAt);
+		const capped = await t.call("list", { filter: "unreported" });
+		deepStrictEqual(ids(capped.decisions), [...openAll.slice(0, 10), ...candidates.slice(-10)].map((d) => d.id), "ten oldest open and ten newest candidates");
+		strictEqual(capped.decisions_remaining, openAll.length - 10);
+		const newestLater = all.find((d) => d.sourceRequestId === "later-11")!;
+		ok(ids(capped.decisions).includes(newestLater.id));
 	}) },
 	{ name: "list-all-pages-newest-first-with-cursor-and-limits", run: (m) => withRouter(m, async (t) => {
 		t.works(45);

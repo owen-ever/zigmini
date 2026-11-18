@@ -135,21 +135,10 @@ const UNREPORTED_PAGE = 20;
 const GET_PAGE = 20;
 const GET_PAGE_MAX = 100;
 const OPEN_DECISION_STATUSES: readonly string[] = ["pending", "submitted", "needs_review"];
+const DECISION_PAGE = 10;
 
 function pageLimit(value: unknown, fallback: number, max: number): number {
 	return typeof value === "number" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;
-}
-/**
- * The decisions a caller can still act on: every open one, plus the newer decisions a replacement report may name
- * (Store.replaceDecisionFromReport accepts only a non-superseded decision newer than the one it replaces). Anything
- * older than the oldest open decision, or superseded, is history and is left out.
- */
-function openDecisions(decisions: readonly Decision[]): Decision[] {
-	const open = decisions.filter((decision) => OPEN_DECISION_STATUSES.includes(decision.status));
-	const since = open.map((decision) => decision.createdAt).sort()[0];
-	if (since === undefined) return [];
-	return decisions.filter((decision) => OPEN_DECISION_STATUSES.includes(decision.status) ||
-		(decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith("legacy:")));
 }
 /** The same short row as the main work summary; goal and payload stay in zgw_work_get. */
 function workRow(work: WorkItem) {
@@ -246,6 +235,26 @@ export class WorkRouter {
 		}
 	}
 
+	/**
+	 * Usage leak 1, 5: the decisions a caller can still act on, bounded. The oldest open decisions (at most
+	 * DECISION_PAGE; decisions_remaining counts the rest), plus the newest DECISION_PAGE decisions a replacement
+	 * report may name: Store.replaceDecisionFromReport replaces only a decision whose latest operation is a recheck
+	 * or permission request, with a non-superseded decision newer than it.
+	 */
+	private actionableDecisions(scope: string): { decisions: Decision[]; decisions_remaining: number } {
+		const all = this.store.allDecisions(scope);
+		const open = all.filter((decision) => OPEN_DECISION_STATUSES.includes(decision.status));
+		const awaiting = open.filter((decision) => {
+			const mode = this.store.latestDecisionOperation(decision.id)?.data.request.mode;
+			return mode === "recheck" || mode === "request_permission";
+		});
+		const since = awaiting[0]?.createdAt;
+		const candidates = since === undefined ? [] : all.filter((decision) => !OPEN_DECISION_STATUSES.includes(decision.status) &&
+			decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith("legacy:"));
+		return { decisions: [...open.slice(0, DECISION_PAGE), ...candidates.slice(-DECISION_PAGE)],
+			decisions_remaining: Math.max(0, open.length - DECISION_PAGE) };
+	}
+
 	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string; sessionId: string } | { role: "work"; work: WorkItem; sessionId: string }> {
 		const { sessions } = await this.omo.command<{ sessions: Session[] }>("list_sessions", { include_workers: true });
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
@@ -324,7 +333,7 @@ export class WorkRouter {
 			const update = this.report(owner.work, entry);
 			// The owning worker needs exact durable IDs for an explicit replacement
 			// report. Return only its own decisions, without adding a tool or role.
-			return { update, decisions: openDecisions(this.store.allDecisions(`work:${owner.work.id}`)),
+			return { update, ...this.actionableDecisions(`work:${owner.work.id}`),
 				...staleTerminalReport(update.kind, update.commandSeq, this.store.listWorkCommands(owner.work.id)) };
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
@@ -363,7 +372,7 @@ export class WorkRouter {
 			return {
 				...(filter === "active" ? { works: works.filter((w) => !["completed", "failed", "cancelled"].includes(w.status)).map(workRow) } : {}),
 				unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),
-				decisions: openDecisions(this.store.allDecisions(`conv:${owner.conv}`)),
+				...this.actionableDecisions(`conv:${owner.conv}`),
 			};
 		}
 		if (request.operation === "publish") {

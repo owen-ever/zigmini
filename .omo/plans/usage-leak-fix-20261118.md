@@ -26,15 +26,17 @@
 
 ## 설계 결정 (모두 확정)
 
-보낼 결정: 열린 결정(`pending`, `submitted`, `needs_review`) 전부와, 가장 오래된 열린 결정보다 늦게(같은 시각 포함) 만든, 교체되지 않은, legacy가 아닌 결정입니다. 열린 결정이 없으면 아무것도 보내지 않습니다.
-- 이유(구현 중 확인, 2026-11-18): 교체 보고는 이미 답한(delivered) 더 새 결정을 `replacement_decision_id`로 지정할 수 있습니다(`src/store.ts` replaceDecisionFromReport, 4040-4060행). 가짜 모델 계약 시험(`test/fixtures/fake-model.ts:73-85`)도 `zgw_work_list`의 delivered 권한 결정을 씁니다. 그래서 열린 결정만 보내면 교체 경로가 깨집니다. 교체 대상은 항상 교체되는 결정보다 새것이므로, 위 규칙은 쓸 수 있는 ID를 모두 남기고 과거 이력만 뺍니다.
+보낼 결정(이 계획의 "보낼 결정"은 모두 이 규칙 하나를 뜻함):
+- 열린 결정(`pending`, `submitted`, `needs_review`) 중 오래된 것부터 10건. 남은 열린 결정 수는 `decisions_remaining`.
+- 교체 후보: 열린 결정 중 마지막 조작이 recheck 또는 request_permission인 것(교체를 기다리는 결정)이 있을 때만, 그중 가장 오래된 것과 같거나 늦게 만든, 열리지 않은, 교체되지 않은, legacy가 아닌 결정의 최신 10건.
+- 이유: 교체 보고는 마지막 조작이 recheck·request_permission인 결정만 받고(`src/store.ts:4008-4013`), 대상은 그보다 새 결정이며 이미 답한(delivered) 결정도 될 수 있습니다(`src/store.ts:4040-4060`, `test/fixtures/fake-model.ts:73-85`). 열린 결정만 보내면 교체 경로가 깨지고, "가장 오래된 열린 결정 이후 전부"로 하면 세션 교대 뒤 남은 질문 하나 때문에 수백 건이 다시 붙습니다(계획 재검토 지적 2). 그래서 기준점은 교체를 기다리는 결정으로 잡고, 두 묶음 모두 10건으로 자릅니다.
 
 ### 항목 1·2·6: `zgw_work_list`
 
 - filter 값: `active`(기본), `unreported`, `all`. 생략은 `active`입니다(지금은 all). 그 밖의 값은 `invalid_filter` 400 그대로.
 - 작업 행은 `workSummary`와 같은 짧은 필드(id, title, status, status_reason, latest_command_seq, updated_at)만 보냅니다. goal·payload 같은 긴 필드는 `zgw_work_get`으로 봅니다.
-- `active`: 끝나지 않은 작업 전부(짧은 행) + 미보고 갱신 + 열린 결정.
-- `unreported`: 작업 행 없음. 미보고 갱신 + 열린 결정만. 작업 알림 경로가 쓰는 좁은 읽기입니다.
+- `active`: 끝나지 않은 작업 전부(짧은 행) + 미보고 갱신 + 보낼 결정.
+- `unreported`: 작업 행 없음. 미보고 갱신 + 보낼 결정만. 작업 알림 경로가 쓰는 좁은 읽기입니다.
 - `all`: 작업을 최신순으로 페이지에 나눕니다. `limit` 기본 20, 최대 50. `cursor`(이전 응답의 `next_cursor`, 작업 ID)를 받습니다. `total`, `next_cursor`를 함께 보냅니다. 미보고 갱신과 결정은 보내지 않습니다.
 - 미보고 갱신은 한 번에 오래된 것부터 최대 20건. 남은 수는 `unreported_remaining`으로 알립니다. 발행하면 다음 호출에서 나머지가 옵니다.
 - 알림 지시문(`src/hub.ts:1634`): "Read them with zgw_work_list filter unreported ..."로 바꿉니다. 알림 본문에 이미 있는 작업 요약과 갱신 요약은 그대로 둡니다.
@@ -51,7 +53,7 @@
 
 ### 항목 5: 작업 보고 응답
 
-- `decisions`를 그 작업의 열린 결정으로만 줄입니다. 주석이 말하는 목적(교체 보고용 ID)은 열린 결정만으로 충분합니다.
+- `decisions`를 그 작업 범위의 보낼 결정으로 줄입니다. 주석이 말하는 목적(교체 보고용 ID)은 이 규칙으로 유지됩니다.
 
 ### 항목 3: 요약 반복
 
@@ -78,10 +80,10 @@
 
 | 사용자 | 이상 상태(성공 기준) | 할 일 | QA |
 |---|---|---|---|
-| main 에이전트 세션 | list(생략·active·unreported) 60,000자 미만, list all 한 페이지 20,000자 미만, get 60,000자 미만. dev는 같은 데이터에서 수십만 자 이상 | A1 | 단위 크기 시험, 격리 실측(SIZE 줄, 수정 전후) |
+| main 에이전트 세션 | 결정이 쌓인 상태(교체 대기 결정 1건 뒤 수백 건)에서도 list(생략·active·unreported) 60,000자 미만, list all 한 페이지 20,000자 미만, get 60,000자 미만. dev는 같은 데이터에서 수십만 자 이상 | A1 | 단위 크기 시험, 격리 실측(SIZE 줄, 수정 전후) |
 | main 에이전트 세션 | 작업 알림 1회 처리에 읽는 응답이 위 상한 안. 알림 경로가 list all을 부르지 않음 | A1 | 알림 지시문이 filter unreported를 말함, 격리 실측 |
 | main 채팅에서 결과를 받는 사람 | 미보고 갱신이 20건을 넘어도 빠짐없이 발행됨(미보고 0건으로 끝남) | A1 | 단위 시험(24건 → 20 + 4), 격리 실측의 알림 뒤 미보고 수 |
-| 작업자 | 보고 응답에 교체에 쓸 결정 ID(열린 결정과 그보다 새 결정)가 계속 옴 | A1 | 단위 시험(보고 응답), 기존 교체 시험 |
+| 작업자 | 보고 응답에 교체에 쓸 결정 ID(보낼 결정 규칙)가 계속 옴 | A1 | 단위 시험(보고 응답), 기존 교체 시험 |
 | main 에이전트 세션 | 교체 보고에 쓸 delivered 권한 결정을 list에서 계속 찾음 | A1 | 계약 시험 전체(`fake-model.ts` 권한 교체 경로) |
 | 운영자(사용량 부담) | 7~15번이 각각 고침 또는 보류(파일:행)로 판정됨 | A2, B1 | 최종 보고 표 |
 | 운영자 | 취소된 작업은 하위 작업 수가 0으로 확인될 때만 닫힘 | B1(14) | 단위 시험, 뮤테이션 감시 |
@@ -108,8 +110,8 @@
 ## 시험
 
 - TDD: 각 항목 시험을 먼저 쓰고 dev 코드에서 실패를 확인합니다.
-  - 단위(`test/unit/work.test.ts`에 추가): list 기본=active, unreported는 작업 행 없음, all 페이지·커서·total, 닫힌 결정 제외, 미보고 20건 상한과 remaining, get limit·before·관찰 제외·total, report 응답의 열린 결정만, 알림 지시문이 filter unreported를 말함.
-  - 크기 시험: 작업 500건·결정 300건(닫힘 위주)·갱신 600건을 만든 저장소에서 각 응답 JSON 길이가 상한(list active/unreported 60,000자, all 한 페이지 20,000자, get 60,000자) 이하.
+  - 단위(`test/unit/work.test.ts`에 추가): list 기본=active, unreported는 작업 행 없음, all 페이지·커서·total, 보낼 결정 규칙(교체 대기 없으면 열린 결정만, 교체 대기 뒤 후보, 두 묶음 10건 상한과 decisions_remaining), 미보고 20건 상한과 remaining, get limit·before·관찰 제외·total, report 응답의 보낼 결정, 알림 지시문이 filter unreported를 말함.
+  - 크기 시험: 작업 500건(끝나지 않은 것 약 10건)·교체를 기다리는 열린 결정 1건 뒤에 닫힌 결정 300건·갱신 600건을 만든 저장소에서 각 응답 JSON 길이가 상한(list active/unreported 60,000자, all 한 페이지 20,000자, get 60,000자) 이하.
 - 뮤테이션 감시: 새 시험의 20% 이상을 `test/unit/work-bounds.guards.ts` 감시로 지정하고 `test/mutation/work-bounds.test.ts`로 돌립니다. 대상 영역은 list·get·report 응답을 만드는 줄입니다. 새 무작위 시드, 생존 변이 0. 증거 `.omo/evidence/usage-leak-90f218a9/`.
 - 기존 계약 시험(`test/contract/work-routing.contract.test.ts`)은 filter all을 씁니다. 동작 계약이 그대로인지 함께 돌립니다.
 
@@ -117,7 +119,7 @@
 
 - 격리 홈·격리 포트 게이트웨이(fake model)에서 작업 수백 건, 닫힌 결정 수백 건, 갱신 수백 건을 만듭니다.
 - 수정 전(dev)과 수정 후 트리에서 같은 데이터로 list(active, 생략, all), get, 작업 알림 경로의 list unreported 응답 크기를 숫자로 기록합니다.
-- 요약 반복: 같은 조건에서 알림 처리 1회 뒤 세션 토큰 증가가 상한 안이고 compaction이 생기지 않는 것을 기록합니다.
+- 요약 반복: fake model의 usage는 고정값이라 쓰지 않습니다. 아래 "compaction 기준"대로 응답 크기로 판정합니다.
 - 끝나면 게이트웨이·브리지·엔진 프로세스를 끄고 임시 폴더를 휴지통으로 옮깁니다.
 
 ## 완료 기준

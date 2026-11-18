@@ -2847,7 +2847,7 @@ test("zgw_work_list without a filter lists only unfinished works with short rows
 	expect(Object.keys(listing.works?.[0] ?? {})).not.toContain("goal");
 });
 
-test("zgw_work_list returns open decisions only, never answered or closed history (usage leak 1)", async () => {
+test("zgw_work_list returns open decisions and replacement candidates only, never older history (usage leak 1)", async () => {
 	const h = setup();
 	const at = (minute: number) => setSystemTime(new Date(Date.UTC(2026, 10, 18, 1, minute)));
 	cleanups.push(() => setSystemTime());
@@ -2858,12 +2858,24 @@ test("zgw_work_list returns open decisions only, never answered or closed histor
 	at(1);
 	const open = seedDecision(h, "open-1", "conv:main", false);
 	at(2);
-	// A newer answered question stays: a replacement report may name it (Store.replaceDecisionFromReport).
 	const newer = seedDecision(h, "newer-answered");
+	const plain = await h.router.request(h.request("list", {})) as Listing;
+	expect(plain.decisions?.map((d) => d.id)).toEqual([open.id]);
+	// Once the open question awaits a replacement, a newer answered question is a valid target (Store.replaceDecisionFromReport).
+	h.store.claimDecision(open.id, { expectedRevision: h.store.getDecision(open.id)!.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	for (const filter of ["active", "unreported"]) {
 		const listing = await h.router.request(h.request("list", { filter })) as Listing;
 		expect(listing.decisions?.map((d) => d.id)).toEqual([open.id, newer.id]);
 	}
+	at(3);
+	for (let i = 0; i < 30; i++) seedDecision(h, `later-${i}`);
+	for (let i = 0; i < 24; i++) seedDecision(h, `backlog-${i}`, "conv:main", false);
+	const backlog = await h.router.request(h.request("list", {})) as Listing & { decisions_remaining: number };
+	const all = h.store.allDecisions("conv:main");
+	const openAll = all.filter((d) => ["pending", "submitted", "needs_review"].includes(d.status));
+	const later = all.filter((d) => d.status === "closed" && d.createdAt >= h.store.getDecision(open.id)!.createdAt);
+	expect(backlog.decisions?.map((d) => d.id)).toEqual([...openAll.slice(0, 10), ...later.slice(-10)].map((d) => d.id));
+	expect(backlog.decisions_remaining).toBe(openAll.length - 10);
 });
 
 test("zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6)", async () => {
@@ -2920,7 +2932,7 @@ test("zgw_work_get returns the latest reports without observations and pages old
 	expect(all.updates.map((u) => u.id)).toEqual(everything.slice(-100).map((u) => u.id));
 });
 
-test("a work report response names only that work's open decisions (usage leak 5)", async () => {
+test("a work report response names only that work's actionable decisions (usage leak 5)", async () => {
 	const h = setup();
 	const { work, command } = await h.start();
 	await h.router.dispatch(work.id);
@@ -2939,9 +2951,11 @@ test("a work report response names only that work's open decisions (usage leak 5
 
 test("work tool responses stay under fixed size bounds with a large history (usage leak 1, 2, 4)", async () => {
 	const h = setup();
-	const works = seedWorks(h, 500);
+	const works = [...seedWorks(h, 490, 1), ...seedWorks(h, 10, 99)];
+	const lingering = seedDecision(h, "lingering-open", "conv:main", false);
+	h.store.claimDecision(lingering.id, { expectedRevision: lingering.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	for (let i = 0; i < 300; i++) seedDecision(h, `hist-${i}`);
-	const busy = works[1]!;
+	const busy = works.at(-1)!;
 	const command = h.store.listWorkCommands(busy.id)[0]!;
 	for (let i = 0; i < 600; i++) h.store.recordWorkUpdate(busy.id, { sourceKey: `u-${i}`, kind: i % 3 ? "observation" : "progress", commandSeq: i % 3 ? null : command.seq, summary: "s".repeat(200), details: { n: i } });
 	const size = async (operation: WorkRequest["operation"], payload: Record<string, unknown>) => JSON.stringify(await h.router.request(h.request(operation, payload))).length;
@@ -2966,7 +2980,7 @@ test("a work notification carries at most the oldest 20 unreported updates and t
 	expect(pending).toHaveLength(24);
 	expect(wakes()).toEqual([pending.slice(0, 20).map((u) => u.id)]);
 	const listed = await h.router.request(h.request("list", { filter: "unreported" })) as { unreported: { id: string }[] };
-	expect(listed.unreported.map((u) => u.id)).toEqual(wakes()[0]);
+	expect(listed.unreported.map((u) => u.id)).toEqual(wakes()[0]!);
 	await h.router.request(h.request("publish", { update_ids: wakes()[0], text: "first twenty" }));
 	const second = h.omo.wait("send_custom_message", 2);
 	hub.onEvent({ type: "agent_settled", sessionId: "main" });

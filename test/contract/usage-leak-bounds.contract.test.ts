@@ -5,7 +5,8 @@ import { WorkRouter, type WorkRequest } from "../../src/work.ts";
 import { type Harness, startHarness } from "./harness.ts";
 
 // Usage leak 1, 2, 4, 6 (work 90f218a9): main's work tools answer through the real authenticated HTTP route with a
-// bounded body, even with a production-sized history (about 470 works, 300 answered questions, 600 updates).
+// bounded body, even with a production-sized history (about 470 works, 300 answered questions behind one question that
+// awaits a replacement, 600 updates).
 // The SIZE lines are the before/after evidence.
 
 setDefaultTimeout(120_000);
@@ -38,6 +39,9 @@ test("main work tools answer a large history with bounded bodies over the real r
 		if (i < 460) db.recordWorkUpdate(work.id, { sourceKey: `done-${i}`, kind: "completed", commandSeq: command.seq, summary: "done ".repeat(40), details: { result: "r".repeat(300) } });
 		ids.push(work.id);
 	}
+	const lingering = db.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: mainPath, sourceRequestId: "lingering",
+		method: "select", payload: { title: "lingering", body: "context ".repeat(280), options: ["A", "B"] }, bindingState: "unknown" });
+	db.claimDecision(lingering.id, { expectedRevision: lingering.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
 	for (let i = 0; i < 300; i++) {
 		const decision = db.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: mainPath, sourceRequestId: `q-${i}`,
 			method: "select", payload: { title: `question ${i}`, body: "context ".repeat(280), options: ["A", "B"] }, bindingState: "unknown" });
