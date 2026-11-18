@@ -356,7 +356,7 @@ export class WorkRouter {
 			return { recorded: true, message_id: event.seq };
 		}
 		if (request.operation === "list") {
-			// Usage leak 1, 2, 6: every listing is bounded. Short rows only, open decisions only, and history pages.
+			// Usage leak 1, 2, 6: every listing is bounded: short rows, actionable decisions only, history in pages.
 			const filter = p.filter ?? "active";
 			if (filter !== "all" && filter !== "active" && filter !== "unreported") throw new RoutingError("invalid_filter", 400);
 			const works = this.store.listWorks(owner.conv);
