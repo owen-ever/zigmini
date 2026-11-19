@@ -564,7 +564,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
 
-### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
+### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
 - **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.3 PR #30의 CI(run 43343905327, contract job)에서 `test/contract/agent-list-tool.contract.test.ts`의 "main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text"가 실패했습니다. 51행의 `POST /api/agents/<id>/delete`가 200 대신 409를 돌려줍니다.
 - **재현(확인됨):** 같은 트리의 로컬 contract 단계(작업 84db503b)에서는 통과했습니다. 1.1.0-beta.1 PR CI(run 43198675111)에서도 통과했습니다. 이 시험 파일은 그 뒤 바뀌지 않았습니다.
@@ -573,8 +573,11 @@
 - **원인(추정):** CI 로그에 응답 본문이 남지 않아 확인하지 못했습니다. 후보는 `src/agent/api.ts`의 `agent_busy`(496행, 532행 `hub.deleteAgentConversation`)와 `agent_collaboration_busy`(498행)입니다. 같은 CI에서 협업 관련 시험 152건이 1.1.0-beta.1 때와 같이 실패합니다. 버그 337 변경(세션 열기 때 전환 카드 생성 등)과의 관계도 확인하지 않았습니다.
 - **영향 범위:** GitHub CI contract job이 이 시험으로 하나 더 실패합니다. 로컬에서는 재현하지 않았고, 제품 동작 영향은 확인하지 않았습니다.
 - **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3은 이 릴리스에 한해 실패한 CI를 로컬 검사로 대체해 발행했습니다.
+- **로컬 재현(확인됨, 2026-11-19 KST):** 작업 7487d263의 `bun run test:all`(18:47 KST 시작, 트리: origin/dev b7bb8e1c + 버그 369 커밋)의 contract 공유 실행에서 같은 시험이 같은 51행에서 200 대신 409로 실패했습니다(77.89ms). 같은 트리에서 이 파일만 단독으로 돌리면 통과했습니다(1 pass, 0 fail). 바로 앞 contract 공유 실행(버그 368 머지 전 트리, 같은 레벨 코드)에서도 통과했습니다. 그래서 CI에서만 나는 실패가 아닙니다.
+- **원인(추정, 2026-11-19):** 공유 실행 부하에서, 만든 직후의 에이전트가 아직 바쁜 동안 삭제를 요청했을 수 있습니다. `hub.deleteAgentConversation`(`src/hub.ts`)은 턴 진행 중, 교체 차단, 열린 질문 카드, 닫기 불확실일 때 `agent_busy`로 거절합니다. 이번에도 응답 본문이 기록되지 않아 `agent_busy`와 `agent_collaboration_busy` 중 무엇인지 확인하지 못했습니다. 이 거절 경로는 thinking 레벨을 읽거나 쓰지 않습니다.
+- **고칠 방향 후보:** (1) 시험이 삭제 전에 에이전트 대화가 한가해진 정확한 신호(세션 열림 완료, 턴 종료 이벤트)를 기다리게 합니다. (2) 시험이 409 응답 본문의 `error` 코드를 실패 메시지에 남겨 원인을 확정합니다. (3) 제품 쪽에서 삭제가 진행 중인 처리를 기다릴지, 다시 시도하라는 안내를 돌려줄지 검토합니다. 시간 한도 늘리기나 재시도로 덮지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`.
+- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`. 로컬 재현: `.omo/evidence/bug369-thinking-scope/README.md`의 "Final tree" 절(2026-11-19 18:47 KST 시작 실행, `test/contract/agent-list-tool.contract.test.ts:51`).
 
 ### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
 

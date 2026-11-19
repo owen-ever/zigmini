@@ -96,5 +96,21 @@ The two engine sentinels ran again on the final tree because their guard loader 
 the work and rotation sentinels, so only those two ran again (operator rule: do not repeat a check that passed on the same code and input). Equivalent mutant
 excluded: `src/thinking-scope.ts` `if (!path) return null;` deletion (reason above).
 
-Later results (contract fail-first on the revision 6 engine, test:all, mutation runs, security scan) are added below
-as they finish.
+## Final tree (branch rebuilt on origin/dev b7bb8e1c, HEAD 3a8d53ef)
+
+The branch was moved onto the cleaned dev with only this work's commits (the cherry-picked bug 369 note was already
+in dev). `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all`, started 18:47 KST:
+
+- tsc passed. Unit: shared run 310 files, 5147 pass, 0 fail; the 4 alone files passed, including
+  `private-strings.test.ts` 28/28 (tracked files and Git history).
+- Contract: shared run 92 files, 288 pass, 1 fail; the 3 alone files passed. Both bug 369 contract tests passed:
+  `THINKING_SCOPE {"created":"high","afterSwitch":"high","rotated":"medium","work":"medium","sharedMemoryUnchanged":true}`.
+- The one failure: `test/contract/agent-list-tool.contract.test.ts:51`, the agent delete got 409 instead of 200 (the
+  response body was not logged; candidates `agent_busy` and `agent_collaboration_busy`). The same file alone on the
+  same tree passed (1 pass, 0 fail), and it passed in the earlier contract shared run. The delete refusal
+  (`hub.deleteAgentConversation`) does not read or set thinking levels. GUESS: a race under shared-run load.
+  Recorded under bug 342 (operator decision: record the bug and merge bug 369).
+
+Security scan on 7d7a43bc: `~/.bun/bin/zigmini scan <worktree>`. The first run exited 3 (`didScan` false,
+`freshness` `probe_failed`, the production gateway was slow to answer); the second run exited 0 with
+`SECURITY_SCAN_SUMMARY` didScan true, total 0.
