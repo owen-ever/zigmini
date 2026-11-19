@@ -1,0 +1,210 @@
+{
+  "kind": "DoneClaim",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 7,
+  "top_level_task": 7,
+  "tier": "LIGHT",
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T21:34:02.942Z",
+  "recorded_at": "2026-11-15T04:08:37.405Z",
+  "status": "producer-complete",
+  "approval": false,
+  "independent_approval": false,
+  "commit_permitted": false,
+  "whole_plan_ready": false,
+  "ready_for_dev": false,
+  "summary": "두 매뉴얼의 올바른 슬래시 키 설명을 유지했습니다. bug298 원인·담당·QA 근거와 수정 완료·배포 대기 상태를 정리하고 같은 증가분의 Unreleased 문서 기록을 추가했습니다. 새 버전·제품 변경·커밋은 없습니다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t7",
+  "branch": "docs/slash-ime298-2db2011d-w2-t7",
+  "HEAD": "b1c00f0171d17f5db3489396111254bcc5afd9bf",
+  "HEAD_tree": "ccc59ebadcb8d1488e52cbc638151773cc25ed2c",
+  "plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "wave_contract_sha256": "033d90973b895ef208811491e5a6989c99ee7fabad9d432a32f2f93d5806e709",
+  "executor": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "source": "Actual eval process environment",
+    "authored_files_tool": "official apply_patch",
+    "redelegations": 0,
+    "additional_model_requests": 0,
+    "bun_skill_read": true,
+    "bun_commands": 0,
+    "tool_installs": 0
+  },
+  "changed_files": [
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/slash/task-7-doc-review.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/slash/task-7-done.json"
+  ],
+  "retained_manuals": [
+    "docs/manual.md",
+    "docs/manual.ko.md"
+  ],
+  "scope": "Only the bug298 section of patch-notes-next.md and one same-increment Unreleased documentation entry changed. Both manuals remain byte-identical; no other bug or later model behavior changed.",
+  "doc_review": {
+    "file": ".omo/evidence/agent-model348-middlebug-20261114/slash/task-7-doc-review.md",
+    "sha256": "78ccf53ea1d0e5409b9386da01403bb56f80626e16700865b8fcab861c500f88",
+    "interfaces": "B01-B06 table in task-7-doc-review.md:29-43"
+  },
+  "document_sha256": {
+    "docs/manual.md": "e57778e074488c7624a36ee2d9a9b2f0f21db89942b69a99ffaea2c0434e5cf2",
+    "docs/manual.ko.md": "4da88d5247539ab3fc80221abb14b835e8d39971000e764018223cd3a958df2b",
+    "CHANGELOG.md": "e5839308d7d53eb360cb684950c561904ac2b25b5f14d7afd0df2fec882b34ca",
+    "docs/patch-notes-next.md": "1fbd90f25dc9e581a5390f331d2c777f2100bb06b17c41e459091792b6bb1783"
+  },
+  "source_sha256": {
+    "web/app.js": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+    "web/slash.js": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+    "test/unit/slash-ime.test.ts": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+    "test/unit/slash-ime.guards.ts": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+    "test/mutation/slash-ime.test.ts": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6"
+  },
+  "qa_reference_base": ".omo/evidence/agent-model348-middlebug-20261114/slash/",
+  "qa_reference_sha256": {
+    "task-6-done.json": "801043034dfbb823ea1698efa3387d1abacbb0b747ea037192329125f8a210a9",
+    "task-6-verify.json": "bd086d15bdbc3ff8a7c109960e6675a9a49374f502303e4819981c5e431ce9aa",
+    "verify-task-6/current-surface-result.json": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+    "verify-task-6/current-input-probes.json": "ce529d3c7466eb984ca43a15564aad8d6a8ad524019acd3f2d7b622f9a257143",
+    "final-artifact-binding.json": "771c0a0fe528344c2229d50c6fec435d6aee8af6eee81afaf27a5954234066ab",
+    "actual-surface-matrix.json": "336419adeed691c3e71f6408b4027ecbd5eeb7ea81c656d07df1be8c143b0973",
+    "task-6-increment-docs.json": "6b68ae6f5f27d07e801278ce8f02aba283cc70e9f338f74aeeb7fca50ab48ac3"
+  },
+  "checks": {
+    "diff_check": {
+      "command": "GIT_MASTER=1 git -C \"$HOME/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t7\" diff --check",
+      "exit_code": 0
+    },
+    "document_diff_sha256": "68009b11c77f62ae76943adcfc4e3538b6a0dd54aa0027b727df9609cf2d5bdf",
+    "branch_head_tree_unchanged": true,
+    "initial_worktree_clean": true,
+    "staged_files": 0,
+    "only_authorized_paths": true,
+    "outside_bug298_unchanged": true,
+    "released_sections_unchanged": true,
+    "B01_B06": "PASS: prose/source/confirmed QA comparison; no product test rerun",
+    "markdown": {
+      "status": "PASS",
+      "new_links": 0,
+      "new_current_code_references_exist": 5,
+      "headings_unchanged": true,
+      "new_inline_markup_balanced": true,
+      "manuals_byte_identical": true,
+      "old_anchor_repair": false
+    },
+    "markdown_diagnostics": {
+      "status": "UNAVAILABLE",
+      "reason": "No LSP server configured for extension: .md",
+      "attempted_files": [
+        "CHANGELOG.md",
+        "docs/patch-notes-next.md",
+        ".omo/evidence/agent-model348-middlebug-20261114/slash/task-7-doc-review.md"
+      ],
+      "installation_attempted": false
+    },
+    "json_payload_validation": "PASS: stdlib JSON serialization and round-trip before the final apply_patch; post-write equality is the final read-only check",
+    "source_test_manifest": {
+      "files": 1613,
+      "before_after_sha256": "e754fae353d4fc61f3cb8a6d8cb95b98297162e04a298876a5a411948c874593"
+    },
+    "protected_tracked_manifest": {
+      "files": 11458,
+      "before_after_sha256": "4765ac3dea3ec94102c4e1ec1a915fe31371b150b7ac405fcb7fbf8eec0994ae"
+    },
+    "historical_slash_manifest": {
+      "files": 43,
+      "before_after_sha256": "0436605999285d8d7cc96b0102fabd9ecf4be28b1f37adcb1a4723b448f98b32"
+    },
+    "manifest_algorithm": "SHA256 of sorted path + NUL + SHA256(file bytes) + newline; symlink uses target text",
+    "json_lsp_diagnostics": {
+      "status": "UNAVAILABLE",
+      "reason": "LSP server 'biome' is NOT INSTALLED; Command not found: biome",
+      "installation_attempted": false,
+      "fallback": "stdlib JSON parse and exact prepared-payload comparison"
+    }
+  },
+  "reused_checks": {
+    "unit": {
+      "passed": 72,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "mutation": {
+      "seed": 407480509,
+      "sample": 12,
+      "killed": 12,
+      "survivors": 0,
+      "excluded": 0,
+      "task6_surveillance": 6,
+      "task6_new_cases": 8
+    },
+    "current_surface": {
+      "input_checkpoints": 11,
+      "bound_images": 16,
+      "new_desktop_originals": 8,
+      "historical_mobile_originals": 8
+    },
+    "task7_test_browser_mutation_runs": 0,
+    "task7_new_tests": 0,
+    "task7_mutation_ratio": "NA: no new automated cases"
+  },
+  "adversarial_probes": {
+    "mode": "in-memory documentation audit, no filesystem perturbation or product test",
+    "stale_state": {
+      "pre-task6-HEAD": [
+        "head_mismatch"
+      ],
+      "wrong-lane-branch": [
+        "branch_mismatch"
+      ],
+      "wrong-source-digest": [
+        "source_digest_mismatch"
+      ]
+    },
+    "dirty_worktree": [
+      "unauthorized_path:web/app.js"
+    ],
+    "misleading_success_output": [
+      "independent_confirmation_missing",
+      "current_producer_binding_missing"
+    ],
+    "positive_current_controls": "PASS"
+  },
+  "explicit_NA": {
+    "malformed_input": "No new parser or input boundary; JSON format is checked separately.",
+    "cancel_resume": "No cancellation or resume; original attempt and checkpoint retained.",
+    "repeated_interruptions": "No resumable or long-running behavior changed.",
+    "hung_or_long_commands": "No heavy commands, servers or monitors started.",
+    "flaky_tests": "No tests added or rerun; no sleeps or polling.",
+    "prompt_injection": "No new untrusted instruction surface; receipts are data.",
+    "unit_mutation_browser_build": "Same-source task6 evidence reused as required.",
+    "scan_commit_integration_deployment": "Outside writer authorization; not run."
+  },
+  "history_limits": [
+    "Synthetic browser event replay is not live Safari, OS IME or physical-mobile testing.",
+    "Historical missing images, exit142 and metadata +1 remain unchanged; no past failure relabeled as success.",
+    "No complete original pre-edit source manifest or before-images were invented.",
+    "Historical task6 scan does not cover these new task7 files."
+  ],
+  "cleanup": {
+    "browser_tabs_started": 0,
+    "runtime_servers_started": 0,
+    "background_commands_started": 0,
+    "monitors_started": 0,
+    "temporary_roots_created": 0,
+    "owned_running_resources": 0,
+    "permanent_deletion": false,
+    "existing_evidence_preserved": true,
+    "production_accesses": 0,
+    "commits": 0,
+    "staging": 0
+  },
+  "remaining_dependencies": [
+    "Root-owned independent task7 review.",
+    "Separate authorized exact-stage/default-baseline scan/commit node.",
+    "Task8 and whole-plan gates remain outside this writer task."
+  ],
+  "resolved_conflicts": [],
+  "unmet_task7_writer_requirements": [],
+  "stop_condition": "Authorized prose and both evidence files complete; no owned resources remain; no commit made. This task-7-done.json is the last authored file."
+}

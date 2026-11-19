@@ -1,0 +1,14 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "runtime": {"PI_PROVIDER": "chatgpt-subscription", "PI_MODEL": "gpt-6.1-sol"},
+  "official_apply_patch": "CONFIRMED: native direct tool and tool.apply_patch input:string are exposed; schema inspected",
+  "previous_writer": "Root reports st_01a1da17 cancelled. recovery-cleanup.json and harness-repair/result.json record stopped resources. Current ps at 2026-11-14T14:39:14Z found no matching producer runtime or fixture process, excluding the probe itself.",
+  "temporary_roots": ["/tmp/zgw-slash-followup-e7gCHj", "/tmp/zgw-ui-harness-repair-A1j75E"],
+  "cleanup_required": true,
+  "policy": "Stop only owned processes/tabs; clear tab overrides; validate realpath, non-symlink and destination absence, then move owned disposable roots to macOS Trash. Preserve source and all historical evidence.",
+  "harness_dependency": "CONFIRMED: harness-repair/result.json status working_isolated_startup_recipes, task 6 bootstrap exit 0, actual HTTP/RPC/source proof; visual matrix remains not run.",
+  "reuse": "Unchanged baseline/red/green/mutation evidence will not be rerun. Historical observation gaps stay disclosed.",
+  "product_edits": 0
+}

@@ -1,0 +1,143 @@
+{
+  "kind": "IncrementDocumentationReview",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "top_level_task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "tier": "HEAVY",
+  "status": "documentation-complete",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6",
+  "branch": "fix/slash-ime298-2db2011d-w1-t6",
+  "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+  "executor": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "source": "Actual Python eval process environment, not inferred from category or producer identity.",
+    "redelegations": 0,
+    "file_writer": "Direct apply_patch only; official schema inspected."
+  },
+  "inputs": {
+    "contract": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-1-contract.md",
+    "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-model348-middlebug-20261114.md",
+    "draft": "~/Developer/zigmini-gateway/.omo/drafts/agent-model348-middlebug-20261114.md",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "producer": "task-6-done.json",
+    "producer_status": "producer-complete",
+    "producer_current_unmet": [],
+    "historical_failure_policy": "Earlier blocked/verifier records remain historical, not overwritten or treated as current acceptance.",
+    "interface_receipt": "interfaces.md"
+  },
+  "changed_paths": [
+    "docs/manual.md",
+    "docs/manual.ko.md",
+    "CHANGELOG.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/slash/task-6-increment-docs.json"
+  ],
+  "documentation_sha256": {
+    "docs/manual.md": "e57778e074488c7624a36ee2d9a9b2f0f21db89942b69a99ffaea2c0434e5cf2",
+    "docs/manual.ko.md": "4da88d5247539ab3fc80221abb14b835e8d39971000e764018223cd3a958df2b",
+    "CHANGELOG.md": "406329dd670309117688da7acc85b0ecdf129537a378b29adb43f89c4d084921"
+  },
+  "documentation_diff_sha256": "e5c41690270bdbb30e76beadd8ef915cd0c3d587a59c4c55df2ca102af61bb2d",
+  "source_binding": {
+    "result": "CONFIRMED",
+    "all_five_producer_source_hashes_match": true,
+    "web/app.js": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+    "web/slash.js": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+    "surface_binding": "actual-surface-matrix.json:7 identifies the same web/app.js SHA.",
+    "writer_product_or_test_changes": 0
+  },
+  "behavior_to_evidence": [
+    {
+      "claim": "With the slash menu open, composition-confirm Enter neither selects a command nor sends a message.",
+      "result": "CONFIRMED",
+      "documentation": ["docs/manual.md:83", "docs/manual.ko.md:83", "CHANGELOG.md:7"],
+      "source": ["web/slash.js:72-89", "web/app.js:2772-2779", "web/app.js:2812-2813"],
+      "real_surface": [
+        "actual-dom-events.json:12, safari /옵션 Enter commit",
+        "actual-dom-events.json:76, chrome /옵션 Enter commit"
+      ],
+      "observed": "picks=0, effective sends=0, input.text transport=0, menu stays open; equivalent /기기 checkpoints also match."
+    },
+    {
+      "claim": "A separate Enter or Tab selects the highlighted command after composition confirmation.",
+      "result": "CONFIRMED",
+      "documentation": ["docs/manual.md:83,466", "docs/manual.ko.md:83,466", "CHANGELOG.md:7"],
+      "source": ["web/slash.js:77-88", "web/app.js:2739-2746", "web/app.js:2749-2767", "web/app.js:2798"],
+      "real_surface": [
+        "actual-dom-events.json:37, safari /옵션 distinct Enter",
+        "actual-dom-events.json:335, standard /옵션 distinct Tab",
+        "actual-dom-events.json checkpoints for chrome/safari distinct Tab and /기기 distinct Enter/Tab"
+      ],
+      "observed": "picks=1, sends=0, transport=0, menu closes; the command is put in the input box."
+    },
+    {
+      "claim": "The shortcut row excludes a composition-confirm key from selection/send.",
+      "result": "CONFIRMED",
+      "documentation": ["docs/manual.md:466", "docs/manual.ko.md:466"],
+      "source": ["web/slash.js:85-88", "web/app.js:2774-2779"],
+      "real_surface": ["actual-dom-events.json checkpoints named safari/chrome /옵션 and /기기 Tab commit"],
+      "observed": "Both Enter and Tab commit replays have pick/send/transport=0. Wording stays within the slash-menu row."
+    },
+    {
+      "claim": "No migration is needed.",
+      "result": "CONFIRMED",
+      "documentation": ["CHANGELOG.md:7"],
+      "source": ["git diff -- web/app.js web/slash.js", "task-6-done.json changed_files"],
+      "observed": "The implementation adds transient keyboard state and event wiring only. No persisted schema, API or version change."
+    }
+  ],
+  "links_checked": {
+    "method": "Enumerated existing inline relative Markdown destinations in both complete manuals and CHANGELOG; resolved files from each document directory. Compared heading fragments with normalized Markdown headings. Compared all destination strings against HEAD.",
+    "relative_occurrences": 114,
+    "existing_file_targets": 114,
+    "missing_files": 0,
+    "added_or_changed_links": 0,
+    "manual_targets": [
+      {"source": "docs/manual.md:1", "target": "manual.ko.md", "result": "PASS"},
+      {"source": "docs/manual.md:347", "target": "operator.md#housekeeping", "result": "PASS file and heading"},
+      {"source": "docs/manual.ko.md:1", "target": "manual.md", "result": "PASS"},
+      {"source": "docs/manual.ko.md:347", "target": "operator.ko.md#정리", "result": "PASS file and heading"}
+    ],
+    "unreleased_target": {"source": "CHANGELOG.md:3", "target": "docs/patch-notes-next.md", "result": "PASS"},
+    "historical_fragment_review": {
+      "result": "65 existing historical CHANGELOG fragment occurrences did not match a current heading in docs/patch-notes-next.md. These are not a full-link PASS.",
+      "current_changelog_lines": [1119,1121,1122,1124,1125,1128,1130,1131,1132,1133,1134,1139,1141,1142,1142,1142,1142,1143,1143,1144,1145,1146,1147,1149,1151,1152,1153,1154,1155,1156,1157,1158,1159,1174,1175,1176,1177,1177,1179,1181,1182,1183,1184,1186,1188,1190,1192,1194,1196,1198,1200,1214,1214,1216,1216,1218,1220,1222,1224,1226,1230,1232,1234,1234,1236],
+      "baseline": "All link strings equal HEAD; docs/patch-notes-next.md has an empty diff. Historical line numbers in HEAD are current numbers minus two.",
+      "action": "Reported only. No historical release entry or patch-note status changed; owner may review separately."
+    }
+  },
+  "review": {
+    "parity": "PASS: both manuals add the same open-menu boundary and separate selection key in the slash section and shortcut row.",
+    "labels": "Only keyboard names and descriptive menu text added. No new UI label or translated label invented.",
+    "obsolete_claims": "Removed the unqualified slash-menu Tab/Enter selection row in both languages. Normal-input composition text remains unchanged and is not reinterpreted as a new policy.",
+    "scope": "Exact diff is two small manual edits per language plus one Unreleased note. No model behavior, attachment policy, patch-note status, other issue entry, version or shared-checkout edit.",
+    "release_state": "Unreleased only; no deployment completion asserted.",
+    "diagnostics": "Requested for all three Markdown files. Each returned: No LSP server configured for extension: .md. No server installed; this is not a successful LSP result.",
+    "diff_check": {"command": "GIT_MASTER=1 git diff --check", "exit_code": 0},
+    "tests": "No prose-pinning test or runtime rerun. Existing same-source producer evidence was read and reused for the documentation claims.",
+    "proof_limit": "Synthetic composition/keyboard events on the actual Aside Chromium DOM, not live Safari, OS IME or physical mobile testing. Counter caveat from actual-dom-events.json preserved: effective send attempts plus zero transport, not every sendText function entry.",
+    "unsupported_behavior_claims": []
+  },
+  "cleanup": {
+    "owned_runtime_processes_started": 0,
+    "owned_browser_tabs_started": 0,
+    "temporary_runtime_roots_created": 0,
+    "note": "Read-only inspection and direct documentation writes only; no heavy command or runtime cache created. Producer cleanup is recorded separately in followup-cleanup.json."
+  },
+  "DoneClaim": {
+    "status": "complete",
+    "scope": "Minimal verified task-6 increment documentation only",
+    "unmet_increment_behavior_evidence": [],
+    "known_limitations": [
+      "Markdown LSP unavailable; exact diff and link inspection performed.",
+      "Existing historical CHANGELOG heading-link mismatches reported above and left untouched."
+    ],
+    "remaining_owner_work": [
+      "Fresh independent implementation verifier and later security/integration gates",
+      "Later top-level documentation parity and patch-note status update"
+    ],
+    "acceptance_or_commit_permission": false,
+    "commits_pushes_merges_deployments": 0
+  }
+}

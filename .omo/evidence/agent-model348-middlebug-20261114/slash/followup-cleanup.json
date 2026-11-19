@@ -1,0 +1,70 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "kind": "OwnedResourceCleanup",
+  "completed": true,
+  "browser": {
+    "engine": "Aside official CLI",
+    "owned_tabs_created": 2,
+    "owned_tabs_closed": 2,
+    "remaining_owned_tabs": 0,
+    "emulation_cleared": "qaPage.emulate(null); qaPage.emulateMedia({colorScheme:null,reducedMotion:null})",
+    "fresh_normal_reference": {"width": 1440, "height": 900, "dpr": 2},
+    "restored_qa_tab": {"width": 1440, "height": 900, "dpr": 2},
+    "exact_size_match": true,
+    "repl_exit_code": 0,
+    "user_tabs_touched": 0
+  },
+  "runtime": {
+    "pid": 80712,
+    "gateway_pid": 80713,
+    "stop": "SIGTERM to owned runtime PID; finishQa handled it",
+    "runtime_exit_code": 0,
+    "gateway_exit_code": 0,
+    "ports_rebound_by_owner": [62521, 62522, 62520],
+    "cleanup_errors": [],
+    "subsequent_lsof_listener_matches": 0,
+    "owned_runtime_and_browser_processes_remaining": 0,
+    "readline_timers_watchers_and_sockets": "finishQa finally closed readline and cleared deadline/signal listeners; startWireQa.stop closed WebSockets, RPC and gateway.",
+    "completion_monitor": "mon_VPPBDAH3Z28KZRAQ delivered RUNTIME_EXITED and exit 0",
+    "other_processes": "Shared and sibling processes were not stopped."
+  },
+  "trash": {
+    "moved": [
+      "~/.Trash/zgw-ui-harness-repair-A1j75E-task-6-9Az8tj",
+      "~/.Trash/zgw-slash-followup-e7gCHj",
+      "~/.Trash/zgw-ui-harness-repair-A1j75E"
+    ],
+    "outer_move_exit_code": 0,
+    "validation": "Exact real paths listed before moving; each root non-symlink; destinations absent; only owned caches remained in the outer runtime root.",
+    "permanent_deletion": false
+  },
+  "production_metadata": {
+    "before_entries": 166414,
+    "after_entries": 166414,
+    "added": 0,
+    "removed": 0,
+    "excluded": "heavy-slots descendants only",
+    "method": "recursive path-name metadata inventory; no file contents under production data opened"
+  },
+  "host_telemetry": {
+    "free_disk_kib_before": 135838996,
+    "free_disk_kib_browser_probe": 135825244,
+    "free_disk_kib_after": 135780588,
+    "fseventsd_rss_kib_before": 5984,
+    "fseventsd_rss_kib_browser_probe": 5392,
+    "fseventsd_rss_kib_after": 4400,
+    "owned_gateway_rss_kib_observed": 58832,
+    "owned_runtime_rss_kib_observed": 33856,
+    "owned_aside_rss_kib_observed": 125856,
+    "disk_above_15_gib": true
+  },
+  "preservation": {
+    "worktree_and_source_retained": true,
+    "historical_failed_logs_retained_uncommitted": true,
+    "historical_happy_failure_reports_archived": true,
+    "screenshots_retained": "Aside-owned session artifacts, with safe manifest and SHA-256 values in actual-surface-matrix.json",
+    "pre_edit_screenshots_or_digests_invented": false
+  }
+}

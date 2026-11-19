@@ -20,7 +20,7 @@ import {
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
-import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
+import { commandInsertText, filterCommands, slashComposition, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
@@ -2869,9 +2869,13 @@ function slashMenuKey(ev) {
 	return false;
 }
 
+// Bug 298: the key that commits an IME composition (web/slash.js slashComposition). The host-file picker is asked first, as
+// before; then this guard consumes that key while the slash menu is open, so it neither picks a command nor sends.
+const slashIme = slashComposition();
 els.input.addEventListener("keydown", (ev) => {
 	if (ev.isComposing || ev.keyCode === 229 || documents.composing) return;
 	if (documents.key(ev)) { ev.preventDefault(); return; }
+	if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
 		ev.preventDefault();
 		return;
@@ -2894,6 +2898,7 @@ els.input.addEventListener("keydown", (ev) => {
 		sendText();
 	}
 });
+els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key));
 els.input.addEventListener("input", (ev) => {
 	if (ev.isTrusted) {
 		cancelAutoSend(t("voice.autoSendCancel.edited"));
@@ -2907,11 +2912,11 @@ els.input.addEventListener("input", (ev) => {
 		if (!documents.visible) renderSlashMenu();
 	}
 });
-els.input.addEventListener("compositionstart", () => { closeSlashMenu(); documents.composition(true); });
-els.input.addEventListener("compositionend", () => { documents.composition(false); if (!documents.visible) renderSlashMenu(); });
-els.input.addEventListener("click", () => documents.input());
+els.input.addEventListener("compositionstart", () => { closeSlashMenu(); slashIme.composition(true); documents.composition(true); });
+els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });
+els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
-els.input.addEventListener("blur", closeSlashMenu);
+els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 // Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the

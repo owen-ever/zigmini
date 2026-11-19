@@ -1,0 +1,143 @@
+{
+  "target": "slash menu IME-commit guard (web/slash.js, web/app.js)",
+  "seed": 407480509,
+  "count": 12,
+  "candidates": 25,
+  "excluded": {},
+  "ms": 1178,
+  "results": [
+    {
+      "id": "web/app.js#negation-removal#0#if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }",
+      "file": "web/app.js",
+      "line": 2775,
+      "operator": "negation-removal",
+      "before": "\tif (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }",
+      "after": "\tif (slashIme.consumes(ev, slash.el.hidden)) { ev.preventDefault(); return; }",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/slash.js#negation-removal#0#if (!LETTER.test(key ?? \"\")) committed = false;",
+      "file": "web/slash.js",
+      "line": 78,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!LETTER.test(key ?? \"\")) committed = false;",
+      "after": "\t\t\tif (LETTER.test(key ?? \"\")) committed = false;",
+      "killedBy": "B03 standard order: keydown 229, compositionend, keyup; a later separate Enter or Tab picks exactly once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#statement-drop#0#els.input.addEventListener(\"click\", () => { slashIme.release(); documents.input(); });",
+      "file": "web/app.js",
+      "line": 2814,
+      "operator": "statement-drop",
+      "before": "els.input.addEventListener(\"click\", () => { slashIme.release(); documents.input(); });",
+      "after": "",
+      "killedBy": "B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/slash.js#statement-drop#0#committed = !active;",
+      "file": "web/slash.js",
+      "line": 75,
+      "operator": "statement-drop",
+      "before": "\t\t\tcommitted = !active;",
+      "after": "",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/slash.js#logical-flip#3#return was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "file": "web/slash.js",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "after": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" || !ev.shiftKey));",
+      "killedBy": "B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/slash.js#negation-removal#0#return was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "file": "web/slash.js",
+      "line": 87,
+      "operator": "negation-removal",
+      "before": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "after": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && ev.shiftKey));",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/slash.js#equality-flip#0#return was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "file": "web/slash.js",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "after": "\t\t\treturn was && open && (ev.key !== \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/slash.js#boolean-flip#0#if (!LETTER.test(key ?? \"\")) committed = false;",
+      "file": "web/slash.js",
+      "line": 78,
+      "operator": "boolean-flip",
+      "before": "\t\t\tif (!LETTER.test(key ?? \"\")) committed = false;",
+      "after": "\t\t\tif (!LETTER.test(key ?? \"\")) committed = true;",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/slash.js#boolean-flip#0#committed = false;",
+      "file": "web/slash.js",
+      "line": 81,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcommitted = false;",
+      "after": "\t\t\tcommitted = true;",
+      "killedBy": "B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#statement-drop#0#els.input.addEventListener(\"blur\", () => { slashIme.release(); closeSlashMenu(); });",
+      "file": "web/app.js",
+      "line": 2816,
+      "operator": "statement-drop",
+      "before": "els.input.addEventListener(\"blur\", () => { slashIme.release(); closeSlashMenu(); });",
+      "after": "",
+      "killedBy": "B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#boolean-flip#1#els.input.addEventListener(\"compositionend\", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });",
+      "file": "web/app.js",
+      "line": 2813,
+      "operator": "boolean-flip",
+      "before": "els.input.addEventListener(\"compositionend\", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });",
+      "after": "els.input.addEventListener(\"compositionend\", () => { slashIme.composition(false); documents.composition(true); if (!documents.visible) renderSlashMenu(); });",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/slash.js#logical-flip#2#return was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "file": "web/slash.js",
+      "line": 87,
+      "operator": "logical-flip",
+      "before": "\t\t\treturn was && open && (ev.key === \"Tab\" || (ev.key === \"Enter\" && !ev.shiftKey));",
+      "after": "\t\t\treturn was && open && (ev.key === \"Tab\" && (ev.key === \"Enter\" && !ev.shiftKey));",
+      "killedBy": "B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}
