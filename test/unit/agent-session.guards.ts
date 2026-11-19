@@ -232,6 +232,25 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual((await t.hub.models(conv.id)).source, "dedicated");
 		});
 	} },
+	{ name: "model-cold-resume-after-clearing-a-designation-keeps-the-file-model-out-of-global-changes", async run(m) {
+		await fixture(m, async t => {
+			// Given a dedicated session persisted on disk, then its definition edited to drop the designation.
+			const id = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const conv = t.hub.createConversation("Cold resume cleared", id);
+			await t.hub.commands(conv.id);
+			persistSession(t, conv.id);
+			t.files.save(id, definition());
+			// When the engine restarts, the file is reopened (not reattached) and global changes.
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			await t.hub.commands(conv.id);
+			await t.hub.setModel("provider-a", "model-y");
+			// Then the reopened file keeps its recorded dedicated model until a new session applies the edited definition: the global
+			// change does not reach it (the record of the reopened file decides, not the edited definition).
+			deepStrictEqual([t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id], ["provider-b", "model-x"]);
+			strictEqual(t.rpc.calls.filter(c => c.name === "zgw.set_model" && c.sessionId === `rpc-${conv.id}`).length, 0);
+		});
+	} },
 	{ name: "model-unrecorded-snapshot-with-a-definition-model-stays-out-of-global-changes", async run(m) {
 		await fixture(m, async t => {
 			// Given a retained session without an applied record whose definition now designates a model.
@@ -1213,6 +1232,27 @@ export const FOLLOW_GLOBAL_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id], ["provider-a", "model-y"]);
 		});
 	} },
+	{ name: "model-follow-global-is-refused-while-a-session-rotates-and-keeps-the-choice", async run(m) {
+		await fixture(m, async t => {
+			// Given an undesignated agent conversation with its own choice, and its session in the middle of a rotation.
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Rotating follow", id);
+			await t.hub.commands(conv.id);
+			await t.hub.setConversationModel(conv.id, "provider-b", "model-x");
+			const pause = t.rpc.pauseNextState(conv.id);
+			const rotation = t.hub.rotateSession(conv.id, "manual").then(value => value, error => error);
+			try {
+				await within(pause.entered, "rotation state read entered");
+				// When follow-global is asked while the rotation holds admission.
+				// Then it is refused as a rotation conflict and the conversation's own choice stays.
+				await rejects(t.hub.clearConversationModel(conv.id), /session_rotating/);
+			} finally {
+				pause.release();
+				await within(rotation, "rotation finished");
+			}
+			await t.hub.commands(conv.id);
+			strictEqual((await t.hub.models(conv.id)).source, "conversation");
+		});
+	} },
 	{ name: "model-follow-global-is-refused-for-designated-plain-and-missing-conversations", async run(m) {
 		await fixture(m, async t => {
 			// Given a designated agent, a plain conversation and a missing id.
@@ -1223,6 +1263,12 @@ export const FOLLOW_GLOBAL_GUARDS: readonly Guard<Modules>[] = [
 			await rejects(t.hub.clearConversationModel(designated.id), /model_designated/);
 			await rejects(t.hub.clearConversationModel(plain.id), /model_change_scope_unsupported/);
 			await rejects(t.hub.clearConversationModel("invalid-conv"), /unknown_conversation/);
+			// A hidden undesignated agent conversation (it still exists in the store) is not a visible conversation either, for
+			// follow-global and for its own choice alike.
+			const hidden = t.hub.createConversation("Hidden", t.files.create(definition()));
+			t.store.setConversationHidden(hidden.id, true);
+			await rejects(t.hub.clearConversationModel(hidden.id), /unknown_conversation/);
+			await rejects(t.hub.setConversationModel(hidden.id, "provider-b", "model-x"), /unknown_conversation/);
 			// Then nothing reaches the engine.
 			strictEqual(t.rpc.calls.length, mark);
 		});

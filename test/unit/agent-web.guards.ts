@@ -777,6 +777,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.modifiedLabel(sent!.modifiedAt, "en-US"), new Date("2026-11-05T01:02:00.000Z").toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }));
 		strictEqual(m.modifiedLabel(bare!.modifiedAt, "en-US"), "");
 		strictEqual(m.modifiedLabel(m.fileRows([{ path: "source/c.txt", type: "file", size: 1 }])[0]!.modifiedAt, "en-US"), "");
+		// Only the two origins the gateway names reach the row; any other or missing origin is none.
+		deepStrictEqual(m.fileRows([
+			{ path: "a", type: "file", size: 1, origin: "collaboration-copy" }, { path: "b", type: "file", size: 1, origin: "user-upload" },
+			{ path: "c", type: "file", size: 1, origin: "other" }, { path: "d", type: "file", size: 1 },
+		]).map((row) => row.origin), ["collaboration-copy", "user-upload", null, null]);
 	} },
 	{ name: "a-failed-or-requeued-upload-shows-an-empty-bar-even-when-it-had-progress", run: ({ agents: m }) => {
 		// Exhaustive mutation run (agent-ux int, seed 2046983961): failing or putting back an upload half way drops its bar to 0,
@@ -1015,6 +1020,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const cleared = m.clearField(m.setField(shared, "model", { provider: "provider-b", modelId: "model-x" }), "model");
 		deepStrictEqual([modelRow(cleared).value, modelRow(cleared).own, modelRow(cleared).origin, modelRow(cleared).clearable, cleared.own.model], [{ provider: "provider-a", modelId: "model-y" }, false, "defaults", false, undefined]);
 		strictEqual(m.composeSource(cleared).includes("model"), false);
+		// Only an own object lays its keys over the shared pair: an own scalar (a hand-written `model: model-x`) stays the row's value as
+		// written, so the row shows the broken entry instead of a pair it never named.
+		deepStrictEqual(modelRow(m.setField(shared, "model", "model-x")).value, "model-x");
 		// An existing agent's untouched row shows the pair the gateway merged for it; its own half over the shared half is the merged pair in every editor kind.
 		const partialSource = "---\nname: 면접관\ndescription: d\nmodel:\n  modelId: model-x\n---\nbody\n";
 		const merged = mergeAgentDefinition(parseAgentDefinition(partialSource), parseAgentDefinition("---\nmodel:\n  provider: provider-a\n  modelId: model-y\n---\n", "defaults"));

@@ -278,6 +278,12 @@ export const GUARDS: readonly Guard<string>[] = [
 		const placeholder = rig.select.options.find(option => option.value === "");
 		deepStrictEqual([rig.select.value, placeholder !== undefined, rig.select.options.some(option => option.value === "follow-global")],
 			["", true, true]);
+		// The placeholder names why there is no model: a session that has not started reads "not started"; a running session whose
+		// model is not known yet reads "unknown".
+		const running = wire(app);
+		await running.read({ ...scoped("agent-a", "conversation"), current: null, choice: null, sessionActive: true });
+		const label = (r: ReturnType<typeof wire>) => JSON.parse(r.select.options.find(option => option.value === "")?.textContent ?? "{}").key;
+		deepStrictEqual([label(rig), label(running)], ["model.notStarted", "model.unknown"]);
 	} },
 	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
 		// Given a change whose engine partially advanced before refusing.
