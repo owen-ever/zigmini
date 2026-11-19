@@ -85,14 +85,15 @@ Each sentinel's last run on the final code (JSON files in `mutation/`):
 
 | Sentinel | Seed | Killed |
 | --- | --- | --- |
-| engine `settings-manager.js` shared-memory gate | 265703755 | 8/8 |
-| engine `agent-session.js` session level and switch | 164080910 | 8/8 |
+| engine `settings-manager.js` shared-memory gate | 1407155912 | 8/8 |
+| engine `agent-session.js` session level and switch | 1490355724 | 8/8 |
 | level readers (`src/thinking-scope.ts`) | 1727246226 | 12/12 |
 | work start level (`src/work.ts`) | 768283994 | 12/12 |
 | rotation level carry (`src/hub.ts`) | 972991291 | 12/12 |
 
-The first three ran in run 2; the guards changed after it only for the work and rotation sentinels, so only those
-two ran again (operator rule: do not repeat a check that passed on the same code and input). Equivalent mutant
+The two engine sentinels ran again on the final tree because their guard loader changed (seeds 265703755 and
+164080910 had also killed 8/8 before). The level-reader sentinel ran in run 2; the guards changed after it only for
+the work and rotation sentinels, so only those two ran again (operator rule: do not repeat a check that passed on the same code and input). Equivalent mutant
 excluded: `src/thinking-scope.ts` `if (!path) return null;` deletion (reason above).
 
 Later results (contract fail-first on the revision 6 engine, test:all, mutation runs, security scan) are added below
