@@ -1,0 +1,277 @@
+{
+  "target": "294 item 9 web/decisions.js tool grant card + web/agents.js tool permission editor",
+  "seed": 809269868,
+  "count": 24,
+  "candidates": 240,
+  "excluded": {},
+  "ms": 1262,
+  "results": [
+    {
+      "id": "web/decisions.js#statement-deletion#0#return { kind: \"unavailable\", status };",
+      "file": "web/decisions.js",
+      "line": 668,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"unavailable\", status };",
+      "after": "",
+      "killedBy": "the-client-nonce-answer-is-read-and-an-expired-session-is-recognised-without-a-replay: undefined is not an object (evaluating 'm.interpretClientIssue(200, { client: \"android\", credentialRevision: \"x\" }).kind')",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (status === 200) return { kind: \"ok\", body };",
+      "file": "web/agents.js",
+      "line": 1736,
+      "operator": "statement-deletion",
+      "before": "\tif (status === 200) return { kind: \"ok\", body };",
+      "after": "",
+      "killedBy": "permission-answers-are-interpreted-by-status-and-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#const needle = typeof query === \"string\" ? query.trim().toLowerCase() : \"\";",
+      "file": "web/decisions.js",
+      "line": 905,
+      "operator": "equality-flip",
+      "before": "\tconst needle = typeof query === \"string\" ? query.trim().toLowerCase() : \"\";",
+      "after": "\tconst needle = typeof query !== \"string\" ? query.trim().toLowerCase() : \"\";",
+      "killedBy": "catalog-search-returns-one-tool-with-all-operations-and-any-grant: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/decisions.js#logical-flip#1#if (!record(tool) || typeof tool.toolName !== \"string\" || tool.toolName === \"\" || !Array.isArray(tool.operations)) continue;",
+      "file": "web/decisions.js",
+      "line": 909,
+      "operator": "logical-flip",
+      "before": "\t\tif (!record(tool) || typeof tool.toolName !== \"string\" || tool.toolName === \"\" || !Array.isArray(tool.operations)) continue;",
+      "after": "\t\tif (!record(tool) || typeof tool.toolName !== \"string\" && tool.toolName === \"\" || !Array.isArray(tool.operations)) continue;",
+      "killedBy": "catalog-search-skips-malformed-tool-rows-before-reading-their-fields: term.toLowerCase is not a function. (In 'term.toLowerCase()', 'term.toLowerCase' is undefined)",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/decisions.js#equality-flip#4#if (status === 200 && record(body) && body.client === \"web\" && typeof body.pageNonce === \"string\" && body.pageNonce !== \"\" && typeof body.generation === \"string\") {",
+      "file": "web/decisions.js",
+      "line": 664,
+      "operator": "equality-flip",
+      "before": "\tif (status === 200 && record(body) && body.client === \"web\" && typeof body.pageNonce === \"string\" && body.pageNonce !== \"\" && typeof body.generation === \"string\") {",
+      "after": "\tif (status === 200 && record(body) && body.client === \"web\" && typeof body.pageNonce === \"string\" && body.pageNonce !== \"\" && typeof body.generation !== \"string\") {",
+      "killedBy": "the-client-nonce-answer-is-read-and-an-expired-session-is-recognised-without-a-replay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/decisions.js#equality-flip#1#const operations = tool.operations.filter((operation) => typeof operation === \"string\" && operation !== \"\");",
+      "file": "web/decisions.js",
+      "line": 913,
+      "operator": "equality-flip",
+      "before": "\t\tconst operations = tool.operations.filter((operation) => typeof operation === \"string\" && operation !== \"\");",
+      "after": "\t\tconst operations = tool.operations.filter((operation) => typeof operation === \"string\" && operation === \"\");",
+      "killedBy": "catalog-search-returns-one-tool-with-all-operations-and-any-grant: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/agents.js#logical-flip#2#if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: \"refused\", error };",
+      "file": "web/agents.js",
+      "line": 1741,
+      "operator": "logical-flip",
+      "before": "\tif (status === 400 || status === 401 || status === 403 || status === 410) return { kind: \"refused\", error };",
+      "after": "\tif (status === 400 || status === 401 || status === 403 && status === 410) return { kind: \"refused\", error };",
+      "killedBy": "permission-answers-are-interpreted-by-status-and-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (error === null && status === 0) return t(\"agents.tool.error.network\");",
+      "file": "web/agents.js",
+      "line": 1755,
+      "operator": "statement-deletion",
+      "before": "\tif (error === null && status === 0) return t(\"agents.tool.error.network\");",
+      "after": "",
+      "killedBy": "editor-errors-are-explained-in-words-never-as-codes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/agents.js#negation-removal#0#const removed = { operations: before.operations.filter((operation) => !operations.includes(operation)), scope: {} };",
+      "file": "web/agents.js",
+      "line": 1687,
+      "operator": "negation-removal",
+      "before": "\tconst removed = { operations: before.operations.filter((operation) => !operations.includes(operation)), scope: {} };",
+      "after": "\tconst removed = { operations: before.operations.filter((operation) => operations.includes(operation)), scope: {} };",
+      "killedBy": "an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/agents.js#statement-deletion#0#if (state === \"revoked\") return \"revoked\";",
+      "file": "web/agents.js",
+      "line": 1595,
+      "operator": "statement-deletion",
+      "before": "\tif (state === \"revoked\") return \"revoked\";",
+      "after": "",
+      "killedBy": "grant-rows-carry-tool-target-and-the-design-state-labels-without-operation-copy: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/agents.js#logical-flip#3#if (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== \"number\") return false;",
+      "file": "web/agents.js",
+      "line": 1747,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== \"number\") return false;",
+      "after": "\tif (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId && typeof event.policyRevision !== \"number\") return false;",
+      "killedBy": "a-policy-event-reloads-only-the-open-agent-at-a-newer-revision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#if (decision.answer.cancelled === true) return \"cancelled\";",
+      "file": "web/decisions.js",
+      "line": 933,
+      "operator": "equality-flip",
+      "before": "\tif (decision.answer.cancelled === true) return \"cancelled\";",
+      "after": "\tif (decision.answer.cancelled !== true) return \"cancelled\";",
+      "killedBy": "the-committed-answer-decides-the-outcome-line-with-the-design-copy: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#const action = payload.purpose === TOOL_ACTION_PURPOSE;",
+      "file": "web/decisions.js",
+      "line": 794,
+      "operator": "equality-flip",
+      "before": "\tconst action = payload.purpose === TOOL_ACTION_PURPOSE;",
+      "after": "\tconst action = payload.purpose !== TOOL_ACTION_PURPOSE;",
+      "killedBy": "the-korean-card-names-the-tool-without-an-operation-row: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#const narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));",
+      "file": "web/agents.js",
+      "line": 1709,
+      "operator": "logical-flip",
+      "before": "\tconst narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));",
+      "after": "\tconst narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 && Object.keys(scope).some((key) => !(key in before.scope));",
+      "killedBy": "an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (JSON.stringify(before.scope[key]) !== JSON.stringify(scope[key])) widened = true;",
+      "file": "web/agents.js",
+      "line": 1707,
+      "operator": "equality-flip",
+      "before": "\t\tif (JSON.stringify(before.scope[key]) !== JSON.stringify(scope[key])) widened = true;",
+      "after": "\t\tif (JSON.stringify(before.scope[key]) === JSON.stringify(scope[key])) widened = true;",
+      "killedBy": "an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/agents.js#equality-flip#0#if (!isObject(policy) || typeof policy.policyRevision !== \"number\") return \"\";",
+      "file": "web/agents.js",
+      "line": 1607,
+      "operator": "equality-flip",
+      "before": "\tif (!isObject(policy) || typeof policy.policyRevision !== \"number\") return \"\";",
+      "after": "\tif (!isObject(policy) || typeof policy.policyRevision === \"number\") return \"\";",
+      "killedBy": "the-access-summary-names-the-state-and-the-policy-revision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== \"number\") return false;",
+      "file": "web/agents.js",
+      "line": 1747,
+      "operator": "logical-flip",
+      "before": "\tif (!isObject(page) || !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== \"number\") return false;",
+      "after": "\tif (!isObject(page) && !isObject(page.policy) || !isObject(event) || event.agentId !== page.policy.agentId || typeof event.policyRevision !== \"number\") return false;",
+      "killedBy": "a-policy-event-reloads-only-the-open-agent-at-a-newer-revision: null is not an object (evaluating 'page.policy')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#const narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));",
+      "file": "web/agents.js",
+      "line": 1709,
+      "operator": "logical-flip",
+      "before": "\tconst narrowed = removed.operations.length > 0 || Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));",
+      "after": "\tconst narrowed = removed.operations.length > 0 && Object.keys(removed.scope).length > 0 || Object.keys(scope).some((key) => !(key in before.scope));",
+      "killedBy": "an-edit-is-classified-as-unchanged-narrowing-or-widening-with-the-exact-differences: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/decisions.js#return-change#0#if (!payload || (payload.purpose !== TOOL_GRANT_PURPOSE && payload.purpose !== TOOL_ACTION_PURPOSE) || typeof payload.proposalDigest !== \"string\" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return null;",
+      "file": "web/decisions.js",
+      "line": 678,
+      "operator": "return-change",
+      "before": "\tif (!payload || (payload.purpose !== TOOL_GRANT_PURPOSE && payload.purpose !== TOOL_ACTION_PURPOSE) || typeof payload.proposalDigest !== \"string\" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return null;",
+      "after": "\tif (!payload || (payload.purpose !== TOOL_GRANT_PURPOSE && payload.purpose !== TOOL_ACTION_PURPOSE) || typeof payload.proposalDigest !== \"string\" || !PROPOSAL_DIGEST.test(payload.proposalDigest)) return \"context_changed\";",
+      "killedBy": "a-tool-grant-is-detected-only-from-the-server-purpose-and-digest: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/agents.js#logical-flip#0#if (status === 403 && EXPIRED_CLIENT_CODES.has(error)) return { kind: \"expired\", error };",
+      "file": "web/agents.js",
+      "line": 1740,
+      "operator": "logical-flip",
+      "before": "\tif (status === 403 && EXPIRED_CLIENT_CODES.has(error)) return { kind: \"expired\", error };",
+      "after": "\tif (status === 403 || EXPIRED_CLIENT_CODES.has(error)) return { kind: \"expired\", error };",
+      "killedBy": "permission-answers-are-interpreted-by-status-and-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/agents.js#equality-flip#3#if (status === 400 || status === 401 || status === 403 || status === 410) return { kind: \"refused\", error };",
+      "file": "web/agents.js",
+      "line": 1741,
+      "operator": "equality-flip",
+      "before": "\tif (status === 400 || status === 401 || status === 403 || status === 410) return { kind: \"refused\", error };",
+      "after": "\tif (status === 400 || status === 401 || status === 403 || status !== 410) return { kind: \"refused\", error };",
+      "killedBy": "permission-answers-are-interpreted-by-status-and-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/decisions.js#logical-flip#1#if (needle === \"\" || !record(catalog) || !Array.isArray(catalog.tools)) return [];",
+      "file": "web/decisions.js",
+      "line": 906,
+      "operator": "logical-flip",
+      "before": "\tif (needle === \"\" || !record(catalog) || !Array.isArray(catalog.tools)) return [];",
+      "after": "\tif (needle === \"\" || !record(catalog) && !Array.isArray(catalog.tools)) return [];",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 38
+    },
+    {
+      "id": "web/decisions.js#equality-flip#0#else if (Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === \"string\")) lines.push({ key, label: key, value: value.join(\", \") });",
+      "file": "web/decisions.js",
+      "line": 777,
+      "operator": "equality-flip",
+      "before": "\t\telse if (Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === \"string\")) lines.push({ key, label: key, value: value.join(\", \") });",
+      "after": "\t\telse if (Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry !== \"string\")) lines.push({ key, label: key, value: value.join(\", \") });",
+      "killedBy": "scope-lines-describe-known-scopes-and-never-print-an-opaque-handle: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/agents.js#logical-flip#1#(typeof event.authorityEpoch === \"number\" && event.authorityEpoch !== policy.authorityEpoch) ||",
+      "file": "web/agents.js",
+      "line": 1750,
+      "operator": "logical-flip",
+      "before": "\t\t(typeof event.authorityEpoch === \"number\" && event.authorityEpoch !== policy.authorityEpoch) ||",
+      "after": "\t\t(typeof event.authorityEpoch === \"number\" && event.authorityEpoch !== policy.authorityEpoch) &&",
+      "killedBy": "a-policy-event-reloads-only-the-open-agent-at-a-newer-revision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": [
+    "web/decisions.js#logical-flip#1#if (needle === \"\" || !record(catalog) || !Array.isArray(catalog.tools)) return [];"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "node": "p-candidate",
+  "builtBy": "src/engine/install.ts buildPatched(\"5.1.51\", <QA>/gateway/omo, host/omo-check/patches)",
+  "stock": "cp -c -R of ~/.zigmini/omo/5.1.51 (read only)",
+  "target": "5.1.51-zgw.8",
+  "revision": 8,
+  "candidate": "<zigmini home>/omo/5.1.51-zgw.8",
+  "manifestSha256": "c636fa0e7e1992214048c6fa7e9a270225deeb793afa6bb2a405a644e1f6f527",
+  "patches": [
+    {
+      "patch": "omo-5.1.51-rpc-port.patch",
+      "sha256": "e31aa3e7c8fb58782d7d5df8a6f52ce6115f196b0c68e9d13c9eb07af26e0ec0"
+    },
+    {
+      "patch": "omo-5.1.51-compaction-port.patch",
+      "sha256": "62ae12bbb3b5570ee6b0f9eaa88ab4fea55b373a5ea09f81e7026babc6846971"
+    },
+    {
+      "patch": "omo-5.1.51-provider-port.patch",
+      "sha256": "e49200d896f0d3d71a5ac72256f18667ecc3a653a7734c22061330da363d43ec"
+    },
+    {
+      "patch": "omo-5.1.51-runtime-compat.patch",
+      "sha256": "da868c1df88bbc74269aa6ee2e19ed20a6a51789199bb02ef9fe96bc76ab705d"
+    },
+    {
+      "patch": "omo-5.1.51-compaction-recovery.patch",
+      "sha256": "8db48bcf2dc7d2018e326df4671910219835c3fb46437a782d3e59bb5a486c42"
+    },
+    {
+      "patch": "omo-5.1.51-provider-failover.patch",
+      "sha256": "71e7be462215a53c4ab4a1c5e1f23aa4d1d7d5143952fe3489f254b43f6a2a30"
+    },
+    {
+      "patch": "omo-5.1.51-compaction-long-context.patch",
+      "sha256": "533f871732d582ad643b634b065d4b8fc1a619b4a92f3c5354879e8fde76bbf2"
+    },
+    {
+      "patch": "omo-5.1.51-chatgpt-terra.patch",
+      "sha256": "bde2b4f6ea04264ca0e970c19458273372a94a3f1aafe10defad0d762be3789c"
+    },
+    {
+      "patch": "omo-5.1.51-memory-receipts.patch",
+      "sha256": "d9935824e05b0a9a3b6b4230faf80690b65326c871f47894d0f7cbfdfa688315"
+    },
+    {
+      "patch": "omo-5.1.51-agent-tool-authority.patch",
+      "sha256": "1c3cc29fb3c2cbfd977dad0321e5b7feec43b2c3f4f8229aaf4d59229aa85c5f"
+    },
+    {
+      "patch": "omo-5.1.51-thinking-scope.patch",
+      "sha256": "75dd007f6833d7eb7f5e1836549a5828d85ec1c5af1b3b6b37dde7479abe7e9b"
+    },
+    {
+      "patch": "omo-5.1.51-compaction-original.patch",
+      "sha256": "7dfb405ab21e596ff5e649d321ffea5df9922dc4b6769b7907e7633c2caba472"
+    },
+    {
+      "patch": "omo-5.1.51-compaction-original-payload.patch",
+      "sha256": "243f3fc9df48cdb8e176d189357cf325df3ee9f8e33e2b0ca74a4cb64611d87a"
+    }
+  ],
+  "manifestFiles": 91,
+  "manifestFilesMatchBuiltTree": true,
+  "builtTree": {
+    "files": 29692,
+    "symlinks": 13,
+    "digest": "7acf0fcca3a1eec55e162fbaa546a271617b26d3eef077f1f20411a924651f67"
+  },
+  "zigminiOmoListing": {
+    "beforeSha256": "188ce9f33f841bb1ef318522569331c7fb3db9b2620ad108345ee3a2388b1364",
+    "afterSha256": "188ce9f33f841bb1ef318522569331c7fb3db9b2620ad108345ee3a2388b1364",
+    "identical": true
+  },
+  "candidateCopy": ".omo/artifacts/compaction-intent357/candidate (gitignored by .omo/*)",
+  "network": false,
+  "modelCalls": 0
+}

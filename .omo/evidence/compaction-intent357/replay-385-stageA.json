@@ -1,0 +1,397 @@
+{
+  "schema": 1,
+  "node": "e1b",
+  "stage": "A (R-9')",
+  "bug": 385,
+  "scope": "recorded SDK summary responses replayed through engine summary code with a local stub runtime; no provider request, no model call; counts, kinds and SHA-256 only",
+  "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 REPLAY_ROOT=<replay root> REPLAY_ENGINE=<before|lab> bun run heavy test -- bun test/runtime/compaction-replay-385.ts",
+  "engines": {
+    "before": "replay root engine/before (revision 7 equivalent, prepared by the orchestrator)",
+    "lab": "cp -c -R engine/before engine/lab, then omo-5.1.51-compaction-original.patch applied with src/engine/apply-patch.ts",
+    "labPatchSha256": "81e819df69136106b0d053a4123bdd558d3a1bbb60072946e6bd58ee5045b53f",
+    "labFilesPatched": 23,
+    "labFilesNotPatched": [
+      {
+        "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+        "reason": "patch_context_mismatch",
+        "note": "engine/before agent-session.js is not the revision 7 file; the replay loads only the compaction folder"
+      }
+    ],
+    "replayScriptSha256": "ae959acd0a6029e4e664b5d062987491356b97d7314e47743ddf5658770bb980"
+  },
+  "expected": {
+    "before": {
+      "failed": 11,
+      "failedKind": "incomplete",
+      "failedMessage": "Compaction changed protected task intent",
+      "accepted": 1
+    },
+    "lab": {
+      "accepted": 12,
+      "regions": 0,
+      "records": 0,
+      "interpretationLength": 868,
+      "interpretationInPrompt": true,
+      "interpretationInRegion": false,
+      "receiptStoredByteForByte": true
+    }
+  },
+  "results": {
+    "before": {
+      "exit": 0,
+      "engine": "before",
+      "responses": 12,
+      "accepted": 1,
+      "failed": 11,
+      "failedChangedProtectedTaskIntent": 11,
+      "failedKinds": [
+        "incomplete"
+      ],
+      "acceptedEmptyRecordForm": 0,
+      "scriptedResponses": 12,
+      "providerRequests": 0,
+      "interpretation": {
+        "length": 868,
+        "sha256": "286f5b4af0e637f66935bb23e7a3e2dd1fc532a08ea75de1a19c6163850f442a",
+        "inPromptOfEveryRequest": true,
+        "inAnyStoredRegion": false
+      },
+      "rows": [
+        {
+          "responseSha256": "0bf3ce312b69e7e1c2a718542ee56514027f1c2614029b7f98ecec5037d8e833",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "6d1e61d0272379c70e06edafa4bc9853e6a7cc0ea7b936ab3e951789479ed0dc",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "890fb9660fcf86f7915e296f9a575723e8079e0d8eac918446e524d0490f2c1e",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "d35062386bcad23f7d6a40e2823522d9509435e9f96c4aec6aafa8448a18f515",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "40007bc55889b0fd787a35af48390a28ac47f7cb9c5c0ae98711ca238a7111af",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "5d177532119551e3fe59d33007db750fda0ffb4c0babf4f4ea35ecbdcdc96659",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "436c17fadd6a388ce4d096e6218df72d7ccb093d57af9066eacd4b26e9dc316a",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "b9ca5ebccc2fdbc35af82dabc9d02fba4b02adad28003192efd2102eda85ec3c",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "c7823dffcb3ca89860a14b0363d406cf899fcfa8fcf2d4aa0b43d5246d46f571",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "ef24bb312809aaa7c9dd30790a0c97f65b023c71960a54ac427e140a16c8a7e1",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "ab4683fbe1bbdd7356bf307a74202cbb55a36d1d15721e286b3efe91f2f2507b",
+          "stop": "end_turn",
+          "result": "failed",
+          "kind": "incomplete",
+          "changedProtectedTaskIntent": true,
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        },
+        {
+          "responseSha256": "6fd14460a82cc19547773625c15e3505e1f488c666a8a7554eca3f2d425aa5ff",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": null,
+          "revision": null,
+          "summarySha256": "0747bd918db83ba3984cdba51030a3983d4b5a8157ae1bc35b8162f344677ee0",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 2,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 3
+        }
+      ]
+    },
+    "lab": {
+      "exit": 0,
+      "engine": "lab",
+      "responses": 12,
+      "accepted": 12,
+      "failed": 0,
+      "failedChangedProtectedTaskIntent": 0,
+      "failedKinds": [],
+      "acceptedEmptyRecordForm": 12,
+      "scriptedResponses": 13,
+      "providerRequests": 0,
+      "interpretation": {
+        "length": 868,
+        "sha256": "286f5b4af0e637f66935bb23e7a3e2dd1fc532a08ea75de1a19c6163850f442a",
+        "inPromptOfEveryRequest": true,
+        "inAnyStoredRegion": false
+      },
+      "rows": [
+        {
+          "responseSha256": "0bf3ce312b69e7e1c2a718542ee56514027f1c2614029b7f98ecec5037d8e833",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "d1a16944bf14e8c03c55c4dbf63a9a00bc3a1460ead03912311f5e3a2ce5920a",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "6d1e61d0272379c70e06edafa4bc9853e6a7cc0ea7b936ab3e951789479ed0dc",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "de4df36b00ccfb3826dfc51c3d22c15d8412738be961dd4e76e1ed52d79747b7",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "890fb9660fcf86f7915e296f9a575723e8079e0d8eac918446e524d0490f2c1e",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "a1ae939c37d1bd3963efc36ca96e95ec5602f2be5b16a16baafa17c98e2aea05",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "d35062386bcad23f7d6a40e2823522d9509435e9f96c4aec6aafa8448a18f515",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "b7a5d79e74c8f08666afa451fe019719d269b50971b69eea49ee6ec7f6d1cebf",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "40007bc55889b0fd787a35af48390a28ac47f7cb9c5c0ae98711ca238a7111af",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "13924fee2a393d04bbe85eab508a68f0ac55e24af594f7df7db44b2cd87f58e1",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "5d177532119551e3fe59d33007db750fda0ffb4c0babf4f4ea35ecbdcdc96659",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "2fa7333b2c91a33537393d91a8447c7ce4df96f47470fa24e7dfa69431696fe4",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "436c17fadd6a388ce4d096e6218df72d7ccb093d57af9066eacd4b26e9dc316a",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "edd9eafd5b489ed44002beb492783f705af58a768ec4ba83c9dce6e05a1ac410",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "b9ca5ebccc2fdbc35af82dabc9d02fba4b02adad28003192efd2102eda85ec3c",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "cef34abeb2f7fc8dcf4934cdb70d7d54623a50a63bfe9778302ffe37d715d9f3",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "c7823dffcb3ca89860a14b0363d406cf899fcfa8fcf2d4aa0b43d5246d46f571",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "ecc70c0291bd4c56a77c064e46f932e8a0f2e4110fcc48e1d27b361ead294383",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "ef24bb312809aaa7c9dd30790a0c97f65b023c71960a54ac427e140a16c8a7e1",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "ac6730503ac471e8d28dada9876e2baae04512b97f4c3d596a5e6362bb5f275b",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "ab4683fbe1bbdd7356bf307a74202cbb55a36d1d15721e286b3efe91f2f2507b",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "0d1c2160e1208516c3dbf5f14c3ceddacf6ef2629543c14768db2ccbdca83afa",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        },
+        {
+          "responseSha256": "6fd14460a82cc19547773625c15e3505e1f488c666a8a7554eca3f2d425aa5ff",
+          "stop": "end_turn",
+          "result": "accepted",
+          "regions": 0,
+          "interpretationInRegion": 0,
+          "records": 0,
+          "revision": 0,
+          "summarySha256": "bafb5e4e58aa22355768c2c70d8f7648cd3e882c2474001e420d81d5663207f6",
+          "scriptedResponses": 1,
+          "interpretationInPrompt": 1,
+          "regionsInPrompt": 0,
+          "taskIntentTagsInPrompt": 0
+        }
+      ],
+      "receipted": {
+        "regions": 1,
+        "records": 1,
+        "storedTextBlocksEqual": true,
+        "regionTextBlocksEqual": true,
+        "inputSha256": "2dda5e0b1462dcc7d595694edd8decf3e39c986695916aa3b09aa807c61f9163",
+        "regionRecordSha256": "2dda5e0b1462dcc7d595694edd8decf3e39c986695916aa3b09aa807c61f9163",
+        "regionSha256": "1a8ce7809a3a51e8e66cf4d994b4c105c439e4cef06a4f1f361c642f0006ad03",
+        "scriptedResponses": 1
+      }
+    }
+  },
+  "pass": true
+}

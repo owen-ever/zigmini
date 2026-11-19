@@ -13,6 +13,7 @@ import { say } from "./server-text.ts";
 import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecord, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
+import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -24,6 +25,7 @@ type State = {
 	isStreaming?: boolean; steering?: string[]; followUp?: string[];
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
 	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string; sessionId?: string;
+	originalInputProtectionVersion?: unknown;
 };
 type Entry = NativeReplyEntry & { id: string; type: string; customType?: string; data?: unknown };
 export interface WorkSessionOwner {
@@ -32,7 +34,7 @@ export interface WorkSessionOwner {
 	readonly sessionId: string;
 	readonly sessionPath: string;
 }
-type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner };
+type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner; originalInput?: boolean };
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
@@ -114,6 +116,15 @@ const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details m
 	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id}. Send the report again with details as an object.";
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
+}
+/**
+ * Bug 357: a real start or instruct command (a decision answer is an instruct) is a delegated original: its receipt is the
+ * exact envelope sent. Watcher status requests and cancels are not, and an engine without the capability gets nothing.
+ */
+function delegatedOriginal(command: WorkCommand, message: string, protectedSession: boolean): OriginalInputV1 | null {
+	if (!protectedSession || (command.kind !== "start" && command.kind !== "instruct")) return null;
+	if (record(command.payload) && "watcher" in command.payload) return null;
+	return originalInput({ inputId: command.id, origin: "delegated", receiptId: workCommandReceiptId(command.id), text: message });
 }
 /** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
 function parseEnvelope(value: unknown): RecordValue | null {
@@ -533,8 +544,11 @@ export class WorkRouter {
 			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
 			this.store.setWorkCommandDelivery(command.id, "sending");
 			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
+			const message = envelope(command);
+			const original = interrupt ? null : delegatedOriginal(command, message, binding.originalInput === true);
 			const call = this.omo.command<RecordValue>(interrupt ? "abort" : "prompt", interrupt ? { sessionId: binding.sessionId } : {
-				sessionId: binding.sessionId, message: envelope(command), streamingBehavior: "steer", clientInputId: command.id,
+				sessionId: binding.sessionId, message, streamingBehavior: "steer", clientInputId: command.id,
+				...(original ? { originalInput: original } : {}),
 			});
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
@@ -623,6 +637,7 @@ export class WorkRouter {
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
 			};
 			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
+			binding.originalInput = originalInputProtected(opened.state);
 			this.bindings.set(work.id, binding);
 			this.refused.delete(work.id);
 			this.admissionFailed.delete(work.id);

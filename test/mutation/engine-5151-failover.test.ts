@@ -7,7 +7,9 @@ import { AUTHORITY_PATCH, FIXTURE, MANIFEST, MUTATION_OPERATORS, MUTATION_REGION
 const SPEC: GuardSpec = {
 	module: join(import.meta.dir, "../unit/engine-5151-failover.guards.ts"),
 	guards: ["BEHAVIOR_GUARDS"],
-	copy: ["src/engine/apply-patch.ts", FIXTURE, ...PATCHES, AUTHORITY_PATCH, MANIFEST],
+	// The guards also replay the thinking-scope and the two 357 patches (revision 8), so the whole patch folder is copied;
+	// the mutated patch line is written after the copy.
+	copy: ["src/engine/apply-patch.ts", FIXTURE, ...PATCHES, AUTHORITY_PATCH, MANIFEST, "host/omo-check/patches"],
 };
 
 test("5151 provider failover patch changes are killed by direct behavior sentinels", async () => {

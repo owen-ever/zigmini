@@ -98,7 +98,9 @@ test("agent (d): consecutive failures retire the session and the next input uses
 		const expectedSha = t.sha();
 		const rotated = t.wait("session.rotated");
 		const closed = t.rpc("close_session");
-		// When two distinct native blocking requests receive invalid summaries.
+		// When two distinct native blocking requests are refused by the summary provider. Improvement 357 (plan R-4'):
+		// an empty summary now gets the deterministic fallback; a structured refusal stays a real failure.
+		await t.control("/__mode/refused");
 		for (let index = 0; index < 2; index++) {
 			const failed = t.wait("session.compaction", event => data(event.data).status === "failed");
 			await t.send(`AGENT_REFUSED_${index}`);
@@ -128,6 +130,29 @@ test("agent (d): consecutive failures retire the session and the next input uses
 		expect(t.calls.filter(call => call.type === "prompt").at(-1)?.params.sessionId).not.toBe(sessionId);
 		expect(existsSync(String(oldPath))).toBe(true);
 		console.log(`AGENT_COMPACTION_QA fresh-definition expected=${expectedSha} actual=${data(applied?.data).sha} handoff=true auto-resend=false`);
+	} finally { await t.stop(); }
+}, 180_000);
+
+test("agent (d) 357 contract change: a terminal provider summary failure applies the fallback and keeps the session", async () => {
+	const t = await agentRig({ seed: "large", model: "deadlock" });
+	try {
+		const sessionId = await t.open();
+		const oldPath = t.db.getConversation(t.conv)?.threadId;
+		// Given the stimulus agent (d) used before improvement 357: a terminal provider error on the summary request.
+		await t.control("/__mode/provider");
+		const compacted = t.wait("session.compaction", event => data(event.data).status === "completed");
+		const done = t.wait("turn.completed");
+		// When a real native prompt needs blocking compaction.
+		await t.send("AGENT_PROVIDER_FAILURE_INPUT");
+		await Promise.all([compacted, done]);
+		// Then (plan R-4') the deterministic fallback is accepted: no failure counts, no rotation, the same session answers.
+		const end = t.h.events.find(event => event.sessionId === sessionId && event.type === "compaction_end");
+		expect(end).toMatchObject({ accepted: true, reason: "pre_prompt", fallback: { summaryFailure: { kind: "provider" } } });
+		expect(t.events.filter(event => event.type === "session.compaction").map(event => data(event.data).status)).toEqual(["running", "completed"]);
+		expect(t.events.filter(event => event.type === "session.rotated")).toHaveLength(0);
+		expect(t.db.getConversation(t.conv)?.threadId).toBe(oldPath);
+		expect((await t.requests()).map(request => request.summary)).toEqual([true, false]);
+		expect(t.calls.filter(call => call.type === "prompt").map(call => call.params.sessionId)).toEqual([sessionId]);
 	} finally { await t.stop(); }
 }, 180_000);
 

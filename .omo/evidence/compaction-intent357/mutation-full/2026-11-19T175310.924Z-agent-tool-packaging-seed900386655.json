@@ -1,0 +1,186 @@
+{
+  "target": "294 item 13 engine capability proof and package files",
+  "seed": 900386655,
+  "count": 16,
+  "candidates": 37,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#quickjs-check-drop#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "quickjs-check-drop",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\t",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\tif (existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name !== \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (typeof pin.omo !== \"string\") throw new Error(\"engine_pin_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 95,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof pin.omo !== \"string\") throw new Error(\"engine_pin_invalid\");",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: The input did not match the regular expression /^Error: engine_pin_invalid$/. Input:",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return pin.capabilities;",
+      "file": "src/engine/install.ts",
+      "line": 233,
+      "operator": "statement-deletion",
+      "before": "\treturn pin.capabilities;",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (pin.capabilities === undefined) return [];",
+      "file": "src/engine/install.ts",
+      "line": 231,
+      "operator": "equality-flip",
+      "before": "\tif (pin.capabilities === undefined) return [];",
+      "after": "\tif (pin.capabilities !== undefined) return [];",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/engine/install.ts#boolean-flip#0#if (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "file": "src/engine/install.ts",
+      "line": 207,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return false;",
+      "after": "\t\tif (!existsSync(join(candidate, \"node_modules/quickjs-wasi/package.json\"))) return true;",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#return required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "file": "scripts/package-shape.ts",
+      "line": 103,
+      "operator": "negation-removal",
+      "before": "\treturn required.filter((file) => !info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "after": "\treturn required.filter((file) => info.files.includes(file)).map((file) => `missing: ${file}`);",
+      "killedBy": "engine-pack-violations-report-each-missing-file-by-name: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/engine/install.ts#equality-flip#0#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "equality-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision !== 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 232,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "\tif (!Array.isArray(pin.capabilities) || pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: engine_pin_invalid:capabilities",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "",
+      "killedBy": "exact-policy-acknowledgement-with-quickjs-proves-the-capability: engine_capability_missing:agent_tool_authority",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "file": "scripts/package-shape.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(manifest.patches)) throw new Error(\"engine_manifest_invalid\");",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: The input did not match the regular expression /^Error: engine_manifest_invalid$/. Input:",
+      "verdict": "killed",
+      "ms": 177
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];",
+      "file": "scripts/package-shape.ts",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "\treturn [...AGENT_TOOL_RUNTIME_FILES, ...enginePatchFiles(pin.omo, manifest.patches)];",
+      "after": "",
+      "killedBy": "a-malformed-pin-or-manifest-is-refused-by-name: undefined is not an object (evaluating 'm.readEnginePackageFiles(f.home).slice')",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#1#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 && ack.grants === 0 || ack.missing === \"deny\";",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "file": "src/engine/install.ts",
+      "line": 232,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(pin.capabilities) || !pin.capabilities.every((name) => typeof name === \"string\")) throw new Error(\"engine_pin_invalid:capabilities\");",
+      "after": "",
+      "killedBy": "pin-capabilities-accept-only-a-list-of-names: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "file": "src/engine/install.ts",
+      "line": 210,
+      "operator": "logical-flip",
+      "before": "\t\treturn ack?.revision === 1 && ack.grants === 0 && ack.missing === \"deny\";",
+      "after": "\t\treturn ack?.revision === 1 || ack.grants === 0 && ack.missing === \"deny\";",
+      "killedBy": "a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 49
+    }
+  ],
+  "survivors": []
+}

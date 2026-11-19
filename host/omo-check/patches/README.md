@@ -1,5 +1,54 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 8: code-owned protected originals (improvement 357, bugs 385 and 383)
+
+Manifest revision 8 builds `5.1.51-zgw.8` from the same pins (OMO `5.1.51`, senpi `2026.10.27-1`, thread
+schema 10). Thirteen patches bind 91 files: revision 7's eleven patches, then `omo-5.1.51-compaction-original.patch`
+and `omo-5.1.51-compaction-original-payload.patch`, in this order. Revision 7 keeps its bytes (its patch files are
+unchanged and replaying them from stock still gives its 77 entries). The two new patches change disjoint files. They
+change 19 files revision 7 already listed and 14 stock files it did not list (no new-file diffs).
+
+CONFIRMED (bug 385, engine code and a replay of the 12 recorded summary answers): the revision 7 summary prompt asked the
+model for a `<task-intent>` block, and `speculative.js` rejected a summary whose block differed from the inherited
+text ("Compaction changed protected task intent"). The model rewrote that block in its own words. So 11 of the
+12 answers were rejected, compaction stopped, and the original request was only protected as model-written text.
+Bug 383 is the other side of the same flow: a real summary failure left a session without any compaction and without
+a log line.
+
+`omo-5.1.51-compaction-original.patch` (work 1 and 3, R-4' and R-5'):
+
+- The gateway sends a receipt with each accepted input (RPC `originalInput`: `{version: 1, inputId, origin, receiptId,
+  textBlocks}`, `inputId` equal to `clientInputId`). The session writes it into the user message entry. It is never
+  part of the message, so provider requests do not carry it. `get_state` reports `originalInputProtectionVersion: 1`.
+  RPC `append_session_entry` cannot write receipts or protected records.
+- Every checkpoint (`summary.v1`, `openai-remote.v1`, `deterministic-fallback.v1`, `resume-slice.v1`) stores
+  `details.protectedOriginal` (the receipts in order, a revision and a SHA-256 digest). Its summary starts with the
+  code-rendered `<protected-original>` region. The model never writes that region. The prompt no longer asks for
+  `<task-intent>`, and R3 is the original OMO "IMMUTABLE ... append" sentence.
+- A checkpoint is stored only when the region and record survive a JSON round trip and a re-read of the session file.
+  A reopen never activates a damaged or rejected checkpoint.
+- An eligible summary failure (timeout, truncated stream, overflow, empty or incomplete answer) applies the original
+  OMO deterministic fallback with the same region. A refusal, quota, auth or protection failure keeps the context.
+  The same failure on the same model is not requested again (memory only, 30 minutes). `compaction_end` carries
+  `fallback`, and `compaction.log` has `fallback_applied` and `summary_skipped_repeat_failure`.
+- Resume slices and held inputs released later keep the region and their receipts.
+
+`omo-5.1.51-compaction-original-payload.patch` (work 4 and 5): just before a request is sent, after every extension
+hook, the final provider input must hold the region exactly once and byte for byte (generic JSON, native OpenAI remote
+compaction including replay and its overflow budget, and the Claude SDK blocks, one-shot and resident). Otherwise
+nothing is sent.
+
+Old sessions without receipts start with an empty record (operator decision, candidate B). A model-written
+`<task-intent>` from older summaries stays only as ordinary summary text.
+
+Guards (each applies the repository patch to the files the earlier manifest patches produced and runs the result from
+the built contract test engine): `test/unit/engine-compaction-original.guards.ts`, `-summary`, `-fallback`, `-gaps`,
+`-payload` and `-claude` `.guards.ts`. Package binding: `test/unit/engine-compaction-original-package.guards.ts` (the
+manifest against the real stock bytes, the built candidate and the lab chain; a wrong order, hash or missing file is
+refused before any candidate exists). Mutation sentinels: `test/mutation/engine-compaction-original*.test.ts`, one per
+guards file. Real flow: `test/contract/compaction-original.contract.test.ts` (a gateway receipt over real RPC, a manual
+compaction with the local scripted model, the next provider request holds the region once).
+
 ## OMO 5.1.51 revision 7: session-scoped thinking level (bug 369)
 
 Manifest revision 7 builds `5.1.51-zgw.7` from the same pins (OMO `5.1.51`, senpi `2026.10.27-1`, thread

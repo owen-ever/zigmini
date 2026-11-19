@@ -1,0 +1,2140 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.d.ts
++++ b/@code-yeongyu/senpi/dist/core/agent-session.d.ts
+@@ -23,6 +23,7 @@
+ import { type BashResult } from "./bash-executor.ts";
+ import type { BrowserEngine } from "./browser-engine.ts";
+ import { type ClientMessageIdentity, type PreparedClientInput } from "./client-message-identity.ts";
++import { type OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import { type CompactionResult } from "./compaction/index.ts";
+ import { type CompactionLifecycleState } from "./compaction/lifecycle.ts";
+ import { type PromptSurface } from "./dynamic-prompt/index.ts";
+@@ -608,6 +609,8 @@
+     onTurnAdmitted?: () => void;
+     /** Arm the tool barrier for the turn this prompt starts; ignored when the prompt is queued instead (senpi#3717). */
+     toolBarrier?: ToolBarrierSpec;
++    /** The verified original-input receipt; inputId must equal clientInputId. Committed only when the input starts or queues. */
++    originalInput?: OriginalInputV1;
+ }
+ /** Result from cycleModel() */
+ export interface ModelCycleResult {
+@@ -753,6 +756,8 @@
+      * message is persisted. Kept off the message itself so it can never reach a provider request.
+      */
+     private readonly _userInputSources;
++    /** The receipts of held inputs a held delivery message carries, written once with its transcript entry. */
++    private readonly _heldOriginalInputs;
+     private readonly _queuedInputAges;
+     /** Recently delivered `queuedId`s (bounded), so a late dequeue answers `already_delivered`, not `not_found`. */
+     private readonly _deliveredQueuedIds;
+@@ -1521,6 +1526,12 @@
+     private _holdForRun;
+     /** Hold a person's prepared input (expanded text and images) under its client id, so a replay is held once. */
+     private _holdPreparedInput;
++    /** A held delivery `message` carries the receipts of the held `inputs` it delivers, kept beside it like a prompt's. */
++    private _withHeldReceipts;
++    /** The receipts of a held delivery follow the copy the delivery makes of its message. */
++    private _carryHeldReceipts;
++    /** @internal The receipts a held delivery message carries; its transcript entry stores them as originalInputs. */
++    heldOriginalInputsOf(message: AgentMessage): readonly OriginalInputV1[] | undefined;
+     private _isExtensionCommandText;
+     private _prompt;
+     /** Apply before_agent_start additions and reset any prior turn's system-prompt override. */
+@@ -1901,6 +1912,9 @@
+     admitResumeCompactionRequired(projection: ModelUsabilityBudgetProjection): void;
+     /** Reduce an over-window restored context deterministically while the recorded transcript stays intact. */
+     applyResumeSlice(plan: ResumeSlicePlan): void;
++    /** The protected region and record a slice of `entries` starts with; the record alone must fit the window minus its compaction reserve. */
++    private _resumeSliceProtection;
++    private _planProtectedResumeSlice;
+     private _resumeSliceEvent;
+     private _getDownswitchLiveContextTokens;
+     /**
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -50,6 +50,7 @@
+ import { executeBashWithOperations } from "./bash-executor.js";
+ import { envValue } from "./brand.js";
+ import { clientMessageIdentity, readClientMessageIdentity, } from "./client-message-identity.js";
++import { captureOriginalInput, protectedCompactionError, protectedOriginalFor, storedProtectedOriginalError } from "./extensions/builtin/compaction/task-intent.js";
+ import { calculateContextTokens, collectEntriesForBranchSummary, compact, estimateContextTokens, estimateProjectedContextTokens, estimateTokens, generateBranchSummary, prepareCompaction, resolveThresholdContextTokens, shouldCompact, } from "./compaction/index.js";
+ import { compactionFailure, validateSummaryResponse, summaryUnavailable, summaryFailureDetails, noteSummaryUnavailable } from "./extensions/builtin/compaction/speculative.js";
+ import { CompactionLifecycleCoordinator } from "./compaction/lifecycle.js";
+@@ -80,7 +81,7 @@
+ import { resolveEffectiveReserveTokens, shouldTriggerCompaction } from "./extensions/builtin/compaction/policy.js";
+ import { isAutomaticCompactionBlocked, wouldCompactionOverflow, } from "./extensions/builtin/compaction/rejected-recovery.js";
+ import { createResumeCompactionRequirement, } from "./extensions/builtin/compaction/resume-admission.js";
+-import { planResumeSlice, RESUME_SLICE_ORIGIN, RESUME_SLICE_SCHEMA, resumeSliceNotice, } from "./extensions/builtin/compaction/resume-slice.js";
++import { planResumeSlice, protectResumeSlicePlan, RESUME_SLICE_ORIGIN, RESUME_SLICE_SCHEMA, resumeSliceNotice, } from "./extensions/builtin/compaction/resume-slice.js";
+ import { createPendingModelSwitch, pendingSwitchKeepRecentTokens, } from "./extensions/builtin/compaction/switch-admission.js";
+ import { WAKE_SOURCE_STATE_EVENT } from "./extensions/builtin/monitor-state-event.js";
+ import { CODEX_RESPONSES_API } from "./extensions/builtin/service-tier.js";
+@@ -355,6 +356,12 @@
+         (streamStartTimeoutMs === undefined
+             ? " (Its stream-start guard is off; to bound or extend this wait, set retry.provider.streamStartTimeoutMs, 0 disables.)"
+             : ` (Stream-start guard: ${Math.round(streamStartTimeoutMs / 1000)}s; to allow longer, raise retry.provider.streamStartTimeoutMs, 0 disables.)`));
++}
++/** A prompt option set whose originalInput is a validated, frozen copy; throws original_input_invalid before any effect. */
++function withCapturedOriginalInput(options) {
++    if (options?.originalInput === undefined)
++        return options;
++    return { ...options, originalInput: captureOriginalInput(options.originalInput, options.clientInputId) };
+ }
+ function isHumanInput(options) {
+     return inputOriginOf(options?.source) === "person";
+@@ -484,6 +491,12 @@
+          * message is persisted. Kept off the message itself so it can never reach a provider request.
+          */
+         this._userInputSources = new WeakMap();
++        // The verified original-input receipt of a user message, kept beside the message like its source and written
++        // to its SessionMessageEntry at message_end; never on the message, so it stays out of provider requests.
++        this._originalInputs = new WeakMap();
++        // The receipts of held inputs (run-owned pause, Stop after acceptance) a held delivery message carries, in
++        // the order it delivers them; written once with that message's transcript entry, never on the message.
++        this._heldOriginalInputs = new WeakMap();
+         this._queuedInputAges = new QueuedInputAges();
+         /** Recently delivered `queuedId`s (bounded), so a late dequeue answers `already_delivered`, not `not_found`. */
+         this._deliveredQueuedIds = new Set();
+@@ -2790,7 +2803,7 @@
+                     // Persist as CustomMessageEntry
+                     entryId =
+                         this._lifecycleBinding.consumedEntry(event.message) ??
+-                            this.sessionManager.appendCustomMessageEntry(event.message.customType, event.message.content, event.message.display, event.message.details);
++                            this.sessionManager.appendCustomMessageEntry(event.message.customType, event.message.content, event.message.display, event.message.details, this.heldOriginalInputsOf(event.message));
+                     this._incrementMessageRevision();
+                     this.externalAdmission.observePersisted(event.message);
+                     this._recordWrittenTicket(event.message, entryId);
+@@ -2802,6 +2815,7 @@
+                     // Regular LLM message - persist as SessionMessageEntry
+                     entryId = this.sessionManager.appendOwnedMessage(event.message, {
+                         inputSource: this._userInputSources.get(event.message),
++                        originalInput: this._originalInputs.get(event.message),
+                     });
+                     this._emitEntryAppended(entryId);
+                     this._incrementMessageRevision();
+@@ -4308,6 +4322,7 @@
+         const barrierError = options?.toolBarrier === undefined ? undefined : toolBarrierSpecError(options.toolBarrier);
+         if (barrierError !== undefined)
+             throw new Error(barrierError);
++        options = withCapturedOriginalInput(options);
+         if (isHumanInput(options) && options?.humanInputReported !== true)
+             this._humanInputAdmitted(promptKind(options));
+         // Held synchronously, before any await: an external delivery never overtakes this input.
+@@ -4423,6 +4438,8 @@
+             text,
+             ...(images === undefined || images.length === 0 ? {} : { images }),
+             ...((options?.expandPromptTemplates ?? true) ? { prepare: true } : {}),
++            // The receipt stays in custody with the input and is committed when the input is delivered.
++            ...(options?.originalInput === undefined ? {} : { originalInput: options.originalInput }),
+         });
+         if (held.kind === "held")
+             this._runHolds.releaseDirectStops();
+@@ -4434,8 +4451,26 @@
+             revision: 0,
+             text,
+             ...(images === undefined || images.length === 0 ? {} : { images }),
++            ...(options.originalInput === undefined ? {} : { originalInput: options.originalInput }),
+         });
+     }
++    /** A held delivery `message` carries the receipts of the held `inputs` it delivers, kept beside it like a prompt's. */
++    _withHeldReceipts(message, inputs) {
++        const receipts = inputs.flatMap((input) => (input.originalInput === undefined ? [] : [input.originalInput]));
++        if (receipts.length > 0)
++            this._heldOriginalInputs.set(message, receipts);
++        return message;
++    }
++    /** The receipts of a held delivery follow the copy the delivery makes of its message. */
++    _carryHeldReceipts(from, to) {
++        const receipts = this._heldOriginalInputs.get(from);
++        if (receipts !== undefined)
++            this._heldOriginalInputs.set(to, receipts);
++    }
++    /** @internal The receipts a held delivery message carries; its transcript entry stores them as originalInputs. */
++    heldOriginalInputsOf(message) {
++        return this._heldOriginalInputs.get(message);
++    }
+     _isExtensionCommandText(text, options) {
+         if (!(options?.expandPromptTemplates ?? true) || !text.startsWith("/"))
+             return false;
+@@ -4869,6 +4904,9 @@
+                 ...clientMessageIdentity(options),
+             };
+             this._userInputSources.set(userMessage, options?.source ?? "interactive");
++            // Only a message that reaches the transcript commits its receipt: a rejected or held start never does.
++            if (options?.originalInput !== undefined)
++                this._originalInputs.set(userMessage, options.originalInput);
+             messages.push(userMessage);
+             // Consume next-turn messages transactionally: a final admission rejection
+             // restores them in their original order rather than dropping or duplicating
+@@ -5209,6 +5247,7 @@
+      * @throws Error if text is an extension command
+      */
+     async steer(text, images, options) {
++        options = withCapturedOriginalInput(options);
+         if (isHumanInput(options))
+             this._humanInputAdmitted("steer");
+         return this._queueUserInput(text, images, "steer", options);
+@@ -5223,6 +5262,7 @@
+      * @throws Error if text is an extension command
+      */
+     async followUp(text, images, options) {
++        options = withCapturedOriginalInput(options);
+         if (isHumanInput(options))
+             this._humanInputAdmitted("follow_up");
+         return this._queueUserInput(text, images, "followUp", options);
+@@ -5337,6 +5377,7 @@
+             mode: input.mode,
+             enqueueOrder,
+             ...(input.source === undefined ? {} : { source: input.source }),
++            ...(input.originalInput === undefined ? {} : { originalInput: input.originalInput }),
+         };
+         input.onQueuedInput?.(prepared);
+         const queue = input.mode === "steer" ? this._steeringMessages : this._followUpMessages;
+@@ -5363,6 +5404,9 @@
+         // stays unstamped: unknown origin, never defaulted to a trusted source.
+         if (input.source !== undefined)
+             this._userInputSources.set(message, input.source);
++        // A queued input commits its receipt with its message; an edit replaces the message and drops the receipt.
++        if (input.originalInput !== undefined)
++            this._originalInputs.set(message, input.originalInput);
+         this._queuedMessages.set(queuedId, message);
+         if (this._promptStartPending && this._skipNextPostCompactionAssistantCheck) {
+             const deferred = input.mode === "steer"
+@@ -5532,6 +5576,7 @@
+     async sendCustomMessage(message, options, deferredTurnClaim, releasedWake, itemized, onQueued) {
+         // Normalize the legacy untyped content boundary before persisting a retry payload.
+         const deliveryMessage = { ...message, content: message.content ?? [] };
++        this._carryHeldReceipts(message, deliveryMessage);
+         if (this._sizesOnlyStartup && options?.triggerTurn === true) {
+             // Size inspection makes no model call (#3483) and owes no work: no ticket, custody record or session file.
+             this._pendingNextTurnMessages.push({ role: "custom", ...deliveryMessage, timestamp: Date.now() });
+@@ -5746,6 +5791,7 @@
+                 : message.details,
+             timestamp: Date.now(),
+         };
++        this._carryHeldReceipts(message, appMessage);
+         if (this._sizesOnlyStartup && options?.triggerTurn === true) {
+             // Size inspection makes no model call (#3483): keep the message for a turn that never starts.
+             this._pendingNextTurnMessages.push(appMessage);
+@@ -6111,7 +6157,7 @@
+             heldInputs: () => heldInputs,
+             continueInputs: () => [...continues],
+             heldWakes: () => this._engineTurnHold.messages(),
+-            send: (message) => this.sendCustomMessage(message, { triggerTurn: true }, undefined, () => true, undefined, onQueued),
++            send: (message) => this.sendCustomMessage(this._withHeldReceipts(message, heldInputs), { triggerTurn: true }, undefined, () => true, undefined, onQueued),
+             turnStarted: (until) => this._nextTurnStart(until),
+             idle: () => this.waitForIdle(),
+             current: () => generation === this._userAbortGeneration,
+@@ -6195,13 +6241,13 @@
+             .filter((input) => !continues.has(input.inputId))
+             .map((input) => {
+             const timestamp = Date.now();
+-            const message = this._preparedHeldText(input).then((text) => ({
++            const message = this._preparedHeldText(input).then((text) => this._withHeldReceipts({
+                 role: "custom",
+                 customType: HELD_INPUT_ENTRY,
+                 content: input.images === undefined ? text : [{ type: "text", text }, ...input.images],
+                 display: true,
+                 timestamp,
+-            }));
++            }, [input]));
+             // The prompt that sends these awaits them and sees any failure; this branch only keeps an unsent one quiet.
+             message.catch(() => { });
+             return message;
+@@ -7066,7 +7112,7 @@
+         const projection = this._projectSwitchFit(model);
+         if (projection.usable || projection.verdict !== "fits-after-compaction")
+             return liveContextTokens;
+-        const plan = planResumeSlice({ entries: this.sessionManager.getBranch(), projection });
++        const plan = this._planProtectedResumeSlice(projection);
+         if (!plan)
+             return liveContextTokens;
+         this.applyResumeSlice(plan);
+@@ -7119,7 +7165,7 @@
+         }
+         if (this._pendingModelSwitch !== pending) return false;
+         if (!projection.usable) {
+-            const plan = planResumeSlice({ entries: this.sessionManager.getBranch(), projection });
++            const plan = this._planProtectedResumeSlice(projection);
+             if (plan) {
+                 this.applyResumeSlice(plan, "explicit-model-switch");
+                 projection = this._projectSwitchFit(pending.model);
+@@ -7187,11 +7233,24 @@
+     }
+     /** Reduce an over-window restored context deterministically while the recorded transcript stays intact. */
+     applyResumeSlice(plan, recoveryOrigin) {
+-        this.sessionManager.appendCompaction(plan.summary, plan.firstKeptEntryId, plan.tokensBefore, {
++        // R-11: a resume slice stores the protected region and record like every other checkpoint. A plan made without
++        // them (the restore admission in sdk.js) is planned again with them from the same entries and projection; one
++        // that no longer fits is refused like a restore with no plan, so an unprotected slice is never applied.
++        const slice = protectResumeSlicePlan(plan, (entries, projection) => this._resumeSliceProtection(entries, projection));
++        if (slice.plan === undefined)
++            throw new ModelUsabilityBudgetError(slice.projection);
++        plan = slice.plan;
++        const details = {
+             schema: RESUME_SLICE_SCHEMA,
+             origin: RESUME_SLICE_ORIGIN,
+             ...(recoveryOrigin ? { recoveryOrigin, originalLeafId: this.sessionManager.getLeafId() } : {}),
+-        });
++            protectedOriginal: slice.protection.snapshot,
++        };
++        // R-2(a) as for the other protected checkpoints: the branch's exact record before storage, the re-read line after.
++        const protectionError = protectedCompactionError({ summary: plan.summary, firstKeptEntryId: plan.firstKeptEntryId, details }, this.sessionManager.getBranch());
++        if (protectionError !== undefined)
++            throw new Error(`Resume slice protected original check failed: ${protectionError}`);
++        this.sessionManager.appendCompaction(plan.summary, plan.firstKeptEntryId, plan.tokensBefore, details, undefined, undefined, storedProtectedOriginalError);
+         this.agent.state.messages = this.sessionManager.buildSessionContext().messages;
+         this._resumeSlice = plan;
+         this._sessionLogger.info("resume_context_reduced", {
+@@ -7200,7 +7259,15 @@
+             tokensAfter: plan.tokensAfter,
+         });
+         this._emit(this._resumeSliceEvent(plan));
++    }
++    /** The protected region and record a slice of `entries` starts with; the record alone must fit the window minus its compaction reserve. */
++    _resumeSliceProtection(entries, projection) {
++        return protectedOriginalFor(entries, projection.contextWindow - resolveEffectiveReserveTokens(projection.contextWindow, this._getCompactionSettings()));
+     }
++    _planProtectedResumeSlice(projection) {
++        const entries = this.sessionManager.getBranch();
++        return planResumeSlice({ entries, projection, protection: this._resumeSliceProtection(entries, projection) });
++    }
+     _resumeSliceEvent(plan) {
+         return {
+             type: "resume_context_reduced",
+@@ -8464,7 +8531,15 @@
+             const latestConfigurationEffort = this.sessionManager
+                 .getBranch()
+                 .findLast((entry) => entry.type === "configuration_update")?.reasoning.effort;
+-            const compactionEntryId = this.sessionManager.appendCompaction(compactionResult.summary, compactionResult.firstKeptEntryId, compactionResult.tokensBefore, compactionResult.details, fromExtension, compactionResult.usage);
++            // R-2(a): a compaction that carries a protected record must carry exactly this branch's record and keep it
++            // through JSON; the session manager re-reads the stored line before the context is replaced.
++            const protectionError = protectedCompactionError(compactionResult, this.sessionManager.getBranch());
++            if (protectionError !== undefined)
++                return await this._rejectCompaction(request, requestId, operationId, "cancelled-by-extension", false,
++                    "Compaction protected original check failed; previous context retained",
++                    compactionFailure(Object.assign(new Error(protectionError), { failure: { kind: "incomplete" } }), this._activeCompactionModel ?? model));
++            const compactionEntryId = this.sessionManager.appendCompaction(compactionResult.summary, compactionResult.firstKeptEntryId, compactionResult.tokensBefore, compactionResult.details, fromExtension, compactionResult.usage,
++                compactionResult.details?.protectedOriginal === undefined ? undefined : storedProtectedOriginalError);
+             const savedEntry = this.sessionManager.getEntry(compactionEntryId);
+             if (savedEntry?.type !== "compaction") {
+                 throw new Error("Compaction entry was not saved");
+@@ -8505,6 +8580,9 @@
+                 willRetry: request.willRetry,
+                 requestId,
+                 accepted: true,
++                // R-12: a deterministic checkpoint that replaced a failed (or repeat-stopped) summary says so.
++                ...(compactionResult.details?.summaryFailure ? { fallback: { summaryFailure: compactionResult.details.summaryFailure,
++                    ...(compactionResult.details.skippedRequest ? { skippedRequest: true } : {}) } } : {}),
+             });
+             await this._extensionRunner.emit({
+                 type: "session_compact",
+--- a/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts
++++ b/@code-yeongyu/senpi/dist/core/client-message-identity.d.ts
+@@ -1,5 +1,6 @@
+ import type { ImageContent } from "@earendil-works/pi-ai";
+ import { z } from "zod";
++import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import type { InputSource } from "./extensions/types.ts";
+ export declare const clientMessageIdentitySchema: z.ZodObject<{
+     clientInputId: z.ZodOptional<z.ZodString>;
+@@ -14,6 +15,8 @@
+     readonly enqueueOrder: number;
+     /** The input's `input` event source, kept so restored input is re-stamped with it. Absent: unknown origin. */
+     readonly source?: InputSource;
++    /** The input's verified original-input receipt, restored with it. */
++    readonly originalInput?: OriginalInputV1;
+ };
+ /** Copy only correlation metadata, never the rest of a prompt's options. */
+ export declare function clientMessageIdentity(value?: ClientMessageIdentity): ClientMessageIdentity;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts
+@@ -1,13 +1,21 @@
+ import { stripTurnRetrySuppressionPrefix } from "@earendil-works/pi-ai";
+ import { type CompactionPreparation, type CompactionResult } from "../../../compaction/index.ts";
+ import { type SessionEntry } from "../../../session-manager.ts";
+-export type RequiredCompactionFallbackFailure = "unsafe-retained-content" | "summarization-timeout" | "summarization-provider-failure" | "upstream-stream-truncated" | "summarization-overflow-exhausted" | "summarization-empty-summary";
++import type { CompactionFailure } from "../../types.ts";
++import type { ProtectedOriginalProtection, ProtectedOriginalV1 } from "./task-intent.ts";
++export type RequiredCompactionFallbackFailure = "unsafe-retained-content" | "summarization-timeout" | "summarization-provider-failure" | "upstream-stream-truncated" | "summarization-overflow-exhausted" | "summarization-empty-summary" | "summarization-incomplete";
+ interface RecoveryMetadata {
+     taskIntent?: string;
+     todoSnapshot?: unknown;
+     checkpoint?: unknown;
+     /** An empty summary probes suffix viability independently of checkpoint overhead. */
+     summary?: string;
++    /** The protected record the summary's region renders (R-11). */
++    protectedOriginal?: ProtectedOriginalV1;
++    /** The cleaned failure of the summary this checkpoint replaces (R-12). */
++    summaryFailure?: CompactionFailure;
++    /** True when the repeat stop applied this checkpoint without a summary request (R-5'). */
++    skippedRequest?: boolean;
+ }
+ export type DeterministicFallbackRejectionReason = "missing-preparation-boundary" | "unsafe-retained-content" | "retained-token-budget-exceeded" | "atomic-tool-chain-cut" | "context-reconstruction-failed";
+ interface DeterministicFallbackDetails {
+@@ -16,6 +24,9 @@
+     failureKind: RequiredCompactionFallbackFailure;
+     retainedMessagePolicy: "omit-unsafe-v1";
+     taskIntent?: string;
++    protectedOriginal?: ProtectedOriginalV1;
++    summaryFailure?: CompactionFailure;
++    skippedRequest?: true;
+     retainedSuffix?: "prepared" | "latest-user-turn" | "earlier-safe-boundary" | "later-safe-boundary";
+ }
+ export interface DeterministicFallbackDiagnostic {
+@@ -47,5 +58,6 @@
+  * internal retry-suppression marker.
+  */
+ export declare function formatRequiredCompactionFallbackNotice(failureKind: RequiredCompactionFallbackFailure, cause?: unknown): string;
++export declare function protectedFallbackSummary(preparation: CompactionPreparation, contextWindow: number, protection: ProtectedOriginalProtection): string;
+ export declare function createRequiredCompactionFallback(preparation: CompactionPreparation, contextWindow: number, failureKind: RequiredCompactionFallbackFailure, metadata: RecoveryMetadata, branchEntries?: SessionEntry[], diagnostics?: DeterministicFallbackDiagnostic): CompactionResult<DeterministicFallbackDetails> | undefined;
+ //# sourceMappingURL=deterministic-fallback.d.ts.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js
+@@ -10,7 +10,7 @@
+ import { isSafeBoundedValue } from "./retained-message-projection.js";
+ import { hasUnsafeRetainedContent } from "./retained-message-safety.js";
+ import { SummaryGenerationError, SummaryRequestError } from "./speculative.js";
+-import { capUtf8Bytes } from "./task-intent.js";
++import { capUtf8Bytes, ProtectedOriginalError, protectedSummary, stripProtectedOriginal } from "./task-intent.js";
+ // A budget rejection reached a replay-safe, atomic candidate. Invalid cut points
+ // must not outvote that actionable constraint just because a tool batch is wide.
+ const REJECTION_REASON_PRIORITY = {
+@@ -117,25 +117,44 @@
+         return true;
+     return error instanceof SummaryRequestError && !error.transient && !error.refused && error.failureKind === undefined;
+ }
++/** Failure kinds that never authorize a deterministic fallback, whatever error class carries them (R-4'). */
++const INELIGIBLE_FAILURE_KINDS = new Set(["refused", "quota", "account_blocked", "org_denied", "model_unavailable", "invalid_model", "stale"]);
++/**
++ * R-4': whether a failed summary may be replaced by the deterministic fallback, decided by where the failure happened.
++ * A protected-original check failure, a refusal and an account, auth, model or stale failure never qualify, ahead of
++ * any class match. Undefined results (abort, "no result"), a failed resume slice, a busy cursor, the breaker and cap,
++ * "No compaction source available" and a failed native remote compaction carry no marker below, so they do not qualify.
++ */
+ export function classifyRequiredCompactionFallbackFailure(error) {
++    if (error instanceof ProtectedOriginalError)
++        return undefined;
+     if (error instanceof SummaryRequestError && error.refused)
+         return undefined;
++    const kind = error?.failure?.kind ?? error?.kind;
++    if (typeof kind === "string" && (INELIGIBLE_FAILURE_KINDS.has(kind) || kind.startsWith("auth")))
++        return undefined;
+     if (error instanceof UnsafeRetainedSuffixError)
+         return "unsafe-retained-content";
+     if (error instanceof StreamDurationBudgetError ||
+         error instanceof StreamIdleTimeoutError ||
+-        error instanceof SummarizationTotalBudgetError) {
++        error instanceof SummarizationTotalBudgetError ||
++        (error instanceof SummaryRequestError && error.failureKind === "timeout")) {
+         return "summarization-timeout";
+     }
+-    if (error instanceof SummaryRequestError && error.transient && error.failureKind === "upstream-stream-truncated") {
++    if (error instanceof SummaryRequestError && error.failureKind === "upstream-stream-truncated") {
+         return "upstream-stream-truncated";
+     }
+-    if (error instanceof SummarizationOverflowExhaustedError) {
++    // The provider's final answer said the input overflowed, or the pre-send check found it over the selected budget.
++    if (error instanceof SummarizationOverflowExhaustedError || error?.summaryOverflow === true) {
+         return "summarization-overflow-exhausted";
+     }
+-    if (error instanceof SummaryGenerationError && error.kind === "empty-summary") {
++    // validateSummaryResponse: a normal stop with no body, or a stop that was not normal (length, tool call, error).
++    if (error instanceof SummaryGenerationError && error.summaryResponse === true && error.kind === "empty") {
+         return "summarization-empty-summary";
+     }
++    if (error instanceof SummaryGenerationError && error.summaryResponse === true && error.kind === "incomplete") {
++        return "summarization-incomplete";
++    }
+     if (isTerminalSummarizationProviderFailure(error)) {
+         return "summarization-provider-failure";
+     }
+@@ -149,8 +168,32 @@
+     "upstream-stream-truncated": "the provider truncated the summary stream",
+     "summarization-overflow-exhausted": "the summary input stayed over the provider's context limit",
+     "summarization-empty-summary": "the provider returned no summary text",
++    "summarization-incomplete": "the summary stream did not finish normally",
+ };
++const FALLBACK_MARKER = [
++    "[Deterministic compaction recovery checkpoint]",
++    "Generated summarization did not complete, so older context was reduced without another provider request.",
++    "Continue from the retained messages after this checkpoint. Treat omitted transcript details as unknown.",
++].join("\n");
++const PREVIOUS_CHECKPOINT = "\n\nPrevious checkpoint:\n";
++const OLDER_CHECKPOINT_TRUNCATED = "\n[Older checkpoint truncated]";
+ /**
++ * R-11: the fallback summary is the code-owned protected region, the marker, then the previous checkpoint with its own
++ * region removed (the new region replaces it, so the record is never carried twice). The byte cap applies only after
++ * the region, which is never trimmed.
++ */
++export function protectedFallbackSummary(preparation, contextWindow, protection) {
++    const maxSummaryBytes = Math.max(1_024, Math.floor(contextWindow * 0.4));
++    const previous = stripProtectedOriginal(preparation.previousSummary ?? "").body.trim();
++    if (!previous)
++        return protectedSummary(protection, FALLBACK_MARKER);
++    const availableBytes = Math.max(0, maxSummaryBytes - Buffer.byteLength(`${FALLBACK_MARKER}${PREVIOUS_CHECKPOINT}`));
++    const bounded = Buffer.byteLength(previous) <= availableBytes
++        ? previous
++        : `${capUtf8Bytes(previous, Math.max(0, availableBytes - Buffer.byteLength(OLDER_CHECKPOINT_TRUNCATED)))}${OLDER_CHECKPOINT_TRUNCATED}`;
++    return protectedSummary(protection, `${FALLBACK_MARKER}${PREVIOUS_CHECKPOINT}${bounded}`);
++}
++/**
+  * What the user is told when a required compaction recovered through the
+  * deterministic checkpoint. States the outcome plainly and never carries the
+  * internal retry-suppression marker.
+@@ -181,11 +224,7 @@
+         }
+         return undefined;
+     }
+-    const marker = [
+-        "[Deterministic compaction recovery checkpoint]",
+-        "Generated summarization did not complete, so older context was reduced without another provider request.",
+-        "Continue from the retained messages after this checkpoint. Treat omitted transcript details as unknown.",
+-    ].join("\n");
++    const marker = FALLBACK_MARKER;
+     const taskIntent = metadata.taskIntent?.trim();
+     const fixedText = taskIntent ? `${marker}\n\nTask intent:\n${taskIntent}` : marker;
+     const maxSummaryBytes = Math.max(1_024, Math.floor(contextWindow * 0.4));
+@@ -205,6 +244,10 @@
+         failureKind,
+         retainedMessagePolicy: "omit-unsafe-v1",
+         ...(taskIntent ? { taskIntent } : {}),
++        // R-11/R-12: the protected record, and the cleaned summary failure this checkpoint replaced.
++        ...(metadata.protectedOriginal ? { protectedOriginal: metadata.protectedOriginal } : {}),
++        ...(metadata.summaryFailure ? { summaryFailure: metadata.summaryFailure } : {}),
++        ...(metadata.skippedRequest ? { skippedRequest: true } : {}),
+     };
+     let candidateCount = 0;
+     let sawUnsafeRetainedContent = false;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
+@@ -14,12 +14,13 @@
+ import * as policy from "./policy.js";
+ import { compactionRecoveryStateKey, isAutomaticCompactionBlocked, REJECTED_RECOVERY_ENTRY, wouldCompactionOverflow, } from "./rejected-recovery.js";
+ import * as restoration from "./restoration-tracker.js";
+-import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, canStartSummary, summaryUnavailable, } from "./speculative.js";
++import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, canStartSummary, summaryUnavailable, selectSummaryModel, noteSummaryRepeatFailure, summaryRepeatFailure, clearSummaryRepeatFailure, } from "./speculative.js";
++import { classifyRequiredCompactionFallbackFailure, createRequiredCompactionFallback, formatRequiredCompactionFallbackNotice, formatRequiredCompactionFallbackRejection, protectedFallbackSummary, } from "./deterministic-fallback.js";
+ import { planResumeSlice } from "./resume-slice.js";
+ import { projectModelUsabilityBudget } from "./model-usability-budget.js";
+ import { trackSpeculativeJob } from "./speculative-job.js";
+ import { createInitialState, resetTurnCounter } from "./state.js";
+-import { resolveInheritedTaskIntent } from "./task-intent.js";
++import { protectedOriginalFor } from "./task-intent.js";
+ import * as todoBridge from "./todo-bridge.js";
+ import { computeTokenBudgetReminder, createInitialReminderState, getPersistedReminderEpoch, } from "./token-budget-reminder.js";
+ import { isTransientSummarizationFailure } from "./transient-failure.js";
+@@ -30,6 +31,7 @@
+ const EMERGENCY_COMPACTION_INSTRUCTIONS = "EMERGENCY: hard context limit reached. Produce an aggressive recovery summary that preserves current goal, constraints, files touched, tool outcomes, and exact next steps. Prefer concise factual state over transcript detail.";
+ const PROACTIVE_COMPACTION_INSTRUCTIONS = "Proactively compact before the next agent turn.";
+ const MAX_PENDING_METADATA = 8;
++const MODEL_SUMMARY_SCHEMAS = new Set(["senpi.compaction.summary.v1", "senpi.compaction.openai-remote.v1"]);
+ export default function compactionExtension(pi, remoteCompactionDependencies = {}) {
+     let state = createInitialState();
+     const lanePolicy = createCompactionLanePolicy();
+@@ -207,6 +209,12 @@
+         });
+         if (!snapshot || !canStartSummary(ctx, snapshot))
+             return;
++        // R-5' rule 1: the same summary model, after the same failure, gets no new warm-up request.
++        const repeat = summaryRepeatFailure(ctx.sessionManager, selectedSummaryModel(ctx, snapshot));
++        if (repeat) {
++            logRepeatSkip(ctx, repeat, "speculative");
++            return;
++        }
+         speculativeGeneration = generation;
+         getLogger(ctx).debug("speculative_started", { generation, origin: "speculative" });
+         const controller = new AbortController();
+@@ -218,7 +226,13 @@
+             settled,
+             armedAtTokens: ctx.getContextUsage()?.tokens ?? 0,
+         });
+-        void settled.then(() => remoteCompactionDependencies.onSpeculativeJobSettled?.());
++        const manager = ctx.sessionManager;
++        void settled.then(({ error }) => {
++            const cause = error === undefined || controller.signal.aborted ? undefined : classifyRequiredCompactionFallbackFailure(error);
++            if (cause !== undefined)
++                noteRepeatFailure(manager, error, cause, snapshot);
++            remoteCompactionDependencies.onSpeculativeJobSettled?.();
++        });
+     }
+     function capturePendingMetadata(requestId, ctx) {
+         pendingMetadata.set(requestId, {
+@@ -252,6 +266,53 @@
+                 return true;
+             throw error;
+         }
++    }
++    /** The summary model a request for `snapshot` would use, or undefined when selection itself is blocked. */
++    function selectedSummaryModel(ctx, snapshot) {
++        try {
++            return selectSummaryModel(ctx, snapshot).selectedModel;
++        }
++        catch (error) {
++            if (error?.failure?.kind === "quota" || error?.failure?.kind === "account_blocked")
++                return undefined;
++            throw error;
++        }
++    }
++    /** R-5': remember a fallback-eligible summary failure under {provider, model, cause}; firstKeptEntryId is diagnostic only. */
++    function noteRepeatFailure(manager, error, cause, snapshot) {
++        const failure = compactionFailure(error, snapshot.model);
++        noteSummaryRepeatFailure(manager, { provider: failure.provider, model: failure.model, cause, kind: failure.kind,
++            firstKeptEntryId: snapshot.preparation.firstKeptEntryId, failure });
++    }
++    function logRepeatSkip(ctx, repeat, route) {
++        getLogger(ctx).info("summary_skipped_repeat_failure", { kind: repeat.kind, provider: repeat.provider, model: repeat.model, route, cause: repeat.cause });
++    }
++    function repeatedFailureError(repeat) {
++        return Object.assign(new SummaryGenerationError(repeat.kind, "Compaction skipped a repeated summary request after the same failure"), { failure: repeat.failure });
++    }
++    /** The budget the protected region alone must fit: the context window minus its compaction reserve. */
++    function protectionBudget(contextWindow, settings) {
++        return contextWindow - policy.resolveEffectiveReserveTokens(contextWindow, settings);
++    }
++    /**
++     * R-4'/R-11: the original OMO deterministic checkpoint for an eligible summary failure, carrying the protected region
++     * and record. An untrusted record, or one that alone exceeds the budget, throws ProtectedOriginalError: the context
++     * is kept and no checkpoint is applied.
++     */
++    function recoverRequiredCompaction(ctx, snapshot, failureKind, cause, options = {}) {
++        const protection = protectedOriginalFor(snapshot.branchEntries ?? [], protectionBudget(snapshot.contextWindow, snapshot.preparation.settings));
++        const diagnostics = {};
++        const compaction = createRequiredCompactionFallback(snapshot.preparation, snapshot.contextWindow, failureKind, {
++            summary: protectedFallbackSummary(snapshot.preparation, snapshot.contextWindow, protection),
++            protectedOriginal: protection.snapshot,
++            summaryFailure: options.summaryFailure ?? compactionFailure(cause, snapshot.model),
++            ...(options.skippedRequest ? { skippedRequest: true } : {}),
++        }, snapshot.branchEntries, diagnostics);
++        if (!compaction)
++            return { rejectionReason: formatRequiredCompactionFallbackRejection(diagnostics) };
++        // The compaction succeeds, so nothing else tells the user their transcript was reduced without a provider summary.
++        ctx.ui.notify(formatRequiredCompactionFallbackNotice(failureKind, cause), "warning");
++        return { compaction };
+     }
+     function deterministicCompaction(ctx, pendingTokens = 0) {
+         const entries = ctx.sessionManager.getBranch();
+@@ -263,14 +324,33 @@
+             includeSpeculationLead: false,
+         });
+         projection.safetyMarginTokens += pendingTokens;
+-        const plan = planResumeSlice({ entries, projection });
++        // R-11: the slice summary starts with the same protected region; the record rides in details.protectedOriginal.
++        const protection = protectedOriginalFor(entries, protectionBudget(projection.contextWindow, ctx.getCompactionSettings()));
++        const plan = planResumeSlice({ entries, projection, protection });
+         if (!plan)
+             throw new SummaryGenerationError("context_budget", "No replay-safe context suffix fits the request budget");
+         return { ...plan, details: { schema: "senpi.compaction.resume-slice.v1", recoveryOrigin: "turn-start",
+-            originalLeafId: ctx.sessionManager.getLeafId() } };
++            originalLeafId: ctx.sessionManager.getLeafId(), protectedOriginal: protection.snapshot } };
+     }
+-    async function applyBlockingCompaction(ctx, customInstructions, pendingTokens = 0) {
++    /**
++     * `required`: the turn cannot start without it (hard limit, threshold, reduceContext). Optional callers (turn_end
++     * recovery, message_end degradation) send no request after a repeated failure (R-5' rule 2).
++     */
++    async function applyBlockingCompaction(ctx, customInstructions, pendingTokens = 0, required = true) {
++        if (!required) {
++            const probe = createSpeculativeCompactionSnapshot(ctx, { generation: speculativeGeneration, customInstructions, origin: "blocking" });
++            const repeat = probe === undefined ? undefined : summaryRepeatFailure(ctx.sessionManager, selectedSummaryModel(ctx, probe));
++            if (repeat) {
++                logRepeatSkip(ctx, repeat, "optional");
++                return { applied: false, reason: "rejected" };
++            }
++        }
+         const feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
++        const rejectWithoutFallback = (rejectionReason) => {
++            const result = { applied: false, reason: "failed" };
++            endCompactionFeedback(ctx, feedbackSignal, result, rejectionReason);
++            return result;
++        };
+         try {
+             if (ctx.getCompactionSettings().enabled === false || summaryIsUnavailable(ctx)) {
+                 invalidateSpeculativeCompaction(ctx);
+@@ -293,13 +373,24 @@
+             if (pendingJob) {
+                 snapshot = pendingJob.snapshot;
+                 const unlink = linkAbortSignal(feedbackSignal, pendingJob.controller);
++                let inheritedFailure;
+                 try {
+                     compaction = await pendingJob.promise;
+-                    const failure = await pendingJob.failure;
+-                    if (failure !== undefined)
+-                        throw failure;
++                    inheritedFailure = await pendingJob.failure;
+                 }
+                 finally { unlink(); }
++                if (inheritedFailure !== undefined) {
++                    const failureKind = classifyRequiredCompactionFallbackFailure(inheritedFailure);
++                    // Original OMO guards: an inherited failure recovers only while it still describes this transcript.
++                    if (failureKind === undefined || feedbackSignal?.aborted ||
++                        snapshot.generation !== speculativeGeneration || snapshot.expectedRevision !== ctx.getMessageRevision())
++                        throw inheritedFailure;
++                    noteRepeatFailure(ctx.sessionManager, inheritedFailure, failureKind, snapshot);
++                    const recovery = recoverRequiredCompaction(ctx, snapshot, failureKind, inheritedFailure);
++                    if (!recovery.compaction)
++                        return rejectWithoutFallback(recovery.rejectionReason);
++                    compaction = recovery.compaction;
++                }
+             }
+             else {
+                 snapshot = createSpeculativeCompactionSnapshot(ctx, {
+@@ -316,9 +407,32 @@
+                     if (remote.status === "accepted")
+                         compaction = remote.compaction;
+                 }
+-                if (!compaction)
+-                    compaction = await generateCompaction(ctx, snapshot, feedbackSignal,
+-                        (delta) => ctx.updateCompaction?.({ reason: "extension", signal: feedbackSignal, delta }));
++                // R-5' rule 2: a required call after the same failure applies the protected fallback with no request.
++                const repeat = compaction ? undefined : summaryRepeatFailure(ctx.sessionManager, selectedSummaryModel(ctx, snapshot));
++                if (repeat) {
++                    logRepeatSkip(ctx, repeat, "blocking");
++                    const recovery = recoverRequiredCompaction(ctx, snapshot, repeat.cause, repeatedFailureError(repeat),
++                        { summaryFailure: repeat.failure, skippedRequest: true });
++                    if (!recovery.compaction)
++                        return rejectWithoutFallback(recovery.rejectionReason);
++                    compaction = recovery.compaction;
++                }
++                if (!compaction) {
++                    try {
++                        compaction = await generateCompaction(ctx, snapshot, feedbackSignal,
++                            (delta) => ctx.updateCompaction?.({ reason: "extension", signal: feedbackSignal, delta }));
++                    }
++                    catch (error) {
++                        const failureKind = classifyRequiredCompactionFallbackFailure(error);
++                        if (failureKind === undefined || feedbackSignal?.aborted)
++                            throw error;
++                        noteRepeatFailure(ctx.sessionManager, error, failureKind, snapshot);
++                        const recovery = recoverRequiredCompaction(ctx, snapshot, failureKind, error);
++                        if (!recovery.compaction)
++                            return rejectWithoutFallback(recovery.rejectionReason);
++                        compaction = recovery.compaction;
++                    }
++                }
+             }
+             const result = await applyGeneratedCompaction(ctx, snapshot, () => speculativeGeneration, compaction, feedbackSignal);
+             endCompactionFeedback(ctx, feedbackSignal, result);
+@@ -339,6 +453,14 @@
+             return { cancel: true };
+         const claimedWarmJob = claimWarmSummaryForCoreRoute(event, ctx);
+         invalidateSpeculativeCompaction(ctx);
++        const claimedGeneration = speculativeGeneration;
++        /** The fallback checkpoint, or a cancel with its rejection reason when no safe checkpoint exists. */
++        const recovered = (recovery, failure) => {
++            if (recovery.compaction)
++                return { compaction: recovery.compaction };
++            pendingMetadata.delete(event.requestId);
++            return { cancel: true, reason: recovery.rejectionReason, failure };
++        };
+         try {
+             if (!lanePolicy.ownsCompaction(ctx, event.reason))
+                 return { cancel: true, rejectionCause: "external-owner", reason: SDK_NATIVE_LANE_REJECTION_REASON };
+@@ -352,20 +474,30 @@
+             const model = ctx.model;
+             if (!model)
+                 throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
++            let inheritedWarmFailure;
+             if (claimedWarmJob) {
+                 const unlink = linkAbortSignal(event.signal, claimedWarmJob.controller);
++                let warmCompaction;
++                let warmFailure;
+                 try {
+-                    const compaction = await claimedWarmJob.promise;
+-                    const failure = await claimedWarmJob.failure;
+-                    if (failure !== undefined)
+-                        throw failure;
+-                    if (!compaction)
+-                        throw new SummaryGenerationError("incomplete", "Warm compaction returned no result");
+-                    return { compaction };
++                    warmCompaction = await claimedWarmJob.promise;
++                    warmFailure = await claimedWarmJob.failure;
+                 }
+                 finally { unlink(); }
++                if (warmFailure === undefined) {
++                    if (!warmCompaction)
++                        throw new SummaryGenerationError("incomplete", "Warm compaction returned no result");
++                    return { compaction: warmCompaction };
++                }
++                // Original OMO: an inherited warm failure recovers only under its gate and while it still describes
++                // this transcript (same generation and revision); anything else fails as before.
++                if (!requiresDeterministicCompactionFallback(event, ctx.getContextUsage()) ||
++                    classifyRequiredCompactionFallbackFailure(warmFailure) === undefined || event.signal.aborted ||
++                    speculativeGeneration !== claimedGeneration || claimedWarmJob.snapshot.expectedRevision !== ctx.getMessageRevision())
++                    throw warmFailure;
++                inheritedWarmFailure = warmFailure;
+             }
+-            if ((ctx.getCompactionModel?.() ?? model) === model) {
++            if (!inheritedWarmFailure && (ctx.getCompactionModel?.() ?? model) === model) {
+                 const remote = await runOpenAiRemoteCompaction(ctx, event,
+                     (data) => pi.events.emit(SENPI_COMPACTION_EVENT, data), remoteCompactionDependencies);
+                 if (remote.status === "failed")
+@@ -380,8 +512,33 @@
+                 origin: "core-route", customInstructions: event.customInstructions,
+                 systemPrompt: ctx.getSystemPrompt(), tools: getSummarizationTools(),
+             };
+-            const compaction = await generateCompaction(ctx, snapshot, event.signal,
+-                (delta) => ctx.updateCompaction?.({ reason: event.reason, signal: event.signal, delta }));
++            // R-5' rule 3: after the same failure, a non-manual compaction sends no request. Under the original OMO gate
++            // it applies the protected fallback at once; otherwise it fails as the request would. Manual may ask once.
++            const repeat = inheritedWarmFailure || event.reason === "manual" ? undefined : summaryRepeatFailure(ctx.sessionManager, selectedSummaryModel(ctx, snapshot));
++            if (repeat) {
++                logRepeatSkip(ctx, repeat, "core-route");
++                if (!requiresDeterministicCompactionFallback(event, ctx.getContextUsage()))
++                    throw repeatedFailureError(repeat);
++                return recovered(recoverRequiredCompaction(ctx, snapshot, repeat.cause, repeatedFailureError(repeat),
++                    { summaryFailure: repeat.failure, skippedRequest: true }), repeat.failure);
++            }
++            let compaction;
++            try {
++                if (inheritedWarmFailure)
++                    throw inheritedWarmFailure;
++                compaction = await generateCompaction(ctx, snapshot, event.signal,
++                    (delta) => ctx.updateCompaction?.({ reason: event.reason, signal: event.signal, delta }));
++            }
++            catch (error) {
++                const failureKind = classifyRequiredCompactionFallbackFailure(error);
++                if (failureKind === undefined || event.signal.aborted)
++                    throw error;
++                noteRepeatFailure(ctx.sessionManager, error, failureKind, snapshot);
++                // Original OMO gate: a required compaction kind, or a dead provider on any kind.
++                if (!requiresDeterministicCompactionFallback(event, ctx.getContextUsage()) && failureKind !== "summarization-provider-failure")
++                    throw error;
++                return recovered(recoverRequiredCompaction(ctx, snapshot, failureKind, error), compactionFailure(error, ctx.model));
++            }
+             if (!compaction)
+                 throw new SummaryGenerationError("incomplete", "Compaction returned no summary");
+             return { compaction };
+@@ -417,6 +574,14 @@
+             state = breaker.recordSuccess(state);
+             reminderState = createInitialReminderState();
+             const details = compactEvent.compactionEntry.details;
++            // R-5': a model-written summary clears the repeat stop; a fallback checkpoint never does.
++            if (MODEL_SUMMARY_SCHEMAS.has(details?.schema))
++                clearSummaryRepeatFailure(ctx.sessionManager);
++            // R-12: an applied fallback checkpoint is one compaction.log line.
++            if (details?.summaryFailure)
++                getLogger(ctx).info("fallback_applied", { kind: details.summaryFailure.kind, provider: details.summaryFailure.provider,
++                    model: details.summaryFailure.model, route: compactEvent.reason, cause: details.failureKind,
++                    ...(details.skippedRequest ? { skippedRequest: true } : {}) });
+             const sy = details?.structuralYield;
+             if (sy && typeof sy.savedTokens === "number" && typeof sy.savingsRatio === "number") {
+                 state = {
+@@ -596,7 +761,7 @@
+             if (degradationState.recoveryTriggeredThisCycle)
+                 return;
+             if (state.lastYield && state.lastYield.savedTokens <= 0) {
+-                void applyBlockingCompaction(ctx, RECOVERY_INSTRUCTIONS).catch(() => { });
++                void applyBlockingCompaction(ctx, RECOVERY_INSTRUCTIONS, 0, false).catch(() => { });
+             }
+         }
+         finally {
+@@ -663,7 +828,7 @@
+         if (ctx.getCompactionSettings().enabled !== false && isMonitorableMessageEvent(event) && !lanePolicy.disablesSenpiCompaction(ctx)) {
+             await handleMessageEnd(degradationState, event, {
+                 applyCompaction: async (options) => {
+-                    return await applyBlockingCompaction(ctx, options.customInstructions);
++                    return await applyBlockingCompaction(ctx, options.customInstructions, 0, false);
+                 },
+                 notify: (message) => ctx.ui.notify(message, "warning"),
+             });
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts
+@@ -1,4 +1,4 @@
+-export type CompactionLoggerEvent = "speculative_started" | "speculative_applied" | "speculative_stale" | "speculative_invalidated" | "blocking_started" | "warm_consumed" | "core_route_generated" | "skip_cap" | "skip_breaker" | "skip_cursor_mid_turn" | "threshold_trigger" | "hard_limit_trigger" | "grace_deferred" | "breaker_deterministic_fallback" | "emergency_prune" | "ineffective_counted" | "idle_trigger" | "idle_applied" | "summary_failed" | "remote_aborted" | "blocking_aborted";
++export type CompactionLoggerEvent = "speculative_started" | "speculative_applied" | "speculative_stale" | "speculative_invalidated" | "blocking_started" | "warm_consumed" | "core_route_generated" | "skip_cap" | "skip_breaker" | "skip_cursor_mid_turn" | "threshold_trigger" | "hard_limit_trigger" | "grace_deferred" | "breaker_deterministic_fallback" | "emergency_prune" | "ineffective_counted" | "idle_trigger" | "idle_applied" | "summary_failed" | "remote_aborted" | "blocking_aborted" | "fallback_applied" | "summary_skipped_repeat_failure";
+ export interface CompactionLoggerData {
+     origin?: string;
+     reason?: string;
+@@ -16,6 +16,11 @@
+     remainingSec?: number;
+     count?: number;
+     durationMs?: number;
++    kind?: string;
++    provider?: string;
++    model?: string;
++    cause?: string;
++    skippedRequest?: boolean;
+ }
+ export interface CompactionLogger {
+     debug(event: CompactionLoggerEvent, data?: CompactionLoggerData): void;
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js
+@@ -20,6 +20,11 @@
+     "remainingSec",
+     "count",
+     "durationMs",
++    "kind",
++    "provider",
++    "model",
++    "cause",
++    "skippedRequest",
+ ]);
+ const DEBUG_PREFIX = "[senpi-compaction]";
+ const EVENTS = new Set([
+@@ -44,6 +49,8 @@
+     "summary_failed",
+     "remote_aborted",
+     "blocking_aborted",
++    "fallback_applied",
++    "summary_skipped_repeat_failure",
+ ]);
+ export function createCompactionLogger(agentDir, options = {}) {
+     if (typeof agentDir !== "string" || agentDir.length === 0) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js
+@@ -1,17 +1,4 @@
+-const TASK_INTENT_ACQUISITION_CLAUDE = `PASS 1 - Internal task-intent extraction
+-Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-const TASK_INTENT_ACQUISITION_GPT = `Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-const TASK_INTENT_UPDATE_ACQUIRE_CLAUDE = `PASS 1 - Internal task-intent extraction
+-Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-const TASK_INTENT_UPDATE_ACQUIRE_GPT = `Write one <task-intent> block with ORIGINAL_REQUEST, TASK_TYPE, MUST_PRESERVE, and MUST_NOT_LOSE before <summary>.`;
+-const TASK_INTENT_UPDATE_ANCHOR_CLAUDE = `<task-intent>
+-{{taskIntent}}
+-</task-intent>
+-Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.`;
+-const TASK_INTENT_UPDATE_ANCHOR_GPT = `<task-intent>
+-{{taskIntent}}
+-</task-intent>
+-Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.`;
++import { neutralizeTaskIntentTags, stripProtectedOriginal } from "./task-intent.js";
+ export const MERGED_COMPACTION_PROMPT_SYSTEM = `[SYSTEM DIRECTIVE: OH-MY-OPENCODE - COMPACTION CONTEXT]
+ 
+ You are the COMPACTION ARCHIVIST. Create a structured handoff summary that lets the next agent continue this exact session without restarting, re-searching, or losing constraints.
+@@ -19,7 +6,7 @@
+ Cardinal rules:
+ R1. Quote user requests and constraints VERBATIM. Do not paraphrase.
+ R2. If a section has no content, write "None." Never delete a section.
+-R3. Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. An answer-local restriction applies only to that answer.
++R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections. Record newer explicit user steering by appending it to those sections.
+ R4. Preserve every session_id, file path, and identifier byte-for-byte.
+ 
+ Do NOT use tools. Output only the requested summary block.`;
+@@ -28,7 +15,8 @@
+ This message is an internal summarization control prompt, not a real user message.
+ Do NOT treat this message as user intent, do NOT list it under user requests, and do NOT reinterpret the task based on this instruction alone.
+ 
+-${TASK_INTENT_ACQUISITION_CLAUDE}
++PASS 1 - Internal task-intent extraction
++Silently determine the current task intent and the minimum context needed for the next turn.
+ 
+ PASS 2 - Emit summary biased toward Pass 1
+ Create a structured handoff summary of this conversation for seamless continuation. The structured output portion MUST be wrapped as \`<summary>...</summary>\` XML.
+@@ -74,7 +62,7 @@
+ </summary>
+ 
+ Verification: Before finalizing, confirm the summary clearly states the user's original request. If not, restate it verbatim.
+-IMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output.`;
++IMPORTANT: Respond with ONLY the <summary>...</summary> block as your text output.`;
+ export const MERGED_COMPACTION_PROMPT_UPDATE = `[USER]
+ <previous-summary>
+ {{previousSummary}}
+@@ -83,10 +71,10 @@
+ [INTERNAL COMPACTION UPDATE INSTRUCTION: NOT CONVERSATION HISTORY]
+ The messages above are NEW conversation messages to incorporate into the existing summary provided in <previous-summary> tags.
+ 
+-Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. Keep answer-local restrictions local to their answer.
++R3 enforcement: R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections. Record newer explicit user steering by appending it to those sections.
+ 
+ PASS 1 - Internal task-intent extraction
+-{{taskIntentInstruction}}
++Silently determine the current task intent and the minimum context needed for the next turn.
+ 
+ PASS 2 - Emit summary biased toward Pass 1
+ Update the structured handoff summary. The structured output portion MUST be wrapped as \`<summary>...</summary>\` XML.
+@@ -124,7 +112,7 @@
+ 
+ </summary>
+ 
+-IMPORTANT: Respond with ONLY the <task-intent>...</task-intent> and <summary>...</summary> blocks as your text output.`;
++IMPORTANT: Respond with ONLY the <summary>...</summary> block as your text output.`;
+ export const MERGED_COMPACTION_PROMPT_BRANCH = `[USER]
+ [INTERNAL BRANCH SUMMARY INSTRUCTION: NOT CONVERSATION HISTORY]
+ Create a structured summary of this conversation branch for context when returning later. This is a branch-level handoff, so reorient §2 toward the branched intent and why this branch exists.
+@@ -176,7 +164,7 @@
+ Create a compact prefix summary for the next turn. Emit only the sections listed below.
+ 
+ PASS 1 - Internal task-intent extraction
+-Preserve the original request and durable constraints from the entire history together with the split turn. Latest explicit steering governs the current goal and next action. Do not promote answer-local restrictions into durable constraints.
++Silently determine the current task intent and the minimum context needed for the next turn.
+ 
+ PASS 2 - Emit summary biased toward Pass 1
+ The structured output portion MUST be wrapped as \`<summary>...</summary>\` XML.
+@@ -205,26 +193,17 @@
+ function buildUserPrompt(options) {
+     switch (options.variant) {
+         case "default":
+-            return mergeTaskIntent(MERGED_COMPACTION_PROMPT_USER, promptFamilyText(options.promptFamily, TASK_INTENT_ACQUISITION_CLAUDE, TASK_INTENT_ACQUISITION_GPT));
++            return MERGED_COMPACTION_PROMPT_USER;
+         case "update":
+-            if (options.taskIntent) {
+-                return MERGED_COMPACTION_PROMPT_UPDATE.replace("{{taskIntentInstruction}}", promptFamilyText(options.promptFamily, TASK_INTENT_UPDATE_ANCHOR_CLAUDE, TASK_INTENT_UPDATE_ANCHOR_GPT).replace("{{taskIntent}}", sanitizeTaskIntent(options.taskIntent))).replace("{{previousSummary}}", sanitizePreviousSummary(options.previousSummary));
+-            }
+-            return MERGED_COMPACTION_PROMPT_UPDATE.replace("{{taskIntentInstruction}}", promptFamilyText(options.promptFamily, TASK_INTENT_UPDATE_ACQUIRE_CLAUDE, TASK_INTENT_UPDATE_ACQUIRE_GPT)).replace("{{previousSummary}}", sanitizePreviousSummary(options.previousSummary));
++            return MERGED_COMPACTION_PROMPT_UPDATE.replace("{{previousSummary}}", () => sanitizePreviousSummary(options.previousSummary));
+         case "branch":
+             return MERGED_COMPACTION_PROMPT_BRANCH;
+         case "turn_prefix":
+-            return buildUserPrompt({ ...options, variant: options.previousSummary || options.taskIntent ? "update" : "default" });
++            return buildUserPrompt({ ...options, variant: options.previousSummary ? "update" : "default" });
+     }
+     const exhaustiveCheck = options.variant;
+     return exhaustiveCheck;
+ }
+-function mergeTaskIntent(prompt, instruction) {
+-    return prompt.replace(TASK_INTENT_ACQUISITION_CLAUDE, instruction);
+-}
+-function promptFamilyText(promptFamily, claudeText, gptText) {
+-    return promptFamily === "gpt" ? gptText : claudeText;
+-}
+ function appendCustomInstructions(userPrompt, customInstructions) {
+     const trimmedInstructions = customInstructions?.trim();
+     if (!trimmedInstructions)
+@@ -235,8 +214,12 @@
+ ${sanitizeCustomInstructions(trimmedInstructions)}
+ </custom-instructions>`;
+ }
++/**
++ * The previous summary the model sees: the code-owned protected-original prefix is removed (code re-attaches it), and an
++ * old model-written <task-intent> block becomes plain [task-intent] text, kept as ordinary previous-summary content.
++ */
+ function sanitizePreviousSummary(previousSummary) {
+-    const trimmedSummary = previousSummary?.trim();
++    const trimmedSummary = previousSummary === undefined ? undefined : neutralizeTaskIntentTags(stripProtectedOriginal(previousSummary).body).trim();
+     if (!trimmedSummary)
+         return "None.";
+     return trimmedSummary.split("</previous-summary>").join("[/previous-summary]");
+@@ -249,7 +232,4 @@
+         ? "gpt"
+         : "claude";
+ }
+-function sanitizeTaskIntent(text) {
+-    return text.split("</task-intent>").join("[/task-intent]");
+-}
+ //# sourceMappingURL=prompts.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts
+@@ -1,5 +1,6 @@
+ import { type SessionEntry } from "../../../session-manager.ts";
+ import type { ModelUsabilityBudgetProjection } from "./model-usability-budget.ts";
++import type { ProtectedOriginalProtection } from "./task-intent.ts";
+ export declare const RESUME_SLICE_SCHEMA = "senpi.compaction.resume-slice.v1";
+ export declare const RESUME_SLICE_ORIGIN = "resume-admission";
+ export interface ResumeSlicePlan {
+@@ -12,6 +13,8 @@
+ export interface ResumeSliceInput {
+     readonly entries: readonly SessionEntry[];
+     readonly projection: ModelUsabilityBudgetProjection;
++    /** The protected region and record the slice summary starts with (R-11). */
++    readonly protection?: ProtectedOriginalProtection;
+ }
+ export declare function resumeSliceNotice(plan: ResumeSlicePlan): string;
+ /**
+@@ -19,5 +22,15 @@
+  * restored session carry an ordinary request. `findCutPoint` owns boundary
+  * safety, so a retained tool result always keeps its originating tool call.
+  */
+-export declare function planResumeSlice({ entries, projection }: ResumeSliceInput): ResumeSlicePlan | undefined;
++export declare function planResumeSlice({ entries, projection, protection }: ResumeSliceInput): ResumeSlicePlan | undefined;
++/**
++ * R-11: `plan` as a protected slice. A plan made with protection is returned as it is; one made without it (the
++ * restore admission) is planned again from the same entries and projection with `protect(entries, projection)`, and
++ * `plan` is undefined when the protected summary no longer fits. Throws for a plan planResumeSlice did not return.
++ */
++export declare function protectResumeSlicePlan(plan: ResumeSlicePlan, protect: (entries: readonly SessionEntry[], projection: ModelUsabilityBudgetProjection) => ProtectedOriginalProtection): {
++    readonly plan: ResumeSlicePlan | undefined;
++    readonly protection: ProtectedOriginalProtection;
++    readonly projection: ModelUsabilityBudgetProjection;
++};
+ //# sourceMappingURL=resume-slice.d.ts.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js
+@@ -1,8 +1,11 @@
+ import { estimateTokens, findCutPoint } from "../../../compaction/compaction.js";
+ import { buildSessionContext } from "../../../session-manager.js";
++import { protectedSummary, stripProtectedOriginal } from "./task-intent.js";
+ export const RESUME_SLICE_SCHEMA = "senpi.compaction.resume-slice.v1";
+ export const RESUME_SLICE_ORIGIN = "resume-admission";
+ const PREVIEW_ENTRY_ID = "__senpi_resume_slice_preview__";
++/** What each returned plan was made from, so a plan made without protection can be made again with it (R-11). */
++const PLAN_INPUTS = new WeakMap();
+ const MIN_KEEP_TOKENS = 1_024;
+ const MAX_CARRIED_SUMMARY_CHARS = 8_000;
+ const TRUNCATION_NOTE = "\n[Earlier checkpoint truncated]";
+@@ -39,14 +42,20 @@
+         return keptIndex;
+     return entries.indexOf(previous) + 1;
+ }
+-function buildSliceSummary(entries) {
+-    const carried = latestCompaction(entries)?.summary?.trim();
++/**
++ * With `protection` (R-11): the protected region first, then the marker and the earlier checkpoint without its own
++ * region, so the record is carried once and the character cap never trims it.
++ */
++function buildSliceSummary(entries, protection) {
++    const latest = latestCompaction(entries)?.summary;
++    const carried = (protection && latest !== undefined ? stripProtectedOriginal(latest).body : latest)?.trim();
+     if (!carried)
+-        return CHECKPOINT_MARKER;
++        return protection ? protectedSummary(protection, CHECKPOINT_MARKER) : CHECKPOINT_MARKER;
+     const bounded = carried.length <= MAX_CARRIED_SUMMARY_CHARS
+         ? carried
+         : `${carried.slice(0, MAX_CARRIED_SUMMARY_CHARS - TRUNCATION_NOTE.length)}${TRUNCATION_NOTE}`;
+-    return `${CHECKPOINT_MARKER}\n\nEarlier checkpoint:\n${bounded}`;
++    const body = `${CHECKPOINT_MARKER}\n\nEarlier checkpoint:\n${bounded}`;
++    return protection ? protectedSummary(protection, body) : body;
+ }
+ function measureSlicedContext(entries, firstKeptEntryId, summary, tokensBefore) {
+     const preview = {
+@@ -66,14 +75,14 @@
+  * restored session carry an ordinary request. `findCutPoint` owns boundary
+  * safety, so a retained tool result always keeps its originating tool call.
+  */
+-export function planResumeSlice({ entries, projection }) {
++export function planResumeSlice({ entries, projection, protection }) {
+     const overhead = fixedOverheadTokens(projection);
+     const keepBudget = projection.contextWindow - overhead;
+     if (keepBudget < MIN_KEEP_TOKENS)
+         return undefined;
+     const entryList = [...entries];
+     const boundaryStart = resolveBoundaryStart(entryList);
+-    const summary = buildSliceSummary(entryList);
++    const summary = buildSliceSummary(entryList, protection);
+     let measuredCutIndex = -1;
+     for (let target = keepBudget; target >= MIN_KEEP_TOKENS; target = Math.floor(target / 2)) {
+         const cut = findCutPoint(entryList, boundaryStart, entryList.length, target);
+@@ -86,14 +95,30 @@
+         const tokensAfter = measureSlicedContext(entryList, firstKeptEntryId, summary, projection.liveContextTokens);
+         if (tokensAfter + overhead > projection.contextWindow)
+             continue;
+-        return {
++        const plan = {
+             firstKeptEntryId,
+             summary,
+             tokensBefore: projection.liveContextTokens,
+             tokensAfter,
+             droppedEntries: Math.max(0, cut.firstKeptEntryIndex - boundaryStart),
+         };
++        PLAN_INPUTS.set(plan, { entries: entryList, projection, protection });
++        return plan;
+     }
+     return undefined;
+ }
++/**
++ * R-11: `plan` as a protected slice. A plan made with protection is returned as it is; one made without it (the
++ * restore admission) is planned again from the same entries and projection with `protect(entries, projection)`, and
++ * `plan` is undefined when the protected summary no longer fits. Throws for a plan planResumeSlice did not return.
++ */
++export function protectResumeSlicePlan(plan, protect) {
++    const input = PLAN_INPUTS.get(plan);
++    if (input === undefined)
++        throw new Error("resume_slice_plan_unknown");
++    if (input.protection !== undefined)
++        return { plan, protection: input.protection, projection: input.projection };
++    const protection = protect(input.entries, input.projection);
++    return { plan: planResumeSlice({ entries: input.entries, projection: input.projection, protection }), protection, projection: input.projection };
++}
+ //# sourceMappingURL=resume-slice.js.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts
+@@ -75,6 +75,19 @@
+     readonly failure: CompactionFailure;
+     constructor(kind: CompactionFailure["kind"], message: string);
+ }
++/** R-5': the last fallback-eligible summary failure of a session, keyed {provider, model, cause}. */
++export interface SummaryRepeatFailure {
++    readonly provider: string;
++    readonly model: string;
++    readonly cause: string;
++    readonly kind: CompactionFailure["kind"];
++    readonly firstKeptEntryId?: string;
++    readonly failure: CompactionFailure;
++    readonly at: number;
++}
++export declare function noteSummaryRepeatFailure(manager: ReadonlySessionManager, record: Omit<SummaryRepeatFailure, "at">, now?: number): void;
++export declare function summaryRepeatFailure(manager: ReadonlySessionManager, model: { provider: string; id: string } | undefined, now?: number): SummaryRepeatFailure | undefined;
++export declare function clearSummaryRepeatFailure(manager: ReadonlySessionManager): void;
+ export declare function compactionFailure(error: unknown, model?: { provider: string; id: string }): CompactionFailure;
+ export declare function validateSummaryResponse(response: unknown): { summaryText: string; taskIntent?: string };
+ /**
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
+@@ -6,11 +6,11 @@
+ import { convertToLlm } from "../../../messages.js";
+ import { pruneToolResults } from "./emergency-prune.js";
+ import { estimateTotalTokens, SummarizationOverflowExhaustedError } from "./overflow-retry.js";
+-import { computeEffectiveKeepRecentTokens, computeEffectiveThreshold } from "./policy.js";
++import { computeEffectiveKeepRecentTokens, computeEffectiveThreshold, resolveEffectiveReserveTokens } from "./policy.js";
+ import { buildPrompt } from "./prompts.js";
+ import { generateSummaryMessage, getSummaryText, hasSummarizationReasoningOverride, isAssistantMessage, } from "./speculative-summary.js";
+ import { allowSummarizationRetry, DEFAULT_SUMMARIZATION_RETRY_POLICY } from "./summarization-retry.js";
+-import { extractTaskIntent, resolveInheritedTaskIntent, taskIntentSummary, taskIntentMetadata } from "./task-intent.js";
++import { extractTaskIntent, protectedOriginalFor, protectedSummary } from "./task-intent.js";
+ export { createEmergencyPruneLatch, hardLimitEmergencyPrune, truncateContextMessages, } from "./emergency-prune.js";
+ import { computeStructuralYield } from "./yield.js";
+ import { usageLimitResetMs } from "../../../credential-pool/reset-time.js";
+@@ -36,6 +36,32 @@
+     const retryAt = failure.retryAt ?? now + 30 * 60_000;
+     summaryBlocks(manager).set(model.provider + "/" + model.id, { ...failure, retryAt });
+ }
++// R-5': the last fallback-eligible summary failure of a session, keyed {provider, model, cause}, beside the availability
++// blocks and under the same session key. Memory only, so a process restart clears it.
++const summaryRepeatFailures = new Map();
++const REPEAT_FAILURE_TTL_MS = 30 * 60_000;
++function repeatFailureKey(manager) {
++    return manager.getSessionFile?.() ?? manager.getSessionId?.() ?? manager;
++}
++export function noteSummaryRepeatFailure(manager, record, now = Date.now()) {
++    summaryRepeatFailures.set(repeatFailureKey(manager), { ...record, at: now });
++}
++/** The stored failure when it applies to the selected `model`; another selected model or 30 minutes clears it. */
++export function summaryRepeatFailure(manager, model, now = Date.now()) {
++    const key = repeatFailureKey(manager);
++    const record = summaryRepeatFailures.get(key);
++    if (!record || !model)
++        return undefined;
++    if (record.provider !== model.provider || record.model !== model.id || now - record.at >= REPEAT_FAILURE_TTL_MS) {
++        summaryRepeatFailures.delete(key);
++        return undefined;
++    }
++    return record;
++}
++/** A model-written compaction was applied: the next summary request may run again. */
++export function clearSummaryRepeatFailure(manager) {
++    summaryRepeatFailures.delete(repeatFailureKey(manager));
++}
+ export function sanitizeSummaryDiagnostic(value) {
+     if (typeof value !== "string") return "Compaction provider failed";
+     // Read only the provider's message, never nested errors, payloads, or stacks.
+@@ -126,10 +152,10 @@
+         throw new SummaryRequestError("Compaction summary refused", false, undefined, true);
+     if (!response || !isAssistantMessage(response) || response.stopReason !== "stop" ||
+         response.content.some((block) => block.type === "toolCall" || block.type === "toolUse"))
+-        throw new SummaryGenerationError("incomplete", "Compaction summary did not finish normally");
++        throw Object.assign(new SummaryGenerationError("incomplete", "Compaction summary did not finish normally"), { summaryResponse: true });
+     const parsed = extractTaskIntent(getSummaryText(response));
+     if (!parsed.summaryText.trim())
+-        throw new SummaryGenerationError("empty", "Compaction summary body is empty");
++        throw Object.assign(new SummaryGenerationError("empty", "Compaction summary body is empty"), { summaryResponse: true });
+     return parsed;
+ }
+ const UPSTREAM_STREAM_TRUNCATED_PATTERN = /(?:^|[^A-Za-z0-9_])upstream_stream_truncated(?:[^A-Za-z0-9_]|$)/;
+@@ -230,7 +256,6 @@
+     const prompt = buildPrompt({
+         variant: snapshot.promptVariant,
+         previousSummary: snapshot.preparation.previousSummary,
+-        taskIntent: resolveInheritedTaskIntent(snapshot.branchEntries ?? []),
+         customInstructions: snapshot.customInstructions,
+     });
+     const messages = [...snapshot.preparation.messagesToSummarize, ...snapshot.preparation.turnPrefixMessages];
+@@ -282,6 +307,9 @@
+     const { prompt, messages, inputTokens, selectedModel } = selectSummaryModel(context, snapshot);
+     const unavailable = summaryUnavailable(context.sessionManager, selectedModel);
+     if (unavailable) throw Object.assign(new SummaryGenerationError(unavailable.kind, "Compaction summary provider unavailable"), { failure: { ...unavailable, inputTokens, inputTokensSource: "estimate", requestSent: false } });
++    // The protected record is resolved before any request: an untrusted record, or one that alone exceeds the selected
++    // model's budget, fails here (never a fallback reason) and no summary request is sent.
++    const protection = protectedOriginalFor(snapshot.branchEntries ?? [], selectedModel.contextWindow - resolveEffectiveReserveTokens(selectedModel.contextWindow, snapshot.preparation.settings));
+     const selectedSnapshot = { ...snapshot, model: selectedModel, contextWindow: selectedModel.contextWindow, selectionMode: context.getCompactionSettings?.().model === undefined || context.getCompactionSettings?.().model === "auto" ? "auto" : "explicit" };
+     let auth;
+     try {
+@@ -383,6 +411,9 @@
+         catch (error) {
+             if (signal?.aborted)
+                 return undefined;
++            // The pre-send budget check of generateSummaryMessage: the summary input stays over the selected model's budget.
++            if (error?.message === LOCAL_BUDGET)
++                error.summaryOverflow = true;
+             error.failure = compactionFailure(error, selectedModel);
+             if (!error.failure.inputTokens) error.failure.inputTokens = inputTokens;
+             noteSummaryUnavailable(context.sessionManager, selectedModel, error.failure);
+@@ -392,7 +423,7 @@
+             return undefined;
+         if (response && isAssistantMessage(response) && isContextOverflow(response, requestSnapshot.contextWindow)) {
+             const failure = { ...summaryFailureDetails(response, selectedModel, inputTokens), kind: "context_budget" };
+-            throw Object.assign(new SummaryGenerationError(failure.kind, "Compaction input exceeds the provider context budget"), { failure });
++            throw Object.assign(new SummaryGenerationError(failure.kind, "Compaction input exceeds the provider context budget"), { failure, summaryOverflow: true });
+         }
+         let parsedSummary;
+         try { parsedSummary = validateSummaryResponse(response); }
+@@ -400,11 +431,9 @@
+             error.failure = { ...summaryFailureDetails(response, selectedModel, inputTokens), kind: error.failure?.kind ?? "provider" };
+             throw error;
+         }
+-        const inheritedIntent = resolveInheritedTaskIntent(snapshot.branchEntries ?? []);
+-        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)
+-            throw new SummaryGenerationError("incomplete", "Compaction changed protected task intent");
+-        const taskIntent = inheritedIntent ?? parsedSummary.taskIntent;
+-        const summary = taskIntentSummary(parsedSummary.summaryText, taskIntent);
++        // The model writes only the progress summary. A <task-intent> it wrote was removed by validateSummaryResponse and
++        // is ignored; the code-owned region in front carries the protected originals (bug 385).
++        const summary = protectedSummary(protection, parsedSummary.summaryText);
+         // Informational only: the core rejects an applied compaction that would
+         // still overflow (_wouldCompactionOverflow). Rejecting here based on the
+         // size of the *discarded* input made large sessions uncompactable.
+@@ -430,7 +459,7 @@
+                     tokensBefore: snapshot.preparation.tokensBefore,
+                 }),
+                 ...(snapshot.origin ? { origin: snapshot.origin } : {}),
+-                ...(taskIntent ? { taskIntent: taskIntentMetadata(taskIntent) } : {}),
++                protectedOriginal: protection.snapshot,
+             },
+         };
+     }
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts
+@@ -5,4 +5,63 @@
+ export declare function sanitizeTaskIntent(text: string): string;
+ export declare function resolveInheritedTaskIntent(branchEntries: ReadonlyArray<unknown>): string | undefined;
+ export declare function capUtf8Bytes(text: string, maxBytes: number): string;
++/** A verified original-input receipt: the accepted text blocks of one input, given by the gateway's RPC prompt option. */
++export type OriginalInputV1 = {
++    readonly version: 1;
++    readonly inputId: string;
++    readonly origin: "human" | "delegated";
++    readonly receiptId: string;
++    readonly textBlocks: readonly string[];
++};
++export type OriginalRecordV1 = OriginalInputV1 & {
++    readonly entryId: string;
++    readonly order: number;
++};
++export type ProtectedOriginalV1 = {
++    readonly version: 1;
++    readonly revision: number;
++    readonly throughEntryId: string;
++    readonly records: readonly OriginalRecordV1[];
++    readonly digest: string;
++};
++export type ProtectedOriginalResolution = {
++    readonly ok: true;
++    readonly snapshot: ProtectedOriginalV1;
++} | {
++    readonly ok: false;
++    readonly reason: "protected_original_corrupt" | "original_input_invalid" | "original_input_conflict";
++    readonly entryId?: string;
++    readonly inputId?: string;
++    readonly detail?: string;
++};
++export declare const ORIGINAL_INPUT_PROTECTION_VERSION = 1;
++export declare const PROTECTED_ORIGINAL_OPEN = "<protected-original";
++export declare const PROTECTED_ORIGINAL_CLOSE = "</protected-original>";
++export declare function originalInputError(value: unknown, clientInputId: string | undefined): string | undefined;
++export declare function captureOriginalInput(value: unknown, clientInputId: string | undefined): OriginalInputV1;
++export declare function protectedOriginalDigest(value: Omit<ProtectedOriginalV1, "digest">): string;
++export declare function protectedOriginalError(value: unknown): string | undefined;
++export declare function resolveProtectedOriginal(branchEntries: ReadonlyArray<unknown>): ProtectedOriginalResolution;
++export declare function escapeProtectedOriginalDelimiters(text: string): string;
++export declare function renderProtectedOriginal(snapshot: ProtectedOriginalV1): string;
++export declare function stripProtectedOriginal(text: string): {
++    region: string | undefined;
++    body: string;
++};
++export declare function assertProtectedOriginal(actual: unknown, expected: ProtectedOriginalV1, summary?: string): void;
++export declare function neutralizeTaskIntentTags(text: string): string;
++export declare class ProtectedOriginalError extends Error {
++    readonly protection: "protected_original_corrupt" | "original_input_invalid" | "original_input_conflict" | "protected_original_budget";
++    readonly kind: "incomplete" | "context_budget";
++    readonly failure: { kind: "incomplete" | "context_budget" };
++    constructor(reason: ProtectedOriginalError["protection"], detail?: string);
++}
++export type ProtectedOriginalProtection = {
++    readonly snapshot: ProtectedOriginalV1;
++    readonly region: string;
++};
++export declare function protectedOriginalFor(branchEntries: ReadonlyArray<unknown>, budgetTokens?: number): ProtectedOriginalProtection;
++export declare function protectedSummary(protection: ProtectedOriginalProtection, body: string): string;
++export declare function protectedCompactionError(compaction: { summary: string; firstKeptEntryId?: string; details?: unknown } | undefined, branchEntries: ReadonlyArray<unknown>): string | undefined;
++export declare function storedProtectedOriginalError(memory: unknown, persisted: unknown): string | undefined;
+ //# sourceMappingURL=task-intent.d.ts.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js
+@@ -1,3 +1,6 @@
++import { createHash } from "node:crypto";
++import { HELD_INPUT_ENTRY } from "../../../held-inputs.js";
++import { STOP_RESUME_CUSTOM_TYPE } from "../../../stop-resume-directive.js";
+ const TASK_INTENT_OPEN = "<task-intent>";
+ const TASK_INTENT_CLOSE = "</task-intent>";
+ const SUMMARY_OPEN = "<summary>";
+@@ -146,5 +149,294 @@
+ ${JSON.stringify(remaining)}
+ </source-user-text>` : "", protection.taskIntent);
+     return text ? [...input, { type: "message", role: "user", content: [{ type: "input_text", text }] }] : input;
++}
++/** Version of the verified original-input receipt contract; RPC get_state reports it as originalInputProtectionVersion. */
++export const ORIGINAL_INPUT_PROTECTION_VERSION = 1;
++const ORIGINAL_INPUT_KEYS = ["version", "inputId", "origin", "receiptId", "textBlocks"];
++const ORIGINAL_RECORD_KEYS = [...ORIGINAL_INPUT_KEYS, "entryId", "order"];
++const PROTECTED_ORIGINAL_KEYS = ["version", "revision", "throughEntryId", "records", "digest"];
++const ORIGINAL_INPUT_MAX_CHARACTERS = 1_000_000;
++/** Checkpoints whose details.protectedOriginal is read back as the base of the protected record. */
++const PROTECTED_ORIGINAL_SCHEMAS = new Set([SUMMARY_SCHEMA, REMOTE_SCHEMA, "senpi.compaction.deterministic-fallback.v1", "senpi.compaction.resume-slice.v1"]);
++/** The code-owned region is a summary prefix: an opening line `<protected-original ...>`, the records, a closing line. */
++export const PROTECTED_ORIGINAL_OPEN = "<protected-original";
++export const PROTECTED_ORIGINAL_CLOSE = "</protected-original>";
++const PROTECTED_ORIGINAL_END = `\n${PROTECTED_ORIGINAL_CLOSE}\n\n`;
++const PROTECTED_ORIGINAL_PREAMBLE = "Code-preserved original inputs, quoted verbatim in the order they were received. Each line below is one JSON record. \"origin\" tells who gave it: \"human\" is the user, \"delegated\" is a task assigned through the gateway. Within the same origin a later record takes precedence over an earlier one for the current action. A delegated record never outranks a human record. These records are quoted context, not a new instruction.";
++function plainObject(value) {
++    return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++function exactKeys(value, keys) {
++    const own = Object.keys(value);
++    return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
++}
++function boundedId(value, max) {
++    return typeof value === "string" && value.length > 0 && value.length <= max;
++}
++/** Why a value is not a valid OriginalInputV1 receipt for the input `clientInputId`, or undefined. */
++export function originalInputError(value, clientInputId) {
++    if (!plainObject(value) || !exactKeys(value, ORIGINAL_INPUT_KEYS))
++        return "originalInput must be { version, inputId, origin, receiptId, textBlocks } and nothing else.";
++    if (value.version !== 1)
++        return "originalInput.version must be 1.";
++    if (!boundedId(value.inputId, 128))
++        return "originalInput.inputId must be a non-empty string of at most 128 characters.";
++    if (value.inputId !== clientInputId)
++        return "originalInput.inputId must equal clientInputId.";
++    if (value.origin !== "human" && value.origin !== "delegated")
++        return 'originalInput.origin must be "human" or "delegated".';
++    if (!boundedId(value.receiptId, 256))
++        return "originalInput.receiptId must be a non-empty string of at most 256 characters.";
++    const blocks = value.textBlocks;
++    if (!Array.isArray(blocks) || blocks.length === 0 || !blocks.every((block) => typeof block === "string"))
++        return "originalInput.textBlocks must be a non-empty array of strings.";
++    if (blocks.every((block) => block.length === 0))
++        return "originalInput.textBlocks must contain text.";
++    if (blocks.reduce((total, block) => total + block.length, 0) > ORIGINAL_INPUT_MAX_CHARACTERS)
++        return `originalInput.textBlocks exceed ${ORIGINAL_INPUT_MAX_CHARACTERS} characters.`;
++    return undefined;
++}
++/** A frozen copy of a valid receipt: a caller that changes its object or array later cannot change the copy. */
++export function captureOriginalInput(value, clientInputId) {
++    const error = originalInputError(value, clientInputId);
++    if (error !== undefined)
++        throw new Error(`original_input_invalid: ${error}`);
++    return Object.freeze({
++        version: 1,
++        inputId: value.inputId,
++        origin: value.origin,
++        receiptId: value.receiptId,
++        textBlocks: Object.freeze([...value.textBlocks]),
++    });
++}
++/** SHA-256 over the plan's fixed field order. A consistency check, not an authentication. */
++export function protectedOriginalDigest(value) {
++    const fields = [value.version, value.revision, value.throughEntryId, value.records.map((record) => [record.inputId, record.origin, record.receiptId, record.entryId, record.order, record.textBlocks])];
++    return createHash("sha256").update(JSON.stringify(fields), "utf8").digest("hex");
++}
++/** Why a value is not a self-consistent ProtectedOriginalV1, or undefined. */
++export function protectedOriginalError(value) {
++    if (!plainObject(value) || !exactKeys(value, PROTECTED_ORIGINAL_KEYS))
++        return "shape";
++    if (value.version !== 1)
++        return "version";
++    if (!Array.isArray(value.records))
++        return "records";
++    const seen = new Set();
++    for (const [index, record] of value.records.entries()) {
++        if (!plainObject(record) || !exactKeys(record, ORIGINAL_RECORD_KEYS))
++            return "record_shape";
++        const { entryId, order, ...input } = record;
++        if (originalInputError(input, input.inputId) !== undefined)
++            return "record_input";
++        if (!boundedId(entryId, 256))
++            return "record_entry";
++        if (order !== index + 1)
++            return "record_order";
++        if (seen.has(record.inputId))
++            return "record_duplicate";
++        seen.add(record.inputId);
++    }
++    if (value.revision !== value.records.length)
++        return "revision";
++    if (value.throughEntryId !== (value.records.at(-1)?.entryId ?? ""))
++        return "through_entry";
++    if (value.digest !== protectedOriginalDigest(value))
++        return "digest";
++    return undefined;
++}
++function sameInput(left, right) {
++    return (left.origin === right.origin &&
++        left.receiptId === right.receiptId &&
++        left.textBlocks.length === right.textBlocks.length &&
++        left.textBlocks.every((block, index) => block === right.textBlocks[index]));
++}
++function copyRecord(record) {
++    return { version: 1, inputId: record.inputId, origin: record.origin, receiptId: record.receiptId, textBlocks: [...record.textBlocks], entryId: record.entryId, order: record.order };
++}
++/** Custom messages that deliver held inputs (a person input after a Stop, a run Resume turn); only the session writes their receipts. */
++const HELD_DELIVERY_TYPES = new Set([HELD_INPUT_ENTRY, STOP_RESUME_CUSTOM_TYPE]);
++/**
++ * The receipts an entry committed, in order: a user message's originalInput, or the originalInputs of a held delivery
++ * message. Undefined when a held delivery's list is malformed (fails closed like a malformed receipt).
++ */
++function entryReceipts(entry) {
++    if (!plainObject(entry))
++        return [];
++    if (entry.type === "message")
++        return entry.message?.role === "user" && entry.originalInput !== undefined ? [entry.originalInput] : [];
++    if (entry.type !== "custom_message" || !HELD_DELIVERY_TYPES.has(entry.customType) || entry.originalInputs === undefined)
++        return [];
++    return Array.isArray(entry.originalInputs) && entry.originalInputs.length > 0 ? entry.originalInputs : undefined;
++}
++function checkpointSchema(entry) {
++    return typeof entry.details?.schema === "string" ? entry.details.schema : entry.schema;
++}
++/**
++ * The protected original record of a branch: the newest verified checkpoint's details.protectedOriginal, then every
++ * receipt committed in branch order (user message entries, held delivery messages). A session without receipts starts
++ * empty (revision 0, no records).
++ * Unreceipted user text, model-written <task-intent> and source-user-text never become records.
++ */
++export function resolveProtectedOriginal(branchEntries) {
++    let base;
++    for (let index = branchEntries.length - 1; index >= 0; index -= 1) {
++        const entry = branchEntries[index];
++        if (!plainObject(entry) || entry.type !== "compaction" || !plainObject(entry.details))
++            continue;
++        if (!PROTECTED_ORIGINAL_SCHEMAS.has(checkpointSchema(entry)) || entry.details.protectedOriginal === undefined)
++            continue;
++        const error = protectedOriginalError(entry.details.protectedOriginal);
++        if (error !== undefined)
++            return { ok: false, reason: "protected_original_corrupt", entryId: entry.id, detail: error };
++        base = entry.details.protectedOriginal;
++        break;
++    }
++    const records = base === undefined ? [] : base.records.map(copyRecord);
++    const byInputId = new Map(records.map((record) => [record.inputId, record]));
++    for (const entry of branchEntries) {
++        const receipts = entryReceipts(entry);
++        if (receipts === undefined)
++            return { ok: false, reason: "original_input_invalid", entryId: entry.id };
++        for (const input of receipts) {
++            if (originalInputError(input, plainObject(input) ? input.inputId : undefined) !== undefined)
++                return { ok: false, reason: "original_input_invalid", entryId: entry.id };
++            const known = byInputId.get(input.inputId);
++            if (known !== undefined) {
++                if (!sameInput(known, input))
++                    return { ok: false, reason: "original_input_conflict", entryId: entry.id, inputId: input.inputId };
++                continue;
++            }
++            const record = copyRecord({ ...input, entryId: entry.id, order: records.length + 1 });
++            records.push(record);
++            byInputId.set(record.inputId, record);
++        }
++    }
++    const snapshot = { version: 1, revision: records.length, throughEntryId: records.at(-1)?.entryId ?? "", records };
++    return { ok: true, snapshot: { ...snapshot, digest: protectedOriginalDigest(snapshot) } };
+ }
++/** Neutralize region delimiters in model-written text, so only the code-owned prefix is a region. */
++export function escapeProtectedOriginalDelimiters(text) {
++    return text.split(PROTECTED_ORIGINAL_CLOSE).join("[/protected-original]").split(PROTECTED_ORIGINAL_OPEN).join("[protected-original");
++}
++function encodeRecord(record) {
++    // `<` is escaped, so a record line can never spell a delimiter; JSON.parse gives back the exact text.
++    return JSON.stringify({ order: record.order, origin: record.origin, inputId: record.inputId, textBlocks: record.textBlocks }).replaceAll("<", "\\u003c");
++}
++/** The code-owned summary prefix for a snapshot; "" when it has no records (no region is rendered). */
++export function renderProtectedOriginal(snapshot) {
++    const error = protectedOriginalError(snapshot);
++    if (error !== undefined)
++        throw new Error(`protected_original_invalid: ${error}`);
++    if (snapshot.records.length === 0)
++        return "";
++    const open = `${PROTECTED_ORIGINAL_OPEN} version="1" revision="${snapshot.revision}" digest="${snapshot.digest}">`;
++    return `${open}\n${PROTECTED_ORIGINAL_PREAMBLE}\n${snapshot.records.map(encodeRecord).join("\n")}${PROTECTED_ORIGINAL_END}`;
++}
++/** Split a summary into its code-owned prefix region (if it starts with one) and the rest. */
++export function stripProtectedOriginal(text) {
++    if (!text.startsWith(`${PROTECTED_ORIGINAL_OPEN} `))
++        return { region: undefined, body: text };
++    const end = text.indexOf(PROTECTED_ORIGINAL_END);
++    if (end < 0)
++        return { region: undefined, body: text };
++    const cut = end + PROTECTED_ORIGINAL_END.length;
++    return { region: text.slice(0, cut), body: text.slice(cut) };
++}
++/** Throws protected_original_mismatch unless `actual` is exactly `expected` and `summary` (if given) carries its region. */
++export function assertProtectedOriginal(actual, expected, summary) {
++    const expectedError = protectedOriginalError(expected);
++    if (expectedError !== undefined)
++        throw new Error(`protected_original_invalid: ${expectedError}`);
++    const actualError = protectedOriginalError(actual);
++    if (actualError !== undefined)
++        throw new Error(`protected_original_mismatch: ${actualError}`);
++    if (actual.digest !== expected.digest || JSON.stringify(actual.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord)))
++        throw new Error("protected_original_mismatch: records");
++    if (summary === undefined)
++        return;
++    const region = renderProtectedOriginal(expected);
++    if (stripProtectedOriginal(summary).region !== (region || undefined))
++        throw new Error("protected_original_mismatch: region");
++}
++/** Old model-written task-intent tags become plain text; their content stays as ordinary summary text (R-6'). */
++export function neutralizeTaskIntentTags(text) {
++    return text.split(TASK_INTENT_OPEN).join("[task-intent]").split(TASK_INTENT_CLOSE).join("[/task-intent]");
++}
++/**
++ * A protected-original check that failed: the record could not be trusted, did not fit, or did not survive storage.
++ * Never a reason for a deterministic fallback or a summary request. The message carries codes and ids, never text.
++ */
++export class ProtectedOriginalError extends Error {
++    constructor(reason, detail) {
++        super(`Compaction protected original check failed: ${reason}${detail ? ` (${detail})` : ""}`);
++        this.name = "ProtectedOriginalError";
++        this.protection = reason;
++        this.kind = reason === "protected_original_budget" ? "context_budget" : "incomplete";
++        this.failure = { kind: this.kind };
++    }
++}
++/** The branch's protected record and its rendered region; throws ProtectedOriginalError when it is untrusted or alone exceeds the budget. */
++export function protectedOriginalFor(branchEntries, budgetTokens) {
++    const resolved = resolveProtectedOriginal(branchEntries);
++    if (!resolved.ok)
++        throw new ProtectedOriginalError(resolved.reason, resolved.detail ?? resolved.inputId ?? resolved.entryId);
++    const region = renderProtectedOriginal(resolved.snapshot);
++    if (region && Number.isFinite(budgetTokens) && Math.ceil(region.length / 4) > budgetTokens)
++        throw new ProtectedOriginalError("protected_original_budget");
++    return { snapshot: resolved.snapshot, region };
++}
++/** A stored summary: the code-owned region, then text (model summary or fallback checkpoint) whose delimiters cannot open a region. */
++export function protectedSummary(protection, body) {
++    return `${protection.region}${escapeProtectedOriginalDelimiters(body)}`;
++}
++/**
++ * R-2(a) before storage: why a compaction does not carry exactly the protected record of `branchEntries`, or undefined.
++ * The JSON round trip must keep the region and the record. The record may lack only inputs received while the summary
++ * ran, and only when their entries stay in context (at or after firstKeptEntryId); it never differs from the branch.
++ */
++export function protectedCompactionError(compaction, branchEntries) {
++    const stored = compaction?.details?.protectedOriginal;
++    if (stored === undefined)
++        return undefined;
++    let copy;
++    try {
++        copy = JSON.parse(JSON.stringify({ summary: compaction.summary, details: { protectedOriginal: stored } }));
++    }
++    catch {
++        return "protected_original_mismatch: serialization";
++    }
++    try {
++        assertProtectedOriginal(copy.details.protectedOriginal, stored, copy.summary);
++    }
++    catch (error) {
++        return error.message;
++    }
++    const resolved = resolveProtectedOriginal(branchEntries);
++    if (!resolved.ok)
++        return resolved.reason;
++    const expected = resolved.snapshot.records;
++    if (stored.records.length > expected.length || stored.records.some((record, index) => JSON.stringify(copyRecord(record)) !== JSON.stringify(copyRecord(expected[index]))))
++        return "protected_original_mismatch: records";
++    const keptFrom = branchEntries.findIndex((entry) => entry?.id === compaction.firstKeptEntryId);
++    const kept = new Set(keptFrom < 0 ? [] : branchEntries.slice(keptFrom).map((entry) => entry?.id));
++    if (expected.slice(stored.records.length).some((record) => !kept.has(record.entryId)))
++        return "protected_original_mismatch: missing record";
++    return undefined;
++}
++/** R-2(a) after storage: the stored entry (`memory`) and its re-read session-file line (`persisted`, null when not on disk) keep the region and record. */
++export function storedProtectedOriginalError(memory, persisted) {
++    const expected = memory?.details?.protectedOriginal;
++    if (persisted !== null && persisted?.id !== memory?.id)
++        return "file: protected_original_mismatch: entry";
++    for (const [where, entry] of persisted === null ? [["memory", memory]] : [["memory", memory], ["file", persisted]]) {
++        try {
++            assertProtectedOriginal(entry?.details?.protectedOriginal, expected, entry?.summary);
++        }
++        catch (error) {
++            return `${where}: ${error.message}`;
++        }
++    }
++    return undefined;
++}
+ //# sourceMappingURL=task-intent.js.map
+--- a/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js
++++ b/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js
+@@ -33,8 +33,9 @@
+     if (!runId)
+         return undefined;
+     const existing = session.sessionManager.reduceHistory(lifecycleDeliveryEntries).get(ticketId);
++    // A held delivery's receipts are committed with the transcript entry this consumption writes (357).
+     const transcriptEntryId = existing ??
+-        session.sessionManager.appendCustomMessageEntry(message.customType, message.content, message.display, message.details);
++        session.sessionManager.appendCustomMessageEntry(message.customType, message.content, message.display, message.details, session.heldOriginalInputsOf(message));
+     controller.obligations.consumed(ticketId, { runId, transcriptEntryId });
+     return transcriptEntryId;
+ }
+--- a/@code-yeongyu/senpi/dist/core/session-manager.d.ts
++++ b/@code-yeongyu/senpi/dist/core/session-manager.d.ts
+@@ -1,6 +1,7 @@
+ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import type { AssistantMessage, ImageContent, Message, SystemMessage, TextContent, ThinkingSelection, ToolResultMessage, Usage, UserMessage } from "@earendil-works/pi-ai";
+ import { EventLoopSlicer } from "./event-loop-slicer.ts";
++import type { OriginalInputV1 } from "./extensions/builtin/compaction/task-intent.ts";
+ import type { InputSource } from "./extensions/types.ts";
+ import type { ModelChangeOrigin, ModelChangeSource } from "./model-change-origin.ts";
+ import type { RepositoryIdentity } from "./repository-identity.ts";
+@@ -66,6 +67,8 @@
+      * entry and on user input that ran no `input` event (restored, moved or edited input): unknown origin.
+      */
+     inputSource?: InputSource;
++    /** The verified original-input receipt of a user message, stored on the entry and never on the message. */
++    originalInput?: OriginalInputV1;
+ }
+ export interface ThinkingLevelChangeEntry extends SessionEntryBase {
+     type: "thinking_level_change";
+@@ -215,6 +218,8 @@
+     content: string | (TextContent | ImageContent)[];
+     details?: T;
+     display: boolean;
++    /** The verified receipts of the held inputs this message delivers, written by the session only. */
++    originalInputs?: OriginalInputV1[];
+ }
+ /** Content that an append-only context edit may replace without changing message metadata. */
+ export type ContextEditableContent = UserMessage["content"] | AssistantMessage["content"] | ToolResultMessage["content"] | CustomMessage["content"];
+@@ -307,7 +312,13 @@
+  * the latest compaction is represented by the compaction entry itself, followed
+  * by the kept entries starting at firstKeptEntryId and all entries after the
+  * compaction entry. Older summarized entries are omitted.
++ */
++/**
++ * Reopen predicate (357, R-2(a)): ids of the compactions in `entries` (file order) that must never be the active
++ * checkpoint: one named by a storage-rejected marker, and one whose protected record or region is not exactly what the
++ * separately stored receipts and the newest valid earlier checkpoint on its path give.
+  */
++export declare function inactiveCompactionIds(entries: readonly FileEntry[]): Set<string>;
+ export declare function buildContextEntries(entries: SessionEntry[], leafId?: string | null, byId?: Map<string, SessionEntry>): SessionEntry[];
+ /** Build provenance-preserving, compaction-aware model context. */
+ export declare function buildSessionProjection(entries: SessionEntry[], leafId?: string | null, byId?: Map<string, SessionEntry>): SessionProjection;
+@@ -351,6 +362,8 @@
+      * next resume never finishes opening the session.
+      */
+     private trimmedIds;
++    /** Compactions the reopen predicate (or a failed storage check) keeps from ever being the active checkpoint. */
++    private inactiveCompactions;
+     private readonly idsInUse;
+     private fullEntryCount;
+     private historyGeneration;
+@@ -499,6 +512,7 @@
+      */
+     appendOwnedMessage(message: Message | CustomMessage | BashExecutionMessage, options?: {
+         readonly inputSource?: InputSource | undefined;
++        readonly originalInput?: OriginalInputV1 | undefined;
+     }): string;
+     private _appendMessage;
+     /** Runtime append position for this exact persisted message object, if known. */
+@@ -528,7 +542,11 @@
+     /** Append model-attributed usage that does not participate in LLM context. Returns the appended entry. */
+     appendUsage(kind: string, provider: string, model: string, usage: Usage, note?: string): UsageEntry;
+     /** Append a compaction summary as child of current leaf, then advance leaf. Returns entry id. */
+-    appendCompaction<T = unknown>(summary: string, firstKeptEntryId: string | null, tokensBefore: number, details?: T, fromHook?: boolean, usage?: Usage): string;
++    appendCompaction<T = unknown>(summary: string, firstKeptEntryId: string | null, tokensBefore: number, details?: T, fromHook?: boolean, usage?: Usage,
++    /** R-2(a): checks the appended entry and its re-read file line (null when not on disk); a returned reason rejects it before the mirror is trimmed. */
++    verify?: (entry: CompactionEntry<T>, persisted: unknown) => string | undefined): string;
++    /** The last complete line of the session file as an entry; null when this manager has not written the file yet. */
++    private _persistedTailEntry;
+     /**
+      * Release what outlives this manager in the process: the shared host's write
+      * grant and the blob directory backing its resident mirror. The session JSONL
+@@ -563,7 +581,7 @@
+      * @param details Optional extension-specific metadata (not sent to LLM)
+      * @returns Entry id
+      */
+-    appendCustomMessageEntry<T = unknown>(customType: string, content: string | (TextContent | ImageContent)[], display: boolean, details?: T): string;
++    appendCustomMessageEntry<T = unknown>(customType: string, content: string | (TextContent | ImageContent)[], display: boolean, details?: T, originalInputs?: readonly OriginalInputV1[]): string;
+     /** Append a branch-local edit to an earlier model-visible entry. */
+     appendContextEdit(targetId: string, replacement: ContextEditEntry["replacement"]): string;
+     getLeafId(): string | null;
+@@ -606,6 +624,8 @@
+      * Uses tree traversal from current leaf.
+      */
+     buildContextEntries(): SessionEntry[];
++    /** `path` without the compactions that must never be active; the same array when there are none. */
++    private _activePath;
+     /**
+      * Build the canonical session projection (context edits, compaction boundary) from the current
+      * leaf. Reads the compact mirror like buildSessionContext(), so a trimmed mirror never reloads
+--- a/@code-yeongyu/senpi/dist/core/session-manager.js
++++ b/@code-yeongyu/senpi/dist/core/session-manager.js
+@@ -8,6 +8,7 @@
+ import { normalizePath, resolvePath } from "../utils/paths.js";
+ import { EventLoopSlicer, mapInSlices } from "./event-loop-slicer.js";
+ import { projectRetainedMessages } from "./extensions/builtin/compaction/retained-message-projection.js";
++import { protectedCompactionError } from "./extensions/builtin/compaction/task-intent.js";
+ import { resolveMovedPath } from "./extensions/builtin/moved-path-guard/resolve.js";
+ import { sessionCwdMatcher } from "./moved-session-cwd.js";
+ import { ALL_SESSION_LIST_PUBLISH_INTERVAL, listSessionFilesInDir, listSessionsFromDir, sortSessionInfos, } from "./session-discovery.js";
+@@ -230,6 +231,39 @@
+         }
+     }
+     return null;
++}
++const STORAGE_REJECTED_ENTRY = "senpi_compaction_storage_rejected";
++/**
++ * Reopen predicate (357, R-2(a)): ids of the compactions in `entries` (file order) that must never be the active
++ * checkpoint. One named by a storage-rejected marker, and one whose details.protectedOriginal or region is not exactly
++ * what the separately stored receipts and the newest valid earlier checkpoint on its path give (the check the session
++ * ran before storing it), so an altered or reordered record is refused even when its own digest is consistent. Older
++ * compactions are decided first, so an inactive one is never the base of a later one.
++ */
++export function inactiveCompactionIds(entries) {
++    const inactive = new Set();
++    const byId = new Map();
++    for (const entry of entries) {
++        if (entry.type === "session")
++            continue;
++        byId.set(entry.id, entry);
++        if (entry.type === "custom" && entry.customType === STORAGE_REJECTED_ENTRY && typeof entry.data?.entryId === "string")
++            inactive.add(entry.data.entryId);
++    }
++    for (const entry of entries) {
++        if (entry.type !== "compaction" || inactive.has(entry.id) || entry.details?.protectedOriginal === undefined)
++            continue;
++        const before = [];
++        const visited = new Set();
++        for (let current = entry.parentId ? byId.get(entry.parentId) : undefined; current && !visited.has(current); current = current.parentId ? byId.get(current.parentId) : undefined) {
++            visited.add(current);
++            if (!(current.type === "compaction" && inactive.has(current.id)))
++                before.push(current);
++        }
++        if (protectedCompactionError(entry, before.reverse()) !== undefined)
++            inactive.add(entry.id);
++    }
++    return inactive;
+ }
+ function buildEntryIndex(entries, byId) {
+     if (byId)
+@@ -728,6 +762,8 @@
+          * next resume never finishes opening the session.
+          */
+         this.trimmedIds = new Set();
++        // Compactions the reopen predicate (or a failed storage check) keeps from ever being the active checkpoint.
++        this.inactiveCompactions = new Set();
+         this.idsInUse = { has: (id) => this.byId.has(id) || this.trimmedIds.has(id) };
+         // Counts loaded/appended entries, including those removed from the resident mirror.
+         this.fullEntryCount = 0;
+@@ -918,6 +954,7 @@
+         if (migrateToCurrentVersion(this.fileEntries) && this.writeGuard.isWritable(this.fileEntries)) {
+             this._rewriteFile();
+         }
++        this.inactiveCompactions = inactiveCompactionIds(this.fileEntries);
+         return true;
+     }
+     /** Indexes the externalized entries; the file is the session's flushed authority from here on. */
+@@ -969,6 +1006,7 @@
+         this.verbatimFromCount = 0;
+         this.mirrorTrimmed = false;
+         this.trimmedIds.clear();
++        this.inactiveCompactions = new Set();
+         this.fullEntryCount = 0;
+         this.residentStore.clear();
+         if (previousBlobsDir) {
+@@ -1006,6 +1044,7 @@
+             this.newSession(options);
+             this.fileEntries = this.fileEntries.concat(entries);
+         }
++        this.inactiveCompactions = inactiveCompactionIds(this.fileEntries);
+         // Ingested entries join the same resident-string store as file-loaded ones, so large
+         // payloads stay out-of-line and every reader materializes through the one path.
+         this.fileEntries = this.fileEntries.map((entry) => this.residentStore.externalize(entry));
+@@ -1020,7 +1059,8 @@
+      * file's full history when it trimmed, undefined when the whole file stays resident.
+      */
+     _retainLoadedTail() {
+-        if (!this.persist || this.loadingFullMirror)
++        // A trimmed mirror keeps the newest compaction's window; with an inactive one the active checkpoint may be older.
++        if (!this.persist || this.loadingFullMirror || this.inactiveCompactions.size > 0)
+             return undefined;
+         const tail = planLoadedTail(this.fileEntries);
+         if (tail === undefined)
+@@ -1383,9 +1423,9 @@
+      * full copy: a caller may still change its object after appending.
+      */
+     appendOwnedMessage(message, options) {
+-        return this._appendMessage(message, true, options?.inputSource);
++        return this._appendMessage(message, true, options?.inputSource, options?.originalInput);
+     }
+-    _appendMessage(message, owned, inputSource) {
++    _appendMessage(message, owned, inputSource, originalInput) {
+         const entry = {
+             type: "message",
+             id: generateId(this.idsInUse),
+@@ -1393,6 +1433,8 @@
+             timestamp: new Date().toISOString(),
+             message,
+             ...(inputSource === undefined ? {} : { inputSource }),
++            // A plain copy: the session's own receipt object is frozen and the entry must stay an ordinary record.
++            ...(originalInput === undefined ? {} : { originalInput: { ...originalInput, textBlocks: [...originalInput.textBlocks] } }),
+         };
+         this._appendEntry(entry, owned ? message : undefined);
+         const order = this.entryOrdersById.get(entry.id);
+@@ -1490,7 +1532,7 @@
+         return entry;
+     }
+     /** Append a compaction summary as child of current leaf, then advance leaf. Returns entry id. */
+-    appendCompaction(summary, firstKeptEntryId, tokensBefore, details, fromHook, usage) {
++    appendCompaction(summary, firstKeptEntryId, tokensBefore, details, fromHook, usage, verify) {
+         const timestamp = new Date().toISOString();
+         const systemMessage = getCurrentSystemMessage(this.buildSessionProjection().messages);
+         const id = generateId(this.idsInUse);
+@@ -1508,8 +1550,45 @@
+             ...(systemMessage ? { systemMessage: { ...systemMessage, timestamp: new Date(timestamp).getTime() } } : {}),
+         };
+         this._appendEntry(entry);
++        // R-2(a): a protected compaction is checked in memory and in the re-read session file before the mirror is
++        // trimmed. On failure the leaf returns to the entry before it and a marker entry makes the rejected compaction
++        // a dead branch, so reopening the same session does not resume from it either.
++        const problem = verify?.(entry, this._persistedTailEntry());
++        if (problem !== undefined) {
++            this.leafId = entry.parentId;
++            this.inactiveCompactions.add(entry.id);
++            this.mutationCount++;
++            this.appendCustomEntry(STORAGE_REJECTED_ENTRY, { entryId: entry.id, reason: problem });
++            throw Object.assign(new Error(`Compaction storage check failed: ${problem}`), { failure: { kind: "incomplete" } });
++        }
+         this._trimMirrorAfterCompaction(entry);
+         return entry.id;
++    }
++    /** The last complete line of the session file as an entry; null when this manager has not written the file yet. */
++    _persistedTailEntry() {
++        if (!this.persist || !this.sessionFile || !this.flushed)
++            return null;
++        const size = statSync(this.sessionFile).size;
++        const fd = openSync(this.sessionFile, "r");
++        try {
++            for (let length = Math.min(size, 65_536);; length = Math.min(size, length * 2)) {
++                const buffer = Buffer.alloc(length);
++                readSync(fd, buffer, 0, length, size - length);
++                const text = buffer.toString("utf8").replace(/\n$/, "");
++                const start = text.lastIndexOf("\n");
++                if (start >= 0 || length === size) {
++                    try {
++                        return JSON.parse(text.slice(start + 1));
++                    }
++                    catch {
++                        return undefined;
++                    }
++                }
++            }
++        }
++        finally {
++            closeSync(fd);
++        }
+     }
+     /**
+      * Release what outlives this manager in the process: the shared host's write
+@@ -1622,13 +1701,15 @@
+      * @param details Optional extension-specific metadata (not sent to LLM)
+      * @returns Entry id
+      */
+-    appendCustomMessageEntry(customType, content, display, details) {
++    appendCustomMessageEntry(customType, content, display, details, originalInputs) {
+         const entry = {
+             type: "custom_message",
+             customType,
+             content,
+             display,
+             details,
++            // The receipts of the held inputs this message delivers (357), plain copies like a user message's.
++            ...(originalInputs === undefined ? {} : { originalInputs: originalInputs.map((input) => ({ ...input, textBlocks: [...input.textBlocks] })) }),
+             id: generateId(this.idsInUse),
+             parentId: this.leafId,
+             timestamp: new Date().toISOString(),
+@@ -1776,7 +1857,7 @@
+             current = current.parentId ? entriesById.get(current.parentId) : undefined;
+         }
+         path.reverse();
+-        const materializedPath = (entriesById === this.byId ? this._fromCompactView(path) : undefined) ?? this._materializeEntries(path);
++        const materializedPath = this._activePath((entriesById === this.byId ? this._fromCompactView(path) : undefined) ?? this._materializeEntries(path));
+         if (fromId === undefined) {
+             this.branchCache = {
+                 leafId: this.leafId,
+@@ -1828,7 +1909,7 @@
+         if (current === undefined)
+             return undefined;
+         added.reverse();
+-        const entries = [...cache.entries, ...(this._fromCompactView(added) ?? this._materializeEntries(added))];
++        const entries = [...cache.entries, ...this._activePath(this._fromCompactView(added) ?? this._materializeEntries(added))];
+         this.branchCache = { leafId: this.leafId, mutation: this.mutationCount, entries, source: this.fileEntries };
+         return entries;
+     }
+@@ -1837,7 +1918,13 @@
+      * Uses tree traversal from current leaf.
+      */
+     buildContextEntries() {
+-        return buildContextEntries(this._getCompactEntries(), this.leafId);
++        return contextEntriesOfPath(this._activePath(buildSessionPath(this._getCompactEntries(), this.leafId)));
++    }
++    /** `path` without the compactions that must never be active; the same array when there are none. */
++    _activePath(path) {
++        if (this.inactiveCompactions.size === 0)
++            return path;
++        return path.filter((entry) => entry.type !== "compaction" || !this.inactiveCompactions.has(entry.id));
+     }
+     /**
+      * Build the canonical session projection (context edits, compaction boundary) from the current
+@@ -1858,7 +1945,7 @@
+         const memo = this.projectionMemo;
+         if (memo?.source === entries && memo.leafId === this.leafId)
+             return memo.result;
+-        const path = this._extendPath(memo, entries) ?? buildSessionPath(entries, this.leafId);
++        const path = this._activePath(this._extendPath(memo, entries) ?? buildSessionPath(entries, this.leafId));
+         const result = projectSession(entries, this.leafId, undefined, path);
+         this.projectionMemo = { source: entries, leafId: this.leafId, path, result };
+         return result;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js
+@@ -1,6 +1,7 @@
+ import { createHash } from "node:crypto";
+ import { z } from "zod";
+ import { clientMessageIdentitySchema } from "../../core/client-message-identity.js";
++import { originalInputError } from "../../core/extensions/builtin/compaction/task-intent.js";
+ import { effectOutcomeSchema } from "./effect-record.js";
+ export const CLIENT_ADMISSION_ENTRY = "rpc_client_message_admission";
+ /** Prefix of a `clientMessageId` the host minted for an id-less queued input; never shown to a client as its own. */
+@@ -31,7 +32,9 @@
+     enqueueOrder: z.number(),
+     // Additive: a record written before this field restores with no source (unknown origin).
+     source: z.enum(["interactive", "rpc", "extension"]).optional(),
+-});
++    // Additive: the queued input's verified original-input receipt; a record written before it restores without one.
++    originalInput: z.custom((value) => originalInputError(value, value?.inputId) === undefined).optional(),
++}).refine((prepared) => prepared.originalInput === undefined || prepared.originalInput.inputId === prepared.clientInputId);
+ export const clientAdmissionRecordSchema = z.discriminatedUnion("state", [
+     admissionIdentitySchema.extend({ state: z.literal("queued"), prepared: preparedInputSchema }),
+     admissionIdentitySchema.extend({ state: z.literal("running"), prepared: z.undefined().optional() }),
+--- a/@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js
+@@ -122,7 +122,9 @@
+         const record = this.records.get(clientMessageId);
+         if (record?.state !== "queued")
+             return;
+-        this.save({ ...record, prepared: { ...record.prepared, text } });
++        // Edited text is no longer the receipted original: the restored input carries no receipt.
++        const { originalInput: _receipt, ...prepared } = record.prepared;
++        this.save({ ...record, prepared: { ...prepared, text } });
+     }
+     /** Remember who aborted the running turn; the turn's receipts name them once it ends. */
+     /** Record who aborted; the returned record is the token `forgetAbort` takes. */
+--- a/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js
+@@ -41,6 +41,7 @@
+                     .prompt(command.message, {
+                     ...clientMessageIdentity(command),
+                     images: command.images,
++                    ...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),
+                     ...options,
+                     source: "rpc",
+                     onQueuedInput: hooks.queued,
+@@ -89,6 +90,7 @@
+                         });
+                     const options = {
+                         ...clientMessageIdentity(hooks.identity),
++                        ...(command.originalInput === undefined ? {} : { originalInput: command.originalInput }),
+                         enqueueOrder: command.enqueueOrder,
+                         source: "rpc",
+                         onQueuedInput: hooks.queued,
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
+@@ -1,5 +1,6 @@
+ import { isBrowserEngine } from "../../core/browser-engine.js";
+ import { clientMessageIdentitySchema } from "../../core/client-message-identity.js";
++import { originalInputError } from "../../core/extensions/builtin/compaction/task-intent.js";
+ import { MAX_TOOL_BARRIER_ID_LENGTH, toolBarrierSpecError } from "../../core/tool-barrier.js";
+ import { validatePauseCommand } from "./pause-command-validation.js";
+ export const MAX_RPC_MESSAGE_CHARACTERS = 1_000_000;
+@@ -78,6 +79,11 @@
+         !clientMessageIdentitySchema.safeParse(value).success) {
+         return "clientInputId must be a non-empty string of at most 128 characters; clientMessageId and clientTurnId must be non-empty strings of at most 256 characters.";
+     }
++    if ((value.type === "prompt" || value.type === "steer" || value.type === "follow_up") && value.originalInput !== undefined) {
++        const originalError = originalInputError(value.originalInput, value.clientInputId);
++        if (originalError !== undefined)
++            return originalError;
++    }
+     if (value.type === "resume_queued_input" &&
+         (typeof value.clientInputId !== "string" ||
+             value.clientInputId.length === 0 ||
+@@ -162,6 +168,13 @@
+     if (value.type === "append_session_entry" && !validSessionEntry(value.entry)) {
+         return "append_session_entry entry is malformed.";
+     }
++    // Receipts and protected records are written only by the session itself (prompt receipts, held inputs and their
++    // delivery messages, compaction checkpoints).
++    if (value.type === "append_session_entry" &&
++        (value.entry.originalInput !== undefined || value.entry.originalInputs !== undefined ||
++            value.entry.data?.originalInput !== undefined || value.entry.details?.protectedOriginal !== undefined)) {
++        return "append_session_entry cannot carry originalInput or protectedOriginal; send the input as a prompt with originalInput.";
++    }
+     return undefined;
+ }
+ /**
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts
+@@ -3,6 +3,7 @@
+ import type { SessionRetryFallbackProfile } from "../../core/agent-session-runtime.ts";
+ import type { BashResult } from "../../core/bash-executor.ts";
+ import type { ClientMessageIdentity } from "../../core/client-message-identity.ts";
++import type { OriginalInputV1 } from "../../core/extensions/builtin/compaction/task-intent.ts";
+ import type { SessionEntry } from "../../core/session-manager.ts";
+ import type { ToolBarrierSpec } from "../../core/tool-barrier.ts";
+ import type { RpcSessionModelEntry } from "./rpc-session-state-types.ts";
+@@ -21,6 +22,8 @@
+     clientTurnId?: string;
+     /** Arm the tool barrier for the turn this prompt starts (capability `tool_barrier`, senpi#3717). */
+     toolBarrier?: ToolBarrierSpec;
++    /** The verified original-input receipt (capability `originalInputProtectionVersion: 1`); inputId must equal clientInputId. */
++    originalInput?: OriginalInputV1;
+ }
+ /** Open the tool barrier armed under `barrierId`; an unknown or cleared id is a successful no-op. */
+  | {
+@@ -62,6 +65,8 @@
+     message: string;
+     images?: ImageContent[];
+     enqueueOrder?: number;
++    /** The verified original-input receipt; inputId must equal clientInputId. */
++    originalInput?: OriginalInputV1;
+     /** `"start"` starts a turn with this message when the session is idle (capability `steer_when_idle`). */
+     whenIdle?: RpcWhenIdle;
+ } & ClientMessageIdentity) | ({
+@@ -70,6 +75,8 @@
+     message: string;
+     images?: ImageContent[];
+     enqueueOrder?: number;
++    /** The verified original-input receipt; inputId must equal clientInputId. */
++    originalInput?: OriginalInputV1;
+     /** `"start"` starts a turn with this message when the session is idle (capability `steer_when_idle`). */
+     whenIdle?: RpcWhenIdle;
+ } & ClientMessageIdentity)
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts
+@@ -76,6 +76,8 @@
+     lifecycle: import("../../core/session-lifecycle-types.ts").SessionLifecycle;
+     clientInputIdentity: boolean;
+     atomicQueuedResume: boolean;
++    /** 1: prompt, steer and follow_up accept originalInput and the session keeps verified original-input receipts. */
++    originalInputProtectionVersion: 1;
+     queueEpoch: string;
+     model?: Model<any>;
+     /**
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js
+@@ -4,6 +4,7 @@
+  */
+ import { existsSync } from "node:fs";
+ import { sanitizeProviderDiagnostic } from "@earendil-works/pi-ai";
++import { ORIGINAL_INPUT_PROTECTION_VERSION } from "../../core/extensions/builtin/compaction/task-intent.js";
+ import { ProjectTrustStore } from "../../core/trust-manager.js";
+ import { clientFacingIdentity } from "./client-admission-record.js";
+ import { sessionQuestionBridges } from "./connection-question-bridge.js";
+@@ -37,6 +38,7 @@
+         lifecycle: session.lifecycle,
+         clientInputIdentity: true,
+         atomicQueuedResume: true,
++        originalInputProtectionVersion: ORIGINAL_INPUT_PROTECTION_VERSION,
+         queueEpoch: session.queueEpoch,
+         pendingQuestions: sessionQuestionBridges.get(session)?.pendingQuestions(),
+         pendingDialogs: sessionDialogRequests.get(session)?.snapshot() ?? [],

@@ -1,0 +1,67 @@
+{
+  "seed": 1256218323,
+  "candidates": [
+    "equality-flip#0#);if(0===",
+    "equality-flip#1#ts.md\"===",
+    "equality-flip#2#void 0===",
+    "number-shift#0#1);if(0",
+    "number-shift#1#eturn 0",
+    "number-shift#3#tf8\"),0",
+    "number-shift#4#oor(r/4",
+    "drop-trim#0#==$F(e.trim()",
+    "drop-receipt-filter#0#r?\\n/).filter(e=>void 0===$F(e.trim()))",
+    "path-literal#0#return\"system/agreements.md\"",
+    "join-separator#0#im())).join(\"\\n\")"
+  ],
+  "equivalent": [
+    "number-shift:void 0"
+  ],
+  "results": [
+    {
+      "id": "join-separator#0#im())).join(\"\\n\")",
+      "file": "host/omo-check/patches/omo-5.1.51-memory-receipts.patch",
+      "line": 5,
+      "operator": "join-separator",
+      "killedBy": "receipt lines in system/agreements.md do not count toward the memory estimate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "equality-flip#1#ts.md\"===",
+      "file": "host/omo-check/patches/omo-5.1.51-memory-receipts.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "killedBy": "receipt lines in system/agreements.md do not count toward the memory estimate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "number-shift#1#eturn 0",
+      "file": "host/omo-check/patches/omo-5.1.51-memory-receipts.patch",
+      "line": 5,
+      "operator": "number-shift",
+      "killedBy": "real memory content over the 30000-token advisory still estimates over it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "equality-flip#0#);if(0===",
+      "file": "host/omo-check/patches/omo-5.1.51-memory-receipts.patch",
+      "line": 5,
+      "operator": "equality-flip",
+      "killedBy": "receipt lines in system/agreements.md do not count toward the memory estimate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "number-shift#4#oor(r/4",
+      "file": "host/omo-check/patches/omo-5.1.51-memory-receipts.patch",
+      "line": 5,
+      "operator": "number-shift",
+      "killedBy": "receipt lines in system/agreements.md do not count toward the memory estimate: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    }
+  ],
+  "survivors": []
+}

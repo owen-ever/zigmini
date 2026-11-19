@@ -1,0 +1,99 @@
+{
+  "seed": 145801535,
+  "candidates": 76,
+  "excluded": {},
+  "ms": 1518,
+  "results": [
+    {
+      "id": "src/hub.ts#literal-swap#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2310,
+      "operator": "literal-swap",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"live\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "file": "src/work.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\treturn originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#return typeof state === \"object\" && state !== null &&",
+      "file": "src/engine/original-input.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn typeof state === \"object\" && state !== null &&",
+      "after": "\treturn typeof state === \"object\" && state === null &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/work.ts#return-change#0#if (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "file": "src/work.ts",
+      "line": 126,
+      "operator": "return-change",
+      "before": "\tif (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "after": "\tif (record(command.payload) && \"watcher\" in command.payload) return \"context_changed\";",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 164
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2310,
+      "operator": "logical-flip",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason === \"string\" || /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 158
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#return Object.freeze(receipt);",
+      "file": "src/engine/original-input.ts",
+      "line": 42,
+      "operator": "statement-deletion",
+      "before": "\treturn Object.freeze(receipt);",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/engine/original-input.ts#negation-removal#0#if (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "file": "src/engine/original-input.ts",
+      "line": 41,
+      "operator": "negation-removal",
+      "before": "\tif (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "after": "\tif (validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: undefined is not an object (evaluating 'prompt.clientInputId')",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "file": "src/work.ts",
+      "line": 125,
+      "operator": "logical-flip",
+      "before": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "after": "\tif (!protectedSession && (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "killedBy": "composed history and watcher messages are not new instructions: watcher status requests and cancels carry no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 139
+    }
+  ],
+  "survivors": [
+    "src/work.ts#return-change#0#if (record(command.payload) && \"watcher\" in command.payload) return null;"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state, card, scan scopes)",
+  "seed": 267834077,
+  "count": 10,
+  "candidates": 125,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(claimed, { force: true });": "the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(target, { force: true }); }": "the path was created by the rename just before the read, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition"
+  },
+  "ms": 953,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { title, options: [o.kind === \"unable\" ? t.retry : t.fix, t.proceed], text: `${title}\\n${t.model}` };",
+      "file": "src/security/git-guard.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\treturn { title, options: [o.kind === \"unable\" ? t.retry : t.fix, t.proceed], text: `${title}\\n${t.model}` };",
+      "after": "",
+      "killedBy": "card-shows-rules-locations-and-choices: undefined is not an object (evaluating 'ko.title')",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/git-guard.ts#negation-removal#0#if (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes(\"=\")) i++; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 386,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes(\"=\")) i++; continue; }",
+      "after": "\t\t\tif (COMMIT_SAFE_VALUE.has(name)) { if (arg.includes(\"=\")) i++; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#ok = false;",
+      "file": "src/security/git-guard.ts",
+      "line": 394,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tok = false;",
+      "after": "\t\t\t\t\tok = true;",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -p",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));",
+      "file": "src/security/git-guard.ts",
+      "line": 364,
+      "operator": "equality-flip",
+      "before": "\treturn guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));",
+      "after": "\treturn guardDirs.some((dir) => full !== dir || full.startsWith(`${dir}/`));",
+      "killedBy": "eval-code-bypass-words: false == true",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#2#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 393,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" && letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -C HEAD",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (arg === \"--\") return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 307,
+      "operator": "equality-flip",
+      "before": "\t\tif (arg === \"--\") return false;",
+      "after": "\t\tif (arg !== \"--\") return false;",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return \"guard_files_changed\";",
+      "file": "src/security/git-guard.ts",
+      "line": 340,
+      "operator": "logical-flip",
+      "before": "\t\tif (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return \"guard_files_changed\";",
+      "after": "\t\tif (guardForms(guardDirs, home).some((form) => segment.includes(form)) || WRITERS.test(segment)) return \"guard_files_changed\";",
+      "killedBy": "ordinary-commands-pass: cat ~/.zigmini/git-guard/hooks/pre-commit",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (call.sub === \"config\" && writesHooksConfig(call.subArgs)) return \"hooks_path_global_config\";",
+      "file": "src/security/git-guard.ts",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\t\tif (call.sub === \"config\" && writesHooksConfig(call.subArgs)) return \"hooks_path_global_config\";",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: git config --global core.hooksPath /tmp/h",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (GIT_ENV.test(command)) return \"git_config_environment\";",
+      "file": "src/security/git-guard.ts",
+      "line": 338,
+      "operator": "statement-deletion",
+      "before": "\tif (GIT_ENV.test(command)) return \"git_config_environment\";",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: GIT_CONFIG_COUNT=0 git commit -m x",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { kind: \"found\", total: counts.total, byRule: counts.byRule ?? {}, locations };",
+      "file": "src/security/git-guard.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind: \"found\", total: counts.total, byRule: counts.byRule ?? {}, locations };",
+      "after": "",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

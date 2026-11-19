@@ -1,0 +1,153 @@
+{
+  "target": "improvement 357 engine patch: final provider input check, remote checkpoint region and its overflow budget",
+  "seed": 1579483019,
+  "guards": [
+    "GUARDS",
+    "BEHAVIOR_GUARDS"
+  ],
+  "candidates": [
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    const region = stored === undefined ? \"\" : renderProtectedOriginal(stored);",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal === undefined)",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#1#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (!Array.isArray(value) && value.role === \"user\") {",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+    if (!Array.isArray(value) && value.role === \"user\") {",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#negation-removal#0#+    if (!Array.isArray(value) && value.role === \"user\") {",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+            if (typeof part === \"string\")",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#2#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#3#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#1#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#2#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#3#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+    const expected = expectation.region && !delta ? 1 : 0;",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#negation-removal#0#+    const expected = expectation.region && !delta ? 1 : 0;",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (found.length !== expected)",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (expected === 1 && found[0] !== expectation.region)",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+    if (expected === 1 && found[0] !== expectation.region)",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+    if (expected === 1 && found[0] !== expectation.region)",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+                    if (requestModel?.api !== CLAUDE_SDK_OAUTH_API_ID && requestModel?.api !== \"cursor-agent\")",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+                    if (requestModel?.api !== CLAUDE_SDK_OAUTH_API_ID && requestModel?.api !== \"cursor-agent\")",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+                    if (requestModel?.api !== CLAUDE_SDK_OAUTH_API_ID && requestModel?.api !== \"cursor-agent\")",
+    "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#negation-removal#0#+    const replacementInput = result.details.replacementInput.filter((item) => !retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX));"
+  ],
+  "excluded": {},
+  "ms": 5847,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+    if (expected === 1 && found[0] !== expectation.region)",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 273,
+      "operator": "equality-flip",
+      "before": "+    if (expected === 1 && found[0] !== expectation.region)",
+      "after": "+    if (expected === 1 && found[0] === expectation.region)",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 446
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (!Array.isArray(value) && value.role === \"user\") {",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 247,
+      "operator": "equality-flip",
+      "before": "+    if (!Array.isArray(value) && value.role === \"user\") {",
+      "after": "+    if (!Array.isArray(value) && value.role !== \"user\") {",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 450
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+            if (typeof part === \"string\")",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "+            if (typeof part === \"string\")",
+      "after": "+            if (typeof part !== \"string\")",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 445
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#negation-removal#0#+    const replacementInput = result.details.replacementInput.filter((item) => !retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX));",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 338,
+      "operator": "negation-removal",
+      "before": "+    const replacementInput = result.details.replacementInput.filter((item) => !retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX));",
+      "after": "+    const replacementInput = result.details.replacementInput.filter((item) => retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX));",
+      "killedBy": "a remote checkpoint stores the region outside the opaque items and its replay puts it back exactly once: no code-owned summary copy is retained",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#1#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 244,
+      "operator": "equality-flip",
+      "before": "+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+      "after": "+    if (value === null || typeof value === \"object\" || seen.has(value))",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 446
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (protectedOriginal === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 238,
+      "operator": "equality-flip",
+      "before": "+    if (protectedOriginal === undefined)",
+      "after": "+    if (protectedOriginal !== undefined)",
+      "killedBy": "a remote checkpoint stores the region outside the opaque items and its replay puts it back exactly once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 454
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 252,
+      "operator": "equality-flip",
+      "before": "+            else if (isRecord(part) && typeof part.text === \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+      "after": "+            else if (isRecord(part) && typeof part.text !== \"string\" && (part.type === undefined || part.type === \"text\" || part.type === \"input_text\"))",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#1#+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 244,
+      "operator": "logical-flip",
+      "before": "+    if (value === null || typeof value !== \"object\" || seen.has(value))",
+      "after": "+    if (value === null || typeof value !== \"object\" && seen.has(value))",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 453
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#logical-flip#0#+    if (!Array.isArray(value) && value.role === \"user\") {",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 247,
+      "operator": "logical-flip",
+      "before": "+    if (!Array.isArray(value) && value.role === \"user\") {",
+      "after": "+    if (!Array.isArray(value) || value.role === \"user\") {",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 451
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch#equality-flip#0#+    if (found.length !== expected)",
+      "file": "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch",
+      "line": 271,
+      "operator": "equality-flip",
+      "before": "+    if (found.length !== expected)",
+      "after": "+    if (found.length === expected)",
+      "killedBy": "the structural locator counts only the code-owned prefix of a user message text, in every payload shape: Got unwanted exception: completions",
+      "verdict": "killed",
+      "ms": 438
+    }
+  ],
+  "survivors": []
+}

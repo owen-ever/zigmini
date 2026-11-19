@@ -1,0 +1,148 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "chatgpt-subscription",
+  "status": "FAIL",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 60000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": false,
+  "scenario": "original357",
+  "sendCounting": "original357 also admits each Claude SDK internal /messages HTTP request (hidden requests and retries) against the query limit, and the cumulative estimated input tokens of every observed request against the input limit, before it is sent.",
+  "candidate": {
+    "target": "5.1.51-zgw.8",
+    "revision": 8,
+    "manifestSha256": "c636fa0e7e1992214048c6fa7e9a270225deeb793afa6bb2a405a644e1f6f527",
+    "manifestFiles": 91,
+    "buildReceiptSha256": "cf3e1e2d61066524f13e543b8c073491eff9bda4cf642eae683c226d442352a4",
+    "patches": 13,
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "422ab7fe0e5722d9eb9d5b0688467bb81ef9bed7dd43240e5f8f6833c55daea0",
+      "files": 29692,
+      "links": 13,
+      "bytes": 503781751
+    },
+    "launcherGraphSha256": "0087c0075016d05faee0f0b247bca445ec9957bf73e6f88213d6b17865289ecb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "5c5da60d96e426a7d30ca3cd7ba26cf7c4d6eaeb6df363ed3beec52c6fb0792d"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "61d48fcff07c6918fa4ad8ba254071d358698828065153cd6d0bc7a8494b386c"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "a2126d6bf8259a223b8c4af35a380773d90d63ed67727aec92a3bf4e90a7f389"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "624f7f38f5a1775d4e03e968afbc4b26f20ab0c970da71a05889ae0cfbd7feaa"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "1d6f2d55816a3644f46d66bca9e299d2824cf4f08b9d4d024789097f4b85e820"
+      },
+      {
+        "path": "test/fixtures/compaction-live-original.ts",
+        "sha256": "acacc7d67d105ec1d6be521b9c5dfcfb48132193e11735d034022d46b3bd5b9a"
+      }
+    ]
+  },
+  "authSelection": {
+    "explicitRequestedAccount": false,
+    "memoryOnly": true,
+    "availableSlots": 2
+  },
+  "requestedModel": "gpt-6-luna",
+  "contextWindow": 922000,
+  "otherProviderModels": 0,
+  "promptSurface": "app",
+  "systemPromptSha256": "e25898354eb2e62943390e44d589602fb065e9f37e428bc45077ebdf5f79a83e",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "rounds": [],
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "error",
+    "errorCategory": "other",
+    "refused": false,
+    "contentBlocks": 0
+  },
+  "nativeDisposed": true,
+  "failure": "assistant_not_normal_stop",
+  "dispatches": 1,
+  "queries": 2,
+  "exhausted": null,
+  "sdkMessageHttpAdmitted": 0,
+  "estimatedInputTokensTotal": 12546,
+  "providerInputTokens": 0,
+  "providerUsageReports": 1,
+  "sdkHttp": 0,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [],
+  "sdkResults": [],
+  "otherHttp": 0,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6273,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": null
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-response-http",
+      "model": "gpt-6-luna",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6273,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": null
+    }
+  ],
+  "httpResponses": [
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 429,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "gpt-http",
+      "status": 429,
+      "encoded": false,
+      "retryAfterSeconds": null
+    }
+  ],
+  "observedModels": [],
+  "elapsedMs": 4042,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 4143
+  }
+}

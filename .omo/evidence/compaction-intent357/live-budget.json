@@ -1,0 +1,87 @@
+{
+  "schema": "zgw.compaction-live-budget.v1",
+  "candidate": "5.1.51-zgw.8",
+  "counting": {
+    "sends": "max(runtime dispatches, provider HTTP starts incl. retries (GPT), Claude SDK internal /messages HTTP incl. hidden requests)",
+    "inputTokensEstimated": "ceil(chars/4) of every observed provider request body, admitted before send",
+    "inputTokensProviderReported": "sum of input + cacheRead + cacheWrite from provider usage where reported; null when no response reported usage"
+  },
+  "operatorLimits": {
+    "sends": 12,
+    "wallMs": 720000,
+    "inputTokens": 120000
+  },
+  "runs": [
+    {
+      "provider": "chatgpt-subscription",
+      "scenario": "original357",
+      "status": "FAIL",
+      "failure": "assistant_not_normal_stop",
+      "sends": 2,
+      "dispatches": 1,
+      "queries": 2,
+      "sdkMessageHttp": 0,
+      "httpStatuses": [
+        429,
+        429
+      ],
+      "elapsedMs": 4143,
+      "inputTokensEstimated": 12546,
+      "inputTokensProviderReported": null,
+      "providerUsageReports": 1,
+      "limits": {
+        "dispatches": 6,
+        "queries": 6,
+        "deadlineMs": 360000,
+        "inputTokens": 60000
+      },
+      "resultSha256": "731ff71be71f04c94aaeab91ba2c1f3aa84d1af679a5049db9aeb82eb1be1edc",
+      "providerUsageNote": "the only usage seen is the all-zero usage of the 429 error message; no real provider count"
+    },
+    {
+      "provider": "anthropic-subscription",
+      "scenario": "original357",
+      "status": "PASS",
+      "failure": null,
+      "sends": 6,
+      "dispatches": 6,
+      "queries": 5,
+      "sdkMessageHttp": 6,
+      "httpStatuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "elapsedMs": 19620,
+      "inputTokensEstimated": 57945,
+      "inputTokensProviderReported": 78407,
+      "providerUsageReports": 6,
+      "limits": {
+        "dispatches": 6,
+        "queries": 6,
+        "deadlineMs": 360000,
+        "inputTokens": 60000
+      },
+      "resultSha256": "c3f378d4a21dc0dae346d25ee2f7c4e7d48f65a3e45e32f84c37c766c7d9c8ea"
+    }
+  ],
+  "totals": {
+    "sends": 8,
+    "elapsedMs": 23763,
+    "inputTokensEstimated": 70491,
+    "inputTokensBestAvailable": 90953
+  },
+  "withinLimits": {
+    "sends": true,
+    "wallMs": true,
+    "inputTokensEstimated": true,
+    "inputTokensBestAvailable": true
+  },
+  "perRunNotes": [
+    "chatgpt-subscription: both HTTP starts (original request + one SDK retry) answered 429; no provider usage reported; not rerun",
+    "anthropic-subscription: estimated input 57945 <= per-run share 60000; provider-reported 78407 includes prompt-cache reads and exceeds the 60000 per-run share, total stays within 120000"
+  ]
+}
