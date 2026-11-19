@@ -31,6 +31,7 @@ import { AgentFileStore } from "./agent/files.ts";
 import type { CollaborationLifecycle } from "./agent/collaboration-session.ts";
 import { CollaborationStoreError, collaborationNever } from "./agent/collaboration-types.ts";
 import { type Language, say, serverLanguage, type Text, textIn } from "./server-text.ts";
+import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
 import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:crypto";
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
@@ -276,6 +277,8 @@ export const HUB_TEXT = {
 		ko: "새 엔진 세션으로 교체했습니다 ({reason}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.{extra}" },
 	rotatedAfterFailure: { en: " The previous session file was kept, and messages the engine did not receive will not be sent again automatically.", ko: " 이전 세션 파일은 그대로 남겨 두었고, 받지 못한 메시지는 자동으로 다시 보내지 않습니다." },
 	closeResolved: { en: "Checked whether the session closed. Messages continue in the existing conversation.", ko: "세션 닫기 상태를 확인했습니다. 기존 대화에서 메시지 처리를 계속합니다." },
+	thinkingLevelUnknown: { en: "The thinking level of the previous session was not found. The new session starts at the configured default level. Check the level with /efforts.",
+		ko: "이전 세션의 추론 레벨을 찾지 못했습니다. 새 세션은 설정의 기본 레벨로 시작합니다. /efforts로 레벨을 확인하세요." },
 	closeRecoveryExhausted: { en: "session_close_recovery_exhausted: {error}. The message is kept. Check the engine connection and the session list, then restart the gateway.",
 		ko: "session_close_recovery_exhausted: {error}. 메시지는 보관 중입니다. 엔진 연결과 세션 목록을 확인한 뒤 게이트웨이를 다시 시작하세요." },
 	rotationQuestionClosed: { en: "This question was closed by a session switch. If you answer it in the inbox, the answer goes to the new session.", ko: "세션 교체로 닫힌 질문입니다. 받은편지함에서 답하면 새 세션으로 전달됩니다." },
@@ -358,6 +361,8 @@ interface SessionRetirement {
 	reason: RotationReason;
 	handoff: string;
 	closeAcknowledged?: boolean;
+	/** Bug 369: the retired session's level, read before close; absent in close records of older gateways. */
+	thinkingLevel?: string;
 }
 
 export interface SlashCommand {
@@ -2135,6 +2140,8 @@ export class Hub {
 				pendingMessageCount?: number;
 				retryAttempt?: number;
 				pendingQuestions?: unknown[];
+				thinkingLevel?: unknown;
+				thinkingSelection?: unknown;
 			}>("get_state", { sessionId });
 			const source = this.store.getConversation(convId)?.threadId;
 			if (
@@ -2159,6 +2166,10 @@ export class Hub {
 			) {
 				throw new Error("session_native_busy");
 			}
+			// Bug 369: the level the next session of this conversation starts at. Read before close; without it, keep the old
+			// session rather than start the next one at another level.
+			const thinkingLevel = requestedThinkingLevel(state);
+			if (!thinkingLevel) throw new Error("session_thinking_level_unknown");
 			if (
 				generation !== this.generation || this.omoStatus !== "ready" ||
 				rt.sessionId !== sessionId ||
@@ -2171,7 +2182,7 @@ export class Hub {
 			// Any rotation hands main's open waits of the closed session to the next one (inbox resume); bug 72.
 			this.retireScopedQuestions(convId, sessionId);
 			const retirement: SessionRetirement = {
-				sessionId, sessionPath: source, from, reason,
+				sessionId, sessionPath: source, from, reason, thinkingLevel,
 				handoff: this.buildHandoff(convId, reason, source, handoffThrough),
 			};
 			let closeAcknowledged = false;
@@ -2332,12 +2343,25 @@ export class Hub {
 		rt.statsMessageIndex = 0;
 		rt.notified.clear();
 		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
-		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff);
+		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff, this.retiredThinkingLevel(convId, retirement));
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
 		this.emit(convId, "notice", { kind: "session-rotated", level: "info",
 			message: say(HUB_TEXT.sessionRotated, { reason: this.reasonLabel(retirement.reason, serverLanguage()),
 				extra: retirement.reason === "compaction_failed" ? say(HUB_TEXT.rotatedAfterFailure) : "" }) });
+	}
+
+	/**
+	 * Bug 369: the level the retired session ended at. A close record of an older gateway has none; its session file
+	 * then holds the last level the engine recorded. With neither, the next session starts at the configured default and
+	 * the conversation and log say so.
+	 */
+	private retiredThinkingLevel(convId: string, retirement: SessionRetirement): string | null {
+		const level = retirement.thinkingLevel ?? sessionFileThinkingLevel(retirement.sessionPath);
+		if (level) return level;
+		console.error(`session rotation (${convId}): the retired session's thinking level is unknown; the next session starts at the configured default`);
+		this.emit(convId, "notice", { kind: "thinking-level-unknown", level: "warning", message: say(HUB_TEXT.thinkingLevelUnknown) });
+		return null;
 	}
 
 	private closeTimer(callback: () => void, ms: number): ReturnType<typeof setTimeout> {
@@ -3815,6 +3839,8 @@ export class Hub {
 			}
 		}
 		const resumed = existsSync(sessionPath);
+		// Bug 369: a new session file starts at the conversation's carried level (the level of the session it replaced).
+		const carried = !resumed && typeof agent?.fields.thinking !== "string" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;
 		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
@@ -3825,6 +3851,7 @@ export class Hub {
 			// Native ignores creation defaults when the session file already exists.
 			...(model ?? {}),
 			...(typeof agent?.fields.thinking === "string" ? { thinkingLevel: agent.fields.thinking } : {}),
+			...(carried ? { thinkingLevel: carried } : {}),
 			cwd,
 			permissionPreset: agentSessionPreset(this.options.permissionPreset, agentMode),
 			retain_on_disconnect: true,

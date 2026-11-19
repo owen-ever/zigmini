@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FAKE_MODEL, FAKE_PROVIDER, SECOND_FAKE_MODEL, startHarness } from "./harness.ts";
 
@@ -32,9 +32,12 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 		expect(reopened.state.thinkingSelection).toEqual({ level: "high", source: "explicit" });
 		const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
 		// Since senpi 2026.10.13 (OMO 5.1.33) the per-model thinking memory lives in state.json, not settings.json.
-		const memory = () => JSON.parse(readFileSync(join(h.agentDir, "state.json"), "utf8")).modelThinkingLevels;
+		// Bug 369: the gateway's engine host is session-scoped, so the remembering RPC path does not write it.
+		const memory = () => existsSync(join(h.agentDir, "state.json"))
+			? JSON.parse(readFileSync(join(h.agentDir, "state.json"), "utf8")).modelThinkingLevels
+			: undefined;
 		const remembers = memory();
-		expect(remembers[`${FAKE_PROVIDER}/${FAKE_MODEL}`]).toBe(remembered);
+		expect(remembers?.[`${FAKE_PROVIDER}/${FAKE_MODEL}`]).toBeUndefined();
 		const history = await h.omo.command<{ entries: unknown[] }>("get_entries", { sessionId: reopened.sessionId });
 		const selected = await h.omo.command("extension_request", {
 			sessionId: reopened.sessionId, name: "zgw.set_model",
@@ -62,8 +65,8 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 		});
 		const switchedBack = await h.omo.command<State>("get_state", { sessionId: reopened.sessionId });
 		expect(switchedBack.model.id).toBe(FAKE_MODEL);
-		// Native session-local model memory (senpi#3819) precedes global model memory.
-		// Returning to this model restores medium without changing its global preference.
+		// Bug 369: a session-scoped switch keeps the session's own level (medium) both ways,
+		// without reading or changing the shared preference.
 		expect(switchedBack.thinkingSelection).toEqual({ level: "medium", source: "explicit" });
 		expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
 		expect(memory()).toEqual(remembers);

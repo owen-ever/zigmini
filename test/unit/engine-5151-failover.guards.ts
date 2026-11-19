@@ -30,7 +30,17 @@ const TERRA_TARGETS = [
 // Bug 300: the memory token estimate target has its own pristine-line and behavior guards in engine-5151-memory-receipts.
 const RECEIPTS_PATCH = "omo-5.1.51-memory-receipts.patch";
 const RECEIPTS_TARGETS = ["omo-ai/plugin/extensions/omo.js"] as const;
-const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS];
+// Bug 369: the thinking scope patch's sdk.js and settings-manager.js have their own guards in engine-5151-thinking-scope;
+// its agent-session.js part is replayed here like every other patch, so the whole-file hash of that file still binds.
+const SCOPE_PATCH = "omo-5.1.51-thinking-scope.patch";
+const SCOPE_TARGETS = ["@code-yeongyu/senpi/dist/core/sdk.js", "@code-yeongyu/senpi/dist/core/settings-manager.js"] as const;
+const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS, ...SCOPE_TARGETS];
+
+/** The patch without the file sections of `drop` (sections start at their `--- a/<path>` header). */
+function withoutSections(patch: string, drop: readonly string[]): string {
+	const sections = patch.split(/(?=^--- a\/)/m);
+	return sections.filter((section) => !drop.some((path) => section.startsWith(`--- a/${path}\n`))).join("");
+}
 
 type Manifest = {
 	readonly upstream: { readonly omo: string; readonly senpi: string };
@@ -609,7 +619,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 	for (const patch of manifest.patches) {
 		// The three catalog targets have separate pristine-line and behavior guards in engine-5151-terra.
 		if (patch === TERRA_PATCH || patch === RECEIPTS_PATCH) continue;
-		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path: string) => {
+		const diff = readFileSync(join(root, "host/omo-check/patches", patch), "utf8");
+		for (const [path, text] of applyPatch(patch === SCOPE_PATCH ? withoutSections(diff, SCOPE_TARGETS) : diff, (path: string) => {
 			const value = sources.get(path);
 			if (value === undefined) throw new Error(`engine_5151_pristine_missing:${path}`);
 			return value;
@@ -631,8 +642,8 @@ export async function load(src: string, root: string): Promise<Modules> {
 		integrity: () => {
 			deepStrictEqual(fixture.upstream, { omo: "5.1.51", senpi: "2026.10.27-1" });
 			deepStrictEqual(manifest.upstream, fixture.upstream);
-			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1)]);
-			strictEqual(manifest.files.length, 75);
+			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1), SCOPE_PATCH]);
+			strictEqual(manifest.files.length, 77);
 			deepStrictEqual(manifest.files.filter((file) => !originals.has(file.path.replace(/^node_modules\//, "")))
 				.map((file) => file.path.replace(/^node_modules\//, "")), SEPARATE_TARGETS);
 			for (const [path, expected] of Object.entries(fixture.dependencyHashes)) {

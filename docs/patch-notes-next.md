@@ -274,7 +274,13 @@
   - 새로 여는 main·작업 세션: 게이트웨이가 레벨을 넘기지 않으므로 이 맥의 공유 기억값(모델별)을 그대로 씁니다. main 세션은 6시간 이상·20분 쉼이면 자동 교체되므로 그때마다 다시 정해집니다.
   - 모델 전환: `PUT /api/model`이 열린 모든 대화 세션의 레벨을 새 모델의 공유 기억값으로 바꿉니다. 작업 세션도 같은 엔진 전환 순서를 씁니다(11/19 14:42:15 KST `zgw-work-c73df03b….jsonl` 7899줄, opus-5-5 `low`).
   - 다른 세션 조작: 이 맥의 어느 OMO 세션(게이트웨이 main·작업, 터미널 OMO)이든 기억하는 레벨 변경을 하면 이후 같은 모델로 시작하거나 전환하는 모든 세션의 레벨이 바뀝니다. 이미 열린 세션의 현재 레벨은 그 세션의 전환·명령 때만 바뀝니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 이번 기록은 원인 조사만이며 코드는 바꾸지 않았습니다.
+- **수정 계획(작업 7487d263, 덮어쓰기·재적용·주기 보정 없음):**
+  - 엔진 패치 `omo-5.1.51-thinking-scope.patch`(매니페스트 revision 7, `5.1.51-zgw.7`): 브리지가 엔진 호스트를 `ZGW_THINKING_SCOPE=session`으로 띄웁니다. 이 프로세스의 `SettingsManager`는 공유 기억(`modelThinkingLevels`, `modelLastOnThinkingLevels`)을 읽지도 쓰지도 않습니다. `/efforts`·`/reasoning`, RPC `set_thinking_level`, 확장 API가 모두 이 한 지점을 지납니다. 모델 전환은 세션 자신의 레벨을 그대로 씁니다. 터미널 OMO는 이 변수가 없어 동작이 그대로입니다.
+  - 새 대화의 시작 레벨: settings.json `defaultThinkingLevel`(읽기만, 운영자 결정 D1).
+  - main 세션 교체: 닫기 전에 엔진 상태에서 레벨을 읽어 새 세션 파일의 시작 레벨로 넘깁니다. 읽지 못하면 교체를 하지 않습니다.
+  - 새 작업 세션: 작업을 만들 때 main의 실제 현재 레벨을 작업 기록에 저장하고 그 값으로 시작합니다(결정 D2). 엔진 상태를 읽지 못하면 main 세션 파일의 마지막 레벨 기록을 쓰고 로그를 남깁니다. 둘 다 없으면 작업 시작을 거절합니다(`main_thinking_level_unavailable`).
+- **담당 / 예정 버전 / 상태:** 작업 7487d263 / 다음 beta / 수정 완료·배포 대기. 엔진 빌드 `5.1.51-zgw.7`은 다음 운영 업데이트(`zigmini update`) 때 설치됩니다.
+- **근거(수정):** `src/thinking-scope.ts`, `src/hub.ts`(교체 레벨 승계), `src/work.ts`(작업 시작 레벨), `host/omo-bridge/bridge.ts`, `host/omo-check/patches/omo-5.1.51-thinking-scope.patch`, `.omo/evidence/bug369-thinking-scope/README.md`.
 - **근거:** 위 세션 기록 줄, `~/.zigmini/logs/gateway.log` 39422~39490줄, `~/.zigmini/logs/bridge-b.log` 28788·32313~32335줄, `~/.omo/agent/state.json`(수정 2026-11-19 15:26:53 KST, 현재 opus-5-5 `medium`), 엔진 `session-worker.js` 오프셋 9762210·9766149·14697248·15339300·15371222, `src/hub.ts:200-201,1190-1199,2133,2398-2409,3586,3613-3627`, `src/main.ts:1052-1056`, `host/omo-bridge/model-control.ts:43-50`. 조사 작업 afc13590.
 
 ### 359. main 도구 zgw_work_get이 작업의 commands·updates를 상한 없이 모두 돌려줌
@@ -390,6 +396,163 @@
 - **담당 / 예정 버전 / 상태:** 작업 1df10895 / 다음 beta / 설정 화면 숨김은 수정 완료·배포 대기. 기능 연결은 개선 375(미착수).
 - **근거:** `src/formal-verification.ts:36`(설명 문구), `web/i18n/main.js:401`(웹 상세 문구), `src/formal-verification.ts:331-354`(모델 없으면 건너뜀), `package.json:66`, `src/agent-rules.ts:32-36`. 줄 번호는 dev `cbb0f5e5` 기준입니다.
 
+### 378. 세션을 열지 않은 지정모델 에이전트 대화에 "정의 변경" 배지가 뜬 것처럼 기록됨 (QA 측정 착오, 화면 결함 아님)
+
+- **발견(2026-11-19 KST):** 작업 2db2011d(개선 348·버그 347·버그 298)의 F3 QA가 "덧붙이는 관찰 2"로 적었습니다. 원인은 그때 확인하지 않았습니다.
+- **증상:** F3 보고서의 `conv` 값에 "F3 Designated ⚠The definition changed Press New session to apply…"가 들어 있습니다. 세션을 아직 열지 않은 지정 에이전트 대화(F3 Designated, F3 Outside)에 배지가 보인다고 읽혔습니다.
+- **원인(확인됨): 화면 결함이 아니라 QA 드라이버의 수집 방식 착오입니다.**
+  - 드라이버는 `#agent-head`가 보일 때 그 `textContent`를 `conv`로 저장합니다(F3 `driver/qa-a.ts:46`). `textContent`는 `hidden` 자식의 글도 포함합니다.
+  - 배지 `#agent-stale`은 `hidden` 상태로 `#agent-head` 안에 있고, 기본 글 "The definition changed"와 안내 글을 늘 가지고 있습니다(`web/index.html:63-67`). 배지 표시는 `agentEls.stale.hidden = !notice.shown`이 정합니다(`web/app.js:5789`).
+  - 서버도 세션을 연 적이 없는 대화는 stale로 보지 않습니다. `opened`는 열린 세션이나 `agent.applied` 기록이 있을 때만 참이고, `stale = opened && appliedSha !== merged.sha`입니다(`src/agent/api.ts:107-108`).
+  - 같은 글이 지정이 없는 F3 Plain, F3 Plain Two의 `conv` 값에도 들어 있습니다(F3 `A/A-report.json:140`, `:223`).
+  - 같은 순간의 캡처에는 배지가 없습니다. 머리줄에 "Session not started"만 보입니다(F3 `A/A-designated-header-en-1280-dark.png`).
+- **영향 범위:** 사용자 화면 영향은 없습니다. 이 드라이버 방식을 다시 쓰는 QA는 배지 판정을 잘못할 수 있습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. QA 드라이버가 보이는 요소의 글만 읽게 합니다(`innerText` 사용, 또는 `#agent-stale.hidden`을 따로 기록).
+  2. 제품 코드는 바꾸지 않습니다. 운영자가 이 기록만으로 충분하다고 보면 항목을 닫습니다(main 결정 후보).
+- **근거:** 2db2011d 통합 트리(`test/agent-model348-a-int` `c510be74`)의 `.omo/evidence/agent-model348-middlebug-20261114/final/F3-qa.md:65`, `final/F3/A/A-report.json:71,118,140,223`, `final/F3/driver/qa-a.ts:46`. 줄 번호는 dev `88268720` 기준입니다(F3 증거 경로는 위 통합 트리 기준).
+
+### 379. 영어 화면에 한국어 알림이 보임: 저장된 서버 알림이 만든 때의 언어로 남음
+
+- **발견(2026-11-19 KST):** 작업 2db2011d의 F3 QA가 "덧붙이는 관찰 3"으로 적었습니다. 영어 화면에서 빠르게 여러 번 보낸 뒤 한국어 알림 "메시지의 실행 소비를 확인하지 못했습니다…"가 한 번 보였습니다.
+- **증상(확인됨):** 캡처 `final/F3/B/B-file-picker-en-1280-light.png`(21:37)의 main 대화에 "Notice: 메시지의 실행 소비를 확인하지 못했습니다. 기록을 보존하며 자동 재전송하지 않습니다."가 보입니다. 이 알림은 앞선 "hello f3 ko-1280-dark" 메시지 바로 뒤에 있습니다. 같은 게이트웨이에서 한국어 회차를 먼저 돌렸다는 뜻입니다.
+- **원인:**
+  - **확인됨:** 서버 알림 글은 만들 때 게이트웨이 전체 UI 언어로 고정됩니다. `say()`는 그때의 언어로 글을 만들고(`src/server-text.ts:31`), 파일 머리말도 "이미 기록에 저장된 알림은 만든 때의 언어를 유지한다"고 적습니다(`src/server-text.ts:5-9`). 이 알림은 `HUB_TEXT.inputConsumptionUnknown`을 `say()`로 만들어 `notice` 이벤트의 `message`에 넣습니다(`src/hub.ts:271`, `:1833`). 웹은 그 `message`를 그대로 그립니다(`web/app.js:1467-1470`). 그래서 언어를 바꾼 뒤에도 옛 알림은 옛 언어로 보입니다.
+  - **확인됨:** F3 B 드라이버는 같은 게이트웨이에서 `PUT /api/settings/language`로 언어를 바꿔 가며 회차를 돌립니다(F3 `driver/qa-b.ts:186-193`).
+  - **모름:** 가짜 모델로 빠르게 보낼 때 왜 "실행 소비 확인 불가"(`user-input-consumption-unknown`)가 났는지는 확인하지 않았습니다. 이것은 언어 문제와 따로 봐야 합니다.
+- **영향 범위:** 운영자가 UI 언어를 바꾸면, 그 전에 쌓인 서버 알림·오류 글이 대화 기록에서 옛 언어로 보입니다. 웹과 앱 모두 해당할 수 있습니다(앱은 확인하지 않음, 추정).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 알림 이벤트에 이미 있는 `kind`와 값으로 화면 쪽 사전에서 글을 고릅니다. `message`는 모르는 `kind`의 대체 글로만 씁니다.
+  2. 서버가 기록을 내보낼 때 `kind`로 지금 언어의 글을 다시 만듭니다.
+  3. 지금 설계(만든 때 언어 유지, 개선 253)를 그대로 두고 문서에만 적습니다(main 결정 후보).
+- **근거:** 위 파일:줄(dev `88268720` 기준), 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/final/F3-qa.md:66`, `final/F3/B/B-file-picker-en-1280-light.png`(파일 시각 2026-11-19 21:37).
+
+### 380. 1280 폭 에이전트 편집기에서 목록 밖 모델 이름이 잘림 (개선 348 브랜치)
+
+- **발견(2026-11-19 KST):** 작업 2db2011d의 F3 QA가 "덧붙이는 관찰 4"로 적었습니다. 값과 동작은 맞습니다.
+- **증상(확인됨):** 편집기 "Model" 행에서 목록 밖 저장값 "ghost/ghost-9 (not in the list)"가 "ghost/ghost-9 (not in th"까지만 보입니다(F3 `A/A-editor-outside-en-1280-dark.png`). 넓은 화면인데도 선택창 오른쪽에 빈 공간이 남습니다.
+- **원인(확인됨):** 모델 선택창은 `pe-input pe-select pe-model-select` 클래스를 씁니다(통합 트리 `web/app.js:6263`). `.pe-input.pe-select { flex: 0 1 180px; }`가 폭을 약 180px로 묶습니다(통합 트리 `web/style.css:756`, dev `:754`). `pe-model-select`에는 CSS 규칙이 없습니다. 목록 밖 표시는 이름 뒤에 "(not in the list)"/"(목록에 없음)"을 붙여 글이 더 깁니다(통합 트리 `web/i18n/agents.js:42`, `:168`).
+- **영향 범위:** 개선 348 브랜치(`feat/agent-model-picker-348`)의 웹 에이전트 편집기입니다. dev에는 아직 이 표시가 없습니다. 긴 모델 ID(공급자/모델)도 같은 폭 제한을 받습니다(추정, 캡처 없음). Android에는 에이전트 편집기가 없습니다.
+- **담당 / 예정 버전 / 상태:** 미배정(개선 348 작업에 넣을 수 있음) / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. `.pe-model-select`에 더 넓은 기준 폭을 줍니다(예: `flex: 1 1 240px`). 좁은 화면에서는 줄바꿈을 유지합니다.
+  2. "(not in the list)"를 선택창 밖 상태 줄에 쓰고, 선택창에는 모델 ID만 둡니다.
+  3. 선택창에 `title`로 전체 글을 줍니다(보조 수단).
+- **근거:** 위 파일:줄, 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/final/F3-qa.md:67`, `final/F3/A/A-report.json:388`(`selectedText`).
+
+### 381. 설치된 `zigmini scan`이 가끔 기준값 확인 실패(종료 코드 3)로 끝나고, 다시 돌리면 통과함
+
+- **발견:** 2026-11-19 KST에 세 번 보였습니다.
+  - 작업 2db2011d의 A 통합 gate에서 두 번(`baseline_probe_failed`). 바로 뒤 `/api/health`와 개정 확인 경로는 200을 돌려주었고, 다시 돌린 scan은 통과했습니다(통합 트리 `models/task5-int-rerun-gate.json` `scan_notes`, `models/manifest.md:82`). 실패 시각은 기록되지 않았습니다.
+  - 작업 1df10895(버그 377)에서 한 번. 1회차 종료 3(`status not_scanned`, `didScan false`, `freshness probe_failed`), 2회차 종료 0이었습니다(dev `.omo/evidence/formal-hide-1df10895/zigmini-scan.txt`, 커밋 시각 19:41).
+- **증상(확인됨):** scan은 검사 전에 운영 게이트웨이의 `GET /api/settings/security-check/baseline/revision`을 한 번 부릅니다. 이 확인이 `probe_failed`이면 검사를 하지 않고 종료 3으로 끝납니다. 재시도는 없습니다.
+- **원인:**
+  - **확인됨(판정 규칙):** 연결·헤더·본문·JSON 해석을 모두 합쳐 1,000ms 예산입니다(`src/security/revision-probe.ts:70-95`). 연결이 된 뒤 예산을 넘기면 `probe_failed`입니다(`:88`). 연결 뒤 오류나 연결 거부가 아닌 오류도 `probe_failed`입니다(`:129`). 200이 아니거나 JSON이 아닌 응답도 `probe_failed`입니다(`:105`).
+  - **확인됨(평소 응답 시간):** 2026-11-19 이 작업에서 같은 경로를 15번 불렀습니다. 모두 200이고 전체 시간은 0.3~27ms였습니다. 평소에는 예산의 3% 안입니다.
+  - **추정:** 실패 때 게이트웨이 이벤트 루프가 1초 넘게 막혔거나(같은 맥의 무거운 시험 동시 실행 등), 연결 직후 오류가 났습니다.
+  - **모름:** 세 실패가 시간 초과인지, 오류 코드인지, 응답 상태인지 알 수 없습니다. scan 출력은 `freshness probe_failed`만 남기고 이유와 걸린 시간을 남기지 않습니다.
+- **영향 범위:** dev 머지 전 scan 확인이 가끔 실패해 다시 돌려야 합니다. 검사 결과 자체(발견 건수)에는 영향이 없습니다. 실패가 "발견"(종료 1)으로 바뀌지는 않습니다.
+- **관련 항목:** 버그 346(scan이 `secret-rules.ts`를 못 찾음), 버그 352(revision-probe 변이 생존)와는 원인이 다릅니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. `probe_failed`의 이유(시간 초과, 상태 코드, 오류 코드)와 걸린 시간을 출력과 요약 줄에 남깁니다. 원인 확인을 먼저 합니다.
+  2. `probe_failed`일 때 짧게 한 번만 다시 확인합니다. 기준이 낡음(`stale`)·불일치(`mismatch`)는 다시 확인하지 않습니다.
+  3. 게이트웨이 쪽에서 이 경로의 느린 응답(예: 500ms 넘음)을 로그에 남깁니다.
+- **근거:** 위 파일:줄(dev `88268720` 기준), 2db2011d 통합 트리 `.omo/evidence/agent-model348-middlebug-20261114/models/manifest.md:82`, `models/task5-int-rerun-gate.json:31`, dev `.omo/evidence/formal-hide-1df10895/zigmini-scan.txt`.
+
+### 383. 작업 세션의 컨텍스트 압축 실패(`incomplete`)가 원인 없이 "고장"으로만 보고되고, 실패 이유는 어디에도 남지 않음
+
+- **발견:** 2026-11-19 KST. 작업 2db2011d(개선 348·버그 347·버그 298)의 세션에서 작업 감시자가 20:12와 20:20에 "고장 (컨텍스트 압축 실패: incomplete)"을 main에 보고했습니다. 두 번 모두 세션은 그 뒤에도 계속 진행했고, 작업은 기술 검증을 끝냈습니다. 운영자 지시 "세션 컴팩션 실패한 원인 확인해."로 조사했습니다(작업 397e9860).
+- **증상(확인됨):**
+  - 세션 파일 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-c73df03b….jsonl`(68,611,635바이트, 2026-11-14부터 명령 28개)에는 실패한 압축의 기록이 없습니다. 이 파일의 `compaction` 항목은 성공한 6건뿐입니다(11-14, 11-15 두 번, 11-16, 11-17, 11-19 20:43:45).
+  - 실패 무렵 맥락은 약 818,000~850,000 토큰이었습니다(대화 모델 `claude-opus-5-5`, 20:13:11 818,491, 20:20:12 849,089 토큰). 다음 성공은 20:43:45의 미리 만든(speculative) 요약입니다. 요약 모델은 `anthropic-subscription/claude-sonnet-5-5`, 압축 전 890,222 토큰, 요약 7,039자입니다. 그 뒤 첫 응답은 181,788 토큰이었습니다(세션 파일 10107·10113·10131행).
+  - 게이트웨이 로그(`~/.zigmini/logs/gateway.log`)의 `compaction_failed` 줄 18개는 모두 main 대화의 것입니다. 작업 세션의 실패 줄은 없습니다.
+- **원인:**
+  - **확인됨(판정 위치와 입력):** 감시자는 엔진의 `compaction_end` 이벤트만 봅니다. 차단 압축(`blocking`이 false가 아니고 reason이 `speculative`·`idle`이 아님)이 실패하면 `lastError`를 `compaction_failed`로 두고, 메시지는 엔진이 준 `failure.kind`입니다(`src/work-watch.ts:442-451`, `src/omo/client.ts:36-53`). `lastError`가 있으면 판정은 바로 "고장"입니다(`src/work-watch.ts:260`). 다음 `agent_start`나 오류 없는 응답이 오면 지웁니다(`:410-414`, `:438`). 세션 기록이나 크기는 판정에 쓰지 않습니다.
+  - **확인됨(작업 실패의 이유가 사라짐):** 작업 경로는 DB 관찰 기록에 `failureKind`와 `requestId`만 남깁니다(`src/work-watch.ts:386-396`). 공급자·모델·오류 문구·입력 토큰을 남기는 `compaction_failed` 로그는 main 대화 경로에만 있습니다(`src/hub.ts:2077`, 호출 `:2940`). 엔진도 실패한 압축을 세션 파일에 쓰지 않습니다. 그래서 이번 두 실패의 실제 이유는 남아 있지 않습니다.
+  - **확인됨(엔진에서 `incomplete`가 나오는 곳):** 설치 엔진 `5.1.51-zgw.6`의 `@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/` 기준입니다. 패치 소스는 `host/omo-check/patches/omo-5.1.51-compaction-port.patch`(1304·1381·2090·2108행)와 `omo-5.1.51-compaction-recovery.patch`(863행)입니다.
+    1. 요약이 바뀐 보호 작업 의도를 돌려줌: "Compaction changed protected task intent"(`speculative.js:405`). 요청은 성공했지만 요약의 원래 요청 블록이 세션에 저장된 것과 다르면 버립니다.
+    2. 요약 응답이 정상 종료(`stopReason: stop`)가 아니거나 도구 호출이 섞임: "Compaction summary did not finish normally"(`speculative.js:129`).
+    3. 공급자 스트림이 중간에 잘림(`upstream_stream_truncated`, `speculative.js:103`·`:165`).
+    4. 미리 만들던 요약 작업을 가져왔는데 결과가 비어 있음: "Warm compaction returned no result"(`index.js:363`).
+    5. 엔진 기본 경로의 요약이 비어 있음: "Compaction returned no summary"(`index.js:386`).
+  - **확인됨(세션이 계속 진행한 이유):** 압축이 실패하면 엔진은 "Compaction failed; previous context retained"로 끝내고 이전 맥락을 그대로 씁니다(`index.js:331`, `:392`). 차례 시작 전 압축이 실패하면 그 차례만 멈춥니다(`ctx.abort("system")`, `index.js:497`·`:517`). 실패 때 맥락(약 850,000 토큰)이 모델 창 안에 있었으므로 다음 차례는 그대로 돌았습니다. 20:43:45의 미리 만든 요약이 성공해 맥락이 줄었습니다.
+  - **추정(가장 유력한 하위 원인):** 1번 보호 의도 검사입니다. 이 설치의 게이트웨이 로그에 남은 `incomplete` 8건은 모두 이 검사이고, 입력 토큰 0·요청 여부 미상으로 남았습니다(`gateway.log` 13155·13162·32385·32405·32408·33032·33058·33955행, main 대화). 이 작업의 보호 의도는 첫 명령("1ce8ac0d-… 구현 작업 진행시켜")이고, 그 뒤 명령이 28개 쌓였습니다. 요약 모델이 새 명령을 원래 요청에 섞으면 이 검사가 요약을 버립니다. 같은 일을 다루는 계획은 개선 357입니다.
+  - **추정(실패 시점):** 세션 파일에서 차례가 "실행 중"이 된 뒤 엔진 차례 시작까지의 간격은 20:12:55.922→20:12:56.099(0.2초), 20:19:26.565→20:20:06.240(40초)입니다(9840·9841, 9903·9910행). 20:12는 이미 실패한 미리 만든 요약을 바로 가져온 경우, 20:20은 차례 시작 전 압축이 약 40초 돌다 실패한 경우와 맞습니다. 이벤트 시각이 기록되지 않아 확인하지 못했습니다.
+  - **추정에서 뺀 후보:** 감시자의 오판(압축은 성공했는데 실패로 판정)은 아닙니다. 두 시각에 성공한 `compaction` 항목이 없습니다. 맥락 초과(`context_budget`)와 시간 초과(`timeout`)도 아닙니다. 엔진은 이 둘을 따로 분류합니다(`speculative.js:106-113`). wake 알림과의 경쟁은 4번 경로로만 가능하고, 근거는 없습니다.
+  - **모름:** 두 실패가 위 1~5 중 어느 것인지, 요약 모델과 걸린 시간.
+- **영향 범위:** 압축이 실패한 작업 세션. 작업은 계속 진행하는데도 main은 "고장"을 받고, 원인을 볼 수 없어 조사가 필요해집니다. 같은 이유로 실패가 반복되면 맥락이 모델 창에 가까워집니다. main 대화는 버그 223의 로그와 버그 224의 새 세션 복구가 있지만, 작업 세션에는 둘 다 없습니다.
+- **관련 항목:** 개선 357(압축 때 요청 원문 보존, 보호 의도 검사 대상), 버그 223·224(main 대화의 압축 실패 로그와 2회 연속 실패 복구, 출하됨), 버그 8·개선 14(작업 감시자 한계). 이 항목은 작업 세션 쪽의 기록과 판정만 다룹니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 작업 세션의 차단 압축 실패도 main과 같은 `compaction_failed` 로그 한 줄로 남깁니다(작업 ID, 공급자·모델, 정리한 오류 문구, 입력 토큰). 원인 확인을 먼저 합니다.
+  2. 관찰 기록(`compaction_state`)에 정리한 오류 문구와 모델을 함께 둡니다.
+  3. 엔진이 이전 맥락을 지키고 계속 진행하는 실패는 "고장" 대신 경고로 보입니다. 연속 실패나 차례 중단이 반복될 때만 "고장"으로 올립니다.
+  4. 하위 원인이 1번으로 확인되면 개선 357로 넘깁니다.
+- **근거:** 위 파일:줄(dev `25fdabb0` 기준), 설치 엔진 파일:줄, 세션 파일 9840~9927행·10107~10131행, `~/.zigmini/logs/gateway.log`의 `compaction_failed` 줄.
+- **실제 원인 분석(2026-11-19, 작업 485f6715):**
+  - **확인됨(실패 분기):** 두 실패는 위 1번, 보호 의도 글자 비교 검사(`speculative.js:403-405`)입니다. 실패 이유는 엔진 밖에 남아 있었습니다. 엔진 압축 로그(`~/.omo/agent/logs/compaction.log`)와 Claude SDK 요청 기록(`~/.claude/projects/<저장소 경로 이름>/`)입니다. 20:06~20:43 KST에 차단 압축 실패는 2번이 아니라 11번이었고, 요약 응답 11건은 모두 정상 종료했지만 의도 블록 글자가 저장본(868자)과 달랐습니다. 20:43:45 응답 1건만 같아서 적용되었습니다.
+  - **확인됨(재현):** 같은 응답 12건을 모델 호출 없이 엔진 코드에 넣으면 패치 엔진은 11건 `incomplete`·1건 수용, 원본 5.1.51은 12건 모두 수용입니다.
+  - 이 검사와 원인은 버그 385에 따로 적었습니다. 이 항목은 작업 세션 실패의 기록과 판정만 다룹니다. 위 "추정(가장 유력한 하위 원인)"은 확인되었고, "추정(실패 시점)"은 맞습니다. 20:12는 이미 실패한 미리 만든 요약(세대 48)을 넘겨받은 경우이고, 20:20은 차단 압축 새 요청(세대 50)이 약 39초 돌다 실패한 경우입니다.
+  - 증거: `.omo/evidence/compaction-cause-485f6715/`.
+
+### 385. 패치 엔진의 보호 의도 글자 비교 검사가 요약 모델의 의도 갱신을 실패로 처리해 압축이 반복 실패함
+
+- **발견:** 2026-11-19 KST. 운영자 지시 "원인 분석 다시해."로 버그 383의 실패를 엔진 흐름 추적·원본 비교·재현으로 조사했습니다(작업 485f6715).
+- **증상(확인됨):**
+  - 작업 2db2011d 세션에서 2026-11-19 20:06~20:43 KST에 요약 요청 12건이 나갔고 11건이 `incomplete` "Compaction changed protected task intent"로 버려졌습니다. 차례 시작 전 압축 실패마다 그 차례가 중단되었고, 연속 3번 실패로 차단기가 3번 열렸습니다(20:14:55, 20:24:02, 20:38:33).
+  - 같은 날 15:08~19:34 KST에도 이 세션의 미리 요약 13건 중 12건이 같은 이유로 쓸 수 없는 결과였습니다. 임계값 아래라 버려져 보이지 않았습니다.
+  - main 대화의 `incomplete` 8건(`gateway.log` 13155·13162·32385·32405·32408·33032·33058·33955행, 요약 모델 GPT)도 같은 검사 문구입니다.
+- **원인:**
+  - **확인됨(검사):** 패치 엔진은 요약 응답의 `<task-intent>` 블록이 저장된 의도와 한 글자라도 다르면(`!==`) 요약 전체를 버립니다(`speculative.js:403-405`, 설치 엔진 `5.1.51-zgw.6`). 응답에 블록이 없으면 검사하지 않습니다.
+  - **확인됨(프롬프트와 코드의 충돌):** update 프롬프트는 블록을 다시 내게 하면서 글자 그대로 복사하라는 지시는 없습니다. 블록 뒤에 "Newer explicit user steering overrides it."를 붙이고(`prompts.js:7-14`), R3는 "Latest explicit user steering governs the current goal"입니다(`prompts.js:22`). 모델이 새 지시를 의도에 넣으면 코드가 실패로 처리합니다. 실패 응답에는 "최신 사용자(main) 지시(command_seq 19~27)가 우선합니다" 같은 문장이 들어갔습니다.
+  - **확인됨(게이트웨이에만 있음):** 원본 5.1.51(npm 묶음과 같음)과 직접 쓰는 OMO(전역 `omo-ai 5.1.55`)에는 이 검사가 없고, 새 의도를 그대로 저장합니다(원본 `speculative.js:306`). 검사는 `host/omo-check/patches/omo-5.1.35-compaction-intent.patch`에서 들어와 5.1.51 포트 패치까지 이어졌습니다. 같은 응답 12건을 원본 엔진 코드에 넣으면 모두 수용됩니다.
+  - **확인됨(작용 요인):** 보호 의도는 사용자 원문이 아니라 첫 압축에서 요약 모델이 쓴 868자 해석문입니다. 직전 압축 뒤 작업 명령 9건과 자동 계속 72건이 쌓였습니다. 11-19 14:42 KST에 대화 모델이 Claude로 바뀌어 요약 모델이 `gpt-6-luna`에서 `claude-sonnet-5-5`로 바뀌었습니다. luna는 5번 모두 글자 그대로 복사했고, sonnet은 이 세션 25번 중 2번, 이 맥의 SDK 기록 전체 77번 중 34번만 같았습니다.
+  - **모름:** main 대화 GPT 실패 8건의 응답 원문(보존되지 않음). 같은 "새 지시 반영" 때문인지는 버그 383 로그 개선 뒤 다음 실패에서 확인합니다.
+- **영향 범위:** 이전 요약에 보호 의도가 있는 모든 main·작업 세션의 압축. 실패하면 차례가 중단되고, 맥락이 줄지 않으며, 약 70만 토큰 요약 요청이 반복됩니다(이번 창 12번, 사용량은 세션 기록에 없음, 버그 362). 모델이 글자 그대로 복사할 때까지 계속됩니다.
+- **관련 항목:** 개선 357(이 검사를 대체하는 계획, 미착수), 버그 383(작업 세션 실패의 기록·판정), 버그 223·224(main 로그와 복구, 이 검사는 바꾸지 않음), 버그 362(요약 사용량).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 모델이 의도 블록을 다시 쓰지 않게 하고, 코드가 저장된 의도를 그대로 붙입니다(개선 357 방향). 또는 다르면 실패 대신 저장 의도를 유지하고 경고 로그만 남깁니다.
+  2. 프롬프트에서 블록 출력 요구를 빼거나, 남기면 "글자 그대로 복사"로 바꾸고 "새 지시 우선" 문장은 요약 본문 지시로 옮깁니다.
+  3. 보호 대상을 코드가 잡은 사용자 원문(첫 명령과 명시적 변경 명령)으로 바꿉니다.
+  4. 실패 때 원본처럼 결정적 대체 압축을 쓰거나, 같은 원인이 반복되면 다음 요청을 멈춥니다.
+- **근거:** `.omo/evidence/compaction-cause-485f6715/`(흐름도 `flow.md`, 원본·입력·과거 버그 표 `compare.md`, 시각표와 재현 `replay-results.md`, 재현 시험 원본 `replay.test.ts.txt`). 설치 엔진 파일:줄은 `5.1.51-zgw.6` 기준입니다.
+
+### 384. 협업 계약 시험 픽스처가 Finder AppleScript로 휴지통 이동을 하다가 임시 폴더를 남기고, 늦게 실행된 이동이 운영자에게 암호 창을 띄움
+
+- **발견:** 2026-11-19 KST. 운영자가 `zgw-contract-collaboration-*` 폴더의 휴지통 이동에 암호를 요구받았다고 지적했습니다. 운영자는 같은 문제를 전에도 지적했습니다. 그때의 기록은 노트와 기억에 없습니다. 조사: 작업 e2e9d6b7.
+- **증상(확인됨):**
+  - `$TMPDIR`에 `zgw-contract-collaboration-ufOhDQ`(22:22), `-zukOTF`(22:23), `-9hSkcR`(22:23) 세 폴더가 남았습니다. 시각은 KST입니다.
+  - 22:26:15~22:27:47에 macOS 암호 창(SecurityAgent)이 세 번 떴습니다. 권한 이름은 `com.apple.desktopservices.scripted`입니다(스크립트가 요청한 Finder 파일 작업). 세 번 모두 암호 입력으로 승인되었습니다(22:26:24, 22:26:27, 22:27:47).
+  - 승인 뒤에도 세 폴더는 그대로 남아 있습니다.
+- **원인:**
+  - **확인됨(폴더를 만드는 곳):** `test/fixtures/agent-collaboration-rig.ts:65`가 `mkdtempSync(join(tmpdir(), "zgw-contract-collaboration-"))`로 격리 홈을 만듭니다. 이 픽스처를 쓰는 시험은 `test/contract/agent-collaboration-fixture.contract.test.ts`의 세 시험입니다(`:28`, `:50`, `:61`). 시험 하나가 폴더 하나를 만들므로 남은 폴더 세 개와 수가 맞습니다.
+  - **확인됨(정리 방법):** 정리 함수 `trash()`(`agent-collaboration-rig.ts:46-53`)는 `osascript -e 'tell application "Finder" to delete POSIX file …'`로 Finder에게 이동을 맡깁니다. 10초 안에 끝나지 않으면 오류를 던집니다(`within(..., 10_000)`, `:51`). `within()`은 시간 초과 때 거절만 하고 `osascript`를 끝내지 않습니다(`test/contract/question-notifications.harness.ts:40-46`). 그러면 `rootTrashed`가 false로 남고 `fixture_teardown_incomplete`로 실패합니다(`:111`, `:115`). 폴더는 지우지 않고 남깁니다.
+  - **확인됨(시스템 로그, `log show` 22:20~22:45):**
+    1. 22:22:27~28: `osascript` 세 번이 각각 0.2초 안에 끝났습니다.
+    2. 22:22:32.858: Finder가 휴지통 비우기를 시작했습니다(`Trash being emptied = yes`). 누가 비우기를 시작했는지는 모릅니다.
+    3. 22:22:51, 22:23:01, 22:23:12: `osascript` 세 번이 시작했습니다. 각각 정확히 120초 뒤(22:24:51, 22:25:02, 22:25:12)에 끝났습니다. 120초는 AppleEvent의 기본 응답 대기 시간입니다. Finder가 휴지통을 비우는 동안 삭제 요청에 답하지 않았습니다. 픽스처는 10초에서 이미 실패로 끝났습니다.
+    4. 22:26:15.889: 휴지통 비우기가 끝났습니다(`Trash being emptied = no`). 바로 뒤 Finder가 쌓아 둔 이동 세 건(대상 이름 33자, 끝 글자 Q·F·R = ufOhDQ·zukOTF·9hSkcR)을 실행했습니다. 첫 시도는 `needsAuthentication: false`로 끝났고, Finder가 곧 위 권한을 요청해 암호 창이 떴습니다. 승인 뒤 다시 시도한 이동도 `resultingPath`가 비어 있고, 폴더는 남았습니다.
+  - **추정(암호를 요구한 이유):** 요청을 보낸 `osascript`는 120초 시간 초과로 이미 끝났습니다. Finder는 보낸 쪽이 사라진 스크립트 작업을 나중에 실행했습니다. 그래서 권한 없는 첫 시도가 실패하고 관리자 인증으로 다시 시도한 것으로 봅니다. 같은 폴더 종류를 휴지통 비우기 전(1번)에 옮길 때는 암호 창이 없었습니다.
+  - **확인됨(폴더 자체는 원인이 아님):** 세 폴더의 메타데이터를 `ls -laOR`, `ls -le`, `xattr`(이름만)로 보았습니다. 모든 항목의 주인은 현재 사용자입니다. 잠금 플래그(`uchg`, `schg`), ACL, 소켓, 링크, 쓰기 금지 파일이 없습니다. 확장 속성은 `com.apple.provenance`뿐입니다. 상위 `$TMPDIR` 폴더에는 `sunlnk` 플래그와 `com.apple.rootless`가 있지만, 이 플래그는 그 폴더 자체의 삭제만 막습니다. 1번의 이동은 같은 위치에서 성공했습니다.
+  - **모름:** 7487d263 작업의 시험 출력에서 이번 실패 줄(`fixture Trash did not complete within 10000ms`)은 찾지 못했습니다. 폴더 시각, 시험 수, 로그 시각이 맞으므로 이 실행으로 봅니다(추정). 휴지통 비우기를 시작한 주체도 모릅니다.
+- **같은 방식을 쓰는 곳(확인됨):** `test/fixtures/agent-ux-qa.ts:46`, `test/fixtures/agent-draft295-qa.ts:35`도 Finder AppleScript로 옮깁니다. 제품의 정리 기능은 `/usr/bin/trash`를 먼저 쓰고, 그 명령이 없을 때만 Finder를 씁니다(`src/housekeeping/trash.ts:6`, `:36-42`). 다른 계약 시험 대부분은 `/usr/bin/trash`나 `~/.Trash`로의 `renameSync`를 씁니다(예: `test/contract/agent-collaboration-flow.contract.test.ts:37`, `test/fixtures/attachments/api/world.ts:26`).
+- **영향 범위:** 시험 환경과 운영자 화면입니다. 제품 동작은 바뀌지 않습니다.
+  - Finder가 바쁜 때(휴지통 비우기 등) 협업 계약 시험이 정리 실패로 떨어지고, 임시 폴더(격리 DB, 시험용 토큰 파일 포함)가 남습니다.
+  - 시험이 끝난 뒤 몇 분이 지나 운영자 화면에 시험이 원인인 암호 창이 뜹니다. 운영자는 무엇을 승인하는지 알 수 없습니다.
+- **관련 항목:** 버그 296(`agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절함)과 같은 픽스처 무리입니다. 원인은 다릅니다. 296은 경로 검사, 이 항목은 Finder AppleScript 경로입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 시험 픽스처의 휴지통 이동에 Finder AppleScript를 쓰지 않습니다. `/usr/bin/trash`(macOS 15부터 있음, Finder를 거치지 않음)나 `~/.Trash`로의 `renameSync`를 씁니다. 세 픽스처(`agent-collaboration-rig.ts`, `agent-ux-qa.ts`, `agent-draft295-qa.ts`)를 한 공용 함수로 모읍니다.
+  2. 정리 명령이 시간 초과되면 그 자식 프로세스를 끝냅니다. 쌓인 요청이 나중에 실행되지 않게 합니다.
+  3. 시험에서 `osascript`로 Finder를 부르는 코드를 막는 검사를 둡니다(예: `test/fixtures`, `test/contract`에서 `tell application "Finder"` 금지).
+  4. 정리에 실패하면 남은 폴더 경로를 시험 출력에 남깁니다.
+- **남은 세 폴더:** 이 작업은 지우거나 옮기지 않았습니다. 정리 후보는 `/usr/bin/trash <폴더>` 또는 `~/.Trash`로의 이동입니다(암호 창 없음, 추정). 결정은 main에 넘깁니다.
+- **근거:** 위 파일:줄(dev `dfb10d44` 기준), `log show --start '2026-11-19 22:21:30' --end '2026-11-19 22:45:00'`의 `osascript`·`Finder`·`authd`·`SecurityAgent` 줄, 세 폴더의 `ls -laOR` 메타데이터(파일 내용은 읽지 않음), `man 8 trash`.
+
 ### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
 
 - **우선순위: 최상위**
@@ -493,7 +656,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
 
-### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
+### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
 - **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.3 PR #30의 CI(run 43343905327, contract job)에서 `test/contract/agent-list-tool.contract.test.ts`의 "main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text"가 실패했습니다. 51행의 `POST /api/agents/<id>/delete`가 200 대신 409를 돌려줍니다.
 - **재현(확인됨):** 같은 트리의 로컬 contract 단계(작업 84db503b)에서는 통과했습니다. 1.1.0-beta.1 PR CI(run 43198675111)에서도 통과했습니다. 이 시험 파일은 그 뒤 바뀌지 않았습니다.
@@ -502,8 +665,11 @@
 - **원인(추정):** CI 로그에 응답 본문이 남지 않아 확인하지 못했습니다. 후보는 `src/agent/api.ts`의 `agent_busy`(496행, 532행 `hub.deleteAgentConversation`)와 `agent_collaboration_busy`(498행)입니다. 같은 CI에서 협업 관련 시험 152건이 1.1.0-beta.1 때와 같이 실패합니다. 버그 337 변경(세션 열기 때 전환 카드 생성 등)과의 관계도 확인하지 않았습니다.
 - **영향 범위:** GitHub CI contract job이 이 시험으로 하나 더 실패합니다. 로컬에서는 재현하지 않았고, 제품 동작 영향은 확인하지 않았습니다.
 - **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3은 이 릴리스에 한해 실패한 CI를 로컬 검사로 대체해 발행했습니다.
+- **로컬 재현(확인됨, 2026-11-19 KST):** 작업 7487d263의 `bun run test:all`(18:47 KST 시작, 트리: origin/dev b7bb8e1c + 버그 369 커밋)의 contract 공유 실행에서 같은 시험이 같은 51행에서 200 대신 409로 실패했습니다(77.89ms). 같은 트리에서 이 파일만 단독으로 돌리면 통과했습니다(1 pass, 0 fail). 바로 앞 contract 공유 실행(버그 368 머지 전 트리, 같은 레벨 코드)에서도 통과했습니다. 그래서 CI에서만 나는 실패가 아닙니다.
+- **원인(추정, 2026-11-19):** 공유 실행 부하에서, 만든 직후의 에이전트가 아직 바쁜 동안 삭제를 요청했을 수 있습니다. `hub.deleteAgentConversation`(`src/hub.ts`)은 턴 진행 중, 교체 차단, 열린 질문 카드, 닫기 불확실일 때 `agent_busy`로 거절합니다. 이번에도 응답 본문이 기록되지 않아 `agent_busy`와 `agent_collaboration_busy` 중 무엇인지 확인하지 못했습니다. 이 거절 경로는 thinking 레벨을 읽거나 쓰지 않습니다.
+- **고칠 방향 후보:** (1) 시험이 삭제 전에 에이전트 대화가 한가해진 정확한 신호(세션 열림 완료, 턴 종료 이벤트)를 기다리게 합니다. (2) 시험이 409 응답 본문의 `error` 코드를 실패 메시지에 남겨 원인을 확정합니다. (3) 제품 쪽에서 삭제가 진행 중인 처리를 기다릴지, 다시 시도하라는 안내를 돌려줄지 검토합니다. 시간 한도 늘리기나 재시도로 덮지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`.
+- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`. 로컬 재현: `.omo/evidence/bug369-thinking-scope/README.md`의 "Final tree" 절(2026-11-19 18:47 KST 시작 실행, `test/contract/agent-list-tool.contract.test.ts:51`).
 
 ### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
 

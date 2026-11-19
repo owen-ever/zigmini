@@ -1,0 +1,96 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -715,6 +715,8 @@
+         this._promptSurface = config.promptSurface;
+         this._browserEngine = config.browserEngine;
+         this.agent = config.agent;
++        // zigmini bug 369: the level this session asked for, kept through model switches in a session-scoped engine.
++        this._scopedThinkingLevel = this.agent.state.thinkingSelection?.requested ?? this.agent.state.thinkingSelection?.level ?? this.agent.state.thinkingLevel;
+         this._structuredLane = new StructuredSessionLane(config.internalChannel, (deliver) => {
+             if (!this._unsubscribeAgent)
+                 return;
+@@ -7700,6 +7702,8 @@
+         }
+         this.agent.state.thinkingLevel = effectiveLevel;
+         this.agent.state.thinkingSelection = effectiveSelection;
++        if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())
++            this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;
+         if (rememberModelLevel) {
+             if (this.supportsThinking() || effectiveLevel !== "off")
+                 this._lastManualThinkingLevel = effectiveLevel;
+@@ -7806,9 +7810,14 @@
+      * else the model's own default, else the configured default - clamped to what the model supports.
+      */
+     _getThinkingForModelSwitch(model, explicitLevel, explicitSelection, ephemeral = false) {
++        // zigmini bug 369: in a session-scoped engine a switch keeps this session's own level (set from the first
++        // level in the constructor); no other model's or session's level and no shared memory takes part.
+         const candidates = ephemeral && explicitLevel !== undefined
+             ? [[explicitLevel, "fallback"]]
+-            : [
++            : this.settingsManager.isThinkingSessionScoped() ? [
++                [explicitLevel, "explicit"],
++                [this._scopedThinkingLevel, "session"],
++            ] : [
+                 [this._sessionThinkingMemory.levelFor(model), "session"],
+                 [explicitLevel, "explicit"],
+                 [this.settingsManager.getModelThinkingLevel(model.provider, model.id), "global"],
+--- a/@code-yeongyu/senpi/dist/core/sdk.js
++++ b/@code-yeongyu/senpi/dist/core/sdk.js
+@@ -202,7 +202,9 @@
+     }
+     // A model-declared default (senpi#2196) outranks the global setting, which tracks the last level
+     // chosen on any model; it is a default, not a user choice, so it carries no provenance.
+-    if (thinkingLevel === undefined && model?.defaultThinkingLevel !== undefined) {
++    // zigmini bug 369: a session-scoped engine starts a new session at the configured default before a model's own one.
++    const configuredDefaultFirst = settingsManager.isThinkingSessionScoped() && settingsManager.getDefaultThinkingLevel() !== undefined;
++    if (thinkingLevel === undefined && model?.defaultThinkingLevel !== undefined && !configuredDefaultFirst) {
+         thinkingLevel = model.defaultThinkingLevel;
+         thinkingLevelSource = "model-default";
+     }
+--- a/@code-yeongyu/senpi/dist/core/settings-manager.js
++++ b/@code-yeongyu/senpi/dist/core/settings-manager.js
+@@ -1100,15 +1100,28 @@
+         this.markModified("defaultThinkingLevel");
+         this.save();
+     }
++    /**
++     * zigmini bug 369: a gateway-hosted engine (ZGW_THINKING_SCOPE=session) keeps each session's thinking level to that
++     * session. Its sessions never read or write the per-model thinking memory every OMO process on this Mac shares.
++     */
++    isThinkingSessionScoped() {
++        return process.env.ZGW_THINKING_SCOPE === "session";
++    }
+     getAllModelThinkingLevels() {
++        if (this.isThinkingSessionScoped())
++            return {};
+         return { ...(this.settings.modelThinkingLevels ?? {}) };
+     }
+     /** Thinking level last set for this exact model, or undefined when unknown/invalid on disk. */
+     getModelThinkingLevel(provider, modelId) {
++        if (this.isThinkingSessionScoped())
++            return undefined;
+         return readModelMemoryEntry(this.settings.modelThinkingLevels, modelMemoryKey(provider, modelId), THINKING_LEVEL_VALUES);
+     }
+     /** Remember (or with `undefined`, forget) this model's effective thinking level in GLOBAL settings. */
+     setModelThinkingLevel(provider, modelId, level, options = {}) {
++        if (this.isThinkingSessionScoped())
++            return;
+         const key = modelMemoryKey(provider, modelId);
+         const existing = this.globalSettings.modelThinkingLevels;
+         const map = typeof existing === "object" && existing !== null && !Array.isArray(existing) ? { ...existing } : {};
+@@ -1129,11 +1142,15 @@
+     }
+     /** Last non-off thinking level for this exact model, or undefined when unknown/invalid on disk. */
+     getModelLastOnThinkingLevel(provider, modelId) {
++        if (this.isThinkingSessionScoped())
++            return undefined;
+         const level = readModelMemoryEntry(this.settings.modelLastOnThinkingLevels, modelMemoryKey(provider, modelId), THINKING_LEVEL_VALUES);
+         return level === "off" ? undefined : level;
+     }
+     /** Remember (or with `undefined`, forget) this model's last non-off level in GLOBAL settings. */
+     setModelLastOnThinkingLevel(provider, modelId, level) {
++        if (this.isThinkingSessionScoped())
++            return;
+         this.updateModelLastOnThinkingLevel(modelMemoryKey(provider, modelId), level === "off" ? undefined : level);
+         this.save();
+     }

@@ -92,7 +92,7 @@ export function rigParts(m: Modules) {
 			}
 			if (type === "get_state") return { sessionId: `native-${state.current}`, sessionFile: state.sessionPath,
 				isStreaming: false, isCompacting: false, isBashRunning: false, pendingMessageCount: 0,
-				pendingQuestions: [], retryAttempt: 0, autoCompactionEnabled: true, ...state.busy };
+				pendingQuestions: [], retryAttempt: 0, thinkingLevel: "high", autoCompactionEnabled: true, ...state.busy };
 			if (type === "extension_request") return { version: 1, status: "ready", reason: null,
 				sessionId: `native-${state.current}`, sessionPath: state.sessionPath };
 			if (type === "prompt") {

@@ -1,0 +1,148 @@
+{
+  "target": "bug 369 work start level (src/work.ts, src/thinking-scope.ts)",
+  "seed": 1060629321,
+  "count": 12,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 2272,
+  "results": [
+    {
+      "id": "src/thinking-scope.ts#logical-flip#0#if (typeof requested === \"string\" && requested) return requested;",
+      "file": "src/thinking-scope.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof requested === \"string\" && requested) return requested;",
+      "after": "\t\tif (typeof requested === \"string\" || requested) return requested;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 174
+    },
+    {
+      "id": "src/thinking-scope.ts#equality-flip#0#if (typeof selection === \"object\" && selection !== null) {",
+      "file": "src/thinking-scope.ts",
+      "line": 17,
+      "operator": "equality-flip",
+      "before": "\tif (typeof selection === \"object\" && selection !== null) {",
+      "after": "\tif (typeof selection !== \"object\" && selection !== null) {",
+      "killedBy": "a clamped selection reports the requested level, else the applied one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return recorded;",
+      "file": "src/work.ts",
+      "line": 536,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn recorded;",
+      "after": "",
+      "killedBy": "an unreadable main state takes main's last recorded level from its session file: main_thinking_level_unavailable",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/thinking-scope.ts#equality-flip#0#return typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "file": "src/thinking-scope.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\treturn typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "after": "\treturn typeof state.thinkingLevel !== \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "killedBy": "a clamped selection reports the requested level, else the applied one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (live) return live;",
+      "file": "src/work.ts",
+      "line": 528,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (live) return live;",
+      "after": "",
+      "killedBy": "a work stores main's live level at creation and its session starts there, also after a gateway restart: main_thinking_level_unavailable",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "src/thinking-scope.ts#logical-flip#0#if (typeof selection === \"object\" && selection !== null) {",
+      "file": "src/thinking-scope.ts",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "\tif (typeof selection === \"object\" && selection !== null) {",
+      "after": "\tif (typeof selection === \"object\" || selection !== null) {",
+      "killedBy": "a clamped selection reports the requested level, else the applied one: undefined is not an object (evaluating 'selection.requested')",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/thinking-scope.ts#logical-flip#0#if (typeof level === \"string\" && level) return level;",
+      "file": "src/thinking-scope.ts",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof level === \"string\" && level) return level;",
+      "after": "\t\tif (typeof level === \"string\" || level) return level;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 169
+    },
+    {
+      "id": "src/thinking-scope.ts#logical-flip#0#return typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "file": "src/thinking-scope.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\treturn typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "after": "\treturn typeof state.thinkingLevel === \"string\" || state.thinkingLevel ? state.thinkingLevel : null;",
+      "killedBy": "a rotation whose level cannot be read is refused and keeps the old session: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/thinking-scope.ts#equality-flip#0#if (typeof level === \"string\" && level) return level;",
+      "file": "src/thinking-scope.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof level === \"string\" && level) return level;",
+      "after": "\t\tif (typeof level !== \"string\" && level) return level;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 164
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#return typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "file": "src/thinking-scope.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn typeof state.thinkingLevel === \"string\" && state.thinkingLevel ? state.thinkingLevel : null;",
+      "after": "",
+      "killedBy": "a clamped selection reports the requested level, else the applied one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#if (typeof level === \"string\" && level) return level;",
+      "file": "src/thinking-scope.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof level === \"string\" && level) return level;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 159
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#if (typeof requested === \"string\" && requested) return requested;",
+      "file": "src/thinking-scope.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof requested === \"string\" && requested) return requested;",
+      "after": "",
+      "killedBy": "a clamped selection reports the requested level, else the applied one: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 75
+    }
+  ],
+  "survivors": [
+    "src/thinking-scope.ts#logical-flip#0#if (typeof requested === \"string\" && requested) return requested;",
+    "src/thinking-scope.ts#logical-flip#0#if (typeof level === \"string\" && level) return level;",
+    "src/thinking-scope.ts#equality-flip#0#if (typeof level === \"string\" && level) return level;",
+    "src/thinking-scope.ts#statement-deletion#0#if (typeof level === \"string\" && level) return level;"
+  ]
+}

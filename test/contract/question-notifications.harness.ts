@@ -124,6 +124,10 @@ export function startQuestionRpc() {
 						};
 						break;
 					}
+					case "get_state":
+						// Bug 369: like the engine, every state reports the session's thinking level.
+						data = { thinkingLevel: "high" };
+						break;
 					case "list_sessions":
 						data = { sessions: [...sessions.values()] };
 						break;

@@ -68,7 +68,7 @@ class FakeOmo {
 		if (type === "get_state") {
 			return {
 				sessionId: "native-1", sessionFile: this.sessionPath, isStreaming: this.streaming, isCompacting: false, isBashRunning: false,
-				pendingMessageCount: this.pendingMessageCount, retryAttempt: 0, pendingQuestions: this.pendingQuestions,
+				pendingMessageCount: this.pendingMessageCount, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
 			};
 		}
 		if (type === "list_sessions") return { sessions: [] };

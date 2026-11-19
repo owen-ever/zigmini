@@ -89,7 +89,7 @@ export function startSessionRpc() {
 						model: session?.model ?? null, pendingModelSwitch: session?.pendingModelSwitch ?? null,
 						thinkingLevel: "medium",
 						isStreaming: false, isCompacting: false, isBashRunning: false,
-						pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [],
+						pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [],
 					}; break;
 					case "extension_request":
 						if (frame.name === "zgw.set_model") {

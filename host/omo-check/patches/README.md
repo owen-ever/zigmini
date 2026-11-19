@@ -1,5 +1,39 @@
 # Gateway OMO patches
 
+## OMO 5.1.51 revision 7: session-scoped thinking level (bug 369)
+
+Manifest revision 7 builds `5.1.51-zgw.7` from the same pins (OMO `5.1.51`, senpi `2026.10.27-1`, thread
+schema 10). Eleven patches bind 77 files: revision 6's ten patches and then
+`omo-5.1.51-thinking-scope.patch`. Revision 6 keeps its bytes.
+
+CONFIRMED (engine code): every OMO process on this Mac shares the per-model thinking memory in the agent folder's
+`state.json` (`modelThinkingLevels`, `modelLastOnThinkingLevels`). A new session and a model switch read it, and
+`setThinkingLevel`, RPC `set_thinking_level` (not `scope: "turn"`), `/efforts`, `/reasoning` and the extension API
+write it. So a level change in any session (a terminal OMO, another gateway session) changed the level of later
+gateway sessions, and a gateway model switch took the new model's remembered level.
+
+The patch changes three files. Nothing is rewritten after the fact; the shared value is never read in the first place.
+
+- `core/settings-manager.js`: `isThinkingSessionScoped()` is true when the process has
+  `ZGW_THINKING_SCOPE=session`. Then the five memory accessors read nothing (`undefined`, `{}`) and write nothing.
+  The `/reasoning` extension creates its own `SettingsManager`, so it is covered by the same gate.
+  `defaultThinkingLevel` is still read (operator decision D1: a new conversation starts at the configured default).
+- `core/agent-session.js`: the session keeps the level it asked for (`_scopedThinkingLevel`: the requested level of a
+  clamped selection, else the applied level). A scoped model switch uses an explicit level, else that level, clamped
+  to the new model; no other model's level, no session memory of the target model and no shared memory take part.
+  An ephemeral fallback level does not change it.
+- `core/sdk.js`: a scoped new session without an explicit level starts at the configured default before a model's
+  own default.
+
+The bridge starts the engine host with `ZGW_THINKING_SCOPE=session` (`src/thinking-scope.ts`). A terminal OMO has no
+such variable, so its behavior is unchanged. The gateway passes a creation level only for a new session file: the
+old session's level after a main rotation, and main's level at work creation for a new work session (stored with the
+work).
+
+Guards: `test/unit/engine-5151-thinking-scope.guards.ts` (applies the repository patch to the files the earlier
+patches produced and imports the result from the built contract test engine). Mutation sentinels:
+`test/mutation/engine-5151-thinking-scope.test.ts`. Real flow: `test/contract/thinking-scope.contract.test.ts`.
+
 ## OMO 5.1.51 revision 6: registered-agent tool authority (294 items 3 and 13)
 
 Manifest revision 6 builds `5.1.51-zgw.6` from the same pins (OMO `5.1.51`, senpi
