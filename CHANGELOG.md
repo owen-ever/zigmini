@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (bug 298): recorded the operator decision to check the fix on real devices (Mac Safari and Chrome with the Korean IME, phone virtual keyboard). Bug 298 stays open until the operator reports that result; event-replay tests alone don't close it. No behavior change.
+
 - Fix (bug 298, web slash menu): Enter that confirms an IME composition no longer selects a command or sends the message while the slash menu is open. A separate Enter or Tab selects the highlighted command. No migration is needed.
 
 - Docs (bug 298): checked the paired English and Korean slash-key instructions against the verified implementation and kept the correct text. Updated the bug record with the confirmed cause, owner and QA evidence; the fix is implemented and awaiting release, with no version assigned. No behavior change or migration.
