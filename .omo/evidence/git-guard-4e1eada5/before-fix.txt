@@ -1,0 +1,40 @@
+# 1. origin/dev (fbbefa43 line, 53756da8) + new test files
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../src/security/git-guard.ts' from '$TMPDIR/zgw-gg-before/dev/test/unit/git-guard.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [28.00ms]
+
+# 2. current tree with push range reduced to the tip state (old candidate 2)
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard.test.ts:
+126 | 	plainGit(dir, "add", "note.txt");
+127 | 	plainGit(dir, "commit", "-q", "--no-verify", "-m", "add");
+128 | 	writeFileSync(join(dir, "note.txt"), "removed\n");
+129 | 	plainGit(dir, "commit", "-q", "--no-verify", "-am", "remove");
+130 | 	const result = run(dir, ["push", "-q", "origin", "dev"], guarded());
+131 | 	expect(result.status).not.toBe(0);
+                                 ^
+error: expect(received).not.toBe(expected)
+
+Expected: not 0
+
+      at <anonymous> ($TMPDIR/zgw-gg-before/tiponly/test/unit/git-guard.test.ts:131:28)
+(fail) a push is refused when a middle commit added a value that the next commit removed [887.34ms]
+
+ 0 pass
+ 24 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [928.00ms]
+

@@ -1,0 +1,264 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as guard from "../../src/security/git-guard.ts";
+import * as scan from "../../src/cli/scan.ts";
+import { writeVoiceSetting } from "../../src/voice-setting.ts";
+import gitGuardExtension from "../../host/omo-bridge/git-guard.ts";
+import { GUARDS } from "./git-guard.guards.ts";
+
+for (const g of GUARDS) test(`git guard guard: ${g.name}`, () => g.run({ guard, scan }));
+
+// Work 4e1eada5: each refusal, pass, failed check and way around reproduced with real git commands, the real scan CLI
+// and the real session hooks, in temporary repositories and a temporary install home.
+
+const ROOT = join(import.meta.dir, "..", "..");
+const TERM = "zz-guard-term-4e1e";
+let temp = "";
+let home = "";
+let hooks = "";
+let state = "";
+let baseEnv: NodeJS.ProcessEnv = {};
+
+function baseline(path: string): void {
+	writeFileSync(path, JSON.stringify({ schemaVersion: 1, baselineId: "fixture", revision: 1, terms: [TERM], home: "/var/empty/fixture-owner",
+		user: "fixture-owner", allow: [], exportedAt: new Date(0).toISOString(), gatewayVersion: "0.0.0" }), { mode: 0o600 });
+	chmodSync(path, 0o600);
+}
+
+beforeAll(() => {
+	temp = mkdtempSync(join(tmpdir(), "zgw-git-guard-"));
+	home = join(temp, "home");
+	mkdirSync(join(home, "data"), { recursive: true });
+	baseline(join(temp, "baseline.json"));
+	({ hooks, state } = guard.guardDirs(home));
+	guard.writeGuardHooks(hooks, process.execPath, join(ROOT, "host", "git-guard", "hook.ts"));
+	baseEnv = {
+		PATH: process.env.PATH, HOME: process.env.HOME, USER: process.env.USER, LOGNAME: process.env.LOGNAME, TMPDIR: process.env.TMPDIR, LANG: "en_US.UTF-8",
+		ZIGMINI_HOME: home, ZGW_HOME: home, ZGW_PORT: "9", ZGW_SECURITY_BASELINE_FILE: join(temp, "baseline.json"),
+		ZGW_REPO_SECURITY_CHECK_FILE: join(home, "data", "repo-security-check"),
+		GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+		GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid",
+	};
+});
+afterAll(() => { rmSync(temp, { recursive: true, force: true }); });
+
+const guarded = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({ ...baseEnv, ...guard.guardEnv({}, hooks, state, ROOT), ...extra });
+const run = (cwd: string, args: string[], env: NodeJS.ProcessEnv) => spawnSync("git", args, { cwd, env, encoding: "utf8" });
+const plainGit = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, env: baseEnv, encoding: "utf8" }).trim();
+
+let counter = 0;
+function repo(withOwnHooks = true): string {
+	const dir = join(temp, `repo-${counter++}`);
+	mkdirSync(dir);
+	plainGit(dir, "init", "-q", "-b", "dev");
+	writeFileSync(join(dir, "README.md"), "fixture\n");
+	plainGit(dir, "add", ".");
+	plainGit(dir, "commit", "-q", "-m", "init");
+	if (withOwnHooks) {
+		mkdirSync(join(dir, ".githooks"));
+		writeFileSync(join(dir, ".githooks", "pre-commit"), "#!/bin/sh\necho own > \"$(git rev-parse --show-toplevel)/.own-pre-commit\"\n", { mode: 0o755 });
+		writeFileSync(join(dir, ".githooks", "pre-push"), "#!/bin/sh\ncat > \"$(git rev-parse --show-toplevel)/.own-pre-push\"\n", { mode: 0o755 });
+		plainGit(dir, "config", "core.hooksPath", ".githooks");
+	}
+	return dir;
+}
+
+test("a clean commit passes the guard hook and the repository's own pre-commit hook still runs", () => {
+	const dir = repo();
+	writeFileSync(join(dir, "a.txt"), "clean\n");
+	plainGit(dir, "add", "a.txt");
+	const result = run(dir, ["commit", "-q", "-m", "clean"], guarded());
+	expect(result.status).toBe(0);
+	expect(existsSync(join(dir, ".own-pre-commit"))).toBe(true);
+}, 30_000);
+
+test("a commit with a baseline value is refused with rule, location and count, never the value", () => {
+	const dir = repo();
+	writeFileSync(join(dir, "leak.txt"), `line\nvalue ${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	const result = run(dir, ["commit", "-q", "-m", "leak"], guarded());
+	expect(result.status).not.toBe(0);
+	expect(result.stderr).toContain("Git security check: commit refused");
+	expect(result.stderr).toContain("leak.txt:2");
+	expect(result.stderr).not.toContain(TERM);
+	expect(plainGit(dir, "log", "--format=%s", "-n", "1")).toBe("init");
+	expect(existsSync(join(dir, ".own-pre-commit"))).toBe(false);
+}, 30_000);
+
+test("commit -a is checked with the content it really records", () => {
+	const dir = repo();
+	writeFileSync(join(dir, "README.md"), `fixture ${TERM}\n`);
+	const result = run(dir, ["commit", "-q", "-a", "-m", "all"], guarded());
+	expect(result.status).not.toBe(0);
+	expect(result.stderr).toContain("README.md:1");
+}, 30_000);
+
+test("the output check switch off lets the commit pass (scan exit 4)", () => {
+	const dir = repo();
+	writeVoiceSetting(join(home, "data", "repo-security-check"), false);
+	try {
+		writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+		plainGit(dir, "add", "leak.txt");
+		expect(run(dir, ["commit", "-q", "-m", "off"], guarded()).status).toBe(0);
+	} finally { writeVoiceSetting(join(home, "data", "repo-security-check"), true); }
+}, 30_000);
+
+test("a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check", () => {
+	const dir = repo();
+	writeFileSync(join(dir, "a.txt"), "clean\n");
+	plainGit(dir, "add", "a.txt");
+	const result = run(dir, ["commit", "-q", "-m", "x"], guarded({ ZGW_SECURITY_BASELINE_FILE: join(temp, "missing.json") }));
+	expect(result.status).not.toBe(0);
+	expect(result.stderr).toContain("Git security check: check failed");
+	expect(result.stderr).toContain("baseline_unavailable");
+}, 30_000);
+
+test("a push is refused when a middle commit added a value that the next commit removed", () => {
+	const dir = repo();
+	const remote = join(temp, `remote-${counter++}.git`);
+	plainGit(temp, "init", "-q", "--bare", remote);
+	plainGit(dir, "remote", "add", "origin", remote);
+	plainGit(dir, "push", "-q", "origin", "dev");
+	writeFileSync(join(dir, "note.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "note.txt");
+	plainGit(dir, "commit", "-q", "--no-verify", "-m", "add");
+	writeFileSync(join(dir, "note.txt"), "removed\n");
+	plainGit(dir, "commit", "-q", "--no-verify", "-am", "remove");
+	const result = run(dir, ["push", "-q", "origin", "dev"], guarded());
+	expect(result.status).not.toBe(0);
+	expect(result.stderr).toContain("Git security check: push refused");
+	expect(result.stderr).toContain("note.txt:1");
+	expect(plainGit(dir, "ls-remote", "origin", "refs/heads/dev")).not.toContain(plainGit(dir, "rev-parse", "HEAD"));
+}, 30_000);
+
+test("a clean push passes and the repository's own pre-push hook gets the same input", () => {
+	const dir = repo();
+	const remote = join(temp, `remote-${counter++}.git`);
+	plainGit(temp, "init", "-q", "--bare", remote);
+	plainGit(dir, "remote", "add", "origin", remote);
+	writeFileSync(join(dir, "b.txt"), "clean\n");
+	plainGit(dir, "add", "b.txt");
+	plainGit(dir, "commit", "-q", "--no-verify", "-m", "b");
+	const result = run(dir, ["push", "-q", "origin", "dev"], guarded());
+	expect(result.status).toBe(0);
+	expect(readFileSync(join(dir, ".own-pre-push"), "utf8")).toContain(`refs/heads/dev ${plainGit(dir, "rev-parse", "HEAD")}`);
+}, 30_000);
+
+test("content that already passed is not scanned again by the hook (one check per content)", () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	const target = guard.commitTarget(dir, false, baseEnv);
+	new guard.GuardState(state).recordPass(target.key);
+	expect(run(dir, ["commit", "-q", "-m", "cached"], guarded()).status).toBe(0);
+}, 30_000);
+
+test("a one-time approval lets exactly one hook run through", async () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	const target = guard.commitTarget(dir, false, baseEnv);
+	new guard.GuardState(state).approve(target.key);
+	const deps = { packageRoot: ROOT, lang: "en" as const };
+	expect((await guard.runHook("pre-commit", [], "", guarded(), dir, deps)).code).toBe(0);
+	expect((await guard.runHook("pre-commit", [], "", guarded(), dir, deps)).code).toBe(1);
+}, 30_000);
+
+test("the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it", async () => {
+	const stalled = await guard.runGuardScan(["/bin/sh", "-c", "sleep 30"], { cwd: temp, env: baseEnv, stallMs: 300, totalMs: 20_000 });
+	expect(stalled).toEqual({ kind: "unable", reason: "stalled" });
+	const steady = await guard.runGuardScan(["/bin/sh", "-c", "for i in 1 2 3 4 5 6; do echo SCAN_PROGRESS $i/6 >&2; sleep 0.2; done"],
+		{ cwd: temp, env: baseEnv, stallMs: 600, totalMs: 20_000 });
+	expect(steady).toEqual({ kind: "pass" });
+	const endless = await guard.runGuardScan(["/bin/sh", "-c", "while true; do echo SCAN_PROGRESS 1/2 >&2; sleep 0.1; done"],
+		{ cwd: temp, env: baseEnv, stallMs: 600, totalMs: 1_000 });
+	expect(endless).toEqual({ kind: "unable", reason: "total_timeout" });
+}, 30_000);
+
+test("the real scan CLI reports progress lines for the staged scope", () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "a.txt"), "clean\n");
+	plainGit(dir, "add", "a.txt");
+	const result = spawnSync(guard.scanCommand(ROOT, dir, ["--scope", "staged"])[0]!, guard.scanCommand(ROOT, dir, ["--scope", "staged"]).slice(1), { cwd: dir, env: baseEnv, encoding: "utf8" });
+	expect(result.status).toBe(0);
+	expect(result.stderr).toContain("SCAN_PROGRESS 0/1");
+	expect(result.stderr).toContain("SCAN_PROGRESS 1/1");
+}, 30_000);
+
+type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
+function extension(role: "main" | "work", answer: string | undefined) {
+	const handlers = new Map<string, Handler>();
+	const asked: string[] = [];
+	const sent: string[] = [];
+	const previous = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_HOME: process.env.ZGW_HOME };
+	process.env.ZIGMINI_HOME = home;
+	process.env.ZGW_HOME = home;
+	gitGuardExtension({
+		sessionKind: role === "main" ? "interactive" : "worker",
+		sessionContext: role === "main" ? { zgw_role: "main", zgw_conv: "main" } : { zgw_role: "work", zgw_work: "w1" },
+		on: (name: string, handler: Handler) => { handlers.set(name, handler); },
+		appendEntry: () => {},
+		rpc: { emit: () => {} },
+		sendMessage: (message: { content: string }) => { sent.push(message.content); },
+	} as never);
+	Object.assign(process.env, previous);
+	for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key];
+	const ctx = (cwd: string) => ({ cwd, sessionManager: { getSessionFile: () => undefined, getEntries: () => [] },
+		ui: { select: async (title: string) => { asked.push(title); return answer; } } });
+	return { handlers, asked, sent, ctx };
+}
+
+test("PreToolUse refuses a way around the guard before git runs", async () => {
+	const ext = extension("work", undefined);
+	const result = await ext.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t1", input: { command: "git commit --no-verify -m x" } }, ext.ctx(temp));
+	expect(result).toEqual({ block: true, reason: "GIT_GUARD_BYPASS no_verify" });
+	expect(ext.asked).toEqual([]);
+});
+
+test("PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook", async () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	const saved = { ...process.env };
+	Object.assign(process.env, baseEnv);
+	try {
+		const refusing = extension("work", "Fix and try again");
+		const blocked = await refusing.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t2", input: { command: "git commit -m leak" } }, refusing.ctx(dir)) as { block: boolean; reason: string };
+		expect(blocked.block).toBe(true);
+		expect(blocked.reason).toStartWith("GIT_GUARD_BLOCKED commit");
+		expect(blocked.reason).not.toContain(TERM);
+		expect(refusing.asked[0]?.split("\n")[0]).toBe("Git security check: commit refused");
+		const approving = extension("work", "Proceed this time");
+		expect(await approving.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t3", input: { command: "git commit -m leak" } }, approving.ctx(dir))).toBeUndefined();
+		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded()).status).toBe(0);
+	} finally { process.env = saved; }
+}, 60_000);
+
+test("main is refused at once; its card answer arrives later as a follow-up message", async () => {
+	const dir = repo(false);
+	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	const saved = { ...process.env };
+	Object.assign(process.env, baseEnv);
+	try {
+		const main = extension("main", "Proceed this time");
+		const blocked = await main.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m leak" } }, main.ctx(dir)) as { block: boolean; reason: string };
+		expect(blocked.block).toBe(true);
+		expect(blocked.reason).toContain("The user answers in the inbox card");
+		await new Promise((done) => setImmediate(done));
+		expect(main.sent[0]).toContain("The user approved this one time");
+	} finally { process.env = saved; }
+}, 60_000);
+
+test("a refusal by the session hook (push, eval scripts) becomes the same card through the tool result", async () => {
+	const ext = extension("work", "Fix and try again");
+	const at = Date.now();
+	await ext.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t5", input: { command: "git push" } }, ext.ctx(temp));
+	new guard.GuardState(state).recordDenial({ key: "push-key", mode: "push", repoName: "r", outcome: { kind: "found", total: 1, byRule: { "private-term": 1 }, locations: [] }, at });
+	const result = await ext.handlers.get("tool_result")!({ toolName: "bash", toolCallId: "t5", content: [{ type: "text", text: "error: failed to push" }] }, ext.ctx(temp)) as { content: { text: string }[] };
+	expect(ext.asked[0]?.split("\n")[0]).toBe("Git security check: push refused");
+	expect(result.content[1]?.text).toContain("GIT_GUARD_BLOCKED push");
+});
