@@ -87,7 +87,6 @@ export function startSessionRpc() {
 						data = {
 						sessionId: session?.sessionId, sessionFile: session?.sessionPath,
 						model: session?.model ?? null, pendingModelSwitch: session?.pendingModelSwitch ?? null,
-						thinkingLevel: "medium",
 						isStreaming: false, isCompacting: false, isBashRunning: false,
 						pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [],
 					}; break;
