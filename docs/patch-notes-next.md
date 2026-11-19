@@ -487,6 +487,38 @@
   4. 하위 원인이 1번으로 확인되면 개선 357로 넘깁니다.
 - **근거:** 위 파일:줄(dev `25fdabb0` 기준), 설치 엔진 파일:줄, 세션 파일 9840~9927행·10107~10131행, `~/.zigmini/logs/gateway.log`의 `compaction_failed` 줄.
 
+### 384. 협업 계약 시험 픽스처가 Finder AppleScript로 휴지통 이동을 하다가 임시 폴더를 남기고, 늦게 실행된 이동이 운영자에게 암호 창을 띄움
+
+- **발견:** 2026-11-19 KST. 운영자가 `zgw-contract-collaboration-*` 폴더의 휴지통 이동에 암호를 요구받았다고 지적했습니다. 운영자는 같은 문제를 전에도 지적했습니다. 그때의 기록은 노트와 기억에 없습니다. 조사: 작업 e2e9d6b7.
+- **증상(확인됨):**
+  - `$TMPDIR`에 `zgw-contract-collaboration-ufOhDQ`(22:22), `-zukOTF`(22:23), `-9hSkcR`(22:23) 세 폴더가 남았습니다. 시각은 KST입니다.
+  - 22:26:15~22:27:47에 macOS 암호 창(SecurityAgent)이 세 번 떴습니다. 권한 이름은 `com.apple.desktopservices.scripted`입니다(스크립트가 요청한 Finder 파일 작업). 세 번 모두 암호 입력으로 승인되었습니다(22:26:24, 22:26:27, 22:27:47).
+  - 승인 뒤에도 세 폴더는 그대로 남아 있습니다.
+- **원인:**
+  - **확인됨(폴더를 만드는 곳):** `test/fixtures/agent-collaboration-rig.ts:65`가 `mkdtempSync(join(tmpdir(), "zgw-contract-collaboration-"))`로 격리 홈을 만듭니다. 이 픽스처를 쓰는 시험은 `test/contract/agent-collaboration-fixture.contract.test.ts`의 세 시험입니다(`:28`, `:50`, `:61`). 시험 하나가 폴더 하나를 만들므로 남은 폴더 세 개와 수가 맞습니다.
+  - **확인됨(정리 방법):** 정리 함수 `trash()`(`agent-collaboration-rig.ts:46-53`)는 `osascript -e 'tell application "Finder" to delete POSIX file …'`로 Finder에게 이동을 맡깁니다. 10초 안에 끝나지 않으면 오류를 던집니다(`within(..., 10_000)`, `:51`). `within()`은 시간 초과 때 거절만 하고 `osascript`를 끝내지 않습니다(`test/contract/question-notifications.harness.ts:40-46`). 그러면 `rootTrashed`가 false로 남고 `fixture_teardown_incomplete`로 실패합니다(`:111`, `:115`). 폴더는 지우지 않고 남깁니다.
+  - **확인됨(시스템 로그, `log show` 22:20~22:45):**
+    1. 22:22:27~28: `osascript` 세 번이 각각 0.2초 안에 끝났습니다.
+    2. 22:22:32.858: Finder가 휴지통 비우기를 시작했습니다(`Trash being emptied = yes`). 누가 비우기를 시작했는지는 모릅니다.
+    3. 22:22:51, 22:23:01, 22:23:12: `osascript` 세 번이 시작했습니다. 각각 정확히 120초 뒤(22:24:51, 22:25:02, 22:25:12)에 끝났습니다. 120초는 AppleEvent의 기본 응답 대기 시간입니다. Finder가 휴지통을 비우는 동안 삭제 요청에 답하지 않았습니다. 픽스처는 10초에서 이미 실패로 끝났습니다.
+    4. 22:26:15.889: 휴지통 비우기가 끝났습니다(`Trash being emptied = no`). 바로 뒤 Finder가 쌓아 둔 이동 세 건(대상 이름 33자, 끝 글자 Q·F·R = ufOhDQ·zukOTF·9hSkcR)을 실행했습니다. 첫 시도는 `needsAuthentication: false`로 끝났고, Finder가 곧 위 권한을 요청해 암호 창이 떴습니다. 승인 뒤 다시 시도한 이동도 `resultingPath`가 비어 있고, 폴더는 남았습니다.
+  - **추정(암호를 요구한 이유):** 요청을 보낸 `osascript`는 120초 시간 초과로 이미 끝났습니다. Finder는 보낸 쪽이 사라진 스크립트 작업을 나중에 실행했습니다. 그래서 권한 없는 첫 시도가 실패하고 관리자 인증으로 다시 시도한 것으로 봅니다. 같은 폴더 종류를 휴지통 비우기 전(1번)에 옮길 때는 암호 창이 없었습니다.
+  - **확인됨(폴더 자체는 원인이 아님):** 세 폴더의 메타데이터를 `ls -laOR`, `ls -le`, `xattr`(이름만)로 보았습니다. 모든 항목의 주인은 현재 사용자입니다. 잠금 플래그(`uchg`, `schg`), ACL, 소켓, 링크, 쓰기 금지 파일이 없습니다. 확장 속성은 `com.apple.provenance`뿐입니다. 상위 `$TMPDIR` 폴더에는 `sunlnk` 플래그와 `com.apple.rootless`가 있지만, 이 플래그는 그 폴더 자체의 삭제만 막습니다. 1번의 이동은 같은 위치에서 성공했습니다.
+  - **모름:** 7487d263 작업의 시험 출력에서 이번 실패 줄(`fixture Trash did not complete within 10000ms`)은 찾지 못했습니다. 폴더 시각, 시험 수, 로그 시각이 맞으므로 이 실행으로 봅니다(추정). 휴지통 비우기를 시작한 주체도 모릅니다.
+- **같은 방식을 쓰는 곳(확인됨):** `test/fixtures/agent-ux-qa.ts:46`, `test/fixtures/agent-draft295-qa.ts:35`도 Finder AppleScript로 옮깁니다. 제품의 정리 기능은 `/usr/bin/trash`를 먼저 쓰고, 그 명령이 없을 때만 Finder를 씁니다(`src/housekeeping/trash.ts:6`, `:36-42`). 다른 계약 시험 대부분은 `/usr/bin/trash`나 `~/.Trash`로의 `renameSync`를 씁니다(예: `test/contract/agent-collaboration-flow.contract.test.ts:37`, `test/fixtures/attachments/api/world.ts:26`).
+- **영향 범위:** 시험 환경과 운영자 화면입니다. 제품 동작은 바뀌지 않습니다.
+  - Finder가 바쁜 때(휴지통 비우기 등) 협업 계약 시험이 정리 실패로 떨어지고, 임시 폴더(격리 DB, 시험용 토큰 파일 포함)가 남습니다.
+  - 시험이 끝난 뒤 몇 분이 지나 운영자 화면에 시험이 원인인 암호 창이 뜹니다. 운영자는 무엇을 승인하는지 알 수 없습니다.
+- **관련 항목:** 버그 296(`agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절함)과 같은 픽스처 무리입니다. 원인은 다릅니다. 296은 경로 검사, 이 항목은 Finder AppleScript 경로입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **고칠 방향 후보:**
+  1. 시험 픽스처의 휴지통 이동에 Finder AppleScript를 쓰지 않습니다. `/usr/bin/trash`(macOS 15부터 있음, Finder를 거치지 않음)나 `~/.Trash`로의 `renameSync`를 씁니다. 세 픽스처(`agent-collaboration-rig.ts`, `agent-ux-qa.ts`, `agent-draft295-qa.ts`)를 한 공용 함수로 모읍니다.
+  2. 정리 명령이 시간 초과되면 그 자식 프로세스를 끝냅니다. 쌓인 요청이 나중에 실행되지 않게 합니다.
+  3. 시험에서 `osascript`로 Finder를 부르는 코드를 막는 검사를 둡니다(예: `test/fixtures`, `test/contract`에서 `tell application "Finder"` 금지).
+  4. 정리에 실패하면 남은 폴더 경로를 시험 출력에 남깁니다.
+- **남은 세 폴더:** 이 작업은 지우거나 옮기지 않았습니다. 정리 후보는 `/usr/bin/trash <폴더>` 또는 `~/.Trash`로의 이동입니다(암호 창 없음, 추정). 결정은 main에 넘깁니다.
+- **근거:** 위 파일:줄(dev `dfb10d44` 기준), `log show --start '2026-11-19 22:21:30' --end '2026-11-19 22:45:00'`의 `osascript`·`Finder`·`authd`·`SecurityAgent` 줄, 세 폴더의 `ls -laOR` 메타데이터(파일 내용은 읽지 않음), `man 8 trash`.
+
 ### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
 
 - **우선순위: 최상위**
