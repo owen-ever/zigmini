@@ -1,10 +1,11 @@
 // Bug 310: the OMO the contract suite runs on when ZGW_OMO_BIN is not set. Built the same way as the CI contract job:
 // the stock omo-ai of src/engine/compat.json from the npm registry, patched by host/omo-check/patches when that version
 // has a manifest. The tree lives in a cache outside the repository, keyed by the version and the manifest hash.
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPatched, candidateExecutable, installStock, manifestOf } from "../../src/engine/install.ts";
+import { buildPatched, candidateExecutable, installStock, manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
+import { engineBuildId } from "../../src/engine/build-id.ts";
 
 const repository = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(repository, "host/omo-check/patches");
@@ -26,12 +27,59 @@ export function contractEngineDir(env: Readonly<Record<string, string | undefine
 	return join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, "zgw-contract-engine"), `${inputs.version}-${key}`);
 }
 
-/** The omo executable of the built engine; reuses a finished build after checking its hashes. */
+/**
+ * Bug 339: the OMO the contract harness and its bridge run on. ZGW_OMO_BIN, else the built engine of the cache folder.
+ * The harness used to fall back to an old home path and then to a bare `omo`; the bridge then failed with
+ * omo_requester_unavailable (src/engine/rpc-socket.ts realpathSync of a bare name), which hid the cause.
+ */
+export function contractEngineOmo(env: Readonly<Record<string, string | undefined>>, temp: string, inputs: ContractEngineInputs,
+	exists: (path: string) => boolean = existsSync): string {
+	if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;
+	const target = inputs.manifestText === null ? inputs.version
+		: engineBuildId(inputs.version, (JSON.parse(inputs.manifestText) as { revision?: number }).revision);
+	const omo = join(contractEngineDir(env, temp, inputs), "omo", target, "node_modules", ".bin", "omo");
+	if (exists(omo)) return omo;
+	throw new Error(`omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at ${omo}; `
+		+ "run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)");
+}
+
+/** The omo the tests run on in this process (see contractEngineOmo). */
+export function omoUnderTest(): string {
+	return contractEngineOmo(process.env, tmpdir(), contractEngineInputs(repository));
+}
+
+/**
+ * Bug 367: the cache lives in the OS temp dir, and the macOS temp cleaner deletes old files there but keeps the folders.
+ * installStock and buildPatched take an existing folder as a finished tree, so a pruned cache failed every run with
+ * engine_hash_mismatch. True when an existing tree lost its entry file or no longer matches the manifest hashes.
+ */
+export function staleContractEngine(omoDir: string, version: string, manifest: PatchManifest | null): boolean {
+	const stock = join(omoDir, version);
+	if (!existsSync(stock)) return false;
+	if (!existsSync(join(stock, "node_modules/omo-ai/bin/omo.js"))) return true;
+	if (manifest === null) return false;
+	const candidate = join(omoDir, engineBuildId(version, manifest.revision));
+	try {
+		verifyHashes(stock, manifest, "originalSha256");
+		if (existsSync(candidate)) verifyHashes(candidate, manifest, "patchedSha256");
+		return false;
+	} catch {
+		return true;
+	}
+}
+
+/** The omo executable of the built engine; reuses a finished build after checking its hashes, rebuilds a stale one. */
 export async function buildContractEngine(env: Readonly<Record<string, string | undefined>> = process.env): Promise<string> {
 	const inputs = contractEngineInputs(repository);
-	const omoDir = join(contractEngineDir(env, tmpdir(), inputs), "omo");
+	const cache = contractEngineDir(env, tmpdir(), inputs);
+	const omoDir = join(cache, "omo");
+	const manifest = manifestOf(inputs.version, PATCHES);
+	if (staleContractEngine(omoDir, inputs.version, manifest)) {
+		console.log(`CONTRACT_ENGINE stale cache rebuilt ${cache.replace(process.env.HOME ?? "\u0000", "~")}`);
+		rmSync(cache, { recursive: true, force: true });
+	}
 	await installStock(inputs.version, omoDir);
-	const target = manifestOf(inputs.version, PATCHES) === null ? inputs.version : buildPatched(inputs.version, omoDir, PATCHES);
+	const target = manifest === null ? inputs.version : buildPatched(inputs.version, omoDir, PATCHES);
 	candidateExecutable(join(omoDir, target));
 	return join(omoDir, target, "node_modules", ".bin", "omo");
 }

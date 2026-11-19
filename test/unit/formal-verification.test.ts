@@ -44,6 +44,25 @@ test("the web settings name the message check and the repository check apart, an
 	expect(app).toContain('case "formal-verification.updated"');
 });
 
+test("bug 377: the web settings hide the formal verification group while the gateway keeps answering its API", async () => {
+	const html = readFileSync(join(import.meta.dir, "../../web/index.html"), "utf8");
+	const css = readFileSync(join(import.meta.dir, "../../web/style.css"), "utf8");
+	const section = html.match(/<section[^>]*id="formal-verification"[^>]*>/)?.[0] ?? "";
+	expect(section).toMatch(/ hidden(?=[ >])/);
+	// .settings-section sets display:flex, which would beat the user-agent [hidden] rule without its own rule.
+	expect(css).toContain(".settings-section[hidden] { display: none; }");
+	const dir = mkdtempSync(join(tmpdir(), "zgw-formal-hidden-"));
+	try {
+		const verification = new formal.FormalVerification(join(dir, "formal.json"), join(dir, "tools"), formal.defaultFormalDeps({}));
+		const res = await formal.handleFormalVerification(new Request(`http://127.0.0.1${formal.FORMAL_VERIFICATION_PATH}`), new URL(`http://127.0.0.1${formal.FORMAL_VERIFICATION_PATH}`), false, verification);
+		expect(res?.status).toBe(200);
+		const body = await res!.json() as { tools: { id: string }[] };
+		expect(body.tools.map((tool) => tool.id)).toEqual(["tla-tlc"]);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test("the default runner finds brew through ZGW_BREW_BIN and runs it as a real process", async () => {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-formal-brew-"));
 	try {

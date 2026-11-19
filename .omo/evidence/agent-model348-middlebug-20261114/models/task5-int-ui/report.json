@@ -1,0 +1,1254 @@
+{
+  "task": "plan row 5 A integration real-surface check",
+  "engine": "Aside CLI repl (browser order 1)",
+  "gateway": "startInboxServer isolated home, free ports (never 8700), fake model",
+  "pass": true,
+  "fixture": {
+    "designated": {
+      "convId": "cmwnh55f04",
+      "agentId": "d044b10b",
+      "name": "Designated QA",
+      "model": {
+        "provider": "fake",
+        "id": "fake-1",
+        "name": "fake-1"
+      }
+    },
+    "plain": {
+      "convId": "cmwnh55f28",
+      "agentId": "9fdcd051",
+      "name": "Global QA"
+    }
+  },
+  "scoped": {
+    "designated": {
+      "current": null,
+      "thinkingLevel": null,
+      "options": [
+        {
+          "provider": "fake",
+          "id": "fake-1",
+          "name": "fake-1"
+        },
+        {
+          "provider": "fake",
+          "id": "fake-2",
+          "name": "fake-2"
+        }
+      ],
+      "pending": null,
+      "conv": "cmwnh55f04",
+      "source": "dedicated",
+      "dedicated": {
+        "provider": "fake",
+        "id": "fake-1",
+        "name": "fake-1"
+      },
+      "choice": null,
+      "sessionActive": false
+    },
+    "plain": {
+      "current": null,
+      "thinkingLevel": null,
+      "options": [
+        {
+          "provider": "fake",
+          "id": "fake-1",
+          "name": "fake-1"
+        },
+        {
+          "provider": "fake",
+          "id": "fake-2",
+          "name": "fake-2"
+        }
+      ],
+      "pending": null,
+      "conv": "cmwnh55f28",
+      "source": "global",
+      "dedicated": null,
+      "choice": null,
+      "sessionActive": false
+    }
+  },
+  "mainBefore": {
+    "current": {
+      "provider": "fake",
+      "id": "fake-1",
+      "name": "fake-1"
+    },
+    "thinkingLevel": "medium",
+    "options": [
+      {
+        "provider": "fake",
+        "id": "fake-1",
+        "name": "fake-1"
+      },
+      {
+        "provider": "fake",
+        "id": "fake-2",
+        "name": "fake-2"
+      }
+    ],
+    "pending": null
+  },
+  "mainAfter": {
+    "current": {
+      "provider": "fake",
+      "id": "fake-1",
+      "name": "fake-1"
+    },
+    "thinkingLevel": "medium",
+    "options": [
+      {
+        "provider": "fake",
+        "id": "fake-1",
+        "name": "fake-1"
+      },
+      {
+        "provider": "fake",
+        "id": "fake-2",
+        "name": "fake-2"
+      }
+    ],
+    "pending": null
+  },
+  "steps": [
+    {
+      "name": "en-1280-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900,
+              "light",
+              "en"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              1280,
+              900,
+              false,
+              "en"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (designated model)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-en-1280-light.png",
+        "task5-int-designated-header-en-1280-light.png",
+        "task5-int-undesignated-header-en-1280-light.png",
+        "task5-int-editor-model-list-en-1280-light.png"
+      ],
+      "error": null,
+      "ms": 4172
+    },
+    {
+      "name": "en-1280-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900,
+              "dark",
+              "en"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              1280,
+              900,
+              true,
+              "en"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (designated model)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-en-1280-dark.png",
+        "task5-int-designated-header-en-1280-dark.png",
+        "task5-int-undesignated-header-en-1280-dark.png",
+        "task5-int-editor-model-list-en-1280-dark.png"
+      ],
+      "error": null,
+      "ms": 3811
+    },
+    {
+      "name": "en-390-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844,
+              "light",
+              "en"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              390,
+              844,
+              false,
+              "en"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (designated model)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-en-390-light.png",
+        "task5-int-designated-header-en-390-light.png",
+        "task5-int-undesignated-header-en-390-light.png",
+        "task5-int-editor-model-list-en-390-light.png"
+      ],
+      "error": null,
+      "ms": 3989
+    },
+    {
+      "name": "en-390-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844,
+              "dark",
+              "en"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              390,
+              844,
+              true,
+              "en"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (designated model)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-en-390-dark.png",
+        "task5-int-designated-header-en-390-dark.png",
+        "task5-int-undesignated-header-en-390-dark.png",
+        "task5-int-editor-model-list-en-390-dark.png"
+      ],
+      "error": null,
+      "ms": 4079
+    },
+    {
+      "name": "ko-1280-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900,
+              "light",
+              "ko"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              1280,
+              900,
+              false,
+              "ko"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (지정모델)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-ko-1280-light.png",
+        "task5-int-designated-header-ko-1280-light.png",
+        "task5-int-undesignated-header-ko-1280-light.png",
+        "task5-int-editor-model-list-ko-1280-light.png"
+      ],
+      "error": null,
+      "ms": 3798
+    },
+    {
+      "name": "ko-1280-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              1280,
+              900,
+              "dark",
+              "ko"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              1280,
+              900,
+              true,
+              "ko"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (지정모델)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-ko-1280-dark.png",
+        "task5-int-designated-header-ko-1280-dark.png",
+        "task5-int-undesignated-header-ko-1280-dark.png",
+        "task5-int-editor-model-list-ko-1280-dark.png"
+      ],
+      "error": null,
+      "ms": 3647
+    },
+    {
+      "name": "ko-390-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844,
+              "light",
+              "ko"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              390,
+              844,
+              false,
+              "ko"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (지정모델)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-ko-390-light.png",
+        "task5-int-designated-header-ko-390-light.png",
+        "task5-int-undesignated-header-ko-390-light.png",
+        "task5-int-editor-model-list-ko-390-light.png"
+      ],
+      "error": null,
+      "ms": 3960
+    },
+    {
+      "name": "ko-390-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme and language",
+          "pass": true,
+          "detail": {
+            "requested": [
+              390,
+              844,
+              "dark",
+              "ko"
+            ],
+            "viewport": "set",
+            "scheme": "set",
+            "size": [
+              390,
+              844,
+              true,
+              "ko"
+            ]
+          }
+        },
+        {
+          "name": "main header: enabled global picker, no designated label, no follow-global entry, same options as baseline",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent header: locked, shows its model and (지정모델)",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent header: no designated label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "selectVisible": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor model list: one select grouped by provider, no typed provider/model inputs, a choice keeps the provider/id pair",
+          "pass": true,
+          "detail": {
+            "editor": {
+              "tag": "SELECT",
+              "groups": [
+                {
+                  "label": "fake",
+                  "options": [
+                    "fake/fake-1",
+                    "fake/fake-2"
+                  ]
+                }
+              ],
+              "providerInputs": 0,
+              "value": "",
+              "overflow": false
+            },
+            "after": {
+              "value": "fake/fake-1"
+            }
+          }
+        }
+      ],
+      "shots": [
+        "task5-int-main-header-ko-390-dark.png",
+        "task5-int-designated-header-ko-390-dark.png",
+        "task5-int-undesignated-header-ko-390-dark.png",
+        "task5-int-editor-model-list-ko-390-dark.png"
+      ],
+      "error": null,
+      "ms": 4069
+    }
+  ],
+  "at": "2026-11-19T11:36:32.231Z"
+}

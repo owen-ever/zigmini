@@ -56,7 +56,8 @@ test("the message check and the output check are role=switch buttons with a labe
 // Bug 259: "Formal verification" is only the group title (like "Security check"); under it one row per tool, built by
 // app.js, each with its own Install button (POST .../tools/<id>/install) when the tool is not installed or its install failed.
 test("the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone", () => {
-	const start = html.indexOf('<section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">');
+	// Bug 377: the section carries `hidden` until improvement 375 shows it again; its markup inside stays the same.
+	const start = html.indexOf('<section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title" hidden>');
 	expect(start).toBeGreaterThan(0);
 	const section = html.slice(start, html.indexOf("</section>", start));
 	expect(section).toContain('<div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>');
@@ -120,7 +121,7 @@ test("the settings have a Language select that app.js fills from UI_LANGUAGES, s
 
 test("a language change redraws every text app.js owns, and an open manual reloads in the new language", () => {
 	const rerender = appFunction(app, "rerenderLanguage");
-	for (const call of ["renderLanguageSelect()", "renderConn()", "renderOmo()", "if (modelInfo) renderModels(modelInfo)", "renderTtsToggle()", "renderClapToggle()",
+	for (const call of ["renderLanguageSelect()", "renderConn()", "renderOmo()", "if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo)", "renderTtsToggle()", "renderClapToggle()",
 		"setWakeStatus(wake.status)", "setMicState(micState)", "renderSendButton()", 'els.input.placeholder = t("composer.placeholder")', "updateScrollNav()",
 		"renderStatusToggle()", "renderTray()", "renderDeviceRequests()", "renderInboxBadge()", "renderInboxOnline()", "renderInboxList()", "renderSecuritySurfaces()",
 		"renderSecurityToggle()", "repoSecurity.render()", "renderFormal()", "renderAllowedValues()", "renderSecurityBaseline()", "renderUpdate(updateStatus)", "if (accessEls.body) renderAccess(accessEls.body)", "enrollment.paint()", "appDownload.paint()", 'if ("body" in gcEls) renderGc(gcEls.body)',
