@@ -246,6 +246,36 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 369. main·작업 세션의 thinking 레벨이 이 맥의 공유 모델별 기억값을 따라 바뀜
+
+- **증상(확인됨):** main 세션의 thinking 레벨이 사용자 선택 없이 바뀌었습니다.
+  - 2026-11-18 15:26:59 KST에 새 main 세션(`~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261118T060606Z-507a8ce7.jsonl`)이 opus-5-5, `low`로 시작했습니다(0~2줄). 앞에 사용자 메시지가 없습니다.
+  - 2026-11-19 15:26:53 KST에 같은 세션이 `medium`으로 바뀌었습니다(785줄). 그 뒤 15:31:22에 시작한 작업 세션 `zgw-work-673101dd….jsonl`도 `medium`으로 시작했습니다(2줄).
+  - 두 기록 모두 `thinkingSelection.source`가 `"explicit"`입니다. 이 표시는 사람이 골랐다는 뜻이 아닙니다. 엔진은 공유 기억값이나 기본값으로 정한 레벨에도 `explicit`를 붙입니다(아래 원인 1).
+- **원인 1(확인됨, 엔진 코드):** 새 세션과 모델 전환의 레벨은 모두 공유 기억값을 먼저 씁니다.
+  - 새 세션: (1) `~/.omo/agent/state.json`의 `modelThinkingLevels[모델]` → (2) 모델 기본값 → (3) `~/.omo/agent/settings.json`의 `defaultThinkingLevel`(`high`) 순서입니다. 설치 엔진 `~/.zigmini/omo/5.1.51-zgw.6/node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js` @14697248 부근(main 확인).
+  - 모델 전환(`_getThinkingForModelSwitch`, 같은 파일 @9766149): 그 세션의 모델별 기록 → 요청값 → 공유 기억값 → 모델 기본값 → 기본값 순서입니다. 모델 기본값 외의 경로는 선택 표시를 `{source:"explicit"}`로 씁니다.
+  - 공유 기억값은 `setThinkingLevel`(@9762210)이 씁니다. RPC `set_thinking_level`은 `scope:"turn"`이 아니면 이 경로입니다(@15339300). `/efforts`·`/reasoning` 명령과 확장 API `setThinkingLevel`(@13592967, @15936591)도 같습니다. `state.json`은 이 맥의 모든 OMO 세션이 같이 씁니다. 그래서 한 세션의 레벨 변경이 이후 다른 세션의 시작 레벨이 됩니다.
+- **원인 2(확인됨, 게이트웨이 코드):** 게이트웨이는 main 세션을 열 때 레벨을 넘기지 않습니다.
+  - `src/hub.ts:3586`는 저장한 모델만 넘기고, `:3617`은 등록 에이전트 정의의 `thinking`만 넘깁니다.
+  - 모델 변경 `PUT /api/model`(`src/main.ts:1052-1056`) → `hub.setModel`(`src/hub.ts:1190-1199`)은 열린 모든 대화 세션에 `zgw.set_model`을 보냅니다. `host/omo-bridge/model-control.ts:43-50`은 엔진 `setSessionModel`을 부르고, 엔진은 위의 전환 순서로 레벨을 정합니다. 모델을 바꾸면 그 모델의 공유 기억값이 세션 레벨이 됩니다.
+- **11/18 `low`의 출처:**
+  - 확인됨: 2026-11-18 13:10:31 KST에 이전 main 세션(`zgw-main-20261116T174602Z-0032cbca.jsonl`)이 gpt-6-astra에서 opus-5-5로 바뀌면서 `low`가 됐습니다(403~404줄, `triggerActor` model-control.ts). `zgw.set_model`을 보내는 곳은 `hub.setModel` 하나뿐입니다(`src/hub.ts:1199`). 그 세션에는 이전 opus-5-5 레벨 기록이 없어 세션별 기록 경로가 아닙니다. 선택 표시가 있으므로 모델 기본값 경로도 아닙니다. 따라서 그때 공유 기억값이 `low`였습니다(코드와 기록으로 추론, 직접 파일 값은 남아 있지 않음).
+  - 확인됨: 27초 뒤 13:10:58 KST에 같은 세션에 사용자 역할 입력 "(작업 c73da1c0 참조) 이거 계획 제대로 세워졌나 검토해봐."가 들어왔습니다(410줄). 11/18에 웹·앱을 쓰지 않았다는 보고와 맞지 않습니다. 이 입력과 `PUT /api/model`을 보낸 기기·사람은 모름입니다. 게이트웨이 로그에는 HTTP 요청 기록이 없습니다(`~/.zigmini/logs/gateway.log` 39422~39424줄은 13:10:21~22 KST의 open_session만 남김).
+  - 확인됨: 15:06:06 KST에 게이트웨이가 main 세션을 나이 기준으로 교체했습니다. 새 세션의 넘겨받기 글이 "세션이 6시간을 넘겨 쉬는 중"입니다(새 세션 8줄, 기준 `src/hub.ts:200-201`, `:2398-2409`). 새 파일 이름의 시각은 교체 시각입니다(`src/hub.ts:2133`). 새 세션은 15:26:59 KST 다음 작업 알림 때 열렸고(gateway.log 39489~39490줄), 저장 모델 opus-5-5와 공유 기억값 `low`로 시작했습니다.
+  - 모름: 공유 기억값 opus-5-5를 `low`로 쓴 세션과 명령. 마지막 opus-5-5 `high` 기록은 2026-11-14 16:45:57 KST 작업 세션(`zgw-work-feabffc9….jsonl` 2줄)입니다. 그 뒤 11/18 13:10:31까지 `~/.omo`, `~/.zigmini-gateway` 아래 어느 기록에도 opus-5-5 레벨 변경이 없습니다. 기록을 남기지 않는 쓰기 경로(레벨이 그대로일 때의 `setThinkingLevel`, `/reasoning`의 별도 기억 쓰기, 세션 파일을 남기지 않는 프로세스)는 확인하지 못했습니다.
+- **11/19 `medium`의 출처:**
+  - 확인됨: 15:26:53.799 KST 레벨 기록(785줄)에 `triggerSource`가 없습니다. RPC `set_thinking_level`은 `triggerSource:"rpc"`를 남기므로(11/15 기록 `zgw-work-c73df03b….jsonl` 1638줄 예) 이 경로가 아닙니다. 출처 없는 공유 기억 쓰기는 확장 API `setThinkingLevel`, `/efforts`·`/reasoning` 같은 명령입니다(엔진 코드). `state.json` 수정 시각이 같은 초(15:26:53.80)입니다.
+  - 확인됨: 바로 뒤 786줄에 게이트웨이 입력 수용 기록(`disposition:"handled"`, 턴을 시작하지 않음)이 있습니다. 41초 전 15:26:12 KST에는 사용자 질문 "(작업 90f218a9 참조) 이거 몇퍼 진행됨?"이 있었습니다(766줄). 브리지 로그에는 붙지 않은 연결의 `set_thinking_level` 경고가 이 시각에 없습니다(`~/.zigmini/logs/bridge-b.log` 32313~32335줄).
+  - 추정: 웹·앱 main 채팅에서 레벨 명령(예: `/efforts medium`)이 들어와 엔진이 처리했습니다. 입력 원문은 세션 기록에 없고, 운영 DB는 열지 않았으므로 모름입니다.
+  - 관련 사실(확인됨): 14:51:26 KST에 별도 터미널 OMO 세션(`~/.omo/agent/sessions/--Users-…-Developer--/2026-11-19T05-51-18-023Z_….jsonl` 5줄, 엔진 5.1.55)이 모델 선택창으로 opus-5-5 `medium`을 골랐습니다. 그 뒤 15:15:13·15:21:34 KST에 시작한 게이트웨이 작업 세션은 아직 `low`였습니다. 이 선택이 게이트웨이 엔진의 기억값에 반영되지 않았는지, 파일에는 썼지만 게이트웨이 엔진이 다시 읽지 않았는지는 모름입니다.
+- **영향 범위(확인됨, 코드):**
+  - 새로 여는 main·작업 세션: 게이트웨이가 레벨을 넘기지 않으므로 이 맥의 공유 기억값(모델별)을 그대로 씁니다. main 세션은 6시간 이상·20분 쉼이면 자동 교체되므로 그때마다 다시 정해집니다.
+  - 모델 전환: `PUT /api/model`이 열린 모든 대화 세션의 레벨을 새 모델의 공유 기억값으로 바꿉니다. 작업 세션도 같은 엔진 전환 순서를 씁니다(11/19 14:42:15 KST `zgw-work-c73df03b….jsonl` 7899줄, opus-5-5 `low`).
+  - 다른 세션 조작: 이 맥의 어느 OMO 세션(게이트웨이 main·작업, 터미널 OMO)이든 기억하는 레벨 변경을 하면 이후 같은 모델로 시작하거나 전환하는 모든 세션의 레벨이 바뀝니다. 이미 열린 세션의 현재 레벨은 그 세션의 전환·명령 때만 바뀝니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 이번 기록은 원인 조사만이며 코드는 바꾸지 않았습니다.
+- **근거:** 위 세션 기록 줄, `~/.zigmini/logs/gateway.log` 39422~39490줄, `~/.zigmini/logs/bridge-b.log` 28788·32313~32335줄, `~/.omo/agent/state.json`(수정 2026-11-19 15:26:53 KST, 현재 opus-5-5 `medium`), 엔진 `session-worker.js` 오프셋 9762210·9766149·14697248·15339300·15371222, `src/hub.ts:200-201,1190-1199,2133,2398-2409,3586,3613-3627`, `src/main.ts:1052-1056`, `host/omo-bridge/model-control.ts:43-50`. 조사 작업 afc13590.
+
 ### 359. main 도구 zgw_work_get이 작업의 commands·updates를 상한 없이 모두 돌려줌
 
 - **증상:** `zgw_work_get` 응답 하나가 최대 516,251자입니다.
@@ -397,6 +427,7 @@
 - **처리 방법(형님 지시):** [개선 348](#348-에이전트-전용-모델을-글-입력-대신-목록에서-고르게-하고-상단-모델-선택창에-전용-모델을-지정모델로-표시)과 같은 작업에서 함께 고칩니다. 에이전트 대화에서 상단 선택창을 바꿀 때의 동작은 미정입니다(개선 348 참조).
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `src/hub.ts:1165`, `:1191-1201`, `:3576-3595`, `src/main.ts:1061`, `src/agent/fields.ts:20-22`, main의 톨킨 세션 첫 모델 기록 확인(2026-11-13 15:46:03 KST).
+
 ### 346. 설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음
 
 - **증상(확인됨, 2026-11-13 KST 작업 782dd8c5):** 설치된 세대 `~/.zigmini/generations/1.1.0-beta.3-*/bin/zigmini scan <저장소>`가 검사 전에 `Cannot find module '../../scripts/secret-rules.ts' from '.../src/security/repo-scan.ts'`로 끝납니다. 종료 코드는 1이라 "발견"과 구분되지 않습니다. 1.1.0-beta.2 세대 폴더에도 `scripts/`가 없습니다.
@@ -428,8 +459,22 @@
   - 상태가 오가는 이유: `src/work.ts:704-710`은 세션 상태가 스트리밍이면 running(streaming_state)으로, 스트리밍이 아니면 unknown(runtime_not_running)으로 기록합니다.
 - **원인(추정):** OMO는 세션이 waiting_background일 때 턴이 끝난 것으로 보고 `isStreaming: false`를 줄 수 있습니다. 그러면 백그라운드 결과를 기다리는 작업도 A2 조건을 채웁니다. OMO 소스에서 이 대응은 확인하지 않았습니다. `judge()`의 `stopped_without_report`(`src/work-watch.ts:281-289`)도 "스트리밍 아님"을 멈춤으로 보지만, 이번 알림의 출처는 아닙니다.
 - **영향 범위:** 알림 문구(`RECONCILE_CONFIRM_SUMMARIES`, `src/work-watch.ts:126-138`)는 main에게 운영자에게 취소나 새 지시를 물으라고 합니다. 그래서 main이 멀쩡한 작업을 취소하거나 불필요한 지시를 보낼 수 있습니다. 이번에는 main이 세션 기록을 확인해 막았습니다. 저장된 작업 상태는 이 알림으로 바뀌지 않습니다.
+- **추가 사례(확인됨, 2026-11-19 KST, 작업 52202f08 조사):** 작업 1df10895에서 같은 알림이 다시 나왔습니다. 줄 번호는 dev cbb0f5e5 기준입니다.
+  - 17:11:49 명령 1(start)을 받고 eval 셀 3개(수정, 뮤테이션·Android 시험)를 분리 실행했습니다.
+  - 17:19:15 assistant가 "Waiting for the running cells to report."로 차례를 끝냈습니다.
+  - 17:19:17.408 세션 기록의 `session-lifecycle`이 `waiting_background`가 되었습니다(`waitingOn.background`: senpi-codemode, activeCount 3, children 0).
+  - 17:19:20.916 작업 정리가 A2 `reconcile_confirm_no_report`를 기록했습니다. 근거의 세션 상태는 `isStreaming: false`, `stateReadAt` 17:19:17.606입니다. lifecycle 기록 0.2초 뒤에 읽은 상태입니다.
+  - 같은 시각 뮤테이션 프로세스는 살아서 mutation 슬롯을 기다리고 있었습니다(main 확인, 이 작업에서는 다시 확인하지 않음).
+  - 같은 날 15:16:06 작업 95285872에도 A2 알림이 있었습니다. 그 세션의 마지막 lifecycle도 `waiting_background`(15:18:13, senpi-codemode 알림 대기)입니다.
+- **원인(확인됨, 추가):** A2 근거에는 세션 lifecycle 값이 없습니다. `ReconcileEvidence`(`src/housekeeping/reconcile/work.ts:27-42`)의 `lifecycle`은 `session_closed` 이벤트만 담습니다(`src/work.ts:777`, `:924`). `idle`(`src/housekeeping/reconcile/work.ts:102`)은 `isStreaming === false`만 봅니다. 반면 같은 폴더의 24시간 정체 검사(버그 335, `src/housekeeping/reconcile/stall.ts:102`)는 세션 기록의 마지막 lifecycle을 읽고, `waiting_background`·`waiting_children`를 실행 중(`LIFECYCLE_ACTIVE`, `src/engine/session-record.ts`)으로 보고 정리하지 않습니다. 두 검사가 같은 상태를 다르게 봅니다.
+- **재현(확인됨, 격리 스크래치 시험, 커밋하지 않음):** 이번 근거 값(accepted start, `reported: false`, `isStreaming: false`, children 0)으로 `classify()`를 부르면 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다.
+- **다른 작업의 unknown/runtime_not_running(확인됨: 같은 투영, 추정: 같은 오판):** 작업 19981fd9, afc13590, 7487d263의 마지막 lifecycle은 모두 `waiting_background`였습니다(터미널 백그라운드 세션 1-2개, children 0). `src/work.ts:712-716`은 `isStreaming: false`면 running 작업을 unknown(runtime_not_running)으로 기록합니다. 그래서 시험이 도는 동안에도 카드가 "확인 중"으로 보입니다. 이 세 작업에는 오늘 A2 알림이 없었습니다. 마지막 명령에 이미 보고가 있어서 A2 조건(`!latest.reported`)을 채우지 않은 것으로 추정합니다(명령 목록은 확인하지 않았습니다).
+- **고칠 방향 후보(미결정):**
+  - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
+  - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
+  - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입).
+- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
 
 ### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
 
@@ -1197,6 +1242,7 @@
 - **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`. 재현(2026-10-19, 작업 182ee9fb, 버그 134 머지 뒤 줄 번호 `:356`): 시드 1646689420에서 같은 변이가 살아남아 23/24(`.omo/evidence/rotation-86-182ee9fb/mutation.log`, main 체크아웃).
+
 ### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
 
 - **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.
@@ -1270,6 +1316,7 @@
 - **증상:** `bun run test:mutation` 시드 337882374에서 `update-helper` 19/20. `src/update/target.ts`의 `if (engine !== null && manifestText != null)` 비교 반전 변이가 살아남습니다.
 - **원인(추정):** 감시 테스트가 엔진 값이 없는 경우와 있는 경우를 나누어 확인하지 않습니다. 이번 변경은 이 파일을 바꾸지 않았습니다(`git diff origin/dev -- src` 비어 있음).
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수. **근거:** `.omo/evidence/mutation/2026-10-20T135824.251Z-update-helper-seed337882374.json`(작업 6d4feacc).
+
 ### 164. 브리지 OMO 고정 단위 테스트가 dev에서 실패함 (`omo/current`가 없을 때 오류 문구가 테스트 기대와 다름)
 
 - **증상:** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 실패합니다. 테스트는 stderr에 `omo/current/node_modules/.bin/omo` 경로가 있기를 기대합니다. 브리지는 `omo/current`의 `realpathSync` ENOENT로 먼저 끝나고, 이 경로를 쓰지 않습니다.
@@ -1409,6 +1456,62 @@
 | 348 | [에이전트 전용 모델을 글 입력 대신 목록에서 고르게 하고, 상단 모델 선택창에 전용 모델을 "(지정모델)"로 표시](#348-에이전트-전용-모델을-글-입력-대신-목록에서-고르게-하고-상단-모델-선택창에-전용-모델을-지정모델로-표시) | 미착수 | 미정 | 미배정 |
 | 349 | [작업 상태창의 작업 카드에 실행 모델 표시](#349-작업-상태창의-작업-카드에-실행-모델-표시) | 미착수 | 미정 | 미배정 |
 | 357 | [대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사](#357-대화-요약에서-요청-원문을-코드로-보존하고-전달-누락-검사) | 미착수 | 미정 | 미배정 |
+| 371 | [작업 상태창에 heavy 슬롯 사용 현황 표시 (어느 작업이 어느 슬롯을 쓰는지, 대기 중인 명령)](#371-작업-상태창에-heavy-슬롯-사용-현황-표시-어느-작업이-어느-슬롯을-쓰는지-대기-중인-명령) | 미착수 | 미정 | 미배정 |
+| 372 | [작업 상태 카드 hover 내용을 생략 없이 전부 표시](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시) | 미착수 | 미정 | 미배정 |
+| 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
+
+### 371. 작업 상태창에 heavy 슬롯 사용 현황 표시 (어느 작업이 어느 슬롯을 쓰는지, 대기 중인 명령)
+
+- **요청(2026-11-19 KST 형님 지시 원문, 371·372·373 공통):** "지금 헤비 슬롯 쓰고 있는거 작업 상태창에 보이게끔 ui에 표시 추가해라. 그리고 추가하는 김에 작업 상태 카드에 hover 했을 때 나오는 내용 ... 생략 안돼게 다 표시되게 하고, '1df10895' 이런 id 값도 확인 가능하게 보이게 추가해라. 이거는 바로 수정 하지말고 작업 예정에 추가해"
+- **요청 내용:** 웹(필요하면 앱) 작업 상태창에 heavy 슬롯(`bun run heavy <종류> -- <명령>`)의 사용 현황을 보여 줍니다. 슬롯마다 종류(test·android·mutation·omo-check), 쓰는 작업, 명령을 보이고, 슬롯을 기다리는 명령("슬롯 대기")도 보입니다.
+- **현재 동작(확인됨, 코드, origin/dev `cbb0f5e5` 기준):**
+  - 게이트웨이(`src/`)와 웹(`web/`), 앱(`android/`)에는 heavy 슬롯을 읽거나 보여 주는 코드가 없습니다(`src`·`web`·`android`에서 "heavy" 검색 0건). 작업 상태창의 "+N 대기"는 작업 슬롯을 기다리는 작업 수이고 heavy 슬롯과 관계가 없습니다(`web/workstatus.js:583`, `src/work-status.ts`의 `queued`).
+  - heavy 슬롯은 `host/heavy-slot.ts`만 다룹니다. 슬롯은 `<런타임 홈>/heavy-slots/<이름>` 폴더이고(`host/heavy-slot.ts:44` `slotDir`), 안에는 주인 PID 한 줄만 있습니다(`:74-78` `claim`). 이름은 종류 슬롯 `<종류>-<n>`과 공통 슬롯 `total-<n>`입니다. 명령 하나가 둘을 함께 잡습니다.
+  - 명령 문자열, 작업 폴더, 작업 ID, 시작 시각은 슬롯에 남기지 않습니다. 슬롯 폴더의 수정 시각만 시작 시각에 가깝습니다(추정).
+  - 슬롯을 기다리는 명령은 아무 파일도 남기지 않습니다. 10초마다 그 명령의 stderr에 `슬롯 대기: <종류> (사용 중: <pid…>)` 한 줄만 씁니다(`host/heavy-slot.ts:175-191`). 그래서 지금은 대기 명령을 밖에서 셀 방법이 없습니다.
+- **슬롯 PID와 작업의 연결(확인됨/추정):**
+  - 게이트웨이에는 PID에서 작업을 찾는 기능이 없습니다(확인됨, 코드). 작업 세션 환경에 작업 ID를 넣는 변수도 없습니다(`src`에서 `WORK_ID` 검색 0건).
+  - 2026-11-19 17시대에 슬롯 폴더와 프로세스를 읽기만 해서 보았습니다. 두 슬롯의 PID는 모두 `bun host/heavy-slot.ts run test -- …` 프로세스였고, 그 프로세스의 cwd는 작업 worktree(`~/Developer/zigmini-gateway-wt/<이름>-<작업 ID 앞 8자리>`)였습니다(확인됨, `ps`·`lsof` 읽기). 그러나 worktree 이름에 작업 ID를 붙이는 것은 관례이고 보장이 아닙니다. 작업 기록의 `cwd`(`src/store.ts:208`, `src/work.ts:303-305`)는 작업을 만들 때의 폴더라서 뒤에 만든 worktree와 다를 수 있습니다(추정).
+  - 작업 세션은 브리지 프로세스 안에서 돌기 때문에 프로세스 조상만으로 작업을 가르기는 어렵다고 봅니다(추정, 확인하지 않음).
+- **구현 후보(제안, 미구현):**
+  1. `host/heavy-slot.ts`가 슬롯과 대기 표시 파일에 PID 말고도 종류, 명령(짧게), cwd, 시작 시각, 작업 ID를 함께 씁니다. 작업 ID는 작업 세션이 받는 환경 변수(새로 정함, 예: 게이트웨이가 작업 세션 열 때 넣음)나 cwd에서 얻습니다.
+  2. 기다리는 명령은 `heavy-slots/.wait-<pid>` 같은 표시 파일을 만들고 슬롯을 잡거나 끝나면 지웁니다. 죽은 PID의 표시 파일은 기존 `reap`처럼 정리합니다.
+  3. 게이트웨이가 슬롯 폴더를 읽기만 해서 `work.status`에 heavy 정보(슬롯별 종류·작업 ID·명령·시작 시각, 대기 목록)를 더하거나 별도 API를 둡니다. 슬롯 폴더 위치는 `slotDir`과 같은 규칙(`ZIGMINI_HOME`·`ZGW_HOME`을 비운 기본 홈)을 써야 합니다.
+  4. 웹 작업 상태창(필요하면 앱)에 슬롯 줄을 그립니다. 작업 카드에 "heavy test-1 사용 중" 같은 표시를 붙이는 방식도 후보입니다.
+- **영향 범위:** `host/heavy-slot.ts`, `src/work-status.ts`(또는 새 API), `web/workstatus.js`·`web/style.css`, 앱을 넣으면 `android/core/.../WorkStatus.kt`·`android/app/.../ui/WorkStatus.kt`. 슬롯 형식을 바꾸면 이미 돌고 있는 옛 heavy 명령과 섞이는 동안의 호환(PID만 있는 슬롯)이 필요합니다.
+- **미정:** 앱 포함 여부, 표시 위치(별도 줄 또는 작업 카드 표시), 작업 밖에서 사람이 직접 돌린 heavy 명령의 표시 방식.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `host/heavy-slot.ts:44,57-78,126-135,175-191,224`, `package.json:65`, `web/workstatus.js:583`, 작업 6b388e0a의 슬롯 폴더·프로세스 읽기 확인(2026-11-19 KST, 커밋하지 않음).
+
+### 372. 작업 상태 카드 hover 내용을 생략 없이 전부 표시
+
+- **요청:** [개선 371](#371-작업-상태창에-heavy-슬롯-사용-현황-표시-어느-작업이-어느-슬롯을-쓰는지-대기-중인-명령)의 형님 지시 원문 중 "작업 상태 카드에 hover 했을 때 나오는 내용 ... 생략 안돼게 다 표시되게" 부분입니다.
+- **개선 145와의 관계:** [개선 145](#145-작업-상태-화면-카드-hover-상세의-말줄임-없애기-최대-4줄-높이와-세로-스크롤)(2026-10-19, 미착수)가 같은 문제를 이미 적었습니다. 145는 상세 높이 4줄과 세로 스크롤까지 정했습니다. 이 항목은 같은 요청이 다시 온 기록이고, 아래 현재 줄 번호와 웹의 160자 자르기를 더합니다. 구현은 145와 한 번에 하는 것을 권장합니다. 두 항목을 하나로 합칠지는 미정입니다.
+- **현재 동작(확인됨, 코드, origin/dev `cbb0f5e5` 기준):**
+  1. 웹 hover 상세(`.ws-tip`)의 첫 줄은 작업 제목 전체이고 자르지 않습니다(`web/workstatus.js:364-377` `showTip`, 연결 `:526-529`).
+  2. 둘째 줄(작업 상태 사유, `note`)은 서버가 먼저 자릅니다. 작업 감시자의 `shorten`(`src/work-watch.ts:177-180`)이 작업 보고 요약을 80자로(`:274`, "보고: …"), 오류 메시지를 80자로(`:260`), 도구 이름을 24자로(`:239`) 자르고 "…"를 붙입니다.
+  3. 웹은 받은 사유를 다시 160자로 자릅니다. 이 자르기는 "…" 없이 잘라 냅니다(`web/workstatus.js:46` `NOTE_MAX`, `:62`).
+  4. 상세 상자는 `pointer-events: none`이고 높이 상한과 스크롤이 없습니다(`web/style.css:612-613`).
+  5. 카드 자체의 제목은 2줄로 줄이고 끝을 "…"로 자릅니다(`web/workstatus.js:228-259` `fitLabel`·`fitLines`, 사용 `:286`). 이 잘림은 상세가 보완합니다.
+  6. 앱은 카드를 길게 누르면 제목 전체, ID 복사, 사유를 말풍선에 보이고 세로 스크롤합니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:638-662` `NameBubble`). 사유는 서버의 80자 자르기를 그대로 받습니다(확인됨, 같은 필드).
+- **구현 후보(제안, 미구현):** 서버가 `note`와 함께 자르지 않은 전체 글(또는 더 긴 상한)을 보내고, 웹의 `NOTE_MAX` 자르기를 없애거나 늘립니다. 상세는 145대로 4줄 높이와 세로 스크롤, 마우스를 올려도 닫히지 않게 합니다. 작업 상태 정보에는 목표·경로·대화 원문을 넣지 않는다는 설계(`src/work-status.ts:8`)를 지켜야 하므로, 전체 보고 요약을 보낼 때 이 경계를 다시 확인합니다.
+- **영향 범위:** `src/work-watch.ts`, `src/work-status.ts`, `web/workstatus.js`, `web/style.css`, 앱 말풍선(`android/core/.../WorkStatus.kt`, `android/app/.../ui/WorkStatus.kt`)의 사유 표시.
+- **미정:** 서버가 보낼 글의 상한, 앱 포함 여부, 터치 기기(모바일 웹)에서 여는 방식.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(origin/dev `cbb0f5e5`), 개선 145 본문.
+
+### 373. 작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시
+
+- **요청:** [개선 371](#371-작업-상태창에-heavy-슬롯-사용-현황-표시-어느-작업이-어느-슬롯을-쓰는지-대기-중인-명령)의 형님 지시 원문 중 "'1df10895' 이런 id 값도 확인 가능하게 보이게 추가해라" 부분입니다.
+- **현재 동작(확인됨, 코드, origin/dev `cbb0f5e5` 기준):**
+  - 웹 작업 카드는 제목, 상태, 시각만 그립니다. 작업 ID는 카드의 `data-key="work:<id>"` 속성에만 있고 화면 글자로 보이지 않습니다(`web/workstatus.js:514-524`). hover 상세(`:364-377`)와 화면 읽기용 목록(`:582`)에도 ID가 없습니다.
+  - 웹은 작업 카드를 오른쪽 클릭하면 전체 작업 ID를 복사하고 "ID 복사함" 알림만 보입니다(개선 76, `web/workid.js:4-5,19-26,85-103`, 연결 `web/app.js:521`). 복사가 실패할 때만 알림에 ID가 보입니다. 이 기능은 화면 어디에도 안내가 없어 알기 어렵다고 봅니다(추정).
+  - 앱은 카드를 길게 누른 말풍선에 "ID 복사" 버튼이 있습니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:613-636,655-656`). ID 글자 자체는 보이지 않습니다(확인됨).
+- **구현 후보(제안, 미구현):** 웹 hover 상세(372와 같은 상자)와 앱 말풍선에 작업 ID 앞 8자리(main·작업 이름에 쓰는 형식)를 고정폭 글자로 보입니다. 필요하면 카드 시각 줄 옆에도 짧은 ID를 붙입니다. 전체 ID 복사는 지금 기능을 유지하고, 상세에 복사 단추를 두는 것도 후보입니다.
+- **영향 범위:** `web/workstatus.js`, `web/style.css`, `web/i18n/workstatus.js`, 앱을 넣으면 `android/app/.../ui/WorkStatus.kt`와 문자열 사전. 사용자 문서(매뉴얼)의 작업 상태창 설명.
+- **미정:** 짧은 ID(8자리)와 전체 ID 중 무엇을 보일지, 카드 위에 바로 보일지 상세에서만 보일지, 앱 포함 여부.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(origin/dev `cbb0f5e5`).
 
 ### 357. 대화 요약에서 요청 원문을 코드로 보존하고 전달 누락 검사
 
