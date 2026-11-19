@@ -50,7 +50,7 @@ export function wire(app: string, current = "agent-a") {
 	designated.hidden = true;
 	const requests: Request[] = [];
 	const arrivals = new Map<number, ReturnType<typeof Promise.withResolvers<Request>>>();
-	const state = { current, conversations: [{ id: "main" }, { id: "agent-a" }, { id: "agent-b" }], running: new Set<string>(),
+	const state = { current, conversations: [{ id: "main" }, { id: "agent-a", agentId: "coach-a" }, { id: "agent-b", agentId: "coach-b" }, { id: "plain" }], running: new Set<string>(),
 		sessionTransitions: new Set<string>(), pendingByConv: new Map<string, number>(), liveItems: new Map() };
 	const begin = app.indexOf('const modelSelect = $("model-select");');
 	const end = app.indexOf("\nfunction sendWebPresence", begin);
@@ -66,7 +66,7 @@ export function wire(app: string, current = "agent-a") {
 		"renderAgentGroup", "trackSeq", "renderEvent", "renderOmo", "renderLanguageSelect", "renderConn", "renderTtsToggle",
 		"renderClapToggle", "setWakeStatus", "renderVoiceToggle", "renderVoiceInstall", "setMicState", "renderSendButton",
 		"updateScrollNav", "renderStatusToggle", "syncStatusFold", "renderWorkStatusAll", "renderTray", "renderDeviceRequests",
-		"loadAgents", "recountPending", "applyActivitySnapshot", "applyWorkStatusSnapshot", "syncInbox",
+		"loadAgents", "recountPending", "applyActivitySnapshot", "applyWorkStatusSnapshot", "syncInbox", "receiveAgentUpdate",
 	].map(name => [name, noop]));
 	Object.assign(context, {
 		$: (id: string) => id === "model-select" ? select : id === "model-designated" ? designated : pending,
@@ -185,6 +185,59 @@ export const GUARDS: readonly Guard<string>[] = [
 		strictEqual(rig.designated.hidden, true);
 		strictEqual(rig.select.getAttribute("aria-describedby"), "model-pending");
 	} },
+	{ name: "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT", run: async app => {
+		// Given an agent conversation that inherits the global model.
+		const rig = wire(app); await rig.read(scoped("agent-a", "global"));
+		// When its header picks the other provider's identically named model.
+		const changed = rig.change("provider-b/model-x");
+		const put = await rig.requestAt(1);
+		put.answer({ ...scoped("agent-a", "conversation"), current: B, choice: B }); await changed;
+		// Then only this conversation is addressed and its own answer paints the header.
+		deepStrictEqual([put.url, put.init?.method, JSON.parse(String(put.init?.body))],
+			["/api/model?conv=agent-a", "PUT", { provider: "provider-b", modelId: "model-x" }]);
+		strictEqual(rig.select.value, "provider-b/model-x"); strictEqual(rig.select.disabled, false);
+		strictEqual(rig.requests.length, 2);
+	} },
+	{ name: "C21-q2 a plain conversation keeps the global PUT", run: async app => {
+		// Given a non-agent conversation, outside the per-conversation decision.
+		const rig = wire(app, "plain"); await rig.read(scoped("plain", "global"));
+		// When its header changes.
+		const changed = rig.change("provider-a/model-y");
+		const put = await rig.requestAt(1);
+		put.answer({ ...main, current: Y });
+		const reread = await rig.requestAt(2);
+		reread.answer({ ...scoped("plain", "global"), current: Y }); await changed;
+		// Then it still uses the unchanged global endpoint and rereads its own scope.
+		deepStrictEqual([put.url, put.init?.method, reread.url], ["/api/model", "PUT", "/api/model?conv=plain"]);
+	} },
+	{ name: "C21-I3 agent.updated rereads the current agent conversation", run: async app => {
+		// Given a designated agent on screen.
+		const rig = wire(app); await rig.read(scoped("agent-a"));
+		// When an agent definition update arrives.
+		rig.header.onServerEvent({ type: "agent.updated", conv: "*", data: {} });
+		// Then the header rereads this conversation, so a cleared designation unlocks.
+		strictEqual(rig.requests[1]?.url, "/api/model?conv=agent-a");
+		(await rig.requestAt(1)).answer(scoped("agent-a", "global"));
+		await Promise.resolve();
+	} },
+	{ name: "C21-I4 a stale scoped read is retried once", run: async app => {
+		// Given a read that races a session rotation.
+		const rig = wire(app), loaded = rig.header.loadModels();
+		// When the first answer is stale and the retry succeeds.
+		(await rig.requestAt(0)).answer({ error: "stale_model_state" }, 503);
+		const retry = await Promise.race([rig.requestAt(1), loaded.then(() => null)]);
+		if (retry === null) throw new TypeError("stale_retry_missing");
+		retry.answer(scoped("agent-a")); await loaded;
+		// Then the header shows the fresh state, not a failure.
+		strictEqual(rig.select.value, "provider-b/model-x"); strictEqual(rig.designated.hidden, false);
+		deepStrictEqual(rig.requests.map(r => r.url), ["/api/model?conv=agent-a", "/api/model?conv=agent-a"]);
+		// And a stale retry is the only retry: the next stale pair ends in a failure, not a third read.
+		const again = rig.header.loadModels();
+		(await rig.requestAt(2)).answer({ error: "stale_model_state" }, 503);
+		(await rig.requestAt(3)).answer({ error: "stale_model_state" }, 503);
+		strictEqual(await Promise.race([again.then(() => "settled"), rig.requestAt(4).then(() => "third read")]), "settled");
+		strictEqual(rig.select.disabled, true);
+	} },
 	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
 		// Given a change whose engine partially advanced before refusing.
 		const rig = wire(app, "main"); await rig.read(main);
@@ -208,6 +261,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: 'if (modelSelect.disabled || (state.current !== "main"', lines: 1 },
 	{ file: "web/app.js", anchor: "const chosen = modelInfo.options.find", lines: 1 },
 	{ file: "web/app.js", anchor: "body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id })", lines: 1 },
+];
+/** Command21 seams: conversation-scoped PUT routing, the unlock condition, agent.updated refresh and the stale retry. */
+export const COMMAND21_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/app.js", anchor: "const scopedPut =", lines: 1 },
+	{ file: "web/app.js", anchor: "const changeable =", lines: 1 },
+	{ file: "web/app.js", anchor: 'case "agent.updated":', lines: 3 },
+	{ file: "web/app.js", anchor: 'if (retry && body.error === "stale_model_state")', lines: 1 },
 ];
 export async function load(_srcDir: string, rootDir: string): Promise<string> {
 	return readFileSync(join(rootDir, "web/app.js"), "utf8");

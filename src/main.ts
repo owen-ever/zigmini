@@ -1050,22 +1050,29 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			return Response.json(conv === "main" ? { ...info, conv, source: "global", dedicated: null, sessionActive: hub.hasSession("main") } : info);
 		} catch (error) {
 			if (conv !== null) {
-				const missing = error instanceof Error && error.message === "unknown_conversation";
-				return Response.json({ error: missing ? "unknown_conversation" : "model_state_unavailable" }, { status: missing ? 404 : 503 });
+				const code = error instanceof Error ? error.message : "";
+				const missing = code === "unknown_conversation";
+				// I4: a read that raced a rotation says so, so the web can read once more instead of showing a failure.
+				return Response.json({ error: missing ? code : code === "stale_model_state" ? code : "model_state_unavailable" }, { status: missing ? 404 : 503 });
 			}
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "PUT") {
 		const conv = url.searchParams.get("conv");
-		if (conv !== null && conv !== "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
+		// Command21 q2: a non-main conversation's change reaches only that conversation (private, like the scoped read).
+		const scope = conv !== null && conv !== "main" ? conv : null;
+		if (scope !== null && !requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
 		const body = (await req.json().catch(() => null)) as { provider?: unknown; modelId?: unknown } | null;
 		if (typeof body?.provider !== "string" || typeof body.modelId !== "string") return Response.json({ error: "provider_and_model_required" }, { status: 400 });
 		try {
-			return Response.json(await hub.setModel(body.provider, body.modelId));
+			return Response.json(scope === null ? await hub.setModel(body.provider, body.modelId)
+				: await hub.setConversationModel(scope, body.provider, body.modelId));
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			return Response.json({ error: message }, { status: message.startsWith("unknown_model") ? 400 : 503 });
+			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
+				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" ? 400 : 503;
+			return Response.json({ error: message }, { status });
 		}
 	}
 	if (url.pathname === "/api/memo" && req.method === "GET") {

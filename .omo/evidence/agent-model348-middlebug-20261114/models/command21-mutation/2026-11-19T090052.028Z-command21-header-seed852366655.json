@@ -1,0 +1,156 @@
+{
+  "target": "web/app.js command21 conversation-scope header",
+  "seed": 852366655,
+  "count": 12,
+  "candidates": 15,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 2208,
+    "operator": "scoped-put-off",
+    "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "after": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 42
+  },
+  "ms": 31534,
+  "budgetMs": 120000,
+  "maxMutants": 12,
+  "results": [
+    {
+      "id": "web/app.js#scoped-put-off#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2208,
+      "operator": "scoped-put-off",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = false && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10043
+    },
+    {
+      "id": "web/app.js#conversation-locked#0#const changeable = source === \"global\" || source === \"conversation\";",
+      "file": "web/app.js",
+      "line": 2107,
+      "operator": "conversation-locked",
+      "before": "\tconst changeable = source === \"global\" || source === \"conversation\";",
+      "after": "\tconst changeable = source === \"global\";",
+      "killedBy": "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#agent-update-refresh-removed#0#if (state.current !== \"main\") void loadModels();",
+      "file": "web/app.js",
+      "line": 1773,
+      "operator": "agent-update-refresh-removed",
+      "before": "\t\t\tif (state.current !== \"main\") void loadModels();",
+      "after": "\t\t\t",
+      "killedBy": "C21-I3 agent.updated rereads the current agent conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#stale-retry-removed#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2178,
+      "operator": "stale-retry-removed",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\t",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (state.current !== \"main\") void loadModels();",
+      "file": "web/app.js",
+      "line": 1773,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (state.current !== \"main\") void loadModels();",
+      "after": "\t\t\tif (state.current === \"main\") void loadModels();",
+      "killedBy": "C21-I3 agent.updated rereads the current agent conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "web/app.js#equality-flip#1#const changeable = source === \"global\" || source === \"conversation\";",
+      "file": "web/app.js",
+      "line": 2107,
+      "operator": "equality-flip",
+      "before": "\tconst changeable = source === \"global\" || source === \"conversation\";",
+      "after": "\tconst changeable = source === \"global\" || source !== \"conversation\";",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#statement-deletion#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2178,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2178,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\tif (retry || body.error === \"stale_model_state\") return loadModels(false);",
+      "killedBy": "C21-I4 a stale scoped read is retried once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const changeable = source === \"global\" || source === \"conversation\";",
+      "file": "web/app.js",
+      "line": 2107,
+      "operator": "equality-flip",
+      "before": "\tconst changeable = source === \"global\" || source === \"conversation\";",
+      "after": "\tconst changeable = source !== \"global\" || source === \"conversation\";",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2178,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\tif (retry && body.error !== \"stale_model_state\") return loadModels(false);",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#logical-flip#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2208,
+      "operator": "logical-flip",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = conv !== \"main\" || Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10053
+    },
+    {
+      "id": "web/app.js#equality-flip#1#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2208,
+      "operator": "equality-flip",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id !== conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10049
+    }
+  ],
+  "survivors": []
+}

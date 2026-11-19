@@ -87,8 +87,10 @@ test("A01 A02 A03 A05 scoped HTTP reads and global PUT isolate live session mode
 		const scopedAfter = [];
 		for (const agent of [global, own, same, cleared, common]) {
 			const response = await curlModel(t.base, `/api/model?conv=${agent.convId}`);
-			expect(response.data).toMatchObject({ conv: agent.convId, sessionActive: true,
-				source: agent === global ? "global" : "dedicated", current: { id: agent === global ? "model-y" : "model-x" } });
+			// Command21 q1/q4: the header follows the current merged definition, and the shared default set above now
+			// designates every agent. The frames above prove each open session still keeps its applied origin.
+			expect(response.data).toMatchObject({ conv: agent.convId, sessionActive: true, source: "dedicated",
+				current: { id: agent === global ? "model-y" : "model-x" } });
 			scopedAfter.push(response);
 		}
 		expect((await curlModel(t.base)).data.current.id).toBe("model-y");
@@ -104,9 +106,11 @@ test("A11 model HTTP failures preserve scope, current and pending without fallba
 		// Given an unstarted private agent; rejected scope writes must precede every RPC.
 		await t.web();
 		const agent = await t.create();
+		const designated = await t.create("model: { provider: provider-b, modelId: model-x }");
 		const mark = t.rpc.calls.length;
-		const scoped = await curlModel(t.base, `/api/model?conv=${agent.convId}`, { provider: "provider-a", modelId: "model-y" });
-		expect(scoped).toEqual({ status: 400, data: { error: "model_change_scope_unsupported" } });
+		// Command21 q1: a designated conversation refuses a header change before any RPC.
+		const scoped = await curlModel(t.base, `/api/model?conv=${designated.convId}`, { provider: "provider-a", modelId: "model-y" });
+		expect(scoped).toEqual({ status: 409, data: { error: "model_designated" } });
 		expect(t.rpc.calls).toHaveLength(mark);
 		const missing = await curlModel(t.base, "/api/model?conv=invalid-conv");
 		expect(missing.status).toBe(404);
@@ -139,6 +143,35 @@ test("A11 model HTTP failures preserve scope, current and pending without fallba
 		console.log("MODEL_FAILURE", JSON.stringify({ convs: { archived: agent.convId, active: active.convId },
 			scoped, missing, archived, badPair, malformed, held, rejected, actual, failedRead, calls: t.rpc.calls,
 			states: { main: t.rpc.modelState("main"), agent: t.rpc.modelState(active.convId) } }));
+	});
+}, 30_000);
+
+test("C21-q2 a conversation-scoped PUT changes only that agent session and leaves main contracts alone", async () => {
+	await fixture(async t => {
+		// Given main and two open undesignated agents.
+		const web = await t.web();
+		const mine = await t.create(), other = await t.create();
+		for (const conv of ["main", mine.convId, other.convId]) await barrier(t, conv);
+		const frameMark = t.rpc.calls.length, eventMark = web.events.length;
+		// When the scoped JSON PUT picks provider B's model for one conversation.
+		const result = await curlModel(t.base, `/api/model?conv=${mine.convId}`, { provider: "provider-b", modelId: "model-x" });
+		expect(result.status).toBe(200);
+		expect(result.data).toMatchObject({ conv: mine.convId, source: "conversation", current: { provider: "provider-b" },
+			choice: { provider: "provider-b", id: "model-x" } });
+		// Then only its session switched; main and the other agent keep the global model.
+		expect(t.rpc.calls.slice(frameMark).filter(c => c.name === "zgw.set_model").map(c => c.sessionId)).toEqual([`rpc-${mine.convId}`]);
+		expect((await curlModel(t.base)).data.current).toEqual({ provider: "provider-a", id: "model-x", name: "Model X A" });
+		expect((await curlModel(t.base, `/api/model?conv=${other.convId}`)).data).toMatchObject({ source: "global", current: { provider: "provider-a" } });
+		// And the next main change emits exactly one model.changed (none from the scoped change) and skips the scoped session.
+		const changed = web.wait("main model changed", e => e.type === "model.changed", eventMark);
+		expect((await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" })).status).toBe(200);
+		const event = await changed;
+		expect(web.events.slice(eventMark).filter(e => e.type === "model.changed")).toHaveLength(1);
+		expect(event.data).toMatchObject({ current: { id: "model-y" } });
+		expect(t.rpc.modelState(mine.convId)?.model?.provider).toBe("provider-b");
+		expect(t.rpc.modelState(other.convId)?.model?.id).toBe("model-y");
+		console.log("MODEL_CONVERSATION", JSON.stringify({ convs: { mine: mine.convId, other: other.convId }, result,
+			frames: t.rpc.calls.slice(frameMark).filter(c => c.name === "zgw.set_model") }));
 	});
 }, 30_000);
 

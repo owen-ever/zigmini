@@ -114,6 +114,56 @@ test("A10 reconnect snapshot refreshes the selected conversation", async () => {
 	for (const request of rig.requests) request.answer(scoped("agent-a"));
 });
 
+test("C21-q1 a conversation-scoped source keeps the picker usable without a designation", async () => {
+	// Given an agent whose designation was cleared while its session stays on B.
+	const rig = wire(APP);
+	// When the conversation-scoped state renders.
+	await rig.read({ ...scoped("agent-a", "conversation"), current: B });
+	// Then the picker is enabled on the actual model and no designation is shown.
+	expect([rig.select.disabled, rig.select.value, rig.designated.hidden]).toEqual([false, "provider-b/model-x", true]);
+});
+
+test("C21-q2 an unopened conversation choice stays selected", async () => {
+	// Given a conversation whose own choice waits for its next session.
+	const rig = wire(APP);
+	// When it is read before any session opens.
+	await rig.read({ ...scoped("agent-a", "conversation"), current: null, pending: null, sessionActive: false, choice: B });
+	// Then the choice is the selected value and the status still says not started.
+	expect(rig.select.value).toBe("provider-b/model-x");
+	expect(JSON.parse(rig.pending.textContent)).toEqual({ key: "model.notStarted" });
+});
+
+test("C21-I3 agent.updated leaves main alone", () => {
+	// Given main on screen.
+	const rig = wire(APP, "main");
+	// When an agent definition update arrives.
+	rig.header.onServerEvent({ type: "agent.updated", conv: "*", data: {} });
+	// Then main's global header is not reread.
+	expect(rig.requests.length).toBe(0);
+});
+
+test("C21-I4 a second stale answer shows the failure without a third read", async () => {
+	// Given a read whose retry is stale again.
+	const rig = wire(APP), loaded = rig.header.loadModels();
+	(await rig.requestAt(0)).answer({ error: "stale_model_state" }, 503);
+	// When the single retry also fails.
+	(await rig.requestAt(1)).answer({ error: "stale_model_state" }, 503); await loaded;
+	// Then the failure is shown and the picker stays locked.
+	expect(rig.requests.length).toBe(2);
+	expect(rig.select.disabled).toBe(true);
+	expect(JSON.parse(rig.pending.textContent).key).toBe("model.loadFailed");
+});
+
+test("C21-I6 a conversation hidden from this port shows a locked unconfirmed state", async () => {
+	// Given the enrolled app port, which answers private conversations with 404.
+	const rig = wire(APP), loaded = rig.header.loadModels();
+	// When the scoped read is refused.
+	(await rig.requestAt(0)).answer({ error: "unknown_conversation" }, 404); await loaded;
+	// Then the header is locked as unconfirmed instead of reporting a load failure.
+	expect(rig.select.disabled).toBe(true);
+	expect(JSON.parse(rig.pending.textContent)).toEqual({ key: "model.unknown" });
+});
+
 test("A12 main events still apply their original unscoped payload", async () => {
 	// Given main selected after a dedicated agent, and the original event shape.
 	const rig = wire(APP); await rig.read(scoped("agent-a"));

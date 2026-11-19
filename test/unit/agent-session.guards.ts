@@ -1,10 +1,10 @@
 import { deepStrictEqual, strictEqual, ok, rejects } from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { Envelope, ReplyNotification } from "../../src/protocol.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
-import { startSessionRpc } from "../fixtures/agent-session.ts";
+import { MODEL_FIXTURES, startSessionRpc } from "../fixtures/agent-session.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
 interface Modules {
@@ -74,6 +74,17 @@ export async function fixture(m: Modules, run: (t: {
 
 const detail = async (api: InstanceType<Modules["api"]["AgentApi"]>, id: string): Promise<{ definitionSha: string; appliedSha: string | null; stale: boolean; staleReason?: string }> =>
 	(await api.handle(new Request(`http://fixture.invalid/api/agents/${id}`), true)).json();
+
+/** Leave a persisted native session file where the opened conversation records it, as a real session would. */
+function persistSession(t: { store: InstanceType<Modules["store"]["Store"]> }, conv: string): void {
+	const path = t.store.getConversation(conv)?.threadId;
+	if (!path) throw new TypeError("session_path_missing");
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, '{"type":"session"}\n');
+}
+
+const openedFor = (calls: readonly Record<string, unknown>[], conv: string) => calls.filter(c => c.type === "open_session" &&
+	typeof c.context === "object" && c.context !== null && "zgw_conv" in c.context && c.context.zgw_conv === conv);
 
 async function reconnect(t: { hub: InstanceType<Modules["hub"]["Hub"]> }, conv: string): Promise<void> {
 	await t.hub.onOmoStatus("disconnected");
@@ -176,14 +187,14 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 				// When the native session reattaches without applying the new definition.
 				await reconnect(t, conv.id);
 				await t.hub.setModel("provider-a", "model-y");
-				// Then source follows the previous applied controls, not the edited file.
-				strictEqual((await t.hub.models(conv.id)).source, origin);
+				// Then the session keeps its applied controls while the header follows the edited definition (command21 q1).
+				strictEqual((await t.hub.models(conv.id)).source, origin === "global" ? "dedicated" : "conversation");
 				strictEqual(t.rpc.modelState(conv.id)?.model?.id, origin === "global" ? "model-y" : "model-x");
 			});
 		},
 	})),
 	...(["absent", "mixed", "partial"] as const).map(snapshot => ({
-		name: `model-unproven-${snapshot}-snapshot-is-never-a-global-target`,
+		name: `model-unrecorded-${snapshot}-snapshot-without-a-definition-model-inherits-global`,
 		async run(m: Modules) {
 			await fixture(m, async t => {
 				// Given a retained session whose current values happen to match global.
@@ -192,15 +203,46 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 					snapshot === "mixed" ? { model: null, mixed: true } : { model: { provider: "provider-a" } });
 				t.rpc.attach(true);
 				await t.hub.commands(conv.id);
-				// When global changes, an unproven origin must not become writable.
+				// When global changes for a session with no usable applied record and no definition model.
 				await t.hub.setModel("provider-a", "model-y");
-				// Then even equal current values cannot establish provenance.
+				// Then it is treated as globally inherited (command21 q3) and follows the change.
 				const info = await t.hub.models(conv.id);
-				deepStrictEqual([info.source, info.dedicated, info.current?.id], ["unknown", null, "model-x"]);
-				strictEqual(t.rpc.calls.filter(c => c.name === "zgw.set_model" && c.sessionId === `rpc-${conv.id}`).length, 0);
+				deepStrictEqual([info.source, info.dedicated, info.current?.id], ["global", null, "model-y"]);
+				strictEqual(t.rpc.calls.filter(c => c.name === "zgw.set_model" && c.sessionId === `rpc-${conv.id}`).length, 1);
 			});
 		},
 	})),
+	{ name: "model-cold-resume-follows-the-applied-record-not-the-edited-definition", async run(m) {
+		await fixture(m, async t => {
+			// Given an inheriting session persisted on disk, then a definition edited to designate a model.
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Cold resume", id);
+			await t.hub.commands(conv.id);
+			persistSession(t, conv.id);
+			t.files.save(id, definition("model: { provider: provider-b, modelId: model-x }"));
+			// When the engine restarts, the file is reopened (not reattached) and global changes.
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			await t.hub.commands(conv.id);
+			await t.hub.setModel("provider-a", "model-y");
+			// Then the reopened session keeps its recorded global origin until a new session applies the definition.
+			strictEqual(t.rpc.modelState(conv.id)?.model?.id, "model-y");
+			strictEqual((await t.hub.models(conv.id)).source, "dedicated");
+		});
+	} },
+	{ name: "model-unrecorded-snapshot-with-a-definition-model-stays-out-of-global-changes", async run(m) {
+		await fixture(m, async t => {
+			// Given a retained session without an applied record whose definition now designates a model.
+			const id = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const conv = t.hub.createConversation("Unrecorded designated", id);
+			t.rpc.attach(true);
+			await t.hub.commands(conv.id);
+			// When global changes.
+			await t.hub.setModel("provider-a", "model-y");
+			// Then the designation locks the header and the session receives no global switch.
+			strictEqual((await t.hub.models(conv.id)).source, "dedicated");
+			strictEqual(t.rpc.calls.filter(c => c.name === "zgw.set_model" && c.sessionId === `rpc-${conv.id}`).length, 0);
+		});
+	} },
 	{ name: "model-unstarted-read-uses-merged-definition-without-opening-agent", async run(m) {
 		await fixture(m, async t => {
 			// Given a field-level model override inheriting its provider from defaults.
@@ -216,9 +258,9 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 				"zgw_conv" in c.context && c.context.zgw_conv === conv.id).length, 0);
 		});
 	} },
-	{ name: "model-existing-file-without-current-runtime-stays-unknown", async run(m) {
+	{ name: "model-existing-file-without-a-record-follows-the-definition", async run(m) {
 		await fixture(m, async t => {
-			// Given an old session file and a newly edited definition.
+			// Given an old session file without an applied record and a designating definition.
 			const id = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
 			const conv = t.hub.createConversation("Old file", id);
 			const path = join(t.home, "old.jsonl");
@@ -226,9 +268,37 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 			t.store.setThread(conv.id, path);
 			// When discovery observes the unopened persisted session.
 			const info = await t.hub.models(conv.id);
-			// Then it neither guesses from the definition nor opens the file.
-			deepStrictEqual([info.source, info.dedicated, info.current, info.pending, info.sessionActive], ["unknown", null, null, null, false]);
+			// Then the definition decides: designated stays locked (q4), and without a model it inherits global (q3).
+			deepStrictEqual([info.source, info.dedicated?.provider, info.current, info.pending, info.sessionActive],
+				["dedicated", "provider-b", null, null, false]);
+			t.files.save(id, definition());
+			strictEqual((await t.hub.models(conv.id)).source, "global");
 			strictEqual(t.rpc.calls.filter(c => c.type === "open_session").length, 1, "main catalog session only");
+		});
+	} },
+	{ name: "model-conversation-change-for-a-plain-or-missing-conversation-is-refused", async run(m) {
+		await fixture(m, async t => {
+			// Given a plain (non-agent) conversation, which keeps the earlier global behavior.
+			const plain = t.hub.createConversation("Plain");
+			const mark = t.rpc.calls.length;
+			// When a conversation-scoped change targets it or an unknown conversation.
+			await rejects(t.hub.setConversationModel(plain.id, "provider-a", "model-y"), /model_change_scope_unsupported/);
+			await rejects(t.hub.setConversationModel("invalid-conv", "provider-a", "model-y"), /unknown_conversation/);
+			// Then nothing reaches the engine or the saved global model.
+			strictEqual(t.rpc.calls.length, mark);
+			strictEqual(t.store.getSetting("omo.model"), null);
+		});
+	} },
+	{ name: "model-conversation-options-and-choices-come-only-from-the-engine-catalog", async run(m) {
+		await fixture(m, async t => {
+			// Given an unstarted undesignated agent.
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Catalog", id);
+			// When its options are read and a pair outside the engine catalog is chosen.
+			const info = await t.hub.models(conv.id);
+			await rejects(t.hub.setConversationModel(conv.id, "provider-c", "model-x"), /unknown_model/);
+			// Then options are exactly the logged-in catalog and the refused pair is not remembered.
+			deepStrictEqual(info.options, MODEL_FIXTURES);
+			strictEqual((await t.hub.models(conv.id)).choice, null);
 		});
 	} },
 	{ name: "model-active-state-distinguishes-pending-and-rejected-switch", async run(m) {
@@ -264,6 +334,127 @@ export const MODEL_GUARDS: readonly Guard<Modules>[] = [
 			// Then no definition is executed and nothing is saved.
 			strictEqual(t.rpc.calls.filter(c => c.type === "open_session").length, 0);
 			strictEqual(t.store.getSetting("omo.model"), null);
+		});
+	} },
+];
+
+/** Command21: operator decisions q1-q3 and audit items I1-I2, watched by the command21 mutation bundle. */
+export const CONVERSATION_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "model-global-change-during-agent-open-reaches-the-opening-session", async run(m) {
+		await fixture(m, async t => {
+			// Given main open and an inheriting agent whose startup report is held mid-open.
+			await t.hub.commands("main");
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Opening", id);
+			const pause = t.rpc.pauseNextWarnings();
+			const opening = t.hub.commands(conv.id).then(() => null, error => error);
+			try {
+				await within(pause.entered, "agent startup report requested");
+				// When the global model changes before the open settles.
+				await t.hub.setModel("provider-a", "model-y");
+			} finally {
+				pause.release();
+			}
+			strictEqual(await within(opening, "agent open settles"), null);
+			// Then the inheriting session follows the saved global model (I1).
+			strictEqual(t.rpc.modelState(conv.id)?.model?.id, "model-y");
+		});
+	} },
+	{ name: "model-conversation-change-during-agent-open-reaches-the-opening-session", async run(m) {
+		await fixture(m, async t => {
+			// Given main open and an undesignated agent whose open request is still in flight.
+			await t.hub.commands("main");
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Opening mine", id);
+			const chosen = Promise.withResolvers<void>();
+			t.rpc.duringOpen(async () => {
+				// When the conversation's own choice is saved before the open answers.
+				await t.hub.setConversationModel(conv.id, "provider-b", "model-x").then(() => chosen.resolve(), chosen.reject);
+				return undefined;
+			});
+			await t.hub.commands(conv.id);
+			await within(chosen.promise, "conversation choice saved during open");
+			// Then the session that opened with the old default switches to the choice (I1).
+			strictEqual(t.rpc.modelState(conv.id)?.model?.provider, "provider-b");
+			strictEqual(t.rpc.modelState("main")?.model?.provider, "provider-a");
+		});
+	} },
+	{ name: "model-restart-restores-recorded-origins-for-unopened-agent-reads", async run(m) {
+		await fixture(m, async t => {
+			// Given an inheriting agent and a dedicated agent whose definition was cleared while open, both persisted.
+			const globalId = t.files.create(definition()), global = t.hub.createConversation("Inherited", globalId);
+			const ownId = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const own = t.hub.createConversation("Own", ownId);
+			for (const conv of [global.id, own.id]) {
+				await t.hub.commands(conv);
+				persistSession(t, conv);
+			}
+			t.files.save(ownId, definition());
+			// A recorded dedicated session whose file is gone reopens as a new file, so its definition decides.
+			const goneId = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const gone = t.hub.createConversation("Gone", goneId);
+			await t.hub.commands(gone.id);
+			t.files.save(goneId, definition());
+			// When the engine restarts and nothing reopens them.
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			const inherited = await t.hub.models(global.id), cleared = await t.hub.models(own.id);
+			// Then each read follows its last applied record (I2), without opening either session.
+			deepStrictEqual([inherited.source, inherited.sessionActive], ["global", false]);
+			deepStrictEqual([cleared.source, cleared.dedicated, cleared.sessionActive], ["conversation", null, false]);
+			strictEqual((await t.hub.models(gone.id)).source, "global");
+			strictEqual(openedFor(t.rpc.calls, global.id).length + openedFor(t.rpc.calls, own.id).length, 2);
+		});
+	} },
+	{ name: "model-conversation-change-applies-only-to-that-session-and-its-next-open", async run(m) {
+		await fixture(m, async t => {
+			// Given main and two undesignated agents with open sessions.
+			await t.hub.commands("main");
+			const aId = t.files.create(definition()), a = t.hub.createConversation("Mine", aId);
+			const bId = t.files.create(definition()), b = t.hub.createConversation("Other", bId);
+			await t.hub.commands(a.id);
+			await t.hub.commands(b.id);
+			const mark = t.rpc.calls.length;
+			// When only conversation A's header picks provider B's model (q2).
+			const info = await t.hub.setConversationModel(a.id, "provider-b", "model-x");
+			// Then only A's session switches; the saved global model, main and B stay.
+			deepStrictEqual(t.rpc.calls.slice(mark).filter(c => c.name === "zgw.set_model").map(c => c.sessionId), [`rpc-${a.id}`]);
+			deepStrictEqual([info.source, info.current?.provider, info.choice?.provider], ["conversation", "provider-b", "provider-b"]);
+			strictEqual(t.store.getSetting("omo.model"), null);
+			for (const conv of ["main", b.id]) strictEqual(t.rpc.modelState(conv)?.model?.provider, "provider-a");
+			// And a later global change, a new session and a restart keep A's own choice.
+			await t.hub.setModel("provider-a", "model-y");
+			strictEqual(t.rpc.modelState(a.id)?.model?.provider, "provider-b");
+			strictEqual(t.rpc.modelState(b.id)?.model?.id, "model-y");
+			await t.hub.rotateSession(a.id, "manual");
+			await t.hub.commands(a.id);
+			const reopened = openedFor(t.rpc.calls, a.id).at(-1);
+			deepStrictEqual([reopened?.provider, reopened?.modelId], ["provider-b", "model-x"]);
+			await t.hub.setModel("provider-a", "model-x");
+			strictEqual(t.rpc.modelState(a.id)?.model?.provider, "provider-b", "a reopened conversation choice is not a global target");
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			const restarted = await t.hub.models(a.id);
+			deepStrictEqual([restarted.source, restarted.choice?.provider], ["conversation", "provider-b"]);
+		});
+	} },
+	{ name: "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing", async run(m) {
+		await fixture(m, async t => {
+			// Given main and an open agent whose definition designates a model.
+			await t.hub.commands("main");
+			const id = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const conv = t.hub.createConversation("Designated", id);
+			await t.hub.commands(conv.id);
+			const mark = t.rpc.calls.length;
+			// When its header asks for another model while designated (q1).
+			await rejects(t.hub.setConversationModel(conv.id, "provider-a", "model-y"), /model_designated/);
+			// Then nothing reaches the engine and no choice is remembered.
+			strictEqual(t.rpc.calls.length, mark);
+			strictEqual((await t.hub.models(conv.id)).choice, null);
+			// When the designation is cleared, the same session becomes conversation-scoped.
+			t.files.save(id, definition());
+			strictEqual((await t.hub.models(conv.id)).source, "conversation");
+			const info = await t.hub.setConversationModel(conv.id, "provider-a", "model-y");
+			deepStrictEqual([info.source, info.current?.id], ["conversation", "model-y"]);
+			strictEqual(t.rpc.modelState("main")?.model?.id, "model-x");
 		});
 	} },
 ];
@@ -807,4 +998,4 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 	} },
 ];
 
-export const GUARDS: readonly Guard<Modules>[] = [...MODEL_GUARDS, ...LEGACY_GUARDS];
+export const GUARDS: readonly Guard<Modules>[] = [...MODEL_GUARDS, ...CONVERSATION_GUARDS, ...LEGACY_GUARDS];

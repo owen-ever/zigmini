@@ -1,0 +1,164 @@
+{
+  "target": "web/app.js designated-model header",
+  "seed": 1797970501,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 2175,
+    "operator": "logical-flip",
+    "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+    "after": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 41
+  },
+  "ms": 1464,
+  "budgetMs": 120000,
+  "maxMutants": 12,
+  "results": [
+    {
+      "id": "web/app.js#logical-flip#0#if (load !== modelLoad || conv !== state.current) return;",
+      "file": "web/app.js",
+      "line": 2175,
+      "operator": "logical-flip",
+      "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+      "after": "\t\tif (load !== modelLoad && conv !== state.current) return;",
+      "killedBy": "A09 older same-conversation GET cannot win: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const designated = source === \"dedicated\" ? info.dedicated : null;",
+      "file": "web/app.js",
+      "line": 2108,
+      "operator": "equality-flip",
+      "before": "\tconst designated = source === \"dedicated\" ? info.dedicated : null;",
+      "after": "\tconst designated = source !== \"dedicated\" ? info.dedicated : null;",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/app.js#logical-flip#2#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "file": "web/app.js",
+      "line": 2200,
+      "operator": "logical-flip",
+      "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "after": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" || modelInfo.source !== \"conversation\")) {",
+      "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#equality-flip#2#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "file": "web/app.js",
+      "line": 2200,
+      "operator": "equality-flip",
+      "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "after": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source === \"conversation\")) {",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (state.current === \"main\") {",
+      "file": "web/app.js",
+      "line": 1842,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (state.current === \"main\") {",
+      "after": "\t\t\tif (state.current !== \"main\") {",
+      "killedBy": "A10 main event refreshes an agent instead of painting main: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#provider-id-swap#1#const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });",
+      "file": "web/app.js",
+      "line": 2212,
+      "operator": "provider-id-swap",
+      "before": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });",
+      "after": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.provider }) });",
+      "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/app.js#equality-flip#1#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "file": "web/app.js",
+      "line": 2200,
+      "operator": "equality-flip",
+      "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "after": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source === \"global\" && modelInfo.source !== \"conversation\")) {",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/app.js#designation-status-inversion#0#modelDesignated.hidden = !designated;",
+      "file": "web/app.js",
+      "line": 2109,
+      "operator": "designation-status-inversion",
+      "before": "\tmodelDesignated.hidden = !designated;",
+      "after": "\tmodelDesignated.hidden = Boolean(designated);",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "web/app.js#generation-guard-deletion#0#if (load !== modelLoad || conv !== state.current) return;",
+      "file": "web/app.js",
+      "line": 2175,
+      "operator": "generation-guard-deletion",
+      "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+      "after": "\t\t",
+      "killedBy": "A09 older same-conversation GET cannot win: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);",
+      "file": "web/app.js",
+      "line": 2204,
+      "operator": "equality-flip",
+      "before": "\tconst chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);",
+      "after": "\tconst chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` !== modelSelect.value);",
+      "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "file": "web/app.js",
+      "line": 2200,
+      "operator": "logical-flip",
+      "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "after": "\tif (modelSelect.disabled && (state.current !== \"main\" && modelInfo.source !== \"global\" && modelInfo.source !== \"conversation\")) {",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#equality-flip#1#if (load !== modelLoad || conv !== state.current) return;",
+      "file": "web/app.js",
+      "line": 2175,
+      "operator": "equality-flip",
+      "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+      "after": "\t\tif (load !== modelLoad || conv === state.current) return;",
+      "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": [],
+  "newFunctionalCases": 20,
+  "watched": [
+    "A08 dedicated blocks a programmatic change",
+    "A09 older same-conversation GET cannot win",
+    "A10 main event refreshes an agent instead of painting main",
+    "A12 main retains no-query PUT and exact provider pair"
+  ],
+  "observedRatio": 0.2
+}

@@ -1770,6 +1770,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "agent.updated":
 			receiveAgentUpdate(e.data);
+			if (state.current !== "main") void loadModels();
 			return;
 		case "agent.applied":
 			receiveAgentApplied(e.conv, e.data);
@@ -2102,13 +2103,15 @@ function renderModels(info) {
 	modelReady = true;
 	modelSelect.replaceChildren();
 	const source = state.current === "main" ? "global" : info.source;
+	// Command21: "conversation" (this conversation's own model) is changeable like global; only its PUT is scoped.
+	const changeable = source === "global" || source === "conversation";
 	const designated = source === "dedicated" ? info.dedicated : null;
 	modelDesignated.hidden = !designated;
 	modelDesignated.textContent = t("model.designatedStatus");
-	const selected = designated ?? info.current;
+	const selected = designated ?? info.current ?? info.choice ?? null;
 	if (source === "dedicated" && designated) {
 		modelSelect.append(new Option(designated.name, `${designated.provider}/${designated.id}`));
-	} else if (source !== "global") {
+	} else if (!changeable) {
 		modelSelect.append(new Option(t("model.unknown"), ""));
 	} else {
 		const groups = new Map();
@@ -2129,11 +2132,11 @@ function renderModels(info) {
 			modelSelect.append(existing);
 		}
 	}
-	modelSelect.value = selected && (source === "global" || designated) ? `${selected.provider}/${selected.id}` : "";
+	modelSelect.value = selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : "";
 	modelSelect.title = designated ? t("model.designated", { name: `${designated.name} (${designated.provider}/${designated.id})` })
 		: info.current ? t("model.current", { name: info.current.name }) : t("model.title");
 	const notices = [];
-	if (source !== "global" && !designated) notices.push(t("model.unknown"));
+	if (!changeable && !designated) notices.push(t("model.unknown"));
 	if (info.sessionActive === false) notices.push(t("model.notStarted"));
 	else if (designated && (!info.current || designated.provider !== info.current.provider || designated.id !== info.current.id)) {
 		notices.push(info.current ? t("model.current", { name: info.current.name }) : t("model.unknown"));
@@ -2151,10 +2154,10 @@ function renderModels(info) {
 	modelPending.setAttribute("role", "status");
 	modelSelect.setAttribute("aria-label", modelSelect.title);
 	modelSelect.setAttribute("aria-describedby", "model-pending");
-	modelSelect.disabled = source !== "global" || info.options.length === 0 || omoStatus !== "ready";
+	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
 }
 
-async function loadModels() {
+async function loadModels(retry = true) {
 	const conv = state.current, load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
@@ -2170,7 +2173,16 @@ async function loadModels() {
 		const res = await fetch(conv === "main" ? "/api/model" : `/api/model?conv=${encodeURIComponent(conv)}`);
 		const body = await res.json();
 		if (load !== modelLoad || conv !== state.current) return;
-		if (!res.ok) throw new Error(body.error ?? res.status);
+		if (!res.ok) {
+			// I4: one more read when the first raced a session rotation.
+			if (retry && body.error === "stale_model_state") return loadModels(false);
+			// I6: a conversation this port may not read (for example the enrolled app port) shows as locked and unconfirmed.
+			if (res.status === 404 && conv !== "main") {
+				renderModels({ conv, source: "unknown", dedicated: null, current: null, pending: null, options: [], thinkingLevel: null });
+				return;
+			}
+			throw new Error(body.error ?? res.status);
+		}
 		if ((body.conv ?? "main") !== conv) throw new Error("model_scope_mismatch");
 		renderModels(body);
 	} catch (error) {
@@ -2185,21 +2197,23 @@ async function loadModels() {
 
 modelSelect.onchange = async () => {
 	if (!modelReady || modelConv !== state.current) return;
-	if (modelSelect.disabled || (state.current !== "main" && modelInfo.source !== "global")) {
+	if (modelSelect.disabled || (state.current !== "main" && modelInfo.source !== "global" && modelInfo.source !== "conversation")) {
 		renderModels(modelInfo);
 		return;
 	}
 	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
 	if (!chosen) { renderModels(modelInfo); return; }
 	const conv = state.current, load = ++modelLoad;
+	// Command21 q2: an agent conversation changes only itself; main and plain conversations keep the global PUT.
+	const scopedPut = conv !== "main" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);
 	modelReady = false;
 	modelSelect.disabled = true;
 	try {
-		const res = await fetch("/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
+		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
 		const body = await res.json();
 		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
-		if (conv === "main") renderModels(body);
+		if (conv === "main" || scopedPut) renderModels(body);
 		else await loadModels();
 	} catch (error) {
 		if (load !== modelLoad || conv !== state.current) return;

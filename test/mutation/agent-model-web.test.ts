@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS } from "../unit/agent-model-web.guards.ts";
+import { COMMAND21_REGIONS, GUARDS, MUTATION_REGIONS } from "../unit/agent-model-web.guards.ts";
 
 // Local-only actual app-source mutations. The existing supervisor owns every mutant process and temp tree.
 const SPEC: GuardSpec = {
@@ -69,3 +69,45 @@ test("designated-model header guards kill a fresh bounded sample of actual app s
 	expect(watched.length).toBeGreaterThanOrEqual(4);
 	expect(ms).toBeLessThanOrEqual(120_000);
 }, 120_000);
+
+test("command21 header guards kill a fresh bounded sample of conversation-scope app mutants", async () => {
+	// Given a fresh seed and the command21 header seams in web/app.js.
+	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
+	const operators = [
+		{ name: "scoped-put-off", pattern: /const scopedPut = conv !== "main" && /g, replace: () => "const scopedPut = false && " },
+		{ name: "conversation-locked", pattern: / \|\| source === "conversation"/g, replace: () => "" },
+		{ name: "agent-update-refresh-removed", pattern: /if \(state\.current !== "main"\) void loadModels\(\);/g, replace: () => "" },
+		{ name: "stale-retry-removed", pattern: /if \(retry && body\.error === "stale_model_state"\) return loadModels\(false\);/g, replace: () => "" },
+	];
+	const candidates = enumerateMutants(COMMAND21_REGIONS, operators);
+	const required = operators.map((operator, index) => {
+		const chosen = sampleMutants(candidates.filter(m => m.operator === operator.name), seed + index, 1)[0];
+		if (!chosen) throw new TypeError(`command21_header_stratum_missing:${operator.name}`);
+		return chosen;
+	});
+	const sample = [...required, ...sampleMutants(candidates.filter(m => !required.includes(m)), seed, 12 - required.length)];
+	const first = sample[0];
+	if (!first) throw new TypeError("command21_header_candidates_missing");
+	console.log(`MUTATION_SEED bundle=command21-header seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0`);
+	const started = performance.now();
+	const control = await runControl(first, SPEC);
+	const results: MutantResult[] = [];
+	// When each source mutation runs against the real-app header guards.
+	for (const mutant of sample) {
+		if (performance.now() - started >= 120_000) throw new TypeError("command21_header_budget_exceeded");
+		const result = await runMutant(mutant, SPEC);
+		results.push(result);
+		console.log(`MUTANT ${JSON.stringify(result)}`);
+	}
+	// Then every mutant is killed within the bound.
+	const survivors = results.filter(result => result.killedBy === null).map(result => result.id);
+	const ms = Math.round(performance.now() - started);
+	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-command21-header-seed${seed}.json`), `${JSON.stringify({
+		target: "web/app.js command21 conversation-scope header", seed, count: sample.length, candidates: candidates.length, excluded: {},
+		control, ms, budgetMs: 120_000, maxMutants: 12, results, survivors }, null, 2)}\n`);
+	console.log(`MUTATION_RESULT bundle=command21-header seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+	expect(survivors).toEqual([]);
+	expect(ms).toBeLessThanOrEqual(120_000);
+}, 150_000);
