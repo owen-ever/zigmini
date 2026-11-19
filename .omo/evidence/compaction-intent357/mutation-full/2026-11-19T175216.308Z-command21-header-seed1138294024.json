@@ -1,0 +1,178 @@
+{
+  "target": "web/app.js command21 conversation-scope header",
+  "seed": 1138294024,
+  "count": 14,
+  "candidates": 38,
+  "excluded": {},
+  "control": {
+    "id": "control-web/app.js",
+    "file": "web/app.js",
+    "line": 2215,
+    "operator": "scoped-put-off",
+    "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "after": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 41
+  },
+  "ms": 31210,
+  "budgetMs": 120000,
+  "maxMutants": 14,
+  "results": [
+    {
+      "id": "web/app.js#scoped-put-off#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2215,
+      "operator": "scoped-put-off",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = false && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10038
+    },
+    {
+      "id": "web/app.js#conversation-locked#0#const changeable = source === \"global\" || source === \"conversation\";",
+      "file": "web/app.js",
+      "line": 2111,
+      "operator": "conversation-locked",
+      "before": "\tconst changeable = source === \"global\" || source === \"conversation\";",
+      "after": "\tconst changeable = source === \"global\";",
+      "killedBy": "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/app.js#agent-update-refresh-removed#0#if (state.current !== \"main\") void loadModels();",
+      "file": "web/app.js",
+      "line": 1773,
+      "operator": "agent-update-refresh-removed",
+      "before": "\t\t\tif (state.current !== \"main\") void loadModels();",
+      "after": "\t\t\t",
+      "killedBy": "C21-I3 agent.updated rereads the current agent conversation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#stale-retry-removed#0#if (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "file": "web/app.js",
+      "line": 2187,
+      "operator": "stale-retry-removed",
+      "before": "\t\t\tif (retry && body.error === \"stale_model_state\") return loadModels(false);",
+      "after": "\t\t\t",
+      "killedBy": "C21-I4 a stale scoped read is retried once: stale_retry_missing",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/app.js#follow-global-hidden#0#if (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "file": "web/app.js",
+      "line": 2129,
+      "operator": "follow-global-hidden",
+      "before": "\t\tif (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "after": "\t\tif (false) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10031
+    },
+    {
+      "id": "web/app.js#follow-global-not-selected#0#modelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "file": "web/app.js",
+      "line": 2144,
+      "operator": "follow-global-not-selected",
+      "before": "\tmodelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "after": "\tmodelSelect.value = false ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "killedBy": "C27 an undesignated agent conversation returns to the global model with a scoped DELETE: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#follow-global-sends-put#0#const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", followGlobal ? { method: \"DELETE\" }",
+      "file": "web/app.js",
+      "line": 2224,
+      "operator": "follow-global-sends-put",
+      "before": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", followGlobal ? { method: \"DELETE\" }",
+      "after": "\t\tconst res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : \"/api/model\", false ? { method: \"DELETE\" }",
+      "killedBy": "C27 an undesignated agent conversation returns to the global model with a scoped DELETE: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/app.js#scoped-placeholder-hidden#0#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "file": "web/app.js",
+      "line": 2131,
+      "operator": "scoped-placeholder-hidden",
+      "before": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "after": "\t\tif (!followable && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "killedBy": "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#negation-removal#0#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "file": "web/app.js",
+      "line": 2131,
+      "operator": "negation-removal",
+      "before": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "after": "\t\tif (following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "killedBy": "C27 a header without any model keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#logical-flip#0#modelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "file": "web/app.js",
+      "line": 2144,
+      "operator": "logical-flip",
+      "before": "\tmodelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "after": "\tmodelSelect.value = following ? FOLLOW_GLOBAL : selected || (changeable || designated) ? `${selected.provider}/${selected.id}` : \"\";",
+      "killedBy": "C27 a header without any model keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/app.js#equality-flip#0#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "file": "web/app.js",
+      "line": 2131,
+      "operator": "equality-flip",
+      "before": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "after": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive !== false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "killedBy": "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/app.js#logical-flip#0#if (!chosen && !followGlobal) { renderModels(modelInfo); return; }",
+      "file": "web/app.js",
+      "line": 2219,
+      "operator": "logical-flip",
+      "before": "\tif (!chosen && !followGlobal) { renderModels(modelInfo); return; }",
+      "after": "\tif (!chosen || !followGlobal) { renderModels(modelInfo); return; }",
+      "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/app.js#equality-flip#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "file": "web/app.js",
+      "line": 2215,
+      "operator": "equality-flip",
+      "before": "\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "after": "\tconst scopedPut = conv === \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);",
+      "killedBy": "timeout: no verdict in 10000 ms (SIGKILL)",
+      "verdict": "timeout",
+      "ms": 10034
+    },
+    {
+      "id": "web/app.js#negation-removal#1#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "file": "web/app.js",
+      "line": 2131,
+      "operator": "negation-removal",
+      "before": "\t\tif (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "after": "\t\tif (!following && selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));",
+      "killedBy": "C27 a header without any model keeps the not-started placeholder: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

@@ -84,10 +84,11 @@ async function rig() {
 }
 
 test("bug 224: a required-compaction refusal closes only its input and manual rotation answers the next message", async () => {
-	// Given: a real resumed session above the hard reserve, with an empty summary provider.
+	// Given: a real resumed session above the hard reserve, with a summary provider that refuses (a structured refusal,
+	// which improvement 357 plan R-4' keeps ineligible for the deterministic fallback, unlike an empty body).
 	const t = await rig();
 	try {
-		await t.mode("empty");
+		await t.mode("refused");
 		const mark = t.h.events.length;
 		const failed = t.h.waitForEvent("failed blocking compaction", (event) =>
 			t.h.events.indexOf(event) >= mark && event.sessionId === t.sessionId &&
@@ -107,7 +108,7 @@ test("bug 224: a required-compaction refusal closes only its input and manual ro
 		if (!(prompt?.error instanceof OmoCommandError)) throw new TypeError("required_compaction_refusal_missing");
 		expect(prompt.error.command).toBe("prompt");
 		expect(prompt.error.code).toBe(REFUSAL);
-		expect(failure.failure).toMatchObject({ kind: "empty" });
+		expect(failure.failure).toMatchObject({ kind: "refused" });
 		const input = t.events.find((event) => event.type === "main.input");
 		expect(t.events.filter((event) => event.type === "main.input.handled").map((event) => event.data))
 			.toEqual([{ input_seq: input?.seq, reason: "prompt_rejected" }]);
@@ -140,7 +141,7 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 	let observer: OmoClient | undefined;
 	let forwardOld = false;
 	try {
-		await t.mode("refusal");
+		await t.mode("refused");
 		const ready = Promise.withResolvers<void>();
 		const oldEvents = new EventEmitter();
 		const extra = new OmoClient(t.h.url, t.h.token, {
@@ -175,8 +176,8 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 			expect(event.reason).toBe("pre_prompt");
 			expect(event.accepted).toBe(false);
 			expect(event.blocking).not.toBe(false);
-			// The HTTP fake's invalid_request_error is classified as provider, not a structured refusal.
-			expect(event.failure).toMatchObject({ kind: "provider" });
+			// A structured refusal: R-4' keeps it a real failure (no fallback), so it still counts toward rotation.
+			expect(event.failure).toMatchObject({ kind: "refused" });
 			requestIds.push(event.requestId);
 			if (index === 0) expect(t.events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
 		}
@@ -224,4 +225,35 @@ test("bug 224: two real blocking failures rotate without close confirmation and 
 		observer?.stop();
 		await t.stop();
 	}
+}, 180_000);
+
+test("357 contract change: a terminal provider summary failure applies the protected fallback and does not rotate", async () => {
+	// Given: the stimulus the two bug 224 tests used before improvement 357, a terminal provider error on the summary.
+	const t = await rig();
+	try {
+		await t.mode("provider");
+		const mark = t.h.events.length;
+		const end = t.h.waitForEvent("fallback compaction", (event) =>
+			t.h.events.indexOf(event) >= mark && event.sessionId === t.sessionId && event.type === "compaction_end", 60_000);
+		const final = t.wait("message.final");
+		const done = t.wait("turn.completed");
+		// When: the user input reaches native prompt admission above the hard reserve.
+		await t.send("PUBLIC_PROVIDER_FAILURE_INPUT");
+		const event = await end;
+		// Then (plan R-4'): the engine applies the deterministic fallback instead of failing, so the input is answered
+		// in the same session, nothing counts toward the bug 224 rotation, and the input is not rejected.
+		expect(event.reason).toBe("pre_prompt");
+		expect(event.accepted).toBe(true);
+		expect(event.fallback).toMatchObject({ summaryFailure: { kind: "provider", requestSent: true } });
+		expect((await final)[0].data).toMatchObject({ text: "PUBLIC_DEADLOCK_ANSWER" });
+		await done;
+		expect(t.calls.filter((call) => call.type === "prompt").map((call) => call.error)).toEqual([undefined]);
+		expect(t.events.filter((event) => event.type === "session.compaction").map((event) => (event.data as { status?: string }).status))
+			.toEqual(["running", "completed"]);
+		expect(t.events.filter((event) => event.type === "main.input.handled")).toHaveLength(0);
+		expect(t.events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
+		expect(t.calls.filter((call) => call.type === "abort" || call.type === "close_session")).toHaveLength(0);
+		expect(t.db.getConversation("main")?.threadId).toBe(t.oldPath);
+		expect((await t.requests()).map((request) => request.summary)).toEqual([true, false]);
+	} finally { await t.stop(); }
 }, 180_000);

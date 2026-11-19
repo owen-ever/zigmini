@@ -1,0 +1,192 @@
+{
+  "target": "improvement 40 host/heavy-slot.ts",
+  "seed": 1160509504,
+  "count": 16,
+  "candidates": 94,
+  "excluded": {
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(path, { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(join(dir, guard), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart",
+    "host/heavy-slot.ts#boolean-flip#1#rmSync(join(dir, total), { recursive: true, force: true });": "force only matters when another process removes the path between the check just before and this rmSync; the path was just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart"
+  },
+  "ms": 1326,
+  "results": [
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(join(dir, total), { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 160,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(join(dir, total), { recursive: true, force: true });",
+      "after": "\t\trmSync(join(dir, total), { recursive: false, force: true });",
+      "killedBy": "each-kind-keeps-its-own-cap: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-wgoiX7/zgw-heavy-slot-6zK9vE/total-2",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/heavy-slot.ts#logical-flip#0#if (owner === null || alive(owner)) continue;",
+      "file": "host/heavy-slot.ts",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\t\tif (owner === null || alive(owner)) continue;",
+      "after": "\t\tif (owner === null && alive(owner)) continue;",
+      "killedBy": "total-cap-makes-the-third-request-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#rmSync(path, { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 116,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\trmSync(path, { recursive: true, force: true });",
+      "after": "\t\t\t\trmSync(path, { recursive: false, force: true });",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-wgoiX7/zgw-heavy-slot-uEwibM/test-1",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#boolean-flip#0#if (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 112,
+      "operator": "boolean-flip",
+      "before": "\t\tif (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });",
+      "after": "\t\tif (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: false, force: true });",
+      "killedBy": "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-mutant-run-wgoiX7/zgw-heavy-slot-0aLoWu/.reap-total-1",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });",
+      "file": "host/heavy-slot.ts",
+      "line": 103,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });",
+      "after": "\t\t\tif (alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#if (!claim(dir, total, pid)) continue;",
+      "file": "host/heavy-slot.ts",
+      "line": 146,
+      "operator": "negation-removal",
+      "before": "\t\tif (!claim(dir, total, pid)) continue;",
+      "after": "\t\tif (claim(dir, total, pid)) continue;",
+      "killedBy": "total-cap-makes-the-third-request-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);",
+      "file": "host/heavy-slot.ts",
+      "line": 225,
+      "operator": "statement-deletion",
+      "before": "\tif (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);",
+      "after": "",
+      "killedBy": "bypass-runs-without-touching-the-slot-dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#process.kill(pid, 0);",
+      "file": "host/heavy-slot.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\t\tprocess.kill(pid, 0);",
+      "after": "\t\tprocess.kill(pid, 1);",
+      "killedBy": "liveness-check-sends-no-signal: the liveness check sent a signal",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);",
+      "file": "host/heavy-slot.ts",
+      "line": 225,
+      "operator": "negation-removal",
+      "before": "\tif (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);",
+      "after": "\tif (needsSlot(env, kind)) return spawnAndWait(command, childEnv);",
+      "killedBy": "runs-the-command-inside-a-slot-and-keeps-its-exit-code: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/heavy-slot.ts#negation-removal#0#if (!claim(dir, guard, process.pid)) continue;",
+      "file": "host/heavy-slot.ts",
+      "line": 113,
+      "operator": "negation-removal",
+      "before": "\t\tif (!claim(dir, guard, process.pid)) continue;",
+      "after": "\t\tif (claim(dir, guard, process.pid)) continue;",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return { kind, command };",
+      "file": "host/heavy-slot.ts",
+      "line": 207,
+      "operator": "statement-deletion",
+      "before": "\treturn { kind, command };",
+      "after": "",
+      "killedBy": "parses-run-kind-and-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/heavy-slot.ts#relational-flip#0#return Number.isInteger(pid) && pid > 0 ? pid : null;",
+      "file": "host/heavy-slot.ts",
+      "line": 60,
+      "operator": "relational-flip",
+      "before": "\t\treturn Number.isInteger(pid) && pid > 0 ? pid : null;",
+      "after": "\t\treturn Number.isInteger(pid) && pid >= 0 ? pid : null;",
+      "killedBy": "holders-ignore-temp-and-bad-pid-files: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 209
+    },
+    {
+      "id": "host/heavy-slot.ts#number-shift#0#return Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 1}`);",
+      "file": "host/heavy-slot.ts",
+      "line": 67,
+      "operator": "number-shift",
+      "before": "\treturn Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 1}`);",
+      "after": "\treturn Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 2}`);",
+      "killedBy": "total-cap-makes-the-third-request-wait: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#if (slot) return slot;",
+      "file": "host/heavy-slot.ts",
+      "line": 188,
+      "operator": "statement-deletion",
+      "before": "\t\tif (slot) return slot;",
+      "after": "",
+      "killedBy": "waits-with-a-notice-every-10-seconds: acquire did not return after the slot was released",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "host/heavy-slot.ts#equality-flip#0#if (owner === null || alive(owner)) continue;",
+      "file": "host/heavy-slot.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\t\tif (owner === null || alive(owner)) continue;",
+      "after": "\t\tif (owner !== null || alive(owner)) continue;",
+      "killedBy": "reclaims-only-slots-whose-owner-is-gone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "host/heavy-slot.ts#statement-deletion#0#return Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);",
+      "file": "host/heavy-slot.ts",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "\treturn Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);",
+      "after": "",
+      "killedBy": "total-cap-makes-the-third-request-wait: undefined is not an object (evaluating 'total of totalNames()')",
+      "verdict": "killed",
+      "ms": 37
+    }
+  ],
+  "survivors": []
+}

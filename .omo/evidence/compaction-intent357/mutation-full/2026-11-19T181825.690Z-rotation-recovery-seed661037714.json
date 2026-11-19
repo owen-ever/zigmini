@@ -1,0 +1,183 @@
+{
+  "seed": 661037714,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#1#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 2355,
+      "operator": "equality-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath !== sessionPath)));",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#return listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "file": "src/hub.ts",
+      "line": 2354,
+      "operator": "logical-flip",
+      "before": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "after": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null ||",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: entry is not an Object. (evaluating '\"sessionId\" in entry')",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "file": "src/hub.ts",
+      "line": 2456,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "after": "\t\t\t\t\tif (present || data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 2355,
+      "operator": "logical-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) && (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/hub.ts#negation-removal#1#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "file": "src/hub.ts",
+      "line": 2351,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "after": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || Array.isArray(listed.sessions)) {",
+      "killedBy": "absent-old-session-finishes-rotation-and-replays-queued-user: false == true",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (current?.threadId === data.sessionPath && !present) {",
+      "file": "src/hub.ts",
+      "line": 2449,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (current?.threadId === data.sessionPath && !present) {",
+      "after": "\t\t\t\tif (current?.threadId === data.sessionPath && present) {",
+      "killedBy": "absent-old-session-finishes-rotation-and-replays-queued-user: false == true",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "file": "src/hub.ts",
+      "line": 2456,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "after": "\t\t\t\t\tif (present && data.closeAcknowledged || current?.threadId === data.sessionPath) {",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 2355,
+      "operator": "logical-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry || entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "\t\tif ([...wakes.entries()].some(([source, count]) => source === \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "killedBy": "monitors-do-not-block-but-other-wake-owners-still-block: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 2355,
+      "operator": "equality-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId !== sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#return listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "file": "src/hub.ts",
+      "line": 2354,
+      "operator": "equality-flip",
+      "before": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "after": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry === null &&",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "file": "src/hub.ts",
+      "line": 2351,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "after": "\t\tif (typeof listed !== \"object\" || listed === null && !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "killedBy": "invalid-inventory-does-not-prove-absence: The input did not match the regular expression /session_list_invalid/. Input:",
+      "verdict": "killed",
+      "ms": 153
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#logical-flip#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "logical-flip",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" || count > 0)) return result(\"native_wake_ownership\");",
+      "killedBy": "monitors-do-not-block-but-other-wake-owners-still-block: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });",
+      "file": "src/hub.ts",
+      "line": 2462,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });",
+      "after": "",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: a rejected close must restore the still-attached source's scoped UI authority",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "file": "src/hub.ts",
+      "line": 2351,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "after": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) && !Array.isArray(listed.sessions)) {",
+      "killedBy": "invalid-inventory-does-not-prove-absence: The input did not match the regular expression /session_list_invalid/. Input:",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#return listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "file": "src/hub.ts",
+      "line": 2354,
+      "operator": "logical-flip",
+      "before": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "after": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" || entry !== null &&",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 116
+    }
+  ],
+  "survivors": []
+}

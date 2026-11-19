@@ -1,0 +1,191 @@
+{
+  "target": "Todo 29 .github/workflows/ci.yml",
+  "seed": 403112621,
+  "count": 20,
+  "candidates": 46,
+  "excluded": {},
+  "ms": 41,
+  "results": [
+    {
+      "id": "statement-deletion#0#33#- name: Check the npm package file list",
+      "file": ".github/workflows/ci.yml",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "      - name: Check the npm package file list",
+      "after": "",
+      "killedBy": "the unit job checks the npm pack file list before the unit tests: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "type-change#0#15#type: boolean",
+      "file": ".github/workflows/ci.yml",
+      "line": 15,
+      "operator": "type-change",
+      "before": "        type: boolean",
+      "after": "        type: string",
+      "killedBy": "the manual run has one boolean input mutation that is off by default: Expected values to be strictly equal:"
+    },
+    {
+      "id": "number-shift#0#88#timeout-minutes: 15",
+      "file": ".github/workflows/ci.yml",
+      "line": 88,
+      "operator": "number-shift",
+      "before": "    timeout-minutes: 15",
+      "after": "    timeout-minutes: 16",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "boolean-flip#0#16#default: false",
+      "file": ".github/workflows/ci.yml",
+      "line": 16,
+      "operator": "boolean-flip",
+      "before": "        default: false",
+      "after": "        default: true",
+      "killedBy": "the manual run has one boolean input mutation that is off by default: Expected values to be strictly equal:"
+    },
+    {
+      "id": "statement-deletion#0#16#default: false",
+      "file": ".github/workflows/ci.yml",
+      "line": 16,
+      "operator": "statement-deletion",
+      "before": "        default: false",
+      "after": "",
+      "killedBy": "the manual run has one boolean input mutation that is off by default: Expected values to be strictly equal:"
+    },
+    {
+      "id": "statement-deletion#0#25#timeout-minutes: 15",
+      "file": ".github/workflows/ci.yml",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "    timeout-minutes: 15",
+      "after": "",
+      "killedBy": "jobs are unit, contract, android (automatic, unchanged limits) and mutation: unit timeout"
+    },
+    {
+      "id": "boolean-flip#0#86#if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "file": ".github/workflows/ci.yml",
+      "line": 86,
+      "operator": "boolean-flip",
+      "before": "    if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "after": "    if: github.event_name == 'workflow_dispatch' && inputs.mutation == false",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "statement-deletion#0#88#timeout-minutes: 15",
+      "file": ".github/workflows/ci.yml",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "    timeout-minutes: 15",
+      "after": "",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "statement-deletion#0#93#- name: Derive the mutation seed from the commit SHA",
+      "file": ".github/workflows/ci.yml",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "      - name: Derive the mutation seed from the commit SHA",
+      "after": "",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "event-swap#0#86#if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "file": ".github/workflows/ci.yml",
+      "line": 86,
+      "operator": "event-swap",
+      "before": "    if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "after": "    if: github.event_name == 'push' && inputs.mutation == true",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "number-shift#0#25#timeout-minutes: 15",
+      "file": ".github/workflows/ci.yml",
+      "line": 25,
+      "operator": "number-shift",
+      "before": "    timeout-minutes: 15",
+      "after": "    timeout-minutes: 16",
+      "killedBy": "jobs are unit, contract, android (automatic, unchanged limits) and mutation: unit timeout"
+    },
+    {
+      "id": "statement-deletion#0#10#workflow_dispatch:",
+      "file": ".github/workflows/ci.yml",
+      "line": 10,
+      "operator": "statement-deletion",
+      "before": "  workflow_dispatch:",
+      "after": "",
+      "killedBy": "triggers are main push, main PR and manual run only (no dev push, no schedule): Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "radix-change#0#94#run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"",
+      "file": ".github/workflows/ci.yml",
+      "line": 94,
+      "operator": "radix-change",
+      "before": "        run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"",
+      "after": "        run: echo \"ZGW_MUTATION_SEED=$((10#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "statement-deletion#0#9#branches: [main]",
+      "file": ".github/workflows/ci.yml",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "    branches: [main]",
+      "after": "",
+      "killedBy": "triggers are main push, main PR and manual run only (no dev push, no schedule): Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "statement-deletion#0#14#description: Run bun run test:mutation with a seed taken from the commit SHA",
+      "file": ".github/workflows/ci.yml",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "        description: Run bun run test:mutation with a seed taken from the commit SHA",
+      "after": "",
+      "killedBy": "the manual run has one boolean input mutation that is off by default: mutation input has a description"
+    },
+    {
+      "id": "statement-deletion#0#28#- uses: actions/checkout@v4",
+      "file": ".github/workflows/ci.yml",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "      - uses: actions/checkout@v4",
+      "after": "",
+      "killedBy": "the unit job checks the npm pack file list before the unit tests: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "statement-deletion#0#87#runs-on: ubuntu-latest",
+      "file": ".github/workflows/ci.yml",
+      "line": 87,
+      "operator": "statement-deletion",
+      "before": "    runs-on: ubuntu-latest",
+      "after": "",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "equality-flip#0#86#if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "file": ".github/workflows/ci.yml",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "    if: github.event_name == 'workflow_dispatch' && inputs.mutation == true",
+      "after": "    if: github.event_name != 'workflow_dispatch' && inputs.mutation == true",
+      "killedBy": "the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly equal:"
+    },
+    {
+      "id": "statement-deletion#0#35#- run: bun scripts/test-split.ts unit",
+      "file": ".github/workflows/ci.yml",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "      - run: bun scripts/test-split.ts unit",
+      "after": "",
+      "killedBy": "the unit job checks the npm pack file list before the unit tests: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "statement-deletion#0#13#mutation:",
+      "file": ".github/workflows/ci.yml",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "      mutation:",
+      "after": "",
+      "killedBy": "the manual run has one boolean input mutation that is off by default: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

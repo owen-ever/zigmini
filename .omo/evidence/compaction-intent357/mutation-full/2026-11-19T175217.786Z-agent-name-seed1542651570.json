@@ -1,0 +1,187 @@
+{
+  "target": "improvement 59 agent name rules (src/profile.ts)",
+  "seed": 1542651570,
+  "count": 16,
+  "candidates": 80,
+  "excluded": {},
+  "ms": 1418,
+  "results": [
+    {
+      "id": "src/profile.ts#equality-flip#1#if (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "after": "\tif (nickname === undefined && agentName !== undefined) return { error: \"nickname_required\" };",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#logical-flip#5#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) &&",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: f900",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#logical-flip#4#return (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||",
+      "file": "src/profile.ts",
+      "line": 56,
+      "operator": "logical-flip",
+      "before": "\treturn (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||",
+      "after": "\treturn (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) &&",
+      "killedBy": "mixed-names-count-hangul-two-and-ascii-one: {\"agentName\":\"ＺＩＧ漢字ㄱ가나다abc\"}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 95,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "",
+      "killedBy": "invalid-bodies-write-nothing: Cannot destructure property 'nickname' from null or undefined value",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/profile.ts#equality-flip#1#if (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (nickname !== undefined && typeof nickname !== \"string\") return { error: \"nickname_required\" };",
+      "after": "\tif (nickname !== undefined && typeof nickname === \"string\") return { error: \"nickname_required\" };",
+      "killedBy": "invalid-bodies-write-nothing: {\"nickname\":\"새이름\",\"agentName\":\"가가가가가가가가가가가\"}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "\tif (typeof body === \"object\" || body === null) return { error: \"nickname_required\" };",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#relational-flip#3#(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "file": "src/profile.ts",
+      "line": 58,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "after": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code < 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: ff60",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/profile.ts#relational-flip#3#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 57,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code < 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: d7a3",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#return (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||",
+      "file": "src/profile.ts",
+      "line": 56,
+      "operator": "logical-flip",
+      "before": "\treturn (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||",
+      "after": "\treturn (code >= 0x1100 || code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||",
+      "killedBy": "twenty-ascii-fit-twenty-one-do-not: \"zzzzzzzzzzzzzzzzzzzz\"",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#logical-flip#4#(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "file": "src/profile.ts",
+      "line": 58,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "after": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 || code <= 0xffe6) ||",
+      "killedBy": "twenty-ascii-fit-twenty-one-do-not: \"zzzzzzzzzzzzzzzzzzzz\"",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#relational-flip#1#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 57,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code < 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: a97f",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 || code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "twenty-ascii-fit-twenty-one-do-not: \"zzzzzzzzzzzzzzzzzzzz\"",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#logical-flip#3#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) && (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "ten-hangul-fit-eleven-do-not: {\"agentName\":\"가가가가가가가가가가가\"}",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 101,
+      "operator": "logical-flip",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "\tif (name !== undefined || displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "",
+      "killedBy": "ten-hangul-fit-eleven-do-not: {\"agentName\":\"가가가가가가가가가가가\"}",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/profile.ts#relational-flip#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 101,
+      "operator": "relational-flip",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "\tif (name !== undefined && displayWidth(name) >= AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

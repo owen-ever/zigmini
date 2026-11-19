@@ -153,6 +153,7 @@
 | 365 | [작업 중단(interrupt) 취소 뒤 하위 작업 정리를 확인하지 않음](#365-작업-중단interrupt-취소-뒤-하위-작업-정리를-확인하지-않음) | 수정 완료·배포 대기 | 미정 | 작업 90f218a9 |
 | 366 | [게이트웨이 정지 때 OMO 작업 세션을 남김](#366-게이트웨이-정지-때-omo-작업-세션을-남김) | 미착수 | 미정 | 미배정 |
 | 374 | [agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함](#374-agent-tool-resume-변이-시험이-시드-1400948704에서-tool-deliveryts297-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 390 | [agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함](#390-agent-tool-web-변이-시험이-시드-809269868에서-webdecisionsjs-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 370 | [에이전트가 쓴 도식이 형식 밖 인자 때문에 그려지지 않고 JSON 코드 블록으로 보임](#370-에이전트가-쓴-도식이-형식-밖-인자-때문에-그려지지-않고-json-코드-블록으로-보임) | 미착수(수정 예정) | 미정 | 미배정 |
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
@@ -375,6 +376,15 @@
 - **판정(2026-11-19):** 보류. 게이트웨이 재시작 뒤 작업을 이어 가기 위한 설계(`src/work.ts` stop 주석, `docs/operator.ko.md`)이고 낭비 근거가 없음(작업 90f218a9 판정).
 - **근거:** 조사 `.omo/evidence/usage-leak-audit-20261118/report.md`(main 체크아웃, 작업 e144109d, 기준 `b0f7f6ba`), 표 번호 15. `src/work.ts:864-871`. (조사 보고서의 main 기준 줄 `:857`은 dev에서 이 위치입니다.) 줄 번호는 dev `ffd751c7` 기준입니다.
 
+### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `d554746c`(개선 357)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-tool-web.test.ts`가 시드 `809269868`로 24개 중 23개만 잡았습니다. 살아남은 변이는 `web/decisions.js`의 `if (needle === "" || !record(catalog) || !Array.isArray(catalog.tools)) return [];`에서 두 번째 `||`를 `&&`로 바꾼 것입니다. 새 시드 `428063763`로 다시 돌리면 24/24입니다.
+- **원인(추정):** 이 줄의 감시 시험이 "목록이 배열이 아님"과 "카탈로그가 객체가 아님"을 따로 확인하지 않아, 두 조건을 합쳐도 결과가 같은 입력만 쓰는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 이 작업은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`(agent-tool-web 실패 구간), `test-mutation-rerun.txt`.
+
 ### 374. agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함
 
 - **증상:** 전체 `bun run test:mutation`에서 `test/mutation/agent-tool-resume.test.ts`가 시드 `1400948704`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/agent/tool-delivery.ts:297`의 `outcome.state === "duplicate"`를 `!==`로 바꾼 것입니다.
@@ -383,6 +393,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 90f218a9가 2026-11-19 깨끗한 origin/dev(7b1660c5)에서 `ZGW_MUTATION_SEED=1400948704`로 같은 결과를 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/resume-dev/`.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
+- **재발(2026-11-20, 작업 d554746c):** 전체 `bun run test:mutation`에서 시드 `1362735011`로 20개 중 19개만 잡았습니다. 살아남은 변이는 같은 `src/agent/tool-delivery.ts`의 `outcome.state === "outcome_unknown"` 비교 반전입니다. 이 작업은 이 파일을 바꾸지 않았습니다. 새 시드 `221035147`로 다시 돌리면 20/20입니다. 증거: 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`, `test-mutation-rerun.txt`.
 - **확인할 사항(운영자 지시, 2026-11-19):** dev 머지 전 전체 뮤테이션에서 이 실패가 나오면 알려진 실패로 보고 머지합니다(작업 90f218a9 dev 머지에서 운영자가 허용). 고칠 때까지 머지 보고에 시드와 살아남은 변이를 적습니다.
 
 - **알려진 예외(운영자 결정, 2026-11-19):** `test/contract/agent-collaboration-fixture.contract.test.ts`의 T1 시험 3개는 정리 단계에서 Finder에 폴더 삭제를 시키고 10초를 기다립니다(`test/fixtures/agent-collaboration-rig.ts:47-52`). 운영자가 휴지통을 비우는 동안에는 Finder가 삭제 요청을 미뤄 시간 초과로 실패합니다(확인됨, 2026-11-19 22:22-22:23 KST 시스템 기록 'Trash being emptied', 'com.apple.finder.empty_trash'). 이 실패는 예외로 보고 머지합니다. 개선 예정: 휴지통 비우기가 도는 동안에는 시험을 실패로 처리하지 않게 합니다.
