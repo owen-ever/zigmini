@@ -1,0 +1,119 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation "settings-i18n-web"
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 75127, 92189)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 92189, 93661)
+슬롯 대기: mutation (사용 중: 70418, 93661)
+$ bun scripts/mutation-run.ts "settings-i18n-web"
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=87150
+MUTATION_RUN contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-9599397d70814c79/omo/5.1.51-zgw.6/node_modules/.bin/omo
+bun test v1.4.2 (744846f84)
+
+test/mutation/settings-i18n-web.test.ts:
+MUTATION_SEED seed=562006580 sample=12 candidates=55 excluded=0
+MUTATION_CONTROL ms=44 limit=10000
+MUTANT {"file":"web/app.js","line":2841,"operator":"equality-flip","before":"els.mic.textContent = t(state === \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","after":"els.mic.textContent = t(state !== \"recording\" ? \"composer.mic.recording\" : state === \"recognizing\" ? \"composer.mic.recognizing\" : \"composer.mic\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3289,"operator":"statement-deletion","before":"if (!FORMAL_STATUSES.includes(status)) return status;","after":"","killedBy":"formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":3356,"operator":"statement-deletion","before":"return item;","after":"","killedBy":"a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs: undefined is not an object (evaluating 'item.children')"}
+MUTANT {"file":"web/app.js","line":129,"operator":"boolean-flip","before":"function renderSwitch(button, on, busy = false) {","after":"function renderSwitch(button, on, busy = true) {","killedBy":"a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":119,"operator":"boolean-flip","before":"systemLine(t(\"settings.language.saveFailed\", { error: err instanceof Error ? err.message : err }), true);","after":"systemLine(t(\"settings.language.saveFailed\", { error: err instanceof Error ? err.message : err }), false);","killedBy":"saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":3367,"operator":"logical-flip","before":"if (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;","after":"if (typeof body.revision !== \"number\" && typeof current?.revision !== \"number\") return true;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: null is not an object (evaluating 'current.revision')"}
+MUTANT {"file":"web/app.js","line":3367,"operator":"equality-flip","before":"if (typeof body.revision !== \"number\" || typeof current?.revision !== \"number\") return true;","after":"if (typeof body.revision === \"number\" || typeof current?.revision !== \"number\") return true;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":3366,"operator":"statement-deletion","before":"if (!body || !Array.isArray(body.tools)) return false;","after":"","killedBy":"an-older-formal-state-never-replaces-a-newer-one: null is not an object (evaluating 'body.revision')"}
+MUTANT {"file":"web/app.js","line":3366,"operator":"boolean-flip","before":"if (!body || !Array.isArray(body.tools)) return false;","after":"if (!body || !Array.isArray(body.tools)) return true;","killedBy":"an-older-formal-state-never-replaces-a-newer-one: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":3314,"operator":"equality-flip","before":"if (status === \"installing\") return \"installing\";","after":"if (status !== \"installing\") return \"installing\";","killedBy":"the-install-control-of-a-tool-row-follows-its-status: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2840,"operator":"equality-flip","before":"els.mic.classList.toggle(\"busy\", state === \"recognizing\");","after":"els.mic.classList.toggle(\"busy\", state !== \"recognizing\");","killedBy":"the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":92,"operator":"logical-flip","before":"if (isUiLanguage(body?.language) && body.language !== getLanguage()) setLanguage(body.language);","after":"if (isUiLanguage(body?.language) || body.language !== getLanguage()) setLanguage(body.language);","killedBy":"the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language: null is not an object (evaluating 'body.language')"}
+MUTATION_RESULT seed=562006580 killed=12/12 ms=1590
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/formal-hide-1df10895/.omo/evidence/formal-hide-1df10895/mutation/2026-11-19T084021.831Z-settings-i18n-web-seed562006580.json
+(pass) the settings switch and UI-language guard tests kill a seeded sample of code mutants of web/app.js [1598.16ms]
+
+ 1 pass
+ 0 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1.61s]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=2
+MUT_EXIT 0

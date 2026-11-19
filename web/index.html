@@ -205,7 +205,8 @@
         <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
         <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" data-i18n="settings.enroll.renew" hidden>Make a new one</button></div>
       </section>
-      <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title">
+      <!-- Bug 377: hidden until improvement 375 (the concurrency test work); see FORMAL_SETTINGS_SHOWN in app.js. -->
+      <section class="settings-section formal-verification" id="formal-verification" aria-labelledby="formal-verification-title" hidden>
         <div class="section-label"><span id="formal-verification-title" data-i18n="settings.formal.title">Formal verification</span></div>
         <ul class="formal-tools" id="formal-tools" data-i18n-attr="aria-label:settings.formal.tools.label"></ul>
       </section>
