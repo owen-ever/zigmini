@@ -1,0 +1,200 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/engine-compaction-original-claude.test.ts test/unit/engine-compaction-original-fallback.test.ts test/unit/engine-compaction-original-gaps.test.ts test/unit/engine-compaction-original-package.test.ts test/unit/engine-compaction-original-payload.test.ts test/unit/engine-compaction-original-summary.test.ts test/unit/engine-compaction-original.test.ts "test/unit/engine-5151-thinking-scope.test.ts" test/unit/engine-compaction-package.test.ts "test/unit/engine-5151-terra.test.ts" "test/unit/engine-5151-memory-receipts.test.ts" "test/unit/engine-5151-failover.test.ts" test/unit/agent-tool-packaging.test.ts test/unit/package-shape.test.ts test/unit/contract-engine.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/engine-compaction-original.test.ts:
+(pass) 357 compaction original: verified receipt preserves exact blocks: multi-block and 9900-byte Unicode originals render, strip and decode byte for byte [0.71ms]
+(pass) 357 compaction original: unverified and conflicting sources cannot update: one inputId with different text is original_input_conflict [0.14ms]
+(pass) 357 compaction original: forged and unreceipted sources never become records; a malformed stored receipt fails closed [0.11ms]
+(pass) 357 compaction original: a legacy session without receipts starts with an empty record and renders no region [0.22ms]
+(pass) 357 compaction original: digest follows the fixed field order and stays stable across JSON round trips [0.27ms]
+(pass) 357 compaction original: every checkpoint schema is a verified base; a tampered, reordered or inconsistent record is protected_original_corrupt [0.21ms]
+(pass) 357 compaction original: rpc schema rejects a receipt whose inputId differs from clientInputId and append_session_entry receipts [1.18ms]
+(pass) 357 compaction original: get_state reports originalInputProtectionVersion 1 [1.28ms]
+(pass) 357 compaction original: capture copies and freezes a receipt; a later change of the caller's object cannot change it [0.06ms]
+(pass) 357 compaction original: model text delimiters are escaped, only the code-owned prefix is a region, and assert rejects a missing or altered region [0.16ms]
+(pass) 357 compaction original session: a started and a queued receipt reach their transcript entries and survive reopening the session file [159.14ms]
+(pass) 357 compaction original session: an RPC prompt carries its receipt; a mismatched receipt or a handled input commits nothing [62.25ms]
+(pass) 357 compaction original session: an edited queued input loses its receipt [56.79ms]
+
+test/unit/engine-compaction-original-summary.test.ts:
+(pass) 357 compaction summary: bug 385: a normal summary whose model <task-intent> differs from the stored one is accepted and the region is the code's [2.27ms]
+(pass) 357 compaction summary: every prompt variant asks for no <task-intent> block, with or without an inherited interpretation [0.06ms]
+(pass) 357 compaction summary: legacy session copy: the previous summary loses the code region, old tags become text and the 868-character interpretation stays byte for byte [0.29ms]
+(pass) 357 compaction summary: legacy session copy: no receipts store the empty record and no region; the next receipted input is stored byte for byte [0.39ms]
+(pass) 357 compaction summary: region copies in model text are escaped, are not a second region, and do not fail the summary (R-13) [0.40ms]
+(pass) 357 compaction summary: an untrusted record or one that alone exceeds the budget sends no summary request and is never a fallback reason [1.00ms]
+(pass) 357 compaction summary: storage check: only the branch's record survives JSON and the re-read file line; a dropped or altered record fails [1.01ms]
+
+test/unit/engine-5151-memory-receipts.test.ts:
+(pass) receipt lines in system/agreements.md do not count toward the memory estimate [0.90ms]
+(pass) real memory content over the 30000-token advisory still estimates over it [0.62ms]
+(pass) memory receipts revision changes only the estimate and binds the pristine plugin [0.12ms]
+
+test/unit/engine-compaction-package.test.ts:
+(pass) compaction package guard: ordered real patches publish revision seven without changing stock [49.58ms]
+(pass) compaction package guard: installer rejects original mismatch before publication [11.57ms]
+(pass) compaction package guard: installer rejects order mismatch before publication [23.88ms]
+(pass) compaction package guard: installer rejects final mismatch before publication [29.89ms]
+(pass) compaction package guard: cached candidate is rejected after a full-file hash changes [31.34ms]
+(pass) compaction package guard: shipping manifest binds complete pristine files to all ordered outputs [0.90ms]
+
+test/unit/engine-compaction-original-gaps.test.ts:
+(pass) 357 compaction gaps: resume admission: an unprotected plan is planned again with the branch's region and record, a protected plan is kept, an unknown plan is refused [1.97ms]
+(pass) 357 compaction gaps: resume admission: a slice whose protected summary no longer fits is refused, never applied without its region [0.23ms]
+(pass) 357 compaction gaps: reopen predicate: an altered, reordered, dropped or digest-corrupt record and a storage-rejected checkpoint are inactive; a later valid checkpoint is not [8.94ms]
+(pass) 357 compaction gaps: reopen predicate: a reopened session file never activates a bad candidate and its context starts at the newest valid checkpoint [5.46ms]
+(pass) 357 compaction gaps: held receipts: delivery messages commit their receipts as records in order, other custom messages never do, a malformed list fails closed [0.20ms]
+(pass) 357 compaction gaps: held receipts: only the session writes them; append_session_entry refuses receipt fields and the transcript entry stores plain copies [0.23ms]
+(pass) 357 compaction gaps session: restore admission applies a protected resume slice [130.17ms]
+(pass) 357 compaction gaps session: reopen never activates a corrupt or rejected checkpoint and the next compaction works [387.77ms]
+(pass) 357 compaction gaps session: held inputs keep their receipt through release [126.29ms]
+
+test/unit/engine-5151-failover.test.ts:
+(pass) 5151 full pristine replay binds every original and patched target [2.12ms]
+(pass) 5151 a summary over the standard window goes to the credit-free 1M main model [1.82ms]
+(pass) 5151 a summary over the standard window goes to the credit-free 1M newest Sonnet [0.37ms]
+(pass) 5151 a small summary also goes to the newest Sonnet [0.30ms]
+(pass) 5151 an unusable newest Sonnet hands the summary to the main model before older Sonnets [0.40ms]
+(pass) 5151 remaining Sonnets follow the main model newest first within their credit-free window [0.29ms]
+(pass) 5151 a legacy Sonnet never gets its credit-gated 1M window [0.43ms]
+(pass) 5151 an explicit compaction model wins over the newest Sonnet [0.31ms]
+(pass) 5151 the Anthropic API provider keeps its summary model choice [0.31ms]
+(pass) 5151 a blocked newest Sonnet hands the summary to the main model [0.27ms]
+(pass) 5151 every blocked candidate fails with the first candidate's block [0.23ms]
+(pass) 5151 a blocked explicit compaction model still fails without a fallback [0.28ms]
+(pass) 5151 a summary request blocked at runtime moves once to the next candidate [0.50ms]
+(pass) 5151 runtime blocks on every candidate try each once and keep the first cause [0.28ms]
+(pass) 5151 an explicit model or another failure is not retried [0.33ms]
+(pass) 5151 a model offered again after its block is not requested twice [0.22ms]
+(pass) 5151 a summary inside the standard window keeps the light model [0.27ms]
+(pass) 5151 a legacy main model hands a large summary to another credit-free 1M model [0.39ms]
+(pass) 5151 an explicit compaction model still wins over the 1M choice [0.28ms]
+(pass) 5151 other providers keep their summary model choice [0.26ms]
+(pass) 5151 one-m credits refusal is a long-context refusal only on a legacy request [0.37ms]
+(pass) 5151 existing phrases and real limits classify exactly as stock [0.31ms]
+(pass) 5151 legacy one-m refusal retries the same account once and blocks nothing [1.07ms]
+(pass) 5151 summary request keeps a fresh request id and the caller session affinity [0.51ms]
+(pass) 5151 summary rate limit with a session writes no shared block and tries one other account [0.48ms]
+(pass) 5151 a sessionless pool request still shares its block [0.36ms]
+(pass) 5151 all accounts blocked keeps the failure that blocked the last account [0.33ms]
+(pass) 5151 a selection error that already carries its own original keeps it [0.24ms]
+
+test/unit/engine-compaction-original-package.test.ts:
+(pass) 357 compaction package: current candidate and runtime share exact patch bindings [239.99ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch [110.30ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch [95.59ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file [122.80ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file [25.49ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes [139.88ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes [42.63ms]
+(pass) 357 compaction package: wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch [133.96ms]
+
+test/unit/engine-5151-thinking-scope.test.ts:
+(pass) bug 369 engine thinking scope: a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default [2.79ms]
+(pass) bug 369 engine thinking scope: without the scope (terminal OMO) the shared per-model memory is read and written as before [1.47ms]
+(pass) bug 369 engine thinking scope: a scoped model switch keeps the session's own level over session, shared and model memory [0.17ms]
+(pass) bug 369 engine thinking scope: a scoped switch to a model without the level applies a supported one and keeps the requested level [0.17ms]
+(pass) bug 369 engine thinking scope: a scoped explicit level becomes the session level; a level without a selection does not [0.06ms]
+
+test/unit/engine-compaction-original-claude.test.ts:
+(pass) new revision cold seeds originals and stable revision preserves continuity [11.00ms]
+(pass) final SDK block loss or stale lineage prevents dispatch [1.95ms]
+(pass) the final block check wants the region once in a full prompt, never in a delta, and skips calls outside a session dispatch [0.24ms]
+
+test/unit/package-shape.test.ts:
+(pass) package.json describes an installable public package [0.06ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [1117.38ms]
+(pass) a test file added to the files allow list makes the shape check fail [160.24ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [140.42ms]
+(pass) the shipped license files exist and name the right terms [0.14ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.15ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.02ms]
+(pass) bin/zigmini --version prints the package.json version through Bun [764.14ms]
+(pass) bin/zigmini without Bun on PATH exits 127 with the install hint [121.43ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.11ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.09ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.21ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.20ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.04ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.08ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.04ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.14ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [123.78ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [418.65ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [484.13ms]
+
+test/unit/contract-engine.test.ts:
+(pass) bug 310 contract engine guard: reads the compat version and its manifest text [4.84ms]
+(pass) bug 310 contract engine guard: keys the cache by version and manifest hash under the temp dir [0.09ms]
+(pass) bug 310 contract engine guard: an explicit cache folder wins over the temp dir [0.02ms]
+(pass) bug 310 contract engine guard: test-split builds the engine for every suite without ZGW_OMO_BIN [0.02ms]
+(pass) bug 310 contract engine guard: an explicit ZGW_OMO_BIN wins without looking at the cache [0.02ms]
+(pass) bug 310 contract engine guard: uses the built patched or stock engine of the cache [0.07ms]
+(pass) bug 310 contract engine guard: a missing engine fails with a visible cause instead of a bare omo [0.07ms]
+(pass) bug 310 contract engine guard: bug 367: an absent cache or an intact cache is kept [3.80ms]
+(pass) bug 310 contract engine guard: bug 367: a stock tree whose files the OS cleaner removed is stale [10.50ms]
+(pass) bug 310 contract engine guard: bug 367: a candidate tree with missing or changed patched files is stale [3.02ms]
+
+test/unit/engine-5151-terra.test.ts:
+(pass) Terra is available with subscription metadata in provider JSON [4.65ms]
+(pass) Terra is available with subscription metadata in shared bundle [3.60ms]
+(pass) Terra is available with subscription metadata in session worker [3.51ms]
+(pass) Terra revision binds all three pristine runtime catalog targets [3.62ms]
+
+test/unit/engine-compaction-original-payload.test.ts:
+(pass) 357 compaction payload: the structural locator counts only the code-owned prefix of a user message text, in every payload shape [0.48ms]
+(pass) 357 compaction payload: a checkpoint without a stored region expects zero regions, and a resident delta expects zero [0.19ms]
+(pass) 357 compaction payload: the region must appear exactly once and byte for byte: duplicate, cut, revision, digest, middle byte and drop all fail [0.18ms]
+(pass) 357 compaction payload: a corrupt stored record throws before any request is built, and a summary region other than the stored record fails [0.18ms]
+(pass) 357 compaction payload: a remote checkpoint stores the region outside the opaque items and its replay puts it back exactly once [6.34ms]
+(pass) 357 compaction payload: the overflow budget of a remote checkpoint counts its protected region item, and a legacy checkpoint keeps its own input [2.48ms]
+(pass) 357 compaction payload: an untrusted record sends no remote compaction request [1.36ms]
+Unable to write compaction log 160 |                 }
+161 |                 chunk += line;
+162 |                 chunkBytes += lineBytes;
+163 |             }
+164 |             if (chunk)
+165 |                 await appendFile(filePath, chunk, { mode: 0o600 });
+                            ^
+ENOENT: no such file or directory, open '$TMPDIR/zgw-e2-payload-NMcv6S/agent/logs/compaction.log'
+    path: "$TMPDIR/zgw-e2-payload-NMcv6S/agent/logs/compaction.log",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at async drainLines ($TMPDIR/zgw-contract-engine/5.1.51-c636fa0e7e199221/omo/5.1.51-zgw.8/node_modules/@code-yeongyu/senpi/dist/e1a-guard-c8b458d1-d907-4a39-95bc-8b02b31492ba/core/extensions/builtin/compaction/log.js:165:23)
+
+(pass) final native and JSON requests preserve exact originals [164.82ms]
+(pass) late transformation loss blocks every send [168.53ms]
+(pass) the dispatch passes its frozen expectation and leaves Claude SDK options and Cursor run requests to their own lanes [70.32ms]
+
+test/unit/agent-tool-packaging.test.ts:
+(pass) agent tool packaging guard: exact-policy-acknowledgement-with-quickjs-proves-the-capability [1.88ms]
+(pass) agent tool packaging guard: a-wrong-acknowledgement-a-failed-command-or-no-quickjs-is-a-missing-capability [3.35ms]
+(pass) agent tool packaging guard: an-unknown-required-capability-refuses-instead-of-passing [1.86ms]
+(pass) agent tool packaging guard: pin-capabilities-accept-only-a-list-of-names [0.07ms]
+(pass) agent tool packaging guard: the-shipping-pin-requires-the-agent-tool-authority [0.06ms]
+(pass) agent tool packaging guard: an-engine-without-the-policy-command-is-refused-before-current-moves-and-running-engines-survive [48.27ms]
+(pass) agent tool packaging guard: an-engine-that-acknowledges-the-policy-is-pinned [44.16ms]
+(pass) agent tool packaging guard: installing-the-pinned-version-applies-the-pin-capabilities-by-default [86.80ms]
+(pass) agent tool packaging guard: engine-patch-files-name-the-manifest-and-every-patch-under-the-patch-folder [0.15ms]
+(pass) agent tool packaging guard: engine-pack-violations-report-each-missing-file-by-name [0.05ms]
+(pass) agent tool packaging guard: a-malformed-pin-or-manifest-is-refused-by-name [3.22ms]
+(pass) agent tool packaging guard: the-repository-package-list-carries-the-authority-patch-sandbox-profile-and-runtime [0.14ms]
+(pass) npm pack --dry-run of this repository carries the pinned engine patch set and the agent tool runtime [704.82ms]
+
+test/unit/engine-compaction-original-fallback.test.ts:
+(pass) 357 compaction fallback: R-4' eligibility follows the failing site: summary failures qualify, refusals, account and auth failures, undefined results and protection failures never do [2.14ms]
+(pass) 357 compaction fallback: real summary responses classify at their site: empty body, abnormal stop, tool call and pre-send budget [1.08ms]
+(pass) 357 compaction fallback: R-11: the fallback summary is one region, the marker and the previous checkpoint without its region; the cap never trims the region [0.80ms]
+(pass) 357 compaction fallback: R-11: a protected resume slice starts with the region and carries the earlier checkpoint without its region [0.25ms]
+(pass) 357 compaction fallback: R-5' repeat key is {provider, model, cause}: another selected model or 30 minutes clears it, an unknown model does not [0.05ms]
+(pass) eligible summary failure applies protected fallback [138.11ms]
+(pass) ineligible failure or stored protection loss keeps context [127.51ms]
+(pass) a legacy model-written task intent stays only inside the previous checkpoint text of a fallback [66.43ms]
+(pass) repeat failure sends no second summary request [85.26ms]
+
+ 148 pass
+ 0 fail
+ 33 expect() calls
+Ran 148 tests across 15 files. [8.09s]

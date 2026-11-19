@@ -52,10 +52,10 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { AgentToolBindings, AgentToolInternalApi, Hub, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
-import { OmoClient } from "./omo/client.ts";
+import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
 import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
@@ -287,6 +287,7 @@ const hub = new Hub(
 );
 const agentFiles = new AgentFileStore();
 const agentApi = new AgentApi(agentFiles, store, hub);
+let workCompactionChecker: ReturnType<typeof defaultChecker> | undefined;
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -296,6 +297,14 @@ const watcher = new WorkWatcher(store, {
 		void hub.notifyWorkUpdates(alerted.ownerConv);
 	},
 	changed: () => workStatus.schedule(),
+	// Bug 383: work compactions log like main's. The hub's listed-model set is read through its private field: no accessor yet.
+	compactionLog: (line, fields) => console.error(line, JSON.stringify(fields)),
+	describeCompactionFailure: (kind, failure) => {
+		workCompactionChecker ??= defaultChecker();
+		const checker = workCompactionChecker;
+		return compactionFailureLog(COMPACTION_FAILURE_KINDS.find((known) => known === kind) ?? "provider", failure, hub.knownModelSet,
+			(text) => sanitizeProviderError(text, checker));
+	},
 }, watchConfigFromEnv());
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,

@@ -46,12 +46,14 @@ export async function load(src: string, root: string): Promise<Modules> {
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts"));
 	const manifest: { readonly patches: readonly string[] } = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
 	const own = PATCH.split("/").at(-1)!;
-	if (manifest.patches.at(-1) !== own) throw new Error("thinking_scope_patch_not_last");
+	// Revision 8 (improvement 357) lists the two compaction-original patches after this one; they are not applied here.
+	const at = manifest.patches.indexOf(own);
+	if (at < 0) throw new Error("thinking_scope_patch_unlisted");
 	const { stock, candidate } = engineRoots();
 	// The input of this patch: stock files with every earlier manifest patch applied, in manifest order.
 	const texts = new Map<string, string>();
 	const read = (path: string) => texts.get(path) ?? readFileSync(join(stock, "node_modules", path), "utf8");
-	for (const name of manifest.patches.slice(0, -1)) {
+	for (const name of manifest.patches.slice(0, at)) {
 		const patch = readFileSync(join(root, "host/omo-check/patches", name), "utf8");
 		for (const [path, text] of applyPatch(patch, read) as Map<string, string>) texts.set(path, text);
 	}

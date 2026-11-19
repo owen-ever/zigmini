@@ -1,0 +1,418 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts
+@@ -3,6 +3,7 @@
+ import type { SDKMessage } from "./sdk-boundary.ts";
+ import { type ContinuityObservation } from "./session-observability.ts";
+ import type { AnthropicSubscriptionProviderSettings } from "./settings.ts";
++import type { ProtectedOriginalExpectation } from "../compaction/openai-remote-convert.ts";
+ export type ResidentSessionStreamInput = {
+     model: Model<Api>;
+     context: Context;
+@@ -17,5 +18,7 @@
+     /** Called once per attempt, before dispatch, with whether it re-sends the whole history and that re-send's bytes/4 estimate. */
+     onDispatchShape?: (coldSeed: boolean, estimatedTokens?: number) => void;
+ };
++/** 357: the final prompt blocks after the protected-region check (exactly once in a full prompt, never in a delta). */
++export declare function protectedPromptBlocks<T>(blocks: T[], protectedOriginal: ProtectedOriginalExpectation | undefined, delta?: boolean): T[];
+ export declare function residentSessionMessages(input: ResidentSessionStreamInput): AsyncGenerator<SDKMessage>;
+ //# sourceMappingURL=session-stream.d.ts.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js
+@@ -1,3 +1,4 @@
++import { assertProtectedOriginalPayload } from "../compaction/openai-remote-convert.js";
+ import { queryWithAuthLane } from "./auth-lane.js";
+ import { coldSeedCalibration, coldSeedOverflow, estimateColdSeedTokens } from "./cold-seed-budget.js";
+ import { buildPromptBlocks } from "./prompt-bridge.js";
+@@ -15,6 +16,44 @@
+ function userMessage(content) {
+     return { role: "user", content };
+ }
++/**
++ * 357: the final prompt blocks, checked for the protected region of the dispatch's checkpoint (`protectedOriginal`, set
++ * by the session's stream dispatch): exactly once in a full prompt, never in a resident delta. Undefined outside a
++ * session dispatch, where there is nothing to check.
++ */
++export function protectedPromptBlocks(blocks, protectedOriginal, delta = false) {
++    if (protectedOriginal !== undefined)
++        assertProtectedOriginalPayload(userMessage(blocks), protectedOriginal, delta);
++    return blocks;
++}
++/**
++ * 357: the protected digest each resident entry delivered in a successful turn, and the SDK lineage it reached. A
++ * delta or resume needs the current checkpoint's digest there; anything else cold-seeds the full region. Memory only:
++ * after a restart the lineage cannot be proven, so a checkpoint with a region cold-seeds once.
++ */
++const deliveredProtection = new WeakMap();
++function continuesProtection(entry, protectedOriginal) {
++    const delivered = entry === undefined ? undefined : deliveredProtection.get(entry);
++    const digest = delivered !== undefined && delivered.sdkSessionId === entry.sdkSessionId ? delivered.digest : "";
++    return digest === protectedOriginal.digest;
++}
++/** The attempt, recording its digest only when the turn succeeded (the attempt's own recordSyncedStream ran). */
++function recordingDeliveredProtection(attempt, entry, protectedOriginal) {
++    const before = sentHashesForEntry(entry);
++    return {
++        ...attempt,
++        messages: (async function* () {
++            yield* attempt.messages;
++            if (sentHashesForEntry(entry) !== before)
++                deliveredProtection.set(entry, { digest: protectedOriginal.digest, sdkSessionId: entry.sdkSessionId });
++        })(),
++    };
++}
++function seedPromptBlocks(input) {
++    const result = dedupeUltraworkBlocks(buildPromptBlocks(input.context, input.customToolNameToSdk, input.toolWatchNote));
++    protectedPromptBlocks(result.blocks, input.streamOptions.protectedOriginal);
++    return result;
++}
+ const OBSERVED_KIND = {
+     delta: "incremental",
+     reattach: "resume",
+@@ -54,7 +93,8 @@
+         seat: seatDigest(auth.accountName),
+         ...(lineageSeat === undefined ? {} : { seatChanged: lineageSeat !== auth.accountName }),
+     };
+-    const decision = decideNativeContinuity({
++    const protectedOriginal = input.streamOptions.protectedOriginal;
++    let decision = decideNativeContinuity({
+         entry: existing ? entrySnapshot(existing, residentHashes) : undefined,
+         binding,
+         currentHashes: hashes,
+@@ -67,12 +107,17 @@
+         invalidationReason: bindingInvalidationReason(sessionId),
+         credentialDigest: auth.credentialDigest,
+     });
++    // 357: a lineage that never answered a turn carrying this checkpoint's region takes no delta and no resume.
++    if (protectedOriginal !== undefined && decision.kind !== "flatten" && decision.kind !== "bootstrap" && !continuesProtection(existing, protectedOriginal))
++        decision = { kind: "flatten", reason: "tainted_compaction" };
+     const firstTurn = existing === undefined && getBinding(sessionId) === undefined && !contextHasPriorAssistantMessage(input.context);
+     let observedReason = "reason" in decision ? decision.reason : decision.kind === "bootstrap" ? "registry_miss" : undefined;
+     let observedKind = OBSERVED_KIND[decision.kind];
+     let entry;
+     let from = 0;
+     let flatten = decision.kind === "flatten" || decision.kind === "bootstrap";
++    // A cold seed is built and checked before any SDK query starts for it.
++    let flattenResult = flatten ? seedPromptBlocks(input) : undefined;
+     if (decision.kind === "delta" && existing) {
+         entry = existing;
+         from = decision.from;
+@@ -134,9 +179,7 @@
+     // Every branch above either reuses a subprocess whose token matched (delta)
+     // or spawned one with auth.options, so the entry now runs on this token.
+     entry.credentialDigest = auth.credentialDigest;
+-    const flattenResult = flatten
+-        ? dedupeUltraworkBlocks(buildPromptBlocks(input.context, input.customToolNameToSdk, input.toolWatchNote))
+-        : undefined;
++    flattenResult ??= flatten ? seedPromptBlocks(input) : undefined;
+     const estimatedTokens = flattenResult ? estimateColdSeedTokens(input.context, flattenResult.blocks) : undefined;
+     input.onDispatchShape?.(flattenResult !== undefined, estimatedTokens);
+     const overBudget = estimatedTokens !== undefined
+@@ -151,9 +194,9 @@
+         closeSession(sessionId, "cold_seed_over_budget");
+         throw overBudget;
+     }
+-    const blocks = flattenResult
++    const blocks = protectedPromptBlocks(flattenResult
+         ? flattenResult.blocks
+-        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk);
++        : buildDeltaPromptBlocks(messages.slice(from), input.customToolNameToSdk), protectedOriginal, flattenResult === undefined);
+     const payloadBytes = flattenResult ? serializedPayloadBytes(flattenResult.blocks) : undefined;
+     const divergedPath = observedReason === "assistant_rewritten" ? (existing?.pendingForkDivergedPath ?? undefined) : undefined;
+     const staged = stageContinuityDecision({
+@@ -175,7 +218,8 @@
+     // actually emits (attempt retained) — a discarded attempt leaves the
+     // cause pending for the next admission.
+     () => consumePendingCloseCause(sessionId));
+-    return createSessionTurnAttempt(entry, userMessage(blocks), hashes, input.streamOptions.signal, staged);
++    const attempt = createSessionTurnAttempt(entry, userMessage(blocks), hashes, input.streamOptions.signal, staged);
++    return protectedOriginal === undefined ? attempt : recordingDeliveredProtection(attempt, entry, protectedOriginal);
+ }
+ export async function* residentSessionMessages(input) {
+     try {
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
+@@ -7,7 +7,7 @@
+ import { sdkAssistantFailure, sdkResultFailure, sdkResultFailureUsage } from "./errors.js";
+ import { defaultExecutableDeps, resolveClaudeCodeRun } from "./executable.js";
+ import { buildAnthropicSubscriptionQueryOptions } from "./options.js";
+-import { buildDeferredPromptStream, buildPromptBlocks } from "./prompt-bridge.js";
++import { buildPromptBlocks, buildPromptStream } from "./prompt-bridge.js";
+ import { pinOneShotPromptCacheTtl } from "./prompt-cache-ttl.js";
+ import { dedupeUltraworkBlocks } from "./prompt-directive-dedupe.js";
+ import { getClaudeSdkRefusal, refusalError } from "./refusal.js";
+@@ -15,7 +15,7 @@
+ import { emitContinuityObservation } from "./session-observability.js";
+ import { forgetBinding } from "./session-reattach.js";
+ import { requireAnthropicSubscriptionCwd } from "./session-cwd.js";
+-import { residentSessionMessages } from "./session-stream.js";
++import { protectedPromptBlocks, residentSessionMessages } from "./session-stream.js";
+ import { loadAnthropicSubscriptionProviderSettingsFromDisk, resolveCompactionOwner, resumeModeSource, } from "./settings.js";
+ import { applyStreamEvent } from "./stream-events.js";
+ import { withAuthGuidance } from "./stream-guidance.js";
+@@ -151,8 +151,13 @@
+                     },
+                 })
+                 : queryWithAuthLane({
+-                    prompt: buildDeferredPromptStream(() => dedupeUltraworkBlocks(buildPromptBlocks(context, resolvedTools.customToolNameToSdk, toolWatchNote, oneShotCacheTtl === undefined ? {} : { cacheBreakpoint: oneShotCacheTtl })).blocks),
+-                    query: getSdkBoundary().query,
++                    // 357: each attempt builds its final blocks (after the ultrawork dedupe, for the lane the attempt
++                    // resolved) and checks the protected region before its SDK query starts.
++                    prompt: "",
++                    query: (input) => {
++                        const blocks = protectedPromptBlocks(dedupeUltraworkBlocks(buildPromptBlocks(context, resolvedTools.customToolNameToSdk, toolWatchNote, oneShotCacheTtl === undefined ? {} : { cacheBreakpoint: oneShotCacheTtl })).blocks, options?.protectedOriginal);
++                        return getSdkBoundary().query({ ...input, prompt: buildPromptStream(blocks) });
++                    },
+                     providerSettings,
+                     env: options?.env,
+                     signal: options?.signal,
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts
+@@ -1,7 +1,8 @@
+ import type { AgentMessage } from "@earendil-works/pi-agent-core";
+ import type { Api, Model } from "@earendil-works/pi-ai";
+ import { type SessionEntry } from "../../../session-manager.ts";
+-import { type OpenAiProviderNativeItem, type OpenAiRemoteInputItem } from "./openai-remote-schema.ts";
++import { type OpenAiProviderNativeItem, type OpenAiRemoteCompactionDetails, type OpenAiRemoteInputItem } from "./openai-remote-schema.ts";
++import { type ProtectedOriginalV1 } from "./task-intent.ts";
+ export type { OpenAiCompactBody, OpenAiContextCompactionItem, OpenAiContextCompactionTriggerItem, OpenAiRemoteCompactionDetails, OpenAiRemoteInputItem, OpenAiRemoteTransport, } from "./openai-remote-schema.ts";
+ export { getOpenAiRemoteCompactionDetails, isOpenAiContextCompactionItem, isOpenAiRemoteCompactionOutputItem, isRecord, isRetainedRemoteOutputItem, isRetainedResponsesStreamInputItem, OPENAI_REMOTE_COMPACTION_SCHEMA, } from "./openai-remote-schema.ts";
+ export declare function providerNativeItem(raw: unknown): OpenAiProviderNativeItem | undefined;
+@@ -23,4 +24,13 @@
+  * compaction checkpoints splice their native `replacementInput` in order.
+  */
+ export declare function convertBranchEntries(entries: SessionEntry[], model: Model<Api>): OpenAiRemoteInputItem[];
++/** 357: the start of a text that carries the code-owned protected region (the compaction summary prefix + its opening line). */
++export declare const PROTECTED_ORIGINAL_MESSAGE_START: string;
++/** The latest checkpoint's region, frozen at dispatch; `region` and `digest` are "" when it stores none. */
++export type ProtectedOriginalExpectation = Readonly<{ revision: number; digest: string; region: string }>;
++export declare function protectedOriginalExpectation(branchEntries: ReadonlyArray<unknown>): ProtectedOriginalExpectation;
++export declare function protectedOriginalItem(region: string): OpenAiRemoteInputItem;
++export declare function remoteCheckpointInput(details: OpenAiRemoteCompactionDetails, protectedOriginal: ProtectedOriginalV1 | undefined): OpenAiRemoteInputItem[];
++/** Throws protected_original_payload_mismatch unless the structural region count and bytes match (zero for a resident delta). */
++export declare function assertProtectedOriginalPayload(payload: unknown, expectation: ProtectedOriginalExpectation, delta?: boolean): void;
+ //# sourceMappingURL=openai-remote-convert.d.ts.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js
+@@ -1,5 +1,5 @@
+-import { protectedRemoteInput } from "./task-intent.js";
+-import { convertToLlm } from "../../../messages.js";
++import { PROTECTED_ORIGINAL_OPEN, protectedRemoteInput, renderProtectedOriginal, stripProtectedOriginal } from "./task-intent.js";
++import { COMPACTION_SUMMARY_PREFIX, COMPACTION_SUMMARY_SUFFIX, convertToLlm } from "../../../messages.js";
+ import { sessionEntryToContextMessages, getSessionContextEntryId, SESSION_CONTEXT_ENTRY_ID } from "../../../session-manager.js";
+ import { getOpenAiRemoteCompactionDetails, isRecord, } from "./openai-remote-schema.js";
+ export { getOpenAiRemoteCompactionDetails, isOpenAiContextCompactionItem, isOpenAiRemoteCompactionOutputItem, isRecord, isRetainedRemoteOutputItem, isRetainedResponsesStreamInputItem, OPENAI_REMOTE_COMPACTION_SCHEMA, } from "./openai-remote-schema.js";
+@@ -190,7 +190,7 @@
+             const details = getOpenAiRemoteCompactionDetails(entry.details);
+             if (details) {
+                 flush();
+-                items.push(...protectedRemoteInput(details.replacementInput, details.intentProtection));
++                items.push(...remoteCheckpointInput(details, entry.details.protectedOriginal));
+                 continue;
+             }
+         }
+@@ -199,4 +199,61 @@
+     flush();
+     return items;
+ }
++/**
++ * 357 (R-2(b), R-13): the protected region is the code-owned prefix of the compaction summary message. It is located by
++ * structure only: a text of a user message that starts with the summary prefix and the region's opening line. Model text
++ * is escaped before storage, so a copy inside it never sits there and is never counted.
++ */
++export const PROTECTED_ORIGINAL_MESSAGE_START = `${COMPACTION_SUMMARY_PREFIX}${PROTECTED_ORIGINAL_OPEN}`;
++/** What the final provider input must carry: the latest checkpoint's region ("" when it stores none), frozen at dispatch. */
++export function protectedOriginalExpectation(branchEntries) {
++    const stored = branchEntries.findLast((entry) => entry?.type === "compaction")?.details?.protectedOriginal;
++    // A corrupt stored record throws protected_original_invalid here, before any request is built.
++    const region = stored === undefined ? "" : renderProtectedOriginal(stored);
++    return Object.freeze({ revision: region ? stored.revision : 0, digest: region ? stored.digest : "", region });
++}
++/** A remote checkpoint's region as its own user input item, outside every opaque item, in the summary message form. */
++export function protectedOriginalItem(region) {
++    return { type: "message", role: "user", content: [{ type: "input_text", text: `${COMPACTION_SUMMARY_PREFIX}${region}${COMPACTION_SUMMARY_SUFFIX}` }] };
++}
++/** Replay input of a remote checkpoint: its stored items, then its protected region. A checkpoint from before 357 keeps its legacy intent protection. */
++export function remoteCheckpointInput(details, protectedOriginal) {
++    if (protectedOriginal === undefined)
++        return protectedRemoteInput(details.replacementInput, details.intentProtection);
++    const region = renderProtectedOriginal(protectedOriginal);
++    return region ? [...details.replacementInput, protectedOriginalItem(region)] : [...details.replacementInput];
++}
++function collectUserTexts(value, texts, seen) {
++    if (value === null || typeof value !== "object" || seen.has(value))
++        return;
++    seen.add(value);
++    if (!Array.isArray(value) && value.role === "user") {
++        const parts = Array.isArray(value.content) ? value.content : Array.isArray(value.parts) ? value.parts : [value.content];
++        for (const part of parts) {
++            if (typeof part === "string")
++                texts.push(part);
++            else if (isRecord(part) && typeof part.text === "string" && (part.type === undefined || part.type === "text" || part.type === "input_text"))
++                texts.push(part.text);
++        }
++    }
++    for (const child of Object.values(value))
++        collectUserTexts(child, texts, seen);
++}
++/**
++ * Throws protected_original_payload_mismatch unless the structural region of `payload` is exactly `expectation.region`:
++ * once and byte for byte when the checkpoint stores one, zero times otherwise. A resident `delta` (its lineage already
++ * answered a turn carrying this region) expects zero. The message carries counts and the revision, never text.
++ */
++export function assertProtectedOriginalPayload(payload, expectation, delta = false) {
++    const texts = [];
++    collectUserTexts(payload, texts, new WeakSet());
++    const found = texts
++        .filter((text) => text.startsWith(PROTECTED_ORIGINAL_MESSAGE_START))
++        .map((text) => stripProtectedOriginal(text.slice(COMPACTION_SUMMARY_PREFIX.length)).region);
++    const expected = expectation.region && !delta ? 1 : 0;
++    if (found.length !== expected)
++        throw new Error(`protected_original_payload_mismatch: ${found.length} regions, expected ${expected} (revision ${expectation.revision})`);
++    if (expected === 1 && found[0] !== expectation.region)
++        throw new Error(`protected_original_payload_mismatch: region differs (revision ${expectation.revision})`);
++}
+ //# sourceMappingURL=openai-remote-convert.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
+@@ -2,12 +2,12 @@
+ import { deriveOpenAIPromptCacheKey } from "@earendil-works/pi-ai/api/openai-prompt-cache";
+ import { streamSimple } from "@earendil-works/pi-ai/compat";
+ import { compactionFailure } from "./speculative.js";
+-import { collectIntentProtection, protectedRemoteInput, taskIntentSummary, retainedUserText } from "./task-intent.js";
++import { ProtectedOriginalError, protectedOriginalFor, protectedSummary, retainedUserText } from "./task-intent.js";
+ import { estimateTokens } from "../../../compaction/index.js";
+ import { resolveEffectiveReserveTokens } from "./policy.js";
+-import { convertToLlm } from "../../../messages.js";
++import { COMPACTION_SUMMARY_PREFIX, convertToLlm } from "../../../messages.js";
+ import { buildContextEntries, buildSessionContext, getSessionContextEntryId, SESSION_CONTEXT_ENTRY_ID, sessionEntryToContextMessages, } from "../../../session-manager.js";
+-import { convertBranchEntries, convertPendingMessages, getOpenAiRemoteCompactionDetails, isOpenAiContextCompactionItem, isOpenAiRemoteCompactionOutputItem, isRecord, isRetainedRemoteOutputItem, isRetainedResponsesStreamInputItem, OPENAI_REMOTE_COMPACTION_SCHEMA, providerNativeItem, } from "./openai-remote-convert.js";
++import { convertBranchEntries, convertPendingMessages, getOpenAiRemoteCompactionDetails, isOpenAiContextCompactionItem, isOpenAiRemoteCompactionOutputItem, isRecord, isRetainedRemoteOutputItem, isRetainedResponsesStreamInputItem, OPENAI_REMOTE_COMPACTION_SCHEMA, providerNativeItem, remoteCheckpointInput, } from "./openai-remote-convert.js";
+ import { createOpenAiRemoteCompactionHeaders, isOpenAiRemoteCompactionModel, matchesOpenAiRemoteCompactionIdentity, openAiRemoteCompactionEndpointPath, openAiRemoteCompactionEndpointUrl, openAiRemoteCompactionIdentity, openAiRemoteCompactionOrigin, } from "./openai-remote-model.js";
+ import { attemptOpenAiResponsesV2Compaction, supportsOpenAiResponsesRemoteCompactionV2, supportsOpenAiResponsesWebSocket, } from "./openai-remote-responses-v2.js";
+ import { createRemoteCompactionDeadline, openAiRemoteCompactionTimeoutMs, runWithRemoteTimeout, } from "./openai-remote-timeout.js";
+@@ -24,10 +24,9 @@
+ export function createOpenAiRemoteCompactionRequest(options) {
+     if (!isOpenAiRemoteCompactionModel(options.model))
+         return undefined;
+-    const converted = options.messages
++    const input = options.messages
+         ? convertPendingMessages(options.messages, options.model)
+         : convertBranchEntries(options.branchEntries, options.model);
+-    const input = protectedRemoteInput(converted, collectIntentProtection(options.branchEntries));
+     if (input.length === 0)
+         return undefined;
+     return {
+@@ -339,23 +338,28 @@
+     return (model, context, options) => streamSimple(model, context, options);
+ }
+ export async function runOpenAiRemoteCompaction(ctx, event, emit, dependencies = {}) {
+-    const protection = collectIntentProtection(event.branchEntries);
+-    const protectedInput = protectedRemoteInput([], protection);
+     const model = ctx.model;
+     const settings = ctx.getCompactionSettings?.() ?? event.preparation.settings;
+-    const protectionTokens = estimateTokens({ role: "user", content: JSON.stringify(protectedInput) });
+-    if (model && protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))
+-        return { status: "ineligible" }; // Before dispatch only: same-model text compaction is permitted.
++    let protection;
++    try {
++        protection = protectedOriginalFor(event.branchEntries, model ? model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings) : undefined);
++    }
++    catch (error) {
++        // Before dispatch only: an untrusted or oversized record sends no remote request; the text route reports the same check.
++        if (error instanceof ProtectedOriginalError)
++            return { status: "ineligible" };
++        throw error;
++    }
+     const attempt = await runOpenAiRemoteCompactionAttempt(ctx, event, emit, dependencies);
+     if (attempt.status !== "accepted") return attempt;
+     const result = attempt.compaction;
+-    const checkpointTexts = new Set(convertPendingMessages(buildSessionContext(event.branchEntries).messages.filter((message) => message.role === "compactionSummary"), model).map(retainedUserText));
+-    // The accepted native envelope already covers the request checkpoint. Keep its original intent outside it, not a second raw copy of the old summary.
+-    const retained = result.details.replacementInput.filter((item) => !checkpointTexts.has(retainedUserText(item)));
+-    const replacementInput = protectedRemoteInput(retained, protection);
++    // 357: the accepted native envelope covers every earlier checkpoint, so code-owned summary copies retained from the
++    // request are dropped (user text stays). The protected region is stored outside the opaque items, in the summary and
++    // details.protectedOriginal, and replayed from there; it is never assumed to be inside the encrypted content.
++    const replacementInput = result.details.replacementInput.filter((item) => !retainedUserText(item)?.startsWith(COMPACTION_SUMMARY_PREFIX));
+     return { status: "accepted", compaction: { ...result,
+-        summary: taskIntentSummary(result.summary, protection.taskIntent) + (protection.sources.length ? `\n<source-user-text>\n${JSON.stringify(protection.sources)}\n</source-user-text>` : ""),
+-        details: { ...result.details, intentProtection: protection, replacementInput, retainedInputItemCount: replacementInput.length,
++        summary: protectedSummary(protection, result.summary),
++        details: { ...result.details, protectedOriginal: protection.snapshot, replacementInput, retainedInputItemCount: replacementInput.length,
+             selectionMode: settings.model === undefined || settings.model === "auto" ? "auto" : "explicit",
+             requestedProvider: model.provider, requestedModel: model.id },
+     } };
+@@ -649,7 +653,7 @@
+             continue;
+         const details = getOpenAiRemoteCompactionDetails(entry.details);
+         if (details)
+-            return { entryId: entry.id, index, firstKeptEntryId: entry.firstKeptEntryId, details };
++            return { entryId: entry.id, index, firstKeptEntryId: entry.firstKeptEntryId, details, protectedOriginal: entry.details.protectedOriginal };
+         return undefined;
+     }
+     return undefined;
+@@ -796,7 +800,7 @@
+     }
+     const input = [
+         ...payloadInput.slice(0, checkpointStart).filter(isRecord),
+-        ...protectedRemoteInput(remote.details.replacementInput, remote.details.intentProtection),
++        ...remoteCheckpointInput(remote.details, remote.protectedOriginal),
+         ...payloadInput.slice(checkpointStart + expectedOrdinals.length).filter(isRecord),
+     ];
+     emit?.({
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
+@@ -3,8 +3,7 @@
+ import { admitCursorHistory, cursorAdmissionBudgetBytes } from "../../../cursor-history-admission.js";
+ import { filterContextExcludedMessages } from "../../../messages.js";
+ import { buildContextEntries, buildSessionContext, } from "../../../session-manager.js";
+-import { getOpenAiRemoteCompactionDetails, convertPendingMessages } from "./openai-remote-convert.js";
+-import { protectedRemoteInput } from "./task-intent.js";
++import { getOpenAiRemoteCompactionDetails, convertPendingMessages, remoteCheckpointInput } from "./openai-remote-convert.js";
+ import { resolveEffectiveReserveTokens } from "./policy.js";
+ export const REJECTED_RECOVERY_ENTRY = "compaction-recovery-rejected";
+ /** Shared with core admission: a fallback's conservative estimate cannot overrule a usable summary. */
+@@ -34,7 +33,8 @@
+     messages = [...messages, ...pendingMessages];
+     const remote = getOpenAiRemoteCompactionDetails(compactionResult.details);
+     const budgetMessages = remote ? [{ role: "user", content: JSON.stringify([
+-        ...protectedRemoteInput(remote.replacementInput, remote.intentProtection),
++        // 357: a checkpoint with a protected record replays its region as its own item, so the budget counts it.
++        ...remoteCheckpointInput(remote, compactionResult.details.protectedOriginal),
+         ...convertPendingMessages(pendingMessages, model),
+     ]) }] : messages;
+     const tokens = filterContextExcludedMessages(budgetMessages).reduce((total, message) => total + estimateTokens(message), 0);
+--- a/@code-yeongyu/senpi/dist/core/sdk.js
++++ b/@code-yeongyu/senpi/dist/core/sdk.js
+@@ -9,6 +9,8 @@
+ import { estimateTokens } from "./compaction/compaction.js";
+ import { createSessionCursorExecBridge } from "./cursor-exec-bridge-session.js";
+ import { DEFAULT_THINKING_LEVEL } from "./defaults.js";
++import { CLAUDE_SDK_OAUTH_API_ID } from "./extensions/builtin/anthropic-subscription/api-id.js";
++import { assertProtectedOriginalPayload, protectedOriginalExpectation } from "./extensions/builtin/compaction/openai-remote-convert.js";
+ import { ModelUsabilityBudgetError } from "./extensions/builtin/compaction/model-usability-budget.js";
+ import { planResumeSlice } from "./extensions/builtin/compaction/resume-slice.js";
+ import { supportsServiceTier } from "./extensions/builtin/service-tier.js";
+@@ -317,8 +319,20 @@
+                     ? declaredPolicy.providerRequest.maxRetries
+                     : 0;
+             const serviceTier = serviceTierForProvider(model.provider, options?.serviceTier ?? resolveRequestServiceTier(model));
++            // 357 R-2(b): the latest checkpoint's protected region, frozen at dispatch. Every request is checked after all
++            // extension payload hooks, outside them, so a lost or altered region throws before anything is sent. The Claude
++            // SDK lane checks its final prompt blocks itself (its payload hook sees SDK options, not the prompt); Cursor sends
++            // a binary run request that is not checked here.
++            const protectedOriginal = protectedOriginalExpectation(sessionManager.getBranch());
+             return modelRuntime.streamSimple(model, context, {
+                 ...options,
++                protectedOriginal,
++                onPayload: async (payload, requestModel, request) => {
++                    const next = (await options?.onPayload?.(payload, requestModel, request)) ?? payload;
++                    if (requestModel?.api !== CLAUDE_SDK_OAUTH_API_ID && requestModel?.api !== "cursor-agent")
++                        assertProtectedOriginalPayload(next, protectedOriginal);
++                    return next;
++                },
+                 cwd,
+                 serviceTier,
+                 timeoutMs,

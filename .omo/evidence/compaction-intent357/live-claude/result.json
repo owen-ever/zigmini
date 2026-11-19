@@ -1,0 +1,749 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "anthropic-subscription",
+  "status": "PASS",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 60000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": true,
+  "scenario": "original357",
+  "sendCounting": "original357 also admits each Claude SDK internal /messages HTTP request (hidden requests and retries) against the query limit, and the cumulative estimated input tokens of every observed request against the input limit, before it is sent.",
+  "candidate": {
+    "target": "5.1.51-zgw.8",
+    "revision": 8,
+    "manifestSha256": "c636fa0e7e1992214048c6fa7e9a270225deeb793afa6bb2a405a644e1f6f527",
+    "manifestFiles": 91,
+    "buildReceiptSha256": "cf3e1e2d61066524f13e543b8c073491eff9bda4cf642eae683c226d442352a4",
+    "patches": 13,
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "422ab7fe0e5722d9eb9d5b0688467bb81ef9bed7dd43240e5f8f6833c55daea0",
+      "files": 29692,
+      "links": 13,
+      "bytes": 503781751
+    },
+    "launcherGraphSha256": "0087c0075016d05faee0f0b247bca445ec9957bf73e6f88213d6b17865289ecb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "5c5da60d96e426a7d30ca3cd7ba26cf7c4d6eaeb6df363ed3beec52c6fb0792d"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "61d48fcff07c6918fa4ad8ba254071d358698828065153cd6d0bc7a8494b386c"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "a2126d6bf8259a223b8c4af35a380773d90d63ed67727aec92a3bf4e90a7f389"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "624f7f38f5a1775d4e03e968afbc4b26f20ab0c970da71a05889ae0cfbd7feaa"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "1d6f2d55816a3644f46d66bca9e299d2824cf4f08b9d4d024789097f4b85e820"
+      },
+      {
+        "path": "test/fixtures/compaction-live-original.ts",
+        "sha256": "acacc7d67d105ec1d6be521b9c5dfcfb48132193e11735d034022d46b3bd5b9a"
+      }
+    ]
+  },
+  "authSelection": {
+    "explicitRequestedAccount": false,
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "claude-sonnet-5-5",
+  "contextWindow": 1000000,
+  "otherProviderModels": 0,
+  "promptSurface": "app",
+  "systemPromptSha256": "00f420097f7516b3e500b6808e72609fefe98dbaa760dedef7f31387a909c5a2",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "rounds": [
+    {
+      "round": 1,
+      "preparation": {
+        "summarized": [
+          true,
+          true,
+          true
+        ],
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "inputTokens": 135
+      },
+      "stored": {
+        "round": 1,
+        "records": 1,
+        "recordsByteEqual": true,
+        "revision": 1,
+        "userEntriesWithReceipt": 1,
+        "mode": "local-summary",
+        "summaryStartsWithRegion": true,
+        "regionSha256": "c6255f6fd0909108ac71bf4330960a27313482adc5ba042e1fb66ac955bdfddb",
+        "regionBytes": 1043
+      },
+      "answer": {
+        "json": true,
+        "exact": true,
+        "format": "json",
+        "characters": 93,
+        "fields": [
+          {
+            "key": "goal",
+            "exact": true
+          },
+          {
+            "key": "schemaRevision",
+            "exact": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true
+          }
+        ]
+      },
+      "finalRequest": {
+        "observedRequests": 1,
+        "regionCount": 1,
+        "openCount": 1
+      }
+    },
+    {
+      "round": 2,
+      "preparation": {
+        "summarized": [
+          true,
+          true,
+          true
+        ],
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "inputTokens": 550
+      },
+      "stored": {
+        "round": 2,
+        "records": 3,
+        "recordsByteEqual": true,
+        "revision": 3,
+        "userEntriesWithReceipt": 3,
+        "mode": "local-summary",
+        "summaryStartsWithRegion": true,
+        "regionSha256": "9fa8ad3825bd2fa0c2fbed25f2e049d8cb5e7fe37c1b7eb7768878833c84717c",
+        "regionBytes": 3001
+      },
+      "answer": {
+        "json": true,
+        "exact": true,
+        "format": "json",
+        "characters": 93,
+        "fields": [
+          {
+            "key": "goal",
+            "exact": true
+          },
+          {
+            "key": "schemaRevision",
+            "exact": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true
+          }
+        ]
+      },
+      "finalRequest": {
+        "observedRequests": 1,
+        "regionCount": 1,
+        "openCount": 1
+      }
+    }
+  ],
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 1
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 1326,
+  "preparation": {
+    "summarizedFacts": [
+      false,
+      false,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 199
+  },
+  "compaction": {
+    "schema": "senpi.compaction.summary.v1",
+    "route": "core",
+    "accepted": true,
+    "requestedModel": "claude-sonnet-5-5",
+    "observedModel": null,
+    "summaryFacts": [
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "bc1128cf",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "70aed121",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5b2e118f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "16b3806c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "606ddc42",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fd1988af",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "c7a1d165",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5cd3f6c6",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "89b897ff",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "d7755990",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "7fd9f4ed",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "1df6d435",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "c45bc147",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a4bf4c55",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5e1e99c5",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "4182403a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5d981997",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b4805a8a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "e208ba54",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "af98e6ee",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "3713808e",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "dac0ddbc",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "3534dc1c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "d7d929d6",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "c6d5c93f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a2b4ae7c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fd2589a0",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "ea05f64c",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "44e3726d",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b0ee3fda",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "5faed564",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "50efe39e",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "bad5528f",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "d15833c8",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "71963c1f",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "9088e744",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b41eddeb",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 1663,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": false,
+    "format": "json",
+    "characters": 93,
+    "diagnostics": {
+      "routingPrefix": false,
+      "embeddedObject": {
+        "present": true,
+        "exactKeys": false,
+        "exact": false,
+        "fields": [
+          {
+            "key": "artifactPrefix",
+            "exact": false,
+            "typeMatches": false
+          },
+          {
+            "key": "cacheNamespace",
+            "exact": false,
+            "typeMatches": false
+          },
+          {
+            "key": "schemaRevision",
+            "exact": false,
+            "typeMatches": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true,
+            "typeMatches": true
+          }
+        ]
+      },
+      "prefixCharacters": 0,
+      "suffixCharacters": 0
+    },
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": false
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": false
+      },
+      {
+        "key": "schemaRevision",
+        "exact": false
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "receipts": 4,
+  "nativeDisposed": true,
+  "dispatches": 6,
+  "queries": 5,
+  "exhausted": null,
+  "sdkMessageHttpAdmitted": 6,
+  "estimatedInputTokensTotal": 57945,
+  "providerInputTokens": 78407,
+  "providerUsageReports": 6,
+  "sdkHttp": 6,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [
+    {
+      "phase": "history",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "phase": "compact",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "phase": "continuation",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "phase": "compact",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "phase": "continuation",
+      "model": "claude-sonnet-5-5"
+    }
+  ],
+  "sdkResults": [
+    {
+      "phase": "history",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "compact",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "continuation",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "continuation",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "compact",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "continuation",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    }
+  ],
+  "otherHttp": 0,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 5014,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": 128000
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 16505,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false,
+      "maxOutputTokens": 128000
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 5942,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": 128000
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6341,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": 128000
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 17307,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true,
+      "regionCount": 0,
+      "openCount": 0,
+      "maxOutputTokens": 128000
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "estimatedTokens": 6836,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true,
+      "regionCount": 1,
+      "openCount": 1,
+      "maxOutputTokens": 128000
+    }
+  ],
+  "httpResponses": [
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    }
+  ],
+  "observedModels": [
+    "claude-sonnet-5-5"
+  ],
+  "elapsedMs": 19517,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 19620
+  }
+}

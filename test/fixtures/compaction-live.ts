@@ -102,8 +102,11 @@ export function selectLiveModel<T extends { readonly id: string; readonly provid
 	preferred.sort((left, right) => right.id.localeCompare(left.id, "en", { numeric: true }));
 	return preferred[0] ?? available[0];
 }
+export type LiveScenario = "default" | "original357";
 export interface LiveOptions {
 	readonly provider: Provider;
+	/** Absent means the default single-compaction sequence; original357 runs the two-round protected-original sequence. */
+	readonly scenario?: LiveScenario;
 	readonly accountLabel?: string;
 	readonly maxDispatches: number;
 	readonly maxQueries: number;
@@ -115,7 +118,7 @@ export interface LiveOptions {
 export function parseLiveArgs(args: readonly string[], candidateBin: string | undefined, accountLabelFromEnv?: string): LiveOptions {
 	const flags = new Map<string, string>();
 	const required = ["--provider", "--max-dispatches", "--max-queries", "--deadline-ms", "--max-input-tokens", "--evidence-dir"];
-	const allowed = [...required, "--account-label"];
+	const allowed = [...required, "--account-label", "--scenario"];
 	for (let i = 0; i < args.length; i += 2) {
 		const key = args[i], value = args[i + 1];
 		requireLive(key && allowed.includes(key) && !flags.has(key) && value && !value.startsWith("--"), "invalid_arguments");
@@ -135,7 +138,10 @@ export function parseLiveArgs(args: readonly string[], candidateBin: string | un
 	requireLive(evidenceDir, "missing_evidence");
 	const accountLabel = flags.get("--account-label") ?? accountLabelFromEnv;
 	requireLive(accountLabel === undefined || /^[a-zA-Z0-9_-]{1,64}$/.test(accountLabel), "invalid_account_label");
-	return { provider, candidateBin, evidenceDir, ...(accountLabel === undefined ? {} : { accountLabel }), maxDispatches: number("--max-dispatches", 6),
+	const scenario = flags.get("--scenario") ?? "default";
+	requireLive(scenario === "default" || scenario === "original357", "invalid_scenario");
+	return { provider, candidateBin, evidenceDir, ...(accountLabel === undefined ? {} : { accountLabel }),
+		...(scenario === "original357" ? { scenario } : {}), maxDispatches: number("--max-dispatches", 6),
 		maxQueries: number("--max-queries", 6), deadlineMs: number("--deadline-ms", 360000),
 		maxInputTokens: number("--max-input-tokens", 120000) };
 }
@@ -143,7 +149,11 @@ export function parseLiveArgs(args: readonly string[], candidateBin: string | un
 export class LiveBudget {
 	dispatches = 0;
 	queries = 0;
-	exhausted: "dispatch" | "query" | null = null;
+	exhausted: "dispatch" | "query" | "input" | "http" | null = null;
+	/** original357 only: estimated input tokens of every observed provider request, admitted before it is sent. */
+	inputTotal = 0;
+	/** original357 only: Claude SDK internal model HTTP requests (hidden requests and retries included). */
+	http = 0;
 	constructor(readonly options: LiveOptions, readonly now: () => number = performance.now.bind(performance),
 		readonly started = now()) {}
 	check(): void {
@@ -162,6 +172,23 @@ export class LiveBudget {
 		requireLive(this.queries < this.options.maxQueries, "query_budget");
 		this.queries++;
 	}
+	/** Cumulative input admission (original357); the default scenario keeps its per-summary check only. */
+	charge(tokens: number): void {
+		if (this.options.scenario !== "original357") return;
+		this.check();
+		const next = this.inputTotal + tokens;
+		if (!(Number.isFinite(next) && next <= this.options.maxInputTokens)) this.exhausted = "input";
+		requireLive(Number.isFinite(next) && next <= this.options.maxInputTokens, "input_total_budget");
+		this.inputTotal = next;
+	}
+	/** Claude SDK internal model HTTP admission (original357), bounded by the query limit. */
+	httpStart(): void {
+		if (this.options.scenario !== "original357") return;
+		this.check();
+		if (this.http >= this.options.maxQueries) this.exhausted = "http";
+		requireLive(this.http < this.options.maxQueries, "http_budget");
+		this.http++;
+	}
 	input(tokens: number): void {
 		this.check();
 		requireLive(Number.isFinite(tokens) && tokens >= 0 && tokens <= this.options.maxInputTokens, "input_budget");
@@ -173,7 +200,7 @@ export interface PreparationProof {
 	readonly inputTokens: number;
 }
 export interface LiveDriver {
-	prompt(text: string): Promise<string>;
+	prompt(text: string, params?: Record<string, unknown>): Promise<string>;
 	prepare(): PreparationProof;
 	compact(): Promise<void>;
 	verify(): void;

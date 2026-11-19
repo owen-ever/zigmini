@@ -1,0 +1,43 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/compaction-original-live.test.ts test/unit/compaction-live.test.ts
+bun test v1.4.2 (744846f84)
+
+test/unit/compaction-live.test.ts:
+(pass) compaction live guard: explicit account selection refuses missing and ambiguous labels without default fallback [0.22ms]
+(pass) compaction live guard: arguments reject missing invalid duplicate and excessive budgets before admission [0.29ms]
+(pass) compaction live guard: dispatch budget refuses the seventh native operation before it starts [0.09ms]
+(pass) compaction live guard: query budget refuses the seventh SDK or HTTP start before it starts [0.06ms]
+(pass) compaction live guard: wall and summary input boundaries are exact and deterministic [0.07ms]
+(pass) compaction live guard: dispatch exhaustion prevents the next provider operation and disposes once [0.27ms]
+(pass) compaction live guard: query exhaustion prevents the next provider operation and disposes once [0.03ms]
+(pass) compaction live guard: finite sequence checks only the first postcompact answer and cleans success [0.23ms]
+(pass) compaction live guard: wrong first answer fails without another query and still cleans [0.11ms]
+(pass) compaction live guard: deadline transition prevents another operation and disposes without timing luck [0.07ms]
+(pass) compaction live guard: public fact geometry is checked before manual compaction [0.20ms]
+(pass) explicit account label is optional and validated before credentials are loaded [0.07ms]
+(pass) live selection uses the newest supported family alias within the chosen provider [0.23ms]
+(pass) first-answer proof keeps strict JSON equality without emitting answer values [0.09ms]
+(pass) routing-prefix diagnostics cannot promote an exact embedded object to a passing answer [0.05ms]
+(pass) embedded diagnostics reject extra keys and wrong types without exposing their values [0.06ms]
+(pass) payload receipt distinguishes current followup from only retained project facts [0.13ms]
+(pass) nested native source records preserve integer observation without accepting a string or another value [0.07ms]
+(pass) failed assistant diagnostics expose only finite metadata [0.17ms]
+(pass) real GPT /compact fetch boundary rejects exhaustion and restores fetch [0.34ms]
+(pass) real GPT v2 fetch boundary rejects exhaustion and restores fetch [0.04ms]
+(pass) GPT compressed observation decodes a copy and forwards unchanged bytes and encoding [0.56ms]
+(pass) Claude relay preserves gzip-decoded streaming bytes without double decompression [2.06ms]
+(pass) import and invalid CLI cannot initialize credentials or make a network request [1.76ms]
+
+test/unit/compaction-original-live.test.ts:
+(pass) original357 runs the fixed sequence in exactly six admitted sends and proves both regions [0.84ms]
+(pass) a hidden seventh send is refused before it starts and cleanup runs [0.26ms]
+(pass) a stored region that lost a receipted original fails closed [0.16ms]
+(pass) a final provider request without the region fails closed [0.07ms]
+(pass) an interruption stops the sequence without another send and cleanup runs [0.15ms]
+(pass) cumulative input tokens are refused before the request that would exceed them [0.10ms]
+(pass) Claude SDK HTTP admission refuses the seventh request; the default scenario is unchanged [0.07ms]
+(pass) receipts match the gateway shape and region counting is structural [0.04ms]
+
+ 32 pass
+ 0 fail
+ 127 expect() calls
+Ran 32 tests across 2 files. [24.00ms]
