@@ -239,7 +239,7 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
             enabled = switchUsable(connected, settings.outputCheck != null, SettingId.OUTPUT in settings.saving),
             tag = "setting-output-check",
         ) { actions.setSecuritySetting(SettingId.OUTPUT, it) }
-        FormalSwitches(settings, connected, actions)
+        if (FORMAL_SETTINGS_SHOWN) FormalSwitches(settings, connected, actions)
         when {
             settings.saving.isNotEmpty() -> Text(tr(SettingsStrings, "settings.saving"), color = Zig.muted, fontSize = 12.sp)
             settings.error != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,9 +256,17 @@ internal fun SecuritySettingsSection(state: UiState, actions: AppActions) {
     }
 }
 
+/**
+ * Bug 377: the formal verification group is hidden. Its text promised checks of concurrent designs, but the repo has no
+ * TLA+ model yet, nothing runs `bun run formal:check` on its own, and the switch adds no duty to the session rules.
+ * Only the UI is hidden: the API calls, the state and FormalSwitches stay. Improvement 375 (the concurrency test work)
+ * sets this back to true, like FORMAL_SETTINGS_SHOWN in web/app.js.
+ */
+internal const val FORMAL_SETTINGS_SHOWN = false
+
 /** Bug 259: "Formal verification" is only a group title; each tool has its switch and, when not installed, an Install button. */
 @Composable
-private fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, actions: AppActions) {
+internal fun FormalSwitches(settings: SecuritySettingsState, connected: Boolean, actions: AppActions) {
     val formal = settings.formal
     Text(
         tr(SettingsStrings, "settings.formal.title"), color = Zig.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,

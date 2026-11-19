@@ -3278,6 +3278,14 @@ function setupSwitch({ path, button, nameKey }) {
 }
 
 const FORMAL_PATH = "/api/settings/formal-verification";
+/**
+ * Bug 377: the formal verification group is hidden. Its text promised checks of concurrent designs, but the repo has no
+ * TLA+ model yet, nothing runs `bun run formal:check` on its own, and the switch adds no duty to the session rules.
+ * Only the UI is hidden: the API, the install code, formal:check, the saved choices and installed tools stay as they are.
+ * Improvement 375 (the concurrency test work) sets this back to true and removes `hidden` from #formal-verification in
+ * index.html, once the switch adds the duty to new sessions and a first model exists.
+ */
+const FORMAL_SETTINGS_SHOWN = false;
 const FORMAL_STATUSES = ["off", "not_installed", "installing", "installed", "failed"];
 const formal = { state: null, busy: false };
 
@@ -3409,6 +3417,12 @@ async function installFormal(id) {
 	}
 }
 
+/** Shows or hides the formal verification group (bug 377; see FORMAL_SETTINGS_SHOWN). */
+function showFormalSettings(section, shown) {
+	section.hidden = !shown;
+}
+
+showFormalSettings($("formal-verification"), FORMAL_SETTINGS_SHOWN);
 renderFormal();
 
 /** A held text comes back into an empty composer of its conversation, so the user can fix it and send again. */
