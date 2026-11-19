@@ -12,6 +12,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/contract-engine.ts", anchor: "export function contractEngineInputs" },
 	{ file: "test/fixtures/contract-engine.ts", anchor: "export function contractEngineDir" },
+	{ file: "test/fixtures/contract-engine.ts", anchor: "export function contractEngineOmo" },
 	{ file: "scripts/test-split.ts", anchor: "export function needsContractEngine" },
 	{ file: "test/fixtures/contract-engine.ts", anchor: "export function staleContractEngine" },
 ];
@@ -87,11 +88,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "an explicit cache folder wins over the temp dir", run: (m) =>
 		strictEqual(m.engine.contractEngineDir({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, "/t", { version: "1.2.3", manifestText: "abc" }), `/c/1.2.3-${SHA_OF_ABC}`) },
-	{ name: "test-split builds the engine only for the contract suite without ZGW_OMO_BIN", run: (m) => {
-		strictEqual(m.split.needsContractEngine("contract", {}), true);
-		strictEqual(m.split.needsContractEngine("contract", { ZGW_OMO_BIN: "" }), true);
-		strictEqual(m.split.needsContractEngine("contract", { ZGW_OMO_BIN: "/x/omo" }), false);
-		strictEqual(m.split.needsContractEngine("unit", {}), false);
+	// Bug 339: unit files (attachment-api, harness-mcp-isolation, agent-collaboration-gaps-*) start the contract harness too.
+	{ name: "test-split builds the engine for every suite without ZGW_OMO_BIN", run: (m) => {
+		strictEqual(m.split.needsContractEngine({}), true);
+		strictEqual(m.split.needsContractEngine({ ZGW_OMO_BIN: "" }), true);
+		strictEqual(m.split.needsContractEngine({ ZGW_OMO_BIN: "/x/omo" }), false);
+	} },
+	// Bug 339: the harness OMO is ZGW_OMO_BIN, else the built contract engine; never an old home path or a bare `omo`.
+	{ name: "an explicit ZGW_OMO_BIN wins without looking at the cache", run: (m) =>
+		strictEqual(m.engine.contractEngineOmo({ ZGW_OMO_BIN: "/x/omo" }, "/t", { version: "1.2.3", manifestText: null }, () => false), "/x/omo") },
+	{ name: "uses the built patched or stock engine of the cache", run: (m) => {
+		const seen: string[] = [];
+		const exists = (path: string) => { seen.push(path); return true; };
+		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, "/t", { version: "1.2.3", manifestText: "{\"revision\":3}" }, exists),
+			`/c/1.2.3-${new Bun.CryptoHasher("sha256").update("{\"revision\":3}").digest("hex").slice(0, 16)}/omo/1.2.3-zgw.3/node_modules/.bin/omo`);
+		strictEqual(m.engine.contractEngineOmo({ ZGW_CONTRACT_ENGINE_CACHE: "/c" }, "/t", { version: "1.2.3", manifestText: "{}" }, exists).includes("/omo/1.2.3-zgw/node_modules/.bin/omo"), true);
+		strictEqual(m.engine.contractEngineOmo({}, "/t", { version: "1.2.3", manifestText: null }, exists), "/t/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo");
+		deepStrictEqual(seen.length, 3);
+	} },
+	{ name: "a missing engine fails with a visible cause instead of a bare omo", run: (m) => {
+		let message = "";
+		try { m.engine.contractEngineOmo({}, "/t", { version: "1.2.3", manifestText: null }, () => false); }
+		catch (error) { message = error instanceof Error ? error.message : String(error); }
+		strictEqual(message.startsWith("omo_under_test_missing"), true);
+		strictEqual(message.includes("/t/zgw-contract-engine/1.2.3-stock/omo/1.2.3/node_modules/.bin/omo"), true);
 	} },
 	{ name: "bug 367: an absent cache or an intact cache is kept", run: (m) => {
 		strictEqual(stale(m, {}), false);
