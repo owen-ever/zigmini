@@ -76,9 +76,12 @@ export async function runPlan(work: Plan, runner: Runner, log: (line: string) =>
 	return failed.length === 0 ? 0 : 1;
 }
 
-/** Bug 310: the contract suite needs an OMO; without an explicit ZGW_OMO_BIN it builds the CI one (test/fixtures/contract-engine.ts). */
-export function needsContractEngine(suite: Suite, env: Readonly<Record<string, string | undefined>>): boolean {
-	return suite === "contract" && !env.ZGW_OMO_BIN;
+/**
+ * Bug 310: the contract harness needs an OMO; without an explicit ZGW_OMO_BIN it builds the CI one (test/fixtures/contract-engine.ts).
+ * Bug 339: unit files start the harness too, so every suite gets it.
+ */
+export function needsContractEngine(env: Readonly<Record<string, string | undefined>>): boolean {
+	return !env.ZGW_OMO_BIN;
 }
 
 let current: Subprocess | null = null;
@@ -108,7 +111,7 @@ if (import.meta.main) {
 	}
 	const root = join(import.meta.dir, "..");
 	const work = plan(suiteFiles(root, suite), parseTimingList(readFileSync(join(root, LIST_FILE), "utf8")), suite);
-	if (needsContractEngine(suite, process.env)) {
+	if (needsContractEngine(process.env)) {
 		const { buildContractEngine } = await import("../test/fixtures/contract-engine.ts");
 		process.env.ZGW_OMO_BIN = await buildContractEngine();
 		console.log(`TEST_SPLIT contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);

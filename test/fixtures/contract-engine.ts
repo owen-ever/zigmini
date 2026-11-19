@@ -28,6 +28,27 @@ export function contractEngineDir(env: Readonly<Record<string, string | undefine
 }
 
 /**
+ * Bug 339: the OMO the contract harness and its bridge run on. ZGW_OMO_BIN, else the built engine of the cache folder.
+ * The harness used to fall back to an old home path and then to a bare `omo`; the bridge then failed with
+ * omo_requester_unavailable (src/engine/rpc-socket.ts realpathSync of a bare name), which hid the cause.
+ */
+export function contractEngineOmo(env: Readonly<Record<string, string | undefined>>, temp: string, inputs: ContractEngineInputs,
+	exists: (path: string) => boolean = existsSync): string {
+	if (env.ZGW_OMO_BIN) return env.ZGW_OMO_BIN;
+	const target = inputs.manifestText === null ? inputs.version
+		: engineBuildId(inputs.version, (JSON.parse(inputs.manifestText) as { revision?: number }).revision);
+	const omo = join(contractEngineDir(env, temp, inputs), "omo", target, "node_modules", ".bin", "omo");
+	if (exists(omo)) return omo;
+	throw new Error(`omo_under_test_missing: no ZGW_OMO_BIN and no built contract engine at ${omo}; `
+		+ "run bun scripts/test-split.ts <suite> or bun test/fixtures/contract-engine.ts first (bug 339)");
+}
+
+/** The omo the tests run on in this process (see contractEngineOmo). */
+export function omoUnderTest(): string {
+	return contractEngineOmo(process.env, tmpdir(), contractEngineInputs(repository));
+}
+
+/**
  * Bug 367: the cache lives in the OS temp dir, and the macOS temp cleaner deletes old files there but keeps the folders.
  * installStock and buildPatched take an existing folder as a finished tree, so a pruned cache failed every run with
  * engine_hash_mismatch. True when an existing tree lost its entry file or no longer matches the manifest hashes.
