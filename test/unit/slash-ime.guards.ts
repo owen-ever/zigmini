@@ -18,9 +18,10 @@ import { appFunction } from "./settings-i18n-web.guards.ts";
 export interface Command { readonly name: string; readonly description?: string; readonly source: string }
 export interface SlashComposition {
 	composition(active: boolean): void;
-	keyup(key: string | undefined): void;
+	composingKey(ev: { readonly key: string; readonly timeStamp?: number }): void;
+	keyup(key: string | undefined, at?: number): void;
 	release(): void;
-	consumes(ev: { readonly key: string; readonly shiftKey: boolean }, open: boolean): boolean;
+	consumes(ev: { readonly key: string; readonly shiftKey: boolean; readonly timeStamp?: number }, open: boolean): boolean;
 }
 export interface SlashModule {
 	readonly WEB_COMMANDS: readonly Command[];
