@@ -556,6 +556,8 @@ function parseModelSetting(raw: string | null): { provider: string; modelId: str
 const MODEL_SETTING = "omo.model";
 /** Command21 q2: per-conversation header choices, keyed by conversation id. */
 const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
+/** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
+const FOLLOW_GLOBAL_SETTING = "omo.model.followGlobal:";
 const DATED_MODEL_ID = /-\d{8}$/;
 
 function modelChoice(m: OmoModel): ModelChoice {
@@ -1220,7 +1222,8 @@ export class Hub {
 					(origin.source === "dedicated" ? origin : { source: "global", dedicated: null });
 			} else {
 				const definitionModel = this.definitionModel(conv);
-				origin = this.persistedOrigin(conv, definitionModel);
+				origin = this.store.getSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`) !== null ? { source: "global", dedicated: null }
+					: this.persistedOrigin(conv, definitionModel);
 				designation = modelOrigin(definitionModel);
 			}
 			const choice = this.conversationModel(convId);
@@ -1333,10 +1336,11 @@ export class Hub {
 			const rt = this.rt(convId);
 			if (rt.sessionId) {
 				rt.modelOrigin = { source: "global", dedicated: null };
-				// Without a saved global choice, global is whatever main runs now.
-				const current = (await this.models("main")).current;
-				const global = this.savedModel() ?? (current ? { provider: current.provider, modelId: current.id } : null);
+				const global = await this.globalModel();
 				if (global) await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: global });
+			} else {
+				// F1: a closed session's file keeps its old model, so the next open applies global once (survives a restart).
+				this.store.setSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`, "1");
 			}
 			return await this.models(convId);
 		} finally {
@@ -1403,6 +1407,14 @@ export class Hub {
 
 	private savedModel(): { provider: string; modelId: string } | null {
 		return parseModelSetting(this.store.getSetting(MODEL_SETTING));
+	}
+
+	/** The global model: the saved choice, or without one whatever main runs now. */
+	private async globalModel(): Promise<{ provider: string; modelId: string } | null> {
+		const saved = this.savedModel();
+		if (saved) return saved;
+		const current = (await this.models("main")).current;
+		return current ? { provider: current.provider, modelId: current.id } : null;
 	}
 
 	createConversation(title: string, agentId?: string): ConversationInfo {
@@ -3887,7 +3899,7 @@ export class Hub {
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
 				await this.bindAgentTools(conv, data.sessionId, sessionPath, rt, generation);
-				let reopened = false;
+				let reopened = false, applyGlobal = false;
 				if (agent) {
 					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
@@ -3947,25 +3959,30 @@ export class Hub {
 						? modelOrigin(agent.fields.model ?? null)
 						: recordedOrigin(applied, agent.fields.model ?? null);
 					const designated = modelOrigin(agent.fields.model ?? null);
-					// N4: the current designation wins over a reopened file's record; otherwise a saved choice makes it conversation-scoped (N1).
+					const revertKey = `${FOLLOW_GLOBAL_SETTING}${conv.id}`, reverted = this.store.getSetting(revertKey) !== null;
+					// N4: the current designation wins over a reopened file's record; otherwise a saved choice makes it conversation-scoped (N1),
+					// and a closed-session "follow global" pick makes it global (F1).
 					rt.modelOrigin = designated.source === "dedicated" ? designated
-						: this.conversationModel(conv.id) ? { source: "conversation", dedicated: null } : origin;
+						: this.conversationModel(conv.id) ? { source: "conversation", dedicated: null }
+						: reverted ? { source: "global", dedicated: null } : origin;
 					reopened = resumed || data.attached === true;
+					// F1: the pick is used once; only a reopened file still runs its old model, a new file already starts on global.
+					applyGlobal = reopened && reverted && rt.modelOrigin.source === "global";
+					if (reverted) this.store.deleteSetting(revertKey);
 					if (data.attached !== true) {
 						for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
 					}
 				} else rt.modelOrigin = { source: "global", dedicated: null };
 				// I1: a choice saved while this session was opening skipped it; apply the latest one for its origin once.
 				// N1: a reopened agent file keeps its old model (its file controls), so only a saved conversation choice is applied once too.
-				if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === "conversation")) {
-					const wanted = rt.modelOrigin.source === "global" ? this.savedModel()
-						: rt.modelOrigin.source === "conversation" ? this.conversationModel(conv.id) : null;
-					if (wanted) {
-						try {
-							await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
-						} catch (error) {
-							console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
-						}
+				if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === "conversation") || applyGlobal) {
+					try {
+						const wanted = applyGlobal ? await this.globalModel()
+							: rt.modelOrigin.source === "global" ? this.savedModel()
+							: rt.modelOrigin.source === "conversation" ? this.conversationModel(conv.id) : null;
+						if (wanted) await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
+					} catch (error) {
+						console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
 					}
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);

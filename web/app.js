@@ -2124,7 +2124,8 @@ function renderModels(info) {
 			groups.get(m.provider).push(m);
 		}
 		if (followable) modelSelect.append(new Option(t("model.followGlobal"), FOLLOW_GLOBAL));
-		else if (!selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
+		// F3: an agent conversation that does not follow global and has no model yet still shows the placeholder.
+		if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
 		for (const [provider, models] of groups) {
 			const group = document.createElement("optgroup");
 			group.label = PROVIDER_LABELS[provider] ?? provider;

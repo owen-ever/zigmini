@@ -1,0 +1,93 @@
+{
+  "work": "2db2011d",
+  "command": 27,
+  "kind": "fix3 (F1-F4 from command21-fix2-verify.json)",
+  "date": "2026-11-19",
+  "env": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "checked": "eval on the real process environment"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "base": "493b086a",
+  "fixes": {
+    "F1": "src/hub.ts: clearConversationModel on a closed session stores omo.model.followGlobal:<id> (settings table, survives restart). ensureSession reads it: origin global unless designated or a conversation choice exists; a reopened (resumed/attached) session gets the global model once (saved choice, else main's current model via new globalModel()), then the marker is deleted; a new file only drops it. models() for a closed session reads origin global while the marker exists (so a recorded-dedicated conversation shows follow-global). Sessions without the marker keep the cold-resume file controls.",
+    "F2": "docs/patch-notes-next.md 348 quote: honorific replaced with '운영자'.",
+    "F3": "web/app.js renderModels: the not-started/unknown placeholder is added whenever the header does not follow global and has no model (was suppressed for every followable agent conversation).",
+    "F4": "command21-fix2-tdd.json mutation.runs: added seed1069345167 (110128Z, 14/14) and the second failing seed246116506 replay (110211Z, 13/14, cause estimated)."
+  },
+  "red": {
+    "log": "command21-fix3-red.log (ignored *.log, local only)",
+    "cmd": "bun test test/unit/agent-session.test.ts test/unit/agent-model-web.test.ts",
+    "exit": 1,
+    "result": "102 pass / 3 fail",
+    "failed": [
+      "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens",
+      "model-follow-global-while-unopened-survives-a-restart-and-reads-as-global",
+      "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder"
+    ],
+    "note": "model-reopened-inherited-session-without-a-revert-keeps-its-file-model passed on base by design (it guards the cold-resume contract against an over-broad fix)."
+  },
+  "expectation_changes": [
+    "model-follow-global-while-unopened-rejoins-global-changes-when-the-session-reopens renamed to ...-applies-the-global-model-once-when-the-session-reopens: the reopened model is now global (operator decision text 'after revert it follows the global model'), was the file model."
+  ],
+  "green": [
+    {
+      "log": "command21-fix3-green-tsc.log",
+      "cmd": "tsc --noEmit",
+      "exit": 0
+    },
+    {
+      "log": "command21-fix3-green.log",
+      "cmd": "bun test test/unit/agent-session.test.ts test/unit/agent-model-web.test.ts test/unit/agent-web.test.ts test/unit/model-control.test.ts test/contract/agent-session.contract.test.ts",
+      "exit": 0,
+      "result": "227 pass / 0 fail"
+    },
+    {
+      "log": "command21-fix3-green-docs.log",
+      "cmd": "bun test test/unit/manual.test.ts test/unit/doc-links.test.ts",
+      "exit": 0,
+      "result": "16 pass / 0 fail"
+    }
+  ],
+  "run_env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8, env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- perl alarm 900",
+  "mutation": {
+    "impact_judgment": {
+      "by": "this session (claude-opus-5-5), self",
+      "reason": "Changed watched code is src/hub.ts (F1 seams in clearConversationModel, ensureSession open sync, models() closed read) and web/app.js (F3 placeholder line). Both sit in the command21-server and command21-header bundles, so only those two ran (-t command21). The legacy agent-session-guards, model-provenance and agent-model-web bundles watch regions this diff did not touch."
+    },
+    "changes": "command21-server: 6 F1 operators (revert-marker-not-saved, revert-global-not-applied, revert-applied-to-every-reopen, revert-marker-kept, revert-origin-ignored, closed-revert-read-ignored), 2 F1 regions, open-sync/reopen-sync patterns updated to the new condition, sample 16 -> 20. command21-header: region and operator scoped-placeholder-hidden.",
+    "runs": [
+      {
+        "bundle": "src/hub.ts command21 conversation scope",
+        "seed": 1302395150,
+        "count": 20,
+        "killed": 20,
+        "survived": 0,
+        "file": "command21-fix3-mutation/2026-11-19T111651.982Z-command21-server-seed1302395150.json"
+      },
+      {
+        "bundle": "web/app.js command21 conversation-scope header",
+        "seed": 1854489502,
+        "count": 14,
+        "killed": 14,
+        "survived": 0,
+        "file": "command21-fix3-mutation/2026-11-19T111733.029Z-command21-header-seed1854489502.json"
+      }
+    ],
+    "watched_ratio": {
+      "new_cases": 4,
+      "watched": 3,
+      "ratio": "3/4",
+      "watched_cases": [
+        "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens",
+        "model-follow-global-while-unopened-survives-a-restart-and-reads-as-global",
+        "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder"
+      ]
+    },
+    "ci": "not added to CI"
+  },
+  "zigmini_home_check": "no new files under ~/.zigmini outside logs/ and data/ after the runs (data/ not inspected: production DB rule)",
+  "not_run": "Real-engine contract files (cold-session-controls etc.) still cannot connect in this clean env (omo_requester_unavailable); not claimed. Android: no Android file changed."
+}

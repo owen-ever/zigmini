@@ -37,6 +37,8 @@
       { "bundle": "command21-server", "seed": 983184555, "killed": 16, "survived": 0 },
       { "bundle": "agent-model-web", "seed": 606979893, "killed": 12, "survived": 0 },
       { "bundle": "command21-header", "seed": 246116506, "killed": 13, "survived": 1, "note": "survivor: logical-flip in the pre-existing 'selected && (changeable || designated)' part of the newly watched value line; the failure was caught by loadModels' catch. Added guard 'C27 a header without any model keeps the not-started placeholder' (checks the list stays enabled)." },
+      { "bundle": "command21-header", "seed": 1069345167, "killed": 14, "survived": 0, "file": "command21-fix2-mutation/2026-11-19T110128.356Z-command21-header-seed1069345167.json", "log": "command21-fix2-mutation-web2.log", "note": "fresh-seed run between the failing run and the replays (added by command27 fix3, F4)" },
+      { "bundle": "command21-header", "seed": 246116506, "replay": true, "killed": 13, "survived": 1, "file": "command21-fix2-mutation/2026-11-19T110211.362Z-command21-header-seed246116506.json", "log": "command21-fix2-mutation-web-replay.log", "note": "second failing run: same seed, same survivor. Cause not confirmed from the files; estimated: this replay ran before the new placeholder guard took effect. The next replay (110256Z, command21-fix2-mutation-web-replay2.log) killed 14/14 (added by command27 fix3, F4)" },
       { "bundle": "command21-header", "seed": 246116506, "replay": true, "killed": 14, "survived": 0, "note": "same seed, same 14 mutants, after the new guard" },
       { "bundle": "agent-model-web", "seed": 737589286, "killed": 12, "survived": 0 },
       { "bundle": "command21-header", "seed": 785632440, "killed": 14, "survived": 0 }

@@ -269,6 +269,16 @@ export const GUARDS: readonly Guard<string>[] = [
 		// Then the placeholder stays selected instead of an invented model, and the list stays usable (no load failure).
 		deepStrictEqual([rig.select.value, rig.select.options[0]?.value, rig.select.disabled], ["", "", false]);
 	} },
+	{ name: "C27 an unstarted agent conversation scoped to itself without a choice keeps the not-started placeholder", run: async app => {
+		// Given an agent conversation whose recorded origin was dedicated, with no designation, no choice and no session.
+		const rig = wire(app);
+		// When its state is conversation-scoped with no current model and no choice.
+		await rig.read({ ...scoped("agent-a", "conversation"), current: null, choice: null, sessionActive: false });
+		// Then the not-started placeholder is selected (not a blank list), and follow-global is still offered.
+		const placeholder = rig.select.options.find(option => option.value === "");
+		deepStrictEqual([rig.select.value, placeholder !== undefined, rig.select.options.some(option => option.value === "follow-global")],
+			["", true, true]);
+	} },
 	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
 		// Given a change whose engine partially advanced before refusing.
 		const rig = wire(app, "main"); await rig.read(main);
@@ -302,6 +312,7 @@ export const COMMAND21_REGIONS: readonly MutationRegion[] = [
 	// Command27 (N5): the follow-global option, its selection and its scoped DELETE.
 	{ file: "web/app.js", anchor: "const followable = changeable &&", lines: 2 },
 	{ file: "web/app.js", anchor: "if (followable) modelSelect.append", lines: 1 },
+	{ file: "web/app.js", anchor: "if (!following && !selected) modelSelect.append", lines: 1 },
 	{ file: "web/app.js", anchor: "modelSelect.value = following ? FOLLOW_GLOBAL", lines: 1 },
 	{ file: "web/app.js", anchor: "const followGlobal = scopedPut &&", lines: 3 },
 	{ file: "web/app.js", anchor: 'followGlobal ? { method: "DELETE" }', lines: 1 },

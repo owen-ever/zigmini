@@ -97,10 +97,13 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	const regions = [
 		{ file: "src/hub.ts", anchor: 'const source = designation.source === "dedicated" ? "dedicated"', lines: 2 },
 		{ file: "src/hub.ts", anchor: 'if (modelOrigin(this.definitionModel(conv)).source === "dedicated") throw', lines: 1 },
-		{ file: "src/hub.ts", anchor: "if (revision !== this.modelRevision || (reopened && ", lines: 3 },
+		{ file: "src/hub.ts", anchor: "if (revision !== this.modelRevision || (reopened && ", lines: 5 },
 		// Command25 N1/N2/N4 and command27 N5 seams.
 		{ file: "src/hub.ts", anchor: "reopened = resumed || data.attached === true;", lines: 1 },
-		{ file: "src/hub.ts", anchor: 'rt.modelOrigin = designated.source === "dedicated" ? designated', lines: 2 },
+		{ file: "src/hub.ts", anchor: 'rt.modelOrigin = designated.source === "dedicated" ? designated', lines: 3 },
+		// Command27 F1: the closed-session revert marker (read, applied once at reopen, then dropped).
+		{ file: "src/hub.ts", anchor: "applyGlobal = reopened && reverted", lines: 2 },
+		{ file: "src/hub.ts", anchor: "origin = this.store.getSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`) !== null", lines: 2 },
 		{ file: "src/hub.ts", anchor: 'const designated = conv === "main" ? null : this.currentDesignation(conv);', lines: 5 },
 		{ file: "src/hub.ts", anchor: "designation = this.currentDesignation(convId) ??", lines: 2 },
 		{ file: "src/hub.ts", anchor: "if (error instanceof AgentSessionError) return null;", lines: 1 },
@@ -114,14 +117,21 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	const operators = [
 		{ name: "record-ignored", pattern: /recordedOrigin\(applied, definitionModel\)/g, replace: () => "modelOrigin(definitionModel)" },
 		{ name: "conversation-choice-dropped", pattern: /this\.conversationModel\(conv\.id\) \?\? this\.savedModel\(\)/g, replace: () => "this.savedModel()" },
-		{ name: "open-sync-skipped", pattern: /if \(revision !== this\.modelRevision \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\)\) \{/g, replace: () => "if (false) {" },
+		{ name: "open-sync-skipped", pattern: /if \(revision !== this\.modelRevision \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\) \|\| applyGlobal\) \{/g, replace: () => "if (false) {" },
 		{ name: "designated-refusal-removed", pattern: /throw new Error\("model_designated"\);/g, replace: () => ";" },
-		{ name: "reopen-sync-skipped", pattern: / \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\)\) \{/g, replace: () => ") {" },
+		{ name: "reopen-sync-skipped", pattern: / \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\) \|\|/g, replace: () => " ||" },
 		{ name: "open-designation-ignored", pattern: /rt\.modelOrigin = designated\.source === "dedicated" \? designated/g, replace: () => "rt.modelOrigin = false ? designated" },
 		{ name: "live-designation-ignored", pattern: /if \(designated\?\.source === "dedicated"\) \{/g, replace: () => "if (false) {" },
 		{ name: "broken-definition-fallback-removed", pattern: /if \(error instanceof AgentSessionError\) return null;/g, replace: () => "" },
 		{ name: "conversation-choice-kept", pattern: /this\.store\.deleteSetting\(`\$\{CONVERSATION_MODEL_SETTING\}\$\{convId\}`\);/g, replace: () => "" },
 		{ name: "follow-global-origin-kept", pattern: /rt\.modelOrigin = \{ source: "global", dedicated: null \};/g, replace: () => "" },
+		// Command27 F1 seams.
+		{ name: "revert-marker-not-saved", pattern: /this\.store\.setSetting\(`\$\{FOLLOW_GLOBAL_SETTING\}\$\{convId\}`, "1"\);/g, replace: () => "" },
+		{ name: "revert-global-not-applied", pattern: /applyGlobal = reopened && reverted && rt\.modelOrigin\.source === "global";/g, replace: () => "applyGlobal = false;" },
+		{ name: "revert-applied-to-every-reopen", pattern: /applyGlobal = reopened && reverted && /g, replace: () => "applyGlobal = reopened && " },
+		{ name: "revert-marker-kept", pattern: /if \(reverted\) this\.store\.deleteSetting\(revertKey\);/g, replace: () => "" },
+		{ name: "revert-origin-ignored", pattern: /: reverted \? \{ source: "global", dedicated: null \} : origin;/g, replace: () => ": origin;" },
+		{ name: "closed-revert-read-ignored", pattern: /origin = this\.store\.getSetting\(`\$\{FOLLOW_GLOBAL_SETTING\}\$\{convId\}`\) !== null \?/g, replace: () => "origin = false ?" },
 	];
 	const enumerated = enumerateMutants(regions, operators);
 	// Equivalent: the q3 fallback's non-global value is read only by checks for "global", "conversation" and "dedicated"
@@ -135,7 +145,7 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 		if (!chosen) throw new Error(`command21_mutation_stratum_empty:${operator.name}`);
 		return chosen;
 	});
-	const sample = [...required, ...sampleMutants(all.filter(m => !required.includes(m)), seed, 16 - required.length)];
+	const sample = [...required, ...sampleMutants(all.filter(m => !required.includes(m)), seed, 20 - required.length)];
 	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: MODEL_UNION };
 	const first = sample[0];
 	if (!first) throw new Error("command21_mutation_sample_empty");
@@ -157,7 +167,7 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-command21-server-seed${seed}.json`), `${JSON.stringify({
 		target: "src/hub.ts command21 conversation scope", seed, count: sample.length, candidates: all.length, excluded,
-		control, ms, budgetMs: 120_000, maxMutants: 16, results, survivors }, null, 2)}\n`);
+		control, ms, budgetMs: 120_000, maxMutants: 20, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT bundle=command21-server seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
 	expect(survivors).toEqual([]);
 }, 180_000);

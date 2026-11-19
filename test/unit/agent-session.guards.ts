@@ -1131,7 +1131,7 @@ export const FOLLOW_GLOBAL_GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([restarted.source, restarted.choice, t.store.getSetting(`omo.model.conversation:${conv.id}`)], ["global", null, null]);
 		});
 	} },
-	{ name: "model-follow-global-while-unopened-rejoins-global-changes-when-the-session-reopens", async run(m) {
+	{ name: "model-follow-global-while-unopened-applies-the-global-model-once-when-the-session-reopens", async run(m) {
 		await fixture(m, async t => {
 			// Given a persisted agent session left on its own choice, then a restart.
 			await t.hub.setModel("provider-a", "model-y");
@@ -1144,12 +1144,53 @@ export const FOLLOW_GLOBAL_GUARDS: readonly Guard<Modules>[] = [
 			// When "follow global" is picked before the file reopens.
 			await t.hub.clearConversationModel(conv.id);
 			await t.hub.commands(conv.id);
-			// Then the reopened file keeps its own controls like any inherited session, the stale choice is not re-applied,
+			// Then the reopened session runs the global model once (F1), the revert marker is used up,
 			// and the session follows the next global change.
 			const reopened = await t.hub.models(conv.id);
-			deepStrictEqual([reopened.source, reopened.choice, t.rpc.modelState(conv.id)?.model?.provider], ["global", null, "provider-b"]);
+			deepStrictEqual([reopened.source, reopened.choice, t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id],
+				["global", null, "provider-a", "model-y"]);
+			strictEqual(t.store.getSetting(`omo.model.followGlobal:${conv.id}`), null);
 			await t.hub.setModel("provider-a", "model-x");
 			deepStrictEqual([t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id], ["provider-a", "model-x"]);
+		});
+	} },
+	{ name: "model-follow-global-while-unopened-survives-a-restart-and-reads-as-global", async run(m) {
+		await fixture(m, async t => {
+			// Given a persisted dedicated session whose designation was cleared and then got its own choice, after a restart.
+			await t.hub.setModel("provider-a", "model-y");
+			const id = t.files.create(definition("model: { provider: provider-b, modelId: model-x }"));
+			const conv = t.hub.createConversation("Revert recorded", id);
+			await t.hub.commands(conv.id);
+			persistSession(t, conv.id);
+			t.files.save(id, definition());
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			await t.hub.setConversationModel(conv.id, "provider-a", "model-x");
+			// When "follow global" is picked while closed and the gateway restarts before the file reopens.
+			await t.hub.clearConversationModel(conv.id);
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			const closed = await t.hub.models(conv.id);
+			await t.hub.commands(conv.id);
+			// Then the closed header already reads global (not the recorded dedicated origin) and the reopened session runs global.
+			deepStrictEqual([closed.source, closed.sessionActive, (await t.hub.models(conv.id)).source], ["global", false, "global"]);
+			deepStrictEqual([t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id], ["provider-a", "model-y"]);
+		});
+	} },
+	{ name: "model-reopened-inherited-session-without-a-revert-keeps-its-file-model", async run(m) {
+		await fixture(m, async t => {
+			// Given an inheriting agent left on the global model in its file, then a restart and a global change while closed.
+			await t.hub.setModel("provider-b", "model-x");
+			const id = t.files.create(definition()), conv = t.hub.createConversation("Inherited cold", id);
+			await t.hub.commands(conv.id);
+			persistSession(t, conv.id);
+			await t.hub.onOmoStatus("disconnected");
+			await t.hub.onOmoStatus("ready");
+			await t.hub.setModel("provider-a", "model-y");
+			// When the file reopens without any "follow global" pick.
+			await t.hub.commands(conv.id);
+			// Then the cold resume keeps its file model (the existing cold-resume contract).
+			deepStrictEqual([t.rpc.modelState(conv.id)?.model?.provider, t.rpc.modelState(conv.id)?.model?.id], ["provider-b", "model-x"]);
 		});
 	} },
 	{ name: "model-follow-global-during-agent-open-reaches-the-opening-session", async run(m) {

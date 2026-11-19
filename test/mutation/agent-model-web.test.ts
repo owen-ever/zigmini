@@ -81,6 +81,8 @@ test("command21 header guards kill a fresh bounded sample of conversation-scope 
 		{ name: "follow-global-hidden", pattern: /if \(followable\) modelSelect\.append/g, replace: () => "if (false) modelSelect.append" },
 		{ name: "follow-global-not-selected", pattern: /modelSelect\.value = following \? FOLLOW_GLOBAL/g, replace: () => "modelSelect.value = false ? FOLLOW_GLOBAL" },
 		{ name: "follow-global-sends-put", pattern: /followGlobal \? \{ method: "DELETE" \}/g, replace: () => 'false ? { method: "DELETE" }' },
+		// Command27 F3: the not-started placeholder for a scoped agent conversation without a model.
+		{ name: "scoped-placeholder-hidden", pattern: /if \(!following && !selected\) modelSelect\.append/g, replace: () => "if (!followable && !selected) modelSelect.append" },
 	];
 	const candidates = enumerateMutants(COMMAND21_REGIONS, operators);
 	const required = operators.map((operator, index) => {
