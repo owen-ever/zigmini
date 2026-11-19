@@ -1,0 +1,9 @@
+Bug 377 new guard regions: all mutants of the two new regions (not picked by seed 562006580's sample of 12/55), run once with runMutant against the settings i18n guards.
+
+NEW_REGION_MUTANTS 2
+MUTATION_CONTROL ms=108 limit=10000
+MUTANT {"line":3283,"operator":"boolean-flip","before":"const FORMAL_SETTINGS_SHOWN = false;","after":"const FORMAL_SETTINGS_SHOWN = true;","killedBy":"the-formal-verification-group-stays-hidden-until-the-concurrency-work-shows-it-again: Expected values to be strictly equal:"}
+MUTANT {"line":3417,"operator":"negation-removal","before":"section.hidden = !shown;","after":"section.hidden = shown;","killedBy":"showing-the-formal-verification-group-sets-the-hidden-attribute-of-its-section: Expected values to be strictly equal:"}
+NEW_REGION_RESULT killed=2/2
+
+EXIT 0

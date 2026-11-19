@@ -18,6 +18,8 @@ import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
 import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
 import { withoutProductionInstall } from "../test/fixtures/production-env.ts";
+import { buildContractEngine } from "../test/fixtures/contract-engine.ts";
+import { needsContractEngine } from "./test-split.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
@@ -143,6 +145,11 @@ async function main(): Promise<number> {
 		return 1;
 	}
 	await acquireLock();
+	// Bug 339: each file runs with its own TMPDIR, so it cannot find the engine cache of os.tmpdir(); pass the built one.
+	if (needsContractEngine(process.env)) {
+		process.env.ZGW_OMO_BIN = await buildContractEngine();
+		console.log(`MUTATION_RUN contract engine ${process.env.ZGW_OMO_BIN.replace(process.env.HOME ?? "\u0000", "~")}`);
+	}
 	const started = performance.now();
 	const deadline = started + TOTAL_S * 1000;
 	const counts = { passed: 0, failed: 0, timedOut: 0, notRun: 0 };

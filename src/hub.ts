@@ -1,5 +1,6 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
 import type { DecisionService } from "./decisions.ts";
+import { judgeMainQuestion, openWorkQuestions } from "./main-question-guard.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { blockingCompaction, compactionOutcome, OmoCommandError, type CompactionFailureKind, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { GenerationUnavailableError, type OmoRpc } from "./omo/generations.ts";
@@ -546,6 +547,8 @@ export class Hub {
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
 	/** Main questions whose native wait the gateway ended; their resolution event is not a user answer. */
 	private readonly releasedQuestions = new Set<string>();
+	/** Bug 368: main questions already returned once with the list of open work questions (conv + question text). */
+	private readonly acknowledgedMainQuestions = new Set<string>();
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoRpc | null = null;
 	private counter = 0;
@@ -3095,6 +3098,13 @@ export class Hub {
 	private openQuestion(owner: ScopedUiOwner, frame: ScopedQuestionFrame): void {
 		const actionId = scopedActionId(owner.scope, frame.id);
 		if (this.questions.has(actionId) || this.dialogs.getExact(actionId)) return;
+		if (owner.scope === `conv:${owner.conv}` && this.decisions && !this.store.getDecisionBySource({ scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: frame.id })) {
+			const verdict = judgeMainQuestion(openWorkQuestions(this.store.allDecisions(), owner.conv), owner.conv, frame.questions, this.acknowledgedMainQuestions);
+			if (verdict.kind !== "post") {
+				this.omo?.send({ type: "extension_ui_response", id: frame.id, sessionId: owner.sessionId, answers: {}, comment: verdict.comment });
+				return;
+			}
+		}
 		const now = Date.now();
 		const card: QuestionCard = {
 			actionId,

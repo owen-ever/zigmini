@@ -1,0 +1,95 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/private-strings.test.ts
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+슬롯 대기: test (사용 중: 1129, 24483)
+bun test v1.4.2 (744846f84)
+
+test/unit/private-strings.test.ts:
+(pass) f2-fix2 actual repository gate rejects colliding archive duplicate [277.00ms]
+(pass) f2-fix2 actual repository gate rejects colliding archive nested-delimiter [257.11ms]
+(pass) f2 actual repository gate agrees with CLI on a repo-allowed Git finding [261.45ms]
+(pass) private-strings guard: normalize-term-composes-unicode-and-lowercases-without-trimming [0.09ms]
+(pass) private-strings guard: hash-normalization-matches-uppercase-and-decomposed-registrations [0.63ms]
+(pass) private-strings guard: machine-terms-add-only-lowercase-account-names-of-at-least-three-characters [0.03ms]
+(pass) private-strings guard: hash-is-salted-sha256-of-the-normalized-lower-case-term [0.07ms]
+(pass) private-strings guard: candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs [0.08ms]
+(pass) private-strings guard: find-private-reports-hashed-listed-and-pattern-hits [0.50ms]
+(pass) private-strings guard: find-private-passes-the-public-github-account-and-still-reports-private-values [0.13ms]
+(pass) private-strings guard: shared-exposure-checks-cover-files-binaries-and-archive-entries [0.48ms]
+(pass) private-strings guard: binary-strings-read-utf8-and-utf16-runs-of-four-or-more [0.07ms]
+(pass) private-strings guard: zip-entries-read-stored-and-deflated-entries [0.68ms]
+(pass) private-strings guard: scan-bytes-reads-text-lines-binaries-and-zip-entries [0.87ms]
+(pass) private-strings guard: dex-strings-skip-the-text-only-patterns-like-other-binaries [0.48ms]
+(pass) private-strings guard: dex-source-metadata-keeps-private-registrations-and-ordinary-hosts [0.68ms]
+(pass) private-strings guard: list-and-hash-files-are-parsed-and-validated [1.76ms]
+(pass) private-strings guard: hash-only-keeps-hashes-generic-rules-and-the-executing-account [0.53ms]
+(pass) private-strings guard: home-paths-skip-non-personal-names-and-home-folders-inside-a-path [0.11ms]
+(pass) private-strings guard: tilde-home-writes-the-home-folder-as-tilde [0.03ms]
+(pass) private-strings guard: baseline-loading-adds-the-mac-user-name-once [0.76ms]
+(pass) private-strings guard: scan-tracked-and-git-objects-read-files-commits-and-tags [171.19ms]
+SECURITY_BASELINE_SOURCE baseline
+SECURITY_FINDING_COUNTS {"total":1,"byRule":{"private-term":1}}
+89 | test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
+90 | 	const set = repositorySet();
+91 | 	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, [
+92 | 		"docs/security-check.md", "scripts/secret-rules.ts",
+93 | 		"src/security/terms.ts", "src/security/repo-scan.ts", "src/security/baseline.ts",
+94 | 	], set)], set)).toEqual([]);
+                      ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "private-term docs/patch-notes-next.md:365",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/formal-hide-1df10895/test/unit/private-strings.test.ts:94:18)
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [34833.59ms]
+SECURITY_BASELINE_SOURCE baseline
+SECURITY_FINDING_COUNTS {"total":3,"byRule":{"private-term":3}}
+ 97 | // ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.
+ 98 | test("every commit, tag and file reachable from the refs has no private string, home folder path or user name", () => {
+ 99 | 	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
+100 | 		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--absolute-git-dir"]).toString().trim();
+101 | 	const set = repositorySet();
+102 | 	expect(places(ps.scanGitObjects(gitDir, set), set)).toEqual([]);
+                                                           ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "private-term blob docs/patch-notes-next.md fcc45b8d3c061fbf71354dfbacb546b85c1fcad2:365",
++   "private-term blob docs/patch-notes-next.md 014df8f082a1d8f1b3bb325364375f1ca535bd7b:364",
++   "private-term blob docs/patch-notes-next.md 30290374fc31e01e6431b8ef7b0f6fe44a99ca60:334",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/formal-hide-1df10895/test/unit/private-strings.test.ts:102:54)
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [122562.79ms]
+(pass) the committed hash file holds only salted hashes, never a plain value [0.51ms]
+SECURITY_BASELINE_SOURCE baseline
+(pass) the files npm would pack and the APK sources have no private string [3898.79ms]
+(pass) secret-scan --pack fails on a private string and prints only the redacted value [2.37ms]
+(pass) the package shape refuses operator notes, the installed rules file and the patch notes [0.12ms]
+
+2 tests failed:
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [34833.59ms]
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [122562.79ms]
+
+ 26 pass
+ 2 fail
+ 53 expect() calls
+Ran 28 tests across 1 file. [162.32s]
+error: script "heavy" exited with code 1
+
+EXIT 1

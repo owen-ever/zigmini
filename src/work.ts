@@ -1,3 +1,4 @@
+import { workQuestions } from "./main-question-guard.ts";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -345,7 +346,7 @@ export class WorkRouter {
 			let reconciliationError: string | null = null;
 			try { await this.reconcile(work.id); } catch (error) { reconciliationError = errorText(error); }
 			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
-			return { work: this.work(work.id), commands: this.store.listWorkCommands(work.id), updates: this.store.listWorkUpdates(work.id), reconciliationError };
+			return { work: this.work(work.id), commands: this.store.listWorkCommands(work.id), updates: this.store.listWorkUpdates(work.id), questions: workQuestions(this.store.allDecisions(`work:${work.id}`)), reconciliationError };
 		}
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
 			if (p.instructions !== undefined || p.supersedes_command_id !== undefined) throw new RoutingError("invalid_retry", 400);
