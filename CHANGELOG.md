@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 370 (agent diagrams with extra edge `label` fields or cycles fall back to a JSON code block on web and Android; the request rule does not carry the diagram format) as a planned fix, with root-cause fix options (one schema, a schema-enforced diagram tool, a pre-send check). Record only; no behavior or compatibility change.
 - Docs: recorded bug 369: new main and work sessions take their thinking level from this Mac's shared per-model engine memory (`~/.omo/agent/state.json`), so a level change in any session or a model switch changes later sessions. Cause investigation only; no behavior or compatibility change.
 - Docs: added a 2026-11-19 case to bug 343 (work reconcile shows a work that waits for background runs as "stopped without a report"), with the confirmed cause: the A2 row ignores the session lifecycle that the bug 335 stall check already reads. Record only; no behavior or compatibility change.
 - Docs: recorded improvements 371-373 in the patch notes: show heavy slot use (which work holds which slot, and waiting commands) in the work status panel, show the full card hover text without "..." (related to improvement 145), and show the work ID on the card. Record only; no behavior or compatibility change.
