@@ -82,7 +82,8 @@ test("gateway conversations keep their own thinking level, apart from the shared
 		await socket.close();
 
 		// A new work starts at main's current level, and keeps it after a gateway restart.
-		const workStarted = server.waitRpc("work turn", (event) => event.type === "agent_end" && event.sessionId !== mainSessionId);
+		// The next session the engine opens is the work's (the rotated main was opened above).
+		const workOpened = server.waitRpc("work session opened", (event) => event.type === "session_opened");
 		const started = await request("/internal/work", {
 			method: "POST", headers: { authorization: `Bearer ${h.token}`, "content-type": "application/json" },
 			body: JSON.stringify({ operation: "start", sourceSessionPath: to, requestKey: JSON.stringify([to, "thinking-scope-work"]),
@@ -91,7 +92,7 @@ test("gateway conversations keep their own thinking level, apart from the shared
 		expect(started.status).toBe(200);
 		const { work } = await started.json() as { work: { sessionPath: string; thinkingLevel: string } };
 		expect(work.thinkingLevel).toBe("medium");
-		await workStarted;
+		await workOpened;
 		const workSession = async () => {
 			const { sessions } = await h.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
 			const found = sessions.find((session) => session.sessionPath === work.sessionPath);
