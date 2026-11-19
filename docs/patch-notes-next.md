@@ -402,8 +402,22 @@
   - 상태가 오가는 이유: `src/work.ts:704-710`은 세션 상태가 스트리밍이면 running(streaming_state)으로, 스트리밍이 아니면 unknown(runtime_not_running)으로 기록합니다.
 - **원인(추정):** OMO는 세션이 waiting_background일 때 턴이 끝난 것으로 보고 `isStreaming: false`를 줄 수 있습니다. 그러면 백그라운드 결과를 기다리는 작업도 A2 조건을 채웁니다. OMO 소스에서 이 대응은 확인하지 않았습니다. `judge()`의 `stopped_without_report`(`src/work-watch.ts:281-289`)도 "스트리밍 아님"을 멈춤으로 보지만, 이번 알림의 출처는 아닙니다.
 - **영향 범위:** 알림 문구(`RECONCILE_CONFIRM_SUMMARIES`, `src/work-watch.ts:126-138`)는 main에게 운영자에게 취소나 새 지시를 물으라고 합니다. 그래서 main이 멀쩡한 작업을 취소하거나 불필요한 지시를 보낼 수 있습니다. 이번에는 main이 세션 기록을 확인해 막았습니다. 저장된 작업 상태는 이 알림으로 바뀌지 않습니다.
+- **추가 사례(확인됨, 2026-11-19 KST, 작업 52202f08 조사):** 작업 1df10895에서 같은 알림이 다시 나왔습니다. 줄 번호는 dev cbb0f5e5 기준입니다.
+  - 17:11:49 명령 1(start)을 받고 eval 셀 3개(수정, 뮤테이션·Android 시험)를 분리 실행했습니다.
+  - 17:19:15 assistant가 "Waiting for the running cells to report."로 차례를 끝냈습니다.
+  - 17:19:17.408 세션 기록의 `session-lifecycle`이 `waiting_background`가 되었습니다(`waitingOn.background`: senpi-codemode, activeCount 3, children 0).
+  - 17:19:20.916 작업 정리가 A2 `reconcile_confirm_no_report`를 기록했습니다. 근거의 세션 상태는 `isStreaming: false`, `stateReadAt` 17:19:17.606입니다. lifecycle 기록 0.2초 뒤에 읽은 상태입니다.
+  - 같은 시각 뮤테이션 프로세스는 살아서 mutation 슬롯을 기다리고 있었습니다(main 확인, 이 작업에서는 다시 확인하지 않음).
+  - 같은 날 15:16:06 작업 95285872에도 A2 알림이 있었습니다. 그 세션의 마지막 lifecycle도 `waiting_background`(15:18:13, senpi-codemode 알림 대기)입니다.
+- **원인(확인됨, 추가):** A2 근거에는 세션 lifecycle 값이 없습니다. `ReconcileEvidence`(`src/housekeeping/reconcile/work.ts:27-42`)의 `lifecycle`은 `session_closed` 이벤트만 담습니다(`src/work.ts:777`, `:924`). `idle`(`src/housekeeping/reconcile/work.ts:102`)은 `isStreaming === false`만 봅니다. 반면 같은 폴더의 24시간 정체 검사(버그 335, `src/housekeeping/reconcile/stall.ts:102`)는 세션 기록의 마지막 lifecycle을 읽고, `waiting_background`·`waiting_children`를 실행 중(`LIFECYCLE_ACTIVE`, `src/engine/session-record.ts`)으로 보고 정리하지 않습니다. 두 검사가 같은 상태를 다르게 봅니다.
+- **재현(확인됨, 격리 스크래치 시험, 커밋하지 않음):** 이번 근거 값(accepted start, `reported: false`, `isStreaming: false`, children 0)으로 `classify()`를 부르면 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다.
+- **다른 작업의 unknown/runtime_not_running(확인됨: 같은 투영, 추정: 같은 오판):** 작업 19981fd9, afc13590, 7487d263의 마지막 lifecycle은 모두 `waiting_background`였습니다(터미널 백그라운드 세션 1-2개, children 0). `src/work.ts:712-716`은 `isStreaming: false`면 running 작업을 unknown(runtime_not_running)으로 기록합니다. 그래서 시험이 도는 동안에도 카드가 "확인 중"으로 보입니다. 이 세 작업에는 오늘 A2 알림이 없었습니다. 마지막 명령에 이미 보고가 있어서 A2 조건(`!latest.reported`)을 채우지 않은 것으로 추정합니다(명령 목록은 확인하지 않았습니다).
+- **고칠 방향 후보(미결정):**
+  - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
+  - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
+  - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입).
+- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
 
 ### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
 
