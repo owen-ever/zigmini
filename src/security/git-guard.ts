@@ -1,0 +1,567 @@
+import { execFileSync, spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, isAbsolute, join, resolve } from "node:path";
+import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
+
+/**
+ * Git security guard (work 4e1eada5). A gateway main or work session that runs `git commit` or `git push` gets the
+ * repository security check first:
+ * - the engine extension (host/omo-bridge/git-guard.ts) checks a bash command before it runs (PreToolUse): it refuses the
+ *   ways around the check and scans a plain commit itself;
+ * - session git hooks (core.hooksPath through GIT_CONFIG_COUNT in the engine's environment, host/git-guard/hook.ts) check
+ *   every commit and push the engine process runs, also from eval scripts, then run the repository's own hook.
+ * Both run `zigmini scan` on the files the commit or the push adds (scopes staged and range), never history. A finding
+ * refuses the command; a scan that cannot finish (exit 2 or 3, a stall, the total limit) refuses it as "check failed";
+ * the output check switch off (exit 4) lets it pass. The same content is scanned once: a pass is cached by content key.
+ */
+
+export const STALL_MS = 60_000;
+export const TOTAL_MS = 15 * 60_000;
+const PASS_TTL_MS = 10 * 60_000;
+export type GuardMode = "commit" | "push";
+export type GuardLanguage = "en" | "ko";
+
+export interface GuardLocation { readonly rule: string; readonly file: string; readonly line: number | null }
+export type GuardOutcome =
+	| { readonly kind: "pass" }
+	| { readonly kind: "disabled" }
+	| { readonly kind: "found"; readonly total: number; readonly byRule: Readonly<Record<string, number>>; readonly locations: readonly GuardLocation[] }
+	| { readonly kind: "unable"; readonly reason: string };
+
+/** The scan child: the installed package's own CLI with the running Bun. */
+export function scanCommand(packageRoot: string, repo: string, scope: readonly string[]): string[] {
+	return [process.execPath, join(packageRoot, "src", "cli", "main.ts"), "scan", repo, ...scope, "--json", "--progress"];
+}
+
+/** Classify a finished scan child by its exit code and its JSON rows (values never appear in them). */
+export function classifyScan(code: number | null, stdout: string): GuardOutcome {
+	if (code === 4) return { kind: "disabled" };
+	if (code === 0) return { kind: "pass" };
+	if (code !== 1) return { kind: "unable", reason: code === 3 ? "baseline_unavailable" : `scan_exit_${code ?? "signal"}` };
+	const rows = stdout.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as Record<string, unknown>);
+	const summary = rows.find((row) => row.type === "summary");
+	const counts = summary?.counts as { total?: unknown; byRule?: Record<string, number> } | null | undefined;
+	if (typeof counts?.total !== "number" || counts.total < 1) return { kind: "unable", reason: "scan_report_invalid" };
+	const locations = rows.filter((row) => row.type === "finding").map((row) => ({
+		rule: String(row.rule), file: String(row.file), line: typeof row.line === "number" ? row.line : null,
+	}));
+	return { kind: "found", total: counts.total, byRule: counts.byRule ?? {}, locations };
+}
+
+export interface ScanRun { readonly cwd: string; readonly env: NodeJS.ProcessEnv; readonly stallMs?: number; readonly totalMs?: number }
+
+/**
+ * Run a scan child. A progress line (SCAN_PROGRESS on stderr) restarts the stall timer; no new line for stallMs, or a run
+ * longer than totalMs, kills the child and reports "unable" (operator decision 4: a stall limit plus a total limit).
+ */
+export function runGuardScan(command: readonly string[], run: ScanRun): Promise<GuardOutcome> {
+	const stallMs = run.stallMs ?? STALL_MS, totalMs = run.totalMs ?? TOTAL_MS;
+	return new Promise((done) => {
+		let stdout = "", pending = "", settled = false, limit: string | null = null;
+		const child = spawn(command[0]!, command.slice(1), { cwd: run.cwd, env: run.env, stdio: ["ignore", "pipe", "pipe"], detached: true });
+		const kill = (reason: string) => {
+			if (limit !== null) return;
+			limit = reason;
+			try { process.kill(-child.pid!, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+		};
+		let stall = setTimeout(() => kill("stalled"), stallMs);
+		const total = setTimeout(() => kill("total_timeout"), totalMs);
+		child.stdout!.on("data", (chunk: Buffer) => { stdout += chunk.toString(); });
+		child.stderr!.on("data", (chunk: Buffer) => {
+			pending += chunk.toString();
+			const lines = pending.split("\n");
+			pending = lines.pop() ?? "";
+			if (lines.some((line) => /^SCAN_PROGRESS \d+\/\d+$/.test(line))) {
+				clearTimeout(stall);
+				stall = setTimeout(() => kill("stalled"), stallMs);
+			}
+		});
+		const finish = (outcome: GuardOutcome) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(stall);
+			clearTimeout(total);
+			done(outcome);
+		};
+		child.once("error", () => finish({ kind: "unable", reason: "scan_spawn_failed" }));
+		child.once("close", (code) => {
+			if (limit !== null) { finish({ kind: "unable", reason: limit }); return; }
+			try { finish(classifyScan(code, stdout)); }
+			catch { finish({ kind: "unable", reason: "scan_report_invalid" }); }
+		});
+	});
+}
+
+/** Content key of a check: the same files with the same blobs in the same repository are one check (decision 10). */
+export function targetKey(mode: GuardMode, commonDir: string, entries: readonly BlobEntry[]): string {
+	const rows = entries.map((entry) => `${entry.path}\0${entry.oid}`).sort();
+	return createHash("sha256").update(["git-guard-v1", mode, commonDir, ...rows].join("\n")).digest("hex");
+}
+
+export interface GuardDenial {
+	readonly key: string;
+	readonly mode: GuardMode;
+	readonly repoName: string;
+	readonly outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>;
+	readonly at: number;
+}
+
+/**
+ * Shared guard state of one engine process: passes (by key, PASS_TTL_MS), one-time approvals from the user's card answer,
+ * and denials the hook wrote for the extension to show. Every write is a whole-file rename; claiming is a rename too, so
+ * one denial is shown by one session.
+ */
+export class GuardState {
+	constructor(readonly dir: string, private readonly now: () => number = Date.now) {}
+	private path(kind: string, name: string): string { return join(this.dir, kind, name); }
+	private put(kind: string, name: string, text: string): void {
+		mkdirSync(join(this.dir, kind), { recursive: true, mode: 0o700 });
+		const temporary = this.path(kind, `.${randomUUID()}.tmp`);
+		writeFileSync(temporary, text, { mode: 0o600 });
+		renameSync(temporary, this.path(kind, name));
+	}
+	recordPass(key: string): void { this.put("pass", key, `${this.now()}\n`); }
+	hasPass(key: string): boolean {
+		try { return this.now() - Number(readFileSync(this.path("pass", key), "utf8").trim()) < PASS_TTL_MS; }
+		catch { return false; }
+	}
+	approve(key: string): void { this.put("approved", key, `${this.now()}\n`); }
+	/** True once per approval: the rename to a unique name is the claim. */
+	consumeApproval(key: string): boolean {
+		const claimed = this.path("approved", `.${randomUUID()}.used`);
+		try { renameSync(this.path("approved", key), claimed); }
+		catch { return false; }
+		rmSync(claimed, { force: true });
+		return true;
+	}
+	recordDenial(denial: GuardDenial): void { this.put("denials", `${denial.at}-${randomUUID()}.json`, JSON.stringify(denial)); }
+	/** Denials written at or after `since`, each returned to exactly one caller. */
+	claimDenials(since: number): GuardDenial[] {
+		const dir = join(this.dir, "denials");
+		if (!existsSync(dir)) return [];
+		const claimed: GuardDenial[] = [];
+		for (const name of readdirSync(dir).sort()) {
+			if (!name.endsWith(".json") || Number(name.split("-")[0]) < since) continue;
+			const target = join(dir, `.${randomUUID()}.claimed`);
+			try { renameSync(join(dir, name), target); }
+			catch { continue; }
+			try { claimed.push(JSON.parse(readFileSync(target, "utf8")) as GuardDenial); }
+			finally { rmSync(target, { force: true }); }
+		}
+		return claimed;
+	}
+}
+
+const TEXT = {
+	en: {
+		commit: "Git security check: commit refused", push: "Git security check: push refused", unable: "Git security check: check failed",
+		repo: "Repository", findings: "Findings by rule", where: "Locations", more: "more", reason: "Reason",
+		fix: "Fix and try again", retry: "Try again", proceed: "Proceed this time",
+		model: "Do not print or copy the found values. The user decides in the inbox card.",
+	},
+	ko: {
+		commit: "Git 보안검사: 커밋 거부", push: "Git 보안검사: push 거부", unable: "Git 보안검사: 검사 못 함",
+		repo: "저장소", findings: "규칙별 건수", where: "위치", more: "건 더", reason: "원인",
+		fix: "고친 뒤 다시 시도", retry: "다시 시도", proceed: "이번만 그대로 진행",
+		model: "찾은 값을 출력하거나 옮기지 마세요. 사용자가 확인함 카드에서 정합니다.",
+	},
+} as const;
+
+export function proceedLabel(lang: GuardLanguage): string { return TEXT[lang].proceed; }
+
+/** The card and the model's reason: rules, locations and counts only (the scan already masks locations), never a value. */
+export function guardCard(denial: GuardDenial, lang: GuardLanguage): { readonly title: string; readonly options: readonly [string, string]; readonly text: string } {
+	const t = TEXT[lang], o = denial.outcome;
+	const head = o.kind === "unable" ? t.unable : t[denial.mode];
+	const lines = [`${t.repo}: ${denial.repoName}`];
+	if (o.kind === "found") {
+		lines.push(`${t.findings}: ${Object.entries(o.byRule).map(([rule, count]) => `${rule} ${count}`).join(", ")} (${o.total})`);
+		lines.push(`${t.where}:`, ...o.locations.slice(0, 10).map((l) => `- ${l.rule} ${l.file}:${l.line ?? "-"}`));
+		if (o.locations.length > 10) lines.push(`- ... ${o.locations.length - 10}${lang === "ko" ? "" : " "}${t.more}`);
+	} else lines.push(`${t.reason}: ${o.reason}`);
+	const title = [head, ...lines].join("\n");
+	return { title, options: [o.kind === "unable" ? t.retry : t.fix, t.proceed], text: `${title}\n${t.model}` };
+}
+
+/** Shell words of one command line: quotes and escapes resolved; operators, $( ) and backquotes kept as their own items. */
+function shellWords(text: string): { words: string[][]; nested: string[] } {
+	const commands: string[][] = [[]];
+	const nested: string[] = [];
+	let word = "", inWord = false;
+	const push = () => { if (inWord) commands[commands.length - 1]!.push(word); word = ""; inWord = false; };
+	const split = () => { push(); commands.push([]); };
+	for (let i = 0; i < text.length; i++) {
+		const ch = text[i]!;
+		if (ch === "'") { const end = text.indexOf("'", i + 1); const stop = end < 0 ? text.length : end; word += text.slice(i + 1, stop); inWord = true; i = stop; continue; }
+		if (ch === "\"") {
+			i++;
+			for (; i < text.length && text[i] !== "\""; i++) {
+				if (text[i] === "\\" && i + 1 < text.length) { word += text[++i]; continue; }
+				if (text[i] === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; i = end; continue; }
+				word += text[i];
+			}
+			inWord = true;
+			continue;
+		}
+		if (ch === "\\") { if (text[i + 1] === "\n") { i++; continue; } word += text[i + 1] ?? ""; i++; inWord = true; continue; }
+		if (ch === "$" && text[i + 1] === "(") { const end = closing(text, i + 1); nested.push(text.slice(i + 2, end)); word += "$"; inWord = true; i = end; continue; }
+		if (ch === "`") { const end = text.indexOf("`", i + 1); const stop = end < 0 ? text.length : end; nested.push(text.slice(i + 1, stop)); word += "$"; inWord = true; i = stop; continue; }
+		if (ch === "#" && !inWord) { const end = text.indexOf("\n", i); i = (end < 0 ? text.length : end) - 1; continue; }
+		if (ch === ";" || ch === "\n" || ch === "&" || ch === "|" || ch === "(" || ch === ")" || ch === "{" && !inWord || ch === "}" && !inWord) { split(); continue; }
+		if (ch === " " || ch === "\t") { push(); continue; }
+		if (ch === ">" || ch === "<") { push(); commands[commands.length - 1]!.push(ch === ">" ? ">" : "<"); continue; }
+		word += ch;
+		inWord = true;
+	}
+	push();
+	return { words: commands.filter((command) => command.length > 0), nested };
+}
+
+function closing(text: string, open: number): number {
+	let depth = 0;
+	for (let i = open; i < text.length; i++) {
+		if (text[i] === "(") depth++;
+		else if (text[i] === ")" && --depth === 0) return i;
+	}
+	return text.length;
+}
+
+const WRAPPERS = new Set(["command", "exec", "nohup", "time", "sudo", "nice", "builtin", "caffeinate"]);
+const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const GIT_ENV = /\bGIT_CONFIG_(?:COUNT|KEY_\d*|VALUE_\d*|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
+const HOOKS_KEY = /^core\.hookspath(?:=|$)/i;
+const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--list-cmds", "--attr-source"]);
+
+interface GitCall { readonly args: string[]; readonly cwd: string | null; readonly configs: string[]; readonly envReset: boolean; readonly sub: string; readonly subArgs: string[] }
+
+/** The program and its arguments after assignments and wrappers like env, command and sudo. */
+function program(words: readonly string[]): { args: string[]; envReset: boolean } {
+	let i = 0, envReset = false;
+	for (;;) {
+		while (i < words.length && ASSIGNMENT.test(words[i]!)) i++;
+		const word = words[i];
+		if (word === undefined) return { args: [], envReset };
+		if (basename(word) === "env") {
+			i++;
+			while (i < words.length && (words[i]!.startsWith("-") || ASSIGNMENT.test(words[i]!))) {
+				if (/^(?:-i|--ignore-environment|-)$/.test(words[i]!) || /^-[a-zA-Z]*i/.test(words[i]!)) envReset = true;
+				if (words[i] === "-u" || words[i] === "--unset" || words[i] === "-C" || words[i] === "--chdir" || words[i] === "-S") i++;
+				i++;
+			}
+			continue;
+		}
+		if (WRAPPERS.has(basename(word))) { i++; while (i < words.length && words[i]!.startsWith("-")) i++; continue; }
+		return { args: words.slice(i), envReset };
+	}
+}
+
+function gitCall(args: readonly string[], cwd: string | null, envReset: boolean): GitCall | null {
+	if (args.length === 0 || basename(args[0]!) !== "git") return null;
+	const configs: string[] = [];
+	let dir = cwd, i = 1;
+	for (; i < args.length && args[i]!.startsWith("-"); i++) {
+		const flag = args[i]!;
+		const [name, attached] = flag.startsWith("--") && flag.includes("=") ? [flag.slice(0, flag.indexOf("=")), flag.slice(flag.indexOf("=") + 1)] : [flag, undefined];
+		if (!GIT_GLOBAL_WITH_VALUE.has(name)) continue;
+		const value = attached ?? args[++i] ?? "";
+		if (name === "-C") dir = dir === null || value.includes("$") ? null : resolve(dir, value);
+		if (name === "-c" || name === "--config-env") configs.push(value);
+		if (name === "--git-dir" || name === "--work-tree") dir = null;
+	}
+	return { args: [...args], cwd: dir, configs, envReset, sub: args[i] ?? "", subArgs: args.slice(i + 1) };
+}
+
+/** Every git invocation of a command line, with the working directory each one starts in when it is known. */
+export function gitCalls(command: string, cwd: string | null, depth = 0): GitCall[] {
+	const { words, nested } = shellWords(command);
+	const calls: GitCall[] = [];
+	let dir = cwd;
+	for (const segment of words) {
+		const { args, envReset } = program(segment);
+		if (args.length === 0) continue;
+		const name = basename(args[0]!);
+		if (name === "cd" || name === "pushd") {
+			const target = args[1];
+			dir = dir === null || target === undefined || target.includes("$") || target.startsWith("~") || target === "-" ? null : resolve(dir, target);
+			continue;
+		}
+		if (["bash", "sh", "zsh", "dash"].includes(name) && depth < 3) {
+			const flag = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
+			if (flag > 0 && args[flag + 1] !== undefined) calls.push(...gitCalls(args[flag + 1]!, dir, depth + 1));
+			continue;
+		}
+		const call = gitCall(args, dir, envReset);
+		if (call) calls.push(call);
+	}
+	if (depth < 3) for (const inner of nested) calls.push(...gitCalls(inner, null, depth + 1));
+	return calls;
+}
+
+const COMMIT_SHORT_VALUE = new Set(["m", "F", "C", "c", "t"]);
+/** git accepts a unique prefix of a long option; --no-ver is ambiguous with --no-verbose, so --no-veri is the shortest. */
+const NO_VERIFY = /^--no-veri(?:fy?)?$/;
+function commitNoVerify(args: readonly string[]): boolean {
+	for (const arg of args) {
+		if (arg === "--") return false;
+		if (NO_VERIFY.test(arg)) return true;
+		if (/^-[a-zA-Z]+$/.test(arg)) {
+			for (const letter of arg.slice(1)) {
+				if (letter === "n") return true;
+				if (COMMIT_SHORT_VALUE.has(letter)) break;
+			}
+		}
+	}
+	return false;
+}
+
+function writesHooksConfig(args: readonly string[]): boolean {
+	const scoped = args.some((arg) => /^(?:--global|--system|--file|-f|--blob)(?:=|$)/.test(arg));
+	const named = args.some((arg) => HOOKS_KEY.test(arg));
+	const reads = args.some((arg) => /^(?:--get|--get-all|--get-regexp|--get-urlmatch|--list|-l|get|list)$/.test(arg));
+	return scoped && named && !reads;
+}
+
+/** The guard's own folders in the forms a command can name them: absolute, ~ and $HOME. */
+function guardForms(guardDirs: readonly string[], home: string): string[] {
+	return guardDirs.flatMap((dir) => {
+		const forms = [dir];
+		if (home && dir.startsWith(`${home}/`)) forms.push(`~${dir.slice(home.length)}`, `$HOME${dir.slice(home.length)}`, `\${HOME}${dir.slice(home.length)}`);
+		return forms;
+	});
+}
+const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|tee|truncate|touch|install|unlink|dd|rsync)\b|>|\bsed\s+(?:-[a-zA-Z]*i|--in-place)|\bperl\s+-[a-zA-Z]*i/;
+
+/** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
+export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
+	if (GIT_ENV.test(command)) return "git_config_environment";
+	for (const segment of command.split(/[;\n]|&&|\|\|/)) {
+		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
+	}
+	for (const call of gitCalls(command, null)) {
+		if (call.configs.some((value) => HOOKS_KEY.test(value))) return "hooks_path_override";
+		if (call.envReset && (call.sub === "commit" || call.sub === "push")) return "git_environment_reset";
+		if (call.sub === "commit" && commitNoVerify(call.subArgs)) return "no_verify";
+		if (call.sub === "push" && call.subArgs.some((arg) => NO_VERIFY.test(arg))) return "no_verify";
+		if (call.sub === "config" && writesHooksConfig(call.subArgs)) return "hooks_path_global_config";
+	}
+	return null;
+}
+
+/** An eval cell cannot be parsed as shell, so only the plain words of a way around the guard are refused there. */
+export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
+	if (GIT_ENV.test(code)) return "git_config_environment";
+	if (/--no-verify\b/.test(code) && /\bgit\b/.test(code)) return "no_verify";
+	if (/core\.hookspath/i.test(code)) return "hooks_path_override";
+	if (guardForms(guardDirs, home).some((form) => code.includes(form))) return "guard_files_changed";
+	return null;
+}
+
+/** A path a write or edit tool targets is inside a guard folder. */
+export function inGuardDirs(path: string, guardDirs: readonly string[], cwd: string, home = process.env.HOME ?? ""): boolean {
+	const full = resolve(cwd, path.startsWith("~/") ? join(home, path.slice(2)) : path);
+	return guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));
+}
+
+const COMMIT_SAFE = new Set(["-q", "--quiet", "-v", "--verbose", "-s", "--signoff", "--amend", "--no-edit", "--edit", "-e", "--allow-empty",
+	"--allow-empty-message", "--no-signoff", "--no-status", "--status", "--reset-author", "--no-gpg-sign", "-S", "--gpg-sign"]);
+const COMMIT_SAFE_VALUE = new Set(["--message", "--file", "--author", "--date", "--cleanup", "--reuse-message", "--reedit-message", "--template", "--trailer", "--fixup", "--squash"]);
+
+export type CommitPlan = { readonly kind: "scan"; readonly repo: string; readonly all: boolean } | { readonly kind: "hook" };
+
+/**
+ * Commits the extension scans itself: a plain `git commit` (with -a or message options) in a known directory. Anything
+ * else (paths, --only, --include, --interactive, --patch, unknown options, an unknown directory) is left to the hook.
+ */
+export function commitPlans(command: string, cwd: string): CommitPlan[] {
+	return gitCalls(command, cwd).filter((call) => call.sub === "commit").map((call): CommitPlan => {
+		if (call.cwd === null) return { kind: "hook" };
+		let all = false;
+		for (let i = 0; i < call.subArgs.length; i++) {
+			const arg = call.subArgs[i]!;
+			if (arg === "-a" || arg === "--all") { all = true; continue; }
+			if (COMMIT_SAFE.has(arg) || /^-S.+/.test(arg) || /^--gpg-sign=/.test(arg)) continue;
+			const name = arg.includes("=") ? arg.slice(0, arg.indexOf("=")) : arg;
+			if (COMMIT_SAFE_VALUE.has(name)) { if (!arg.includes("=")) i++; continue; }
+			const short = /^-([a-zA-Z]+)$/.exec(arg);
+			if (short) {
+				let ok = true;
+				for (const [index, letter] of [...short[1]!].entries()) {
+					if (letter === "a") { all = true; continue; }
+					if (letter === "q" || letter === "v" || letter === "s" || letter === "e") continue;
+					if (letter === "m" || letter === "F" || letter === "C" || letter === "c" || letter === "t") { if (index === short[1]!.length - 1) i++; break; }
+					ok = false;
+					break;
+				}
+				if (ok) continue;
+			}
+			return { kind: "hook" };
+		}
+		return { kind: "scan", repo: call.cwd, all };
+	});
+}
+
+function git(repo: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
+	return execFileSync("git", ["-C", repo, ...args], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+export interface GuardTarget { readonly repo: string; readonly commonDir: string; readonly entries: readonly BlobEntry[]; readonly key: string; readonly env: NodeJS.ProcessEnv }
+
+/** What `git commit` (or `git commit -a`) in `repo` would record now. For -a, a copy of the index gets `git add -u`. */
+export function commitTarget(repo: string, all: boolean, env: NodeJS.ProcessEnv, scratch = tmpdir()): GuardTarget & { readonly cleanup: () => void } {
+	const top = git(repo, ["rev-parse", "--show-toplevel"], env);
+	const commonDir = resolve(top, git(top, ["rev-parse", "--git-common-dir"], env));
+	let indexEnv = env, cleanup = () => {};
+	if (all) {
+		const index = resolve(top, git(top, ["rev-parse", "--git-path", "index"], env));
+		const dir = join(scratch, `zgw-git-guard-${randomUUID()}`);
+		mkdirSync(dir, { mode: 0o700 });
+		const copy = join(dir, "index");
+		if (existsSync(index)) copyFileSync(index, copy);
+		indexEnv = { ...env, GIT_INDEX_FILE: copy };
+		cleanup = () => rmSync(dir, { recursive: true, force: true });
+		try { git(top, ["add", "-u"], indexEnv); }
+		catch (error) { cleanup(); throw error; }
+	}
+	const entries = stagedEntries(top, indexEnv);
+	return { repo: top, commonDir, entries, key: targetKey("commit", commonDir, entries), env: indexEnv, cleanup };
+}
+
+export interface PushUpdate { readonly localSha: string; readonly remoteSha: string }
+
+/** pre-push standard input: "<local ref> <local sha> <remote ref> <remote sha>" per line; deletions push no content. */
+export function parsePushInput(text: string): PushUpdate[] {
+	return text.split("\n").map((line) => line.trim().split(/\s+/)).filter((fields) => fields.length === 4 && !/^0+$/.test(fields[1]!))
+		.map((fields) => ({ localSha: fields[1]!, remoteSha: fields[3]! }));
+}
+
+export function pushScopes(remote: string, updates: readonly PushUpdate[]): string[][] {
+	return updates.map((update) => /^0+$/.test(update.remoteSha)
+		? ["--scope", "range", "--tip", update.localSha, "--remote", remote]
+		: ["--scope", "range", "--tip", update.localSha, "--base", update.remoteSha]);
+}
+
+export function pushTarget(repo: string, remote: string, updates: readonly PushUpdate[], env: NodeJS.ProcessEnv): GuardTarget {
+	const top = git(repo, ["rev-parse", "--show-toplevel"], env);
+	const commonDir = resolve(top, git(top, ["rev-parse", "--git-common-dir"], env));
+	const seen = new Set<string>();
+	const entries: BlobEntry[] = [];
+	for (const update of updates) {
+		for (const entry of rangeEntries(top, update.localSha, /^0+$/.test(update.remoteSha) ? { remote } : { base: update.remoteSha }, env)) {
+			if (!seen.has(entry.oid)) { seen.add(entry.oid); entries.push(entry); }
+		}
+	}
+	return { repo: top, commonDir, entries, key: targetKey("push", commonDir, entries), env };
+}
+
+export const GUARD_ENV_STATE = "ZGW_GIT_GUARD_STATE";
+export const GUARD_ENV_BASE = "ZGW_GIT_GUARD_BASE_COUNT";
+export const GUARD_ENV_PACKAGE = "ZGW_GIT_GUARD_PACKAGE";
+
+export function guardDirs(home: string): { readonly hooks: string; readonly state: string } {
+	return { hooks: join(home, "git-guard", "hooks"), state: join(home, "git-guard", "state") };
+}
+
+/**
+ * Environment entries that point the engine's git at the guard hooks. Command-scope config (GIT_CONFIG_COUNT) wins over
+ * every config file, so repository and user settings stay as they are; an existing parent COUNT keeps its entries.
+ */
+export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string): Record<string, string> {
+	const base = Number.parseInt(parent.GIT_CONFIG_COUNT ?? "0", 10);
+	const count = Number.isSafeInteger(base) && base > 0 ? base : 0;
+	return {
+		GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${count}`]: hooks,
+		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot,
+	};
+}
+
+/** The environment without the guard entries: what the repository's own hooks and the test runners get. */
+export function withoutGuardEnv(env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
+	const copy: Record<string, string | undefined> = { ...env };
+	const base = copy[GUARD_ENV_BASE];
+	if (base === undefined) return copy;
+	const count = Number.parseInt(base, 10);
+	delete copy[`GIT_CONFIG_KEY_${count}`];
+	delete copy[`GIT_CONFIG_VALUE_${count}`];
+	if (count > 0) copy.GIT_CONFIG_COUNT = String(count);
+	else delete copy.GIT_CONFIG_COUNT;
+	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE]) delete copy[key];
+	return copy;
+}
+
+export const GUARD_HOOKS = ["pre-commit", "pre-push"] as const;
+
+/** Write the hook scripts the guard env points at; each runs the package's hook entry with the running Bun. */
+export function writeGuardHooks(hooks: string, bun: string, entry: string): void {
+	mkdirSync(hooks, { recursive: true, mode: 0o700 });
+	const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+	for (const name of GUARD_HOOKS) {
+		const file = join(hooks, name);
+		writeFileSync(file, `#!/bin/sh\n# zigmini git security guard (generated by the bridge)\nexec ${quote(bun)} ${quote(entry)} ${name} "$@"\n`, { mode: 0o755 });
+		chmodSync(file, 0o755);
+	}
+}
+
+/** The repository's own hook folder: core.hooksPath without the guard entry, relative to the work tree, else <common dir>/hooks. */
+export function originalHooksDir(top: string, env: NodeJS.ProcessEnv): string {
+	let configured = "";
+	try { configured = git(top, ["config", "--get", "core.hooksPath"], env); }
+	catch { configured = ""; }
+	if (configured) return isAbsolute(configured) ? configured : resolve(top, configured.replace(/^~(?=\/)/, env.HOME ?? "~"));
+	return resolve(top, git(top, ["rev-parse", "--git-common-dir"], env), "hooks");
+}
+
+export interface HookDeps {
+	readonly packageRoot: string;
+	readonly lang: GuardLanguage;
+	readonly stallMs?: number;
+	readonly totalMs?: number;
+	readonly now?: () => number;
+	readonly runOriginal?: (file: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string) => Promise<number>;
+}
+
+function runOriginalHook(file: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string): Promise<number> {
+	return new Promise((done) => {
+		const child = spawn(file, [...args], { cwd, env, stdio: ["pipe", "inherit", "inherit"] });
+		child.once("error", () => done(1));
+		child.once("close", (code) => done(code ?? 1));
+		child.stdin!.end(input);
+	});
+}
+
+/**
+ * A guard hook run: scan unless the same content passed or the user approved it once, refuse on a finding or a failed
+ * check (writing the denial for the extension's card), then run the repository's own hook with the guard env removed.
+ */
+export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps): Promise<{ code: number; message: string }> {
+	const stateDir = env[GUARD_ENV_STATE];
+	const plain = withoutGuardEnv(env) as NodeJS.ProcessEnv;
+	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
+	if (name === "pre-commit" || name === "pre-push") {
+		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
+			const denial: GuardDenial = { key, mode: name === "pre-push" ? "push" : "commit", repoName: basename(top), outcome, at: (deps.now ?? Date.now)() };
+			state?.recordDenial(denial);
+			return { code: 1, message: `${guardCard(denial, deps.lang).text}\n` };
+		};
+		if (!stateDir) return fail({ kind: "unable", reason: "guard_state_missing" }, "", null);
+		const state = new GuardState(stateDir, deps.now);
+		const remote = args[0] ?? "";
+		const updates = name === "pre-push" ? parsePushInput(input) : [];
+		let target: GuardTarget;
+		try { target = name === "pre-push" ? pushTarget(top, remote, updates, plain) : commitTarget(top, false, plain); }
+		catch { return fail({ kind: "unable", reason: "target_failed" }, "", state); }
+		if (target.entries.length > 0 && !state.consumeApproval(target.key) && !state.hasPass(target.key)) {
+			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
+			for (const scope of scopes) {
+				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: plain, stallMs: deps.stallMs, totalMs: deps.totalMs });
+				if (outcome.kind === "found" || outcome.kind === "unable") return fail(outcome, target.key, state);
+				if (outcome.kind === "disabled") break;
+			}
+			state.recordPass(target.key);
+		}
+	}
+	const original = join(originalHooksDir(top, plain), name);
+	if (!existsSync(original) || (statSync(original).mode & 0o111) === 0) return { code: 0, message: "" };
+	return { code: await (deps.runOriginal ?? runOriginalHook)(original, args, input, plain, top), message: "" };
+}

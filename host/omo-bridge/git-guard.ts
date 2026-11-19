@@ -1,0 +1,156 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
+import {
+	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GuardState, inGuardDirs, proceedLabel,
+	runGuardScan, scanCommand, withoutGuardEnv, type GuardDenial, type GuardLanguage,
+} from "../../src/security/git-guard.ts";
+import { readUiLanguage } from "../../src/ui-language.ts";
+
+type Entry = { readonly id: string; readonly type: string; readonly customType?: string; readonly data?: unknown; readonly message?: { readonly role: string; readonly content: unknown } };
+type Text = { readonly type: string; readonly text?: string };
+type Context = {
+	readonly cwd?: string;
+	readonly sessionManager: { getSessionFile(): string | undefined; getEntries(): Entry[] };
+	readonly ui: { select(title: string, options: string[], opts?: { toolCallId?: string }): Promise<string | undefined> };
+};
+type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
+type ToolResult = { readonly toolName: string; readonly toolCallId: string; readonly content: readonly Text[] };
+interface ExtensionApi {
+	readonly sessionKind: string;
+	readonly sessionContext: Readonly<Record<string, string>>;
+	on(event: "tool_call", handler: (event: ToolCall, ctx: Context) => unknown): void;
+	on(event: "tool_result", handler: (event: ToolResult, ctx: Context) => unknown): void;
+	readonly rpc: { emit(name: string, data: unknown): void };
+	appendEntry(customType: string, data: unknown): void;
+	sendMessage(message: { customType: string; content: string; display: boolean }, options: { triggerTurn: boolean; deliverAs: "followUp" }): void;
+}
+
+const NOTE = {
+	en: { approved: "The user approved this one time. Run the same command again.", refused: "The user did not approve. Fix the files and try again.",
+		later: "The user answers in the inbox card. Do not retry until the answer arrives.", user: "User answer" },
+	ko: { approved: "사용자가 이번만 진행을 허가했습니다. 같은 명령을 다시 실행하세요.", refused: "사용자가 허가하지 않았습니다. 파일을 고친 뒤 다시 시도하세요.",
+		later: "사용자가 확인함 카드에서 답합니다. 답이 오기 전에는 다시 시도하지 마세요.", user: "사용자 답" },
+} as const;
+
+/** The latest work command this session received; a work report must name it. */
+function latestCommand(entries: readonly Entry[], workId: string): { command_id: string; command_seq: number } | null {
+	let found: { command_id: string; command_seq: number } | null = null;
+	for (const entry of entries) {
+		if (entry.type !== "message" || entry.message?.role !== "user") continue;
+		const content = entry.message.content;
+		const text = typeof content === "string" ? content : Array.isArray(content) ? content.map((part: Text) => part.text ?? "").join("\n") : "";
+		if (!text.startsWith("ZGW_WORK_COMMAND ")) continue;
+		try {
+			const data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length).split("\n", 1)[0] as string) as Record<string, unknown>;
+			if (data.work_id === workId && typeof data.command_id === "string" && typeof data.command_seq === "number" &&
+				(found === null || data.command_seq > found.command_seq)) found = { command_id: data.command_id, command_seq: data.command_seq };
+		} catch { continue; }
+	}
+	return found;
+}
+
+/**
+ * Git security guard of gateway main and work sessions (work 4e1eada5, src/security/git-guard.ts): refuses the ways around
+ * the check, scans a plain commit before it runs, and turns a refusal (its own or the session hook's) into an inbox card.
+ */
+export default function gitGuard(pi: ExtensionApi): void {
+	const role = pi.sessionContext.zgw_role, workId = pi.sessionContext.zgw_work, conv = pi.sessionContext.zgw_conv;
+	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
+	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
+	if (!isMain && !isWork) return;
+	const home = runtimeHome();
+	const dirs = guardDirs(home);
+	const guarded = [dirs.hooks, dirs.state];
+	const state = new GuardState(dirs.state);
+	const packageRoot = join(import.meta.dir, "..", "..");
+	const lang = (): GuardLanguage => readUiLanguage(home);
+	const started = new Map<string, number>();
+
+	const notifyMain = async (ctx: Context, denial: GuardDenial, summary: string) => {
+		const sourceSessionPath = ctx.sessionManager.getSessionFile();
+		const command = latestCommand(ctx.sessionManager.getEntries(), workId as string);
+		if (!sourceSessionPath || command === null) return;
+		const reportId = JSON.stringify([sourceSessionPath, `git-guard:${denial.key}:${denial.at}`]);
+		const data = { report_id: reportId, work_id: workId, command_id: command.command_id, kind: "progress", command_seq: command.command_seq, summary, details: summary };
+		pi.appendEntry("zgw.work_report", data);
+		const entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" &&
+			typeof e.data === "object" && e.data !== null && (e.data as Record<string, unknown>).report_id === reportId);
+		if (!entry) return;
+		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
+		await fetch(new URL("/internal/work", process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`), {
+			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			body: JSON.stringify({ operation: "report", requestKey: reportId, sourceSessionPath, payload: { work_id: workId, entry_id: entry.id, report: entry.data } }),
+			signal: AbortSignal.timeout(10_000),
+		}).catch((error: unknown) => { console.error(`git guard: main notice failed: ${error instanceof Error ? error.message : String(error)}`); });
+	};
+
+	/**
+	 * Show the card. A work waits for the answer, as with any required question; main never pauses on a question, so it is
+	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message.
+	 */
+	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string): Promise<{ approved: boolean; note: string }> => {
+		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
+		if (denial.outcome.kind === "unable" && isWork) void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
+		const title = card.title.split("\n")[0];
+		const ask = async () => {
+			const answer = await ctx.ui.select(card.title, [...card.options], { toolCallId });
+			if (answer !== undefined) pi.rpc.emit("zgw.git_guard_received", { title });
+			return answer;
+		};
+		if (isWork) {
+			const answer = await ask();
+			if (answer === proceedLabel(language)) { state.approve(denial.key); return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${note.approved}` }; }
+			return { approved: false, note: `${card.text}\n${note.user}: ${answer ?? "-"}\n${note.refused}` };
+		}
+		void ask().then((answer) => {
+			if (answer !== proceedLabel(language)) return;
+			state.approve(denial.key);
+			pi.sendMessage({ customType: "zgw.git_guard", content: `[git guard] ${title}: ${note.user}: ${answer}. ${note.approved}`, display: true },
+				{ triggerTurn: true, deliverAs: "followUp" });
+		}, (error: unknown) => { console.error(`git guard: card failed: ${error instanceof Error ? error.message : String(error)}`); });
+		return { approved: false, note: `${card.text}\n${note.later}` };
+	};
+
+	pi.on("tool_call", async (event, ctx) => {
+		const cwd = ctx.cwd ?? process.cwd();
+		if ((event.toolName === "write" || event.toolName === "edit") && typeof event.input.path === "string" && inGuardDirs(event.input.path, guarded, cwd)) {
+			return { block: true, reason: "GIT_GUARD_BYPASS guard_files_changed" };
+		}
+		if (event.toolName === "eval" && typeof event.input.code === "string") {
+			started.set(event.toolCallId, Date.now());
+			const reason = evalBypassReason(event.input.code, guarded);
+			return reason === null ? undefined : { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
+		}
+		if (event.toolName !== "bash" || typeof event.input.command !== "string") return;
+		started.set(event.toolCallId, Date.now());
+		const command = event.input.command;
+		const reason = bypassReason(command, guarded);
+		if (reason !== null) return { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
+		for (const plan of commitPlans(command, cwd)) {
+			if (plan.kind !== "scan") continue;
+			let target: ReturnType<typeof commitTarget>;
+			try { target = commitTarget(plan.repo, plan.all, withoutGuardEnv(process.env) as NodeJS.ProcessEnv); }
+			catch { continue; }
+			try {
+				if (target.entries.length === 0 || state.hasPass(target.key)) continue;
+				const outcome = await runGuardScan(scanCommand(packageRoot, target.repo, ["--scope", "staged"]), { cwd: target.repo, env: target.env });
+				if (outcome.kind === "pass") { state.recordPass(target.key); continue; }
+				if (outcome.kind === "disabled") continue;
+				const decision = await decide({ key: target.key, mode: "commit", repoName: target.repo.split("/").pop() ?? "", outcome, at: Date.now() }, ctx, event.toolCallId);
+				if (!decision.approved) return { block: true, reason: `GIT_GUARD_BLOCKED commit key=${target.key.slice(0, 12)}\n${decision.note}` };
+			} finally { target.cleanup(); }
+		}
+		return undefined;
+	});
+
+	pi.on("tool_result", async (event, ctx) => {
+		const since = started.get(event.toolCallId);
+		if (since === undefined) return;
+		started.delete(event.toolCallId);
+		const [denial] = state.claimDenials(since);
+		if (!denial) return;
+		const decision = await decide(denial, ctx, event.toolCallId);
+		return { content: [...event.content, { type: "text", text: `\nGIT_GUARD_BLOCKED ${denial.mode} key=${denial.key.slice(0, 12)}\n${decision.note}` }] };
+	});
+}

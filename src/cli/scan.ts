@@ -5,15 +5,21 @@ import { homedir, userInfo } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { runtimePaths, securityBaselinePaths, type Env } from "../runtime/paths.ts";
 import { hashOnlySource, readBaseline, resolveBaselineSource, type BaselineFile } from "../security/baseline.ts";
-import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, scanGitObjects, scanTracked, type PrivateFinding } from "../security/repo-scan.ts";
+import { applyRepoAllow, loadPrivateSet, parseList, parseObjectExceptions, rangeEntries, scanBlobs, scanGitObjects, scanTracked, stagedEntries, type PrivateFinding } from "../security/repo-scan.ts";
 import { findPrivate, hashTerm, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, tildeHome, type PrivateSet } from "../security/terms.ts";
 import type { Language } from "./messages.ts";
 
 export type ScanExitCode = 0 | 1 | 2 | 3;
-export type ScanScope = "all" | "tracked" | "git";
+/** staged and range are the git guard's scopes (work 4e1eada5): the files a commit or a push adds, not history. */
+export type ScanScope = "all" | "tracked" | "git" | "staged" | "range";
 export interface ScanOptions {
 	readonly repo: string;
 	readonly scope: ScanScope;
+	readonly tip?: string;
+	readonly base?: string;
+	readonly remote?: string;
+	/** Write SCAN_PROGRESS <done>/<total> lines to stderr so a caller can tell a slow scan from a stalled one. */
+	readonly progress?: boolean;
 	readonly devRef?: string;
 	readonly gitDir?: string;
 	readonly baseline?: string;
@@ -28,7 +34,7 @@ export interface ScanOptions {
 export class ScanError extends Error {
 	constructor(readonly code: string, readonly exitCode: 2 | 3 = 2) { super(code); }
 }
-const USAGE = "zigmini scan [<repo>] [--scope all|tracked|git] [--dev-ref <ref>] [--git-dir <path>] [--baseline <file>] [--json] [--out <file>] [--sync-hashes] [--prune] [--exceptions <file>] [--quiet] [--help]";
+const USAGE = "zigmini scan [<repo>] [--scope all|tracked|git|staged|range] [--tip <rev> (--base <rev>|--remote <name>)] [--progress] [--dev-ref <ref>] [--git-dir <path>] [--baseline <file>] [--json] [--out <file>] [--sync-hashes] [--prune] [--exceptions <file>] [--quiet] [--help]";
 const TEXT = {
 	en: { usage: "Usage", invalid: "Invalid argument or combination", error: "Scan error", output: "Report output failed",
 		legacy: "Warning: using the legacy private list; import it into the security baseline." },
@@ -49,10 +55,10 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 	let repo: string | undefined;
 	for (let i = 0; i < argv.length; i++) {
 		const flag = argv[i] ?? "";
-		if (["--json", "--quiet", "--sync-hashes", "--prune"].includes(flag)) {
+		if (["--json", "--quiet", "--sync-hashes", "--prune", "--progress"].includes(flag)) {
 			if (switches.has(flag)) return fail(flag);
 			switches.add(flag);
-		} else if (["--scope", "--dev-ref", "--git-dir", "--baseline", "--out", "--exceptions"].includes(flag)) {
+		} else if (["--scope", "--dev-ref", "--git-dir", "--baseline", "--out", "--exceptions", "--tip", "--base", "--remote"].includes(flag)) {
 			if (values.has(flag)) return fail(flag);
 			const value = argv[++i];
 			if (value === undefined || value === "" || value.startsWith("-") || /[\0\r\n]/.test(value)) return fail(flag);
@@ -64,7 +70,13 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 		}
 	}
 	const scope = values.get("--scope") ?? "all";
-	if (scope !== "all" && scope !== "tracked" && scope !== "git") return fail("--scope");
+	if (scope !== "all" && scope !== "tracked" && scope !== "git" && scope !== "staged" && scope !== "range") return fail("--scope");
+	const tip = values.get("--tip"), base = values.get("--base"), remote = values.get("--remote");
+	if (scope === "range" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {
+		return fail("--scope range --tip --base|--remote");
+	}
+	const guardScope = scope === "staged" || scope === "range";
+	if (guardScope && (values.has("--dev-ref") || values.has("--exceptions") || switches.has("--sync-hashes"))) return fail(`--scope ${scope}`);
 	const devRef = values.get("--dev-ref");
 	if (devRef !== undefined && !["dev", "refs/heads/dev", "origin/dev", "refs/remotes/origin/dev"].includes(devRef)) return fail("--dev-ref");
 	const syncHashes = switches.has("--sync-hashes"), prune = switches.has("--prune");
@@ -76,6 +88,8 @@ export function parseScanArgs(argv: readonly string[], cwd = process.cwd(), lang
 	if (values.has("--exceptions") && syncHashes) return fail("--exceptions --sync-hashes");
 	const path = (flag: string) => { const value = values.get(flag); return value === undefined ? undefined : resolve(cwd, value); };
 	return { ...defaults, repo: repo ?? defaults.repo, scope, devRef, gitDir: path("--git-dir"),
+		...(tip === undefined ? {} : { tip }), ...(base === undefined ? {} : { base }), ...(remote === undefined ? {} : { remote }),
+		...(switches.has("--progress") ? { progress: true } : {}),
 		baseline: path("--baseline"), out: path("--out"), exceptions: path("--exceptions"),
 		json: switches.has("--json"), quiet: switches.has("--quiet"), syncHashes, prune };
 }
@@ -109,7 +123,7 @@ export function prepareScan(options: ScanOptions, protectedPaths: readonly strin
 		const ref = options.devRef === "dev" ? "refs/heads/dev" : options.devRef === "origin/dev" ? "refs/remotes/origin/dev" : options.devRef;
 		git([...selected, "show-ref", "--verify", "--", ref]);
 	}
-	const head = options.scope === "tracked" || options.syncHashes ? null : git([...selected, "rev-parse", "--verify", "HEAD"]);
+	const head = options.scope === "tracked" || options.scope === "staged" || options.syncHashes ? null : git([...selected, "rev-parse", "--verify", "HEAD"]);
 	if (options.out !== undefined) {
 		try { lstatSync(options.out); throw new ScanError("out_exists"); }
 		catch (error) {
@@ -294,10 +308,13 @@ export async function scanRepository(options: ScanOptions, target: ScanTarget, b
 	const machine = { home: baseline.home, user: baseline.user };
 	const loaded = loadPrivateSet(hashOnlySource(), join(target.root, "scripts/private-strings.hashes.json"), machine);
 	const set = { hashes: loaded.hashes, terms: baseline.terms };
-	const findings = [
-		...(options.scope === "git" ? [] : scanTracked(target.root, set)),
-		...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
-	];
+	const progress = options.progress ? (done: number, total: number) => { process.stderr.write(`SCAN_PROGRESS ${done}/${total}\n`); } : undefined;
+	const findings = options.scope === "staged" ? scanBlobs(target.root, stagedEntries(target.root), set, progress)
+		: options.scope === "range" ? scanBlobs(target.root, rangeEntries(target.root, options.tip ?? "", { base: options.base, remote: options.remote }), set, progress)
+		: [
+			...(options.scope === "git" ? [] : scanTracked(target.root, set)),
+			...(options.scope === "tracked" ? [] : scanGitObjects(target.gitDir, set, target.exceptions)),
+		];
 	const { kept, allowedRepo } = applyRepoAllow(findings, baseline.file?.allow ?? [], machine);
 	return { findings: kept, counts: { total: kept.length }, allowedRepo, hashes: loaded.hashCount,
 		redaction: { home: baseline.home, set: { hashes: set.hashes,

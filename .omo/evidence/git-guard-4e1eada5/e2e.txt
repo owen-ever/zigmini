@@ -1,0 +1,7 @@
+# test/contract/git-guard.contract.test.ts (isolated gateway, real bridge, native engine 5.1.51-zgw.7 contract build, scripted model)
+# run: bun run heavy test -- bun test test/contract/git-guard.contract.test.ts (clean env), 2026-11-19T14:38:48.629Z
+GIT_GUARD_E2E {"refused":{"title":"Git security check: commit refused","detail":"Repository: leak\nFindings by rule: private-list 1 (1)\nLocations:\n- private-list file.txt:1","options":["Fix and try again","Proceed this time"],"committed":false},"proceed":{"cardDelivered":true,"followUp":true,"approvedOnce":true,"nextContentRefused":true},"clean":{"committed":true}}
+GIT_GUARD_E2E cleanup=gateway,bridge,native,fake-model,temp-repos
+(pass) real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs [10948.54ms]
+ 1 pass
+ 0 fail

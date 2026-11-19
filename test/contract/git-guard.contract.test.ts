@@ -1,0 +1,132 @@
+import { expect, test } from "bun:test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
+import { guardDirs, guardEnv } from "../../src/security/git-guard.ts";
+import { cleanupInbox, startInboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
+import { freePort } from "./harness.ts";
+
+// Work 4e1eada5 end to end: an isolated gateway, the real bridge (git guard extension and session hooks) and the native
+// engine with a scripted model. Main tries to commit a file with a baseline value: the commit is refused, the inbox gets
+// the git guard card, and the "proceed this time" answer reaches main and lets the same content through once. A clean
+// commit passes.
+
+const ROOT = join(import.meta.dir, "..", "..");
+const TERM = "zz-guard-e2e-4e1e";
+
+function decisionOf(event: Envelope): DecisionInfo | undefined {
+	return event.type === "decision.updated" ? (event.data as DecisionUpdatedData).decision : undefined;
+}
+
+test("real gateway: a main commit with a baseline value is refused with an inbox card; proceed passes once; a clean commit runs", async () => {
+	const temp = mkdtempSync(join(tmpdir(), "zgw-git-guard-e2e-"));
+	const baseline = join(temp, "baseline.json");
+	writeFileSync(baseline, JSON.stringify({ schemaVersion: 1, baselineId: "e2e", revision: 1, terms: [TERM], home: "/var/empty/fixture-owner",
+		user: "fixture-owner", allow: [], exportedAt: new Date(0).toISOString(), gatewayVersion: "0.0.0" }), { mode: 0o600 });
+	chmodSync(baseline, 0o600);
+	const closedPort = String(freePort());
+	const gitEnv = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid",
+		GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
+	const repo = (name: string, content: string) => {
+		const dir = join(temp, name);
+		mkdirSync(dir);
+		const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, env: { ...process.env, ...gitEnv } });
+		git("init", "-q", "-b", "dev");
+		writeFileSync(join(dir, "README.md"), "fixture\n");
+		git("add", ".");
+		git("commit", "-q", "--no-verify", "-m", "init");
+		writeFileSync(join(dir, "file.txt"), content);
+		git("add", "file.txt");
+		return dir;
+	};
+	const leak = repo("leak", `value ${TERM}\n`);
+	const clean = repo("clean", "clean\n");
+	const server = await startInboxServer({
+		modelFixture: join(ROOT, "test/fixtures/git-guard-model.ts"),
+		inheritedEnv: { ...process.env, ...gitEnv, ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: closedPort },
+	});
+	const sockets: InboxSocket[] = [];
+	const evidence: Record<string, unknown> = {};
+	try {
+		const device = await server.pair();
+		const socket = await device.connect();
+		sockets.push(socket);
+		const answer = (decision: DecisionInfo, value: string) => device.request(`/api/decisions/${decision.id}/answer`, {
+			method: "POST", headers: { "content-type": "application/json" },
+			body: JSON.stringify({ expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer", response: { value } }),
+		});
+		// Native permission prompts (read-only preset: eval, bash, outside folder) are allowed once, for the whole test.
+		const handled = new Set<string>();
+		let allowing = true;
+		const allowPermissions = (async () => {
+			let from = socket.events.length;
+			while (allowing) {
+				const event = await socket.wait((e) => {
+					const d = decisionOf(e);
+					return d !== undefined && d.permission && d.status === "pending" && !handled.has(d.id);
+				}, from, 200_000).catch(() => null);
+				if (event === null) return;
+				const decision = decisionOf(event)!;
+				handled.add(decision.id);
+				from = socket.events.indexOf(event) + 1;
+				if (allowing) await answer(decision, "Allow once");
+			}
+		})();
+		const guardCard = socket.wait((e) => {
+			const d = decisionOf(e);
+			return d !== undefined && !d.permission && d.status === "pending" && String((d.payload as { title?: unknown }).title ?? "").startsWith("Git security check:");
+		}, socket.events.length, 90_000).then((e) => decisionOf(e)!);
+		const doneLeak = server.waitRpc("leak turn done", (e) => e.type === "message_end" &&
+			JSON.stringify(e.message ?? "").includes("ZGW_GIT_GUARD_DONE leak blocked"), server.rpcEvents.length, 90_000);
+		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E leak ${leak}` } }));
+		const card = await guardCard;
+		await doneLeak;
+		const payload = card.payload as { title: string; detail: string; options: string[] };
+		expect(payload.title).toBe("Git security check: commit refused");
+		expect(payload.detail).toContain("file.txt:1");
+		expect(JSON.stringify(card)).not.toContain(TERM);
+		expect(payload.options).toEqual(["Fix and try again", "Proceed this time"]);
+		expect(execFileSync("git", ["-C", leak, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("init");
+		evidence.refused = { title: payload.title, detail: payload.detail, options: payload.options, committed: false };
+
+		const followUp = server.waitRpc("guard follow-up reached main", (e) => e.type === "message_end" &&
+			JSON.stringify(e.message ?? "").includes("ZGW_GIT_GUARD_FOLLOWUP"), server.rpcEvents.length, 90_000);
+		const delivered = socket.wait((e) => decisionOf(e)?.id === card.id && decisionOf(e)?.status === "delivered", socket.events.length, 60_000);
+		expect((await answer(card, "Proceed this time")).status).toBe(200);
+		await followUp;
+		await delivered;
+		const { hooks, state } = guardDirs(server.harness.home);
+		const hookEnv = { ...process.env, ...gitEnv, ...guardEnv({}, hooks, state, ROOT), ZIGMINI_HOME: server.harness.home, ZGW_HOME: server.harness.home,
+			ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: closedPort };
+		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: hookEnv }).status).toBe(0);
+		writeFileSync(join(leak, "file.txt"), `again ${TERM}\n`);
+		execFileSync("git", ["-C", leak, "add", "file.txt"], { env: { ...process.env, ...gitEnv } });
+		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "second"], { env: hookEnv }).status).not.toBe(0);
+		evidence.proceed = { cardDelivered: true, followUp: true, approvedOnce: true, nextContentRefused: true };
+
+		const doneClean = server.waitRpc("clean turn done", (e) => e.type === "message_end" &&
+			JSON.stringify(e.message ?? "").includes("ZGW_GIT_GUARD_DONE clean ran"), server.rpcEvents.length, 90_000);
+		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E clean ${clean}` } }));
+		await doneClean;
+		expect(execFileSync("git", ["-C", clean, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("e2e");
+		evidence.clean = { committed: true };
+		allowing = false;
+		console.log(`GIT_GUARD_E2E ${JSON.stringify(evidence)}`);
+		void allowPermissions;
+	} catch (error) {
+		const decisions = sockets[0]?.events.map(decisionOf).filter((d) => d !== undefined)
+			.map((d) => ({ method: d.method, status: d.status, permission: d.permission, title: String((d.payload as { title?: unknown }).title ?? "").split("\n")[0] }));
+		const ui = server.rpcEvents.filter((e) => e.type === "extension_ui_request").map((e) => ({ method: e.method, title: String(e.title ?? "").split("\n")[0] }));
+		const said = server.rpcEvents.filter((e) => e.type === "message_end").map((e) => JSON.stringify(e.message ?? "").slice(0, 300));
+		console.log(`GIT_GUARD_E2E_FAILURE ${JSON.stringify({ evidence, decisions, ui, said, socket: sockets[0]?.events.map((e) => e.type) })}`);
+		console.log(server.log().slice(-6000));
+		throw error;
+	} finally {
+		try { await cleanupInbox(server, sockets); }
+		finally { rmSync(temp, { recursive: true, force: true }); }
+	}
+	expect(existsSync(server.harness.home)).toBe(false);
+	console.log("GIT_GUARD_E2E cleanup=gateway,bridge,native,fake-model,temp-repos");
+}, 240_000);
