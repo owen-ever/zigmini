@@ -1,0 +1,148 @@
+{
+ "kind": "task8-int-verify",
+ "work": "2db2011d",
+ "command": "command28",
+ "verifier": "independent adversarial verifier (read-only on code)",
+ "env": {
+  "PI_PROVIDER": "anthropic-subscription",
+  "PI_MODEL": "claude-opus-5-5",
+  "checkedBy": "eval os.environ in the real process"
+ },
+ "target": {
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-b-int",
+  "branch": "test/slash-ime298-b-int",
+  "merge": "1667c828720e6a042f321ad045a79797d8b1852a",
+  "evidenceCommit": "e0eecd3e77d0b53f43db29d4ac0cd793730ad4d5",
+  "originDev": "88268720e63df378bbcbb2ccd4070ac13563235c",
+  "base": "0c34eae62b307db3b009e42c9b9cf7dc57ee012c"
+ },
+ "verdict": "confirmed-with-minor-evidence-fixes",
+ "verdictNote": "The merge, test counts, mutation run, author rules and scan result are correct. Three evidence-text inaccuracies (N1-N3) hide no failure and don't change the merge verdict. Bug 298 is still not complete; it waits for the operator's real-device check.",
+ "checks": [
+  {
+   "id": "C1",
+   "item": "merge parents and ancestry",
+   "result": "confirmed",
+   "evidence": "git rev-list --parents -n1 1667c828 = 0c34eae6 + 88268720; origin/dev resolves to 88268720; merge-base --is-ancestor 6d9a1dba/a0f21bd1/25073663 HEAD all rc=1 (not ancestors)",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:22"
+  },
+  {
+   "id": "C2",
+   "item": "CHANGELOG keeps both sides",
+   "result": "confirmed",
+   "evidence": "each line added since merge-base cec84975 is in the merge result: B side 6/6, dev side 11/11; no conflict markers in CHANGELOG.md, web/app.js or docs/patch-notes-next.md; git show --cc shows only CHANGELOG.md as a hand-resolved file",
+   "ref": "CHANGELOG.md:7-11 (bug 298), CHANGELOG.md:13 (bug 377) at 1667c828"
+  },
+  {
+   "id": "C3",
+   "item": "app.js slash IME wiring + dev formal-hide both present",
+   "result": "confirmed",
+   "evidence": "lines added on each side are present: B 10/10, dev 14/14; index.html dev 2/2, style.css dev 1/1",
+   "ref": "web/app.js:23 (slashComposition import), web/app.js:2771,2775,2798,2812-2816 (slashIme wiring), web/app.js:3288 FORMAL_SETTINGS_SHOWN=false, web/app.js:3420-3425 showFormalSettings at 1667c828"
+  },
+  {
+   "id": "C4",
+   "item": "test:all summary faithful to private raw",
+   "result": "confirmed",
+   "evidence": "raw and summary have the same count lines: pass 5544 (unit 5240 = 5143+8+9+28+21+5+3+17+6; contract 304 = 287+2+2+13), skip 1, fail 0; 13/13 TEST_SPLIT lines identical, all exit=0; '(fail)' markers 0 in both; the 6 summary-only lines are the header and the redacted command; the 1752 dropped raw lines are fixture trace or diagnostic output with no failure result (no '(fail)', no nonzero count). Only counts and summary lines were read; no credential-like line was copied.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-test-all-summary.txt:3-4, agent-model348-middlebug-20261114/slash/task8-int-gate.json:52"
+  },
+  {
+   "id": "C5",
+   "item": "mutation impact judgment",
+   "result": "confirmed (wording see N3)",
+   "evidence": "the merge delta to web/app.js vs B is only the dev formal-hide part; slash-ime copies web/app.js, so a rerun on the merged tree was correct. main-question-guard targets have no B change (B touched only slash files, docs, CHANGELOG and evidence)",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:75"
+  },
+  {
+   "id": "C6",
+   "item": "mutation seed 737239907 12/12",
+   "result": "confirmed",
+   "evidence": "raw shows MUTATION_SEED seed=737239907 sample=12 candidates=25 excluded=0, 12 MUTANT lines each with a killedBy, MUTATION_RESULT killed=12/12, bun 1 pass 0 fail; the evidence JSON exists under task8-int-mutation/",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-mutation.raw.txt:19, agent-model348-middlebug-20261114/slash/task8-int-mutation/2026-11-19T115304.355Z-slash-ime-seed737239907.json"
+  },
+  {
+   "id": "C7",
+   "item": "scan didScan true total 0",
+   "result": "confirmed by focused rerun",
+   "evidence": "the committed evidence has no record of the passing scan (see N1), so it was rerun once on concrete doubt: `<worktree>/bin/zigmini scan <worktree>` exit 0, SECURITY_SCAN_SUMMARY status complete, didScan true, source baseline, revision 6, freshness verified, total 0. The installed 1.1.0-beta.5 generation's zigmini fails before scanning with known bug 346 (missing scripts/secret-rules.ts), so the repo entry point was used",
+   "ref": "docs/patch-notes-next.md bug 346; agent-model348-middlebug-20261114/slash/task8-int-gate.json:260 (attempt 1 total 1, recorded)"
+  },
+  {
+   "id": "C8",
+   "item": "raw-vs-summary split hides no failure",
+   "result": "confirmed",
+   "evidence": "the raw is untracked (git status ??) and the summary keeps every count, split and exit line; the credential-assignment finding was in a fixture trace line of the raw, not in a test result",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:260"
+  },
+  {
+   "id": "C9",
+   "item": "commit identity and trailers",
+   "result": "confirmed",
+   "evidence": "88268720..HEAD (e0eecd3e, 1667c828, 0c34eae6, 1a61b118, b1c00f01): author and committer are both owen-ever <215776236+owen-ever@users.noreply.github.com>; %(trailers) empty, no Co-authored-by",
+   "ref": "git log 88268720..e0eecd3e"
+  },
+  {
+   "id": "C10",
+   "item": "~ paths and names",
+   "result": "confirmed",
+   "evidence": "the 4 files in e0eecd3e have no root-based home absolute path, local user name or operator name; home is written as ~",
+   "ref": "git show e0eecd3e --name-only"
+  },
+  {
+   "id": "C11",
+   "item": "bug 298 status",
+   "result": "confirmed",
+   "evidence": "gate and commit say NOT complete, pending the operator's real-device check",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:90"
+  }
+ ],
+ "needsFix": [
+  {
+   "id": "N1",
+   "severity": "minor (evidence completeness)",
+   "issue": "task8-int-gate.json records only scanAttempt1 (exit 1, total 1). It has no passing scan record. didScan true and total 0 appear only in the e0eecd3e commit message.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:260",
+   "fix": "add the passing SECURITY_SCAN_SUMMARY line (didScan true, total 0, revision 6) and the command to the gate JSON. This verifier's rerun result is recorded in C7."
+  },
+  {
+   "id": "N2",
+   "severity": "minor (text inaccuracy)",
+   "issue": "the summary header says the full capture is 1014689 bytes, but the untracked raw is 1095471 bytes (sha256 38b3ce7f6049...). The counts are identical, so no result is hidden.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-test-all-summary.txt:5",
+   "fix": "correct the size or state what was measured."
+  },
+  {
+   "id": "N3",
+   "severity": "minor (wording)",
+   "issue": "the mutation 'why' says the settings-i18n-web targets are byte-identical to dev 88268720. Its SPEC copies web/app.js, which B changes (import line and input listeners). The conclusion still holds because MUTATION_REGIONS are anchored on settings/formal/language functions that B does not touch.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:75; test/mutation/settings-i18n-web.test.ts:10; test/unit/settings-i18n-web.guards.ts:387-407",
+   "fix": "rephrase to: the mutated regions are unchanged by B."
+  }
+ ],
+ "observations": [
+  {
+   "id": "O1",
+   "note": "committed task8 evidence keeps macOS per-user temp paths (/var/folders/<id>/T/...): summary and mutation raw, 2 lines each. They contain no home path or user name, and the scan passes. Recorded only.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-test-all-summary.txt:7, agent-model348-middlebug-20261114/slash/task8-int-mutation.raw.txt:2"
+  },
+  {
+   "id": "O2",
+   "note": "the worktree has test side effects: modified .omo/evidence/agent-collaboration-292/.../f3-receipts.jsonl and untracked attachments-293/runtime/model-logs/. Both are listed in the gate and not staged.",
+   "ref": "agent-model348-middlebug-20261114/slash/task8-int-gate.json:256"
+  }
+ ],
+ "notRerun": [
+  "test:all",
+  "test:mutation slash-ime",
+  "android"
+ ],
+ "rerun": [
+  {
+   "check": "repo zigmini scan",
+   "reason": "no committed passing-scan record (N1)",
+   "result": "exit 0, didScan true, total 0"
+  }
+ ],
+ "verifiedAt": "2026-11-19"
+}

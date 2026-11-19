@@ -72,7 +72,7 @@
   },
   "mutation": {
     "judgedBy": "this work session (2db2011d command28 executor)",
-    "why": "merge delta changes web/app.js only at lines 3281+ (formal settings, bug 377), outside the slash IME wiring, but web/app.js is a SPEC copy input of test/mutation/slash-ime.test.ts, so the slash-ime file was run once on the merged tree. main-question-guard and settings-i18n-web targets are byte-identical to dev 88268720 (B does not touch them); their dev-side mutation evidence stands, not rerun.",
+    "why": "merge delta changes web/app.js only at lines 3281+ (formal settings, bug 377), outside the slash IME wiring, but web/app.js is a SPEC copy input of test/mutation/slash-ime.test.ts, so the slash-ime file was run once on the merged tree. main-question-guard targets are not touched by B. settings-i18n-web copies web/app.js, which B changes (import line and input listeners), but its mutation region (test/unit/settings-i18n-web.guards.ts:387-407) is untouched by B; their dev-side mutation evidence stands, not rerun.",
     "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV or exit 127' 900 env -i ... ZGW_MUTATION_EVIDENCE_DIR=<slash/task8-int-mutation> bun run test:mutation slash-ime",
     "startedAt": "2026-11-19T11:53:02.844Z",
     "finishedAt": "2026-11-19T11:53:04.396Z",
@@ -261,5 +261,10 @@
     "exitCode": 1,
     "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":1,\"byRule\":{\"credential-assignment\":1}},\"allowedRepo\":0,\"hashes\":16}",
     "finding": "credential-assignment in task8-int-test-all.raw.txt:1030 (fixture trace); raw unstaged and replaced by summary"
+  },
+  "scanAttempt2": {
+    "exitCode": 0,
+    "command": "<worktree>/bin/zigmini scan <worktree> (the installed zigmini fails with bug 346 or probe_failed, so the repo entry point was used)",
+    "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
   }
 }

@@ -2,7 +2,7 @@
 # tree: test/slash-ime298-b-int 1667c828720e6a042f321ad045a79797d8b1852a (fix/slash-ime-298 0c34eae6 + origin/dev 88268720)
 # started 2026-11-19T11:26:43.069Z finished 2026-11-19T11:52:17.704Z exit 0
 # unit: {"pass":5240,"skip":0,"fail":0,"tests":5240}  contract: {"pass":304,"skip":1,"fail":0,"tests":305}
-# Full stdout+stderr capture (1014689 bytes) is kept untracked in task8-int-private/ because a fixture trace line (T5_CLAUDE_SDK_PROMPT) matches the scanner rule credential-assignment; this file keeps every test result, split and count line.
+# Full stdout+stderr capture (1095471 bytes) is kept untracked in task8-int-private/ because a fixture trace line (T5_CLAUDE_SDK_PROMPT) matches the scanner rule credential-assignment; this file keeps every test result, split and count line.
 
 TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-9599397d70814c79/omo/5.1.51-zgw.6/node_modules/.bin/omo
 bun test v1.4.2 (744846f84)
