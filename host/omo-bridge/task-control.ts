@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from "node:util";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
@@ -159,6 +160,9 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
 	collaboration = isMain ? registerAgentCollaboration(pi) : undefined;
+	// Usage leak 12: the operator's main goal switch, read at each call so a change reaches open main sessions.
+	if (isMain) pi.on("tool_call", (event) => MAIN_GOAL_TOOLS.includes(event.toolName) && !mainGoalAllowed(runtimePaths().mainGoalFile)
+		? { block: true, reason: "main_goal_disabled" } : undefined);
 	if (collaboration) {
 		pi.on("input", event => { collaboration?.input(event); });
 		for (const event of ["session_abort", "session_shutdown", "agent_settled"] as const) pi.on(event, () => { collaboration?.revoke(); });

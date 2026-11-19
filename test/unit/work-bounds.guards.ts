@@ -10,6 +10,7 @@ export interface Modules {
 	readonly work: typeof import("../../src/work.ts");
 	readonly store: typeof import("../../src/store.ts");
 	readonly watch: typeof import("../../src/work-watch.ts");
+	readonly goal: typeof import("../../src/main-goal-setting.ts");
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -18,6 +19,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: 'if (request.operation === "list") {', lines: 21 },
 	{ file: "src/work.ts", anchor: "// Usage leak 4:", lines: 9 },
 	{ file: "src/work-watch.ts", anchor: "// Usage leak 14:", lines: 4 },
+	{ file: "src/main-goal-setting.ts", anchor: "export const MAIN_GOAL_TOOLS" },
+	{ file: "src/main-goal-setting.ts", anchor: "export async function handleMainGoalSetting(" },
 ];
 
 const MAIN = "/sessions/main.jsonl";
@@ -80,6 +83,26 @@ const badRequest = (code: string) => (error: unknown) => (error as { code?: stri
 const ids = (value: unknown) => (value as { id: string }[]).map((item) => item.id);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the-main-goal-switch-defaults-on-stores-off-and-names-both-goal-tools", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-main-goal-guard-"));
+		const file = join(dir, "main-goal");
+		const req = (method: string, body?: unknown) => new Request("http://127.0.0.1/api/settings/main-goal", { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+		const seen: boolean[] = [];
+		try {
+			deepStrictEqual([...m.goal.MAIN_GOAL_TOOLS].sort(), ["create_goal", "update_goal"]);
+			strictEqual(m.goal.mainGoalAllowed(file), true, "missing file: on");
+			deepStrictEqual(await (await m.goal.handleMainGoalSetting(req("GET"), false, file, () => {}))!.json(), { enabled: true });
+			const off = await m.goal.handleMainGoalSetting(req("PUT", { enabled: false }), true, file, (v) => seen.push(v));
+			deepStrictEqual([off!.status, await off!.json(), m.goal.mainGoalAllowed(file), seen], [200, { enabled: false }, false, [false]]);
+			const on = await m.goal.handleMainGoalSetting(req("PUT", { enabled: true }), true, file, (v) => seen.push(v));
+			deepStrictEqual([await on!.json(), m.goal.mainGoalAllowed(file), seen], [{ enabled: true }, true, [false, true]]);
+			const denied = await m.goal.handleMainGoalSetting(req("PUT", { enabled: false }), false, file, (v) => seen.push(v));
+			deepStrictEqual([denied!.status, m.goal.mainGoalAllowed(file), seen.length], [403, true, 2]);
+			const bad = await m.goal.handleMainGoalSetting(req("PUT", { enabled: 1 }), true, file, (v) => seen.push(v));
+			deepStrictEqual([bad!.status, seen.length], [400, 2]);
+			strictEqual(await m.goal.handleMainGoalSetting(req("POST", { enabled: true }), true, file, () => {}), null);
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
 	{ name: "a-request-permission-wait-keeps-the-newer-delivered-permission", run: (m) => withRouter(m, async (t) => {
 		const MAINP = MAIN;
 		const store = t.store;
@@ -198,4 +221,5 @@ export const load = async (src: string, _root: string): Promise<Modules> => ({
 	work: await import(join(src, "work.ts")),
 	store: await import(join(src, "store.ts")),
 	watch: await import(join(src, "work-watch.ts")),
+	goal: await import(join(src, "main-goal-setting.ts")),
 });

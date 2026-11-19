@@ -13,6 +13,7 @@ import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
+import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
@@ -909,6 +910,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === REPO_SECURITY_CHECK_PATH) {
 		const response = await handleRepoSecurityCheckSetting(req, trusted, runtime.repoSecurityCheckFile, (enabled) => publish({
 			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "repo-security-check.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
+	if (url.pathname === MAIN_GOAL_PATH) {
+		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
 		}));
 		if (response) return response;
 	}
