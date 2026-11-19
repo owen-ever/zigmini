@@ -1,0 +1,23 @@
+{
+  "engine": "Aside CLI repl (1st choice), own tab closed in finally",
+  "page": "web/ served locally with /api/device/status trusted and the real formal-verification handler; no gateway process",
+  "colorScheme": "the web UI has one dark theme (no prefers-color-scheme rule), so light and dark captures look the same",
+  "desktop": {
+    "formalHidden": true,
+    "formalDisplay": "none",
+    "formalHeight": 0,
+    "formalRows": 0,
+    "securityDisplay": "flex",
+    "settingsOpen": true,
+    "formalTextVisible": false
+  },
+  "mobile": {
+    "formalHidden": true,
+    "formalDisplay": "none",
+    "formalHeight": 0,
+    "formalRows": 0,
+    "securityDisplay": "flex",
+    "settingsOpen": true,
+    "formalTextVisible": false
+  }
+}

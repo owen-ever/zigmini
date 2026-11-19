@@ -1,6 +1,11 @@
 package dev.zigmini.app
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -16,7 +21,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.FormalSettings
+import dev.zigmini.app.ui.FormalSwitches
 import dev.zigmini.app.ui.FormalTool
+import dev.zigmini.app.ui.LocalUiLanguage
 import dev.zigmini.app.ui.SecuritySettingsState
 import dev.zigmini.app.ui.SettingId
 import dev.zigmini.app.ui.ZigApp
@@ -44,36 +51,64 @@ class SecuritySettingsScreenTest {
     private val installs = mutableListOf<String>()
     private val languages = mutableListOf<UiLanguage>()
 
+    private val actions = AppActions(
+        setSecuritySetting = { id, on -> changes += id to on },
+        setFormal = { id, on -> formalChanges += id to on },
+        installFormal = { installs += it },
+        setUiLanguage = { languages += it },
+    )
+
     private fun show(settings: SecuritySettingsState, lang: UiLanguage = UiLanguage.EN) {
         val state = UiState(
             screen = Screen.Chat, gatewaysOpen = true, activeGateway = a.gatewayId, gateways = listOf(a),
             connection = GatewaySocket.State.OPEN, uiLanguage = lang, securitySettings = settings,
         )
-        val actions = AppActions(
-            setSecuritySetting = { id, on -> changes += id to on },
-            setFormal = { id, on -> formalChanges += id to on },
-            installFormal = { installs += it },
-            setUiLanguage = { languages += it },
-        )
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
         rule.onNodeWithTag("security-settings").performScrollTo()
+    }
+
+    /**
+     * Bug 377: the settings screen hides the formal verification group (FORMAL_SETTINGS_SHOWN), so these tests draw the
+     * kept group itself. Improvement 375 shows it again; then the screen draws exactly this.
+     */
+    private fun showFormal(settings: SecuritySettingsState, lang: UiLanguage = UiLanguage.EN) {
+        rule.setContent {
+            ZigTheme {
+                CompositionLocalProvider(LocalUiLanguage provides lang) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { FormalSwitches(settings, true, actions) }
+                }
+            }
+        }
     }
 
     @Test fun switchesShowTheGatewayValuesAndATapAsksForTheOtherValue() {
         show(SecuritySettingsState(engineCheck = true, outputCheck = false, formal = FormalSettings(true, false, null, listOf(tool))))
         rule.onNodeWithTag("setting-engine-check-switch").performScrollTo().assertIsOn().performClick()
         rule.onNodeWithTag("setting-output-check-switch").performScrollTo().assertIsOff().performClick()
+        rule.runOnIdle { assertEquals(listOf(SettingId.ENGINE to false, SettingId.OUTPUT to true), changes) }
+    }
+
+    @Test fun theSettingsScreenHidesTheFormalVerificationGroupEvenWithAGatewayState() {
+        show(SecuritySettingsState(engineCheck = true, outputCheck = true, formal = FormalSettings(true, false, null, listOf(tool.copy(status = "not_installed")))))
+        rule.onNodeWithTag("setting-engine-check-switch").performScrollTo().assertIsDisplayed()
+        for (tag in listOf("setting-formal-group", "setting-formal-tool-tla-tlc-switch", "setting-formal-tool-tla-tlc-info", "setting-formal-install-tla-tlc")) {
+            rule.onNodeWithTag(tag).assertDoesNotExist()
+        }
+        rule.onNodeWithText("Formal verification").assertDoesNotExist()
+    }
+
+    @Test fun aFormalToolSwitchShowsTheGatewayValueAndATapAsksForTheOtherValue() {
+        showFormal(SecuritySettingsState(formal = FormalSettings(true, false, null, listOf(tool))))
         rule.onNodeWithTag("setting-formal-tool-tla-tlc-switch").performScrollTo().assertIsOn().performClick()
         rule.onNodeWithText("TLA+ (TLC 1.7.4) · Installed").assertExists()
         rule.runOnIdle {
-            assertEquals(listOf(SettingId.ENGINE to false, SettingId.OUTPUT to true), changes)
             assertEquals(listOf("tla-tlc" to false), formalChanges)
             assertEquals(emptyList<String>(), installs)
         }
     }
 
     @Test fun formalVerificationIsOnlyAGroupTitleWithoutAnOverallSwitch() {
-        show(SecuritySettingsState(formal = FormalSettings(true, false, null, listOf(tool))))
+        showFormal(SecuritySettingsState(formal = FormalSettings(true, false, null, listOf(tool))))
         rule.onNodeWithTag("setting-formal-group").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Formal verification").assertExists()
         rule.onNodeWithTag("setting-formal").assertDoesNotExist()
@@ -84,7 +119,7 @@ class SecuritySettingsScreenTest {
 
     @Test fun notInstalledAndFailedToolsShowInstallAndAPressInstallsOnlyThatTool() {
         val other = FormalTool("other", "Other", "server text", false, "failed", "brew missing")
-        show(SecuritySettingsState(formal = FormalSettings(false, false, null, listOf(tool.copy(enabled = false, status = "not_installed"), other))))
+        showFormal(SecuritySettingsState(formal = FormalSettings(false, false, null, listOf(tool.copy(enabled = false, status = "not_installed"), other))))
         rule.onNodeWithText("TLA+ (TLC 1.7.4) · Not installed").assertExists()
         rule.onNodeWithText("Failure reason: brew missing").assertExists()
         rule.onNodeWithTag("setting-formal-install-other").performScrollTo().assertIsEnabled().assertTextEquals("Install")
@@ -98,7 +133,7 @@ class SecuritySettingsScreenTest {
 
     @Test fun installedHidesInstallAndInstallingShowsTheLineInstead() {
         val other = FormalTool("other", "Other", "server text", true, "installing", null)
-        show(SecuritySettingsState(formal = FormalSettings(true, true, null, listOf(tool, other))), lang = UiLanguage.KO)
+        showFormal(SecuritySettingsState(formal = FormalSettings(true, true, null, listOf(tool, other))), lang = UiLanguage.KO)
         rule.onNodeWithTag("setting-formal-install-tla-tlc").assertDoesNotExist()
         rule.onNodeWithTag("setting-formal-installing-tla-tlc").assertDoesNotExist()
         rule.onNodeWithTag("setting-formal-install-other").assertDoesNotExist()
@@ -107,7 +142,7 @@ class SecuritySettingsScreenTest {
 
     @Test fun anInstallThatIsSavingOrBlockedByAnotherInstallDisablesTheButton() {
         val waiting = tool.copy(status = "not_installed")
-        show(SecuritySettingsState(formal = FormalSettings(true, false, null, listOf(waiting)), saving = setOf(SettingId.install("tla-tlc"))))
+        showFormal(SecuritySettingsState(formal = FormalSettings(true, false, null, listOf(waiting)), saving = setOf(SettingId.install("tla-tlc"))))
         rule.onNodeWithTag("setting-formal-install-tla-tlc").performScrollTo().assertIsNotEnabled()
     }
 
