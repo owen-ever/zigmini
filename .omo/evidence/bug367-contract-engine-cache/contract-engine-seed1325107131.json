@@ -1,0 +1,242 @@
+{
+  "target": "test/fixtures/contract-engine.ts, scripts/test-split.ts",
+  "seed": 1325107131,
+  "count": 24,
+  "candidates": 21,
+  "excluded": {},
+  "ms": 1986,
+  "results": [
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "\t\treturn false;",
+      "after": "",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 44,
+      "operator": "boolean-flip",
+      "before": "\t\treturn false;",
+      "after": "\t\treturn true;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 46,
+      "operator": "boolean-flip",
+      "before": "\t\treturn true;",
+      "after": "\t\treturn false;",
+      "killedBy": "bug 367: a candidate tree with missing or changed patched files is stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "scripts/test-split.ts#negation-removal#0#return suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "file": "scripts/test-split.ts",
+      "line": 81,
+      "operator": "negation-removal",
+      "before": "\treturn suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "after": "\treturn suite === \"contract\" && env.ZGW_OMO_BIN;",
+      "killedBy": "test-split builds the engine only for the contract suite without ZGW_OMO_BIN: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#0#return suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "file": "scripts/test-split.ts",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "\treturn suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "after": "\treturn suite === \"contract\" || !env.ZGW_OMO_BIN;",
+      "killedBy": "test-split builds the engine only for the contract suite without ZGW_OMO_BIN: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#logical-flip#0#return join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, \"zgw-contract-engine\"), `${inputs.version}-${key}`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 27,
+      "operator": "logical-flip",
+      "before": "\treturn join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, \"zgw-contract-engine\"), `${inputs.version}-${key}`);",
+      "after": "\treturn join(env.ZGW_CONTRACT_ENGINE_CACHE && join(temp, \"zgw-contract-engine\"), `${inputs.version}-${key}`);",
+      "killedBy": "keys the cache by version and manifest hash under the temp dir: The \"paths[0]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return { version, manifestText: existsSync(manifest) ? readFileSync(manifest, \"utf8\") : null };",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn { version, manifestText: existsSync(manifest) ? readFileSync(manifest, \"utf8\") : null };",
+      "after": "",
+      "killedBy": "reads the compat version and its manifest text: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "after": "\tif (existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (!existsSync(stock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(stock)) return false;",
+      "after": "",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "bug 367: a candidate tree with missing or changed patched files is stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (!existsSync(stock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 37,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(stock)) return false;",
+      "after": "\tif (!existsSync(stock)) return true;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "after": "",
+      "killedBy": "bug 367: a stock tree whose files the OS cleaner removed is stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 38,
+      "operator": "boolean-flip",
+      "before": "\tif (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return true;",
+      "after": "\tif (!existsSync(join(stock, \"node_modules/omo-ai/bin/omo.js\"))) return false;",
+      "killedBy": "bug 367: a stock tree whose files the OS cleaner removed is stale: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#const key = inputs.manifestText === null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\tconst key = inputs.manifestText === null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "after": "\tconst key = inputs.manifestText !== null ? \"stock\" : new Bun.CryptoHasher(\"sha256\").update(inputs.manifestText).digest(\"hex\").slice(0, 16);",
+      "killedBy": "keys the cache by version and manifest hash under the temp dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#return suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "file": "scripts/test-split.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\treturn suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "after": "\treturn suite !== \"contract\" && !env.ZGW_OMO_BIN;",
+      "killedBy": "test-split builds the engine only for the contract suite without ZGW_OMO_BIN: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#if (manifest === null) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 39,
+      "operator": "statement-deletion",
+      "before": "\tif (manifest === null) return false;",
+      "after": "",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: null is not an object (evaluating 'manifest.revision')",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#return suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "file": "scripts/test-split.ts",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\treturn suite === \"contract\" && !env.ZGW_OMO_BIN;",
+      "after": "",
+      "killedBy": "test-split builds the engine only for the contract suite without ZGW_OMO_BIN: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#equality-flip#0#if (manifest === null) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\tif (manifest === null) return false;",
+      "after": "\tif (manifest !== null) return false;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: null is not an object (evaluating 'manifest.revision')",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#boolean-flip#0#if (manifest === null) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 39,
+      "operator": "boolean-flip",
+      "before": "\tif (manifest === null) return false;",
+      "after": "\tif (manifest === null) return true;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#negation-removal#0#if (!existsSync(stock)) return false;",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(stock)) return false;",
+      "after": "\tif (existsSync(stock)) return false;",
+      "killedBy": "bug 367: an absent cache or an intact cache is kept: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "test/fixtures/contract-engine.ts#statement-deletion#0#return join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, \"zgw-contract-engine\"), `${inputs.version}-${key}`);",
+      "file": "test/fixtures/contract-engine.ts",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn join(env.ZGW_CONTRACT_ENGINE_CACHE || join(temp, \"zgw-contract-engine\"), `${inputs.version}-${key}`);",
+      "after": "",
+      "killedBy": "keys the cache by version and manifest hash under the temp dir: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    }
+  ],
+  "survivors": []
+}
