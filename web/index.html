@@ -264,6 +264,14 @@
         <p class="update-note" id="notification-description" data-i18n="settings.notification.description">All reply notifications include the inbox notifications and the finished-reply notifications of main and of works. Applies to every device connected to this gateway.</p>
         <p class="enroll-message" id="notification-status" role="status" aria-live="polite"></p>
       </section>
+      <section class="settings-section" id="main-goal-settings" aria-labelledby="main-goal-title">
+        <div class="section-label"><span id="main-goal-title" data-i18n="settings.mainGoal.section">Main conversation</span></div>
+        <div class="switch-row">
+          <span class="switch-label" id="toggle-main-goal-label" data-i18n="settings.mainGoal.title">Automatic continuation (goal)</span>
+          <button type="button" class="switch" id="toggle-main-goal" role="switch" aria-checked="true" aria-labelledby="toggle-main-goal-label" aria-describedby="toggle-main-goal-summary"></button>
+        </div>
+        <p class="update-note switch-summary" id="toggle-main-goal-summary" data-i18n="settings.mainGoal.summary">When on, main can set a goal and keep working on it without your input. When off, main cannot set or change a goal; long work goes to works. Works keep their goals either way.</p>
+      </section>
       <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
         <div class="section-label"><span id="gc-title" data-i18n="settings.gc.title">Cleanup</span><span class="gc-head"><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span><label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all"><span data-i18n="settings.gc.selectAll">Select all</span></label></span></div>
         <ul class="gc-list" id="gc-list" data-i18n-attr="aria-label:settings.gc.list.label"></ul>

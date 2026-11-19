@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
 import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
@@ -147,6 +147,24 @@ function groupView(group: QueueGroup) {
 }
 
 /** A durable transmission adapter. It never schedules execution or replays an uncertain prompt. */
+/** Usage leak 1, 2, 4, 5 (work 90f218a9): fixed page sizes for main's work tools. */
+const LIST_PAGE = 20;
+const LIST_PAGE_MAX = 50;
+const UNREPORTED_PAGE = 20;
+const GET_PAGE = 20;
+const GET_PAGE_MAX = 100;
+const OPEN_DECISION_STATUSES: readonly string[] = ["pending", "submitted", "needs_review"];
+const DECISION_PAGE = 10;
+
+function pageLimit(value: unknown, fallback: number, max: number): number {
+	return typeof value === "number" && Number.isInteger(value) && value > 0 ? Math.min(value, max) : fallback;
+}
+/** The same short row as the main work summary; goal and payload stay in zgw_work_get. */
+function workRow(work: WorkItem) {
+	return { id: work.id, title: work.title, status: work.status, status_reason: work.statusReason,
+		latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt };
+}
+
 export class WorkRouter {
 	private readonly bindings = new Map<string, Binding>();
 	private readonly opening = new Map<string, Promise<Binding>>();
@@ -247,6 +265,26 @@ export class WorkRouter {
 		}
 	}
 
+	/**
+	 * Usage leak 1, 5: the decisions a caller can still act on, bounded. The oldest open decisions (at most
+	 * DECISION_PAGE; decisions_remaining counts the rest), plus the newest DECISION_PAGE decisions a replacement
+	 * report may name: Store.replaceDecisionFromReport replaces only a decision whose latest operation is a recheck
+	 * or permission request, with a non-superseded decision newer than it.
+	 */
+	private actionableDecisions(scope: string): { decisions: Decision[]; decisions_remaining: number } {
+		const all = this.store.allDecisions(scope);
+		const open = all.filter((decision) => OPEN_DECISION_STATUSES.includes(decision.status));
+		const awaiting = open.filter((decision) => {
+			const mode = this.store.latestDecisionOperation(decision.id)?.data.request.mode;
+			return mode === "recheck" || mode === "request_permission";
+		});
+		const since = awaiting[0]?.createdAt;
+		const candidates = since === undefined ? [] : all.filter((decision) => !OPEN_DECISION_STATUSES.includes(decision.status) &&
+			decision.createdAt >= since && decision.supersededBy === null && !decision.sourceRequestId.startsWith("legacy:"));
+		return { decisions: [...open.slice(0, DECISION_PAGE), ...candidates.slice(-DECISION_PAGE)],
+			decisions_remaining: Math.max(0, open.length - DECISION_PAGE) };
+	}
+
 	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string; sessionId: string } | { role: "work"; work: WorkItem; sessionId: string }> {
 		const { sessions } = await this.omo.command<{ sessions: Session[] }>("list_sessions", { include_workers: true });
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
@@ -329,7 +367,7 @@ export class WorkRouter {
 			const update = this.report(owner.work, entry);
 			// The owning worker needs exact durable IDs for an explicit replacement
 			// report. Return only its own decisions, without adding a tool or role.
-			return { update, decisions: this.store.allDecisions(`work:${owner.work.id}`),
+			return { update, ...this.actionableDecisions(`work:${owner.work.id}`),
 				...staleTerminalReport(update.kind, update.commandSeq, this.store.listWorkCommands(owner.work.id)) };
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
@@ -353,14 +391,27 @@ export class WorkRouter {
 			return { recorded: true, message_id: event.seq };
 		}
 		if (request.operation === "list") {
+			// Usage leak 1, 2, 6: every listing is bounded: short rows, actionable decisions only, history in pages.
+			const filter = p.filter ?? "active";
+			if (filter !== "all" && filter !== "active" && filter !== "unreported") throw new RoutingError("invalid_filter", 400);
 			const works = this.store.listWorks(owner.conv);
-			if (p.filter !== undefined && p.filter !== "all" && p.filter !== "active") throw new RoutingError("invalid_filter", 400);
+			if (filter === "all") {
+				const newest = [...works].reverse();
+				const from = p.cursor === undefined || p.cursor === null ? 0 : newest.findIndex((w) => w.id === p.cursor) + 1;
+				if (from === 0 && p.cursor !== undefined && p.cursor !== null) throw new RoutingError("invalid_cursor", 400);
+				const page = newest.slice(from, from + pageLimit(p.limit, LIST_PAGE, LIST_PAGE_MAX));
+				const more = from + page.length < newest.length;
+				return { works: page.map(workRow), total: works.length, next_cursor: more ? page.at(-1)?.id ?? null : null };
+			}
+			const unreported = this.store.unreportedWorkUpdates(owner.conv);
 			const merges = await this.merges.status();
 			this.sendNotices(merges.notices);
-			return { works: p.filter === "active" ? works.filter((w) => !TERMINAL_WORK.has(w.status)) : works,
-				unreported: this.store.unreportedWorkUpdates(owner.conv),
-				decisions: this.store.allDecisions(`conv:${owner.conv}`),
-				merge_queue: merges.groups.map(groupView) };
+			return {
+				...(filter === "active" ? { works: works.filter((w) => !TERMINAL_WORK.has(w.status)).map(workRow) } : {}),
+				unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),
+				...this.actionableDecisions(`conv:${owner.conv}`),
+				merge_queue: merges.groups.map(groupView),
+			};
 		}
 		if (request.operation === "publish") {
 			if (!Array.isArray(p.update_ids) || !p.update_ids.length || !p.update_ids.every(text)) throw new RoutingError("invalid_publish", 400);
@@ -384,7 +435,16 @@ export class WorkRouter {
 			let reconciliationError: string | null = null;
 			try { await this.reconcile(work.id); } catch (error) { reconciliationError = errorText(error); }
 			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
-			return { work: this.work(work.id), commands: this.store.listWorkCommands(work.id), updates: this.store.listWorkUpdates(work.id), questions: workQuestions(this.store.allDecisions(`work:${work.id}`)), reconciliationError };
+			// Usage leak 4: the latest commands and reports only; older reports page with `before`.
+			const limit = pageLimit(p.limit, GET_PAGE, GET_PAGE_MAX);
+			const commands = this.store.listWorkCommands(work.id);
+			const updates = this.store.listWorkUpdates(work.id).filter((u) => p.include_observations === true || u.kind !== "observation");
+			const end = p.before === undefined || p.before === null ? updates.length : updates.findIndex((u) => u.id === p.before);
+			if (end < 0) throw new RoutingError("invalid_cursor", 400);
+			const page = updates.slice(Math.max(0, end - limit), end);
+			return { work: this.work(work.id), commands: commands.slice(-limit), commands_total: commands.length,
+				updates: page, updates_total: updates.length, next_before: end > page.length ? page[0]?.id ?? null : null,
+				questions: workQuestions(this.store.allDecisions(`work:${work.id}`)), reconciliationError };
 		}
 		if (request.operation === "send" && p.retry_command_id !== undefined) {
 			if (p.instructions !== undefined || p.supersedes_command_id !== undefined) throw new RoutingError("invalid_retry", 400);

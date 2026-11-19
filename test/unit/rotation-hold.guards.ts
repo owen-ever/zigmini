@@ -118,6 +118,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation", run: (m) => withRig(m, (t) => {
 		const id = t.start();
 		t.event(id, "agent_start");
+		// Usage leak 14: a cancel closes the work only with a known child count of zero.
+		t.watcher.observe(id, { type: "extension_event", sessionId: "s", name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_0", status: "completed" }] } } as never);
 		const command = t.cancel(id);
 		t.event(id, "agent_settled");
 		t.watcher.evaluate();
