@@ -386,6 +386,8 @@ interface WorkWake {
 
 interface ConvRuntime {
 	sessionId: string | null;
+	/** Creation controls for this native session, never inferred from a later definition or model equality. */
+	modelOrigin: ModelOrigin;
 	opening: Promise<OpenResult> | null;
 	running: boolean;
 	run: number;
@@ -517,10 +519,53 @@ export interface ModelInfo {
 	options: ModelChoice[];
 	/** A chosen model senpi holds until the next send compacts the context enough for it; null when nothing waits. */
 	pending: ModelChoice | null;
+	readonly conv?: string;
+	readonly source?: ModelOrigin["source"];
+	readonly dedicated?: ModelChoice | null;
+	/** Command21 q2: this conversation's own header choice, used instead of the global model for it alone. */
+	readonly choice?: ModelChoice | null;
+	readonly sessionActive?: boolean;
 }
 
-/** The model chosen from web/app, applied to every omo session the gateway opens. */
+type ModelOrigin =
+	| { readonly source: "global" | "conversation" | "unknown"; readonly dedicated: null }
+	| { readonly source: "dedicated"; readonly dedicated: ModelChoice };
+
+/** Parse the existing definition/applied model pair, not the session's current model value. */
+function modelOrigin(model: unknown): ModelOrigin {
+	if (model === null) return { source: "global", dedicated: null };
+	if (typeof model !== "object" ||
+		!("provider" in model) || typeof model.provider !== "string" || !model.provider.trim() ||
+		!("modelId" in model) || typeof model.modelId !== "string" || !model.modelId.trim()) {
+		return { source: "unknown", dedicated: null };
+	}
+	return { source: "dedicated", dedicated: { provider: model.provider, id: model.modelId, name: model.modelId } };
+}
+
+/** Command21 q3: without a usable applied record, a definition without a model means the session inherits global. */
+function recordedOrigin(applied: unknown, definitionModel: unknown): ModelOrigin {
+	const recorded = typeof applied === "object" && applied !== null && !("mixed" in applied) && "model" in applied
+		? modelOrigin(applied.model) : null;
+	if (recorded && recorded.source !== "unknown") return recorded;
+	return definitionModel === null ? { source: "global", dedicated: null } : { source: "unknown", dedicated: null };
+}
+
+function parseModelSetting(raw: string | null): { provider: string; modelId: string } | null {
+	if (!raw) return null;
+	try {
+		const v = JSON.parse(raw) as { provider?: unknown; modelId?: unknown };
+		return typeof v.provider === "string" && typeof v.modelId === "string" ? { provider: v.provider, modelId: v.modelId } : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The model chosen from web/app, used by main and globally inheriting sessions. */
 const MODEL_SETTING = "omo.model";
+/** Command21 q2: per-conversation header choices, keyed by conversation id. */
+const CONVERSATION_MODEL_SETTING = "omo.model.conversation:";
+/** F1: "follow global" picked while the session was closed; the next open applies the global model once, then drops it. */
+const FOLLOW_GLOBAL_SETTING = "omo.model.followGlobal:";
 const DATED_MODEL_ID = /-\d{8}$/;
 
 function modelChoice(m: OmoModel): ModelChoice {
@@ -1169,11 +1214,56 @@ export class Hub {
 	private providerErrorChecker: SecurityChecker | null = null;
 	/** Improvement 230: conversations whose `/compact` RPC has not answered yet. */
 	private readonly manualCompactions = new Set<string>();
+	/** I1: bumped by every saved model choice, so an open that raced one can apply the latest choice once. */
+	private modelRevision = 0;
 
 	/** The models omo can use right now (its logged-in providers) and the one a conversation's session is on. */
 	async models(convId = "main"): Promise<ModelInfo> {
 		const conv = this.store.getConversation(convId);
-		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		if (!conv || !this.store.listConversations(false).some(visible => visible.id === convId)) throw new Error("unknown_conversation");
+		if (convId !== "main") {
+			const rt = this.rt(convId);
+			const sessionId = rt.sessionId;
+			let origin: ModelOrigin, designation: ModelOrigin;
+			if (sessionId) {
+				origin = rt.modelOrigin;
+				// N2: while open, an unreadable definition falls back to the live origin instead of failing the read.
+				designation = this.currentDesignation(convId) ??
+					(origin.source === "dedicated" ? origin : { source: "global", dedicated: null });
+			} else {
+				const definitionModel = this.definitionModel(conv);
+				origin = this.store.getSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`) !== null ? { source: "global", dedicated: null }
+					: this.persistedOrigin(conv, definitionModel);
+				designation = modelOrigin(definitionModel);
+			}
+			const choice = this.conversationModel(convId);
+			// q1: the current definition locks the header; otherwise any session that does not follow global is conversation-scoped.
+			const source = designation.source === "dedicated" ? "dedicated"
+				: choice || origin.source !== "global" ? "conversation" : "global";
+			const generation = this.generation;
+			const rotated = this.store.lastSeq(convId, "session.rotated");
+			const main = await this.models();
+			const state = sessionId ? await this.requireOmo().command<{
+				model?: OmoModel | null; thinkingLevel?: string;
+				pendingModelSwitch?: { provider: string; id: string } | null;
+			}>("get_state", { sessionId }) : null;
+			if (generation !== this.generation || rt.sessionId !== sessionId ||
+				rotated !== this.store.lastSeq(convId, "session.rotated")) throw new Error("stale_model_state");
+			const held = state?.pendingModelSwitch;
+			return {
+				current: state?.model ? modelChoice(state.model) : null,
+				thinkingLevel: state?.thinkingLevel ?? null,
+				options: main.options,
+				pending: held ? main.options.find(o => o.provider === held.provider && o.id === held.id) ??
+					{ provider: held.provider, id: held.id, name: held.id } : null,
+				conv: convId, source,
+				dedicated: designation.dedicated ? main.options.find(o => o.provider === designation.dedicated?.provider && o.id === designation.dedicated.id) ??
+					designation.dedicated : null,
+				choice: choice ? main.options.find(o => o.provider === choice.provider && o.id === choice.modelId) ??
+					{ provider: choice.provider, id: choice.modelId, name: choice.modelId } : null,
+				sessionActive: sessionId !== null,
+			};
+		}
 		const omo = this.requireOmo();
 		const { sessionId } = await this.ensureSession(conv);
 		const [available, state] = await Promise.all([
@@ -1196,7 +1286,7 @@ export class Hub {
 		};
 	}
 
-	/** Switches every open conversation now and remembers the choice for freshly hosted sessions. */
+	/** Switches main and proven-global sessions, remembering the choice for new inherited sessions. */
 	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
@@ -1204,8 +1294,16 @@ export class Hub {
 			const offered = await this.models("main");
 			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
 			this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
+			this.modelRevision += 1;
 			const omo = this.requireOmo();
-			for (const rt of this.runtime.values()) {
+			for (const [conv, rt] of this.runtime) {
+				if (conv !== "main" && rt.modelOrigin.source !== "global") continue;
+				// N4: a designation added while the session is open takes it out of global changes from now on.
+				const designated = conv === "main" ? null : this.currentDesignation(conv);
+				if (designated?.source === "dedicated") {
+					rt.modelOrigin = designated;
+					continue;
+				}
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
 			const info = await this.models("main");
@@ -1214,6 +1312,98 @@ export class Hub {
 		} finally {
 			release();
 		}
+	}
+
+	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */
+	async setConversationModel(convId: string, provider: string, modelId: string): Promise<ModelInfo> {
+		this.requireUndesignatedAgent(convId);
+		const release = this.reserveAdmission();
+		if (!release) throw new Error("session_rotating");
+		try {
+			const offered = await this.models("main");
+			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
+			this.store.setSetting(`${CONVERSATION_MODEL_SETTING}${convId}`, JSON.stringify({ provider, modelId }));
+			this.modelRevision += 1;
+			const rt = this.rt(convId);
+			if (rt.sessionId) {
+				await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
+				rt.modelOrigin = { source: "conversation", dedicated: null };
+			}
+			return await this.models(convId);
+		} finally {
+			release();
+		}
+	}
+
+	/** Command27 (N5, option 가): "follow global" drops the conversation's own choice; an open session moves to the global model now. */
+	async clearConversationModel(convId: string): Promise<ModelInfo> {
+		this.requireUndesignatedAgent(convId);
+		const release = this.reserveAdmission();
+		if (!release) throw new Error("session_rotating");
+		try {
+			this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
+			this.modelRevision += 1;
+			const rt = this.rt(convId);
+			if (rt.sessionId) {
+				rt.modelOrigin = { source: "global", dedicated: null };
+				const global = await this.globalModel();
+				if (global) await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: global });
+			} else {
+				// F1: a closed session's file keeps its old model, so the next open applies global once (survives a restart).
+				this.store.setSetting(`${FOLLOW_GLOBAL_SETTING}${convId}`, "1");
+			}
+			return await this.models(convId);
+		} finally {
+			release();
+		}
+	}
+
+	/** Command21 q1/q2: only a visible, currently undesignated agent conversation has its own model choice. */
+	private requireUndesignatedAgent(convId: string): void {
+		const conv = this.store.getConversation(convId);
+		if (!conv || !this.store.listConversations(false).some(visible => visible.id === convId)) throw new Error("unknown_conversation");
+		if (!conv.agentId) throw new Error("model_change_scope_unsupported");
+		if (modelOrigin(this.definitionModel(conv)).source === "dedicated") throw new Error("model_designated");
+	}
+
+	/** The merged definition's model (null without one); an unreadable or partial model is an agent session error. */
+	private definitionModel(conv: ConversationInfo): unknown {
+		if (!conv.agentId) return null;
+		let model: unknown;
+		try {
+			const files = this.options.agents ?? new AgentFileStore();
+			model = mergeAgentDefinition(files.read(conv.agentId), files.readDefaults()).fields.model ?? null;
+		} catch {
+			throw new AgentSessionError();
+		}
+		if (modelOrigin(model).source === "unknown") throw new AgentSessionError();
+		return model;
+	}
+
+	/** N2/N4: the current definition's designation, or null while the definition cannot be read. */
+	private currentDesignation(convId: string): ModelOrigin | null {
+		const conv = this.store.getConversation(convId);
+		if (!conv) return null;
+		try {
+			return modelOrigin(this.definitionModel(conv));
+		} catch (error) {
+			if (error instanceof AgentSessionError) return null;
+			throw error;
+		}
+	}
+
+	/** I2: an unopened conversation's origin from its persisted session's last applied record, or the next new file's definition. */
+	private persistedOrigin(conv: ConversationInfo, definitionModel: unknown): ModelOrigin {
+		const sessionPath = conv.threadId?.startsWith("/") ? conv.threadId
+			: `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		if (!existsSync(sessionPath)) return modelOrigin(definitionModel);
+		const applied = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "session.rotated"))
+			.filter(event => event.type === "agent.applied").at(-1)?.data;
+		return recordedOrigin(applied, definitionModel);
+	}
+
+	private conversationModel(convId: string): { provider: string; modelId: string } | null {
+		return parseModelSetting(this.store.getSetting(`${CONVERSATION_MODEL_SETTING}${convId}`));
 	}
 
 	/** A held switch applies (or is refused) during the next turn; tell every client once that turn settles. */
@@ -1226,14 +1416,15 @@ export class Hub {
 	}
 
 	private savedModel(): { provider: string; modelId: string } | null {
-		const raw = this.store.getSetting(MODEL_SETTING);
-		if (!raw) return null;
-		try {
-			const v = JSON.parse(raw) as { provider?: unknown; modelId?: unknown };
-			return typeof v.provider === "string" && typeof v.modelId === "string" ? { provider: v.provider, modelId: v.modelId } : null;
-		} catch {
-			return null;
-		}
+		return parseModelSetting(this.store.getSetting(MODEL_SETTING));
+	}
+
+	/** The global model: the saved choice, or without one whatever main runs now. */
+	private async globalModel(): Promise<{ provider: string; modelId: string } | null> {
+		const saved = this.savedModel();
+		if (saved) return saved;
+		const current = (await this.models("main")).current;
+		return current ? { provider: current.provider, modelId: current.id } : null;
 	}
 
 	createConversation(title: string, agentId?: string): ConversationInfo {
@@ -1264,9 +1455,14 @@ export class Hub {
 				const owner = this.ownerForConversation(convId, sessionId);
 				if (owner) this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
+				rt.modelOrigin = { source: "unknown", dedicated: null };
 			}
 			const entry = trash();
-			const hide = () => this.store.setConversationHidden(convId, true);
+			const hide = () => {
+				this.store.setConversationHidden(convId, true);
+				// Command27 (N5): a deleted conversation keeps no model choice of its own.
+				this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
+			};
 			if (this.options.documents) this.options.documents.retireRecipient(convId, conv.agentId, hide);
 			else hide();
 			return entry;
@@ -1295,6 +1491,7 @@ export class Hub {
 			this.uiSessionScopes.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
+				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
 				rt.opening = null;
@@ -2143,6 +2340,7 @@ export class Hub {
 		rt.wake?.release?.();
 		rt.wake = null;
 		rt.sessionId = null;
+		rt.modelOrigin = { source: "unknown", dedicated: null };
 		rt.itemId = null;
 		rt.itemText = "";
 		rt.statsTurnId = null;
@@ -2230,6 +2428,7 @@ export class Hub {
 					if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {
 						this.sessionToConv.delete(data.sessionId);
 						this.rt(convId).sessionId = null;
+						this.rt(convId).modelOrigin = { source: "unknown", dedicated: null };
 					} else if (present && this.rt(convId).sessionId === data.sessionId && current?.threadId === data.sessionPath) {
 						// The rejected close kept its trusted open_session attachment; restore the UI authority retired above.
 						this.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });
@@ -3020,6 +3219,7 @@ export class Hub {
 				this.sessionToConv.delete(sessionId);
 				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
+				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = null;
 				rt.statsTurnId = null;
 				rt.statsMessageIndex = 0;
@@ -3621,7 +3821,7 @@ export class Hub {
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		let agent: MergedAgentDefinition | undefined;
 		let cwd = this.options.cwd;
-		let model = this.savedModel();
+		let model = this.conversationModel(conv.id) ?? this.savedModel();
 		if (conv.agentId) {
 			try {
 				const files = this.options.agents ?? new AgentFileStore();
@@ -3719,11 +3919,13 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
+		const revision = this.modelRevision;
 		const { sessionPath, opened, agent, resumed } = this.openSession(conv);
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
+				rt.modelOrigin = { source: "unknown", dedicated: null };
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
 				this.collaborationIncarnations.set(conv.id, crypto.randomUUID());
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
@@ -3738,6 +3940,7 @@ export class Hub {
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
 				await this.bindAgentTools(conv, data.sessionId, sessionPath, rt, generation);
+				let reopened = false, applyGlobal = false;
 				if (agent) {
 					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
@@ -3792,8 +3995,35 @@ export class Hub {
 							: agent.fields.notify === true;
 						this.emit(conv.id, "agent.applied", { ...snapshot, at: new Date(this.now()).toISOString(), notify });
 					}
+					const applied = snapshot ?? previous;
+					const origin = data.attached !== true && !resumed
+						? modelOrigin(agent.fields.model ?? null)
+						: recordedOrigin(applied, agent.fields.model ?? null);
+					const designated = modelOrigin(agent.fields.model ?? null);
+					const revertKey = `${FOLLOW_GLOBAL_SETTING}${conv.id}`, reverted = this.store.getSetting(revertKey) !== null;
+					// N4: the current designation wins over a reopened file's record; otherwise a saved choice makes it conversation-scoped (N1),
+					// and a closed-session "follow global" pick makes it global (F1).
+					rt.modelOrigin = designated.source === "dedicated" ? designated
+						: this.conversationModel(conv.id) ? { source: "conversation", dedicated: null }
+						: reverted ? { source: "global", dedicated: null } : origin;
+					reopened = resumed || data.attached === true;
+					// F1: the pick is used once; only a reopened file still runs its old model, a new file already starts on global.
+					applyGlobal = reopened && reverted && rt.modelOrigin.source === "global";
+					if (reverted) this.store.deleteSetting(revertKey);
 					if (data.attached !== true) {
 						for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
+					}
+				} else rt.modelOrigin = { source: "global", dedicated: null };
+				// I1: a choice saved while this session was opening skipped it; apply the latest one for its origin once.
+				// N1: a reopened agent file keeps its old model (its file controls), so only a saved conversation choice is applied once too.
+				if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === "conversation") || applyGlobal) {
+					try {
+						const wanted = applyGlobal ? await this.globalModel()
+							: rt.modelOrigin.source === "global" ? this.savedModel()
+							: rt.modelOrigin.source === "conversation" ? this.conversationModel(conv.id) : null;
+						if (wanted) await this.requireOmo().command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: wanted });
+					} catch (error) {
+						console.error(`model sync after open failed (${conv.id}): ${errorMessage(error)}`);
 					}
 				}
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
@@ -3817,6 +4047,7 @@ export class Hub {
 		if (!rt) {
 			rt = {
 				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false, durableId: null,
+				modelOrigin: { source: "unknown", dedicated: null },
 				waking: null, wake: null, notified: new Set(), promptAdmissions: new Set(),
 				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,

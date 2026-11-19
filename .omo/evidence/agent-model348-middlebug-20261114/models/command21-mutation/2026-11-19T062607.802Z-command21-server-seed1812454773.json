@@ -1,0 +1,158 @@
+{
+  "target": "src/hub.ts command21 conversation scope",
+  "seed": 1812454773,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {
+    "src/hub.ts#literal-swap#0#return definitionModel === null ? { source: \"global\", dedicated: null } : { source: \"unknown\", dedicated: null };": "the fallback's non-global origin literal is never compared to \"unknown\"; every reader tests global, conversation or dedicated"
+  },
+  "control": {
+    "id": "control-src/hub.ts",
+    "file": "src/hub.ts",
+    "line": 1335,
+    "operator": "record-ignored",
+    "before": "\t\treturn recordedOrigin(applied, definitionModel);",
+    "after": "\t\treturn recordedOrigin(applied, definitionModel);",
+    "killedBy": null,
+    "verdict": "survived",
+    "ms": 464
+  },
+  "ms": 4386,
+  "budgetMs": 120000,
+  "maxMutants": 12,
+  "results": [
+    {
+      "id": "src/hub.ts#record-ignored#0#return recordedOrigin(applied, definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1335,
+      "operator": "record-ignored",
+      "before": "\t\treturn recordedOrigin(applied, definitionModel);",
+      "after": "\t\treturn modelOrigin(definitionModel);",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 402
+    },
+    {
+      "id": "src/hub.ts#conversation-choice-dropped#0#let model = this.conversationModel(conv.id) ?? this.savedModel();",
+      "file": "src/hub.ts",
+      "line": 3717,
+      "operator": "conversation-choice-dropped",
+      "before": "\t\tlet model = this.conversationModel(conv.id) ?? this.savedModel();",
+      "after": "\t\tlet model = this.savedModel();",
+      "killedBy": "model-conversation-change-applies-only-to-that-session-and-its-next-open: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 418
+    },
+    {
+      "id": "src/hub.ts#open-sync-skipped#0#if (revision !== this.modelRevision) {",
+      "file": "src/hub.ts",
+      "line": 3897,
+      "operator": "open-sync-skipped",
+      "before": "\t\t\t\tif (revision !== this.modelRevision) {",
+      "after": "\t\t\t\tif (false) {",
+      "killedBy": "model-global-change-during-agent-open-reaches-the-opening-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 339
+    },
+    {
+      "id": "src/hub.ts#designated-refusal-removed#0#if (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "file": "src/hub.ts",
+      "line": 1295,
+      "operator": "designated-refusal-removed",
+      "before": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "after": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") ;",
+      "killedBy": "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 420
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1332,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "after": "\t\tif (existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 411
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "file": "src/hub.ts",
+      "line": 1295,
+      "operator": "equality-flip",
+      "before": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "after": "\t\tif (modelOrigin(this.definitionModel(conv)).source !== \"dedicated\") throw new Error(\"model_designated\");",
+      "killedBy": "model-conversation-options-and-choices-come-only-from-the-engine-catalog: The input did not match the regular expression /unknown_model/. Input:",
+      "verdict": "killed",
+      "ms": 322
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return recordedOrigin(applied, definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1335,
+      "operator": "statement-deletion",
+      "before": "\t\treturn recordedOrigin(applied, definitionModel);",
+      "after": "",
+      "killedBy": "model-existing-file-without-a-record-follows-the-definition: undefined is not an object (evaluating 'origin.source')",
+      "verdict": "killed",
+      "ms": 288
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return definitionModel === null ? { source: \"global\", dedicated: null } : { source: \"unknown\", dedicated: null };",
+      "file": "src/hub.ts",
+      "line": 542,
+      "operator": "statement-deletion",
+      "before": "\treturn definitionModel === null ? { source: \"global\", dedicated: null } : { source: \"unknown\", dedicated: null };",
+      "after": "",
+      "killedBy": "model-unrecorded-absent-snapshot-without-a-definition-model-inherits-global: undefined is not an object (evaluating 'origin.source')",
+      "verdict": "killed",
+      "ms": 201
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "file": "src/hub.ts",
+      "line": 1295,
+      "operator": "statement-deletion",
+      "before": "\t\tif (modelOrigin(this.definitionModel(conv)).source === \"dedicated\") throw new Error(\"model_designated\");",
+      "after": "",
+      "killedBy": "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 439
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "file": "src/hub.ts",
+      "line": 1332,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(sessionPath)) return modelOrigin(definitionModel);",
+      "after": "",
+      "killedBy": "model-restart-restores-recorded-origins-for-unopened-agent-reads: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 417
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const source = designation.source === \"dedicated\" ? \"dedicated\"",
+      "file": "src/hub.ts",
+      "line": 1220,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst source = designation.source === \"dedicated\" ? \"dedicated\"",
+      "after": "\t\t\tconst source = designation.source !== \"dedicated\" ? \"dedicated\"",
+      "killedBy": "model-read-cannot-return-a-retired-session-with-a-reused-native-handle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#: choice || origin.source !== \"global\" ? \"conversation\" : \"global\";",
+      "file": "src/hub.ts",
+      "line": 1221,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t: choice || origin.source !== \"global\" ? \"conversation\" : \"global\";",
+      "after": "\t\t\t\t: choice || origin.source === \"global\" ? \"conversation\" : \"global\";",
+      "killedBy": "model-read-cannot-return-a-retired-session-with-a-reused-native-handle: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    }
+  ],
+  "survivors": []
+}

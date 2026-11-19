@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 1,
+  "original": {
+    "logical_path": "models/task-3-failure.json",
+    "sha256": "b17b92217ebe87d8e241e5e63f1d667934f44a414a7d9a1e0849ec5795c47688",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-failure.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "historical_task3_header_before_V3_01",
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "input": "실제 pending·거절·조회 실패·불일치·main 이벤트·page-fetch 지연 관찰 요약",
+    "command_or_surface": "기존 격리 게이트웨이 HTTP/RPC 및 소유 Aside",
+    "recorded_exit": "원본 all_assigned_checks_passed=false와 remaining_gate를 그대로 보존"
+  },
+  "representation": {
+    "form": "JSON_value_with_two_explicit_redactions",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "Complete JSON value in envelope, except two explicitly redacted values on prior S1 finding lines 26 and 27. No finding is classified as a secret or a false positive here.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "kind": "Task3RealSurfaceFailureEvidence",
+    "classification": "CONFIRMED",
+    "source_binding": "task-3-source.json",
+    "observations": "ui/task3-failures.json",
+    "observations_sha256": "94f8797ba6ac6fd98d8a6526824519649b646b66ad61f73bb56f1f822655e61c",
+    "cases": {
+      "pending": "실제 PUT 200은 current=A와 pending=Y를 반환했습니다. 선택은 A이며 Y는 별도 안내입니다.",
+      "pending_clear": "실제 후속 GET에서 current=Y, pending=null을 확인했습니다.",
+      "auth_rejection": "실제 wire 거절로 PUT 503이 났고 이어진 GET 200의 실제 Y를 표시했습니다. 캐시 롤백이나 성공으로 표시하지 않았습니다.",
+      "scoped_read_failure": "실제 get_state 실패로 scoped GET 503/model_state_unavailable이 났습니다. 지정 B를 유지하며 선택을 잠갔습니다.",
+      "mismatch": "fixture RPC로 실제 실행값을 Y로 바꿨습니다. scoped GET은 designated=B/current=Y를 반환했고 화면은 B 지정과 실제 Y를 분리했습니다.",
+      "main_event_isolation": "main 전역 PUT으로 Y가 된 뒤, 열려 있던 전용 대화는 scoped GET으로 B를 다시 읽었습니다. main payload로 덮지 않았습니다.",
+      "stale_GET": "A의 실제 HTTP 200 Response를 page-fetch Promise에서 보류했습니다. B를 선택한 뒤 A를 해제해도 B의 선택·잠금이 유지됐습니다.",
+      "stale_PUT": "main의 실제 HTTP 200 PUT Response를 page-fetch Promise에서 보류했습니다. 전용 대화로 이동한 뒤 해제해도 지정 B와 잠금이 유지됐습니다."
+    },
+    "delay_boundary": {
+      "synthetic": true,
+      "layer": "page-fetch Response Promise",
+      "wire_response_status": 200,
+      "response_body_modified": false,
+      "wire_request_was_held": false,
+      "completion": "Response.json 소비 신호를 관측한 뒤 새 DOM 호출로 대조했습니다. sleep이나 폴링을 쓰지 않았습니다."
+    },
+    "final_mobile_failure_originals": {
+      "auth": {
+        "redacted": true,
+        "reason": "prior_S1_flagged_value_not_republished",
+        "original_json_pointer": "/final_mobile_failure_originals/auth",
+        "retained_original_row": 1,
+        "raw_capture_status": "retained_only_not_copied",
+        "submitted_observation_reference": {
+          "submitted_relative_path": "09-retained-capture-observations.json",
+          "json_pointer": "/observation/auth"
+        },
+        "pixel_reproduction_claimed": false
+      },
+      "auth_sha256": {
+        "redacted": true,
+        "reason": "prior_S1_flagged_value_not_republished",
+        "original_json_pointer": "/final_mobile_failure_originals/auth_sha256",
+        "retained_original_row": 1,
+        "raw_capture_status": "retained_only_not_copied",
+        "submitted_observation_reference": {
+          "submitted_relative_path": "09-retained-capture-observations.json",
+          "json_pointer": "/observation/auth"
+        },
+        "pixel_reproduction_claimed": false
+      },
+      "read": "ui/task3-read-failure-ko-390-recaptured.png",
+      "read_sha256": "63a6177a249d34003d3ed83e9054f9f5ac4ab61ee1429b00f734cdd102c56f72",
+      "observations": "ui/task3-retained-evidence.json",
+      "observations_sha256": "faec0756be26f414ffa4ab6bece963fcab7dfb47a45b4f20a6fe96d1e4e7a3e4",
+      "retained_before_browser_close": true,
+      "directly_opened": true,
+      "served_app_sha256_from_browser": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+      "language_scope": "오류 재촬영은 ko입니다. 6개 정상/잠금 상태의 전체 행렬은 en/ko입니다."
+    },
+    "adversarial": {
+      "malformed": "응답 conv 불일치와 프로그래밍 방식 선택은 새 실제 앱 시험으로 검증했습니다.",
+      "stale": "늦은 GET/PUT, main 이벤트, 같은 대화의 이전 세대, 기존 편집기 지연 회귀를 구분해 기록했습니다.",
+      "dirty": "처음 소유 트리는 깨끗했습니다. 허용 경로만 바꾸고 스테이징하지 않았습니다. 무관한 sentinel 주입은 하지 않았습니다.",
+      "cancel_resume": "소유 브라우저 세션의 실제 상한 종료를 실패로 보존하고 정확한 두 탭만 복구했습니다. 제품 취소 정책을 새로 넣지 않았습니다.",
+      "long": "각 명령의 상한과 완료 신호를 사용했습니다. 두 Aside 상한 종료는 성공으로 재분류하지 않습니다.",
+      "flaky": "새 시험과 지연 응답은 Promise/이벤트 신호를 사용합니다. 이전 변이의 timeout 검출을 최종 직접 검출과 구분했습니다.",
+      "misleading": "U-A exit1, 과거 exit142, 보존하지 못한 임시 캡처, 수치 미측정 접근성을 통과로 합치지 않았습니다.",
+      "prompt_injection": "새 지시문 입력 경로가 아니므로 해당하지 않습니다. 모델 이름은 Option의 텍스트로 넣습니다."
+    },
+    "preserved_nonpassing_history": {
+      "seed_input": "task-3-seed-failure.json",
+      "initial_unit": "task-3-red.json",
+      "assigned_U_A": "task-3-unit.json",
+      "mutation_attempts": "task-3-mutation.json",
+      "browser_deadlines": [
+        142,
+        142
+      ],
+      "one_shot_recapture": "동작·API·정리 로그는 성공했지만 종료 뒤 임시 원본 경로를 찾지 못했습니다. 그 PNG를 보존한 것으로 주장하지 않습니다.",
+      "capture_display_uncertainty": "복수 이미지 표시에서 하단을 확인하지 못한 원본은 보존했습니다. 최종 모바일 오류 증거는 따로 직접 연 원본을 사용합니다."
+    },
+    "all_assigned_checks_passed": false,
+    "remaining_gate": "test/unit/agent-web.test.ts:2812의 허용 경로 밖 기존 소스 문자열 검사"
+  },
+  "reference_map": [
+    {
+      "original_logical_reference": "task-3-source.json",
+      "availability": "available_in_HEAD",
+      "repository_relative_path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-source.json",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "a36ebe6dcdc1229fd17c16d980d432a3880dcf2f"
+    },
+    {
+      "original_logical_reference": "ui/task3-failures.json",
+      "availability": "included_in_pack",
+      "submitted_relative_path": "08-failure-ui-observations.json",
+      "submitted_pointer": "/observation"
+    },
+    {
+      "original_logical_reference": "ui/task3-read-failure-ko-390-recaptured.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-read-failure-ko-390-recaptured.png",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "ui/task3-retained-evidence.json",
+      "availability": "included_in_pack",
+      "submitted_relative_path": "09-retained-capture-observations.json",
+      "submitted_pointer": "/observation"
+    },
+    {
+      "original_logical_reference": "task-3-seed-failure.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-seed-failure.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "task-3-red.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-red.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "task-3-unit.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-unit.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "task-3-mutation.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-mutation.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "test/unit/agent-web.test.ts:2812",
+      "availability": "available_in_HEAD",
+      "historical_line_reference": true,
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "888895de4940af12ef9ef47e909c7390b4304b42",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "all_assigned_checks_passed=false와 remaining_gate는 이 옛 보고 시점의 사실이며 이후 성공이나 현재 HOLD 상태로 덮어쓰지 않았습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false,
+  "redactions": [
+    {
+      "original_line": 26,
+      "original_json_pointer": "/final_mobile_failure_originals/auth",
+      "value_copied": false,
+      "reason": "감사의 첫 S1 발견 위치. 원본과 발견값은 로컬에 보존하며 여기에는 복제하지 않습니다."
+    },
+    {
+      "original_line": 27,
+      "original_json_pointer": "/final_mobile_failure_originals/auth_sha256",
+      "value_copied": false,
+      "reason": "감사의 첫 S1 발견 위치. 원본과 발견값은 로컬에 보존하며 여기에는 복제하지 않습니다."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "Task5LanguageAssertionRepairFeatureLanding",
+  "recorded_at": "2026-11-19T11:42:31.512Z",
+  "work": "2db2011d",
+  "command_seq": 28,
+  "verifier": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "base_head": "6e30fae2d8a685974eff4df8097c3142ef3a604e",
+  "app_js_line": "web/app.js:7930 `if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo);`",
+  "change": "test/unit/settings-i18n-web.test.ts: only the expected fragment \"if (modelInfo) renderModels(modelInfo)\" became \"if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo)\"; every other check kept. Same edit as w4-t5 (models/task-5-language-repair-verify.json).",
+  "red": {
+    "cmd": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun test test/unit/settings-i18n-web.test.ts",
+    "exit": 1,
+    "result": "15 pass, 1 fail (missing old fragment)"
+  },
+  "green": {
+    "exit": 0,
+    "result": "16 pass, 0 fail"
+  },
+  "mutation_rerun": false,
+  "mutation_reason": "test/mutation/settings-i18n-web.test.ts uses only test/unit/settings-i18n-web.guards.ts (MUTATION_REGIONS, GUARDS) and copies web/app.js, web/i18n.js, web/i18n/main.js; the edited unit test file is not a mutation input, and no guard or target file changed."
+}

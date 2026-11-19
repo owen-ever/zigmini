@@ -1,0 +1,75 @@
+{
+  "type": "TaskLandableHandoff",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "blocked",
+  "commit_made": false,
+  "commit_sha": null,
+  "commit_message": "feat(agents): select dedicated models from available options",
+  "commit_paths": [],
+  "no_trailer_proof": "No commit was made; no commit message or trailer exists.",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-luna",
+    "source": "Actual env values in this session's persistent JavaScript eval kernel."
+  },
+  "worktree": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "head": "cec84975f7f30ca979d391e495492748fb803926",
+    "pinned_baseline_matches": true,
+    "status": "Six modified product/test paths and pre-existing untracked evidence preserved; nothing staged.",
+    "diff_check_exit": 0,
+    "canonical_diff_sha256": "fda64c3fb02832fbb697ecec692b4e612138f741bf3c3dc53510e88b90b4460a",
+    "producer_reported_diff_sha256": "7fbde6cf446c143bcf8efcefc708b7b5f85f78b1f19674e087dfce22b89a5e1b",
+    "digest_matches": false,
+    "changed_product_test_paths": [
+      "web/agents.js",
+      "web/app.js",
+      "web/i18n/agents.js",
+      "test/unit/agent-web.test.ts",
+      "test/unit/agent-web.guards.ts",
+      "test/mutation/agent-web.test.ts"
+    ]
+  },
+  "linked_evidence": {
+    "DoneClaim": "task-2-done.json absent.",
+    "AdversarialVerify": "task-2-verify.json; verdict needs-human-review, failure_class harness, commit_allowed false.",
+    "documentation_review": "task-2-increment-docs.json; blocked, verdict FAIL.",
+    "producer_blocked_report": "task-2-blocked.json",
+    "producer_happy_report": "task-2-happy.json",
+    "producer_failure_report": "task-2-failure.json",
+    "resource_cleanup": "verify-task-2/resources.json#/cleanup and task-2-blocked.json#/cleanup"
+  },
+  "gate_results": {
+    "targeted_unit_tests": "PASS, 105 passed, 0 failed, exit 0, as recorded by independent verifier; not rerun.",
+    "actual_default_baseline_scan": "PASS, exit 0, zero findings, baseline revision 4. Scan covered tracked files/Git roots; untracked evidence needs the root's final submission scan.",
+    "mutation": "FAIL, exit 1; whole module 23/24 mutants killed with one survivor. Model-select sample 12/12 killed.",
+    "actual_surface": "BLOCKED before editor readiness: omo connect failed: omo_requester_unavailable; no screenshots or save/read HTTP evidence.",
+    "manual_acceptance": "Required provider/id save-read, failure/empty list preservation, legacy partial model and late-response scenarios remain unverified.",
+    "paired_manuals_and_change_note": "Absent; documentation review blocked pending accepted producer evidence.",
+    "cleanup": "Recorded complete: zero owned live processes, open handles, tabs, profiles and watchers. No new production-home metadata paths; production data contents not opened."
+  },
+  "blockers": [
+    "Required task-2-done.json is absent; the producer report says completion is blocked.",
+    "Independent verifier verdict is needs-human-review, not confirmed, and explicitly sets commit_allowed=false.",
+    "The verifier's canonical diff digest does not match the producer-reported digest; no exact producer-to-current binding is established.",
+    "The real editor surface could not start because the isolated OmoClient handshake failed with omo_requester_unavailable.",
+    "The mutation command exited 1 with one surviving whole-module mutant; it was not excluded or rerun.",
+    "Required paired manuals and same-increment change note were not written because the documentation review gate failed."
+  ],
+  "scan_result": {
+    "exit_code": 0,
+    "findings": 0,
+    "baseline": "Actual default baseline lookup, verified by independent receipt.",
+    "coverage_note": "This scan did not include untracked evidence. Run the required final submission scan before integration."
+  },
+  "actions": {
+    "staged": false,
+    "committed": false,
+    "push_merge_or_cherry_pick": false,
+    "product_or_test_edits_by_this_handoff": false
+  }
+}

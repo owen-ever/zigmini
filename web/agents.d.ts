@@ -1,5 +1,6 @@
 export type FieldOrigin = "package" | "defaults" | "agent" | "none";
 export type FieldWidget = "text" | "textarea" | "number" | "toggle" | "model" | "select" | "skills" | "targets" | "group";
+export type EditorWidget = FieldWidget | "model-select";
 export type FieldType = "string" | "integer" | "boolean" | "object" | "strings";
 export type EditorKind = "new" | "agent" | "defaults";
 
@@ -22,14 +23,15 @@ export interface FieldPresentation {
 	readonly label: string;
 	readonly help?: string;
 	readonly hidden?: boolean;
-	readonly widget?: FieldWidget;
+	readonly widget?: EditorWidget;
 	readonly options?: readonly string[];
 	readonly min?: number;
 	readonly max?: number;
 }
 
 /** A registry row joined with its presentation: what editorRows() and widgetValue() work from. */
-export interface AgentFieldRow extends AgentFieldMeta {
+export interface AgentFieldRow extends Omit<AgentFieldMeta, "widget"> {
+	readonly widget: EditorWidget;
 	readonly label: string;
 	readonly help: string;
 	readonly options?: readonly string[];
@@ -136,7 +138,7 @@ export type EditorRow =
 		readonly name: string;
 		readonly label: string;
 		readonly help: string;
-		readonly widget: FieldWidget;
+		readonly widget: EditorWidget;
 		readonly type: FieldType;
 		readonly required: boolean;
 		readonly value: unknown;
@@ -243,6 +245,23 @@ export function editorState(detail: EditorInput | null | undefined, kind?: Edito
 export function packageDefaults(registry: readonly AgentFieldMeta[]): Record<string, unknown>;
 export function editorRows(state: EditorState): EditorRow[];
 export function widgetValue(field: WidgetSpec, input: unknown): { value?: unknown; error?: string };
+/** A model-list entry's identity; names are optional because the select falls back to the id. */
+export interface ModelOption { readonly provider: string; readonly id: string; readonly name?: string }
+export interface ModelSelectOption { readonly key: string; readonly provider: string; readonly id: string; readonly name: string }
+export type ModelSelectionCurrent =
+	| { readonly kind: "listed" | "unknown" | "saved"; readonly key: string; readonly label: string; readonly provider: string; readonly modelId: string }
+	| { readonly kind: "partial"; readonly key: string; readonly label: string; readonly provider: string | null; readonly modelId: string | null };
+export interface ModelSelection {
+	readonly state: "ready" | "loading" | "failed" | "empty";
+	readonly disabled: boolean;
+	readonly value: string;
+	readonly groups: readonly { readonly provider: string; readonly options: readonly ModelSelectOption[] }[];
+	readonly current: ModelSelectionCurrent | null;
+}
+export function modelOptionKey(option: ModelOption): string;
+/** Raw list data is filtered by the runtime before it becomes typed select options. */
+export function modelSelection(row: { readonly value: unknown }, options: unknown, status?: "ready" | "loading" | "idle" | "failed"): ModelSelection;
+export function modelSelectValue(options: unknown, key: unknown): { readonly value: { readonly provider: string; readonly modelId: string } | undefined; readonly error?: never } | { readonly error: string; readonly value?: never };
 export const DRAFT_REOPEN_WAIT_MS: number;
 export const PREVIEW_PATH: string;
 export const PREVIEW_DELAY_MS: number;

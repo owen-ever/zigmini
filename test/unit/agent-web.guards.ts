@@ -32,6 +32,12 @@ const DETAIL = {
 	// defaults.md as the gateway parsed it, carried by every detail answer (the shared layer under the agent's own values, todo 12 fix 2).
 	defaultsFields: { skills: ["ulw-research"], rules: { install: false } },
 };
+/** GET /api/model `options` as the gateway sends them (improvement 348): one id under two providers, and a second model of the first. */
+const MODELS = [
+	{ provider: "provider-a", id: "model-x", name: "Model X (A)" },
+	{ provider: "provider-b", id: "model-x", name: "Model X (B)" },
+	{ provider: "provider-a", id: "model-y", name: "Model Y" },
+];
 
 function view(current: string, running: string[] = [], busy: string[] = [], pending: string[] = []) {
 	return { current, running: new Set(running), busy: (id: string) => busy.includes(id), pending: new Map(pending.map((id) => [id, 1])) };
@@ -175,7 +181,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(field("icon").origin, "none");
 		strictEqual(field("icon").value, null);
 		strictEqual(rows.some((r) => r.kind === "field" && (r.name === "tools.bash" || r.name === "tools.eval")), false);
-		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "model,collaboration,tools,rules,memory");
+		// The model pair is one field (improvement 348), so the groups are the other keyed objects.
+		strictEqual(rows.filter((r) => r.kind === "group").map((r) => r.name).join(","), "collaboration,tools,rules,memory");
 		deepStrictEqual([field("memory.maxBytes").min, field("memory.maxBytes").max, "min" in field("name"), "max" in field("name")], [0, 32768, false, false]);
 		deepStrictEqual(field("thinking").options, m.THINKING_LEVELS);
 		strictEqual(rows.every((r) => r.kind !== "field" || r.unparsed === false), true);
@@ -214,7 +221,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const state = m.editorState({ ...DETAIL, source, registry, fields: { ...DETAIL.fields, greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
 		strictEqual(state.unknownRaw, "");
 		const rows = m.editorRows(state);
-		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => f.name !== "schema").map((f) => f.name));
+		// Every row but the hidden ones: the schema row, and the model pair's children drawn by the model row itself (improvement 348).
+		deepStrictEqual(rows.map((r) => r.name), registry.filter((f) => !["schema", "model.provider", "model.modelId"].includes(f.name)).map((f) => f.name));
 		deepStrictEqual(rows.find((r) => r.name === "limits.raw"), { kind: "forbidden", name: "limits.raw", label: "limits.raw", help: "" });
 		deepStrictEqual(rows.find((r) => r.name === "greeting"), { kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
 		deepStrictEqual(rows.find((r) => r.name === "limits"), { kind: "group", name: "limits", label: "limits", help: "" });
@@ -456,7 +464,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		wire[6]!.resolve();
 		await settling;
 		strictEqual(saver.pending, false);
-		await saver.settle("nobody");
+		strictEqual(await saver.settle("nobody"), true);
 		// latest(draftId) is the newest state this page holds for a draft, sent or not; an unknown draft has none (todo 18 fix 4).
 		deepStrictEqual([saver.latest("aaaaaaaaaaaa")?.text, saver.latest("bbbbbbbbbbbb")?.text, saver.latest("nobody")], ["7", "1", null]);
 		saver.touch(A("8"));
@@ -769,6 +777,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.modifiedLabel(sent!.modifiedAt, "en-US"), new Date("2026-11-05T01:02:00.000Z").toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }));
 		strictEqual(m.modifiedLabel(bare!.modifiedAt, "en-US"), "");
 		strictEqual(m.modifiedLabel(m.fileRows([{ path: "source/c.txt", type: "file", size: 1 }])[0]!.modifiedAt, "en-US"), "");
+		// Only the two origins the gateway names reach the row; any other or missing origin is none.
+		deepStrictEqual(m.fileRows([
+			{ path: "a", type: "file", size: 1, origin: "collaboration-copy" }, { path: "b", type: "file", size: 1, origin: "user-upload" },
+			{ path: "c", type: "file", size: 1, origin: "other" }, { path: "d", type: "file", size: 1 },
+		]).map((row) => row.origin), ["collaboration-copy", "user-upload", null, null]);
 	} },
 	{ name: "a-failed-or-requeued-upload-shows-an-empty-bar-even-when-it-had-progress", run: ({ agents: m }) => {
 		// Exhaustive mutation run (agent-ux int, seed 2046983961): failing or putting back an upload half way drops its bar to 0,
@@ -981,6 +994,119 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		throws(() => m.parseYaml("a: 1\n  b: 2\n"));
 		throws(() => m.parseYaml("a: [1, 2\n"));
 	} },
+	// Improvement 348 (A06): the dedicated model is one select over the registry's model pair; its children are hidden, the
+	// chosen pair is written in one change, clearing reveals the shared layer's model, and a partial own entry shows what the gateway merges.
+	{ name: "model-row-is-one-select-over-the-hidden-pair-and-shows-the-pair-the-gateway-merges", run: ({ agents: m }) => {
+		const modelRow = (state: ReturnType<typeof m.editorState>) => {
+			const row = m.editorRows(state).find((r) => r.kind === "field" && r.name === "model");
+			if (!row || row.kind !== "field") throw new Error("model row missing");
+			return row;
+		};
+		const fresh = m.editorState({ registry: REGISTRY }, "new");
+		const rows = m.editorRows(fresh);
+		deepStrictEqual([modelRow(fresh).widget, modelRow(fresh).value, modelRow(fresh).own, modelRow(fresh).origin, modelRow(fresh).clearable], ["model-select", null, false, "none", false]);
+		strictEqual(rows.some((r) => r.name === "model.provider" || r.name === "model.modelId"), false);
+		strictEqual(rows.some((r) => r.kind === "group" && r.name === "model"), false);
+		deepStrictEqual(m.editorFields(REGISTRY).filter((f) => f.hidden === true).map((f) => f.name), ["schema", "model.provider", "model.modelId"]);
+		deepStrictEqual(m.editorFields(REGISTRY).find((f) => f.name === "model")?.widget, "model-select");
+		// The same id under two providers: the chosen option's own pair, in one change, both keys in the source.
+		const chosen = m.setField(fresh, "model", { provider: "provider-b", modelId: "model-x" });
+		deepStrictEqual([modelRow(chosen).value, modelRow(chosen).own, modelRow(chosen).origin, modelRow(chosen).clearable], [{ provider: "provider-b", modelId: "model-x" }, true, "agent", true]);
+		strictEqual(m.composeSource(chosen).includes("model:\n  provider: provider-b\n  modelId: model-x\n"), true);
+		deepStrictEqual(parseAgentDefinition(m.composeSource(m.setField(m.setField(chosen, "name", "n"), "description", "d"))).fields.model, { provider: "provider-b", modelId: "model-x" });
+		// Clearing the own pair in one change reveals defaults.md's model (a dedicated model too), labelled 공통 - not the global default.
+		const shared = m.editorState({ registry: REGISTRY, defaultsFields: { model: { provider: "provider-a", modelId: "model-y" } } }, "new");
+		deepStrictEqual([modelRow(shared).value, modelRow(shared).origin], [{ provider: "provider-a", modelId: "model-y" }, "defaults"]);
+		const cleared = m.clearField(m.setField(shared, "model", { provider: "provider-b", modelId: "model-x" }), "model");
+		deepStrictEqual([modelRow(cleared).value, modelRow(cleared).own, modelRow(cleared).origin, modelRow(cleared).clearable, cleared.own.model], [{ provider: "provider-a", modelId: "model-y" }, false, "defaults", false, undefined]);
+		strictEqual(m.composeSource(cleared).includes("model"), false);
+		// Only an own object lays its keys over the shared pair: an own scalar (a hand-written `model: model-x`) stays the row's value as
+		// written, so the row shows the broken entry instead of a pair it never named.
+		deepStrictEqual(modelRow(m.setField(shared, "model", "model-x")).value, "model-x");
+		// An existing agent's untouched row shows the pair the gateway merged for it; its own half over the shared half is the merged pair in every editor kind.
+		const partialSource = "---\nname: 면접관\ndescription: d\nmodel:\n  modelId: model-x\n---\nbody\n";
+		const merged = mergeAgentDefinition(parseAgentDefinition(partialSource), parseAgentDefinition("---\nmodel:\n  provider: provider-a\n  modelId: model-y\n---\n", "defaults"));
+		deepStrictEqual(merged.fields.model, { provider: "provider-a", modelId: "model-x" });
+		const agent = m.editorState({ ...DETAIL, source: partialSource, fields: merged.fields, origins: merged.origins, defaultsFields: { model: { provider: "provider-a", modelId: "model-y" } } }, "agent");
+		deepStrictEqual([modelRow(agent).value, modelRow(agent).own, modelRow(agent).origin], [{ provider: "provider-a", modelId: "model-x" }, true, "agent"]);
+		deepStrictEqual(modelRow(m.setField(agent, "description", "e")).value, { provider: "provider-a", modelId: "model-x" });
+		// Without a shared half the own half stays a partial pair (the row says so, see modelSelection); the defaults editor edits the shared layer itself.
+		deepStrictEqual(modelRow(m.editorState({ ...DETAIL, source: partialSource, fields: { name: "면접관", description: "d", model: { modelId: "model-x" } }, origins: { model: "agent" }, defaultsFields: {} }, "agent")).value, { modelId: "model-x" });
+		const defaults = m.editorState({ source: "---\nmodel:\n  provider: provider-a\n  modelId: model-y\n---\n", registry: REGISTRY }, "defaults");
+		deepStrictEqual([modelRow(defaults).value, modelRow(defaults).own, modelRow(defaults).origin, modelRow(defaults).clearable], [{ provider: "provider-a", modelId: "model-y" }, true, "defaults", true]);
+		deepStrictEqual([modelRow(m.clearField(defaults, "model")).value, modelRow(m.clearField(defaults, "model")).origin], [null, "none"]);
+	} },
+	// Improvement 348 (A07): the select's view keeps what is saved in every list state and enables choosing only from a loaded, non-empty list.
+	{ name: "model-selection-keeps-a-saved-pair-outside-the-list-or-half-of-one-as-a-selected-disabled-entry-and-only-a-ready-list-enables-choosing", run: ({ agents: m }) => {
+		const fresh = m.editorState({ registry: REGISTRY }, "new");
+		const rowFor = (value: unknown) => {
+			const row = m.editorRows(value === null ? fresh : m.setField(fresh, "model", value)).find((r) => r.kind === "field" && r.name === "model");
+			if (!row || row.kind !== "field") throw new Error("model row missing");
+			return row;
+		};
+		const listed = m.modelSelection(rowFor({ provider: "provider-b", modelId: "model-x" }), MODELS, "ready");
+		deepStrictEqual([listed.state, listed.disabled, listed.value], ["ready", false, "provider-b/model-x"]);
+		deepStrictEqual(listed.current, { kind: "listed", key: "provider-b/model-x", label: "Model X (B)", provider: "provider-b", modelId: "model-x" });
+		deepStrictEqual(listed.groups.map((group) => [group.provider, group.options.map((option) => [option.key, option.name])]), [["provider-a", [["provider-a/model-x", "Model X (A)"], ["provider-a/model-y", "Model Y"]]], ["provider-b", [["provider-b/model-x", "Model X (B)"]]]]);
+		deepStrictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: "model-x" }), MODELS, "ready").current?.label, "Model X (A)");
+		const none = m.modelSelection(rowFor(null), MODELS, "ready");
+		deepStrictEqual([none.state, none.disabled, none.value, none.current], ["ready", false, "", null]);
+		// A complete pair the list does not carry stays selected and disabled, named with its status; the first option is never taken for it.
+		const outside = m.modelSelection(rowFor({ provider: "ghost", modelId: "ghost-9" }), MODELS, "ready");
+		deepStrictEqual([outside.state, outside.disabled, outside.value], ["ready", false, "saved"]);
+		deepStrictEqual(outside.current, { kind: "unknown", key: "saved", label: "ghost/ghost-9 (목록에 없음)", provider: "ghost", modelId: "ghost-9" });
+		// Half of a pair (a legacy entry) names the half it has and that it cannot be checked.
+		deepStrictEqual(m.modelSelection(rowFor({ modelId: "model-x" }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "?/model-x (확인 불가)", provider: null, modelId: "model-x" });
+		deepStrictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").current, { kind: "partial", key: "saved", label: "provider-a/? (확인 불가)", provider: "provider-a", modelId: null });
+		strictEqual(m.modelSelection(rowFor({ provider: "provider-a", modelId: " " }), MODELS, "ready").value, "saved");
+		// While the list loads, failed or came back empty, choosing is disabled and the saved pair is shown as it is, never dropped or replaced.
+		for (const [status, options, state] of [["loading", null, "loading"], ["idle", null, "loading"], ["failed", null, "failed"], ["ready", [], "empty"]] as const) {
+			const view = m.modelSelection(rowFor({ provider: "provider-b", modelId: "model-x" }), options, status);
+			deepStrictEqual([status, view.state, view.disabled, view.value, view.current, view.groups], [status, state, true, "saved", { kind: "saved", key: "saved", label: "provider-b/model-x", provider: "provider-b", modelId: "model-x" }, []]);
+			deepStrictEqual([status, m.modelSelection(rowFor(null), options, status).value, m.modelSelection(rowFor(null), options, status).current], [status, "", null]);
+		}
+		// Entries that are not provider/id objects are not options; a name-less option is named by its id.
+		strictEqual(m.modelSelection(rowFor(null), [null, { provider: 1, id: "x" }, "x", { provider: "", id: "x" }], "ready").state, "empty");
+		deepStrictEqual(m.modelSelection(rowFor(null), [{ provider: "p", id: "q" }], "ready").groups, [{ provider: "p", options: [{ key: "p/q", provider: "p", id: "q", name: "q" }] }]);
+	} },
+	{ name: "model-select-value-is-the-exact-chosen-option-pair-the-empty-entry-clears-and-anything-else-is-refused", run: ({ agents: m }) => {
+		deepStrictEqual(m.modelSelectValue(MODELS, "provider-b/model-x"), { value: { provider: "provider-b", modelId: "model-x" } });
+		deepStrictEqual(m.modelSelectValue(MODELS, "provider-a/model-x"), { value: { provider: "provider-a", modelId: "model-x" } });
+		deepStrictEqual(m.modelSelectValue(MODELS, ""), { value: undefined });
+		deepStrictEqual(m.modelSelectValue(null, ""), { value: undefined });
+		for (const key of ["saved", "model-x", "provider-c/model-x", "provider-a/", "/model-x", "Provider-a/model-x", undefined, null, 0]) ok(m.modelSelectValue(MODELS, key as never).error, String(key));
+		ok(m.modelSelectValue(null, "provider-a/model-x").error);
+		ok(m.modelSelectValue([{ provider: "provider-a", id: "model-x" }, 7, { provider: "provider-a" }], "provider-a/model-x").value);
+		// Two options with one key (a provider name carrying a slash) cannot be told apart, so neither is chosen.
+		ok(m.modelSelectValue([{ provider: "a/b", id: "c", name: "1" }, { provider: "a", id: "b/c", name: "2" }], "a/b/c").error);
+		strictEqual(m.modelOptionKey({ provider: "provider-a", id: "model-x", name: "n" }), "provider-a/model-x");
+		// The row's apply path reads the resolved choice through widgetValue: the pair, the empty entry, and nothing else.
+		const modelField = m.editorFields(REGISTRY).find((f) => f.name === "model");
+		if (!modelField) throw new Error("model field missing");
+		deepStrictEqual(m.widgetValue(modelField, { provider: "provider-b", modelId: "model-x" }), { value: { provider: "provider-b", modelId: "model-x" } });
+		deepStrictEqual(m.widgetValue(modelField, ""), { value: undefined });
+		deepStrictEqual(m.widgetValue(modelField, undefined), { value: undefined });
+		for (const input of ["provider-b/model-x", { provider: "provider-b" }, { modelId: "model-x" }, { provider: " ", modelId: "model-x" }, 7, []]) ok(m.widgetValue(modelField, input as never).error, JSON.stringify(input));
+	} },
+	// Improvement 348 (A07): a legacy half pair the user did not touch is saved exactly as written beside other edits, and the pair check runs once the model is touched.
+	{ name: "an-untouched-partial-model-entry-is-saved-verbatim-beside-other-edits-and-validated-only-once-the-model-is-touched", run: ({ agents: m }) => {
+		const source = "---\nname: 면접관\ndescription: d\nmodel:\n  modelId: model-x\n---\nbody\n";
+		const state = m.editorState({ ...DETAIL, source, fields: { name: "면접관", description: "d", model: { modelId: "model-x" } }, origins: { name: "agent", description: "agent", model: "agent", "model.modelId": "agent" }, defaultsFields: {} }, "agent");
+		deepStrictEqual(m.validateEditor(state), []);
+		const edited = m.setField(state, "description", "e");
+		deepStrictEqual(m.validateEditor(edited), []);
+		strictEqual(m.composeSource(edited), "---\nname: 면접관\ndescription: e\nmodel:\n  modelId: model-x\n---\nbody\n");
+		strictEqual(m.unchangedSource({ ...state, serverSource: source }), true);
+		// Touching the pair brings the check back: a chosen pair and a cleared one pass, half a pair is refused.
+		deepStrictEqual(m.validateEditor(m.setField(state, "model", { provider: "provider-a", modelId: "model-x" })), []);
+		deepStrictEqual(m.validateEditor(m.setField(state, "model.provider", " ")).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.setField(state, "model", { modelId: "model-x" })).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.clearField(state, "model")), []);
+		strictEqual(m.composeSource(m.clearField(state, "model")), "---\nname: 면접관\ndescription: d\n---\nbody\n");
+		const named = m.setField(m.setField(m.editorState({ registry: REGISTRY }, "new"), "name", "n"), "description", "d");
+		deepStrictEqual(m.validateEditor(m.setField(named, "model.modelId", "x")).map((e) => e.name), ["model"]);
+		deepStrictEqual(m.validateEditor(m.setField(named, "model", { provider: "p", modelId: "x" })), []);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -994,6 +1120,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "export function editorFields" },
 	{ file: "web/agents.js", anchor: "export function topLevelKeys" },
 	{ file: "web/agents.js", anchor: "export function editorRows" },
+	{ file: "web/agents.js", anchor: "export function modelOptionKey" },
+	{ file: "web/agents.js", anchor: "export function modelSelection" },
+	{ file: "web/agents.js", anchor: "export function modelSelectValue" },
 	{ file: "web/agents.js", anchor: "export function composeSource" },
 	{ file: "web/agents.js", anchor: "export function validateEditor" },
 	{ file: "web/agents.js", anchor: "export function widgetValue" },
@@ -1040,6 +1169,16 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/agents.js", anchor: "function parsePlain(raw)" },
 	{ file: "web/agents.js", anchor: "function stripComment(line)" },
 	{ file: "src/hub.ts", anchor: "export function allowedAgentCommands" },
+];
+
+/** Improvement 348: the model row's regions alone, for the bounded second sample of test/mutation/agent-web.test.ts (12 mutants, 120 s). */
+export const MODEL_SELECT_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/agents.js", anchor: "export const FIELD_PRESENTATION" },
+	{ file: "web/agents.js", anchor: "export function editorRows" },
+	{ file: "web/agents.js", anchor: "export function modelOptionKey" },
+	{ file: "web/agents.js", anchor: "export function modelSelection" },
+	{ file: "web/agents.js", anchor: "export function modelSelectValue" },
+	{ file: "web/agents.js", anchor: "export function validateEditor" },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared: the web module beside `root`, src/hub.ts under `src`. */

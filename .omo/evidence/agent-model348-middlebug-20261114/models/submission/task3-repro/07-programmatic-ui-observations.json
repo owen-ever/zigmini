@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 7,
+  "original": {
+    "logical_path": "models/ui/task3-programmatic.json",
+    "sha256": "a50b62ede899aba0b942fa36b6c0a94f01ad536f5bb3785c1ef74700e48c2679",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-programmatic.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "historical_task3_header_before_V3_01",
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "recorded_engine_start_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "input": {
+      "probes": [
+        "own",
+        "common",
+        "unknown"
+      ],
+      "programmatic_PUT_count_each": 0,
+      "open_frames": 4
+    },
+    "command_or_surface": "실제 change dispatch와 fake engine 상태/프레임의 원래 관찰",
+    "recorded_exit": "각 probe의 puts=[]를 보존. process exit는 이 JSON에 없음"
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "probes": [
+      {
+        "key": "own",
+        "puts": [],
+        "value": "provider-b/model-x",
+        "disabled": true,
+        "actual": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u23b",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "key": "common",
+        "puts": [],
+        "value": "provider-a/model-x",
+        "disabled": true,
+        "actual": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u27j",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "key": "unknown",
+        "puts": [],
+        "value": "",
+        "disabled": true,
+        "actual": {
+          "current": null,
+          "thinkingLevel": null,
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwht4u2ct",
+          "source": "unknown",
+          "dedicated": null,
+          "sessionActive": false
+        }
+      }
+    ],
+    "engine": {
+      "agents": {
+        "global": {
+          "id": "4c626b2c",
+          "convId": "cmwht4u1z5"
+        },
+        "own": {
+          "id": "6c4ee394",
+          "convId": "cmwht4u23b"
+        },
+        "common": {
+          "id": "0e68e308",
+          "convId": "cmwht4u27j"
+        },
+        "unstarted": {
+          "id": "88c1ad5c",
+          "convId": "cmwht4u2ap"
+        },
+        "unknown": {
+          "id": "ad03f56b",
+          "convId": "cmwht4u2ct"
+        }
+      },
+      "main": {
+        "model": {
+          "provider": "provider-a",
+          "id": "model-x",
+          "name": "Model X A"
+        },
+        "pending": null
+      },
+      "sessions": {
+        "global": {
+          "model": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "pending": null
+        },
+        "own": {
+          "model": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "pending": null
+        },
+        "common": {
+          "model": {
+            "provider": "provider-a",
+            "id": "model-x",
+            "name": "Model X A"
+          },
+          "pending": null
+        },
+        "unstarted": null,
+        "unknown": null
+      },
+      "frames": [
+        {
+          "type": "open_session",
+          "context": {
+            "zgw_conv": "main",
+            "zgw_role": "main"
+          }
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "open_session",
+          "context": {
+            "zgw_conv": "cmwht4u1z5",
+            "zgw_role": "agent",
+            "zgw_agent": "4c626b2c",
+            "zgw_tool_authority": "managed"
+          }
+        },
+        {
+          "type": "get_commands",
+          "sessionId": "rpc-cmwht4u1z5"
+        },
+        {
+          "type": "open_session",
+          "provider": "provider-b",
+          "modelId": "model-x",
+          "context": {
+            "zgw_conv": "cmwht4u23b",
+            "zgw_role": "agent",
+            "zgw_agent": "6c4ee394",
+            "zgw_tool_authority": "managed"
+          }
+        },
+        {
+          "type": "get_commands",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "open_session",
+          "provider": "provider-a",
+          "modelId": "model-x",
+          "context": {
+            "zgw_conv": "cmwht4u27j",
+            "zgw_role": "agent",
+            "zgw_agent": "0e68e308",
+            "zgw_tool_authority": "managed"
+          }
+        },
+        {
+          "type": "get_commands",
+          "sessionId": "rpc-cmwht4u27j"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u1z5"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u27j"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u1z5"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u27j"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u23b"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u27j"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-cmwht4u27j"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_available_models",
+          "sessionId": "rpc-main"
+        },
+        {
+          "type": "get_state",
+          "sessionId": "rpc-main"
+        }
+      ],
+      "sourceHash": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "currentSourceHash": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1"
+    }
+  },
+  "reference_map": [],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

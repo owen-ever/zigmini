@@ -1,0 +1,7223 @@
+{
+ "kind": "Bug298OperatorChromeRecords",
+ "note": "Temporary check-page recorder on the isolated gateway (not committed). ga2zn5, mmq5zy: before the same-press fix (first press picks). ca8l3y: after the fix 78a1e45d (first press consumed, menu open; second press picks). Only capture-phase events plus PICK/VERDICT/load are kept.",
+ "sessions": {
+  "ga2zn5": [
+   {
+    "received": "2026-11-19T13:39:32.841Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 0,
+      "t": 1225.3,
+      "phase": "before",
+      "type": "focus",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 1,
+      "t": 1279.3,
+      "phase": "before",
+      "type": "click",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:33.805Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 4,
+      "t": 2235,
+      "phase": "before",
+      "type": "keydown",
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:33.873Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 7,
+      "t": 2309.5,
+      "phase": "before",
+      "type": "keyup",
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.138Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 10,
+      "t": 2581.3,
+      "phase": "before",
+      "type": "keydown",
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.224Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 13,
+      "t": 2643.3,
+      "phase": "before",
+      "type": "keyup",
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.423Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 16,
+      "t": 2862.6,
+      "phase": "before",
+      "type": "keydown",
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 18,
+      "t": 2866.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 20,
+      "t": 2866.4,
+      "phase": "before",
+      "type": "input",
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.423Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:34.424Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:34.525Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 25,
+      "t": 2969.7,
+      "phase": "before",
+      "type": "keyup",
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.990Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 28,
+      "t": 3422.5,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 30,
+      "t": 3431.5,
+      "phase": "before",
+      "type": "compositionstart",
+      "data": "",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 32,
+      "t": 3431.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 34,
+      "t": 3431.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 36,
+      "t": 3432,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:34.991Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:34.991Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:34.991Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:34.991Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.063Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 43,
+      "t": 3507.8,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": true,
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.070Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 46,
+      "t": 3511.5,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 48,
+      "t": 3520.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 50,
+      "t": 3520.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 52,
+      "t": 3520.5,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.070Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.070Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.070Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.146Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 58,
+      "t": 3589.6,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.161Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 61,
+      "t": 3603.3,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 63,
+      "t": 3611.8,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 65,
+      "t": 3611.8,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 67,
+      "t": 3612,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.162Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.162Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.162Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.267Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 73,
+      "t": 3704.8,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.579Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 76,
+      "t": 4020.4,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 78,
+      "t": 4023.7,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 80,
+      "t": 4023.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 82,
+      "t": 4023.9,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.579Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.579Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.579Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.653Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 88,
+      "t": 4097.2,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 84,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.681Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 91,
+      "t": 4122.8,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 93,
+      "t": 4129.5,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 95,
+      "t": 4129.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 97,
+      "t": 4129.6,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 99,
+      "t": 4129.7,
+      "phase": "before",
+      "type": "compositionend",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 101,
+      "t": 4130.4,
+      "phase": "before",
+      "type": "compositionstart",
+      "data": "",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 103,
+      "t": 4130.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 105,
+      "t": 4130.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 107,
+      "t": 4130.5,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.681Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.681Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.681Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.681Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.682Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.682Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.682Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.682Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.754Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 118,
+      "t": 4198,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 85,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.807Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 121,
+      "t": 4245.6,
+      "phase": "before",
+      "type": "keydown",
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 123,
+      "t": 4248.7,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 125,
+      "t": 4248.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 127,
+      "t": 4248.9,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:35.807Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.807Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.807Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:35.879Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 133,
+      "t": 4321.6,
+      "phase": "before",
+      "type": "keyup",
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:36.722Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 136,
+      "t": 5158.2,
+      "phase": "before",
+      "type": "keydown",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 138,
+      "t": 5164.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 140,
+      "t": 5164.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 142,
+      "t": 5164.4,
+      "phase": "before",
+      "type": "input",
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 144,
+      "t": 5164.5,
+      "phase": "before",
+      "type": "compositionend",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 146,
+      "t": 5158.2,
+      "phase": "before",
+      "type": "keyup",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 148,
+      "t": 5158.2,
+      "phase": "before",
+      "type": "keydown",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ga2zn5",
+      "n": 149,
+      "t": 5165.1,
+      "phase": "before",
+      "type": "input",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:36.722Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.723Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.723Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.723Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.723Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.723Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:39:36.804Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 158,
+      "t": 5247.7,
+      "phase": "before",
+      "type": "keyup",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:37.160Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 161,
+      "t": 5596.8,
+      "phase": "before",
+      "type": "keydown",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:37.254Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 164,
+      "t": 5699.1,
+      "phase": "before",
+      "type": "keyup",
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:39:43.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 167,
+      "t": 10606.5,
+      "phase": "before",
+      "type": "blur",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:40:02.813Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 168,
+      "t": 31237.5,
+      "phase": "before",
+      "type": "focus",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:40:05.610Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ga2zn5",
+      "n": 169,
+      "t": 33213.9,
+      "phase": "before",
+      "type": "blur",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   }
+  ],
+  "mmq5zy": [
+   {
+    "received": "2026-11-19T13:47:22.548Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 0,
+      "phase": "load"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:23.542Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:23.762Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 18,
+      "t": 1258.4,
+      "phase": "before",
+      "type": "pointerdown",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 21,
+      "t": 1260.5,
+      "phase": "before",
+      "type": "focus",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:23.886Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 23,
+      "t": 1378.5,
+      "phase": "before",
+      "type": "click",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:24.021Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 27,
+      "t": 1517.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 29,
+      "t": 1521.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 31,
+      "t": 1521.7,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:24.022Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:24.022Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:24.170Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 37,
+      "t": 1668.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:25.311Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 40,
+      "t": 2810.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:25.436Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 43,
+      "t": 2928.7,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:25.862Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 46,
+      "t": 3361.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "d",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 48,
+      "t": 3363.2,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "d",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 50,
+      "t": 3363.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "d",
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:25.862Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:25.863Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:25.969Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 56,
+      "t": 3467,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "d",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": false,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.003Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 59,
+      "t": 3500,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "h",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": false,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 61,
+      "t": 3502,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "h",
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 63,
+      "t": 3502.2,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "h",
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:8"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.003Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.003Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.078Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 69,
+      "t": 3576.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "h",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": false,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.103Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 72,
+      "t": 3602.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "q",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": false,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 74,
+      "t": 3603.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "q",
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 76,
+      "t": 3603.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "q",
+      "value": "/dhq",
+      "sel": 4,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.104Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.104Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.210Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 82,
+      "t": 3709.6,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "q",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": false,
+      "value": "/dhq",
+      "sel": 4,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.386Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 85,
+      "t": 3886.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/dhq",
+      "sel": 4,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 87,
+      "t": 3887.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/dhq",
+      "sel": 4,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 89,
+      "t": 3887.8,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.386Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.427Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 95,
+      "t": 3932.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 98,
+      "t": 4051.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 100,
+      "t": 4052.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/dh",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 102,
+      "t": 4052.7,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.595Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 108,
+      "t": 4098.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 111,
+      "t": 4202,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 113,
+      "t": 4203.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/d",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:8"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 115,
+      "t": 4203.2,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:8"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.762Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 121,
+      "t": 4261.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.937Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 124,
+      "t": 4384.9,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "CapsLock",
+      "code": "CapsLock",
+      "keyCode": 20,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 127,
+      "t": 4458.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Unidentified",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 129,
+      "t": 4458.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 131,
+      "t": 4462.4,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 134,
+      "t": 4462.5,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 136,
+      "t": 4462.8,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 138,
+      "t": 4462.9,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:26.964Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.020Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 146,
+      "t": 4517,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 148,
+      "t": 4520.9,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 150,
+      "t": 4520.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 152,
+      "t": 4521,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.020Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.020Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.020Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.052Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 158,
+      "t": 4549.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.099Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 161,
+      "t": 4591.6,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.107Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 164,
+      "t": 4609.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 166,
+      "t": 4612.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 168,
+      "t": 4612.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 170,
+      "t": 4612.4,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.107Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.107Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.107Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.203Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 176,
+      "t": 4701.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.273Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 179,
+      "t": 4776.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 181,
+      "t": 4779.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 183,
+      "t": 4779.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 185,
+      "t": 4779.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.273Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.273Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.273Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.353Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 191,
+      "t": 4849.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 84,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 194,
+      "t": 4863,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 196,
+      "t": 4871.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 198,
+      "t": 4871.6,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 200,
+      "t": 4871.8,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 202,
+      "t": 4871.8,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 205,
+      "t": 4872.4,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 208,
+      "t": 4872.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 210,
+      "t": 4872.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 212,
+      "t": 4872.5,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.366Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.367Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.367Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.367Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.428Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 223,
+      "t": 4926.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 85,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.441Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 226,
+      "t": 4942,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 228,
+      "t": 4946.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 230,
+      "t": 4946.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 232,
+      "t": 4946.4,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:27.441Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.441Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.441Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:27.529Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 238,
+      "t": 5026.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:28.487Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 241,
+      "t": 5987,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 243,
+      "t": 5993.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 245,
+      "t": 5993.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 247,
+      "t": 5993.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 249,
+      "t": 5993.3,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 252,
+      "t": 5987,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 254,
+      "t": 5987,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 255,
+      "t": 5994,
+      "phase": "before",
+      "type": "input",
+      "trusted": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 256,
+      "phase": "PICK",
+      "value": "/옵션",
+      "inPress": true
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:28.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.496Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 264,
+      "phase": "VERDICT",
+      "press": 1,
+      "pick": "/옵션",
+      "send": false,
+      "menu": "hidden",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "실패: 첫 Enter에서 /옵션 선택됨 | 조합을 끝내는 Enter가 메뉴 항목을 골랐습니다 (버그 298 남음)"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:28.496Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.496Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:28.611Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 267,
+      "t": 6108.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 269,
+      "phase": "VERDICT",
+      "press": 2,
+      "pick": "/옵션",
+      "send": false,
+      "menu": "hidden",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "Enter #2: /옵션 선택됨 (메뉴에서) → 통과 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:28.611Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:36.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 271,
+      "t": 14402.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:36.994Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 274,
+      "t": 14492.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "mmq5zy",
+      "n": 276,
+      "phase": "VERDICT",
+      "press": 3,
+      "pick": null,
+      "send": true,
+      "menu": "hidden",
+      "value": "",
+      "composedSince": true,
+      "text": "Enter #3: 메뉴 없이 전송됨 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:36.994Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:47:45.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 278,
+      "t": 21396.8,
+      "phase": "before",
+      "type": "blur",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:47:54.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:48:24.238Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:48:54.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:49:24.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:49:54.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:50:24.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:50:54.230Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:51:24.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:51:54.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:52:24.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:52:54.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:53:12.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:53:14.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:53:24.230Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:53:54.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:54:24.237Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:54:54.233Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:55:24.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:55:54.233Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:56:24.234Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:56:54.236Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:57:24.233Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:57:54.234Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:58:24.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:58:54.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:23.128Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 317,
+      "t": 720605.5,
+      "phase": "before",
+      "type": "focus",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:23.542Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:24.202Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 319,
+      "t": 721698.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Meta",
+      "code": "MetaLeft",
+      "keyCode": 91,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:24.298Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "mmq5zy",
+      "n": 322,
+      "t": 721790.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "r",
+      "code": "KeyR",
+      "keyCode": 82,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   }
+  ],
+  "ca8l3y": [
+   {
+    "received": "2026-11-19T13:59:24.341Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 0,
+      "phase": "load"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:25.339Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:25.604Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 18,
+      "t": 1302.7,
+      "phase": "before",
+      "type": "pointerdown",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 21,
+      "t": 1305.5,
+      "phase": "before",
+      "type": "focus",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:25.728Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 23,
+      "t": 1424,
+      "phase": "before",
+      "type": "click",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:25.796Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 27,
+      "t": 1490.1,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 29,
+      "t": 1493.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 31,
+      "t": 1493.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:25.796Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:25.796Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:25.894Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 37,
+      "t": 1592.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 40,
+      "t": 2192.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅎ",
+      "code": "KeyG",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 42,
+      "t": 2195.4,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 45,
+      "t": 2195.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅎ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 47,
+      "t": 2195.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅎ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 49,
+      "t": 2196,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅎ",
+      "value": "/ㅎ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.495Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.553Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 56,
+      "t": 2252.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/ㅎ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 58,
+      "t": 2257.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "호",
+      "value": "/ㅎ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 60,
+      "t": 2257.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "호",
+      "value": "/ㅎ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 62,
+      "t": 2257.7,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "호",
+      "value": "/호",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.554Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.586Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 68,
+      "t": 2283.8,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅎ",
+      "code": "KeyG",
+      "keyCode": 71,
+      "isComposing": true,
+      "value": "/호",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.627Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 71,
+      "t": 2327.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅏ",
+      "code": "KeyK",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/호",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 73,
+      "t": 2332.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "화",
+      "value": "/호",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 75,
+      "t": 2332.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "화",
+      "value": "/호",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 77,
+      "t": 2332.4,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "화",
+      "value": "/화",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.627Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.628Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.628Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.678Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 83,
+      "t": 2374.7,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": true,
+      "value": "/화",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 86,
+      "t": 2402.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄱ",
+      "code": "KeyR",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/화",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 88,
+      "t": 2407.9,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "확",
+      "value": "/화",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 90,
+      "t": 2408,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "확",
+      "value": "/화",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 92,
+      "t": 2408.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "확",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.704Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:26.769Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 98,
+      "t": 2466.4,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅏ",
+      "code": "KeyK",
+      "keyCode": 75,
+      "isComposing": true,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:26.794Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 101,
+      "t": 2492.1,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄱ",
+      "code": "KeyR",
+      "keyCode": 82,
+      "isComposing": true,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 104,
+      "t": 2749.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 106,
+      "t": 2757.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "확",
+      "value": "/확",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 108,
+      "t": 2757.3,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "확",
+      "value": "/확",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 110,
+      "t": 2757.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "확",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 112,
+      "t": 2757.4,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "확",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 115,
+      "t": 2757.9,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 118,
+      "t": 2758,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㄴ",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 120,
+      "t": 2758,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㄴ",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 122,
+      "t": 2758.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㄴ",
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.061Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.062Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.062Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.111Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 133,
+      "t": 2808.4,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.411Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 136,
+      "t": 3109.4,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 138,
+      "t": 3115.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㄴ",
+      "value": "/확ㄴ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 140,
+      "t": 3115.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㄴ",
+      "value": "/확ㄴ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 142,
+      "t": 3115.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㄴ",
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 144,
+      "t": 3115.2,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "ㄴ",
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 147,
+      "t": 3109.4,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 149,
+      "t": 3109.4,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 151,
+      "t": 3115.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/확ㄴ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 153,
+      "t": 3116,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.412Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.469Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 165,
+      "t": 3167.7,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.561Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 168,
+      "t": 3257.9,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 170,
+      "t": 3261.6,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 173,
+      "t": 3261.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 175,
+      "t": 3261.8,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 177,
+      "t": 3261.9,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.561Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.561Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.561Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.561Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.636Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 184,
+      "t": 3332.4,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": true,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.669Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 187,
+      "t": 3365.7,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅣ",
+      "code": "KeyL",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 189,
+      "t": 3368.7,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "이",
+      "value": "/확ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 191,
+      "t": 3368.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "이",
+      "value": "/확ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 193,
+      "t": 3368.9,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "이",
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.669Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.669Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.669Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.744Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 199,
+      "t": 3441.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅣ",
+      "code": "KeyL",
+      "keyCode": 76,
+      "isComposing": true,
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.769Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 202,
+      "t": 3467.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 204,
+      "t": 3473.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "인",
+      "value": "/확이",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 206,
+      "t": 3473.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "인",
+      "value": "/확이",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 208,
+      "t": 3473.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "인",
+      "value": "/확인",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:27.770Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.770Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.770Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:27.844Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 214,
+      "t": 3542.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/확인",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.120Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 217,
+      "t": 3816,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확인",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 219,
+      "t": 3819.7,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "이",
+      "value": "/확인",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 221,
+      "t": 3819.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "이",
+      "value": "/확인",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 223,
+      "t": 3819.8,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "이",
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.120Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.120Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.120Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.161Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 229,
+      "t": 3858.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": true,
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.280Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 232,
+      "t": 3977.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확이",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 234,
+      "t": 3984.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/확이",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 236,
+      "t": 3984.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확이",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 238,
+      "t": 3984.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.280Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.280Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.280Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.328Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 244,
+      "t": 4024.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": true,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 247,
+      "t": 4127.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 249,
+      "t": 4134.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 251,
+      "t": 4134.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 253,
+      "t": 4134.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 255,
+      "t": 4134.2,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "ㅇ",
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 258,
+      "t": 4127.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 260,
+      "t": 4127.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 262,
+      "t": 4134.6,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/확ㅇ",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 264,
+      "t": 4134.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.437Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.438Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.469Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 276,
+      "t": 4172.8,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.571Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 279,
+      "t": 4266,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 281,
+      "t": 4268.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/확",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:0"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 283,
+      "t": 4269.2,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:0"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.571Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.571Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.628Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 289,
+      "t": 4324.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.836Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 292,
+      "t": 4532.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 294,
+      "t": 4536.3,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 297,
+      "t": 4536.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 299,
+      "t": 4536.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 301,
+      "t": 4536.7,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.836Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.836Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.836Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.836Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.936Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 308,
+      "t": 4624.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 310,
+      "t": 4632.8,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 312,
+      "t": 4632.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 314,
+      "t": 4633.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 316,
+      "t": 4640.7,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:28.937Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.937Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.937Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:28.937Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.004Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 323,
+      "t": 4700.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 325,
+      "t": 4708.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 327,
+      "t": 4708.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 329,
+      "t": 4708.2,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.004Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.004Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.004Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.011Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 335,
+      "t": 4714.6,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.144Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 338,
+      "t": 4848.1,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.169Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 341,
+      "t": 4864.3,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 343,
+      "t": 4867.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 345,
+      "t": 4867.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 347,
+      "t": 4867.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.170Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.170Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.170Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 353,
+      "t": 4957.6,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 355,
+      "t": 4965.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 357,
+      "t": 4965.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 359,
+      "t": 4965.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 361,
+      "t": 4965.3,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 364,
+      "t": 4965.8,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 367,
+      "t": 4965.8,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 369,
+      "t": 4965.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 371,
+      "t": 4965.9,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.262Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.263Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.263Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.263Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.269Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 382,
+      "t": 4972.8,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 84,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.327Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 385,
+      "t": 5027.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 85,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.344Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 388,
+      "t": 5044,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 390,
+      "t": 5049,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 392,
+      "t": 5049,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 394,
+      "t": 5049.2,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:29.345Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.345Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.345Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:29.419Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 400,
+      "t": 5119.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 403,
+      "t": 6077.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 405,
+      "t": 6090.4,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 407,
+      "t": 6090.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 409,
+      "t": 6090.4,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 411,
+      "t": 6090.4,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 414,
+      "t": 6077.8,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 416,
+      "t": 6077.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.387Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.388Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:30.452Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 425,
+      "t": 6152.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 427,
+      "phase": "VERDICT",
+      "press": 1,
+      "pick": null,
+      "send": false,
+      "menu": "open:1",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "Enter #1: 조합만 끝남 / 메뉴 열림 → 정상 | 다음 Enter로 메뉴에서 고릅니다"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:30.452Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:32.837Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 429,
+      "t": 8540.9,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 430,
+      "t": 8542.8,
+      "phase": "before",
+      "type": "input",
+      "trusted": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 431,
+      "phase": "PICK",
+      "value": "/옵션",
+      "inPress": true
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:32.846Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:32.944Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 435,
+      "t": 8642.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 437,
+      "phase": "VERDICT",
+      "press": 2,
+      "pick": "/옵션",
+      "send": false,
+      "menu": "hidden",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "Enter #2: /옵션 선택됨 (메뉴에서) → 통과 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:32.944Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:35.845Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 439,
+      "t": 11539.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:35.944Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 442,
+      "t": 11643.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 444,
+      "phase": "VERDICT",
+      "press": 3,
+      "pick": null,
+      "send": true,
+      "menu": "hidden",
+      "value": "",
+      "composedSince": true,
+      "text": "Enter #3: 메뉴 없이 전송됨 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:35.944Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:37.962Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 446,
+      "t": 13657.9,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 448,
+      "t": 13661.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:37.962Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.020Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 452,
+      "t": 13715.8,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.136Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 455,
+      "t": 13833.1,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 457,
+      "t": 13836.6,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "deleteContentBackward",
+      "data": null,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.137Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.211Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 461,
+      "t": 13907.7,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Backspace",
+      "code": "Backspace",
+      "keyCode": 8,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.486Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 464,
+      "t": 14177.9,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 466,
+      "t": 14183.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 468,
+      "t": 14184,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": false,
+      "inputType": "insertText",
+      "data": "/",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.486Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.486Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.586Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 474,
+      "t": 14282.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "/",
+      "code": "Slash",
+      "keyCode": 191,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 477,
+      "t": 14600.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 229,
+      "isComposing": false,
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 479,
+      "t": 14603.3,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "open:12"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 482,
+      "t": 14603.3,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 484,
+      "t": 14603.4,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 486,
+      "t": 14603.6,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "ㅇ",
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.903Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.961Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 493,
+      "t": 14657.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/ㅇ",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 495,
+      "t": 14660.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 497,
+      "t": 14660.6,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/ㅇ",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 499,
+      "t": 14660.9,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "오",
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:38.961Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.961Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.961Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:38.977Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 505,
+      "t": 14675.5,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅇ",
+      "code": "KeyD",
+      "keyCode": 68,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.036Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 508,
+      "t": 14735.5,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/오",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 510,
+      "t": 14740.9,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 512,
+      "t": 14740.9,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/오",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 514,
+      "t": 14741.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.036Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.036Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.037Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.069Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 520,
+      "t": 14766.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅗ",
+      "code": "KeyH",
+      "keyCode": 72,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.161Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 523,
+      "t": 14853.1,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅂ",
+      "code": "KeyQ",
+      "keyCode": 81,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.228Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 526,
+      "t": 14927.7,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 528,
+      "t": 14933.6,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 530,
+      "t": 14933.6,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옵",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 532,
+      "t": 14933.7,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옶",
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.229Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.229Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.229Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.293Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 538,
+      "t": 14990.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옶",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 540,
+      "t": 14998,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 542,
+      "t": 14998,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옶",
+      "sel": 1,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 544,
+      "t": 14998.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 546,
+      "t": 14998.2,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "옵",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 549,
+      "t": 14998.6,
+      "phase": "before",
+      "type": "compositionstart",
+      "trusted": true,
+      "data": "",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 552,
+      "t": 14998.7,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 554,
+      "t": 14998.7,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 556,
+      "t": 14998.8,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "셔",
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.293Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.293Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.294Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.319Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 567,
+      "t": 15018,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅅ",
+      "code": "KeyT",
+      "keyCode": 84,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.369Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 570,
+      "t": 15066.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㅕ",
+      "code": "KeyU",
+      "keyCode": 85,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.403Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 573,
+      "t": 15095.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵셔",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 575,
+      "t": 15106.1,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 577,
+      "t": 15106.1,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵셔",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 579,
+      "t": 15106.3,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.403Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.403Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.403Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.469Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 585,
+      "t": 15169.3,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "ㄴ",
+      "code": "KeyS",
+      "keyCode": 83,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.912Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 588,
+      "t": 15603,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 229,
+      "isComposing": true,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 590,
+      "t": 15611.5,
+      "phase": "before",
+      "type": "compositionupdate",
+      "trusted": true,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 592,
+      "t": 15611.5,
+      "phase": "before",
+      "type": "beforeinput",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 2,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 594,
+      "t": 15611.5,
+      "phase": "before",
+      "type": "input",
+      "trusted": true,
+      "isComposing": true,
+      "inputType": "insertCompositionText",
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 596,
+      "t": 15611.6,
+      "phase": "before",
+      "type": "compositionend",
+      "trusted": false,
+      "data": "션",
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 599,
+      "t": 15603,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 601,
+      "t": 15603,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.912Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.912Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.912Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.912Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.913Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.913Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:39.994Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 610,
+      "t": 15692.9,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 612,
+      "phase": "VERDICT",
+      "press": 1,
+      "pick": null,
+      "send": false,
+      "menu": "open:1",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "Enter #1: 조합만 끝남 / 메뉴 열림 → 정상 | 다음 Enter로 메뉴에서 고릅니다"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:39.994Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:42.104Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 614,
+      "t": 17807.8,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 615,
+      "t": 17810.1,
+      "phase": "before",
+      "type": "input",
+      "trusted": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "open:1"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 616,
+      "phase": "PICK",
+      "value": "/옵션",
+      "inPress": true
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:42.111Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:42.202Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 620,
+      "t": 17901,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 622,
+      "phase": "VERDICT",
+      "press": 2,
+      "pick": "/옵션",
+      "send": false,
+      "menu": "hidden",
+      "value": "/옵션",
+      "composedSince": true,
+      "text": "Enter #2: /옵션 선택됨 (메뉴에서) → 통과 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:42.203Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:42.778Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 624,
+      "t": 18468.2,
+      "phase": "before",
+      "type": "keydown",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "/옵션",
+      "sel": 3,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:42.894Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 627,
+      "t": 18591.2,
+      "phase": "before",
+      "type": "keyup",
+      "trusted": true,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "isComposing": false,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     },
+     {
+      "s": "ca8l3y",
+      "n": 629,
+      "phase": "VERDICT",
+      "press": 3,
+      "pick": null,
+      "send": true,
+      "menu": "hidden",
+      "value": "",
+      "composedSince": true,
+      "text": "Enter #3: 메뉴 없이 전송됨 | "
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:42.894Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   },
+   {
+    "received": "2026-11-19T13:59:49.232Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": [
+     {
+      "s": "ca8l3y",
+      "n": 631,
+      "t": 23211.7,
+      "phase": "before",
+      "type": "blur",
+      "trusted": true,
+      "value": "",
+      "sel": 0,
+      "prevented": false,
+      "menu": "hidden"
+     }
+    ]
+   },
+   {
+    "received": "2026-11-19T13:59:56.231Z",
+    "ua": "Chrome 154 on macOS (user agent string removed)",
+    "events": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,72 @@
+{
+  "kind": "Task3RealSurfaceHappyEvidence",
+  "classification": "CONFIRMED",
+  "source_binding": "task-3-source.json",
+  "surface": "실제 소유 작업트리 게이트웨이와 변경 없는 startSessionRpc wire fixture, 소유 Aside 탭입니다.",
+  "native_or_paid_model_calls": 0,
+  "before": {
+    "app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "captures": 16,
+    "cases": ["main", "own"],
+    "observation": "ui/task3-before-observations.json",
+    "sha256": "8222e6fb57266463c61bf799dce6906a42d362fd73e36e4510a1db1cdbaa7ba5",
+    "tour": "실제 Skip 버튼으로 닫았습니다. CSS로 가리지 않았습니다."
+  },
+  "after": {
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "captures": 48,
+    "cases": ["main", "global", "own", "common", "unstarted", "unknown"],
+    "viewports_css": [[1280, 900], [390, 844]],
+    "media": ["light", "dark"],
+    "languages": ["en", "ko"],
+    "dpr": 2,
+    "observation": "ui/task3-after-observations.json",
+    "sha256": "58bc2b424216e72cfd74430a2acb1c26c519aa8443d5e40e2c8ae5757fda3cb0",
+    "viewport_mismatches": 0,
+    "document_horizontal_overflow": 0,
+    "capture_pattern": "ui/task3-after-<case>-<language>-<width>-<media>.png",
+    "before_pair_pattern": "ui/task3-before-<main|own>-<language>-<width>-<media>.png",
+    "paint_signal": "마지막 행렬은 requestAnimationFrame 신호 뒤에 캡처했습니다. 고정 sleep은 없습니다."
+  },
+  "programmatic_guard": {
+    "observation": "ui/task3-programmatic.json",
+    "sha256": "a50b62ede899aba0b942fa36b6c0a94f01ad536f5bb3785c1ef74700e48c2679",
+    "cases": ["own", "common", "unknown"],
+    "disabled_property_temporarily_cleared_by_probe": true,
+    "actual_change_event_dispatched": true,
+    "PUT_count_each": 0,
+    "model_change_RPC_count": 0,
+    "stored_engine_states_unchanged": true,
+    "unstarted_open_count": 0,
+    "unknown_open_count": 0
+  },
+  "real_model_states": {
+    "main": {"provider": "provider-a", "id": "model-x"},
+    "global": {"provider": "provider-a", "id": "model-x"},
+    "own": {"provider": "provider-b", "id": "model-x"},
+    "common": {"provider": "provider-a", "id": "model-x"},
+    "unstarted": null,
+    "unknown": null,
+    "basis": "프로그램 방식 변경 전후의 실제 wire fixture 상태와 scoped GET을 함께 기록했습니다."
+  },
+  "design_result": {
+    "new_tokens_or_css": 0,
+    "reused_controls": ["model-select", "model-pending"],
+    "palette": "밝은/어두운 media 요청 모두 기존 어두운 팔레트입니다. 밝은 테마 구현을 주장하지 않습니다.",
+    "native_clipping": "영문 지정 suffix와 긴 상태 안내는 기존 최대 너비에서 잘릴 수 있습니다. 전체 DOM/접근성 문자열은 보존됐습니다.",
+    "mobile_scope": "390x844 너비 검증입니다. 실제 폰이나 touch-device 에뮬레이션을 시험했다고 주장하지 않습니다.",
+    "WCAG_2_2_AA": "전체 인증하지 않았습니다.",
+    "accessibility_checks": {
+      "contrast": "수치 측정 미실행",
+      "focus": "전체 Tab 순서·모든 ring 캡처 미실행",
+      "target_size": "관측한 선택창은 25 CSS px 높이입니다. 포인터 최소 24px는 넘지만 44px 터치 지침은 충족하지 않습니다.",
+      "keyboard": "실제 native select 변경은 수행했습니다. 전체 키보드 경로 검증은 별도입니다.",
+      "reflow": "요청된 390/1280 너비에서 문서 가로 넘침 0. 확대 텍스트 전체 검증은 별도입니다.",
+      "drag_auth_help_entry": "새 흐름이 없습니다.",
+      "state_stability": "상태별 DOM과 실제 화면을 보존했습니다. 전체 컨트롤 상태 크기 동등성을 주장하지 않습니다.",
+      "system_and_surfaces": "기존 디자인 토큰과 원래 컨트롤을 유지했습니다."
+    },
+    "independent_visual_approval": false,
+    "reason": "계약상 생산자는 재위임하지 않습니다. 독립 검증자는 root의 별도 노드입니다."
+  }
+}

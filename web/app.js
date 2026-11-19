@@ -20,7 +20,7 @@ import {
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
-import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
+import { commandInsertText, filterCommands, slashComposition, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
@@ -54,7 +54,7 @@ import { AUDIT_LINES, auditView, cleanRequest, cleanResultLine, formatBytes, gcV
 import {
 	advanceUpload, applyAgentApplied, freshListAnswer, reconcileAgents, applyAgentUpdate, APPLY_WAIT_MS, applyLine, applyNowShown, applyNowTarget, applyWatch, capabilities, clearField, cloneRequest, composeSource, createDraftSaver, createPreviewRequester, DEFAULTS_PATH, DRAFT_REOPEN_WAIT_MS, DELETE_HINT, deletableFile, deleteEnabled, deleteRequest, discardDraftRequest, downloadable, downloadPath, draftLoadRequest,
 	draftFileList, draftRequest, draftRows, DRAFTS_PATH, editorRows, editorState, editorUpdateAction, fileDeleteRequest, fileRestoreRequest, fileTrashLabel, fileTrashPath, fileTrashRows, modifiedLabel, nextUpload, queuedUploadRows, retryUpload, turnEndRefreshes, UPLOAD_MAX_BYTES, uploadRows, uploadsAfterCreate, uploadStateLine,
-	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
+	EMPTY_AGENTS_LINE, EMPTY_TRASH_LINE, errorLine, fileAreas, fileRows, filesPath, headerView, lastDailyLine, mainConversations, modelSelection, modelSelectValue, newDraftId, PREVIEW_DELAY_MS, previewRequest, previewState, shownConversation, AGENTS_PATH,
 	restoreOutcome, restoreRequest, roleGuideItems, rotateRequest, saveErrorLine, saveOutcome, saveRequest, setBody, setField, setUnknownRaw, sidebarItems, skillOptions, sourceUploadPath, speakerView, STALE_TITLE, staleNotice, TRASH_PATH, trashRows,
 	unchangedSource, uploadedLine, validateEditor, widgetValue,
 	accessSummary, applyRevoke, classifyEdit, editLine, editRequest, interpretPermissionResponse, parseScopeText, policyEventStale, revokeAllRequest, revokeLine, revokeRequest,
@@ -1567,6 +1567,7 @@ function selectConversation(requested, resume = false) {
 		resetSlashCommands();
 	}
 	state.current = id;
+	void loadModels();
 	if (changing) restoreDocumentDraftView();
 	documents.close();
 	documents.render();
@@ -1705,6 +1706,7 @@ function onServerEvent(e, generation, statusGeneration) {
 	for (const wait of applyWaits) wait(e);
 	if (reconcileAgents(e, agentState.list)) void loadAgents();
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
+	if (e.conv === state.current && ["agent.applied", "session.rotated", "turn.completed"].includes(e.type)) void loadModels();
 	switch (e.type) {
 		case "state.snapshot":
 			documents.snapshot(e.data);
@@ -1768,6 +1770,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "agent.updated":
 			receiveAgentUpdate(e.data);
+			if (state.current !== "main") void loadModels();
 			return;
 		case "agent.applied":
 			receiveAgentApplied(e.conv, e.data);
@@ -1839,7 +1842,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			else if (e.data?.state === "done") systemLine(t("voice.installDone"));
 			return;
 		case "model.changed":
-			renderModels(e.data);
+			if (state.current === "main") {
+				modelLoad += 1;
+				renderModels(e.data);
+			} else void loadModels();
 			return;
 		case "ui-language.updated":
 			applyUiLanguage(e.data);
@@ -2068,7 +2074,11 @@ function setOmo(status) {
 	omoStatus = status;
 	renderOmo();
 	if (status === "ready") void loadModels();
-	else modelSelect.disabled = true;
+	else {
+		modelLoad += 1;
+		modelReady = false;
+		modelSelect.disabled = true;
+	}
 }
 
 function renderOmo() {
@@ -2081,60 +2091,153 @@ function renderOmo() {
 
 // ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
 const modelSelect = $("model-select");
+const modelDesignated = $("model-designated");
 const modelPending = $("model-pending");
 const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
 let modelInfo = null;
+let modelConv = null;
+let modelLoad = 0;
+let modelReady = false;
+const FOLLOW_GLOBAL = "follow-global";
 
 function renderModels(info) {
+	if ((info.conv ?? "main") !== state.current) return;
 	modelInfo = info;
+	modelConv = state.current;
+	modelReady = true;
 	modelSelect.replaceChildren();
-	const groups = new Map();
-	for (const m of info.options) {
-		if (!groups.has(m.provider)) groups.set(m.provider, []);
-		groups.get(m.provider).push(m);
+	const source = state.current === "main" ? "global" : info.source;
+	// Command21: "conversation" (this conversation's own model) is changeable like global; only its PUT is scoped.
+	const changeable = source === "global" || source === "conversation";
+	const designated = source === "dedicated" ? info.dedicated : null;
+	// Command27 (N5): an undesignated agent conversation can drop its own choice and follow the global model again.
+	const followable = changeable && state.current !== "main" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);
+	const following = followable && source === "global";
+	modelDesignated.hidden = !designated;
+	modelDesignated.textContent = t("model.designatedStatus");
+	const selected = designated ?? info.current ?? info.choice ?? null;
+	if (source === "dedicated" && designated) {
+		modelSelect.append(new Option(designated.name, `${designated.provider}/${designated.id}`));
+	} else if (!changeable) {
+		modelSelect.append(new Option(t("model.unknown"), ""));
+	} else {
+		const groups = new Map();
+		for (const m of info.options) {
+			if (!groups.has(m.provider)) groups.set(m.provider, []);
+			groups.get(m.provider).push(m);
+		}
+		if (followable) modelSelect.append(new Option(t("model.followGlobal"), FOLLOW_GLOBAL));
+		// F3: an agent conversation that does not follow global and has no model yet still shows the placeholder.
+		if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
+		for (const [provider, models] of groups) {
+			const group = document.createElement("optgroup");
+			group.label = PROVIDER_LABELS[provider] ?? provider;
+			for (const m of models) group.append(new Option(m.name, `${m.provider}/${m.id}`));
+			modelSelect.append(group);
+		}
+		if (selected && !info.options.some(m => m.provider === selected.provider && m.id === selected.id)) {
+			const existing = new Option(selected.name, `${selected.provider}/${selected.id}`);
+			existing.disabled = true;
+			modelSelect.append(existing);
+		}
 	}
-	for (const [provider, models] of groups) {
-		const group = document.createElement("optgroup");
-		group.label = PROVIDER_LABELS[provider] ?? provider;
-		for (const m of models) group.append(new Option(m.name, `${m.provider}/${m.id}`));
-		modelSelect.append(group);
+	modelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : "";
+	modelSelect.title = designated ? t("model.designated", { name: `${designated.name} (${designated.provider}/${designated.id})` })
+		: info.current ? t("model.current", { name: info.current.name }) : t("model.title");
+	const notices = [];
+	if (!changeable && !designated) notices.push(t("model.unknown"));
+	if (info.sessionActive === false) notices.push(t("model.notStarted"));
+	else if (designated && (!info.current || designated.provider !== info.current.provider || designated.id !== info.current.id)) {
+		notices.push(info.current ? t("model.current", { name: info.current.name }) : t("model.unknown"));
 	}
-	if (info.current) modelSelect.value = `${info.current.provider}/${info.current.id}`;
-	modelSelect.title = info.current ? t("model.current", { name: info.current.name }) : t("model.title");
-	// A held switch stays on the current model until the next message compacts the context for the target.
 	const pending = info.pending ?? null;
-	modelPending.hidden = !pending;
 	if (pending) {
-		modelPending.textContent = t("model.pending", { name: pending.name });
-		modelPending.title = t("model.pending.tip", { name: pending.name, current: info.current?.name ?? t("model.currentFallback") });
+		notices.push(t("model.pending", { name: pending.name }));
 		modelSelect.title += t("model.pendingSuffix", { name: pending.name });
 	}
-	modelSelect.disabled = info.options.length === 0;
+	modelPending.hidden = notices.length === 0;
+	modelPending.textContent = notices.join(" · ");
+	modelPending.title = pending
+		? `${notices.join(" · ")} · ${t("model.pending.tip", { name: pending.name, current: info.current?.name ?? t("model.currentFallback") })}`
+		: notices.join(" · ");
+	modelPending.setAttribute("role", "status");
+	modelSelect.setAttribute("aria-label", modelSelect.title);
+	modelSelect.setAttribute("aria-describedby", "model-pending");
+	modelSelect.disabled = !changeable || info.options.length === 0 || omoStatus !== "ready";
 }
 
-async function loadModels() {
+async function loadModels(retry = true) {
+	const conv = state.current, load = ++modelLoad;
+	modelReady = false;
+	modelSelect.disabled = true;
+	if (modelConv !== conv) {
+		modelInfo = null;
+		modelConv = conv;
+		modelDesignated.hidden = true;
+		modelSelect.replaceChildren(new Option(t("model.loading"), ""));
+		modelSelect.title = t("model.loading");
+		modelPending.hidden = true;
+	}
 	try {
-		const res = await fetch("/api/model");
+		const res = await fetch(conv === "main" ? "/api/model" : `/api/model?conv=${encodeURIComponent(conv)}`);
 		const body = await res.json();
-		if (!res.ok) throw new Error(body.error ?? res.status);
+		if (load !== modelLoad || conv !== state.current) return;
+		if (!res.ok) {
+			// I4: one more read when the first raced a session rotation.
+			if (retry && body.error === "stale_model_state") return loadModels(false);
+			// I6: a conversation this port may not read (for example the enrolled app port) shows as locked and unconfirmed.
+			if (res.status === 404 && conv !== "main") {
+				renderModels({ conv, source: "unknown", dedicated: null, current: null, pending: null, options: [], thinkingLevel: null });
+				return;
+			}
+			throw new Error(body.error ?? res.status);
+		}
+		if ((body.conv ?? "main") !== conv) throw new Error("model_scope_mismatch");
 		renderModels(body);
 	} catch (error) {
+		if (load !== modelLoad || conv !== state.current) return;
 		modelSelect.disabled = true;
-		modelSelect.title = t("model.loadFailed", { error: error.message });
+		modelSelect.title = t("model.loadFailed", { error: error instanceof Error ? error.message : String(error) });
+		modelPending.hidden = false;
+		modelPending.textContent = modelSelect.title;
+		modelPending.title = modelSelect.title;
 	}
 }
 
 modelSelect.onchange = async () => {
-	const [provider, ...rest] = modelSelect.value.split("/");
+	if (!modelReady || modelConv !== state.current) return;
+	if (modelSelect.disabled || (state.current !== "main" && modelInfo.source !== "global" && modelInfo.source !== "conversation")) {
+		renderModels(modelInfo);
+		return;
+	}
+	const conv = state.current;
+	// Command21 q2: an agent conversation changes only itself; main and plain conversations keep the global PUT.
+	const scopedPut = conv !== "main" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);
+	// Command27 (N5): "follow global" removes this agent conversation's own choice.
+	const followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;
+	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
+	if (!chosen && !followGlobal) { renderModels(modelInfo); return; }
+	const load = ++modelLoad;
+	modelReady = false;
 	modelSelect.disabled = true;
 	try {
-		const res = await fetch("/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, modelId: rest.join("/") }) });
+		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
+			: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
 		const body = await res.json();
+		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
-		renderModels(body);
+		if (conv === "main" || scopedPut) renderModels(body);
+		else await loadModels();
 	} catch (error) {
-		if (modelInfo) renderModels(modelInfo);
-		modelSelect.title = t("model.changeFailed", { error: error.message });
+		if (load !== modelLoad || conv !== state.current) return;
+		const refresh = modelLoad + 1;
+		await loadModels();
+		if (refresh !== modelLoad || conv !== state.current) return;
+		const message = t("model.changeFailed", { error: error instanceof Error ? error.message : String(error) });
+		modelSelect.title = `${message} · ${modelSelect.title}`;
+		modelPending.textContent = modelPending.hidden ? message : `${message} · ${modelPending.textContent}`;
+		modelPending.hidden = false;
+		modelPending.title = modelPending.textContent;
 	}
 };
 
@@ -2770,9 +2873,13 @@ function slashMenuKey(ev) {
 	return false;
 }
 
+// Bug 298: the key that commits an IME composition (web/slash.js slashComposition). The host-file picker is asked first, as
+// before; then this guard consumes that key while the slash menu is open, so it neither picks a command nor sends.
+const slashIme = slashComposition();
 els.input.addEventListener("keydown", (ev) => {
-	if (ev.isComposing || ev.keyCode === 229 || documents.composing) return;
+	if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }
 	if (documents.key(ev)) { ev.preventDefault(); return; }
+	if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
 		ev.preventDefault();
 		return;
@@ -2795,6 +2902,7 @@ els.input.addEventListener("keydown", (ev) => {
 		sendText();
 	}
 });
+els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key, ev.timeStamp));
 els.input.addEventListener("input", (ev) => {
 	if (ev.isTrusted) {
 		cancelAutoSend(t("voice.autoSendCancel.edited"));
@@ -2808,11 +2916,11 @@ els.input.addEventListener("input", (ev) => {
 		if (!documents.visible) renderSlashMenu();
 	}
 });
-els.input.addEventListener("compositionstart", () => { closeSlashMenu(); documents.composition(true); });
-els.input.addEventListener("compositionend", () => { documents.composition(false); if (!documents.visible) renderSlashMenu(); });
-els.input.addEventListener("click", () => documents.input());
+els.input.addEventListener("compositionstart", () => { closeSlashMenu(); slashIme.composition(true); documents.composition(true); });
+els.input.addEventListener("compositionend", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });
+els.input.addEventListener("click", () => { slashIme.release(); documents.input(); });
 els.input.addEventListener("blur", (ev) => { if (!$("host-file-menu").contains(ev.relatedTarget)) documents.close(); });
-els.input.addEventListener("blur", closeSlashMenu);
+els.input.addEventListener("blur", () => { slashIme.release(); closeSlashMenu(); });
 slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 // Bug 283: while the open agent's definition changed, the question says that the new session applies it, and the
@@ -5472,9 +5580,10 @@ const agentEls = {
 // (todo 15); `fileTrash` its deleted files, `fileConfirm` the path whose in-row delete confirmation is open and `fileTrashOpen`
 // the disclosure state (todo 16). The files picked on a create screen live on that screen's editor state (`pendingUploads`,
 // todo 18 fix): the create request and the draft autosave take them from the state they were given, never from another screen.
-// While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere.
+// While the editor's own save is on the wire, its agent.updated is that save, not a change made elsewhere. `models` is the list the
+// model row chooses from (improvement 348): GET /api/model `options`, asked once per editor load (`load` names the load that asked).
 let editorSaving = false;
-const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
+const agentView = { open: false, view: "list", editor: null, files: [], returnFocus: null, load: 0, skills: { status: "idle", commands: null }, models: { status: "idle", options: null, load: -1 }, drafts: [], preview: { status: "loading", fields: null, seq: 0, pending: false }, uploads: new Map(), uploading: new Set(), lastDaily: null, fileTrash: [], fileConfirm: null, fileTrashOpen: false, applyNow: null };
 // The create screen's autosave (todo 11, 18): durable per draft id - one PUT per quiet period with the latest state of each draft, one
 // request per draft on the wire, and a state that became due is never dropped by closing or by another screen.
 const draftAutosave = createDraftSaver(saveDraft);
@@ -6152,6 +6261,48 @@ function renderEditorRow(row) {
 		input.value = typeof row.value === "string" ? row.value : "";
 		input.addEventListener("change", () => apply(input.value));
 		line.append(input);
+	} else if (row.widget === "model-select") {
+		// Improvement 348: the dedicated model is one choice among the models the gateway can run now (the header's list and its
+		// provider groups), never typed. The chosen option's exact provider/id pair is written in one change and the empty entry
+		// removes the override in one change (web/agents.js modelSelectValue). While the list loads or failed, or came back empty,
+		// this row alone is disabled, with a status line and a retry; the saved pair stays, as a disabled entry when the list
+		// cannot name it (outside the list, half a pair, no list yet). The list is asked once per editor load.
+		if (agentView.models.load !== agentView.load) loadModelOptions();
+		const view = modelSelection(row, agentView.models.options, agentView.models.status);
+		input = document.createElement("select");
+		input.className = "pe-input pe-select pe-model-select";
+		input.id = id;
+		input.append(new Option(t(row.own ? "agents.clearOption" : "agents.inheritOption"), ""));
+		if (view.current && view.current.kind !== "listed") {
+			const saved = new Option(view.current.label, view.current.key);
+			saved.disabled = true;
+			input.append(saved);
+		}
+		for (const group of view.groups) {
+			const optgroup = document.createElement("optgroup");
+			optgroup.label = PROVIDER_LABELS[group.provider] ?? group.provider;
+			for (const option of group.options) optgroup.append(new Option(option.name, option.key));
+			input.append(optgroup);
+		}
+		input.value = view.value;
+		input.disabled = view.disabled;
+		input.addEventListener("change", () => {
+			// The choice is resolved against the loaded list first (web/agents.js modelSelectValue): the option's exact pair, "" for
+			// the empty entry, or the unknown key itself, which widgetValue refuses on the row without touching the state.
+			const chosen = modelSelectValue(agentView.models.options, input.value);
+			apply(chosen.error ? input.value : chosen.value ?? "");
+		});
+		line.append(input);
+		if (view.state !== "ready") {
+			const status = document.createElement("p");
+			status.className = "pe-skills-status";
+			status.id = `${id}-status`;
+			status.setAttribute("role", "status");
+			status.append(peSpan("", t(`agents.model.${view.state}`)));
+			if (view.state !== "loading") status.append(peButton(t("agents.model.retry"), () => { loadModelOptions(); refreshModelRows(); }, `${id}-retry`), peSpan("", t("agents.model.keep")));
+			input.setAttribute("aria-describedby", status.id);
+			line.append(status);
+		}
 	} else if (row.widget === "skills") {
 		// The check list is a group named by the row label, not a labelable control (todo 10).
 		label.removeAttribute("for");
@@ -6215,6 +6366,31 @@ function refreshSkillRows() {
 	if (!agentView.open || !agentView.editor) return;
 	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="skills"]')) {
 		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "skills");
+		if (row) wrap.replaceWith(renderEditorRow(row));
+	}
+}
+
+/**
+ * The models the gateway can run now, for the open editor's model row (improvement 348): GET /api/model, the list and
+ * provider groups the header's selector shows, asked once per editor load. The answer lands only while the load that asked
+ * is still the open one (agentView.load): an editor opened meanwhile asks for its own list and a late answer, success or
+ * failure, is dropped, so it can neither redraw nor touch the new editor. A failed list disables the row alone; the saved
+ * pair and every other field stay as they are.
+ */
+function loadModelOptions() {
+	const load = agentView.load;
+	agentView.models = { status: "loading", options: null, load };
+	agentApi({ method: "GET", path: "/api/model" }).then(
+		(body) => { if (load === agentView.load) agentView.models = { status: "ready", options: Array.isArray(body?.options) ? body.options : [], load }; },
+		() => { if (load === agentView.load) agentView.models = { status: "failed", options: null, load }; },
+	).finally(() => { if (load === agentView.load) refreshModelRows(); });
+}
+
+/** The open editor's model row drawn again from the loaded (or failed) list; the editor state is untouched. */
+function refreshModelRows() {
+	if (!agentView.open || !agentView.editor) return;
+	for (const wrap of document.querySelectorAll('#pe-form .pe-row[data-field="model"]')) {
+		const row = editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "model");
 		if (row) wrap.replaceWith(renderEditorRow(row));
 	}
 }
@@ -7775,7 +7951,7 @@ function rerenderLanguage() {
 	renderLanguageSelect();
 	renderConn();
 	renderOmo();
-	if (modelInfo) renderModels(modelInfo);
+	if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo);
 	renderTtsToggle();
 	renderClapToggle();
 	setWakeStatus(wake.status);

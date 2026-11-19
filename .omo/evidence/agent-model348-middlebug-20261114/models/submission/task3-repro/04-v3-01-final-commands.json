@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 4,
+  "original": {
+    "logical_path": "models/task-3-v3-01-final-checks.log",
+    "sha256": "a95676786f1c8872452363021ddb9b565fa34963629e51b4e6997d00350a516f",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-final-checks.log",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "final_V3_01",
+    "app_sha256": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea",
+    "input": "최종 영향 U-A·타입·seed1867813943 및 해당 실행의 정리 발췌",
+    "command_or_surface": "원본의 모든 command 행을 observation.text에 그대로 포함",
+    "recorded_exits": {
+      "unit": 0,
+      "typecheck": 0,
+      "mutation": 0,
+      "browser": 0,
+      "runtime": 0,
+      "trash": 0,
+      "cleanup_lsof": 1
+    },
+    "lsof_note": "lsof 1은 원본에서 해당 소유 임시 경로의 열린 파일/프로세스 없음으로 기록됐습니다."
+  },
+  "representation": {
+    "form": "complete_existing_command_excerpt_text",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "format": "existing_decisive_terminal_excerpt_not_full_raw_transcript",
+    "text": "V3-01 final-source checks, after both owned QA wrappers released their slots.\nSame task3 attempt1 / executor attempt2.\nFinal app SHA256: d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea\nEnvironment and prior failures: task-3-v3-01-plan.json and task-3-v3-01-checks.log.\nThe lines below are decisive terminal excerpts, not a replacement for the preserved failed runs.\n\n[affected U-A]\nmonitor: mon_E8D6HKQ6GZ5R00GW\nsession: bash_20\ncommand: bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts test/unit/agent-model-web.test.ts\n125 pass\n0 fail\n1306 expect() calls\nRan 125 tests across 3 files. [246.00ms]\nV3_COMMAND_EXIT=0\n\n[typecheck]\nmonitor: mon_ME6H25NJS9MA2RE4\nsession: bash_21\ncommand: bun run typecheck\n$ tsc --noEmit\nV3_COMMAND_EXIT=0\n\n[fresh final-source mutation]\nmonitor: mon_A2MPP91Y5FGN02VR\nsession: bash_22\ncommand: bun test test/mutation/agent-model-web.test.ts\nMUTATION_SEED bundle=agent-model-web seed=1867813943 sample=12 candidates=16 excluded=0\nMUTATION_RESULT bundle=agent-model-web seed=1867813943 killed=12/12 ms=929\n1 pass\n0 fail\nV3_COMMAND_EXIT=0\nRaw: mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json\nControl: 30ms. Distinct direct killing guards: 4/20. Survivors: 0. Timeout kills: 0.\n\n[browser cleanup before final checks]\nmonitor: mon_DBS1QTGYFP06YVMP\nV3_BROWSER_CLEANUP {\"normal\":{\"width\":1440,\"height\":900,\"dpr\":2,\"outerWidth\":1728,\"outerHeight\":993,\"screenX\":0,\"screenY\":33},\"restored\":{\"width\":1440,\"height\":900,\"dpr\":2,\"outerWidth\":1728,\"outerHeight\":993,\"screenX\":0,\"screenY\":33},\"sameWindow\":true,\"mediaCleared\":true,\"emulateNullCalled\":true,\"fetchRestored\":true,\"tabsClosed\":2,\"remaining\":0,\"matrixRetained\":16,\"extraRetained\":5}\nV3_BROWSER_EXIT=0\n\n[runtime cleanup before final checks]\nmonitor: mon_JZNQJWK7Z3MRYDEF\nT3_TRASH {\"from\":\"/private/tmp/t3.v3.WviWk8/tmp/ui-nmOnQ1\",\"to\":\"~/.Trash/task3-ui-nmOnQ1\"}\nT3_CLEANUP {\"gatewayExit\":0,\"portsReleased\":[52895,52896,52894,52904],\"gates\":0,\"providerRequests\":0}\nV3_RUNTIME_EXIT=0\n\n[final cleanup]\nNo open process/file rows under /private/tmp/t3.v3.WviWk8.\nV3_TEMP_LSOF_EXIT=1\nThe lsof exit 1 means there were no matching open files/processes.\n/usr/bin/trash /private/tmp/t3.v3.WviWk8\nV3_TRASH_EXIT=0\n\n[repository]\ngit diff --check: exit 0\ngit diff --cached --quiet: exit 0\nbranch: feat/designated-header348-2db2011d-w2-t3\nHEAD: 95c6ec35d32cd19a1b5c2bbb1da770ad23e0fe4d\nV3_DIFF_INDEX_OK\n"
+  },
+  "reference_map": [
+    {
+      "original_logical_reference": "task-3-v3-01-plan.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-plan.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "task-3-v3-01-checks.log",
+      "availability": "included_in_pack",
+      "submitted_relative_path": "03-v3-01-pre-final-commands.json",
+      "submitted_pointer": "/observation/text"
+    },
+    {
+      "original_logical_reference": "test/unit/agent-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "888895de4940af12ef9ef47e909c7390b4304b42",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/unit/agent-editor-update.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-editor-update.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "a3b375bd5db872e97f5015fa02e786779017cbd8",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/unit/agent-model-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-model-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "aac90030d6b3c75285696739484509d1c9f416d9",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/mutation/agent-model-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/mutation/agent-model-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "19d07d1278788927c2d5d799c1ad4112aeee4277",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json",
+      "availability": "included_in_pack",
+      "submitted_relative_path": "02-final-header-mutation.json",
+      "submitted_pointer": "/observation"
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "이 파일은 이미 작성된 결정적 발췌 전체를 옮긴 것입니다. 비공개 전체 transcript나 새 cleanup 실행이 아닙니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

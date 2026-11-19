@@ -1,0 +1,162 @@
+{
+  "kind": "task5-int-gate",
+  "work": "2db2011d",
+  "command": 28,
+  "plan_row": 5,
+  "at": "2026-11-19T11:37:42.339Z",
+  "env": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-a-int",
+  "branch": "test/agent-model348-a-int",
+  "feature_head": "6e30fae2d8a685974eff4df8097c3142ef3a604e",
+  "merged_base": {
+    "ref": "origin/dev",
+    "sha": "88268720e63df378bbcbb2ccd4070ac13563235c",
+    "instructed_sha": "795fa7c77b2e8b76af9530e229bd8f2163dd94c5",
+    "moved": true,
+    "delta_795fa7c7_to_88268720": [
+      "ddd08e5f bug 368 main question guard",
+      "b7bb8e1c bug 368 tests and mutation evidence",
+      "9b5df891 bug 377 hide formal verification settings",
+      "88268720 merge fix/formal-hide-1df10895"
+    ],
+    "contains_forbidden": {
+      "25073663": false,
+      "6d9a1dba": false,
+      "a0f21bd1": false
+    },
+    "check": "git merge-base --is-ancestor <c> 88268720 and <c> 6e30fae2: exit 1 for all three"
+  },
+  "merge": {
+    "conflicts": [
+      "CHANGELOG.md",
+      "docs/patch-notes-next.md"
+    ],
+    "resolution": "both sides kept (feature 348/347 entry first, then dev entries; patch note 347 fix-evidence line kept plus dev blank line)",
+    "bug_numbers": {
+      "347": "same title on all refs",
+      "348": "same title on all refs",
+      "358": "no heading on any ref; no collision"
+    },
+    "committed": false
+  },
+  "test_all": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV or exit 127' 5400 env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run test:all",
+    "exit": 1,
+    "tsc": "pass",
+    "unit_shared": {
+      "files": 309,
+      "pass": 5209,
+      "fail": 1
+    },
+    "unit_alone": {
+      "files": 4,
+      "pass": 66,
+      "fail": 0
+    },
+    "contract": "not run (test-split stops after unit failure)",
+    "failure": {
+      "test": "test/unit/settings-i18n-web.test.ts:122 a language change redraws every text app.js owns, and an open manual reloads in the new language",
+      "assertion": "rerenderLanguage must contain \"if (modelInfo) renderModels(modelInfo)\"; app.js now has \"if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo)\"",
+      "classification": "A (feature) pre-existing, not caused by the dev merge",
+      "cause_commit": "ac344ab7 fix(web): show and lock designated agent models (changed web/app.js rerenderLanguage; test pin not updated)",
+      "proof": {
+        "feat": {
+          "exit": 1,
+          "head": "6e30fae2",
+          "status": "",
+          "summary": "(fail) a language change redraws every text app.js owns, and an open manual reloads in the new language [0.39ms] |  15 pass |  1 fail"
+        },
+        "merged": {
+          "exit": 1,
+          "head": "6e30fae2",
+          "status": "M  test/contract/blocked-main-question.contract.test.ts\nM  test/contract/harness.ts\nM  test/fixtures/contract-engine.ts\nA  test/mutation/main-question-guard.test.ts\nM  test/unit/contract-engine.guards.ts\nM  test/unit/formal-verification.test.ts\nA  test/unit/main-question-guard.guards.ts\nA  test/unit/main-question-guard.test.ts\nM  test/unit/settings-i18n-web.guards.ts\nM  test/unit/settings-i18n-web.test.ts\nM  web/app.js\nM  web/index.html\nM  web/style.css",
+          "summary": "(fail) a language change redraws every text app.js owns, and an open manual reloads in the new language [0.46ms] |  17 pass |  1 fail"
+        }
+      },
+      "dev_tip_has_old_app_line": true,
+      "owner": "plan todo 3 (designated header) owner; not fixed here (this row commits only evidence/merge)"
+    }
+  },
+  "mutation": {
+    "judged_by": "this work session (st task, plan row 5)",
+    "reason": "merge delta touches only bug 368 question path (src/hub.ts question handler, src/work.ts, new src/main-question-guard.ts) and bug 377 formal settings hiding (web/app.js, index.html, style.css); no line overlaps the 348 model code, so impact is small",
+    "files": [
+      "agent-model-web",
+      "agent-session",
+      "agent-web",
+      "main-question-guard",
+      "settings-i18n-web"
+    ],
+    "exit": 0,
+    "bundles": [
+      [
+        "agent-model-web",
+        377566401,
+        "12/12"
+      ],
+      [
+        "command21-header",
+        1518593211,
+        "14/14"
+      ],
+      [
+        "agent-session-guards",
+        31765077,
+        "16/16 (1 listed equivalent)"
+      ],
+      [
+        "model-provenance",
+        2043974880,
+        "7/7"
+      ],
+      [
+        "command21-server",
+        1105245808,
+        "20/20"
+      ],
+      [
+        "agent-web",
+        1293407281,
+        "24/24"
+      ],
+      [
+        "agent-web-model-select",
+        522089037,
+        "12/12"
+      ],
+      [
+        "main-question-guard",
+        209878101,
+        "24/24"
+      ],
+      [
+        "settings-i18n-web",
+        1566815877,
+        "12/12"
+      ]
+    ],
+    "killed": 141,
+    "survived": 0,
+    "evidence_dir": "models/task5-int-mutation/"
+  },
+  "ui": {
+    "engine": "Aside CLI repl (browser order 1)",
+    "gateway": "startInboxServer: temp home, free ports (54247), fake model; never 8700",
+    "combos": 8,
+    "shots": 32,
+    "checks": 40,
+    "pass": true,
+    "note": "web palette is dark-only; light runs emulate prefers-color-scheme light (verified matchMedia=false) and look the same",
+    "report": "models/task5-int-ui/report.json"
+  },
+  "cleanup": {
+    "gateway_stopped": true,
+    "port_listen_after": "none",
+    "aside_tabs": "each step closeTab in finally",
+    "production_home_new_files": "only ~/.zigmini/heavy-slots/{test-2,total-2}/pid owned by another session's run (pid not ours)"
+  },
+  "incident": "a mistaken `aside exec \"<js>\"` cleanup probe was taken by Aside as an agent prompt and refused with a ChatGPT usage-limit error; no model reply was produced; not repeated"
+}

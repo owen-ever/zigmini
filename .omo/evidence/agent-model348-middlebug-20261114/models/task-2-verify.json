@@ -1,0 +1,675 @@
+{
+  "type": "AdversarialVerify",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_seq": 5,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "verified_at": "2026-11-15T05:01:20.190Z",
+  "verdict": "confirmed",
+  "confirmed": true,
+  "eligible_for_root_commit_preflight": true,
+  "implementation_behavior_supported": true,
+  "actual_product_defect_proven": false,
+  "failure_class": "none",
+  "failure_subclass": null,
+  "confidence": "high",
+  "summary": "Command5가 허가한 최소 새 운영 통제 실행으로 현재 E-OPS/E-ENV를 확인했다. 실제 heavy/clean wrapper 두 개와 격리 cache, gateway child HOME/data/transcript, 소유 Aside 탭 열기·닫기, 전후 운영 경로·host 관찰 및 정상 정리가 결합된다. 슬롯 외 경로 추가·삭제 0이다. 이전 기능·시험·문서·100개 원본 증거는 재실행 없이 재사용했다. 과거 NULL/실패/미복구 관찰은 여전히 과거의 한계이며 복원했다고 주장하지 않는다. root의 exact-stage 실제 기본 S 진입 자격만 확인하며 commit은 아직 허용하지 않는다.",
+  "producer_claim_present": true,
+  "producer_claim_ref": "task-2-done.json",
+  "producer_claim_sha256": "5d093224a8948f605097531733fee29c1363e4b19b9ad11697f4bdb93de7958b",
+  "producer_claim_scope": "Producer claim for implemented C1 agent-model editor behavior (A06/A07 and editor-specific A09), bound to current evidence with the observation limits below. Not final independent approval, operational non-interference proof, whole-wave completion or commit permission.",
+  "scope": {
+    "component": "C1; A06/A07 및 editor-specific A09",
+    "current_product_requirements_with_concrete_unsupported_behavior": [],
+    "whole_wave_complete": false,
+    "root_owned_later_steps": [
+      "C2·C3 및 최종 F1-F4 통합 판정",
+      "root 공통 patch notes와 전체 기능 문서 대조",
+      "최종 통합 트리 G 및 exact-stage 실제 기본 S"
+    ],
+    "excluded_from_this_increment": [
+      "header locking",
+      "global-session protection",
+      "Android 변경",
+      "dev/main integration",
+      "운영·OMO·앱 배포"
+    ],
+    "evidence_only": true,
+    "new_runtime_browser_test_scan_capture_runs": {
+      "operational_gateway": 1,
+      "operational_browser_tab": 1,
+      "functional_tests": 0,
+      "unit": 0,
+      "mutation": 0,
+      "scan": 0,
+      "captures": 0
+    },
+    "product_tests_docs_edits": 0,
+    "redelegation_commit_integration": 0
+  },
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "현재 eval 환경에서 직접 읽음; 모델·계정 변경이나 추가 모델 호출 없음"
+  },
+  "binding": {
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "approved_plan_ref": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/approved-plan.md",
+    "execution_contract_ref": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-1-contract.md",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "base_HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "canonical_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "files": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "all_six_current_bytes_match": true,
+    "canonical_diff_scope": "구현·시험 6개 파일의 기존 canonical recipe를 재사용했다. 문서·증거·staged index 전체 digest가 아니다.",
+    "fresh_git_or_staged_tree_digest_run": false,
+    "receipt_sha256": {
+      "task-2-done.json": "5d093224a8948f605097531733fee29c1363e4b19b9ad11697f4bdb93de7958b",
+      "current-guard-results.json": "f7a421759006a485fffb0aee295b3f28ad8a5da2e0c8ef623962ff87f5921a51",
+      "current-ui-result.json": "37d0949795d3c1261b0507c65fb28689fd44c1b9bdda0cef3efba3f6df5fd786",
+      "current-happy-proof.json": "542fe4e8cb5fbe1a0d7d837b17ac2c0a0df3fdb58d2b2520b50615d8524880c5",
+      "current-failure-proof.json": "1778bcd6cb12b91c26f6aa5779c66838150e8c3900f0291da80e20a67f017ef5",
+      "current-final-ui.json": "1698f66fc14103298987aa3699007fbfb55e5f02e81bfad49d940a4ce987c654",
+      "task-2-increment-docs.json": "f1b447005db9c12a76dbd7e703cd509416871c5be027e7ec25fbe6f559c7a0a9",
+      "verify-task-2/current-surface-result.json": "5f9bcbef8823b0957f4657dfb469276759d179b5378e8f686786a617b95bce4d",
+      "verify-task-2/metadata-reconciliation.json": "a16d1cc7626891df02a5ecd153809f8e02a68c4d70fea21a10151977e97366b8"
+    },
+    "paired_docs": [
+      {
+        "path": "docs/manual.md",
+        "sha256": "c78c741bf3696024c32518efc1017ba932d8359aeda6dfdf21365f20fd50c61e",
+        "match": true
+      },
+      {
+        "path": "docs/manual.ko.md",
+        "sha256": "8c67fb81469366ac1c2160b34111e63497af1bf2d321470e15a83c4133cc6002",
+        "match": true
+      },
+      {
+        "path": "CHANGELOG.md",
+        "sha256": "9af0e5a283e76afda5053d61693010de21b2e6340dcf6e1df5d3146c461f5cd7",
+        "match": true
+      }
+    ],
+    "served_app_status": 200,
+    "served_app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5"
+  },
+  "acceptance": [
+    {
+      "id": "C1-single-select-options",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "provider text 입력 0·model select 1, existing GET options/provider groups, 동일 ID의 provider 구분",
+      "evidence": [
+        "current-ui-result.json#/requirements",
+        "current-happy-proof.json",
+        "web/app.js:6137-6182"
+      ]
+    },
+    {
+      "id": "A06-atomic-pairs-inheritance",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "선택·해제를 한 model 변경으로 저장; preview/draft 완전한 pair; own clear 뒤 common 상속",
+      "evidence": [
+        "current-ui-result.json#/requirements",
+        "current-happy-proof.json",
+        "current-guard-results.json"
+      ]
+    },
+    {
+      "id": "A07-preserve-legacy-unavailable",
+      "status": "SUPPORTED_CURRENT_WITH_BOUNDARY",
+      "requirement": "503/empty/loading/unknown/partial 저장값과 다른 dirty 필드 보존, retry",
+      "evidence": [
+        "current-failure-proof.json",
+        "current-ui-result.json#/requirements",
+        "verify-task-2/current-surface-result.json#/independent_counterexample"
+      ],
+      "boundary": "producer의 network-intercept와 독립 page-fetch 503은 합성 주입이다. 실제 save PUT 및 reread GET 200은 격리 gateway의 HTTP 결과다."
+    },
+    {
+      "id": "editor-A09-stale-and-lifecycle",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "existing/new/default/reopened-draft wiring와 늦은 성공·실패 격리, create POST 201",
+      "evidence": [
+        "current-ui-result.json#/requirements",
+        "current-final-ui.json#/observations"
+      ]
+    },
+    {
+      "id": "malformed-label-data",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "malformed/ambiguous key 거부, 원래 pair 유지, markup-shaped label을 literal data로 처리",
+      "evidence": [
+        "current-final-ui.json#/observations"
+      ]
+    },
+    {
+      "id": "TDD-logs",
+      "status": "HISTORICAL_LOGS_WITH_UNRECOVERABLE_TREE_LIMIT",
+      "requirement": "변경 전 실패와 변경 뒤 같은 요구 통과",
+      "observed": {
+        "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+        "baseline": {
+          "artifact": "logs/baseline-unit.log",
+          "exit_code": 0,
+          "pass": 97,
+          "fail": 0
+        },
+        "red": {
+          "artifact": "logs/red-unit.log",
+          "exit_code": 1,
+          "pass": 94,
+          "fail": 11
+        },
+        "first_green_attempt": {
+          "artifact": "logs/green-unit-attempt1.log",
+          "exit_code": 1,
+          "pass": 104,
+          "fail": 1,
+          "first_signature": "Expected to contain: const result = widgetValue(row, raw);",
+          "preserved": true
+        },
+        "green": {
+          "artifact": "logs/green-unit.log",
+          "exit_code": 0,
+          "pass": 105,
+          "fail": 0
+        },
+        "source": "task-2-happy.json#/unit_evidence; verify-task-2/fresh-checks.json#/baseline_red_green",
+        "historical_source_at_run_manifests": null,
+        "exact_historical_full_tree_binding_proven": false,
+        "limit": "These are retained actual log results and commands, not newly executed tests. Missing historical source-at-run manifests and pre-edit images are not reconstructed. The historical producer digest does not establish every source byte used in these runs."
+      },
+      "evidence": [
+        "logs/baseline-unit.log",
+        "logs/red-unit.log",
+        "logs/green-unit-attempt1.log",
+        "logs/green-unit.log"
+      ],
+      "not_a_current_product_failure": true
+    },
+    {
+      "id": "current-unit-mutation",
+      "status": "SUPPORTED_CURRENT_REUSED",
+      "requirement": "관련 unit 통과, 20% 이상 실제 소스 변이 감시와 zero survivors",
+      "evidence": [
+        "current-guard-results.json",
+        "mutation-guard-repair/replay/",
+        "mutation-guard-repair/fresh/"
+      ]
+    },
+    {
+      "id": "V-current-surfaces",
+      "status": "SUPPORTED_SCOPED_WITH_NATIVE_CLIPPING_QUALIFICATIONS",
+      "requirement": "실제 desktop/phone·en/ko·light/dark, 필수 identity/status/actions와 spacing/end-form 관찰",
+      "evidence": [
+        "current-ui-result.json",
+        "verify-task-2/current-surface-result.json#/visual_observations",
+        "verify-task-2/pre-ui-readiness.json#/accepted_reuse/images"
+      ],
+      "literal_zero_native_text_clipping_claimed": false,
+      "blanket_accessibility_pass_claimed": false
+    },
+    {
+      "id": "paired-increment-docs",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "동일 범위 en/ko 모델 선택·상속·legacy 보존 설명과 Unreleased 항목",
+      "evidence": [
+        "docs/manual.md:386-390",
+        "docs/manual.ko.md:386-390",
+        "CHANGELOG.md:7",
+        "task-2-increment-docs.json"
+      ],
+      "all_three_current_hashes_match": true
+    },
+    {
+      "id": "owned-cleanup",
+      "status": "SUPPORTED_CURRENT",
+      "requirement": "원본 PNG 보존, held gate 정리, 실제 override reset, 소유 tabs/processes/ports 해제",
+      "evidence": [
+        "verify-task-2/current-surface-result.json#/explicit_cleanup"
+      ],
+      "boundary": "held는 page-fetch Promise gate이며 wire hold가 아니다."
+    },
+    {
+      "id": "execution-operational-observations",
+      "status": "SUPPORTED_NEW_COMMAND5_RUN",
+      "evidence": [
+        "verify-task-2/metadata-reconciliation.json",
+        "approved-plan.md:112-114",
+        "wave-1-contract.md:29",
+        "verify-task-2/operational-controls-result.json"
+      ],
+      "current_product_defect": false,
+      "limit": "이전 실제 UI 실행의 NULL 관찰을 채운 것이 아니라 명시적으로 허가된 새 최소 실행의 전후 관찰이다."
+    },
+    {
+      "id": "execution-wrapper-cache-compliance",
+      "status": "SUPPORTED_NEW_COMMAND5_RUN",
+      "evidence": [
+        "verify-task-2/metadata-reconciliation.json#/actual_configuration_evidence",
+        "wave-1-contract.md:25-27",
+        "verify-task-2/operational-controls-result.json"
+      ],
+      "current_product_defect": false,
+      "limit": "이전 wrapper 차이는 history다. 새 launcher·Aside 모두 실제 heavy test 및 clean env와 두 cache 경로를 사용했다."
+    },
+    {
+      "id": "final-staged-S",
+      "status": "PENDING_CONDITIONAL_SEPARATE_ROOT_STEP",
+      "evidence": [
+        "task-2-done.json#/final_authority/staged_S"
+      ],
+      "current_product_defect": false
+    }
+  ],
+  "reused_checks": {
+    "unit": {
+      "pass": 105,
+      "fail": 0,
+      "exit_code": 0,
+      "receipt": "current-guard-results.json#/affected_unit"
+    },
+    "exact_seed_replay": {
+      "whole_seed": 1994930762,
+      "model_seed": 1002892056,
+      "killed": [
+        24,
+        12
+      ],
+      "counts": [
+        24,
+        12
+      ],
+      "survivors": 0,
+      "exit_code": 0
+    },
+    "fresh_mutation": {
+      "whole_seed": 498470687,
+      "model_seed": 2105917820,
+      "killed": [
+        24,
+        12
+      ],
+      "counts": [
+        24,
+        12
+      ],
+      "survivors": 0,
+      "exit_code": 0
+    },
+    "surveillance": {
+      "registered": "4/8 = 50%",
+      "fresh_observed": "3/8 = 37.5%",
+      "all_round_distinct": "4/8 = 50%",
+      "guard_assertion_new_cases": 0
+    },
+    "reruns": 0,
+    "mutation_old_survivor_still_current": false
+  },
+  "visual_and_api": {
+    "producer_originals": 88,
+    "producer_inventory_sha256": "c52e193fc0793535d89a238c70ed793f976325c5350bec852a350dc176ba27f4",
+    "independent_originals": 12,
+    "current_100_files_bind": true,
+    "independent_directly_inspected": 12,
+    "originals_retained_before_browser_exit": true,
+    "independent_actual_editor_save_status": 200,
+    "independent_actual_reread_status": 200,
+    "raw_modelId_only_source_preserved": true,
+    "independent_options_failure": "page-fetch Response 503, not origin wire HTTP 503",
+    "independent_held": "page-fetch Promise gate, not held wire request",
+    "source": "verify-task-2/current-surface-result.json",
+    "native_clipping": {
+      "native_control_css_pixels": [
+        180,
+        31
+      ],
+      "earlier_observed_height": 32,
+      "suffix_visibly_clipped": true,
+      "intentional_css_ellipsis_claimed": false,
+      "actual_protocol": "Accessibility.getPartialAXTree",
+      "observed_role": "combobox",
+      "english_value": "?/model-x (cannot be checked)",
+      "english_description": "The model list could not be loaded. Try again The saved model is kept as it is when you save.",
+      "korean_value": "?/model-x (확인 불가)",
+      "partial_identity_visible": true,
+      "qualification": "Actual AX values/descriptions support the observed partial case. DOM text alone, age of CSS or intentional ellipsis are not used as an exemption. Native clipping remains visible.",
+      "unverified_observation": "The complete out-of-list pair native popup and AX tree were not newly inspected in the independent run. Earlier unknown identity/save-preservation evidence remains separate.",
+      "platform_limit": "31/32px control height is below the 44px platform recommendation. No blanket WCAG/platform or whole-native-popup acceptance is claimed."
+    },
+    "clipping_adjudication": "관찰한 partial identity는 visible이며 전체 값·실패 설명은 실제 AX tree에서 확인했다. native suffix 잘림은 남긴다. CSS의 나이 또는 DOM 문자열만으로 통과시키지 않는다. unknown native popup/AX 미관찰은 한계이며, 그 관찰 자체를 새 필수 제품 gate로 추가하지 않는다."
+  },
+  "operational_observations": {
+    "type": "ExistingRunMetadataReconciliation",
+    "task": 2,
+    "attempt": 1,
+    "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+    "status": "COMPLETE_WITH_UNCAPTURED_OBSERVATIONS",
+    "scope": "mon_4NKGFPK3WR9H9S7B와 mon_J433KEQD265X7R9T의 이미 종료된 단일 UI 실행만 대조했다. 누락 관찰을 통과로 만들지 않는다.",
+    "history": {
+      "file": "history/current-surface-result.before-metadata-reconciliation.json",
+      "sha256": "1346df2f9d89c6c147999a8a5ad0be9efefa2359aa84b64ef04cfa025c57799f",
+      "byte_identical_before_supplement": true
+    },
+    "production_home_inventory": {
+      "scope": "~/.zigmini",
+      "before": null,
+      "after": null,
+      "added_count": null,
+      "removed_count": null,
+      "captured_for_this_run": false,
+      "timestamp_before_utc": null,
+      "timestamp_after_utc": null,
+      "limit": "실제 UI 실행의 전후 inventory는 수집하지 않았다. 0개 추가·삭제 또는 운영 홈 무변경을 입증할 수 없다. 지금 새 baseline을 만들지 않았다."
+    },
+    "host_disk": {
+      "preflight": {
+        "command": "command -v aside; df -k .",
+        "working_directory": "~/Developer/zigmini-gateway",
+        "available_kib": 133727428,
+        "filesystem": "/dev/disk3s5",
+        "mounted_on": "/System/Volumes/Data",
+        "timestamp_utc": null,
+        "sequence_scope": "root의 sole UI 허가 뒤, own TMPDIR 생성과 두 monitor 시작 전의 preflight 출력",
+        "source": "이 세션에 보존된 해당 command의 실제 tool result: 482797652 blocks, 320686452 used, 133727428 available, capacity 71%",
+        "timestamp_limit": "명령이 시각을 출력하지 않았고 복구한 출력에도 해당 측정의 정확한 wall-clock timestamp가 없다. checkpoint 시각이나 artifact mtime으로 대체하지 않는다."
+      },
+      "post_run_available_kib": null,
+      "related_process_rss_before_kib": null,
+      "related_process_rss_after_kib": null,
+      "fseventsd_rss_before_kib": null,
+      "fseventsd_rss_after_kib": null,
+      "limit": "이 실행의 post-run disk와 전후 관련 RSS/fseventsd는 수집하지 않았다. 종료 후 process/listener 0은 이미 current-surface-result.json에 있으며 host/disk 관찰의 대체값이 아니다."
+    },
+    "actual_configuration_evidence": {
+      "root_event": "QA_RESOURCES task=2 root=/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf ports=[64533,64534,64532]",
+      "gateway_pid": 90010,
+      "gateway_child": {
+        "HOME": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf",
+        "ZIGMINI_HOME": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf",
+        "ZGW_DATA_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/data",
+        "ZGW_TRANSCRIPT_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/transcripts",
+        "ZGW_OMO_SESSION_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/sessions",
+        "ZGW_OMO_CWD": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/work",
+        "source": "test/contract/question-notifications.harness.ts:223-252",
+        "evidence_kind": "이미 실행한 launcher의 QA_RESOURCES/QA_GATEWAY 출력과 사용한 fixture의 명시적 child env 설정을 연결한 근거다. 과거 process environ snapshot은 아니다."
+      },
+      "launcher": {
+        "HOME": "~",
+        "TMPDIR": "/tmp/zgw-ui-harness-repair-o5r7Ay",
+        "clean_env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8",
+        "outer_wrapper": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test",
+        "source": "../qa/model-select-web-qa.ts:15-16,31; 실행 당시 monitor 시작 명령",
+        "limit": "launcher HOME 자체는 operator 홈이다. 격리 HOME/data/transcript 설정은 gateway child에 적용된다. launcher의 모든 홈 파일 쓰기 부재를 주장하지 않는다."
+      },
+      "browser": {
+        "command": "perl -e 'alarm shift; exec @ARGV' 600 aside repl",
+        "HOME": "상속된 operator 홈; 별도 HOME override 없음",
+        "transcript_scope": "해당 Aside 소유 세션의 ~/.aside/u/0/sessions/2026-11-15_RihWwiHPjvD5kRVx",
+        "limit": "Aside sessionDir는 browser가 출력한 경로다. 이를 gateway transcript 경로나 운영 홈 inventory로 바꾸어 해석하지 않는다."
+      },
+      "limit": "격리 설정 근거는 운영 홈 전후 inventory가 없는 관찰 한계를 없애지 않는다."
+    },
+    "excluded_other_run_evidence": {
+      "earlier_fseventsd_kib": 5488,
+      "source": "own saved output eval-87ef4df6-0cdd-439e-9655-491079b50494.log:2",
+      "scope": "이전 read-only 준비 중 다른 task6와 producer runtime이 보이던 process 출력이다. 이번 PID 90010 실행의 전후 측정이 아니다.",
+      "reuse_as_this_run": false,
+      "earlier_inventory_or_other_verifier_counts_reused": false
+    },
+    "new_observations_or_runs": {
+      "production_data_contents_opened": false,
+      "production_inventory_created": false,
+      "host_measurement_commands": 0,
+      "ui_test_scan_runs": 0,
+      "product_or_settings_edits": 0
+    },
+    "conclusion": "보고 누락은 메타데이터로 보완했다. 수집되지 않은 계약상 관찰은 명시적으로 미입증 상태다. 기존 기능·화면·정리 증거와 분리해 root가 최종 binding에서 판단한다. 새 product gate나 bug354 조사는 추가하지 않았다."
+  },
+  "mandatory_execution_acceptance_unresolved": [],
+  "historical_limits_not_new_product_requirements": {
+    "old_producer_diff_sha256": "7fbde6cf446c143bcf8efcefc708b7b5f85f78b1f19674e087dfce22b89a5e1b",
+    "old_diff_recipe": null,
+    "historical_source_at_run_manifests": null,
+    "original_before_images": null,
+    "old_fda64c_binding": "guard assertion 전의 별도 current binding; 현재 e554c260과 섞지 않는다.",
+    "baseline_red_green_exact_historical_tree_unproved": true,
+    "no_current_image_relabelled_before": true,
+    "no_reconstruction_or_retest_requested": true,
+    "root_recovery_provider_error_exact_text": null,
+    "limit": "미복구 과거 관찰을 보고했다는 사실은 그것을 관찰 완료로 만들지 않는다. 원래 mutator·overlay·exit142 실패는 그대로 보존한다."
+  },
+  "resolved_old_blockers": [
+    {
+      "old": "producer DoneClaim missing",
+      "now": "현재 command4 task-2-done.json 실제 존재·내용 대조 완료"
+    },
+    {
+      "old": "mutation no-lane survivor",
+      "now": "정확한 원래 시드와 fresh 24+12 모두 zero survivors; 원래 23/24 exit1은 history"
+    },
+    {
+      "old": "paired docs incomplete",
+      "now": "두 manual과 CHANGELOG 현재 해시·문장 일치"
+    },
+    {
+      "old": "missing current actual UI",
+      "now": "88 producer originals + 12 independent originals 및 실제 API counterexample 확보"
+    },
+    {
+      "old": "tour overlay and final exit142",
+      "now": "별도 현재 실행의 real Skip·unobscured captures·exit0/reset/gate cleanup으로 필요한 현재 관찰 확보; 이전 실패는 유지"
+    }
+  ],
+  "adversarial_probes": [
+    {
+      "class": "malformed_input",
+      "result": "CONFIRMED_SCOPED",
+      "refs": [
+        "current-final-ui.json#/observations"
+      ],
+      "observed": "Malformed DOM key and duplicate exact option keys show refusal; stored valid pair survives. Markup-shaped label remains literal text with zero markup nodes."
+    },
+    {
+      "class": "stale_state",
+      "result": "CONFIRMED_SCOPED",
+      "refs": [
+        "current-failure-proof.json",
+        "current-final-ui.json"
+      ],
+      "observed": "Old successes and failures after editor switch/draft reopen do not contaminate current fields or persisted source."
+    },
+    {
+      "class": "dirty_worktree",
+      "result": "CURRENT_BINDING_CONFIRMED_WITH_HISTORICAL_LIMIT",
+      "refs": [
+        "current-guard-repair.json",
+        "task-2-increment-docs.json",
+        "verify-task-2/current-surface-result.json#/source_binding"
+      ],
+      "observed": "Six current hashes and served app are tied to the current receipts. No claim of a reconstructed historical full-tree manifest or a current staged tree."
+    },
+    {
+      "class": "cancel_resume",
+      "result": "CURRENT_CLEANUP_CONFIRMED",
+      "refs": [
+        "verify-task-2/current-surface-result.json#/explicit_cleanup",
+        "verify-task-2/metadata-reconciliation.json"
+      ],
+      "observed": "Existing sole run reconciled after interruption, page-fetch gate released, exact normal-reference restoration, owned tabs closed and all recorded exits zero. No run restarted."
+    },
+    {
+      "class": "repeated_interruptions",
+      "result": "RECONCILED_WITH_LIMITS",
+      "refs": [
+        "verify-task-2/current-surface-result.json#/authorization",
+        "verify-task-2/current-surface-result.json#/failures_and_unavailable_history"
+      ],
+      "observed": "Actual existing outputs and cleanup recovered; missing root provider-error text remains unknown and was not guessed."
+    },
+    {
+      "class": "hung_or_long_commands",
+      "result": "BOUNDED_RESULTS_DISTINGUISHED",
+      "refs": [
+        "current-final-ui.json",
+        "verify-task-2/current-surface-result.json#/explicit_cleanup"
+      ],
+      "observed": "Old exit142 is still a failed old run. Separate current runtime/Aside/gateway exits0 do not rewrite it; existing 600/900 second bounds were not increased."
+    },
+    {
+      "class": "flaky_tests",
+      "result": "EVENT_FIRST_SCOPED_EVIDENCE",
+      "refs": [
+        "current-guard-results.json",
+        "verify-task-2/current-surface-result.json#/independent_counterexample",
+        "verify-task-2/current-surface-result.json#/explicit_cleanup"
+      ],
+      "observed": "Save response Promise installed before input; held-release completion observed using a preinstalled MutationObserver. Passing tests reused, no retries or timing sleeps introduced by this binding."
+    },
+    {
+      "class": "misleading_success_output",
+      "result": "FAILURES_AND_UNKNOWNS_PRESERVED",
+      "refs": [
+        "task-2-failure.json",
+        "current-final-ui.json",
+        "verify-task-2/metadata-reconciliation.json"
+      ],
+      "observed": "Old mutant, overlay, timeout and unavailable lookups are not green-relabelled; missing inventories and host observations remain null/unknown."
+    },
+    {
+      "class": "prompt_injection",
+      "result": "NOT_APPLICABLE",
+      "reason": "No new instruction-bearing surface. Option names/IDs are data; literal markup-shaped label behavior is separately observed."
+    }
+  ],
+  "cleanup": {
+    "source": "verify-task-2/current-surface-result.json#/explicit_cleanup",
+    "runtime_exit_code": 0,
+    "aside_exit_code": 0,
+    "gateway_exit_code": 0,
+    "owned_tabs_remaining": 0,
+    "owned_processes_remaining": 0,
+    "owned_ports_remaining": 0,
+    "production_home_unchanged_proven": false,
+    "continued_evidence_work_started_resources": 0,
+    "command5": {
+      "source": "verify-task-2/operational-controls-after.json#/cleanup",
+      "owned_tabs_remaining": 0,
+      "owned_pids_remaining": 0,
+      "owned_listeners_remaining": 0,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "new_run_zero_slot_external_path_additions": true,
+      "existing_file_contents_unchanged_proven": null
+    }
+  },
+  "staged_S": {
+    "status": "NOT_RUN_FOR_FINAL_SUBMISSION",
+    "actual_exit_code": null,
+    "passed": null,
+    "prior_scan": {
+      "actual_exit_code": 0,
+      "findings": 0,
+      "receipt": "verify-task-2/history/task-2-verify.before-command4-final-adjudication.json#/scan_receipt",
+      "coverage": "과거 tracked 집합만. 현재 DoneClaim·history·최종 verdict를 포함한 exact-stage 전체 제출 검사가 아니다."
+    },
+    "required": "별도 root preflight에서 정확한 제출 경로 stage 후 실제 기본 기준 zigmini scan <owned worktree> --scope all exit0을 확인해야 한다. 과거 S로 현재 evidence를 통과시킬 수 없다.",
+    "this_verdict_authorizes_scan": false,
+    "root_preflight_eligible": true,
+    "execution_by_this_verifier": false
+  },
+  "commit": {
+    "allowed": false,
+    "status": "CONDITIONAL_ON_EXACT_STAGING_AND_ACTUAL_FINAL_S",
+    "implementation_commit_sha": null,
+    "conditional_only": [
+      "현재 claim·source·paired docs·evidence를 exact-stage한 실제 제출 집합에 기본 기준 S를 실행해 exit0을 확인해야 한다.",
+      "실제 S 뒤 동일 tree의 별도 authorized commit node만 identity·no-trailer·소유 경로 조건을 확인해 commit할 수 있다."
+    ],
+    "conditional_text_is_not_permission": true
+  },
+  "history": {
+    "previous_verify": "verify-task-2/history/task-2-verify.before-command4-final-adjudication.json",
+    "previous_verify_sha256": "532f52fcf7159b17d2a03a829824700ed2c32c43840bb6768f611985aca2e3f5",
+    "byte_identical_preserved": true,
+    "old_verdict": "needs-human-review",
+    "old_verdict_reasons_not_reused_as_current_failures": true,
+    "first_historical_failure_signature": "producer-done-claim: task-2-done.json not found",
+    "preserved_original_surface": "verify-task-2/history/current-surface-result.before-metadata-reconciliation.json",
+    "command5_previous_verify": "verify-task-2/history/task-2-verify.before-command5-operational-controls.json",
+    "command5_previous_verify_sha256": "b4627c57327355d650b0f83d562fb39477b5d7d205e5b83efbd2fd2186f18709",
+    "command5_old_verdict": "needs-human-review",
+    "command5_old_NULL_and_failure_limits_preserved": true
+  },
+  "handoff": "새 최소 통제만 통과한 현재 독립 confirmed 판정이다. producer의 과거 observation 한계는 유지한다. root commit preflight 자격은 true이나 staged-S/commit은 미실행·조건부다. operational-controls-result.json은 이 판정 뒤 마지막 산출물로 게시한다. 이 verifier는 stage·scan·commit·integration을 수행하지 않는다.",
+  "commit_allowed": false,
+  "historical_execution_acceptance_unresolved": [
+    {
+      "id": "E-OPS",
+      "signature": "execution-evidence: required production-home before/after inventory was not captured",
+      "classification": "unrecoverable_historical_observation_of_required_run_control",
+      "requirement_refs": [
+        "approved-plan.md:112-114",
+        "wave-1-contract.md:29"
+      ],
+      "unsupported": "해당 실제 UI 실행의 운영 홈 전후 비교 및 전후 host/disk 관찰 완료와 슬롯 외 새 파일 부재는 증거로 입증되지 않는다.",
+      "not_asserted": [
+        "운영 파일이 실제 변경됐다",
+        "현재 C1 기능에 결함이 있다",
+        "NULL이 0이다"
+      ],
+      "why_still_relevant": "producer는 운영 무변경을 claim하지 않으므로 거짓 제품 주장으로 반려하지 않는다. 그러나 all-required execution acceptance를 confirmed로 만들 명시적 근거 또는 이 조건에 대한 root의 별도 처분도 없다. task1의 과거 telemetry 누락 처리 문구를 task2의 포괄 면제로 확장하지 않는다.",
+      "permitted_resolution": "현재 파일들만으로는 과거 측정을 복구할 수 없다. 새 baseline·재실행으로 과거를 대체하지 않고 root에 이 한계를 반환한다."
+    },
+    {
+      "id": "E-ENV",
+      "signature": "execution-command: browser capture command lacks required heavy/clean/cache wrapper",
+      "classification": "historical_execution_process_deviation",
+      "requirement_refs": [
+        "wave-1-contract.md:25-27"
+      ],
+      "actual_browser_command": "perl -e 'alarm shift; exec @ARGV' 600 aside repl",
+      "actual_launcher_clean_env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8",
+      "unsupported": "browser 직접 명령에는 지정 heavy/env-i/cache 설정이 없고 launcher clean env에도 두 cache 경로가 명시되지 않았다.",
+      "limit": "sole UI capacity 허가와 gateway child의 격리 HOME/data/transcript, 정상 cleanup은 지지된다. 전체 자원 한도 초과나 운영 쓰기 발생은 입증되지 않는다. 정상 종료를 절차 일치로 재분류하지 않는다."
+    }
+  ],
+  "operational_controls_command5": {
+    "status": "PASS",
+    "result": "verify-task-2/operational-controls-result.json",
+    "evidence_sha256": {
+      "operational-controls-plan.json": "27927e860f9bbd8459c9aab76b23ceaff6e0323889f8edc2192c8fe65c98c762",
+      "operational-controls-before.json": "55bb6ab0051766e7b76e6d401b956d5da074094578083a2d01d97a59252a783b",
+      "operational-controls-startup-failure.json": "f3b3e10e971b0072b9016f9011e5da6e236f147606e5791eef114c24ce890eb1",
+      "operational-controls-run-before.json": "2670f135c6bfe508c15280026ce74b584d5671548bec281afbe98c8cece3308a",
+      "operational-controls-after.json": "6528dea6a1fcc50851d70f0a208bd110797f74aaf975c572d6c38d6930e9a1f5"
+    },
+    "new_observation_only": true,
+    "authorization": "Command5의 누락 통제 조건만 새 실행하는 명시 지시",
+    "before_utc": "2026-11-15T04:52:59Z",
+    "after_utc": "2026-11-15T04:58:14Z",
+    "slot_external_added_count": 0,
+    "slot_external_removed_count": 0,
+    "launcher_exit_code": 0,
+    "browser_exit_code": 0,
+    "gateway_exit_code": 0,
+    "new_gateway_runs": 1,
+    "new_browser_tabs": 1,
+    "new_functional_test_or_capture_runs": 0,
+    "prior_NULL_observations_unchanged": true,
+    "prior_wrapper_failure_not_relabelled": true
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "kind": "Task5IntegrationIndependentVerify",
+  "recorded_at": "2026-11-19T12:23:41.385Z",
+  "work": "2db2011d",
+  "command_seq": 28,
+  "verifier": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "mode": "read-only on code; no checks rerun"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-a-int",
+  "branch": "test/agent-model348-a-int",
+  "head": "df106cdc634b14e2a9f7d0e49a08eec83996b73a",
+  "feature_ref": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+    "branch": "feat/agent-model-picker-348",
+    "commit": "9d931366c50af351b235849d9f806b6c70b0a10d"
+  },
+  "verdict": "confirmed (no blocking defect); 4 non-blocking notes",
+  "checks": [
+    {
+      "id": "merge_parents",
+      "result": "confirmed",
+      "evidence": "df106cdc parents = 6e30fae2 (first) + 88268720; origin/dev = 88268720; merge-base cec84975"
+    },
+    {
+      "id": "old_dev_ancestry",
+      "result": "confirmed",
+      "evidence": "git merge-base --is-ancestor {6d9a1dba,a0f21bd1,25073663} HEAD: exit 1 for all three (objects exist, not ancestors)"
+    },
+    {
+      "id": "changelog_both_sides",
+      "result": "confirmed",
+      "evidence": "all 11 dev-added and 1 feature-added lines (cec84975..parent) present in HEAD CHANGELOG.md; 0 lines removed vs either parent; only merge-only line = the 348 Tests entry from 9d931366; no conflict markers"
+    },
+    {
+      "id": "patch_notes_both_sides",
+      "result": "confirmed",
+      "evidence": "all 307 dev-added and 30 feature-added lines present in HEAD docs/patch-notes-next.md; 13 lines removed vs dev and 3 vs feature are all lines the other side removed from base; no merge-only lines; no conflict markers"
+    },
+    {
+      "id": "i18n_fix_9d931366",
+      "result": "confirmed",
+      "evidence": "9d931366 touches test/unit/settings-i18n-web.test.ts:123 only (1+/1-): expected fragment 'if (modelInfo) renderModels(modelInfo)' -> 'if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo)'; every other expected call kept; the new fragment is stricter (more text must match), not weaker"
+    },
+    {
+      "id": "i18n_identical_in_a_int",
+      "result": "confirmed",
+      "evidence": "git diff 88268720 HEAD -- test/unit/settings-i18n-web.test.ts = exactly the same one-line hunk; git diff 9d931366 HEAD on that file shows only the dev bug 377 'hidden' section hunk (line 59-60), not a different 348 edit"
+    },
+    {
+      "id": "test_all_counts",
+      "result": "confirmed",
+      "evidence": ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-test-all-rerun.raw.txt: summary blocks sum to 5617 pass / 0 fail / 1 skip; 'Ran' lines sum to 5618 (unit shared 5210 @7254 + 8 alone files 97, contract shared 294 @7898 + 3 alone files 17); 5617 '(pass)' lines; 0 '(fail)' lines; one '(skip)' test (packaged beta7 live-old/schema10) @7829 repeated in the bun skip list @7892"
+    },
+    {
+      "id": "contract_phase_ran",
+      "result": "confirmed",
+      "evidence": "raw.txt:1210 'TEST_SPLIT shared files=91 exit=0', :1227 'TEST_SPLIT result shared=91 alone=3 failed=none', :7894-7898 293 pass 1 skip 0 fail"
+    },
+    {
+      "id": "raw_redaction",
+      "result": "confirmed (counts unchanged, no failure hidden)",
+      "evidence": "raw.txt:1010 MODEL_FAILURE and :1107 T5_CLAUDE_SDK_PROMPT each replaced in place by a one-line byte-count note, between passing-test trace lines (MODEL_HTTP/MODEL_CLEANUP, T5_ADAPTER_PAYLOAD/T5_NATIVE_PAYLOADS); remaining substitutions are ~, $TMPDIR, <user>; per-test (pass) count equals summary pass total, so no (fail) line was removed. raw.txt:5053 'error: invalid_decision' is a printed stack inside a passing test, not a failure"
+    },
+    {
+      "id": "mutation",
+      "result": "confirmed",
+      "evidence": ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-mutation/*.json: 9 files, seeds 377566401,1518593211,31765077,2043974880,1105245808,1293407281,522089037,209878101,1566815877; 12+14+16+7+20+24+12+24+12 = 141; survivors [] in all; command21-header has 3 results with status timeout counted as killed per the bundle rule survivors = killedBy === null (test/mutation/agent-model-web.test.ts:104); task5-int-mutation.raw.txt MUTATION_RESULT lines agree"
+    },
+    {
+      "id": "ui_qa",
+      "result": "confirmed",
+      "evidence": ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-ui/report.json: 8 steps (en/ko x 1280/390 x light/dark) all ok, 0 pass:false; 32 png names referenced, all 32 exist on disk in task5-int-ui/ (11:36), untracked by repo rule .gitignore:48 '.omo/**/*.png'; task5-int-ui.raw.txt UI_QA_RESULT pass=true"
+    },
+    {
+      "id": "scan",
+      "result": "confirmed (file untracked)",
+      "evidence": ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-scan.txt:2 SECURITY_SCAN_SUMMARY didScan:true, status complete, counts.total 0"
+    },
+    {
+      "id": "commit_identity",
+      "result": "confirmed",
+      "evidence": "all 10 commits origin/dev..HEAD and 9d931366: author and committer owen-ever <215776236+owen-ever@users.noreply.github.com>; 0 Co-authored-by lines in 88268720..HEAD bodies"
+    },
+    {
+      "id": "privacy",
+      "result": "confirmed",
+      "evidence": "19 evidence files added by the merge: 0 lines with a root-based home path, the local user name, the operator name or the personal email; paths written with ~, USER as <user>"
+    }
+  ],
+  "notes_non_blocking": [
+    {
+      "id": "N1",
+      "what": "First-run evidence committed without a superseded mark",
+      "where": [
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-gate.json:47",
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-gate.json:43",
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-failures.md:13"
+      ],
+      "detail": "task5-int-gate.json still records test_all exit 1, merge.committed false, and task5-int-failures.md says 'Not fixed here'; task5-int-rerun-gate.json supersedes them but does not name them. Historical record is fine; a reader may take the old file as current state."
+    },
+    {
+      "id": "N2",
+      "what": "Scan evidence not in the commit",
+      "where": [
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-scan.txt",
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-rerun-gate.json:34"
+      ],
+      "detail": "the merge commit message claims didScan true total 0, but task5-int-scan.txt is untracked and has no commit SHA. Value itself checked on disk."
+    },
+    {
+      "id": "N3",
+      "what": "Tested tree not tied to df106cdc by hash",
+      "where": [
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-rerun-gate.json:12"
+      ],
+      "detail": "rerun-gate head is 6e30fae2 because the merge was in the index; rerun recorded 12:17:54Z, commit 12:19:58Z (21:19:58 KST). No tree hash recorded, so identity of tested tree and committed tree is not provable from evidence (unverified, plausible: commit adds evidence files only per its message)."
+    },
+    {
+      "id": "N4",
+      "what": "'6 scan hits' count not recorded",
+      "where": [
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-rerun-gate.json:30"
+      ],
+      "detail": "rerun-gate lists redaction categories (home, TMPDIR, USER, 2 dump lines) but not the count 6. Count integrity verified independently (see raw_redaction)."
+    },
+    {
+      "id": "N5",
+      "what": "Disclosed rule incident in UI run",
+      "where": [
+        ".omo/evidence/agent-model348-middlebug-20261114/models/task5-int-gate.json:161"
+      ],
+      "detail": "one 'aside exec' call was made in the first run (taken as an agent prompt, refused, not repeated). Not repeated in this verification."
+    }
+  ],
+  "worktree_state": "unstaged tracked change .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl and untracked task5-int-scan.txt, attachments-293/runtime/model-logs/ (pre-existing; not touched)",
+  "not_rerun": [
+    "test:all",
+    "mutation",
+    "UI QA",
+    "zigmini scan"
+  ]
+}

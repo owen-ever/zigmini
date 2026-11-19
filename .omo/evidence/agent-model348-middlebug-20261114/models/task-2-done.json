@@ -1,0 +1,864 @@
+{
+  "type": "DoneClaim",
+  "task": 2,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_seq": 4,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "done",
+  "claim_scope": "Producer claim for implemented C1 agent-model editor behavior (A06/A07 and editor-specific A09), bound to current evidence with the observation limits below. Not final independent approval, operational non-interference proof, whole-wave completion or commit permission.",
+  "implemented_behavior_claimed": true,
+  "producer_claim_approved": false,
+  "approval": false,
+  "commit_allowed": false,
+  "integration_allowed": false,
+  "deployment_claimed": false,
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "Read directly from the resumed eval environment. No provider change, model call or redelegation in this binding."
+  },
+  "execution_boundary": {
+    "evidence_only": true,
+    "product_test_manual_edits": 0,
+    "runtime_browser_test_scan_runs": 0,
+    "new_captures": 0,
+    "provider_changes": 0,
+    "model_requests": 0,
+    "redelegations": 0,
+    "commits": 0,
+    "original_checkpoint_reset": false,
+    "root_create_watch": "The existing root-owned create watch is unchanged; no replacement or duplicate subscription.",
+    "original_deadline": "The historical four-hour event remains in the record. Command_seq4 explicitly resumes evidence reconciliation; no original clock or failed attempt is reset."
+  },
+  "source_binding": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "base_HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "implementation_commit_sha": null,
+    "source_files_sha256": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "canonical_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "canonical_recipe": "GIT_MASTER=1 git diff --no-ext-diff --no-color -- test/mutation/agent-web.test.ts test/unit/agent-web.guards.ts test/unit/agent-web.test.ts web/agents.js web/app.js web/i18n/agents.js",
+    "recipe_scope": "Uncommitted six-file implementation/test diff against the base HEAD; not a full-tree digest including documentation or evidence.",
+    "current_hash_receipts": [
+      "current-guard-repair.json#/source_binding",
+      "task-2-increment-docs.json#/unchanged_code_and_tests",
+      "verify-task-2/current-surface-result.json#/source_binding"
+    ],
+    "served_app_status": 200,
+    "served_app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "all_six_match_in_independent_before_after_and_recovery": true,
+    "this_binding_fresh_git_or_source_hash_run": false,
+    "binding_method": "Reuse reconciled current six-file/served-app bindings, writer hashes and existing same-input checks. No command is rerun merely to reconstruct historical observations."
+  },
+  "changed_files": [
+    "test/mutation/agent-web.test.ts",
+    "test/unit/agent-web.guards.ts",
+    "test/unit/agent-web.test.ts",
+    "web/agents.js",
+    "web/app.js",
+    "web/i18n/agents.js",
+    "docs/manual.md",
+    "docs/manual.ko.md",
+    "CHANGELOG.md"
+  ],
+  "implementation": {
+    "behavior": [
+      "One provider-grouped model selector and no provider/model-ID text inputs.",
+      "Select and save the exact provider/modelId pair even when providers share an ID. Preview and draft autosave carry the complete pair atomically.",
+      "The same picker is wired for new, existing, shared-default and reopened-draft editors.",
+      "Clearing an own override reveals the merged shared default where configured; fieldwise definition merging and format remain unchanged.",
+      "Loading, failed and empty option lists disable model choice alone, retain saved identity and other dirty edits, and offer retry where applicable.",
+      "Untouched complete out-of-list and unresolved modelId-only raw definitions survive saving another field.",
+      "Late option successes and failures do not replace a newer editor or reopened draft. Malformed/ambiguous choices are refused and markup-shaped labels remain data."
+    ],
+    "guard_correction": "Only the separately authorized test-only follow-up changed the existing saver.settle(\"nobody\") statement to strictEqual(await saver.settle(\"nobody\"), true), at test/unit/agent-web.guards.ts:467. It adds zero registered cases and changes no createDraftSaver product behavior.",
+    "definition_migration_required": false,
+    "scope_excludes": [
+      "header model locking",
+      "global-session protection",
+      "other wave components",
+      "runtime replacement and release"
+    ]
+  },
+  "baseline_red_green": {
+    "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+    "baseline": {
+      "artifact": "logs/baseline-unit.log",
+      "exit_code": 0,
+      "pass": 97,
+      "fail": 0
+    },
+    "red": {
+      "artifact": "logs/red-unit.log",
+      "exit_code": 1,
+      "pass": 94,
+      "fail": 11
+    },
+    "first_green_attempt": {
+      "artifact": "logs/green-unit-attempt1.log",
+      "exit_code": 1,
+      "pass": 104,
+      "fail": 1,
+      "first_signature": "Expected to contain: const result = widgetValue(row, raw);",
+      "preserved": true
+    },
+    "green": {
+      "artifact": "logs/green-unit.log",
+      "exit_code": 0,
+      "pass": 105,
+      "fail": 0
+    },
+    "source": "task-2-happy.json#/unit_evidence; verify-task-2/fresh-checks.json#/baseline_red_green",
+    "historical_source_at_run_manifests": null,
+    "exact_historical_full_tree_binding_proven": false,
+    "limit": "These are retained actual log results and commands, not newly executed tests. Missing historical source-at-run manifests and pre-edit images are not reconstructed. The historical producer digest does not establish every source byte used in these runs."
+  },
+  "reused_checks": {
+    "receipt": "current-guard-results.json",
+    "reruns_in_this_binding": 0,
+    "affected_unit": {
+      "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+      "monitor": "mon_GHNREYBFK9K5HAY2",
+      "exit_code": 0,
+      "pass": 105,
+      "fail": 0,
+      "bun_expect_calls": 1273,
+      "ms": 180
+    },
+    "exact_seed_replay": {
+      "command": "ZGW_MUTATION_SEED=1994930762 ZGW_MUTATION_MODEL_SEED=1002892056 bun test test/mutation/agent-web.test.ts",
+      "monitor": "mon_GPAB27EFYBNXMJXW",
+      "exit_code": 0,
+      "whole": {
+        "seed": 1994930762,
+        "killed": 24,
+        "count": 24,
+        "candidates": 599
+      },
+      "model": {
+        "seed": 1002892056,
+        "killed": 12,
+        "count": 12,
+        "candidates": 111
+      },
+      "survivors": 0,
+      "exact_mutant": "web/agents.js#boolean-flip#0#if (!lane) return true;",
+      "killed_by": "draft-saver-keeps-one-request-per-draft-on-the-wire-and-never-drops-a-due-state",
+      "artifacts": [
+        "mutation-guard-repair/replay/2026-11-14T151929.938Z-agent-web-seed1994930762.json",
+        "mutation-guard-repair/replay/2026-11-14T151930.719Z-agent-web-model-select-seed1002892056.json"
+      ]
+    },
+    "fresh_full_mutation": {
+      "command": "bun test test/mutation/agent-web.test.ts",
+      "monitor": "mon_9BBMBY7SD7WQMRHD",
+      "exit_code": 0,
+      "whole": {
+        "seed": 498470687,
+        "killed": 24,
+        "count": 24,
+        "candidates": 599
+      },
+      "model": {
+        "seed": 2105917820,
+        "killed": 12,
+        "count": 12,
+        "candidates": 111
+      },
+      "survivors": 0,
+      "seed_or_count_overrides": false,
+      "artifacts": [
+        "mutation-guard-repair/fresh/2026-11-14T152232.235Z-agent-web-seed498470687.json",
+        "mutation-guard-repair/fresh/2026-11-14T152233.011Z-agent-web-model-select-seed2105917820.json"
+      ]
+    },
+    "surveillance": {
+      "new_explicit_unit_cases": 4,
+      "new_registered_guards": 4,
+      "new_behavior_cases": 8,
+      "assertion_followup_new_cases": 0,
+      "registered_ratio": {
+        "numerator": 4,
+        "denominator": 8,
+        "value": 0.5
+      },
+      "exact_replay_observed_new_killers": {
+        "numerator": 2,
+        "denominator": 8,
+        "value": 0.25
+      },
+      "fresh_observed_new_killers": {
+        "numerator": 3,
+        "denominator": 8,
+        "value": 0.375
+      },
+      "all_round_distinct_new_killers": {
+        "numerator": 4,
+        "denominator": 8,
+        "value": 0.5
+      },
+      "equivalent_entries": 0,
+      "stale_equivalent_entries": 0,
+      "sample_or_deadline_increase": false,
+      "actual_code_mutations_in_replay_and_fresh": 72
+    }
+  },
+  "manual_qa": {
+    "producer_receipts": [
+      "current-happy-proof.json",
+      "current-failure-proof.json",
+      "current-ui-result.json",
+      "current-final-ui.json"
+    ],
+    "independent_receipt": "verify-task-2/current-surface-result.json",
+    "independent_status": "PASS_SCOPED_WITH_LIMITS",
+    "metadata_receipt": "verify-task-2/metadata-reconciliation.json",
+    "confirmed_actual_requests": {
+      "provider_a_and_b_select_save_reread": "Producer PUT/GET 200 preserves each exact same-ID provider pair.",
+      "preview_and_autosave": "Two actual preview POSTs and two draft PUTs each carry a complete pair, no half pair.",
+      "new_agent": "Actual draft PUT 200, create-agent POST 201 and reread provider-b/model-x.",
+      "independent_partial_counterexample": {
+        "editor_save_method": "PUT",
+        "editor_save_status": 200,
+        "independent_reread_method": "GET",
+        "independent_reread_status": 200,
+        "raw_model_source_before_and_after": "model:\n  modelId: model-x\n",
+        "dirty_description_persisted": true,
+        "selected_value": "?/model-x (cannot be checked)",
+        "model_choice_disabled": true,
+        "common_default_removed_in_fixture": true
+      }
+    },
+    "injection_boundaries": {
+      "producer": "Producer model-list failure/held cases use owned browser network interception. Synthetic model-list responses are not an origin-server HTTP 503 claim; editor save/read responses are real isolated gateway requests.",
+      "independent_failure": "Owned page-fetch wrapper returns Response 503 only for /api/model; other requests use native fetch.",
+      "independent_held": "Owned page-fetch Promise gate, not a held wire request.",
+      "independent_wire_model_list_failure_observed": false,
+      "independent_wire_request_held": false
+    },
+    "independent_visual": {
+      "tour_real_skip_clicked": true,
+      "css_hiding": false,
+      "tour_absent_before_all_12": true,
+      "text_spacing": {
+        "line_height": 1.5,
+        "paragraph_spacing_em": 2,
+        "letter_spacing_em": 0.12,
+        "word_spacing_em": 0.16
+      },
+      "model_row_captures": 8,
+      "end_form_captures": 4,
+      "css_viewports": [
+        [
+          1280,
+          900
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "languages": [
+        "en",
+        "ko"
+      ],
+      "spacing_schemes": [
+        "light",
+        "dark"
+      ],
+      "end_form_scheme": "dark",
+      "directly_reviewed_by_independent_verifier": 12,
+      "unobscured_identity_status_retry_override_and_save_actions": true,
+      "horizontal_overflow": false,
+      "palette_limit": "The two emulated schemes use the same shipped dark-only palette."
+    },
+    "clipping_and_accessibility": {
+      "native_control_css_pixels": [
+        180,
+        31
+      ],
+      "earlier_observed_height": 32,
+      "suffix_visibly_clipped": true,
+      "intentional_css_ellipsis_claimed": false,
+      "actual_protocol": "Accessibility.getPartialAXTree",
+      "observed_role": "combobox",
+      "english_value": "?/model-x (cannot be checked)",
+      "english_description": "The model list could not be loaded. Try again The saved model is kept as it is when you save.",
+      "korean_value": "?/model-x (확인 불가)",
+      "partial_identity_visible": true,
+      "qualification": "Actual AX values/descriptions support the observed partial case. DOM text alone, age of CSS or intentional ellipsis are not used as an exemption. Native clipping remains visible.",
+      "unverified_observation": "The complete out-of-list pair native popup and AX tree were not newly inspected in the independent run. Earlier unknown identity/save-preservation evidence remains separate.",
+      "platform_limit": "31/32px control height is below the 44px platform recommendation. No blanket WCAG/platform or whole-native-popup acceptance is claimed."
+    }
+  },
+  "original_png_binding": {
+    "project_evidence_root": ".omo/evidence/agent-model348-middlebug-20261114/models/",
+    "all_100_linked_project_files_exist_and_are_nonempty_at_binding": true,
+    "external_session_path_required": false,
+    "resized_derivatives_used_as_originals": false,
+    "current_images_are_historical_before_images": false,
+    "producer_88": {
+      "source": "current-ui-result.json#/actual_surface; verify-task-2/pre-ui-readiness.json#/accepted_reuse/images",
+      "count": 88,
+      "native_dimensions": {
+        "desktop": [
+          1280,
+          900
+        ],
+        "phone": [
+          390,
+          844
+        ]
+      },
+      "desktop_count": 44,
+      "phone_count": 44,
+      "total_bytes_from_retention_receipt": 12376197,
+      "inventory_sha256": "c52e193fc0793535d89a238c70ed793f976325c5350bec852a350dc176ba27f4",
+      "inventory_recipe": "SHA-256 of UTF-8 concatenation, filename ascending: <filename> <sha256(file bytes)>\n",
+      "paths": [
+        "current-existing-1280-en-light.png",
+        "current-existing-1280-en-dark.png",
+        "current-existing-390-en-light.png",
+        "current-existing-390-en-dark.png",
+        "current-existing-1280-ko-light.png",
+        "current-existing-1280-ko-dark.png",
+        "current-existing-390-ko-light.png",
+        "current-existing-390-ko-dark.png",
+        "current-inherited-1280-en-light.png",
+        "current-inherited-1280-en-dark.png",
+        "current-inherited-390-en-light.png",
+        "current-inherited-390-en-dark.png",
+        "current-inherited-1280-ko-light.png",
+        "current-inherited-1280-ko-dark.png",
+        "current-inherited-390-ko-light.png",
+        "current-inherited-390-ko-dark.png",
+        "current-localized-existing-1280-en-light.png",
+        "current-localized-existing-1280-en-dark.png",
+        "current-localized-existing-390-en-light.png",
+        "current-localized-existing-390-en-dark.png",
+        "current-localized-existing-1280-ko-light.png",
+        "current-localized-existing-1280-ko-dark.png",
+        "current-localized-existing-390-ko-light.png",
+        "current-localized-existing-390-ko-dark.png",
+        "current-new-1280-en-light.png",
+        "current-new-1280-en-dark.png",
+        "current-new-390-en-light.png",
+        "current-new-390-en-dark.png",
+        "current-new-1280-ko-light.png",
+        "current-new-1280-ko-dark.png",
+        "current-new-390-ko-light.png",
+        "current-new-390-ko-dark.png",
+        "current-draft-1280-en-light.png",
+        "current-draft-1280-en-dark.png",
+        "current-draft-390-en-light.png",
+        "current-draft-390-en-dark.png",
+        "current-draft-1280-ko-light.png",
+        "current-draft-1280-ko-dark.png",
+        "current-draft-390-ko-light.png",
+        "current-draft-390-ko-dark.png",
+        "current-defaults-1280-en-light.png",
+        "current-defaults-1280-en-dark.png",
+        "current-defaults-390-en-light.png",
+        "current-defaults-390-en-dark.png",
+        "current-defaults-1280-ko-light.png",
+        "current-defaults-1280-ko-dark.png",
+        "current-defaults-390-ko-light.png",
+        "current-defaults-390-ko-dark.png",
+        "current-http503-1280-en-light.png",
+        "current-http503-1280-en-dark.png",
+        "current-http503-390-en-light.png",
+        "current-http503-390-en-dark.png",
+        "current-http503-1280-ko-light.png",
+        "current-http503-1280-ko-dark.png",
+        "current-http503-390-ko-light.png",
+        "current-http503-390-ko-dark.png",
+        "current-empty-1280-en-light.png",
+        "current-empty-1280-en-dark.png",
+        "current-empty-390-en-light.png",
+        "current-empty-390-en-dark.png",
+        "current-empty-1280-ko-light.png",
+        "current-empty-1280-ko-dark.png",
+        "current-empty-390-ko-light.png",
+        "current-empty-390-ko-dark.png",
+        "current-unknown-1280-en-light.png",
+        "current-unknown-1280-en-dark.png",
+        "current-unknown-390-en-light.png",
+        "current-unknown-390-en-dark.png",
+        "current-unknown-1280-ko-light.png",
+        "current-unknown-1280-ko-dark.png",
+        "current-unknown-390-ko-light.png",
+        "current-unknown-390-ko-dark.png",
+        "current-partial-1280-en-light.png",
+        "current-partial-1280-en-dark.png",
+        "current-partial-390-en-light.png",
+        "current-partial-390-en-dark.png",
+        "current-partial-1280-ko-light.png",
+        "current-partial-1280-ko-dark.png",
+        "current-partial-390-ko-light.png",
+        "current-partial-390-ko-dark.png",
+        "current-loading-1280-en-light.png",
+        "current-loading-1280-en-dark.png",
+        "current-loading-390-en-light.png",
+        "current-loading-390-en-dark.png",
+        "current-loading-1280-ko-light.png",
+        "current-loading-1280-ko-dark.png",
+        "current-loading-390-ko-light.png",
+        "current-loading-390-ko-dark.png"
+      ],
+      "limits": "Initial existing/inherited batches retain their locale-switch qualifications. Localized-existing is the reopened per-language batch. Native originals are reused, not reshot or replaced by tool-output thumbnails."
+    },
+    "independent_12": {
+      "source": "verify-task-2/current-surface-result.json#/png_retention",
+      "count": 12,
+      "project_copies_byte_identical_before_browser_exit": true,
+      "hashes_rechecked_after_recovery": true,
+      "device_pixel_ratio": 2,
+      "css_to_native": {
+        "desktop": {
+          "css": [
+            1280,
+            900
+          ],
+          "png": [
+            2560,
+            1800
+          ]
+        },
+        "phone": {
+          "css": [
+            390,
+            844
+          ],
+          "png": [
+            780,
+            1688
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "verify-task-2/spacing-1280-en-dark.png",
+          "sha256": "32b0f8d7220ec1d1f8ff4cced3ca9fe5ec25eadf0421e8da87b4093f640f0da0",
+          "bytes": 500911,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-1280-en-light.png",
+          "sha256": "4858d726c372e9558ea593f4003530d4c515b440a725530a6c4e54d88fe756df",
+          "bytes": 478023,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-1280-ko-dark.png",
+          "sha256": "71547d8c5c22a20ba696fea9b895002eee85884b64fe6c40914e7d77ae55a454",
+          "bytes": 472998,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-1280-ko-light.png",
+          "sha256": "8ccc3220a851a7490fc3c5460a7a8911a32ab244dca5d526fb1654eae702c64a",
+          "bytes": 473025,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-390-en-dark.png",
+          "sha256": "dfae678fe67348d7e08217d3306d7a5b904c3ee0f27d51aa774f6a377ae08e38",
+          "bytes": 142926,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-390-en-light.png",
+          "sha256": "dfae678fe67348d7e08217d3306d7a5b904c3ee0f27d51aa774f6a377ae08e38",
+          "bytes": 142926,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-390-ko-dark.png",
+          "sha256": "d7361daaad8353c14b5c2ac35865fc86c793431757ece921f3eaf2e376ece776",
+          "bytes": 126215,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-390-ko-light.png",
+          "sha256": "d7361daaad8353c14b5c2ac35865fc86c793431757ece921f3eaf2e376ece776",
+          "bytes": 126215,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-end-1280-en-dark.png",
+          "sha256": "d2ce5fdc8fba99c2e0c47a5a213f16f82fedc5999d637b5b9552921d05e35340",
+          "bytes": 410233,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-end-1280-ko-dark.png",
+          "sha256": "96cbb352b1a048bfeafd7a8e91dface81a246aeba1016b9a3e321a0d7e452703",
+          "bytes": 388215,
+          "native_pixels": [
+            2560,
+            1800
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-end-390-en-dark.png",
+          "sha256": "4777652110bacd777908b8a4501acb61c19064b447aba3dcc7e19eedef136132",
+          "bytes": 126710,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        },
+        {
+          "path": "verify-task-2/spacing-end-390-ko-dark.png",
+          "sha256": "f171a21c49511d05ad4475b3b180d32977f0d966111a7e0c5daf4eaaac10ad8d",
+          "bytes": 107422,
+          "native_pixels": [
+            780,
+            1688
+          ]
+        }
+      ]
+    },
+    "discarded_batch": {
+      "count": 12,
+      "status": "NOT_ACCEPTED",
+      "receipt": "current-final-ui.json#/visual_blocker",
+      "root": "~/.Trash/zgw-task2-tail.O1OclQ-task2-20261114/chrome-RdKjbT",
+      "patterns": [
+        "tail-spacing-<1280|390>-<en|ko>-<light|dark>.png",
+        "tail-spacing-end-<1280|390>-<en|ko>.png"
+      ],
+      "reason": "Old tour-overlay captures remain separate and are never relabeled as the unobscured independent originals."
+    },
+    "historical_before_pngs": null
+  },
+  "paired_documentation": {
+    "receipt": "task-2-increment-docs.json",
+    "status": "writer_complete_final_acceptance_pending",
+    "documentation_complete_for_increment": true,
+    "authoring_performed_by_this_binding": false,
+    "files": [
+      {
+        "path": "docs/manual.md",
+        "lines": "386-390",
+        "sha256": "c78c741bf3696024c32518efc1017ba932d8359aeda6dfdf21365f20fd50c61e"
+      },
+      {
+        "path": "docs/manual.ko.md",
+        "lines": "386-390",
+        "sha256": "8c67fb81469366ac1c2160b34111e63497af1bf2d321470e15a83c4133cc6002"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "lines": "7",
+        "sha256": "9af0e5a283e76afda5053d61693010de21b2e6340dcf6e1df5d3146c461f5cd7"
+      }
+    ],
+    "scope": "One picker, exact pairs, draft/preview, inheritance, unavailable lists, legacy preservation and no migration. No header-lock/global-session completion claim.",
+    "hashes_attribution": "Writer after-hashes and current source-binding receipts; this evidence-only binding reads the paired sections and does not edit them.",
+    "preserved_blocked_writer": "task-2-increment-docs.history/20261114T144658-blocked-writer.json"
+  },
+  "adversarial_probes": [
+    {
+      "class": "malformed_input",
+      "result": "CONFIRMED_SCOPED",
+      "refs": [
+        "current-final-ui.json#/observations"
+      ],
+      "observed": "Malformed DOM key and duplicate exact option keys show refusal; stored valid pair survives. Markup-shaped label remains literal text with zero markup nodes."
+    },
+    {
+      "class": "stale_state",
+      "result": "CONFIRMED_SCOPED",
+      "refs": [
+        "current-failure-proof.json",
+        "current-final-ui.json"
+      ],
+      "observed": "Old successes and failures after editor switch/draft reopen do not contaminate current fields or persisted source."
+    },
+    {
+      "class": "dirty_worktree",
+      "result": "CURRENT_BINDING_CONFIRMED_WITH_HISTORICAL_LIMIT",
+      "refs": [
+        "current-guard-repair.json",
+        "task-2-increment-docs.json",
+        "verify-task-2/current-surface-result.json#/source_binding"
+      ],
+      "observed": "Six current hashes and served app are tied to the current receipts. No claim of a reconstructed historical full-tree manifest or a current staged tree."
+    },
+    {
+      "class": "cancel_resume",
+      "result": "CURRENT_CLEANUP_CONFIRMED",
+      "refs": [
+        "verify-task-2/current-surface-result.json#/explicit_cleanup",
+        "verify-task-2/metadata-reconciliation.json"
+      ],
+      "observed": "Existing sole run reconciled after interruption, page-fetch gate released, exact normal-reference restoration, owned tabs closed and all recorded exits zero. No run restarted."
+    },
+    {
+      "class": "repeated_interruptions",
+      "result": "RECONCILED_WITH_LIMITS",
+      "refs": [
+        "verify-task-2/current-surface-result.json#/authorization",
+        "verify-task-2/current-surface-result.json#/failures_and_unavailable_history"
+      ],
+      "observed": "Actual existing outputs and cleanup recovered; missing root provider-error text remains unknown and was not guessed."
+    },
+    {
+      "class": "hung_or_long_commands",
+      "result": "BOUNDED_RESULTS_DISTINGUISHED",
+      "refs": [
+        "current-final-ui.json",
+        "verify-task-2/current-surface-result.json#/explicit_cleanup"
+      ],
+      "observed": "Old exit142 is still a failed old run. Separate current runtime/Aside/gateway exits0 do not rewrite it; existing 600/900 second bounds were not increased."
+    },
+    {
+      "class": "flaky_tests",
+      "result": "EVENT_FIRST_SCOPED_EVIDENCE",
+      "refs": [
+        "current-guard-results.json",
+        "verify-task-2/current-surface-result.json#/independent_counterexample",
+        "verify-task-2/current-surface-result.json#/explicit_cleanup"
+      ],
+      "observed": "Save response Promise installed before input; held-release completion observed using a preinstalled MutationObserver. Passing tests reused, no retries or timing sleeps introduced by this binding."
+    },
+    {
+      "class": "misleading_success_output",
+      "result": "FAILURES_AND_UNKNOWNS_PRESERVED",
+      "refs": [
+        "task-2-failure.json",
+        "current-final-ui.json",
+        "verify-task-2/metadata-reconciliation.json"
+      ],
+      "observed": "Old mutant, overlay, timeout and unavailable lookups are not green-relabelled; missing inventories and host observations remain null/unknown."
+    },
+    {
+      "class": "prompt_injection",
+      "result": "NOT_APPLICABLE",
+      "reason": "No new instruction-bearing surface. Option names/IDs are data; literal markup-shaped label behavior is separately observed."
+    }
+  ],
+  "cleanup": {
+    "receipt": "verify-task-2/current-surface-result.json#/explicit_cleanup",
+    "metadata_receipt": "verify-task-2/metadata-reconciliation.json",
+    "held": {
+      "boundary": "page-fetch Promise gate",
+      "before_count": 1,
+      "after_count": 0,
+      "wire_request_held": false,
+      "completion_signal": "MutationObserver installed before release; synthetic Response503 produces the observed failure-state repaint."
+    },
+    "native_fetch_restored": true,
+    "spacing_style_removed": true,
+    "media_override_cleared": true,
+    "device_emulation_cleared": true,
+    "cdp_routes_or_snoop_installed": false,
+    "fresh_same_window_normal_reference": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2
+    },
+    "restored_owned_qa_tab": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2
+    },
+    "exact_reference_match": true,
+    "owned_tabs_opened": 2,
+    "owned_tabs_closed": 2,
+    "remaining_owned_tabs": 0,
+    "runtime_monitor": "mon_4NKGFPK3WR9H9S7B",
+    "aside_monitor": "mon_J433KEQD265X7R9T",
+    "runtime_exit_code": 0,
+    "aside_exit_code": 0,
+    "gateway_exit_code": 0,
+    "released_ports": [
+      64533,
+      64534,
+      64532
+    ],
+    "post_recovery_gateway_pid_matches": 0,
+    "post_recovery_listener_matches": 0,
+    "post_recovery_owned_command_matches": 0,
+    "runtime_cleanup_errors": [],
+    "owned_resources_remaining": 0,
+    "trash": [
+      "~/.Trash/zgw-ui-harness-repair-o5r7Ay-task-2-0uvaTf",
+      "~/.Trash/zgw-ui-harness-repair-o5r7Ay"
+    ],
+    "this_binding_resources_started": 0,
+    "this_binding_cleanup_required": false,
+    "production_home_unchanged_inferred_from_cleanup": false
+  },
+  "operational_observation_limits": {
+    "authority": "verify-task-2/metadata-reconciliation.json; verify-task-2/current-surface-result.json#/metadata_reconciliation",
+    "null_means": "Unknown/not captured, never zero or unchanged.",
+    "production_home_inventory": {
+      "scope": "~/.zigmini",
+      "before": null,
+      "after": null,
+      "added_count": null,
+      "removed_count": null,
+      "timestamp_before_utc": null,
+      "timestamp_after_utc": null,
+      "captured_for_this_independent_run": false,
+      "production_home_unchanged_proven": false,
+      "production_home_changed": null
+    },
+    "host_disk": {
+      "preflight": {
+        "available_kib": 133727428,
+        "filesystem": "/dev/disk3s5",
+        "mounted_on": "/System/Volumes/Data",
+        "timestamp_utc": null,
+        "source": "Existing command -v aside; df -k . output before the sole UI run; no timestamp was printed."
+      },
+      "post_run_available_kib": null,
+      "related_process_rss_before_kib": null,
+      "related_process_rss_after_kib": null,
+      "fseventsd_rss_before_kib": null,
+      "fseventsd_rss_after_kib": null
+    },
+    "actual_configuration": {
+      "gateway_child": {
+        "HOME": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf",
+        "ZIGMINI_HOME": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf",
+        "ZGW_DATA_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/data",
+        "ZGW_TRANSCRIPT_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/transcripts",
+        "ZGW_OMO_SESSION_DIR": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/sessions",
+        "ZGW_OMO_CWD": "/private/tmp/zgw-ui-harness-repair-o5r7Ay/task-2-0uvaTf/work"
+      },
+      "source": "Recorded QA_RESOURCES/QA_GATEWAY output plus explicit child environment in test/contract/question-notifications.harness.ts:223-252; not a historical process-environ snapshot.",
+      "launcher": {
+        "HOME": "~",
+        "TMPDIR": "/tmp/zgw-ui-harness-repair-o5r7Ay",
+        "clean_env": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8",
+        "outer_wrapper": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test"
+      },
+      "browser": {
+        "HOME": "inherited operator home; no isolated HOME override",
+        "command": "perl -e 'alarm shift; exec @ARGV' 600 aside repl",
+        "transcript_scope": "Aside-owned session, separate from gateway transcripts; not an inventory of the production home."
+      }
+    },
+    "configuration_limit": "Gateway child isolation is evidence of configured HOME/data/transcript paths, not proof that the launcher/browser never wrote to operator home. Isolation and zero owned processes/ports do not establish an absent production-home inventory or missing host/disk telemetry.",
+    "other_run_measurements_reassigned": false,
+    "new_inventory_or_host_measurement_commands": 0,
+    "all_historical_operational_observations_performed": false
+  },
+  "preserved_history": {
+    "original_failed_mutation": {
+      "artifact": "mutation/2026-11-14T134905.365Z-agent-web-seed1994930762.json",
+      "sha256": "d7e216154204ad555c728485978b963947521d3ad4201f12c86eb92fea3278c5",
+      "log": "logs/recovery-mutation.log",
+      "log_sha256": "b9f50c65ae8ce66ef4fd56db28b4808bee45b3f4f9bf89f26448d9e9e3f09750",
+      "seed": 1994930762,
+      "exit_code": 1,
+      "killed": 23,
+      "count": 24,
+      "classification": "preexisting_guard_gap, not equivalent and not a picker regression",
+      "diagnosis": "mutation-diagnosis/result.json",
+      "relabelled": false
+    },
+    "old_overlay_and_exit142": {
+      "receipt": "current-final-ui.json",
+      "accepted": false,
+      "relabelled": false
+    },
+    "earlier_blockers": [
+      "task-2-blocked.json",
+      "task-2-recovery-blocked.json",
+      "task-2-happy.json",
+      "task-2-failure.json"
+    ],
+    "independent_pre_reconciliation": {
+      "artifact": "verify-task-2/history/current-surface-result.before-metadata-reconciliation.json",
+      "sha256": "1346df2f9d89c6c147999a8a5ad0be9efefa2359aa84b64ef04cfa025c57799f"
+    },
+    "original_pre_edit_images": null,
+    "historical_source_at_run_manifests": null,
+    "older_producer_diff_sha256": "7fbde6cf446c143bcf8efcefc708b7b5f85f78b1f19674e087dfce22b89a5e1b",
+    "older_producer_digest_recipe": null,
+    "historical_binding_limit": "The older digest recipe/full source-at-run identity is unexplained. Current e554c260 binding, actual log counts and current after-images do not retroactively prove that old tree or fabricate before-images.",
+    "root_recovery_provider_error_exact_text": null,
+    "root_recovery_provider_error_limit": "Unavailable in the supplied independent context; do not infer an error string, account or workaround."
+  },
+  "known_risks_and_unproved_observations": [
+    "The complete unknown-pair native popup and AX tree were not newly inspected in the independent run; partial AX value/description is actual evidence, and unknown stored-source preservation is separately covered by producer evidence.",
+    "Visible native suffix clipping, 31/32px versus 44px platform target, dark-only palette and initial live locale-switch qualifications remain explicit. No global accessibility compliance or newly implemented light theme is claimed.",
+    "Production-home before/after inventories and most host/disk before/after telemetry were not captured. Their null fields are unresolved operational observations, not successful zero-change checks.",
+    "Historical before-images and exact source-at-run manifests are missing. No current image or current hash is relabelled as a historical observation."
+  ],
+  "final_authority": {
+    "historical_adversarial_receipt": "task-2-verify.json",
+    "historical_verdict": "needs-human-review",
+    "historical_verdict_is_current_approval": false,
+    "current_independent_surface_receipt": "verify-task-2/current-surface-result.json",
+    "current_independent_surface_status": "PASS_SCOPED_WITH_LIMITS",
+    "final_independent_adjudication": "pending",
+    "final_independent_verdict_artifact": null,
+    "producer_self_approval": false,
+    "root_acceptance": false,
+    "commit_permission": false,
+    "staged_S": {
+      "status": "not_run_for_final_submission",
+      "exit_code": null,
+      "passed": null,
+      "required": "Exact staging plus actual default-baseline S only in the separately authorized final chain; no old scan is reused as a scan of this new file."
+    },
+    "dependencies": [
+      "Root/current verifier must adjudicate this producer claim and the explicit observation limits.",
+      "Independent final adjudication and staged S are still required before commit permission."
+    ],
+    "whole_wave_or_project_complete": false,
+    "completion_meaning": "This last-created producer artifact binds implemented behavior to genuine reused evidence and explicit limits. It is not a final independent verdict or authorization to commit."
+  },
+  "resolved_prior_current_acceptance_gaps": [
+    {
+      "prior": "current-final-ui.json#/visual_blocker",
+      "current": "verify-task-2/current-surface-result.json#/visual_observations",
+      "resolution": "The separate independent run clicked real Skip and retained/reviewed 12 unobscured original spacing/end-form images. The old 12 overlay images remain NOT_ACCEPTED."
+    },
+    {
+      "prior": "current-final-ui.json#/post_deadline_cleanup",
+      "current": "verify-task-2/current-surface-result.json#/explicit_cleanup",
+      "resolution": "The separate independent run released its page-fetch gate, restored overrides against an exact normal reference, closed both owned tabs and recorded runtime/Aside/gateway exit0 plus released ports. It does not prove an unobserved wire hold or rewrite old exit142."
+    }
+  ]
+}
