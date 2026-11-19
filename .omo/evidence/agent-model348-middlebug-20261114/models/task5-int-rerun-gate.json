@@ -1,0 +1,38 @@
+{
+  "kind": "Task5IntegrationRerunGate",
+  "recorded_at": "2026-11-19T12:17:54.265Z",
+  "work": "2db2011d",
+  "command_seq": 28,
+  "verifier": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-a-int",
+  "branch": "test/agent-model348-a-int",
+  "head": "6e30fae2d8a685974eff4df8097c3142ef3a604e",
+  "merge_head_dev": "88268720e63df378bbcbb2ccd4070ac13563235c",
+  "fix": "Same expected-fragment edit as feature commit 9d931366 (test/unit/settings-i18n-web.test.ts) plus the same CHANGELOG line and task-5-language-repair-feature.json, applied in the merge index; a-int single file 18 pass 0 fail.",
+  "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e \"alarm shift; exec @ARGV\" 3300 env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run test:all",
+  "exit": 0,
+  "seconds": 1552,
+  "totals": {
+    "ran": 5618,
+    "pass": 5617,
+    "fail": 0,
+    "skip": 1
+  },
+  "contract_phase_ran": true,
+  "contract_shared": "293 pass, 1 skip, 0 fail (91 files) plus alone files all pass",
+  "omo_requester_unavailable_lines": 0,
+  "bug339_preexisting_check": "not needed: no contract case failed",
+  "production_home_new_files": "none outside ~/.zigmini/heavy-slots (slot wrapper)",
+  "raw": "task5-int-test-all-rerun.raw.txt",
+  "raw_redaction": "home -> ~, TMPDIR -> $TMPDIR, USER/LOGNAME value -> $USER; two diagnostic dump lines from passing tests (MODEL_FAILURE, T5_CLAUDE_SDK_PROMPT) replaced by a byte-count note. Scanner rules and baseline untouched.",
+  "scan_notes": "two zigmini scan runs returned exit 3 baseline_probe_failed (transient; /api/health and the revision endpoint answered 200 right after) and succeeded on rerun",
+  "mutation_rerun": false,
+  "mutation_reason": "the edited unit test file is not a mutation input; test/mutation/settings-i18n-web.test.ts uses settings-i18n-web.guards.ts and web files, unchanged",
+  "not_included": [
+    "unstaged tracked change .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (left as is)",
+    "untracked .omo/evidence/attachments-293/runtime/model-logs/ and models/task5-int-scan.txt (left as is)"
+  ]
+}

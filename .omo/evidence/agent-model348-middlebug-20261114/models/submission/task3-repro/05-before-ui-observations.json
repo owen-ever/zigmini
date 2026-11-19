@@ -1,0 +1,456 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 5,
+  "original": {
+    "logical_path": "models/ui/task3-before-observations.json",
+    "sha256": "8222e6fb57266463c61bf799dce6906a42d362fd73e36e4510a1db1cdbaa7ba5",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-observations.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "before_task3_header",
+    "app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "input": {
+      "rows": 16,
+      "cases": [
+        "main",
+        "own"
+      ],
+      "languages": [
+        "en",
+        "ko"
+      ],
+      "widths": [
+        1280,
+        390
+      ],
+      "media": [
+        "light",
+        "dark"
+      ]
+    },
+    "command_or_surface": "원래 Aside before 관찰 데이터. 새 캡처 아님",
+    "recorded_exit": "이 JSON에는 process exit가 없으므로 추가하지 않음"
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": [
+    {
+      "kind": "main",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-main-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-main-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-main-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-main-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-own-en-1280-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "en",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-own-en-1280-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "en",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-own-en-390-light.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "en",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-own-en-390-dark.png",
+      "dom": {
+        "lang": "en",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-main-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-main-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-main-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "main",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-main-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-own-ko-1280-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "ko",
+      "width": 1280,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-own-ko-1280-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "light",
+      "file": "./artifacts/task3-before-own-ko-390-light.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    },
+    {
+      "kind": "own",
+      "lang": "ko",
+      "width": 390,
+      "scheme": "dark",
+      "file": "./artifacts/task3-before-own-ko-390-dark.png",
+      "dom": {
+        "lang": "ko",
+        "width": 390,
+        "height": 844,
+        "dpr": 2,
+        "selected": "provider-a/model-x",
+        "disabled": false,
+        "text": "Model X A",
+        "bg": "rgb(49, 51, 56)"
+      }
+    }
+  ],
+  "reference_map": [
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-en-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-en-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-en-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-en-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-en-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-en-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-en-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-en-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-main-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-main-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-ko-1280-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-ko-1280-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-ko-1280-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-ko-1280-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-ko-390-light.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-ko-390-light.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    },
+    {
+      "original_logical_reference": "./artifacts/task3-before-own-ko-390-dark.png",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-own-ko-390-dark.png",
+      "submitted": false,
+      "original_locator_was_temporary": true,
+      "current_retained_copy_mapped_by_filename": true
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "원본 행 전체의 DOM/API 관찰은 포함합니다. reference_map의 retained_only PNG 전체를 포함한 휴대 가능한 픽셀 묶음은 아닙니다. final V3-01 캡처로 옛 PNG를 대체하지 않았습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

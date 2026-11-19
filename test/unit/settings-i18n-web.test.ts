@@ -121,7 +121,7 @@ test("the settings have a Language select that app.js fills from UI_LANGUAGES, s
 
 test("a language change redraws every text app.js owns, and an open manual reloads in the new language", () => {
 	const rerender = appFunction(app, "rerenderLanguage");
-	for (const call of ["renderLanguageSelect()", "renderConn()", "renderOmo()", "if (modelInfo) renderModels(modelInfo)", "renderTtsToggle()", "renderClapToggle()",
+	for (const call of ["renderLanguageSelect()", "renderConn()", "renderOmo()", "if (modelInfo && modelReady && modelConv === state.current) renderModels(modelInfo)", "renderTtsToggle()", "renderClapToggle()",
 		"setWakeStatus(wake.status)", "setMicState(micState)", "renderSendButton()", 'els.input.placeholder = t("composer.placeholder")', "updateScrollNav()",
 		"renderStatusToggle()", "renderTray()", "renderDeviceRequests()", "renderInboxBadge()", "renderInboxOnline()", "renderInboxList()", "renderSecuritySurfaces()",
 		"renderSecurityToggle()", "repoSecurity.render()", "renderFormal()", "renderAllowedValues()", "renderSecurityBaseline()", "renderUpdate(updateStatus)", "if (accessEls.body) renderAccess(accessEls.body)", "enrollment.paint()", "appDownload.paint()", 'if ("body" in gcEls) renderGc(gcEls.body)',

@@ -1,0 +1,62 @@
+{
+  "kind": "Task3SourceBinding",
+  "classification": "CONFIRMED",
+  "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "base": "95c6ec35d32cd19a1b5c2bbb1da770ad23e0fe4d",
+  "branch": "feat/designated-header348-2db2011d-w2-t3",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3",
+  "file_sha256": {
+    "web/app.js": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "web/i18n/main.js": "d89f3a573e132158f35503632665ce99fa67c843c7eecef4363227efaa4bce34",
+    "test/unit/agent-model-web.guards.ts": "523a62a9c84eea673538b5419522adc4ddaf37cbe9947f75cf43f507a3d6b5dc",
+    "test/unit/agent-model-web.test.ts": "06b50c4831fa69d501a372c3bb4f4215e14f00a1e5ddbfaec74a8f3873d147ae",
+    "test/mutation/agent-model-web.test.ts": "ccf17c4d2adfbe9b81750698f2f99db7988918cad13ce9c2ba29a8038c543db1",
+    "docs/manual.md": "676ec20d410a442d8ed228a15e07aba1372bddc8d923a0d47559f3c52d6fea55",
+    "docs/manual.ko.md": "0b9c863d660e2234f4b399eefcef5e7f0aaa7f30924c484c7a0e3afc82b1d450",
+    "CHANGELOG.md": "831601ab13607612722a20262879953ad2302e64593728b1ffaaa76f9b655f79"
+  },
+  "unchanged": {
+    "src/hub.ts": "19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+    "src/main.ts": "c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+    "test/unit/agent-session.guards.ts": "30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+    "test/fixtures/agent-session.ts": "917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+    "test/contract/agent-session.contract.test.ts": "38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+    "test/mutation/agent-session.test.ts": "39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a"
+  },
+  "baseline_main": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1/.omo/evidence/agent-model348-middlebug-20261114/models/main-contract-before.json",
+    "sha256": "98f54e42a33a98612242b37638e149b8b74ce4386467a458a2960b5c21fb24a3",
+    "owned_copy": "main-contract-before.json",
+    "owned_copy_byte_identical": true,
+    "reuse": "task1의 원본 main GET/PUT/model.changed.data 심층 동등 비교를 같은 서버·계약·fixture 바이트로 재사용했습니다.",
+    "rewritten": false,
+    "new_server_contract_run": false
+  },
+  "interfaces": "task-3-interfaces.md",
+  "diagnostics": {
+    "typescript_lsp": "TypeScript 7.0.2에 tsserver.js가 없어 초기화하지 못했습니다.",
+    "markdown_lsp": "설정된 서버가 없습니다.",
+    "json_lsp": "Biome이 설치되어 있지 않습니다.",
+    "dependency_or_config_changes_for_lsp": false,
+    "authoritative_typecheck": "task-3-typecheck-final.log, exit 0",
+    "diff_check": "set -e 아래의 git diff --check와 git diff --cached --quiet가 통과해 DIFF_AND_INDEX_OK를 출력했습니다."
+  },
+  "self_review": {
+    "responsibility": "현재 대화의 모델 헤더 상태와 변경 요청만 바꿨습니다. 새 제품 helper는 없습니다.",
+    "boundary": "응답의 대화 ID와 요청 세대를 검사합니다. dedicated/unknown은 UI와 실제 change handler에서 모두 잠급니다.",
+    "model_mapping": "선택 키를 현재 options 항목과 대조하고 그 항목의 provider/id만 전송합니다.",
+    "unsafe_assertions_or_suppressions_added": 0,
+    "css_tokens_or_layout_rules_added": 0,
+    "existing_monolith": "app.js와 사전은 이미 크기 상한을 넘었습니다. 승인된 좁은 경로를 지키며 무관한 분리는 하지 않았습니다.",
+    "new_files_below_250_nonblank_non_line_comment_lines": true,
+    "new_case_registrations": 20,
+    "commit_or_stage": false
+  },
+  "dependencies": {
+    "install": "소유 경로에서 bun install --frozen-lockfile, exit 0",
+    "node_modules": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/node_modules",
+    "owner": "task3 및 후속 검증자",
+    "retained_for_verifier": true,
+    "lock_sha256_unchanged": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a"
+  }
+}

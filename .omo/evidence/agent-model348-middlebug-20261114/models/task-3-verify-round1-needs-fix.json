@@ -1,0 +1,365 @@
+{
+  "kind": "AdversarialVerify",
+  "task": 3,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt": 1,
+  "attempt_started_at": "2026-11-15T12:07:01.978Z",
+  "verified_at": "2026-11-16T10:27:21.619Z",
+  "verdict": "needs-fix",
+  "confirmed": false,
+  "binary_pass": false,
+  "failure_class": "required-visible-designation-missing",
+  "confidence": "high",
+  "summary": "현재 제품·시험·문서 바인딩과 기존 성공 증거를 확인했습니다. 별도 실제 격리 게이트웨이와 소유 Aside 탭에서 긴 기존 지정값의 필수 지정 문구가 화면에서 완전히 사라지는 반례를 확인했습니다. 잠금, main 이벤트 격리, 실제 PUT503 뒤 실제 GET200 재조회는 관찰한 입력에서 동작했습니다. 표시 결함 때문에 task3 수락 및 exact-stage S 진입 자격은 확인하지 않습니다. 추가 wire 지연 반례와 실행 관찰의 한계도 별도로 남깁니다.",
+  "authority": {
+    "eligible_for_exact_stage_S_preflight": false,
+    "commit_allowed": false,
+    "whole_plan_accepted": false,
+    "root_task3_checkbox_may_be_checked": false,
+    "stage_scan_commit_push_merge_release_deploy_OMO_or_APK_performed": false,
+    "product_tests_docs_index_read_only": true,
+    "redelegation": false,
+    "authored_files": [
+      "models/task-3-verify.json"
+    ],
+    "generated_capture_preserved": "models/task-3-verify-long-en-390.png",
+    "next_owner": "root가 표시 결함을 task3 생산자에게 반환합니다. 이 검증자는 제품을 수정하지 않습니다."
+  },
+  "binding": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3",
+    "branch": "feat/designated-header348-2db2011d-w2-t3",
+    "HEAD": "95c6ec35d32cd19a1b5c2bbb1da770ad23e0fe4d",
+    "approved_plan_ref": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/approved-plan.md",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "active_plan_sha256": "2868a1cffd91ceb4492f588fab175361a2cdfc934e4f739fb9d4f34c4ef25cfd",
+    "active_plan_differs_only_in_checkboxes": true,
+    "contract_ref": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task3-contract.md",
+    "producer_claim": "task-3-done.json",
+    "producer_claim_sha256": "c3d61764cad28a7189783054c45ea24c74c65c36ee0c201a675d8efbcadd266e",
+    "producer_executor_attempt": 2,
+    "producer_status_not_used_as_acceptance": true,
+    "current_implementation_digest": "3b8add1465793f8053c5150e07f9498f7c1372c559d3eb39e491a409f9676f17",
+    "digest_recipe": "sha256(JSON.stringify(Object.entries(file_sha256).sort(([a],[b]) => a.localeCompare(b))))",
+    "digest_independently_recomputed": true,
+    "source_binding_checks": 16,
+    "source_binding_mismatches": 0,
+    "claim_evidence_hash_checks": 12,
+    "claim_evidence_hash_mismatches": 0,
+    "file_sha256": {
+      "web/app.js": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+      "web/i18n/main.js": "d89f3a573e132158f35503632665ce99fa67c843c7eecef4363227efaa4bce34",
+      "test/unit/agent-model-web.guards.ts": "523a62a9c84eea673538b5419522adc4ddaf37cbe9947f75cf43f507a3d6b5dc",
+      "test/unit/agent-model-web.test.ts": "06b50c4831fa69d501a372c3bb4f4215e14f00a1e5ddbfaec74a8f3873d147ae",
+      "test/mutation/agent-model-web.test.ts": "ccf17c4d2adfbe9b81750698f2f99db7988918cad13ce9c2ba29a8038c543db1",
+      "test/unit/agent-web.test.ts": "1c7563d5dc14162b560012af67f661edb0bf9601836103c60f75c1959c1bf87d",
+      "docs/manual.md": "676ec20d410a442d8ed228a15e07aba1372bddc8d923a0d47559f3c52d6fea55",
+      "docs/manual.ko.md": "0b9c863d660e2234f4b399eefcef5e7f0aaa7f30924c484c7a0e3afc82b1d450",
+      "CHANGELOG.md": "831601ab13607612722a20262879953ad2302e64593728b1ffaaa76f9b655f79"
+    },
+    "unchanged_server_bindings": {
+      "src/hub.ts": "19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+      "src/main.ts": "c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+      "test/fixtures/agent-session.ts": "917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+      "test/contract/agent-session.contract.test.ts": "38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+      "test/unit/agent-session.guards.ts": "30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+      "test/mutation/agent-session.test.ts": "39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a"
+    },
+    "editor_binding": {
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "web/agents.d.ts": "d2c5bca71f12a47f983c422522c582a4eaa2dc8274250ad8680f049d41dda1e2",
+      "interpretation": "task2의 provider/id 목록과 원자적 provider/modelId 저장은 헤더 diff에서 변경하지 않았습니다. 기존 main-only 소스 문자열 단언 수리만 실제 요청·선택·잠금 검사로 바뀌었습니다."
+    },
+    "lock_sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "server_schema_Android_work_policy_and_thinking_changed_by_task3": false,
+    "final_product_hashes_rechecked_after_probes": true,
+    "git_diff_check": "종료 0",
+    "index": "git diff --cached --name-only 출력 없음; 이 검증자는 stage하지 않았습니다."
+  },
+  "runtime_observed": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-sonnet-5-5",
+    "source": "검증자 실제 eval 환경을 직접 읽었습니다. 생산자의 GPT 실행 정보로 대체하지 않았습니다.",
+    "provider_or_account_selection_changed": false,
+    "additional_model_calls_or_redelegation": 0,
+    "fake_engine_only": true
+  },
+  "must_fix": [
+    {
+      "id": "V3-01",
+      "tag": "[product] [defect]",
+      "severity": "blocking",
+      "requirements": ["contract8", "A08", "IS-2", "actual V"],
+      "symptom": "긴 기존 지정값을 표시하면 선택창에는 모델 이름 앞부분만 보이고 (designated model) 전체가 사라집니다. 화면에는 별도의 지정 상태도 없습니다.",
+      "input": {
+        "agent_name": "long label",
+        "provider": "provider-b",
+        "modelId": "synthetic-model-with-a-long-name-that-must-not-hide-designated-status",
+        "session_started": false,
+        "locale": "en",
+        "viewport": [390, 844],
+        "color_scheme_media": "light"
+      },
+      "actual_HTTP": {
+        "create_status": 201,
+        "scoped_GET_status": 200,
+        "source": "dedicated",
+        "sessionActive": false,
+        "current": null,
+        "pending": null,
+        "dedicated_name": "synthetic-model-with-a-long-name-that-must-not-hide-designated-status"
+      },
+      "actual_DOM": {
+        "disabled": true,
+        "selected_text": "synthetic-model-with-a-long-name-that-must-not-hide-designated-status (designated model)",
+        "selector_css_width": 200,
+        "selector_css_height": 25,
+        "name_text_width": 412.572265625,
+        "complete_text_width": 527.47119140625,
+        "font": "13px Arial",
+        "separate_notice": "Session not started",
+        "aria_label_preserves_complete_designation": true,
+        "title_property_when_observed": ""
+      },
+      "capture": "task-3-verify-long-en-390.png",
+      "capture_sha256": "b1c3351a1cfd813c3f392d6f51493116cad6fa9dd2b3edbd72bfa823c94051b7",
+      "capture_pixels": [780, 1688],
+      "capture_bytes": 65243,
+      "capture_directly_opened": true,
+      "capture_retained_before_Aside_exit": true,
+      "source": ["web/app.js:2104-2107", "web/app.js:2132-2147", "web/style.css:119-121", "web/i18n/main.js:110"],
+      "cause_confirmed": "새 필수 지정 문구를 모델명 뒤에 연결한 단일 native option만 사용합니다. 기존 max-width:200px가 모델명부터 자르므로 문구 전체를 밀어냅니다.",
+      "preexisting_vs_new": "200px 제한은 기존 코드이며 이번 CSS 회귀라고 주장하지 않습니다. 그러나 task3에서 새 필수 지정 상태를 그 잘리는 문자열에만 넣었으므로 신규 기능의 현재 표시 요구가 충족되지 않습니다. 기존 CSS와 완전한 DOM/접근성 문자열은 시각적 필수 표시의 면제가 아닙니다.",
+      "concrete_fix": "이름이 잘리더라도 짧은 지정 상태 자체는 선택창 주변에서 항상 보이게 유지해야 합니다. 기존 컨트롤·상태영역을 우선 재사용하고, 수정한 표면의 이 긴 입력과 기존 짧은 en/ko 입력만 영향 범위로 재검증해야 합니다.",
+      "producer_tests_cannot_substitute": "20개 기능 시험은 선택값·잠금·사전 키를 단언하지만 실제 native 텍스트의 시각적 가용 폭을 입증하지 않습니다."
+    }
+  ],
+  "fixed_contracts": [
+    {"id": 1, "status": "supported", "evidence": "task1의 동일 서버 바이트와 원본 main 심층 동등 비교를 재사용합니다. 독립 실제 main PUT200·PUT503·GET200은 무쿼리 경로였습니다."},
+    {"id": 2, "status": "supported", "evidence": "src/main.ts:1045-1056와 src/hub.ts:1184-1225의 conv/source/dedicated/sessionActive/current/pending/options를 실제 소비 코드 및 scoped GET200과 대조했습니다. ModelChoice.id는 PUT에서만 modelId로 변환합니다."},
+    {"id": 3, "status": "supported", "evidence": "독립 긴 지정값·기존 unstarted·unknown 읽기 후 fake 엔진 open_session은 처음의 4개 그대로였습니다. current:null과 예정 dedicated를 구별했습니다."},
+    {"id": 4, "status": "supported_by_unchanged_provider", "evidence": "task-1-verify.json의 확정 출처 계약과 현재 서버 6개 해시가 일치합니다. 헤더는 응답 source를 쓰며 현재 정의나 모델 값 일치로 추정하지 않습니다."},
+    {"id": 5, "status": "supported", "evidence": "독립 전역 PUT 뒤 main/global만 Y이며 own은 B, common은 A였습니다. unstarted/unknown은 null 그대로였습니다. 서버·작업 정책 변경이 없습니다."},
+    {"id": 6, "status": "supported_by_unchanged_provider", "evidence": "src/main.ts:1059-1061의 non-main scoped PUT400 계약은 변경하지 않았습니다. 헤더는 기존 무쿼리 PUT만 사용합니다."},
+    {"id": 7, "status": "supported_scoped", "evidence": "독립 main 실제 PUT200 이벤트 뒤 열린 common은 scoped GET200으로 A를 유지했습니다. applied/rotated/turn 완료/reconnect는 실제 app 연결 시험과 동일 소스 성공 증거를 읽어 재사용했습니다."},
+    {"id": 8, "status": "needs-fix", "evidence": "세대·대상 가드와 잠금은 소스 및 기존 시험에서 입증됩니다. 그러나 V3-01은 새 필수 지정 상태가 실제 화면에서 사라짐을 직접 입증합니다. 추가 wire stale 반례는 아래 한계로 남기며 성공으로 세지 않습니다."},
+    {"id": 9, "status": "supported_scoped", "evidence": "독립 main Y에서 B 요청은 실제 PUT503이었고 이어진 실제 GET200의 Y를 표시했습니다. 실패 상태를 따로 보였으며 캐시 롤백·성공·다른 제공자 폴백을 표시하지 않았습니다."}
+  ],
+  "acceptance": [
+    {"id": "A08", "status": "needs-fix", "detail": "자체·공통·unknown 잠금과 프로그램 방식 요청 차단은 동작하지만 긴 이름의 지정 표시가 누락됩니다."},
+    {"id": "A09", "status": "supported_with_independent_probe_gap", "detail": "현재 실제 app 함수·이벤트 연결과 동일 바이트 성공 시험, 생산자의 명시된 page-fetch 지연 증거를 재사용합니다. 추가 native wire 지연의 최종 응답 소비는 독립 실행에서 확인하지 못했습니다."},
+    {"id": "A10", "status": "supported", "detail": "독립 실제 main 이벤트 교차에서도 common의 A 지정·잠금이 유지되고 main 값 Y로 덮이지 않았습니다. 나머지 이벤트는 기존 성공 증거와 실제 연결 소스를 대조했습니다."},
+    {"id": "A11", "status": "supported_scoped", "detail": "독립 실제 거절 뒤 GET 재조회와 현재 Y, 오류 상태를 확인했습니다. pending/해제·불일치·scoped503의 현재 원본 DOM/API 및 캡처는 동일 소스 증거를 재사용합니다."},
+    {"id": "A12", "status": "supported", "detail": "무쿼리 main 경로와 provider/id 매핑, task1 API와 task2 편집기 계약을 대조했습니다. 서버·정의 스키마·Android·work·thinking 영역은 task3 diff에서 바뀌지 않았습니다."}
+  ],
+  "independent_surface": {
+    "surface": "소유 작업트리 실제 게이트웨이 + 변경 없는 task3-runtime.ts/startSessionRpc fake engine + 소유 Aside 탭",
+    "new_functional_full_matrix_runs": 0,
+    "new_unit_contract_typecheck_or_mutation_reruns": 0,
+    "served_and_current_app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "cases": {
+      "long_designation": "V3-01의 실제 POST201/scoped GET200 및 원본 PNG입니다. 응답 body나 모델 이름을 page-fetch에서 합성하지 않았습니다.",
+      "programmatic_while_loading": "own 실제 조회가 보류된 동안 disabled를 강제로 해제하고 change를 보냈지만 PUT은 0개였습니다.",
+      "programmatic_common": "현재 common A에 대해 disabled를 해제하고 Y를 선택해 change를 보냈습니다. A 지정·잠금으로 돌아갔고 browser PUT은 0개였습니다.",
+      "programmatic_unknown": "unknown의 option 값을 Y로 위조하고 disabled를 해제하는 change를 연속 두 번 보냈습니다. 빈 선택·unknown 잠금을 유지했고 browser PUT은 0개였습니다.",
+      "main_event_crossing": "main 실제 PUT200은 Y를 반환했습니다. 열린 common은 자신의 scoped GET200을 읽고 A 지정·잠금을 유지했습니다.",
+      "failed_PUT_readback": "main 실제 current Y에서 B를 요청했습니다. 실제 PUT503 extension_request:auth_rejected 다음 실제 GET200을 순서대로 소비했고 화면은 Y와 별도 실패 안내였습니다.",
+      "no_session_creation": "긴 미시작 지정값을 추가하고 읽어도 전체 open_session 프레임은 초기 4개였습니다. 실제 모델 호출은 0개입니다."
+    },
+    "additional_wire_stale_probe": {
+      "status": "inconclusive_not_pass",
+      "trigger": "control pauseNextState(own) 후 actual own navigation, native entered 신호 확인, common 이동, release",
+      "observed": "common scoped GET200과 A 지정·잠금은 확인했습니다. own/native get_state 프레임과 release200도 확인했습니다.",
+      "missing": "해제한 이전 own 응답의 JSON 소비를 page instrumentation에서 끝내 관측하지 못했습니다.",
+      "verifier_error": "verify_response_deadline. 미리 시작한 30초 계측 대기가 만료됐습니다.",
+      "interpretation": "이 만료나 이후 common 화면만으로 stale 응답 성공·제품 결함·wire 응답200을 추정하지 않습니다. 기존 page-fetch200 증거를 wire 지연 증거로 바꾸지 않습니다.",
+      "repeated_full_matrix_or_product_edits": false
+    },
+    "page_instrumentation": "실제 fetch Response.json 소비를 기록했습니다. 이 독립 실행은 응답 body를 고치지 않았습니다. 종료 전에 window.fetch를 원본으로 복원했습니다.",
+    "producer_delay_adjudication": "page-fetch Response Promise 보류는 HTTP 응답 소비 뒤의 웹 세대 가드를 시험하는 유효한 합성 입력입니다. wire 지연, 실제 Safari, transport 취소 또는 전체 네이티브 수명 주기의 독립 통과는 아닙니다.",
+    "original_snapshot_AX_scope": "Aside 실제 accessibility snapshot에서 짧은 지정 combobox와 긴 option 문자열을 확인했습니다. 별도 Accessibility.getPartialAXTree는 실행하지 못했습니다. pV.cdp.send 접근은 TypeError였으며 이를 AX 통과로 계산하지 않습니다."
+  },
+  "visual_adjudication": {
+    "producer_after_matrix": "6개 상태 x en/ko x 1280x900/390x844 x light/dark media = 48개",
+    "after_capture_headers_directly_viewed": 48,
+    "after_capture_signature_and_dimensions_checked": 48,
+    "after_PNG_dimensions": [[2560, 1800], [780, 1688]],
+    "before_captures_directly_opened": 16,
+    "source_bound_failure_originals_directly_opened": [
+      "ui/task3-auth-rejected-ko-390-recaptured.png",
+      "ui/task3-read-failure-ko-390-recaptured.png",
+      "ui/task3-mismatch-ko-390.png",
+      "ui/task3-pending-ko-390.png"
+    ],
+    "dark_only_palette": {
+      "disposition": "preexisting_not_task3_regression",
+      "reason": "before와 after의 두 media는 기존 어두운 팔레트입니다. web/DESIGN.md의 기존 단일 팔레트 계약과도 맞고 task3에 CSS 변경이 없습니다. media 조합을 관찰했다고 밝은 팔레트를 구현·검증했다고 주장하지 않습니다.",
+      "new_light_theme_required_by_this_verdict": false
+    },
+    "native_English_suffix_clipping": {
+      "disposition": "new_required_output_gap_on_existing_width_constraint",
+      "reason": "짧은 합성 이름에서도 끝부분이 native 화살표 주변에서 잘립니다. 긴 기존 지정값에서는 V3-01처럼 지정 단어 전체가 보이지 않습니다. 완전한 DOM/ARIA 또는 기존 너비 제약만으로 시각적 요구를 충족했다고 판정하지 않습니다."
+    },
+    "error_clipping": {
+      "disposition": "retained_constraint_with_new_content_not_blanket_pass",
+      "reason": "기존 model-pending의 max-width140/nowrap/ellipsis에 새 긴 오류 안내가 들어가므로 원본 화면의 실패 사유가 잘립니다. 관찰한 짧은 mismatch/pending과 실패 여부·재조회값은 구분됐습니다. 이 사실만으로 추가 상태 로직 결함을 입증하지는 않지만 literal zero-clipping 또는 전체 오류 가독성 통과도 주장하지 않습니다.",
+      "full_touch_or_native_popup_error_accessibility": "미검증"
+    },
+    "platform_limits": [
+      "390 너비는 실제 폰·touch-device 에뮬레이션의 증명이 아닙니다.",
+      "native select 높이25px는 44px 권고보다 작습니다. task3의 새 크기 회귀로 주장하지 않습니다.",
+      "전체 WCAG AA, 대비 수치, 전체 Tab/focus 순서, 200% 확대, native popup과 모션 상태의 통과를 주장하지 않습니다.",
+      "48개 원본의 변경된 헤더 영역을 직접 보았습니다. 이를 전체 앱 모든 영역의 새 시각 승인으로 확장하지 않습니다."
+    ],
+    "review_rounds": 1,
+    "self_or_producer_visual_approval_substituted": false,
+    "independent_visual_verdict": "needs-work"
+  },
+  "reused_checks": {
+    "reason": "제품·감시·변이·fixture·계약의 현재 바이트가 성공 증거와 같아 재실행하지 않았습니다.",
+    "affected_unit": {
+      "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts test/unit/agent-model-web.test.ts",
+      "pass": 125,
+      "fail": 0,
+      "exit": 0,
+      "raw": "task-3-executor2-checks.log"
+    },
+    "typecheck": {"command": "bun run typecheck", "exit": 0, "raw": "task-3-executor2-checks.log"},
+    "server_unit": {"pass": 178, "fail": 0, "exit": 0, "provider": "task1"},
+    "server_contract": {"pass": 18, "fail": 0, "exit": 0, "provider": "task1"},
+    "main_baseline": {
+      "file": "main-contract-before.json",
+      "sha256": "98f54e42a33a98612242b37638e149b8b74ce4386467a458a2960b5c21fb24a3",
+      "original_deep_equality_reused": true,
+      "ignored_data_fields": []
+    },
+    "mutation": {
+      "raw": "mutation/task-3-coverage/2026-11-15T130928.544Z-agent-model-web-seed210697101.json",
+      "seed": 210697101,
+      "fresh_at_original_run": true,
+      "control_pass": true,
+      "actual_before_after_source_edits_audited": 12,
+      "killed": 12,
+      "survivors": 0,
+      "timeout_kills": 0,
+      "equivalents": {},
+      "elapsed_ms": 909,
+      "budget_ms": 120000,
+      "new_cases": 20,
+      "observed_distinct_killing_guards": 4,
+      "ratio": 0.2,
+      "cumulative_A": {"new_cases": 44, "watched": 12, "ratio": 0.2727272727272727},
+      "executor2_new_test_registrations": 0,
+      "independent_persistent_test_registrations": 0,
+      "no_rerun": true
+    },
+    "diagnostics_limit": "기존 생산자 LSP의 tsserver/Markdown/Biome 부재를 보존합니다. 기존 실제 CLI typecheck 종료0과 현재 diff 확인을 재사용하며 LSP 성공으로 바꾸지 않습니다.",
+    "docs": "docs/manual.md:389와 docs/manual.ko.md:389는 같은 지정·잠금·current 구별·미시작·unknown·재조회 범위입니다. CHANGELOG Unreleased도 같은 증분입니다. 문서의 지정 문구 표시 주장은 V3-01 입력에서 충족되지 않습니다."
+  },
+  "adversarial_classes": {
+    "malformed_input": "현재 options 밖 값과 unknown option의 위조 change를 독립 실행했습니다. unknown은 PUT0입니다. 응답 conv 불일치와 provider/id 매핑은 실제 app 시험·가드를 읽어 재사용합니다.",
+    "stale_state": "기존 cross-conversation/same-generation/late-PUT 시험과 합성 page-fetch 경계를 대조했습니다. 독립 native wire 추가 입력의 미관측 결과는 위와 같이 미확인입니다.",
+    "dirty_worktree": "예상 소유 branch/HEAD, 전체 추적 diff, 신규 시험 전문, 현재16개 바인딩과 빈 인덱스를 대조했습니다. 제품·시험·문서 수정, 다른 작업 sentinel 주입은 없습니다.",
+    "cancel_resume": "생산자의 기존 두 exit142 및 원본 보존 실패를 유지합니다. 검증자 Aside도 exit142였고 별도 정확한 소유 탭 정리 실행은 종료0입니다. 원래 실행을 성공으로 고치지 않습니다.",
+    "long_input": "V3-01의 실제 기존 형식 긴 modelId가 필수 지정 문구를 숨깁니다.",
+    "hung_or_long_commands": "runtime900초, 최초 Aside600초, 정리120초의 내부 상한과 각각 완료 monitor를 사용했습니다. 최초 Aside142를 정상 종료로 계산하지 않습니다.",
+    "flaky_tests": "제품 시험은 재실행하지 않았습니다. 독립 입력은 response 소비 신호와 requestAnimationFrame을 사용했으며 고정 sleep은 없습니다. 30초 계측 실패는 숨기지 않습니다.",
+    "misleading_success_output": "native DAG 종료, 생산자 DoneClaim, 이전 실패 값, DOM 전체 문자열, 플랫폼 미검증, 계측 만료를 수락 근거로 치환하지 않습니다.",
+    "prompt_injection": "새 지시문 실행 경로가 없어 NA입니다. 합성 모델 이름은 Option 텍스트 데이터이며 HTML이나 지시로 실행하지 않습니다.",
+    "IME_and_Android": "이번 헤더 검증 범위 밖이며 파일 변경이 없어 추가 실행은 NA입니다."
+  },
+  "execution_and_cleanup": {
+    "runtime_command": "소유 작업트리 cwd에서 env -i HOME PATH USER LOGNAME SHELL LANG=en_US.UTF-8 TMPDIR=/tmp/t3.verify.m5b7wt/tmp NODE_COMPILE_CACHE=/tmp/t3.verify.m5b7wt/node-cache BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/t3.verify.m5b7wt/bun-cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun .omo/evidence/agent-model348-middlebug-20261114/models/qa/task3-runtime.ts",
+    "browser_command": "별도 clean whitelist와 browser-tmp/browser-node-cache/browser-bun-cache로 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 600 aside repl",
+    "cleanup_commands": "같은 clean browser wrapper로 각각 별도 heavy test 슬롯의 120초 Aside 읽기·정리 명령을 실행했습니다.",
+    "new_lease_per_command": true,
+    "slot_bypass_or_inherited_lease_import": false,
+    "shared_capacity": "전체2/test2. 다른 슬롯 보유자 때문에 정리 명령이 기다렸고, 끝난 자체 runtime을 먼저 종료해 슬롯을 풀었습니다. 우회하지 않았습니다.",
+    "monitors": [
+      {"id": "mon_601HQV8B4PB3RF9S", "purpose": "격리 runtime", "exit": 0},
+      {"id": "mon_40V9AEYYYPGS1BGT", "purpose": "독립 최초 Aside", "exit": 142},
+      {"id": "mon_A45EHG17T9NPQ6V3", "purpose": "정확한 잔존 소유 탭 확인", "exit": 0},
+      {"id": "mon_TEC3B0DNB6FD8JK0", "purpose": "두 소유 탭 복원·실제 닫기", "exit": 0}
+    ],
+    "gateway_exit": 0,
+    "released_and_independently_no_listener_ports": [51634, 51635, 51636, 51644],
+    "remaining_owned_gateway_RPC_browser_processes_or_tabs": 0,
+    "gates_remaining": 0,
+    "fetch_restored_before_original_Aside_exit": true,
+    "viewport": {
+      "fresh_same_window_reference": {"width": 1440, "height": 900, "dpr": 2},
+      "restored": {"width": 1440, "height": 900, "dpr": 2},
+      "both_window_coordinates": [0, 33],
+      "both_outer_dimensions": [1728, 993],
+      "both_history_lengths": 1,
+      "media_cleared": true,
+      "actual_owned_tabs_closed_and_target_ids_absent": true,
+      "explicit_CDP_clearDeviceMetricsOverride": "미실행. 공식 proxy에서 raw CDP 경로를 얻지 못했습니다. 실제 크기 복원과 target 종료는 관찰했지만 이를 별도 clear 명령 실행으로 바꾸지 않습니다.",
+      "user_tabs_or_shared_browser_shutdown": false
+    },
+    "trash": [
+      {"source": "/private/tmp/t3.verify.m5b7wt/tmp/ui-rNcp16", "destination": "~/.Trash/task3-ui-rNcp16", "method": "기존 runtime finally의 폴더 전체 이동", "observed": true},
+      {"source": "/private/tmp/t3.verify.m5b7wt", "method": "/usr/bin/trash", "exit": 0, "source_absent_after_move": true}
+    ],
+    "temp_ownership": {
+      "canonical_path_and_non_symlink_verified": true,
+      "uid_and_primary_group_final_match": true,
+      "initial_group_check_failed": true,
+      "correction": "mktemp의 기존 wheel 그룹을 실제 주 그룹으로 chgrp한 뒤 OWNERSHIP_OK를 확인했습니다. 최초 검사가 실패했는데도 runtime 시작을 먼저 요청한 순서 오류는 보존합니다.",
+      "final_lsof_open_rows": 0,
+      "final_lsof_exit": 1,
+      "permanent_delete": false,
+      "owned_node_modules_retained": true
+    },
+    "production_metadata": {
+      "method": "~/.zigmini의 디렉터리 항목 이름만 recursive readdir로 읽고 heavy-slots를 제외한 정렬 목록을 해시했습니다. 파일·DB 내용은 열지 않았습니다.",
+      "before_utc": "2026-11-16T10:12:01.210Z",
+      "after_utc": "2026-11-16T10:27:21.619Z",
+      "count_before": 166421,
+      "count_after": 166421,
+      "sha256_before_and_after": "e3a13e1ce3c5dd2df46fab5771aa442b6a8e4cef23c5ab14771edc35cee75ed6",
+      "slot_external_added_paths": 0,
+      "removed_paths": 0,
+      "existing_file_contents_unchanged_proven": false,
+      "production_API_mutation_or_service_change": false
+    },
+    "host": {
+      "disk_available_kib_before": 119037460,
+      "disk_available_kib_after_sample": 117691428,
+      "both_above_15_GiB": true,
+      "before_bun_RSS_sample_kib": [38336, 19504, 2352, 14480, 20720, 55568, 21376, 33552, 22592, 2352, 15808, 21424, 2304, 23040, 15312, 31552],
+      "fseventsd_RSS_before_heavy": null,
+      "fseventsd_RSS_during_kib": 7808,
+      "fseventsd_RSS_final_sample_kib": 9840,
+      "limit": "최초 fseventsd 전용 pre-heavy 관측은 없으며 중간/마지막 표본으로 과거를 채우지 않습니다. 모든 명령별 전체 RSS 이력을 주장하지 않습니다. 한 번의 awk 조회 오류도 있었습니다."
+    },
+    "verifier_tool_failures_preserved": [
+      "Python PIL 미설치: 패키지를 설치하지 않고 원본 PNG와 in-memory JS 헤더 조합을 사용했습니다.",
+      "후속 이미지 조합 함수가 cell 범위 밖이라 pngDecode is not defined: 해당 호출은 실패이며 원본 이미지를 직접 열었습니다.",
+      "pV.cdp.send 접근 TypeError: raw AX/CDP 통과로 세지 않았습니다.",
+      "독립 wire 응답 계측의 verify_response_deadline: 성공으로 세지 않았습니다.",
+      "메타데이터 비교에서 Set을 항목마다 다시 만드는 잘못된 read-only cell을 중단했습니다. JS worker가 재시작됐고 기존 monitor/runtime은 중복 실행하지 않았습니다. 마지막에는 목록 해시를 선형 계산해 같은 preflight 해시와 비교했습니다.",
+      "최초 Aside 내부600초 상한 종료142 후 정확한 두 소유 탭을 따로 정리했습니다."
+    ],
+    "all_started_commands_and_monitors_terminal": true,
+    "original_red_error_cleanup_limits_preserved": true,
+    "raw_unsafe_logs_not_copied_into_new_artifacts": true
+  },
+  "interfaces_and_handoff": {
+    "reference_versions": [
+      "task1 확정 서버6개 해시와 task-1-verify.json",
+      "task2 모델 편집기 및 선언 파일의 현재 해시와 task-2-verify.json",
+      "task3 executor2 현재9개 파일 digest 3b8add1465793f8053c5150e07f9498f7c1372c559d3eb39e491a409f9676f17"
+    ],
+    "interface_table": "task-3-executor2-review.md#접점; 이 JSON의 fixed_contracts 및 binding이 현재 독립 판정입니다.",
+    "resolved_conflict": "기존 task2 main-only 문자열 단언은 executor2의 실제 scoped/main 요청 검사로 수리됐고125/0입니다. 이전124/1 영수증은 그대로 유지합니다.",
+    "remaining_dependencies": [
+      "task3 생산자가 V3-01의 필수 지정 상태 표시를 수정하고 변경된 표면을 검증해야 합니다.",
+      "추가 native wire stale 반례는 미확인이고 기존 합성 경계와 구분해야 합니다.",
+      "이 검증자의 pre-heavy fseventsd 관측 누락·명시적 raw metrics-clear 미실행·상한 종료는 현재 실행 한계로 남습니다.",
+      "최종 기능 묶음 G, root의 exact-stage 실제 기본 S, 허가된 commit 및 F1-F4는 별도이며 여기서 통과시키지 않았습니다."
+    ],
+    "root_next": "task3는 unchecked로 유지합니다. 현재 needs-fix는 commit preflight 자격이나 전체 계획 수락이 아닙니다.",
+    "final_verdict_written_after_owned_resource_cleanup": true
+  }
+}

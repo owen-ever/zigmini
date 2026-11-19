@@ -1,0 +1,42 @@
+{
+  "type": "CurrentUiAcceptanceProgress",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "runtime": {"PI_PROVIDER":"chatgpt-subscription","PI_MODEL":"gpt-6.1-sol","source":"Observed eval environment"},
+  "evidence": ["current-happy-proof.json","current-failure-proof.json","current-ui-journal.json","current-guard-repair.json"],
+  "actual_surface": {
+    "monitor": "mon_F9SHENP1XMQF3A1C",
+    "runtime": "Corrected isolated gateway; owned headless Chrome with fresh profile, mute audio and synthetic media.",
+    "model_requests_to_provider": 0,
+    "source_app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "captured_images": 88,
+    "cases": ["existing","inherited","localized-existing","new","draft","defaults","http503","empty","unknown","partial","loading"],
+    "capture_suffixes": ["1280-en-light","1280-en-dark","390-en-light","390-en-dark","1280-ko-light","1280-ko-dark","390-ko-light","390-ko-dark"],
+    "capture_pattern": "current-<case>-<suffix>.png",
+    "direct_image_inspection": "All 88 images opened directly. No generated HTML or invented light palette substitutes for the product."
+  },
+  "requirements": [
+    {"id":"R01","status":"CONFIRMED","result":"One model select, zero provider text inputs; existing native project form."},
+    {"id":"R02","status":"CONFIRMED","result":"HTTP 200 model options from the real isolated gateway, grouped by provider; duplicate model-x under provider-a and provider-b."},
+    {"id":"R03","status":"CONFIRMED","result":"Choose/save/reread provider-a/model-x, then provider-b/model-x. Both PUT and reread GET return 200 and exact selected pairs."},
+    {"id":"R04","status":"CONFIRMED","result":"Two actual preview POSTs and two draft PUTs after choices all carried complete selected pairs, never a half pair."},
+    {"id":"R05","status":"CONFIRMED","result":"Actual own-model clear and reread show effective provider-a/model-x with origin defaults, not gateway fallback. current-inherited-* shows Model X A with Shared defaults / 공통 origin."},
+    {"id":"R06","status":"CONFIRMED","result":"Unknown complete and modelId-only legacy values survive non-model save. The four explicit 503/empty cross-cases return save/reread 200 and preserve the exact model YAML lines."},
+    {"id":"R07","status":"CONFIRMED","result":"503, empty and held-loading disable the model select, preserve identity and dirty description, leave other editing/save available; retry restores choices without losing the dirty field."},
+    {"id":"R08-success","status":"CONFIRMED","result":"Release two old held success responses after editor switch and draft reopen; no stale-provider option, current dirty descriptions and model values remain."},
+    {"id":"R08-failure","status":"CONFIRMED","result":"current-final-ui.json records old HTTP 503 after both editor switch and draft reopen. Current dirty descriptions, enabled model rows, selected pairs and persisted draft source remain intact."},
+    {"id":"R09","status":"CONFIRMED","result":"Existing/default saves and draft reopening are retained; TAIL_NEW_CREATE adds actual draft PUT 200, create-agent POST 201 and reread provider-b/model-x."},
+    {"id":"R10","status":"CONFIRMED","result":"Actual malformed DOM event shows refusal; another-field PUT 200 preserves the original pair. Duplicate exact option keys show refusal and retain provider-b/model-x. A markup-shaped wire label stays literal option text with zero markup nodes."},
+    {"id":"R14","status":"CONFIRMED_WITH_LIMITS","result":"Required desktop/phone and en/ko light/dark-emulation happy/failure captures exist and were opened. Shipped dark-only tokens, initial live-switch registry-language mismatch and clipped English legacy status are disclosed, not hidden."}
+  ],
+  "inherited_http_history": {
+    "source": "QA_INHERIT_HISTORY, actual listed-agent GET records",
+    "before": {"finishedAt":1794668617783,"effective_model":{"provider":"provider-b","modelId":"model-x"},"default_model":{"provider":"provider-a","modelId":"model-x"},"origin":"agent"},
+    "after": {"finishedAt":1794668653180,"effective_model":{"provider":"provider-a","modelId":"model-x"},"default_model":{"provider":"provider-a","modelId":"model-x"},"origin":"defaults"},
+    "field_semantics": "GET fields is the effective merged definition, not the own-layer object. Its origin and the screenshots establish inheritance."
+  },
+  "remaining_independent_ui_checks": ["Unobscured text-spacing/end-of-form visual acceptance; the extra 12 captures contain the existing first-run tour overlay.","Explicit graceful final UI/emulation-reset/pending-route shutdown proof; final REPL exited 142. Actual owned resources were subsequently proved gone."],
+  "scope": "No source/test edits for UI recovery. The separately authorized guard assertion does not change product bytes. Root owns paired manuals, change notes, integration and later independent acceptance.",
+  "not_a_done_claim": true
+}

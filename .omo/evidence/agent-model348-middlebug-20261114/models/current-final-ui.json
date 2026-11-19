@@ -1,0 +1,59 @@
+{
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "functional_tail_observed_visual_acceptance_blocked",
+  "temporary_root": "/tmp/zgw-task2-tail.O1OclQ",
+  "monitor": "mon_0253W9F1R0WRZEB3",
+  "first_startup_failure": {"signature":"qa_tmp_root_not_registered","exit_code":1,"cause":"The executor registered a temp root whose basename did not use the repaired launcher's required zgw-ui-harness-repair- prefix. Failure occurred before server/browser startup. Do not call the subsequent readiness timeout a product failure or a successful UI check."},
+  "registered_runtime_tmp": "/tmp/zgw-task2-tail.O1OclQ/zgw-ui-harness-repair-s2VsQA",
+  "runtime_tmp_fix": "Create the correctly prefixed isolated runtime subdirectory in the same owned root; use it as child TMPDIR. No harness/product code change or test rerun.",
+  "source_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+  "same_six_hashes_after_all_three_checks": true,
+  "scope": "Complete only missing real-surface late-failure, malformed native-option event, final new-agent POST and text-spacing/status checks. Reuse all passing captures and HTTP proof. The earlier UI runtime/browser and all three heavy checks have ended before this final owned UI runtime starts.",
+  "recipe": "Existing corrected model-select-web-qa.ts; a clean heavy test slot containing an executor-driven Bun REPL and its owned launcher child; owned muted headless Chrome with a fresh profile after the already recorded Aside/attached failures.",
+  "cleanup": "Subscribe before each action. Release/abort only owned held requests, dispose routes/snoop, clear emulation, close owned browser, stop launcher through stdin and await its exit, then exit the REPL, prove ports/processes gone and preserve disposable roots in Trash.",
+  "production_or_model_requests_authorized": false,
+  "not_a_done_claim": true,
+  "observations": [
+    {"event":"TAIL_LOADING_SEMANTICS","disabled":true,"describedBy":"pe-field-model-status","role":"status","description_enabled":true},
+    {"event":"TAIL_LATE_FAILURE","description":"late failure dirty","disabled":false,"value":"provider-a/model-x","status":null,"result":"Old HTTP 503 after editor switch does not disable or replace the current editor."},
+    {"event":"TAIL_MALFORMED","key":"not-a-key","error_shown":true,"stored_model":{"provider":"provider-a","modelId":"model-x"}},
+    {"event":"TAIL_MALFORMED_SAVE","save_status":200,"stored_model":{"provider":"provider-a","modelId":"model-x"},"description":"late failure dirty","result":"Saving another field retains the original model; injected key is not saved."},
+    {"event":"TAIL_LABEL_DATA","wire_label":"<b data-qa-label>model label</b>","literal_option_text":true,"markup_nodes":0},
+    {"event":"TAIL_AMBIGUOUS","duplicate_pair":"provider-a/model-x","error_shown":true,"stored_model":{"provider":"provider-b","modelId":"model-x"},"result":"Ambiguous same-key entries do not select a different stored pair."},
+    {"event":"TAIL_NEW_CREATE","draft_put_status":200,"create_status":201,"reread_model":{"provider":"provider-b","modelId":"model-x"},"name":"Final create proof"},
+    {"event":"TAIL_LATE_DRAFT_FAILURE","description":"reopened late failure dirty","value":"provider-b/model-x","disabled":false,"status":null,"persisted_source_has_pair":true,"persisted_source_has_dirty_description":true},
+    {"event":"TAIL_SPACING","dom_cases":8,"viewports":[[1280,900],[390,844]],"languages":["en","ko"],"schemes":["light","dark"],"horizontal_document_overflow":0,"model_within_viewport":true,"role":"status","describedBy":"pe-field-model-status","retry_present":true,"model_disabled":true,"visual_verdict":"NOT_ACCEPTED: first-run tour overlays all eight model-row captures and four end-of-form captures."}
+  ],
+  "automation_failures_preserved": [
+    {"signature":"SyntaxError: Unexpected identifier 'page'","result":"One REPL input did not parse. It was split into shorter directly executed statements; no product failure or completed check is inferred from that input."},
+    {"signature":"Timeout waiting for element to be ready","result":"The create-agent POST closes the dialog. A following navigation tried the hidden list button. TAIL_POST_CREATE_DIALOG confirmed the closed state; the executor reopened it through the real toggle and completed the draft case."},
+    {"signature":"SIGALRM / exit 142","result":"The final REPL reached its unchanged 600-second bound after TAIL_SPACING. Do not report this whole command as exit 0 or claim its planned graceful shutdown/emulation-reset sequence ran."}
+  ],
+  "visual_blocker": {
+    "classification": "CONFIRMED_HARNESS_ACCEPTANCE_GAP",
+    "source": "web/app.js:7870-7877 installs the existing first-run tour; directly opened tail-spacing-*.png show its dimming and floating 1/7 card.",
+    "product_defect_claimed": false,
+    "cause": "The fresh-profile QA did not dismiss the existing first-run tour before its final spacing captures.",
+    "unmet": "Unobscured text-spacing/end-of-form visual acceptance, clean bounded final UI exit and explicit normal-emulation/pending-route shutdown proof.",
+    "captured_but_not_passed": 12,
+    "retained_capture_root": "~/.Trash/zgw-task2-tail.O1OclQ-task2-20261114/chrome-RdKjbT",
+    "capture_patterns": ["tail-spacing-<1280|390>-<en|ko>-<light|dark>.png","tail-spacing-end-<1280|390>-<en|ko>.png"],
+    "directly_opened": 12,
+    "required_followup": "Use the same repaired harness, dismiss the tour through its real Skip control, complete only these missing visual/cleanup observations, and preserve this failed attempt. Do not rerun the passing unit/mutation commands or existing 88 captures."
+  },
+  "post_deadline_cleanup": {
+    "monitor_exit_code": 142,
+    "owned_launcher_pid": 86756,
+    "owned_gateway_pid": 86757,
+    "owned_process_matches_after_exit": 0,
+    "ports": [63871,63872,63873],
+    "listeners": 0,
+    "listener_probe_exit_code": 1,
+    "browser_profile_process_matches": 0,
+    "temporary_root_moved_whole_to_trash": "~/.Trash/zgw-task2-tail.O1OclQ-task2-20261114",
+    "graceful_reset_claimed": false,
+    "live_resources_remaining": 0
+  }
+}

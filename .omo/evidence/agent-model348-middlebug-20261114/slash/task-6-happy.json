@@ -1,0 +1,73 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T14:54:00.362Z",
+  "status": "producer-evidence-complete",
+  "approval": false,
+  "kind": "HappyPathEvidence",
+  "historical_report": "history/task-6-happy-pre-followup.json",
+  "unit": {
+    "artifact": "green-unit.log",
+    "command": "bun test test/unit/slash.test.ts test/unit/slash-ime.test.ts test/unit/attachment-compose.test.ts",
+    "exit_code": 0,
+    "passed": 72,
+    "failed": 0,
+    "reused": true
+  },
+  "real_ui": {
+    "matrix": "actual-surface-matrix.json",
+    "captures": 16,
+    "viewports": [
+      "1280x900",
+      "390x844"
+    ],
+    "languages": [
+      "en",
+      "ko"
+    ],
+    "media": [
+      "light",
+      "dark"
+    ],
+    "events": "actual-dom-events.json",
+    "event_checkpoints": 32,
+    "assertions": "Safari-order and Chrome-order IME confirm: pick=0, effective send=0, input.text=0; distinct Enter/Tab pick=1; standard order distinct Enter/Tab pick=1.",
+    "click": {
+      "picks": 1,
+      "sends": 0,
+      "value": "/기기",
+      "hidden": true
+    },
+    "recall": {
+      "value": "Synthetic recall QA",
+      "picks": 0,
+      "sends": 1,
+      "transport": 1
+    },
+    "attachment_commit": {
+      "picks": 0,
+      "sends": 0,
+      "selects": 0,
+      "menuOpen": true
+    },
+    "attachment_distinct": {
+      "picks": 0,
+      "sends": 0,
+      "selects": [
+        {
+          "operation": "select",
+          "status": 202
+        }
+      ],
+      "menuOpen": false
+    }
+  },
+  "limits": [
+    "Event-order replay is not live Safari or OS IME testing.",
+    "Existing fixed-dark styling remains under either media emulation.",
+    "No historical pre-edit screenshots or source digest were reconstructed.",
+    "The synthetic transport proves send/echo/recall, not a successful model reply.",
+    "Fresh independent acceptance, writer docs, full G/S and integration belong to later root-owned nodes."
+  ]
+}

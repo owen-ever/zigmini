@@ -1,0 +1,40 @@
+{
+  "kind": "AEditorTypesRepairJournal",
+  "classification": "CONFIRMED",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+  "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+  "red_receipt": "a-integration-submission.json#/typecheck",
+  "red_errors": 26,
+  "red_exit": 1,
+  "planned_checks": [
+    {
+      "command": "bun run typecheck",
+      "target": "owned combined merge tree with its recovered frozen node_modules",
+      "runtime": "Bun 1.4.2, TypeScript 7.0.2",
+      "pass": "numeric exit 0, no diagnostics",
+      "invocations": 1
+    },
+    {
+      "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts",
+      "target": "unchanged runtime JS and guard executables with checked test payload typing",
+      "pass": "numeric exit 0, all existing affected cases pass",
+      "invocations": 1
+    }
+  ],
+  "execution": "Each check uses a separate clean outer environment, fresh shared heavy test lease, owned TMP/cache roots, bounded background completion, and before/after disk, process RSS and production-name metadata observations. Keep the newly acquired lease in the command environment; no inherited bypass. Do not open production file contents.",
+  "scratch_plan": "Create one OS-random a-editor-types-repair-* directory under the system temp directory, with owned tmp/cache/runtime subdirectories. No gateway, browser or external service. After both checks, move this exact owned scratch root whole to macOS Trash. Preserve evidence and recovered node_modules for the independent reviewer.",
+  "dependency_recovery": {
+    "from": "~/.Trash/node_modules 16-18-38-362",
+    "to": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules",
+    "lock_sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "directory_not_symlink": true,
+    "target_absent_before_recovery": true,
+    "recovery_exit": 0,
+    "install_count": 0
+  },
+  "diagnostics": "LSP attempted on both changed TypeScript files before checks. Existing TypeScript 7.0.2 supplies no tsserver.js; initialization fails. No tool or dependency was installed. The real combined typecheck is the authority.",
+  "no_new_cases": true,
+  "mutation_reuse_condition": "web/agents.js, web/app.js, web/i18n/agents.js, test/unit/agent-web.guards.ts and test/mutation/agent-web.test.ts exactly match current-guard-repair.json source_binding.files. No guard executable changed.",
+  "restrictions": "No staging, commit, merge, reset, stash, push, runtime source, scanner, baseline, account, model, OMO, APK or root plan changes. Final a-editor-types-repair.json is written last."
+}

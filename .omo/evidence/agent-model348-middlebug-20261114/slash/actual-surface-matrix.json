@@ -1,0 +1,1256 @@
+{
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "kind": "ActualSurfaceMatrix",
+  "engine": "Aside official CLI 1.26.906.1630, owned QA tab",
+  "source_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+  "artifact_storage": "All current PNGs are retained inside this project slash evidence root: eight unchanged recovered mobile originals under screenshots/ and eight new independent desktop originals under verify-task-6/screenshots/. Verifier-owned files are referenced read-only, not moved or edited.",
+  "screenshots": [
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-option.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "light",
+      "command": "/옵션",
+      "value": "/옵션",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "40e4388ac636743fde07934e1e981c1ba38a1df6e21da5610f213c11e83fb1b4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 470254,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "40e4388ac636743fde07934e1e981c1ba38a1df6e21da5610f213c11e83fb1b4",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T15:58:16.586Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-light-1280-option.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-en-light-1280-option.png",
+        "historical_expected_sha256": "22a93fbd2ebbcf91d73007006473484e90e8a132ae84eab49e9d4df2bd53d850",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-device.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "light",
+      "command": "/기기",
+      "value": "/기기",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 760,
+            "width": 726,
+            "height": 30,
+            "top": 760,
+            "right": 1259,
+            "bottom": 790,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "1d3b92a6f12a8fe37b856e2fa356f3d4771861a66b63f5e1d28abe8d4f19b65e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 469137,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "1d3b92a6f12a8fe37b856e2fa356f3d4771861a66b63f5e1d28abe8d4f19b65e",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T15:58:16.717Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-light-1280-device.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-en-light-1280-device.png",
+        "historical_expected_sha256": "cf56417aedfed14fdfbcc30892cba5b11bd7fd7a2a0cf29c38203e553dff6ab1",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "screenshots/current-en-light-390-option.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "light",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/옵션Show voice, spoken replies, wake-word, and clap settingsWeb Zig",
+          "box": {
+            "x": 13,
+            "y": 700,
+            "width": 364,
+            "height": 30,
+            "top": 700,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-390-option.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-en-light-390-option.png",
+        "destination": "screenshots/current-en-light-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 210,
+        "source_observed_at": "2026-11-14T14:43:47.838Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "screenshots/current-en-light-390-device.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "light",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/기기List registered devices (Mac only)Web Zig",
+          "box": {
+            "x": 13,
+            "y": 670,
+            "width": 364,
+            "height": 30,
+            "top": 670,
+            "right": 377,
+            "bottom": 700,
+            "left": 13
+          }
+        },
+        {
+          "text": "/기기 삭제Remove a registered device by number, e.g. /기기 삭제 2 (Mac only)Web Zig",
+          "box": {
+            "x": 13,
+            "y": 700,
+            "width": 364,
+            "height": 30,
+            "top": 700,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-390-device.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-en-light-390-device.png",
+        "destination": "screenshots/current-en-light-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 210,
+        "source_observed_at": "2026-11-14T14:43:47.838Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-option.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "dark",
+      "command": "/옵션",
+      "value": "/옵션",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "b96607e41f780a71fde8ba5ccd3731da10347ac2ed8d876a79f474f42fa7f5a1",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 452884,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "b96607e41f780a71fde8ba5ccd3731da10347ac2ed8d876a79f474f42fa7f5a1",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T15:58:16.840Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-dark-1280-option.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-en-dark-1280-option.png",
+        "historical_expected_sha256": "2ee888bd5cbafd59a63a4672fafcc437a65025476c06df195ad3e9e9b2d98213",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-device.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "dark",
+      "command": "/기기",
+      "value": "/기기",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 760,
+            "width": 726,
+            "height": 30,
+            "top": 760,
+            "right": 1259,
+            "bottom": 790,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "691eea3f22b283106ddfbecf2d4f995b98d4abf9370cf647b84003a96a51ead9",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 457226,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "691eea3f22b283106ddfbecf2d4f995b98d4abf9370cf647b84003a96a51ead9",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T15:58:16.966Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-dark-1280-device.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-en-dark-1280-device.png",
+        "historical_expected_sha256": "380ef9586280ad7a7c2350492f88f5b12b2ed67a7c8f939e0c3642f786f9b1fa",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "screenshots/current-en-dark-390-option.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "dark",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/옵션Show voice, spoken replies, wake-word, and clap settingsWeb Zig",
+          "box": {
+            "x": 13,
+            "y": 700,
+            "width": 364,
+            "height": 30,
+            "top": 700,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-390-option.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-en-dark-390-option.png",
+        "destination": "screenshots/current-en-dark-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 216,
+        "source_observed_at": "2026-11-14T14:44:13.356Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "screenshots/current-en-dark-390-device.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "en",
+      "scheme": "dark",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/기기List registered devices (Mac only)Web Zig",
+          "box": {
+            "x": 13,
+            "y": 670,
+            "width": 364,
+            "height": 30,
+            "top": 670,
+            "right": 377,
+            "bottom": 700,
+            "left": 13
+          }
+        },
+        {
+          "text": "/기기 삭제Remove a registered device by number, e.g. /기기 삭제 2 (Mac only)Web Zig",
+          "box": {
+            "x": 13,
+            "y": 700,
+            "width": 364,
+            "height": 30,
+            "top": 700,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-390-device.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-en-dark-390-device.png",
+        "destination": "screenshots/current-en-dark-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 216,
+        "source_observed_at": "2026-11-14T14:44:13.356Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-option.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "light",
+      "command": "/옵션",
+      "value": "/옵션",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "2a1786c05f5e9565d90a3ffab9a925ab9f811da80103bb8badc6429c0a0823a4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435321,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "2a1786c05f5e9565d90a3ffab9a925ab9f811da80103bb8badc6429c0a0823a4",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T16:00:29.577Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-light-1280-option.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-ko-light-1280-option.png",
+        "historical_expected_sha256": "8e353dba7472630eb8ba75da496bba8cd1834f7a63d1f0de85766d12815dea09",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-device.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "light",
+      "command": "/기기",
+      "value": "/기기",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 759,
+            "width": 726,
+            "height": 30.5,
+            "top": 759,
+            "right": 1259,
+            "bottom": 789.5,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "b04755663b38af94fb81c8c7b74c0b83b7671685f2974dc94a51c5b9479006bb",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440594,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "b04755663b38af94fb81c8c7b74c0b83b7671685f2974dc94a51c5b9479006bb",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T16:00:29.699Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-light-1280-device.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-ko-light-1280-device.png",
+        "historical_expected_sha256": "c85a90177c6858d2d7e47d4f194d84eb6b22ac0cf4be6d75ba0b68a370211970",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-light-390-option.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "light",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/옵션음성 기능·음성 답변·호출어·박수 감지 상태 보기웹 지그",
+          "box": {
+            "x": 13,
+            "y": 699.5,
+            "width": 364,
+            "height": 30.5,
+            "top": 699.5,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-390-option.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-ko-light-390-option.png",
+        "destination": "screenshots/current-ko-light-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 230,
+        "source_observed_at": "2026-11-14T14:45:18.793Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "screenshots/current-ko-light-390-device.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "light",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/기기등록된 기기 목록 (맥에서만)웹 지그",
+          "box": {
+            "x": 13,
+            "y": 669,
+            "width": 364,
+            "height": 30.5,
+            "top": 669,
+            "right": 377,
+            "bottom": 699.5,
+            "left": 13
+          }
+        },
+        {
+          "text": "/기기 삭제번호로 등록된 기기 삭제, 예: /기기 삭제 2 (맥에서만)웹 지그",
+          "box": {
+            "x": 13,
+            "y": 699.5,
+            "width": 364,
+            "height": 30.5,
+            "top": 699.5,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-390-device.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-ko-light-390-device.png",
+        "destination": "screenshots/current-ko-light-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 230,
+        "source_observed_at": "2026-11-14T14:45:18.793Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-option.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "dark",
+      "command": "/옵션",
+      "value": "/옵션",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "732df632e5427babd31760cc35372d32ccf1dfbad05eb31553db1460d532c04b",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435369,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "732df632e5427babd31760cc35372d32ccf1dfbad05eb31553db1460d532c04b",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T16:00:29.822Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-dark-1280-option.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-ko-dark-1280-option.png",
+        "historical_expected_sha256": "6b5acbe182c67374b5cf9684f5875b1b1c166b143f01e2c09963de4935244ed5",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-device.png",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "dark",
+      "command": "/기기",
+      "value": "/기기",
+      "menuOpen": true,
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 759,
+            "width": 726,
+            "height": 30.5,
+            "top": 759,
+            "right": 1259,
+            "bottom": 789.5,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "sha256": "e657dfad4dd16c6f88d30e3cae1d131156a9f13d255805e7be652af60561520e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440579,
+      "signature": "Original PNG signature and raw IHDR dimensions verified from retained project file",
+      "visually_opened": true,
+      "visually_opened_by": "Independent verifier; see current-surface-result.json and capture-index.json",
+      "artifact_status": "present_verified_new_independent_original",
+      "verified_sha256": "e657dfad4dd16c6f88d30e3cae1d131156a9f13d255805e7be652af60561520e",
+      "verified_png_width": 2560,
+      "verified_png_height": 1800,
+      "binding_verified_at": "2026-11-14T16:10:07.785Z",
+      "provenance": {
+        "capture_kind": "new_verifier_desktop_original",
+        "observed_at": "2026-11-14T16:00:29.949Z",
+        "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "verifier_result": "verify-task-6/current-surface-result.json",
+        "verifier_result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+        "capture_index": "verify-task-6/screenshots/capture-index.json",
+        "capture_index_sha256": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+        "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-dark-1280-device.png",
+        "retained_before_aside_exit": true,
+        "replaces_missing_slot": "screenshots/current-ko-dark-1280-device.png",
+        "historical_expected_sha256": "cb7f5f53682fa3653ed0cb20d97aaf7192c903751b4569f7ea00b684e8aa4e1a",
+        "historical_original_sha_reused": false,
+        "historical_original_still_unavailable": true,
+        "ownership": "Verifier-owned file; read-only reference. No relocation or edit by producer binding."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-option.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "dark",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/옵션음성 기능·음성 답변·호출어·박수 감지 상태 보기웹 지그",
+          "box": {
+            "x": 13,
+            "y": 699.5,
+            "width": 364,
+            "height": 30.5,
+            "top": 699.5,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-390-option.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-ko-dark-390-option.png",
+        "destination": "screenshots/current-ko-dark-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 236,
+        "source_observed_at": "2026-11-14T14:45:47.003Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-device.png",
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "lang": "ko",
+      "scheme": "dark",
+      "counts": {
+        "picks": 0,
+        "sends": 0,
+        "transport": 0
+      },
+      "rows": [
+        {
+          "text": "/기기등록된 기기 목록 (맥에서만)웹 지그",
+          "box": {
+            "x": 13,
+            "y": 669,
+            "width": 364,
+            "height": 30.5,
+            "top": 669,
+            "right": 377,
+            "bottom": 699.5,
+            "left": 13
+          }
+        },
+        {
+          "text": "/기기 삭제번호로 등록된 기기 삭제, 예: /기기 삭제 2 (맥에서만)웹 지그",
+          "box": {
+            "x": 13,
+            "y": 699.5,
+            "width": 364,
+            "height": 30.5,
+            "top": 699.5,
+            "right": 377,
+            "bottom": 730,
+            "left": 13
+          }
+        }
+      ],
+      "input": {
+        "x": 16,
+        "y": 749,
+        "width": 358,
+        "height": 33,
+        "top": 749,
+        "right": 374,
+        "bottom": 782,
+        "left": 16
+      },
+      "scrollWidth": 390,
+      "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "png_width": 780,
+      "png_height": 1688,
+      "signature": "PNG; directly opened with read",
+      "visually_opened": true,
+      "original_file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-390-device.png",
+      "artifact_status": "present_verified_historical_original",
+      "sha256_role": "verified actual bytes; original historical mobile hash unchanged",
+      "verified_sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "verified_png_width": 780,
+      "verified_png_height": 1688,
+      "provenance": {
+        "name": "current-ko-dark-390-device.png",
+        "destination": "screenshots/current-ko-dark-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 236,
+        "source_observed_at": "2026-11-14T14:45:47.003Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time.",
+        "capture_kind": "recovered_historical_mobile_original",
+        "independent_review_receipt": "verify-task-6/pre-ui-readiness.json",
+        "current_binding_verification": "final-artifact-binding.json"
+      },
+      "binding_verified_at": "2026-11-14T16:10:07.785Z"
+    }
+  ],
+  "mode_limit": "Both requested prefers-color-scheme values were emulated. Existing style.css uses fixed dark tokens; this is not a claim that the product has a separate light theme.",
+  "mobile_limit": "390x844 CSS viewport on Aside desktop Chromium at DPR 2, not an iPhone/Safari hardware run.",
+  "before_limit": "No valid pre-edit UI images were recorded by the predecessor; none reconstructed.",
+  "rejected_captures": "Initial en-*.png capture batch lacked compositionend, leaving zero-size hidden menu rows. Preserved outside submission, not counted in these 16 current-* captures.",
+  "producer_observations": "This metadata-only binding verified actual SHA-256/signature/dimensions for all sixteen retained files. The independent verifier directly reviewed the new desktop images and previously reviewed recovered mobile originals. No producer runtime, browser or event probe was repeated.",
+  "independent_review": "IndependentCurrentSurfaceResult reports successful current input probes, retained image review and cleanup. It explicitly leaves producer approval false; a separate evidence-only AdversarialVerify refresh remains required.",
+  "status": "producer-bindings-complete; independent-approval-pending",
+  "matrix_complete": true,
+  "current_present_artifacts": 16,
+  "current_missing_artifacts": 0,
+  "artifact_recovery": {
+    "status": "current_image_bindings_resolved",
+    "updated_at": "2026-11-14T16:10:07.785Z",
+    "original_mobile_pngs_reused": 8,
+    "new_independent_desktop_pngs": 8,
+    "missing_current_artifacts": 0,
+    "historical_partial_result": "capture-recovery-result.json",
+    "historical_blocked_claim": "history/task-6-done-blocked-before-verifier-image-binding.json",
+    "historical_blocked_manifest": "history/actual-surface-matrix-before-verifier-image-binding.json",
+    "current_independent_result": "verify-task-6/current-surface-result.json",
+    "current_independent_index": "verify-task-6/screenshots/capture-index.json",
+    "current_binding_receipt": "final-artifact-binding.json",
+    "same_attempt": 1,
+    "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+    "unit_mutation_event_scan_reruns_by_binding": 0,
+    "runtime_browser_launches_by_binding": 0,
+    "historical_record_policy": "Old missing-image, +1 metadata and exit142 records stay unchanged. Fresh production metadata additions0/removals0 is a separate run, not a rewrite of the historical +1."
+  },
+  "approval": false
+}

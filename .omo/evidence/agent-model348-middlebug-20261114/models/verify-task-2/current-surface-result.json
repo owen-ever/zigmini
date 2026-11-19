@@ -1,0 +1,214 @@
+{
+  "type": "IndependentCurrentSurfaceResult",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "PASS_SCOPED_WITH_LIMITS",
+  "run_complete": true,
+  "owned_cleanup_complete": true,
+  "producer_done_claim_approved": false,
+  "final_independent_verdict_written": false,
+  "commit_or_integration_permitted": false,
+  "summary": "이미 실행한 단일 격리 UI의 누락 증거와 정리를 대조했다. 실제 편집기 PUT 200과 별도 API 재조회 200에서 modelId-only 원문이 보존됐다. 가림 없는 spacing 8장과 폼 끝 4장을 직접 확인하고 원본을 browser 종료 전에 이 폴더에 보존했다. native 문구 잘림은 남아 있지만 관찰한 partial 선택값 전체와 실패 안내는 실제 접근성 트리에 있었다. page-fetch 실패·held 주입은 wire HTTP 증거로 바꾸지 않는다. producer 결합과 최종 독립 판정은 root의 다음 단계다.",
+  "authorization": {
+    "sole_ui_run": true,
+    "recovery_command_seq": 4,
+    "recovery_scope": "이미 실행한 UI의 정리와 결과 게시만 재개한다.",
+    "old_four_hour_deadline": "과거 기록으로 유지하며 초기화하지 않았다. 새 명시 지시가 이 정리·게시 continuation을 허가했다.",
+    "runtime_restarts_after_recovery": 0,
+    "api_probe_repeats_after_recovery": 0,
+    "capture_repeats_after_recovery": 0,
+    "unit_mutation_reruns": 0,
+    "original_88_recaptures": 0,
+    "product_tests_manuals_edits": 0,
+    "redelegation_commit_integration": 0
+  },
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "복구 후 실제 eval 환경에서도 직접 읽었다.",
+    "browser": "Aside 공식 repl 직접 제어",
+    "shared_slot": "기존 bun run heavy test wrapper와 clean env의 격리 launcher를 1회 사용했다.",
+    "bounds_seconds": {"aside":600,"launcher":900},
+    "bounds_increased": false
+  },
+  "source_binding": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "canonical_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "recipe_and_original_binding": "../current-guard-repair.json#/source_binding",
+    "files": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "all_six_hashes_match_before_after_and_after_recovery": true,
+    "served_app_sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+    "served_app_status": 200,
+    "binding_limit": "복구 후에는 파일 해시만 다시 대조했다. 새 git diff 실행이나 과거 source-at-run manifest 복원은 하지 않았다.",
+    "writer_receipt": "../task-2-increment-docs.json",
+    "writer_boundary": "paired manuals와 CHANGELOG 완료 receipt는 읽기만 했다. 이 verifier가 문서 또는 producer 산출물을 고치지 않았다."
+  },
+  "actual_runtime_proof": {
+    "monitor": "mon_4NKGFPK3WR9H9S7B",
+    "gateway_pid": 90010,
+    "ports": [64533,64534,64532],
+    "ready_event": "omo.status ready",
+    "health_status": 200,
+    "model_status": 200,
+    "model_options": ["provider-a/model-x","provider-b/model-x","provider-a/model-y"],
+    "rpc_get_state": "success; synthetic main model matches fixture state",
+    "provider_requests": 0,
+    "native_engine_started": false
+  },
+  "independent_counterexample": {
+    "result": "PASS",
+    "source": ["web/agents.js:735-761","web/agents.js:857-862","web/app.js:6147-6182"],
+    "fixture": "격리 defaults API에서 common model을 제거해 effective model도 modelId-only가 되게 했다. 제품 파일은 바꾸지 않았다.",
+    "agent_api": "/api/agents/a451d719",
+    "before_model_source": "model:\n  modelId: model-x\n",
+    "dirty_description": "independent partial dirty preserved",
+    "options_failure_injection": {
+      "boundary": "page-fetch",
+      "status": 503,
+      "wire_http_failure_observed": false,
+      "mechanism": "소유 페이지의 fetch wrapper가 /api/model에만 Response 503을 반환했다. 다른 요청은 native fetch로 보냈다.",
+      "limit": "독립 실제 편집기·API 저장 반례다. 서버가 실제로 model-list HTTP 503을 보냈다는 주장은 아니다. empty 및 전체 A06/A07 순회를 반복하지 않았다."
+    },
+    "actual_editor_save": {
+      "method": "PUT",
+      "status": 200,
+      "source": "---\nschema: 1\nname: 반쪽이\ndescription: independent partial dirty preserved\nmodel:\n  modelId: model-x\n---\n역할 지침입니다.\n",
+      "completion_signal": "입력 전에 설치한 fetch 저장 응답 Promise로 완료를 확인했다."
+    },
+    "independent_api_reread": {
+      "method": "GET",
+      "status": 200,
+      "model": {"modelId":"model-x"},
+      "same_model_source_block": true,
+      "dirty_description_persisted": true
+    },
+    "actual_dom": {
+      "model_disabled": true,
+      "description": "independent partial dirty preserved",
+      "selected_option": "?/model-x (cannot be checked)",
+      "failure_status": "The model list could not be loaded.Try againThe saved model is kept as it is when you save."
+    }
+  },
+  "visual_observations": {
+    "result": "PASS_WITH_NATIVE_CLIPPING_RESIDUAL",
+    "tour": {"real_skip_clicked":true,"css_hiding":false,"absent_before_all_12_captures":true},
+    "text_spacing": {"line_height":1.5,"paragraph_spacing_em":2,"letter_spacing_em":0.12,"word_spacing_em":0.16},
+    "model_row_matrix": {"count":8,"css_viewports":[[1280,900],[390,844]],"languages":["en","ko"],"emulated_schemes":["light","dark"]},
+    "end_form_matrix": {"count":4,"css_viewports":[[1280,900],[390,844]],"languages":["en","ko"],"scheme":"dark"},
+    "direct_visual_review": "12장 모두 직접 열었다. 모델 identity, 실패 안내, retry와 override 동작은 겹치거나 가려지지 않았다. 실제 폼 스크롤 끝에서 Save/저장, Duplicate/복제, Delete/삭제가 보였다. 문서 가로 overflow는 전 경우 false였다.",
+    "save_rects": {"desktop":{"y":847.5,"height":27.5,"viewport_height":900},"phone":{"y":800,"height":44,"viewport_height":844}},
+    "palette_limit": "light/dark는 emulation 조건이며 제품의 dark-only palette는 같다.",
+    "clipping": {
+      "source": ["web/style.css:748-753","web/agents.js:735-761","web/app.js:6147-6182"],
+      "observed": "native select는 180x31 CSS px다. 영문 선택 문구의 suffix가 잘리는 실제 현상은 유지된다. spacing 조건에서도 ?/model-x identity는 보였다.",
+      "actual_accessibility_protocol": "Accessibility.getPartialAXTree",
+      "english_role": "combobox",
+      "english_name": "Model Choose a model from the list; its provider is saved with it. Leave it empty to use the shared default or the gateway's current model.",
+      "english_value": "?/model-x (cannot be checked)",
+      "english_description": "The model list could not be loaded. Try again The saved model is kept as it is when you save.",
+      "korean_value": "?/model-x (확인 불가)",
+      "judgment": "관찰한 partial 값의 필수 identity는 visible이고 전체 선택값·실패 설명은 실제 접근성 트리에서 보존된다. DOM 문자열만으로 통과시킨 것이 아니다. CSS가 오래됐다는 이유로 면제하거나 intentional CSS ellipsis라고 주장하지 않는다.",
+      "limits": "unknown complete pair의 native popup과 접근성 트리를 이번 실행에서 새로 검증하지 않았다. 기존 unknown 잘림 이미지와 소스 근거는 pre-ui-readiness.json에 남긴다. 31/32px control과 44px 플랫폼 권장 크기 차이도 전역 접근성 PASS로 덮지 않는다.",
+      "new_concrete_product_defect_confirmed": false
+    }
+  },
+  "png_retention": {
+    "directory": "verify-task-2/",
+    "originals": 12,
+    "directly_opened": 12,
+    "project_copies_byte_identical_before_browser_exit": true,
+    "hashes_rechecked_after_recovery": true,
+    "css_to_png": {"desktop":[1280,900,2560,1800],"phone":[390,844,780,1688],"device_pixel_ratio":2},
+    "files": [
+      {"file":"spacing-1280-en-dark.png","sha256":"32b0f8d7220ec1d1f8ff4cced3ca9fe5ec25eadf0421e8da87b4093f640f0da0","bytes":500911},
+      {"file":"spacing-1280-en-light.png","sha256":"4858d726c372e9558ea593f4003530d4c515b440a725530a6c4e54d88fe756df","bytes":478023},
+      {"file":"spacing-1280-ko-dark.png","sha256":"71547d8c5c22a20ba696fea9b895002eee85884b64fe6c40914e7d77ae55a454","bytes":472998},
+      {"file":"spacing-1280-ko-light.png","sha256":"8ccc3220a851a7490fc3c5460a7a8911a32ab244dca5d526fb1654eae702c64a","bytes":473025},
+      {"file":"spacing-390-en-dark.png","sha256":"dfae678fe67348d7e08217d3306d7a5b904c3ee0f27d51aa774f6a377ae08e38","bytes":142926},
+      {"file":"spacing-390-en-light.png","sha256":"dfae678fe67348d7e08217d3306d7a5b904c3ee0f27d51aa774f6a377ae08e38","bytes":142926},
+      {"file":"spacing-390-ko-dark.png","sha256":"d7361daaad8353c14b5c2ac35865fc86c793431757ece921f3eaf2e376ece776","bytes":126215},
+      {"file":"spacing-390-ko-light.png","sha256":"d7361daaad8353c14b5c2ac35865fc86c793431757ece921f3eaf2e376ece776","bytes":126215},
+      {"file":"spacing-end-1280-en-dark.png","sha256":"d2ce5fdc8fba99c2e0c47a5a213f16f82fedc5999d637b5b9552921d05e35340","bytes":410233},
+      {"file":"spacing-end-1280-ko-dark.png","sha256":"96cbb352b1a048bfeafd7a8e91dface81a246aeba1016b9a3e321a0d7e452703","bytes":388215},
+      {"file":"spacing-end-390-en-dark.png","sha256":"4777652110bacd777908b8a4501acb61c19064b447aba3dcc7e19eedef136132","bytes":126710},
+      {"file":"spacing-end-390-ko-dark.png","sha256":"f171a21c49511d05ad4475b3b180d32977f0d966111a7e0c5daf4eaaac10ad8d","bytes":107422}
+    ]
+  },
+  "explicit_cleanup": {
+    "held_boundary": "page-fetch Promise gate; wire request was not held",
+    "held_before_cleanup": {"count":1,"model_disabled":true,"status":"Loading the model list…"},
+    "held_after_cleanup": 0,
+    "release": "완료 MutationObserver를 먼저 설치하고 held gate를 Response 503으로 해제했다. 실패 상태 재표시 신호를 확인했다.",
+    "native_fetch_restored": true,
+    "spacing_style_removed": true,
+    "media_override_cleared": true,
+    "device_emulation_cleared": true,
+    "cdp_network_routes_or_snoop_installed": false,
+    "fresh_same_window_normal_reference": {"width":1440,"height":900,"dpr":2},
+    "restored_qa_tab": {"width":1440,"height":900,"dpr":2},
+    "exact_reference_match": true,
+    "owned_tabs_opened": 2,
+    "owned_tabs_closed": 2,
+    "remaining_owned_tabs": 0,
+    "tab_close_output": "OWNED_TABS_CLOSED 2; no current open tabs in this session.",
+    "runtime_monitor": "mon_4NKGFPK3WR9H9S7B",
+    "aside_monitor": "mon_J433KEQD265X7R9T",
+    "runtime_exit_code": 0,
+    "aside_exit_code": 0,
+    "gateway_exit_code": 0,
+    "ports_rebound": [64533,64534,64532],
+    "runtime_cleanup_errors": [],
+    "post_recovery_pid_90010_matches": 0,
+    "post_recovery_listener_matches": 0,
+    "post_recovery_owned_command_matches": 0,
+    "trash": ["~/.Trash/zgw-ui-harness-repair-o5r7Ay-task-2-0uvaTf","~/.Trash/zgw-ui-harness-repair-o5r7Ay"],
+    "trash_ownership": "harness가 자기 runtime child를 정상 종료 후 옮겼다. continuation은 실경로·비심볼릭·빈 폴더·목적지 충돌 없음 확인 후 소유 parent만 옮겼다.",
+    "owned_resources_remaining": 0
+  },
+  "failures_and_unavailable_history": {
+    "preserved_prior_attempt": "../current-final-ui.json",
+    "prior_tour_overlay": "기존 12개 overlay 캡처는 NOT_ACCEPTED로 유지한다. 이번 가림 없는 12개와 파일을 섞지 않았다.",
+    "prior_exit_142": "이전 SIGALRM/exit 142를 성공으로 바꾸지 않았다. 이번 정상 종료 코드 0은 별도 실행의 증거다.",
+    "original_mutation_survivor": "원래 실패는 보존하며, 이미 통과한 정확한 시드 replay·fresh mutation을 재실행하거나 미해결로 되돌리지 않았다.",
+    "historical_before_images_and_source_at_run_manifests": "없다. 재구성하거나 현재 화면을 과거 before로 표시하지 않았다.",
+    "this_run_automation_failures": [
+      "TypeError: cannot read property 'send' of undefined",
+      "Selector for data-action=edit was not found; 실제 source의 data-act=edit로 수정했다.",
+      "Project screenshot path escapes the session directory; 세션 상대 경로로 저장한 뒤 원본 바이트를 프로젝트에 복사했다.",
+      "Error: External modules are not available in the REPL. 실제 ui-language control의 change 동작으로 전환했다."
+    ],
+    "aside_exec_preflight_error": "You have hit your ChatGPT usage limit (pro plan). Try again in ~1182 min.",
+    "aside_exec_limit": "exec를 직접 JavaScript 도구로 오인한 호출은 위 오류로 실행되지 않았다. 이후 직접 repl만 사용했다. 이 오류를 root recovery의 provider 오류와 혼동하지 않는다.",
+    "root_recovery_provider_failure": {
+      "exact_error_text": null,
+      "availability": "현재 전달된 문맥에 정확한 원문이 없다. provider 오류 발생 사실과 command_seq4의 재개 지시는 보존하며 오류 문자열을 추정하지 않는다.",
+      "model_account_settings_or_api_workaround": false
+    },
+    "post_recovery_monitor_lookup": [
+      "No terminal session found with id: mon_4NKGFPK3WR9H9S7B",
+      "No terminal session found with id: mon_J433KEQD265X7R9T"
+    ],
+    "receipt_boundary": "위 조회 불가는 보존된 정상 종료 monitor 알림을 취소하지 않는다. 복구 후 새 browser/runtime을 열어 과거 관찰을 재현하지 않았다.",
+    "language_server": "biome 미설치 상태를 유지했다. 설치나 global settings 변경 없이 JSON 구문과 보존 바이트를 확인한다."
+  },
+  "metadata_reconciliation": {
+    "artifact": "metadata-reconciliation.json",
+    "preserved_original": "history/current-surface-result.before-metadata-reconciliation.json",
+    "preserved_original_sha256": "1346df2f9d89c6c147999a8a5ad0be9efefa2359aa84b64ef04cfa025c57799f",
+    "production_home_before_after_inventory": "NOT_CAPTURED_FOR_THIS_RUN",
+    "production_home_unchanged_proven": false,
+    "host_disk_observation_limit": "실행 전 df available 133727428 KiB만 복구됐다. 그 출력의 wall-clock timestamp, 실행 후 disk, 실행 전후 관련 RSS/fseventsd 관찰은 없다. 과거 값을 이 실행에 재배정하지 않았다.",
+    "scope": "기존 UI 기능·화면·정리 관찰을 바꾸지 않는 metadata-only 보완이다. 이 결과로 운영 홈 무변경이나 누락된 실행 계약의 관찰 완료를 주장하지 않는다."
+  },
+  "handoff": "정리 후 이 파일을 처음 게시했다. metadata-reconciliation.json은 root 요청에 따라 기존 원본을 history에 먼저 보존한 뒤 연결했다. root의 원래 create watch를 교체하거나 중복 등록하지 않았다. producer2의 결과 결합과 최종 metadata-only 독립 판정은 이후 직렬 단계이며 이 verifier는 여기서 중단한다."
+}

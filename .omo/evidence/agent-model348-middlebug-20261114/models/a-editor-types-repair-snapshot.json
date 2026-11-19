@@ -1,0 +1,92 @@
+{
+  "kind": "AEditorTypesIndependentScanSnapshot",
+  "classification": "CONFIRMED",
+  "status": "reviewed_pending_actual_S_and_cleanup",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+  "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+  "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "runtime": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-sonnet-5-5",
+    "source": "실제 eval 프로세스에서 직접 읽었습니다. 경로와 모델을 변경하지 않았습니다."
+  },
+  "prior_authorized_index": {
+    "original_receipt": "a-integration-submission.json",
+    "original_receipt_sha256": "2a2caa3cff0fd3933588c4b89bcc137cee83549d50f0f0cdf4f2f606e3471583",
+    "original_path_inventory_pointer": "/exact_staged_delta_paths_from_head",
+    "original_path_count": 138,
+    "index_entries_sha256_before_staging": "a22d9ed08550cb967e41bcd7e001a392e9539adcba1b05be3bdde1d2fb7faccc",
+    "all_entries_match_authorized_parents_except_reviewed_changelog_and_two_original_receipts": true
+  },
+  "reviewed_index_before_this_snapshot": {
+    "tree": "44d06fdf5166741f24d52a3416588cd71279fab0",
+    "entries_sha256": "01a017dde118b2549376f4ce8b946bb186cb2ed6472486fc6a26ed84374b9a24",
+    "staged_delta_count": 142,
+    "sorted_paths_LF_sha256": "6372828062e0ae28aa06c9b1ce1a52b1fa639cfbbd99c24513ae548a28337f15",
+    "exact_set_recipe": "a-integration-submission.json#/exact_staged_delta_paths_from_head의 138개와 added_paths 네 개의 합집합입니다. 기존 CHANGELOG.md와 test/unit/agent-web.test.ts의 blob은 아래 해시로 교체했습니다.",
+    "added_paths": [
+      ".omo/evidence/agent-model348-middlebug-20261114/models/a-editor-types-journal.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/a-editor-types-repair.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-preflight.json",
+      "web/agents.d.ts"
+    ],
+    "unexpected_paths": [],
+    "unmerged_paths": [],
+    "unstaged_tracked_paths": []
+  },
+  "scan_set": {
+    "recipe": "위 142개와 이 스냅샷 자신의 경로만 exact-stage합니다. 스냅샷 추가 후 실제 tree와 143개 경로를 고정한 뒤 S를 실행하고 최종 판정에 기록합니다.",
+    "expected_staged_delta_count": 143,
+    "snapshot_path": ".omo/evidence/agent-model348-middlebug-20261114/models/a-editor-types-repair-snapshot.json",
+    "final_verdict_path_excluded": ".omo/evidence/agent-model348-middlebug-20261114/models/a-editor-types-repair-verify.json",
+    "final_verdict_not_scanned": "최종 판정은 실제 S와 정리 후 마지막에 작성하므로 이 S 스냅샷 밖입니다. 후속 제출에 포함하면 새 제출 집합에 별도 S가 필요합니다.",
+    "parent_execution_and_final_metadata_excluded": true,
+    "parent_metadata_preserved_files": 14,
+    "original_png_excluded": ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-ko-light.png",
+    "node_modules_and_raw_logs_excluded": true
+  },
+  "repair_binding": {
+    "receipt": "a-editor-types-repair.json",
+    "receipt_sha256": "fe8e5b60d99d8609cacdfa6187d9570e1cf24f043607386aa4b0b401178f8e11",
+    "journal_sha256": "ef79ba3fd9bd4e59ad7dfb8e569f8619ec988d12bda488f1cab43b6373d0f599",
+    "files": {
+      "web/agents.d.ts": "d2c5bca71f12a47f983c422522c582a4eaa2dc8274250ad8680f049d41dda1e2",
+      "test/unit/agent-web.test.ts": "9d3a3df5117888a0f58f2080479db132256ff4cbc36adb19e12bce2733d3a9c1",
+      "CHANGELOG.md": "6f3938ca9dc2e350db1075a90b66cc3693bc916a8406ab9994e559bcd50ec953"
+    },
+    "runtime_and_guards_unchanged": true,
+    "review": "web/agents.js:689-783의 실제 반환 분기와 선언을 대조했습니다. 서버 FieldWidget은 유지하고 EditorWidget만 model-select를 포함합니다. 옵션의 원시 입력은 unknown 경계에서 기존 JS가 거릅니다. 기존 시험은 body와 source를 실제 확인하고 타입 단언을 제거했습니다. expect 삭제나 조건 완화는 없습니다.",
+    "new_suppressions_or_unsafe_assertions": 0,
+    "runtime_source_edits_by_repair": 0
+  },
+  "verification_reuse": {
+    "producer_completed_at": "2026-11-15T07:32:34.092Z",
+    "combined_typecheck_exit": 0,
+    "combined_typecheck_diagnostics": 0,
+    "affected_tests_exit": 0,
+    "affected_tests_pass": 105,
+    "affected_tests_fail": 0,
+    "source_hashes_match": true,
+    "typecheck_and_test_reruns": 0,
+    "mutation": "current-guard-results.json의 seed 498470687 24/24와 seed 2105917820 12/12, 생존 0을 재사용합니다. 제품 JS·등록 guard·변이 실행 파일이 동일하고 새 사례는 없습니다. 누적 감시는 4/8입니다.",
+    "ui": "current-ui-result.json과 verify-task-2/current-surface-result.json의 범위와 한계를 그대로 재사용합니다. PASS_SCOPED_WITH_LIMITS를 전체 승인으로 바꾸지 않습니다.",
+    "historical_failures": "원본 typecheck 종료1/오류26, 이전 UI NULL·가림·exit142와 native clipping, 원본 변이 실패, 원본 PNG S 종료1은 수정하거나 통과로 바꾸지 않습니다.",
+    "provider_error": "생산자 native provider usage limit는 최종 영수증 및 정리 후의 실패입니다. typecheck 실패나 승인으로 간주하지 않으며 생산자를 재개하지 않습니다."
+  },
+  "planned_S": {
+    "command": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 NODE_COMPILE_CACHE BUN_RUNTIME_TRANSPILER_CACHE_PATH BUN_INSTALL_CACHE_DIR perl -e 'alarm shift; exec @ARGV' 1800 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- zigmini scan <owned A> --scope all --json",
+    "actual_cli": "소유 A의 bin/zigmini를 PATH 선두에 둡니다.",
+    "fresh_lease": "깨끗한 외부 환경에서 공유 total/test lease를 새로 얻고 자식이 그 lease만 상속합니다.",
+    "baseline": "실제 HOME과 USER/LOGNAME을 보존하며 기본 조회를 사용합니다. 기준·정책·허용 목록 override는 없습니다.",
+    "pass": "실제 exit 0, didScan true, findings 0입니다.",
+    "observations": "전후 디스크, fseventsd/Bun/Aside 개수와 RSS, 운영 경로 이름 메타데이터를 비교합니다. 운영 data 파일 내용은 열지 않습니다.",
+    "cleanup": "검사가 끝난 뒤 이번 소유 임시 루트와 수리 생산자가 인계한 frozen node_modules 디렉터리만 정확한 경로 확인 후 macOS 휴지통으로 옮깁니다. 소스·증거·부모 메타데이터는 보존합니다."
+  },
+  "not_completion": {
+    "root_merge_only": true,
+    "no_commit_merge_push": true,
+    "whole_A_header_F_or_deployment_claim": false
+  }
+}

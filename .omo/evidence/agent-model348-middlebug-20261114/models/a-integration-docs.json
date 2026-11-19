@@ -1,0 +1,52 @@
+{
+  "kind": "AIntegrationDocsReceipt",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "recorded_at": "2026-11-15",
+  "plan": {
+    "path": ".omo/plans/agent-model348-middlebug-20261114.md",
+    "sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469"
+  },
+  "merge_state": {
+    "branch": "feat/agent-model-picker-348",
+    "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+    "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+    "index_tree_before_receipt": "f5be37f1d28c116832bb495626736eb61b420685",
+    "index_changed_path_count_before_receipt": 136,
+    "index_changed_path_manifest_sha256": "ab463402af50d723a2bc1ccb9b287fd0002d4583950b7d2354693d94cc75677d",
+    "index_changed_path_manifest_format": "UTF-8 output of git diff --cached --name-status HEAD, preserving Git path order and LF",
+    "unmerged_paths_after_resolution": [],
+    "working_and_staged_diff_check_exit_code": 0
+  },
+  "changed_paths_owned": [
+    "CHANGELOG.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-docs.json"
+  ],
+  "staging": {
+    "staged_by_this_task": [
+      "CHANGELOG.md"
+    ],
+    "receipt_staged": false
+  },
+  "parent_sources": [
+    {
+      "commit": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "path": "CHANGELOG.md",
+      "entry_sha256": "0cac102ad86cd039f6343c1211b91994f9f17cd073cad78827c6eccc439f4dab",
+      "complete_entry_preserved_exactly": true
+    },
+    {
+      "commit": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "path": "CHANGELOG.md",
+      "entry_sha256": "52d12b0d957fca4084c0dd5a2ebcb4f935105aaeeb8a1a632711aadc5b3391d8",
+      "complete_entry_preserved_exactly": true
+    }
+  ],
+  "released_text_identical_to_both_parents": true,
+  "conflict_markers_removed": true,
+  "versions_or_new_feature_claims_added": false,
+  "parent_owned_untracked_paths_preserved": [
+    ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/",
+    ".omo/evidence/agent-model348-middlebug-20261114/final/"
+  ],
+  "source_and_test_changes_by_this_task": []
+}
