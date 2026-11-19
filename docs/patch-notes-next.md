@@ -274,7 +274,13 @@
   - 새로 여는 main·작업 세션: 게이트웨이가 레벨을 넘기지 않으므로 이 맥의 공유 기억값(모델별)을 그대로 씁니다. main 세션은 6시간 이상·20분 쉼이면 자동 교체되므로 그때마다 다시 정해집니다.
   - 모델 전환: `PUT /api/model`이 열린 모든 대화 세션의 레벨을 새 모델의 공유 기억값으로 바꿉니다. 작업 세션도 같은 엔진 전환 순서를 씁니다(11/19 14:42:15 KST `zgw-work-c73df03b….jsonl` 7899줄, opus-5-5 `low`).
   - 다른 세션 조작: 이 맥의 어느 OMO 세션(게이트웨이 main·작업, 터미널 OMO)이든 기억하는 레벨 변경을 하면 이후 같은 모델로 시작하거나 전환하는 모든 세션의 레벨이 바뀝니다. 이미 열린 세션의 현재 레벨은 그 세션의 전환·명령 때만 바뀝니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 이번 기록은 원인 조사만이며 코드는 바꾸지 않았습니다.
+- **수정 계획(작업 7487d263, 덮어쓰기·재적용·주기 보정 없음):**
+  - 엔진 패치 `omo-5.1.51-thinking-scope.patch`(매니페스트 revision 7, `5.1.51-zgw.7`): 브리지가 엔진 호스트를 `ZGW_THINKING_SCOPE=session`으로 띄웁니다. 이 프로세스의 `SettingsManager`는 공유 기억(`modelThinkingLevels`, `modelLastOnThinkingLevels`)을 읽지도 쓰지도 않습니다. `/efforts`·`/reasoning`, RPC `set_thinking_level`, 확장 API가 모두 이 한 지점을 지납니다. 모델 전환은 세션 자신의 레벨을 그대로 씁니다. 터미널 OMO는 이 변수가 없어 동작이 그대로입니다.
+  - 새 대화의 시작 레벨: settings.json `defaultThinkingLevel`(읽기만, 운영자 결정 D1).
+  - main 세션 교체: 닫기 전에 엔진 상태에서 레벨을 읽어 새 세션 파일의 시작 레벨로 넘깁니다. 읽지 못하면 교체를 하지 않습니다.
+  - 새 작업 세션: 작업을 만들 때 main의 실제 현재 레벨을 작업 기록에 저장하고 그 값으로 시작합니다(결정 D2). 엔진 상태를 읽지 못하면 main 세션 파일의 마지막 레벨 기록을 쓰고 로그를 남깁니다. 둘 다 없으면 작업 시작을 거절합니다(`main_thinking_level_unavailable`).
+- **담당 / 예정 버전 / 상태:** 작업 7487d263 / 다음 beta / 수정 완료·배포 대기. 엔진 빌드 `5.1.51-zgw.7`은 다음 운영 업데이트(`zigmini update`) 때 설치됩니다.
+- **근거(수정):** `src/thinking-scope.ts`, `src/hub.ts`(교체 레벨 승계), `src/work.ts`(작업 시작 레벨), `host/omo-bridge/bridge.ts`, `host/omo-check/patches/omo-5.1.51-thinking-scope.patch`, `.omo/evidence/bug369-thinking-scope/README.md`.
 - **근거:** 위 세션 기록 줄, `~/.zigmini/logs/gateway.log` 39422~39490줄, `~/.zigmini/logs/bridge-b.log` 28788·32313~32335줄, `~/.omo/agent/state.json`(수정 2026-11-19 15:26:53 KST, 현재 opus-5-5 `medium`), 엔진 `session-worker.js` 오프셋 9762210·9766149·14697248·15339300·15371222, `src/hub.ts:200-201,1190-1199,2133,2398-2409,3586,3613-3627`, `src/main.ts:1052-1056`, `host/omo-bridge/model-control.ts:43-50`. 조사 작업 afc13590.
 
 ### 359. main 도구 zgw_work_get이 작업의 commands·updates를 상한 없이 모두 돌려줌
@@ -649,7 +655,7 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
 
-### 342. GitHub CI에서만 에이전트 목록 계약 시험의 에이전트 삭제가 409를 돌려줌
+### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
 - **증상(확인됨, 2026-11-13 KST):** 1.1.0-beta.3 PR #30의 CI(run 43343905327, contract job)에서 `test/contract/agent-list-tool.contract.test.ts`의 "main's agent list endpoint lists two agents, drops a trashed one and never returns knowledge text"가 실패했습니다. 51행의 `POST /api/agents/<id>/delete`가 200 대신 409를 돌려줍니다.
 - **재현(확인됨):** 같은 트리의 로컬 contract 단계(작업 84db503b)에서는 통과했습니다. 1.1.0-beta.1 PR CI(run 43198675111)에서도 통과했습니다. 이 시험 파일은 그 뒤 바뀌지 않았습니다.
@@ -658,8 +664,11 @@
 - **원인(추정):** CI 로그에 응답 본문이 남지 않아 확인하지 못했습니다. 후보는 `src/agent/api.ts`의 `agent_busy`(496행, 532행 `hub.deleteAgentConversation`)와 `agent_collaboration_busy`(498행)입니다. 같은 CI에서 협업 관련 시험 152건이 1.1.0-beta.1 때와 같이 실패합니다. 버그 337 변경(세션 열기 때 전환 카드 생성 등)과의 관계도 확인하지 않았습니다.
 - **영향 범위:** GitHub CI contract job이 이 시험으로 하나 더 실패합니다. 로컬에서는 재현하지 않았고, 제품 동작 영향은 확인하지 않았습니다.
 - **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3은 이 릴리스에 한해 실패한 CI를 로컬 검사로 대체해 발행했습니다.
+- **로컬 재현(확인됨, 2026-11-19 KST):** 작업 7487d263의 `bun run test:all`(18:47 KST 시작, 트리: origin/dev b7bb8e1c + 버그 369 커밋)의 contract 공유 실행에서 같은 시험이 같은 51행에서 200 대신 409로 실패했습니다(77.89ms). 같은 트리에서 이 파일만 단독으로 돌리면 통과했습니다(1 pass, 0 fail). 바로 앞 contract 공유 실행(버그 368 머지 전 트리, 같은 레벨 코드)에서도 통과했습니다. 그래서 CI에서만 나는 실패가 아닙니다.
+- **원인(추정, 2026-11-19):** 공유 실행 부하에서, 만든 직후의 에이전트가 아직 바쁜 동안 삭제를 요청했을 수 있습니다. `hub.deleteAgentConversation`(`src/hub.ts`)은 턴 진행 중, 교체 차단, 열린 질문 카드, 닫기 불확실일 때 `agent_busy`로 거절합니다. 이번에도 응답 본문이 기록되지 않아 `agent_busy`와 `agent_collaboration_busy` 중 무엇인지 확인하지 못했습니다. 이 거절 경로는 thinking 레벨을 읽거나 쓰지 않습니다.
+- **고칠 방향 후보:** (1) 시험이 삭제 전에 에이전트 대화가 한가해진 정확한 신호(세션 열림 완료, 턴 종료 이벤트)를 기다리게 합니다. (2) 시험이 409 응답 본문의 `error` 코드를 실패 메시지에 남겨 원인을 확정합니다. (3) 제품 쪽에서 삭제가 진행 중인 처리를 기다릴지, 다시 시도하라는 안내를 돌려줄지 검토합니다. 시간 한도 늘리기나 재시도로 덮지 않습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`.
+- **근거:** CI run 43343905327 contract job 로그, PR #30 댓글, `.omo/evidence/release/1.1.0-beta.3/local-ci-5d92cda7.md`. 로컬 재현: `.omo/evidence/bug369-thinking-scope/README.md`의 "Final tree" 절(2026-11-19 18:47 KST 시작 실행, `test/contract/agent-list-tool.contract.test.ts:51`).
 
 ### 341. scan CLI 뮤테이션 시험에서 scan.ts의 `renamed` 초기값 변이가 살아남음
 

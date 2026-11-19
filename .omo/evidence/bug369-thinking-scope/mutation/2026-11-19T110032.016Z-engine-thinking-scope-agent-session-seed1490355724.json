@@ -1,0 +1,107 @@
+{
+  "target": "bug 369 engine patch: AgentSession session level and model switch order",
+  "seed": 1490355724,
+  "candidates": [
+    "agent-session.js#equality-flip#0#if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+    "agent-session.js#scope-negation#0#if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+    "agent-session.js#nullish-to-and#0#this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+    "agent-session.js#statement-deletion#0#this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+    "agent-session.js#scope-negation#0#: this.settingsManager.isThinkingSessionScoped() ? [",
+    "agent-session.js#statement-deletion#0#[explicitLevel, \"explicit\"],",
+    "agent-session.js#literal-swap#0#[this._scopedThinkingLevel, \"session\"],",
+    "agent-session.js#statement-deletion#0#[this._scopedThinkingLevel, \"session\"],"
+  ],
+  "excluded": {},
+  "ms": 3875,
+  "results": [
+    {
+      "id": "agent-session.js#statement-deletion#0#[this._scopedThinkingLevel, \"session\"],",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "+                [this._scopedThinkingLevel, \"session\"],",
+      "after": "+",
+      "killedBy": "a scoped model switch keeps the session's own level over session, shared and model memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 390
+    },
+    {
+      "id": "agent-session.js#literal-swap#0#[this._scopedThinkingLevel, \"session\"],",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 32,
+      "operator": "literal-swap",
+      "before": "+                [this._scopedThinkingLevel, \"session\"],",
+      "after": "+                [this._scopedThinkingLevel, \"sessions\"],",
+      "killedBy": "a scoped model switch keeps the session's own level over session, shared and model memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 400
+    },
+    {
+      "id": "agent-session.js#scope-negation#0#if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 16,
+      "operator": "scope-negation",
+      "before": "+        if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+      "after": "+        if (effectiveSelection !== undefined && !this.settingsManager.isThinkingSessionScoped())",
+      "killedBy": "a scoped explicit level becomes the session level; a level without a selection does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 388
+    },
+    {
+      "id": "agent-session.js#equality-flip#0#if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "+        if (effectiveSelection !== undefined && this.settingsManager.isThinkingSessionScoped())",
+      "after": "+        if (effectiveSelection === undefined && this.settingsManager.isThinkingSessionScoped())",
+      "killedBy": "a scoped explicit level becomes the session level; a level without a selection does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 403
+    },
+    {
+      "id": "agent-session.js#scope-negation#0#: this.settingsManager.isThinkingSessionScoped() ? [",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 30,
+      "operator": "scope-negation",
+      "before": "+            : this.settingsManager.isThinkingSessionScoped() ? [",
+      "after": "+            : !this.settingsManager.isThinkingSessionScoped() ? [",
+      "killedBy": "a scoped model switch keeps the session's own level over session, shared and model memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 401
+    },
+    {
+      "id": "agent-session.js#statement-deletion#0#this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 17,
+      "operator": "statement-deletion",
+      "before": "+            this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+      "after": "+",
+      "killedBy": "a scoped explicit level becomes the session level; a level without a selection does not: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 396
+    },
+    {
+      "id": "agent-session.js#nullish-to-and#0#this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 17,
+      "operator": "nullish-to-and",
+      "before": "+            this._scopedThinkingLevel = effectiveSelection.requested ?? effectiveSelection.level;",
+      "after": "+            this._scopedThinkingLevel = effectiveSelection.requested && effectiveSelection.level;",
+      "killedBy": "a scoped switch to a model without the level applies a supported one and keeps the requested level: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 402
+    },
+    {
+      "id": "agent-session.js#statement-deletion#0#[explicitLevel, \"explicit\"],",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 31,
+      "operator": "statement-deletion",
+      "before": "+                [explicitLevel, \"explicit\"],",
+      "after": "+",
+      "killedBy": "a scoped model switch keeps the session's own level over session, shared and model memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 398
+    }
+  ],
+  "survivors": []
+}

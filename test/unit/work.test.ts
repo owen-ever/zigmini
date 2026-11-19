@@ -107,7 +107,7 @@ class FakeOmo {
 				sessionFile: this.sessions.get(String(params.sessionId))?.sessionPath,
 				steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming,
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
-				retryAttempt: 0, pendingQuestions: this.pendingQuestions,
+				retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
 			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;

@@ -213,6 +213,8 @@ export interface WorkItem {
 	readonly omoCursor: string | null;
 	readonly createdAt: string;
 	readonly updatedAt: string;
+	/** Bug 369: main's thinking level when the work was created; its session starts there. Null for works without a main. */
+	readonly thinkingLevel: string | null;
 }
 
 export interface WorkCommand {
@@ -255,6 +257,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 	readonly goal: string;
 	readonly cwd: string;
 	readonly sessionPath: string;
+	readonly thinkingLevel?: string | null;
 }
 
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
@@ -267,7 +270,7 @@ export class WorkStoreError extends Error {
 
 const workColumns = `id, owner_conv AS ownerConv, title, goal, cwd, session_path AS sessionPath,
 	status, status_reason AS statusReason, latest_command_seq AS latestCommandSeq, omo_cursor AS omoCursor,
-	created_at AS createdAt, updated_at AS updatedAt`;
+	created_at AS createdAt, updated_at AS updatedAt, thinking_level AS thinkingLevel`;
 const commandColumns = `id, work_id AS workId, seq, request_key AS requestKey, kind, payload, delivery,
 	disposition, source_session_path AS sourceSessionPath, created_at AS createdAt, accepted_at AS acceptedAt, error`;
 const updateColumns = `id, work_id AS workId, source_key AS sourceKey, kind, command_seq AS commandSeq,
@@ -627,6 +630,7 @@ export class Store {
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+		if (!columns.some((c) => c.name === "thinking_level")) this.db.exec("ALTER TABLE conversations ADD COLUMN thinking_level TEXT");
 		if (!columns.some((c) => c.name === "agent_id")) this.db.exec("ALTER TABLE conversations ADD COLUMN agent_id TEXT");
 		if (!columns.some((c) => c.name === "hidden")) this.db.exec("ALTER TABLE conversations ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
 		if (columns.some((c) => c.name === "persona_id")) {
@@ -685,6 +689,7 @@ export class Store {
 				`);
 				const workItemColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(work_items)").all();
 				if (!workItemColumns.some((c) => c.name === "entry_cursor")) this.db.exec("ALTER TABLE work_items ADD COLUMN entry_cursor TEXT");
+				if (!workItemColumns.some((c) => c.name === "thinking_level")) this.db.exec("ALTER TABLE work_items ADD COLUMN thinking_level TEXT");
 			}).immediate();
 		} catch (error) {
 			this.db.close();
@@ -2606,12 +2611,16 @@ export class Store {
 			.map((r) => ({ id: r.id, data: JSON.parse(r.data) }));
 	}
 
-	/** When the conversation's current omo session began, and the context note owed to its first prompt. */
-	getSessionMeta(convId: string): { startedAt: string | null; handoff: string | null } {
+	/**
+	 * When the conversation's current omo session began, the context note owed to its first prompt, and (bug 369) the
+	 * thinking level its next new session file starts at (the level of the session it replaced).
+	 */
+	getSessionMeta(convId: string): { startedAt: string | null; handoff: string | null; thinkingLevel: string | null } {
 		const row = this.db
-			.query<{ session_started_at: string | null; handoff: string | null }, [string]>("SELECT session_started_at, handoff FROM conversations WHERE id = ?")
+			.query<{ session_started_at: string | null; handoff: string | null; thinking_level: string | null }, [string]>(
+				"SELECT session_started_at, handoff, thinking_level FROM conversations WHERE id = ?")
 			.get(convId);
-		return { startedAt: row?.session_started_at ?? null, handoff: row?.handoff ?? null };
+		return { startedAt: row?.session_started_at ?? null, handoff: row?.handoff ?? null, thinkingLevel: row?.thinking_level ?? null };
 	}
 
 	setSessionStarted(convId: string, startedAt: string): void {
@@ -2623,10 +2632,10 @@ export class Store {
 	}
 
 	/** Points the conversation at a fresh omo session file; the old file stays on disk. */
-	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null): void {
+	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null, thinkingLevel: string | null): void {
 		this.db
-			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, session_started_at = ?, handoff = ? WHERE id = ?")
-			.run(threadId, startedAt, handoff, convId);
+			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, session_started_at = ?, handoff = ?, thinking_level = ? WHERE id = ?")
+			.run(threadId, startedAt, handoff, thinkingLevel, convId);
 	}
 
 	/** Timestamp of the conversation's latest event, or null when it has none. */
@@ -3373,9 +3382,9 @@ export class Store {
 			const now = new Date().toISOString();
 			const work: WorkItem = { id: crypto.randomUUID(), ownerConv: request.ownerConv, title: request.title, goal: request.goal,
 				cwd: request.cwd, sessionPath: request.sessionPath, status: "submitted", statusReason: null,
-				latestCommandSeq: 1, omoCursor: null, createdAt: now, updatedAt: now };
-			this.db.query("INSERT INTO work_items (id, owner_conv, title, goal, cwd, session_path, status, latest_command_seq, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', 0, ?, ?)")
-				.run(work.id, work.ownerConv, work.title, work.goal, work.cwd, work.sessionPath, now, now);
+				latestCommandSeq: 1, omoCursor: null, createdAt: now, updatedAt: now, thinkingLevel: request.thinkingLevel ?? null };
+			this.db.query("INSERT INTO work_items (id, owner_conv, title, goal, cwd, session_path, status, latest_command_seq, created_at, updated_at, thinking_level) VALUES (?, ?, ?, ?, ?, ?, 'submitted', 0, ?, ?, ?)")
+				.run(work.id, work.ownerConv, work.title, work.goal, work.cwd, work.sessionPath, now, now, work.thinkingLevel);
 			const command = this.insertWorkCommand(work.id, { ...request, kind: "start" }, now);
 			return { work, command };
 		}).immediate();

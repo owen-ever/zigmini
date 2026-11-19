@@ -64,6 +64,10 @@ export interface HarnessOptions {
 	readonly modelFixture?: string;
 	/** Fake model reasoning capabilities, loaded before the native host starts. */
 	readonly thinkingLevelMap?: Readonly<Record<string, string | null>>;
+	/** Bug 369: a model's own default level, the configured default level and the shared state.json, before the host starts. */
+	readonly modelDefaultThinkingLevel?: string;
+	readonly defaultThinkingLevel?: string;
+	readonly agentState?: Readonly<Record<string, unknown>>;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -179,6 +183,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					}),
 					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
+					...(options.modelDefaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.modelDefaultThinkingLevel }),
 				})),
 			},
 		},
@@ -201,6 +206,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		disabledBuiltinExtensions: ["mcp"],
 		...(extensions === undefined ? {} : { extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
+		...(options.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.defaultThinkingLevel }),
 	});
 	const canonicalAuth = JSON.stringify(options.q03 ? {} : { [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
@@ -213,6 +219,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "models.json"), canonicalModels);
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
+	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
 	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
 	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
