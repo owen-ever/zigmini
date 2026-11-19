@@ -366,11 +366,13 @@
 - **증상(확인됨, 2026-11-13 01:2x~01:4x KST):** `test/unit/attachment-api.test.ts`의 "real WS hello reports the host-file capability only when declared and available"가 시험 게이트웨이를 띄울 때 `omo connect failed: omo_requester_unavailable`로 실패합니다. 같은 파일의 나머지 34개는 통과합니다.
 - **재현(확인됨):** 작업 f93e1399 트리, 순수 origin/dev dc48226f, 순수 dev f02a93f8 모두에서 같은 오류로 실패했습니다. 같은 f02a93f8 코드는 같은 밤 00:3x KST의 test:all에서 통과했습니다.
 - **원인(확인됨, 2026-11-13 작업 84db503b):** 시험이 엔진을 지정하지 않으면(`ZGW_OMO_BIN` 없음) 시험 하네스(`test/contract/harness.ts:579-583` `omoUnderTest`)가 `~/.zigmini-gateway/omo/current`를 찾습니다. 이 폴더가 없으면 경로 없는 이름 `omo`를 브리지에 넘기고, 이때 연결이 `omo_requester_unavailable`로 실패합니다. 지금 `~/.zigmini-gateway/omo`는 없습니다. 엔진을 절대 경로로 지정하면 같은 코드가 통과합니다. 시험용 엔진과 운영 엔진(`~/.zigmini/omo/5.1.51-zgw.6`, 내용 같음) 모두 통과합니다. test:all의 contract 단계와 GitHub CI는 엔진을 지정하므로 이 실패가 없습니다.
-- **원인(추정):** `~/.zigmini-gateway` 폴더가 2026-11-13 01:15 KST에 Finder 작업으로 바뀌었습니다(수정 시각과 `.DS_Store` 확인됨). 이때 옛 폴더 정리로 `omo` 폴더가 없어져 00:3x에는 통과하던 시험이 01:2x부터 실패한 것으로 봅니다. 경로 없는 `omo`일 때 브리지 연결이 실패하는 정확한 지점은 확인하지 않았습니다.
+- **원인(추정):** `~/.zigmini-gateway` 폴더가 2026-11-13 01:15 KST에 Finder 작업으로 바뀌었습니다(수정 시각과 `.DS_Store` 확인됨). 이때 옛 폴더 정리로 `omo` 폴더가 없어져 00:3x에는 통과하던 시험이 01:2x부터 실패한 것으로 봅니다. 
+- **실패 지점(확인됨, 2026-11-19 작업 4fdc4648):** 브리지는 경로 없는 `omo`를 그대로 받습니다(`host/omo-bridge/bridge.ts:83`). 첫 요청 연결에서 `connectEngineSocket`이 `realpathSync("omo")`를 부릅니다(`src/engine/rpc-socket.ts:14`). 작업 폴더에 `omo` 파일이 없으므로 이 호출이 ENOENT를 던집니다. 브리지는 이 오류를 `omo_requester_unavailable`로 바꿉니다(`host/omo-bridge/bridge.ts:482-484`). 그래서 원인이 보이지 않았습니다.
 - **같은 원인의 다른 실패(확인됨):** test:mutation의 대조 실행도 엔진을 지정하지 않아, 협업 계약 시험 파일 3개(`agent-collaboration-gaps-counterexample`, `-engine`, `-restart`)의 12건과 `harness-mcp-isolation`이 같은 오류로 실패합니다. 깨끗한 origin/dev f8c88a7a에서 엔진 미지정 12건 실패, 시험용 엔진 지정 12건 통과를 확인했습니다.
 - **대응(2026-11-13 운영자 결정):** 1.1.0-beta.3에서는 이 맥의 시험 환경 문제로 실패 표에 적고, 하네스는 고치지 않습니다.
 - **영향 범위:** dev 머지 전 test:all이 이 시험 하나로 실패합니다. 기능 동작 영향은 확인하지 않았습니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **수정:** 하네스의 `omoUnderTest`는 `ZGW_OMO_BIN`이 없으면 시험용 계약 엔진(`test/fixtures/contract-engine.ts`의 공유 캐시 빌드)을 씁니다. 옛 홈 경로와 경로 없는 `omo`를 쓰지 않습니다. 빌드된 엔진이 없으면 찾은 경로를 담은 `omo_under_test_missing` 오류로 바로 실패합니다. `scripts/test-split.ts`는 unit 단계에도 엔진을 빌드해 넘기고, `scripts/mutation-run.ts`도 엔진을 빌드해 파일마다 넘깁니다(파일마다 TMPDIR이 달라 캐시를 찾지 못하기 때문입니다).
+- **담당 / 예정 버전 / 상태:** 작업 4fdc4648 / 다음 beta / 수정 완료·배포 대기.
 - **근거:** 작업 f93e1399의 test:all 4회차와 단독 재현 세 번(작업 트리, dc48226f, f02a93f8). 기록은 그 작업의 `/tmp/f93-gate/` 로그(임시)와 검증 기록 `.omo/evidence/agent-tool-request-f93e1399/verification.md`.
 
 ### 338. 권한 프리셋이 full-access가 아닌 설치에서 legacy 에이전트의 허용한 호출이 엔진 권한 질문에서 거절됨
