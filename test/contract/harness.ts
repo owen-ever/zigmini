@@ -8,6 +8,7 @@ import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 import { withoutProductionInstall } from "../fixtures/production-env.ts";
+import { omoUnderTest } from "../fixtures/contract-engine.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
@@ -573,14 +574,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 }
 
 /**
- * The omo these tests exercise: ZGW_OMO_BIN (a candidate from ./check-omo.sh), else the gateway's pinned omo,
- * else the omo on PATH. The bridge started by the harness gets the same one.
+ * The omo these tests exercise: ZGW_OMO_BIN (a candidate from ./check-omo.sh), else the built contract engine
+ * (bug 339, test/fixtures/contract-engine.ts). The bridge started by the harness gets the same one.
  */
-export function omoUnderTest(): string {
-	if (process.env.ZGW_OMO_BIN) return process.env.ZGW_OMO_BIN;
-	const pinned = join(process.env.HOME ?? ".", ".zigmini-gateway", "omo", "current", "node_modules", ".bin", "omo");
-	return existsSync(pinned) ? pinned : "omo";
-}
+export { omoUnderTest };
 
 export function installedVersions(): { omo: string; senpi: string } {
 	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();
