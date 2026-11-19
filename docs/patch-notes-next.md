@@ -1877,6 +1877,50 @@
     - 확인됨(실제 모델, Claude 구독 1회): 원래 요청과 목표 변경 지시가 두 번의 요약 뒤에도 글자 그대로 남았고, 바뀐 목표를 정확히 답했습니다.
     - 미확인(GPT 구독): 실제 시험 1회가 첫 요청에서 공급자 429로 끝나 요약까지 가지 못했습니다. 운영자 한도(합계 12회·720초·입력 12만 토큰) 안에서 다시 돌리지 않았습니다. GPT 경로는 합성·계약 시험으로만 확인했습니다.
     - 알려진 한계: 보호 원문이 충돌하거나 원문만으로 모델 창 예산을 넘는 세션은 복원 때 열기를 거부합니다(부분 문맥을 쓰지 않음). 보류했다가 다시 보낸 입력은 같은 영수증이 두 기록에 남을 수 있고 요약 때 하나로 합칩니다.
+- **후속: GPT 실제 시험 (2026-11-20 KST 기록, 작업 `12f3217c`)**
+  - **상태:** 미착수(GPT 한도 회복 대기). **담당:** 미배정. **예정:** GPT 구독 한도가 돌아오는 2026-11-23 KST 무렵 이후(운영자 말 "3일 뒤" 기준, 추정).
+  - **운영자 결정(2026-11-20, 확인함 "GPT 실제 시험", 선택 "미확인으로 둠"):** "3일 뒤에 gpt 구독 한도 돌아옴 우선 배제하고 클로드만 확인후에 머지할 것, 대신 현상황에 대한 내용 주석이나 뭔가로 기록해서 gpt 한도 회복 후에 패치할 수 있도록 조치할 것." 그래서 개선 357은 Claude 실제 시험만 통과한 상태로 dev에 머지되었습니다(dev 머지 커밋 `a75b1f38`).
+  - **추가 시험 허가: 없음.** 아래 시험을 돌리기 전에 운영자 허가를 새로 받습니다. 2026-11-16 허가 한도(합계 전송 12회·720초·입력 12만 토큰) 중 8회를 썼고 4회가 남았습니다. GPT 1회에는 전송 6회가 필요하므로 남은 한도로는 돌릴 수 없습니다(`.omo/evidence/compaction-intent357/live-budget.json` 9-13행, 71-77행).
+  - **현재 상태(근거):**
+
+    | 구분 | 내용 | 판정 | 근거 |
+    | --- | --- | --- | --- |
+    | Claude (`anthropic-subscription`, 요약 모델 `claude-sonnet-5-5`) | 원래 요청 → 요약 1 → 확인 1 → 목표 변경 → 요약 2 → 확인 2를 6회 전송으로 마침. 두 요약 뒤 원문이 글자 그대로 남고 두 확인 응답이 기대 JSON과 같음 | 확인됨(통과) | `live-claude/result.json` 4행, 63행; `handoff/l-live.md` 65행, 69-72행 |
+    | GPT (`chatgpt-subscription`, `gpt-6-luna`) | 첫 요청과 SDK 재시도 1번이 모두 HTTP 429. 요약 단계에 가지 못함. 다시 돌리지 않음 | 미확인 | `live-gpt/result.json` 4행, 63행, 72행, 78행, 127행, 134행; `live-budget.json` 18행, 25-26행, 84행 |
+    | 429의 원인 | 상태 코드로 보아 공급자 쪽 사용 한도로 봄. 진단 분류는 "other" | 추정 | `handoff/l-live.md` 66-68행 |
+    | GPT 경로의 코드 결함 여부 | 실제 모델로는 시험하지 못함. 합성·계약 시험만 통과 | 모름 | `handoff/l-live.md` 67-68행, 이 항목의 "검증" 절 |
+
+    (증거 폴더: `.omo/evidence/compaction-intent357/`. 계획 `.omo/plans/compaction-intent357-20261116.md` 378-412행.)
+  - **하네스(dev에 있음):** `test/runtime/compaction-provider.live.ts`(실행기, `--scenario original357`), `test/fixtures/compaction-live-original.ts`(시나리오), `compaction-live.ts`(인자·한도), `compaction-live-native.ts`, `compaction-live-boundaries.ts`, `compaction-live-candidate.ts`(후보 확인). 모델 호출 없는 검사는 `test/unit/compaction-original-live.test.ts`입니다.
+  - **필요한 환경:**
+    - 엔진 후보 `5.1.51-zgw.8`(manifest revision 8). 후보 위치 `<후보>`에는 `node_modules/omo-ai/bin/omo.js`가 있어야 합니다(`compaction-live-candidate.ts` 22-24행). 작업 `d554746c` worktree의 `.omo/artifacts/compaction-intent357/candidate`(git 밖)에 있습니다. 없으면 `handoff/p-candidate.md` 27-34행 절차로 격리 폴더에 다시 만듭니다. `~/.zigmini/omo`에는 만들지 않습니다.
+    - 후보 영수증: `.omo/evidence/compaction-intent357/candidate.json`(실행기 기본값).
+    - 계정: 지난 시험은 계정 이름을 따로 지정하지 않았습니다(`live-gpt/result.json` 59행). 기존 OMO 로그인(`~/.omo/agent/auth.json`)을 읽기만 합니다. 유료 API와 새 계정은 쓰지 않습니다.
+    - 증거 폴더는 새 이름을 씁니다. 실행기는 `result.json`이 이미 있으면 시작하지 않습니다(`test/runtime/compaction-provider.live.ts` 100행). 기존 `live-gpt/`는 그대로 둡니다.
+  - **다시 돌릴 명령(GPT 1회만):** 계획 391-397행의 명령에 지난 실행의 회차 상한(입력 6만 토큰, `live-gpt/result.json` 5-10행)과 시간 상한(`perl` alarm 420초, `handoff/l-live.md` 61행)을 넣은 형태입니다. 지난 실행의 명령 줄 원문은 로그로 남지 않았습니다. 그래서 아래 명령은 계획·결과 파일로 다시 맞춘 것입니다(추정).
+
+    ```sh
+    cd ~/Developer/zigmini-gateway   # dev 체크아웃 또는 dev에서 만든 worktree
+    BIN=<후보>/node_modules/omo-ai/bin/omo.js
+    EV=.omo/evidence/compaction-intent357
+    env -i HOME="$HOME" PATH="$PATH" USER="$USER" LOGNAME="$LOGNAME" SHELL="$SHELL" TMPDIR="$TMPDIR" LANG=en_US.UTF-8 \
+      ZGW_OMO_BIN="$BIN" COMPACTION_LIVE_CANDIDATE_RECEIPT="$EV/candidate.json" \
+      bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 420 \
+      bun test/runtime/compaction-provider.live.ts \
+      --scenario original357 --provider chatgpt-subscription \
+      --max-dispatches 6 --max-queries 6 --deadline-ms 360000 \
+      --max-input-tokens 60000 --evidence-dir "$EV/live-gpt-2"
+    ```
+
+  - **회차 상한:** GPT 1회에 전송 6회, 360초, 입력 6만 토큰입니다. 유료 API와 새 계정은 쓰지 않습니다. 첫 응답이 429이면 다시 돌리지 않고 결과를 기록한 뒤 운영자에게 알립니다. 실패한 뒤 성공을 찾으려고 반복하지 않습니다.
+  - **통과 기준:**
+    1. 두 번의 요약 뒤 세션 파일에 원래 요청, 확인 1, 목표 변경 지시가 글자 그대로 저장되어 있습니다.
+    2. 확인 1의 응답이 `{"goal":"build-index","schemaRevision":7,"pathPolicy":"no-delete-and-reject-duplicate-paths"}`와 같습니다.
+    3. 확인 2의 응답이 `{"goal":"audit-index","schemaRevision":8,"pathPolicy":"no-delete-and-reject-duplicate-paths"}`와 같습니다(계획 383행).
+    4. 각 확인의 마지막 모델 입력에 보호 원문이 정확히 1번 들어 있습니다.
+    5. `result.json`의 `status`가 `PASS`이고 전송·시간·입력이 회차 상한 안입니다.
+  - **실패 때 할 일:** 결과와 증거를 보존합니다. 버그로 기록하고 원인을 코드 흐름·기록으로 확인합니다. 원인이 엔진이나 게이트웨이 코드이면 고친 뒤 같은 조건에서 다시 확인합니다. 이 수정은 `5.1.51-zgw.8`을 운영에 설치하기 전에 끝냅니다.
+  - **운영 업데이트와의 관계:** `5.1.51-zgw.8`은 아직 운영에 설치되지 않았습니다. GPT 시험이 운영 업데이트보다 먼저 끝나면 그 결과를 업데이트 판단에 씁니다. GPT 시험 전에 운영 업데이트를 할지는 운영자가 정합니다(아직 정하지 않음).
 
 ### 349. 작업 상태창의 작업 카드에 실행 모델 표시
 
