@@ -360,6 +360,7 @@
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 - **확인할 사항(운영자 지시, 2026-11-19):** dev 머지 전 전체 뮤테이션에서 이 실패가 나오면 알려진 실패로 보고 머지합니다(작업 90f218a9 dev 머지에서 운영자가 허용). 고칠 때까지 머지 보고에 시드와 살아남은 변이를 적습니다.
 
+- **알려진 예외(운영자 결정, 2026-11-19):** `test/contract/agent-collaboration-fixture.contract.test.ts`의 T1 시험 3개는 정리 단계에서 Finder에 폴더 삭제를 시키고 10초를 기다립니다(`test/fixtures/agent-collaboration-rig.ts:47-52`). 운영자가 휴지통을 비우는 동안에는 Finder가 삭제 요청을 미뤄 시간 초과로 실패합니다(확인됨, 2026-11-19 22:22-22:23 KST 시스템 기록 'Trash being emptied', 'com.apple.finder.empty_trash'). 이 실패는 예외로 보고 머지합니다. 개선 예정: 휴지통 비우기가 도는 동안에는 시험을 실패로 처리하지 않게 합니다.
 ### 367. 계약 시험 엔진 캐시가 맥 임시 폴더 정리 뒤 engine_hash_mismatch로 계속 실패함
 
 - **증상:** `bun run test:all`의 계약 시험이 엔진(omo-ai 5.1.51, `5.1.51-zgw.6`)을 준비하다 `engine_hash_mismatch`로 실패합니다(`src/engine/install.ts:95`). 깨끗한 dev에서도 같습니다. 작업 90f218a9는 새 캐시와 `ZGW_OMO_BIN`으로 피해 갔습니다.
