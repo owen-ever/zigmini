@@ -74,6 +74,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(s.questions[1], `${"z".repeat(199)}…`);
 		strictEqual(s.work_id, "w1");
 	} },
+	{ name: "summary-of-a-malformed-payload-has-no-questions", run: (m) => {
+		deepStrictEqual(m.summarizeQuestion(decision({ payload: { questions: "abc" } })).questions, []);
+		deepStrictEqual(m.summarizeQuestion(decision({ payload: null })).questions, []);
+	} },
 	{ name: "work-question-list-is-capped-at-five", run: (m) => {
 		const open = Array.from({ length: 7 }, () => decision());
 		const comment = m.workQuestionsComment(open);
