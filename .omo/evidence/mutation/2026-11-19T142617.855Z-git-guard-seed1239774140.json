@@ -1,0 +1,123 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state, card, scan scopes)",
+  "seed": 1239774140,
+  "count": 10,
+  "candidates": 137,
+  "excluded": {},
+  "ms": 1336,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return { title, options: [o.kind === \"unable\" ? t.retry : t.fix, t.proceed], text: `${title}\\n${t.model}` };",
+      "file": "src/security/git-guard.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\treturn { title, options: [o.kind === \"unable\" ? t.retry : t.fix, t.proceed], text: `${title}\\n${t.model}` };",
+      "after": "",
+      "killedBy": "card-shows-rules-locations-and-choices: undefined is not an object (evaluating 'ko.title')",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#let ok = true;",
+      "file": "src/security/git-guard.ts",
+      "line": 387,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\tlet ok = true;",
+      "after": "\t\t\t\tlet ok = false;",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#0#if (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "file": "src/cli/scan.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tif (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "after": "\tif (guardScope || (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/scan.ts#equality-flip#2#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base !== undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (code === 0) return { kind: \"pass\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif (code === 0) return { kind: \"pass\" };",
+      "after": "",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 381,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "after": "\t\t\tif (arg === \"-a\" || arg !== \"--all\") { all = true; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#return text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length === 4 && !/^0+$/.test(fields[1]!))",
+      "file": "src/security/git-guard.ts",
+      "line": 433,
+      "operator": "equality-flip",
+      "before": "\treturn text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length === 4 && !/^0+$/.test(fields[1]!))",
+      "after": "\treturn text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length !== 4 && !/^0+$/.test(fields[1]!))",
+      "killedBy": "push-input-and-scopes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (code === 4) return { kind: \"disabled\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (code === 4) return { kind: \"disabled\" };",
+      "after": "\tif (code !== 4) return { kind: \"disabled\" };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#2#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 391,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" && letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 57
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "file": "src/security/git-guard.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "after": "\tif (code !== 1) return { kind: \"unable\", reason: code !== 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    }
+  ],
+  "survivors": [
+    "src/security/git-guard.ts#logical-flip#2#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }"
+  ]
+}

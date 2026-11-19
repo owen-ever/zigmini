@@ -3236,6 +3236,10 @@ export class Hub {
 	}
 
 	handleScopedNativeEvidence(owner: ScopedUiOwner, event: OmoEvent): boolean {
+		if (event.type === "extension_event" && event.name === "zgw.git_guard_received") {
+			if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) this.decisions?.extensionDialogReceived(owner, event.data);
+			return true;
+		}
 		if (event.type !== "extension_event" ||
 			(event.name !== "zgw.native_permission_asked" && event.name !== "zgw.native_permission_replied")) return false;
 		if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) {

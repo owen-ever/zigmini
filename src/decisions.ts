@@ -530,6 +530,21 @@ export class DecisionService {
 		}
 	}
 
+	/**
+	 * Work 4e1eada5: an extension dialog has no native receipt, so the git guard extension reports that it received the
+	 * answer of its own card (`zgw.git_guard_received` with the card title). The newest answered select of that session
+	 * with that title is then delivered instead of waiting into receipt_unknown.
+	 */
+	extensionDialogReceived(owner: DecisionOwner, value: unknown): void {
+		if (this.stopped || !record(value) || typeof value.title !== "string") return;
+		const decision = this.store.allDecisions(owner.scope).filter((d) => d.sourceSessionPath === owner.sessionPath && d.method === "select" &&
+			!d.permission && (d.status === "submitted" || (d.status === "needs_review" && d.reason === "receipt_unknown")) &&
+			record(d.payload) && d.payload.title === value.title).at(-1);
+		if (!decision) return;
+		this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "extension_dialog_receipt" });
+		this.refresh();
+	}
+
 	/** Only an owning source/request answered event with the persisted full answer is receipt. */
 	questionResolved(owner: DecisionOwner, event: OmoEvent): void {
 		if (this.stopped || typeof event.id !== "string") return;

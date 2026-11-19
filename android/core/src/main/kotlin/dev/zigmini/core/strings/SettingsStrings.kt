@@ -40,17 +40,24 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
 
     "settings.outputCheck.title" to ("Output check" to "결과물 검사"),
     "settings.outputCheck.summary" to (
-        "Agents scan their work for private values before a merge." to
-            "에이전트가 머지하기 전에 결과물에 개인 값이 있는지 검사합니다."
+        "Before a gateway session runs git commit or git push, the files are scanned for private values (git only)." to
+            "게이트웨이 세션이 git commit·push를 하기 전에 파일에 개인 값이 있는지 검사합니다(git만)."
         ),
     "settings.outputCheck.detail" to (
-        "When this check is on, `zigmini scan` runs, and the agent rules tell new sessions to scan a repository before they merge. " +
-            "The scan looks for values that could help someone reach your Mac, servers or accounts. When this check is off, " +
-            "`zigmini scan` ends without a scan (exit code 4), and new sessions do not get that rule. Sessions that already run " +
-            "keep the rules they started with." to
-            "이 검사를 켜면 `zigmini scan`이 실행되고, 에이전트 규칙이 새 세션에 머지하기 전에 저장소를 검사하라고 알립니다. 검사는 맥, " +
-            "서버, 계정에 접근하는 데 쓰일 수 있는 값을 찾습니다. 이 검사를 끄면 `zigmini scan`은 검사하지 않고 끝나며(종료 코드 4), " +
-            "새 세션에는 그 규칙을 넣지 않습니다. 이미 실행 중인 세션은 시작할 때 받은 규칙을 그대로 씁니다."
+        "When this check is on, every git commit and git push that a gateway main or work session runs is scanned first with " +
+            "`zigmini scan`. A commit checks the files it records. A push checks the files that each pushed commit changes. " +
+            "A finding, or a check that cannot finish, stops the command and asks you in the inbox. The scan looks for values " +
+            "that could help someone reach your Mac, servers or accounts. Only git is checked, not npm publish or the git " +
+            "commands you type in your own terminal. The agent rules also tell new sessions to scan a repository before they " +
+            "merge. When this check is off, git commands pass without a scan, `zigmini scan` ends without a scan (exit code 4), " +
+            "and new sessions do not get that rule. Sessions that already run keep the rules they started with." to
+            "이 검사를 켜면 게이트웨이 main·작업 세션이 하는 git commit과 git push를 먼저 `zigmini scan`으로 검사합니다. " +
+            "commit은 그 커밋에 들어가는 파일을, push는 올라가는 커밋마다 바뀐 파일을 검사합니다. 발견이 있거나 " +
+            "검사를 끝내지 못하면 명령을 멈추고 확인함에서 물어봅니다. 검사는 맥, 서버, 계정에 접근하는 데 쓰일 수 있는 " +
+            "값을 찾습니다. npm 발행과 사용자가 터미널에서 직접 치는 git은 검사하지 않습니다. 에이전트 규칙도 새 " +
+            "세션에 머지하기 전에 저장소를 검사하라고 알립니다. 이 검사를 끄면 git 명령은 검사 없이 통과하고, " +
+            "`zigmini scan`은 검사하지 않고 끝나며(종료 코드 4), 새 세션에는 그 규칙을 넣지 않습니다. " +
+            "이미 실행 중인 세션은 시작할 때 받은 규칙을 그대로 씁니다."
         ),
 
     "settings.formal.title" to ("Formal verification" to "형식 검증"),

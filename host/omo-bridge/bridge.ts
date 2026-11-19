@@ -14,6 +14,7 @@ import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
+import { guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -58,6 +59,11 @@ for (const dir of [sessionDir, dirname(socketPath), dirname(tokenFile), dirname(
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 writeFileSync(pidFile, `${process.pid}\n`);
+// Work 4e1eada5: every git the engine runs goes through the git security guard hooks (src/security/git-guard.ts).
+const gitGuard = guardDirs(home);
+writeGuardHooks(gitGuard.hooks, process.execPath, join(import.meta.dir, "..", "git-guard", "hook.ts"));
+mkdirSync(gitGuard.state, { recursive: true, mode: 0o700 });
+const GIT_GUARD_ENV = guardEnv(process.env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."));
 if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("hex"), { mode: 0o600 });
 const token = readFileSync(tokenFile, "utf8").trim();
 
@@ -86,11 +92,11 @@ function spawnOmo(): Subprocess {
 	if (existsSync(socketPath)) rmSync(socketPath);
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
-		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"), join(import.meta.dir, "agent-control.ts")],
+		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts"), join(import.meta.dir, "agent-control.ts"), join(import.meta.dir, "git-guard.ts")],
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
-		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV },
+		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV, ...GIT_GUARD_ENV },
 		stdout: "inherit",
 		stderr: "inherit",
 	});

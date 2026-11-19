@@ -275,7 +275,21 @@ The gateway tells main, work and agent sessions your nickname at each turn, so e
 "Message check before the engine" and "Output check" are switches. Each item shows a one or two line summary. For the full description, hover over or focus the info icon (i) on the web, or tap the info icon in the app to open a dialog. The Android settings screen has the same switches.
 
 - "Message check before the engine" turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
-- "Output check" turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. Off makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
+- "Output check" turns the check of work output on or off. On (the default), `zigmini scan` looks for secret-like values and your baseline values, and new sessions get the rule to run it before a merge. While on, the git security guard below also checks git commits and pushes. Off lets git pass without a check, makes `zigmini scan` stop without scanning (exit code 4) and removes that rule. The message check has its own switch.
+
+#### Git security guard
+
+The git security guard keeps private values from leaving with a commit or a push (improvement 389). It works while "Output check" is on.
+
+```zigmini-diagram
+{"version":1,"title":"Git security guard","nodes":[{"id":"git","label":"Session runs git commit or git push"},{"id":"guard","label":"Guard checks the command (PreToolUse)"},{"id":"scan","label":"zigmini scan checks the new files"},{"id":"run","label":"Clean: git runs"},{"id":"card","label":"Finding or check failed: git stops, inbox card"}],"edges":[{"from":"git","to":"guard"},{"from":"guard","to":"scan"},{"from":"scan","to":"run"},{"from":"scan","to":"card"}]}
+```
+
+- What it covers: every `git commit` and `git push` that a gateway main or work session runs, in any repository, also git inside eval scripts. Git commands you type in your own terminal and other uploads such as npm publish are not checked.
+- What it scans: a commit checks the files it records. A push checks the files that each pushed commit changes, with the content of that commit, so a value added in one commit and removed in the next is still caught. Older history is not scanned. The same content is scanned only once.
+- When it refuses: on a finding, or when the check cannot finish (scan error, no security baseline, no progress for 60 seconds, or 15 minutes in total). Git does not run. Your inbox gets a card with the rules, locations and counts, never the values. Choose "Fix and try again", or "Proceed this time" to let that same content through once. A work waits for your answer. Main does not wait: it is refused at once and gets a note when you answer. When a work cannot finish the check, main gets a report too.
+- Ways around it are refused: `--no-verify`, `-c core.hooksPath=...`, changing `core.hooksPath` in the global, system or another config file, changing `GIT_CONFIG_*` variables, and changing the guard's own folder (`<home>/git-guard/`). Setting `core.hooksPath` for one repository stays allowed; the repository's own hooks still run after the guard.
+- It applies after the next deployment, when the bridge starts again.
 - The "Formal verification" group (TLA+) is hidden for now (bug 377). No TLA+ model exists yet and nothing runs its check on its own, so the switch promised checks that didn't happen. Your saved choices and installed tools stay. The group comes back with the concurrency test work (improvement 375).
 - When a message or inbox answer contains a detected value that is not allowed, the gateway holds it before sending it to the agent. The same security item appears in the inbox and chat. It shows the complete values to be remembered and their types.
 - Approving sends the original message and remembers the displayed exact values on this gateway. The same values do not prompt again. A different value still needs approval. Existing held messages do not send automatically.
