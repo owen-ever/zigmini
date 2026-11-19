@@ -237,6 +237,15 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 367. 계약 시험 엔진 캐시가 맥 임시 폴더 정리 뒤 engine_hash_mismatch로 계속 실패함
+
+- **증상:** `bun run test:all`의 계약 시험이 엔진(omo-ai 5.1.51, `5.1.51-zgw.6`)을 준비하다 `engine_hash_mismatch`로 실패합니다(`src/engine/install.ts:95`). 깨끗한 dev에서도 같습니다. 작업 90f218a9는 새 캐시와 `ZGW_OMO_BIN`으로 피해 갔습니다.
+- **원인(확인됨):** 캐시는 OS 임시 폴더(`$TMPDIR/zgw-contract-engine`)에 있습니다. 맥의 임시 폴더 정리가 오래된 파일만 지우고 폴더는 남겼습니다. 2026-11-19 확인 때 `5.1.51-zgw.6` 폴더에는 파일이 0개였습니다. `buildPatched`는 이미 있는 후보 폴더를 다 만든 빌드로 보고 해시만 검사하므로 매번 실패했습니다. 같은 캐시 키로 새로 받은 엔진은 매니페스트 해시 75개가 모두 맞았습니다. 의존 버전 변동이나 패치 대상 변경은 원인이 아닙니다.
+- **수정:** `test/fixtures/contract-engine.ts`의 `staleContractEngine`이 원본의 진입 파일이 없거나 원본·후보 해시가 매니페스트와 다르면 그 캐시 키 폴더를 지우고 다시 만듭니다. 다시 만든 엔진은 기존처럼 `buildPatched`의 해시 검사를 모두 거칩니다. 해시 검사와 운영 설치 경로는 바꾸지 않았습니다.
+- **영향 범위:** 로컬 계약 시험(`ZGW_OMO_BIN` 없이 실행). 운영 게이트웨이와 엔진 설치는 영향 없음.
+- **담당:** 작업 95285872. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** `.omo/evidence/bug367-contract-engine-cache/README.md`.
+
 ### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
 
 - **우선순위: 최상위**
