@@ -31,3 +31,9 @@
 - 합친 트리에서 찾은 결함(확인됨): 개선 357의 `delegatedOriginal`이 머지 예고를 위임 원본으로 보고 압축 보호 영수증을 붙였습니다. 357의 계약은 "알림에는 영수증 없음"입니다. `test/unit/compaction-original-input.guards.ts`에 시험을 더해 고치기 전 실패(`["delegated","delegated"]`)를 보이고, `isMergeNotice` 제외를 넣어 통과시켰습니다.
 - 뮤테이션: `compaction-original-input` 시드 14629659(8/8), 시드 230712977(8/8, 새 줄 `if (isMergeNotice(command.payload)) return null;` 삭제 변이가 죽음). 파일: `mutation-run-5-original-input.txt`, `mutation-run-6-original-input-all.txt`.
 - 새 시험 합계 43건 중 뮤테이션 감시 35건(81%).
+
+## 첫 최종 test:all 실패와 수정 (2026-11-20, 트리 cadd9fcf)
+
+- 결과: unit 5407 pass 1 fail, 따로 실행한 4개 파일 통과. 실패: `test/unit/formal-verification.test.ts` "the package rules mark the whole repository security check duty". 로그: `test-all-cadd9fcf.txt`.
+- 원인(확인됨): 공통 규칙 20번이 `zigmini scan`을 `<!--repo-security-check-->` 구역 밖에서 언급했습니다. "결과물 검사"를 끄면 그 구역만 빠지므로, 꺼도 검사 의무가 남게 됩니다.
+- 수정: 규칙 20번은 "보안검사 규칙(10번)"을 가리키게 바꿨습니다. 머지 예고 문구도 "the security check rule still applies"로 바꿨습니다. merge-turn 뮤테이션 후보 전체 다시 실행: 시드 391608228, `mutation-run-7.txt`.
