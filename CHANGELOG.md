@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 369: new main and work sessions take their thinking level from this Mac's shared per-model engine memory (`~/.omo/agent/state.json`), so a level change in any session or a model switch changes later sessions. Cause investigation only; no behavior or compatibility change.
 - Fix (bug 367, contract test engine cache): the contract suite rebuilds its cached engine when the macOS temp cleaner has deleted the cached files (folders kept), instead of failing every run with `engine_hash_mismatch`. A rebuilt engine still passes every manifest hash check. Test tooling only; no gateway, engine install or compatibility change.
 - Docs: recorded improvement 357's plan to preserve request text in code during compaction, check its delivery, and respect newer user instructions. Record only; no behavior or compatibility change.
 - Docs: recorded bug 354 as highest priority: restore the existing continue path to automatic subscription-account rotation and recovery checks, without requiring a new retry button. Implementation is unassigned and not started; no behavior or compatibility change.

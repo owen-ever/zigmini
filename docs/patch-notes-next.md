@@ -237,6 +237,36 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 agent-ux-ae654616, 할 일 24 검토) / 미정 / 미착수.
 - **근거:** `docs/agent-sessions-design.md:193`(feat/agent-ux-ae654616 49493ee4), 검토 보고 `.omo/evidence/agent-ux-ae654616/reviews/agent-ux-ae654616-task-24-attempt-2-gate-review.md`.
 
+### 369. main·작업 세션의 thinking 레벨이 이 맥의 공유 모델별 기억값을 따라 바뀜
+
+- **증상(확인됨):** main 세션의 thinking 레벨이 사용자 선택 없이 바뀌었습니다.
+  - 2026-11-18 15:26:59 KST에 새 main 세션(`~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261118T060606Z-507a8ce7.jsonl`)이 opus-5-5, `low`로 시작했습니다(0~2줄). 앞에 사용자 메시지가 없습니다.
+  - 2026-11-19 15:26:53 KST에 같은 세션이 `medium`으로 바뀌었습니다(785줄). 그 뒤 15:31:22에 시작한 작업 세션 `zgw-work-673101dd….jsonl`도 `medium`으로 시작했습니다(2줄).
+  - 두 기록 모두 `thinkingSelection.source`가 `"explicit"`입니다. 이 표시는 사람이 골랐다는 뜻이 아닙니다. 엔진은 공유 기억값이나 기본값으로 정한 레벨에도 `explicit`를 붙입니다(아래 원인 1).
+- **원인 1(확인됨, 엔진 코드):** 새 세션과 모델 전환의 레벨은 모두 공유 기억값을 먼저 씁니다.
+  - 새 세션: (1) `~/.omo/agent/state.json`의 `modelThinkingLevels[모델]` → (2) 모델 기본값 → (3) `~/.omo/agent/settings.json`의 `defaultThinkingLevel`(`high`) 순서입니다. 설치 엔진 `~/.zigmini/omo/5.1.51-zgw.6/node_modules/@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js` @14697248 부근(main 확인).
+  - 모델 전환(`_getThinkingForModelSwitch`, 같은 파일 @9766149): 그 세션의 모델별 기록 → 요청값 → 공유 기억값 → 모델 기본값 → 기본값 순서입니다. 모델 기본값 외의 경로는 선택 표시를 `{source:"explicit"}`로 씁니다.
+  - 공유 기억값은 `setThinkingLevel`(@9762210)이 씁니다. RPC `set_thinking_level`은 `scope:"turn"`이 아니면 이 경로입니다(@15339300). `/efforts`·`/reasoning` 명령과 확장 API `setThinkingLevel`(@13592967, @15936591)도 같습니다. `state.json`은 이 맥의 모든 OMO 세션이 같이 씁니다. 그래서 한 세션의 레벨 변경이 이후 다른 세션의 시작 레벨이 됩니다.
+- **원인 2(확인됨, 게이트웨이 코드):** 게이트웨이는 main 세션을 열 때 레벨을 넘기지 않습니다.
+  - `src/hub.ts:3586`는 저장한 모델만 넘기고, `:3617`은 등록 에이전트 정의의 `thinking`만 넘깁니다.
+  - 모델 변경 `PUT /api/model`(`src/main.ts:1052-1056`) → `hub.setModel`(`src/hub.ts:1190-1199`)은 열린 모든 대화 세션에 `zgw.set_model`을 보냅니다. `host/omo-bridge/model-control.ts:43-50`은 엔진 `setSessionModel`을 부르고, 엔진은 위의 전환 순서로 레벨을 정합니다. 모델을 바꾸면 그 모델의 공유 기억값이 세션 레벨이 됩니다.
+- **11/18 `low`의 출처:**
+  - 확인됨: 2026-11-18 13:10:31 KST에 이전 main 세션(`zgw-main-20261116T174602Z-0032cbca.jsonl`)이 gpt-6-astra에서 opus-5-5로 바뀌면서 `low`가 됐습니다(403~404줄, `triggerActor` model-control.ts). `zgw.set_model`을 보내는 곳은 `hub.setModel` 하나뿐입니다(`src/hub.ts:1199`). 그 세션에는 이전 opus-5-5 레벨 기록이 없어 세션별 기록 경로가 아닙니다. 선택 표시가 있으므로 모델 기본값 경로도 아닙니다. 따라서 그때 공유 기억값이 `low`였습니다(코드와 기록으로 추론, 직접 파일 값은 남아 있지 않음).
+  - 확인됨: 27초 뒤 13:10:58 KST에 같은 세션에 사용자 역할 입력 "(작업 c73da1c0 참조) 이거 계획 제대로 세워졌나 검토해봐."가 들어왔습니다(410줄). 11/18에 웹·앱을 쓰지 않았다는 보고와 맞지 않습니다. 이 입력과 `PUT /api/model`을 보낸 기기·사람은 모름입니다. 게이트웨이 로그에는 HTTP 요청 기록이 없습니다(`~/.zigmini/logs/gateway.log` 39422~39424줄은 13:10:21~22 KST의 open_session만 남김).
+  - 확인됨: 15:06:06 KST에 게이트웨이가 main 세션을 나이 기준으로 교체했습니다. 새 세션의 넘겨받기 글이 "세션이 6시간을 넘겨 쉬는 중"입니다(새 세션 8줄, 기준 `src/hub.ts:200-201`, `:2398-2409`). 새 파일 이름의 시각은 교체 시각입니다(`src/hub.ts:2133`). 새 세션은 15:26:59 KST 다음 작업 알림 때 열렸고(gateway.log 39489~39490줄), 저장 모델 opus-5-5와 공유 기억값 `low`로 시작했습니다.
+  - 모름: 공유 기억값 opus-5-5를 `low`로 쓴 세션과 명령. 마지막 opus-5-5 `high` 기록은 2026-11-14 16:45:57 KST 작업 세션(`zgw-work-feabffc9….jsonl` 2줄)입니다. 그 뒤 11/18 13:10:31까지 `~/.omo`, `~/.zigmini-gateway` 아래 어느 기록에도 opus-5-5 레벨 변경이 없습니다. 기록을 남기지 않는 쓰기 경로(레벨이 그대로일 때의 `setThinkingLevel`, `/reasoning`의 별도 기억 쓰기, 세션 파일을 남기지 않는 프로세스)는 확인하지 못했습니다.
+- **11/19 `medium`의 출처:**
+  - 확인됨: 15:26:53.799 KST 레벨 기록(785줄)에 `triggerSource`가 없습니다. RPC `set_thinking_level`은 `triggerSource:"rpc"`를 남기므로(11/15 기록 `zgw-work-c73df03b….jsonl` 1638줄 예) 이 경로가 아닙니다. 출처 없는 공유 기억 쓰기는 확장 API `setThinkingLevel`, `/efforts`·`/reasoning` 같은 명령입니다(엔진 코드). `state.json` 수정 시각이 같은 초(15:26:53.80)입니다.
+  - 확인됨: 바로 뒤 786줄에 게이트웨이 입력 수용 기록(`disposition:"handled"`, 턴을 시작하지 않음)이 있습니다. 41초 전 15:26:12 KST에는 사용자 질문 "(작업 90f218a9 참조) 이거 몇퍼 진행됨?"이 있었습니다(766줄). 브리지 로그에는 붙지 않은 연결의 `set_thinking_level` 경고가 이 시각에 없습니다(`~/.zigmini/logs/bridge-b.log` 32313~32335줄).
+  - 추정: 웹·앱 main 채팅에서 레벨 명령(예: `/efforts medium`)이 들어와 엔진이 처리했습니다. 입력 원문은 세션 기록에 없고, 운영 DB는 열지 않았으므로 모름입니다.
+  - 관련 사실(확인됨): 14:51:26 KST에 별도 터미널 OMO 세션(`~/.omo/agent/sessions/--Users-…-Developer--/2026-11-19T05-51-18-023Z_….jsonl` 5줄, 엔진 5.1.55)이 모델 선택창으로 opus-5-5 `medium`을 골랐습니다. 그 뒤 15:15:13·15:21:34 KST에 시작한 게이트웨이 작업 세션은 아직 `low`였습니다. 이 선택이 게이트웨이 엔진의 기억값에 반영되지 않았는지, 파일에는 썼지만 게이트웨이 엔진이 다시 읽지 않았는지는 모름입니다.
+- **영향 범위(확인됨, 코드):**
+  - 새로 여는 main·작업 세션: 게이트웨이가 레벨을 넘기지 않으므로 이 맥의 공유 기억값(모델별)을 그대로 씁니다. main 세션은 6시간 이상·20분 쉼이면 자동 교체되므로 그때마다 다시 정해집니다.
+  - 모델 전환: `PUT /api/model`이 열린 모든 대화 세션의 레벨을 새 모델의 공유 기억값으로 바꿉니다. 작업 세션도 같은 엔진 전환 순서를 씁니다(11/19 14:42:15 KST `zgw-work-c73df03b….jsonl` 7899줄, opus-5-5 `low`).
+  - 다른 세션 조작: 이 맥의 어느 OMO 세션(게이트웨이 main·작업, 터미널 OMO)이든 기억하는 레벨 변경을 하면 이후 같은 모델로 시작하거나 전환하는 모든 세션의 레벨이 바뀝니다. 이미 열린 세션의 현재 레벨은 그 세션의 전환·명령 때만 바뀝니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 이번 기록은 원인 조사만이며 코드는 바꾸지 않았습니다.
+- **근거:** 위 세션 기록 줄, `~/.zigmini/logs/gateway.log` 39422~39490줄, `~/.zigmini/logs/bridge-b.log` 28788·32313~32335줄, `~/.omo/agent/state.json`(수정 2026-11-19 15:26:53 KST, 현재 opus-5-5 `medium`), 엔진 `session-worker.js` 오프셋 9762210·9766149·14697248·15339300·15371222, `src/hub.ts:200-201,1190-1199,2133,2398-2409,3586,3613-3627`, `src/main.ts:1052-1056`, `host/omo-bridge/model-control.ts:43-50`. 조사 작업 afc13590.
+
 ### 367. 계약 시험 엔진 캐시가 맥 임시 폴더 정리 뒤 engine_hash_mismatch로 계속 실패함
 
 - **증상:** `bun run test:all`의 계약 시험이 엔진(omo-ai 5.1.51, `5.1.51-zgw.6`)을 준비하다 `engine_hash_mismatch`로 실패합니다(`src/engine/install.ts:95`). 깨끗한 dev에서도 같습니다. 작업 90f218a9는 새 캐시와 `ZGW_OMO_BIN`으로 피해 갔습니다.
