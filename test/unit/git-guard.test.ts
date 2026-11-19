@@ -188,6 +188,20 @@ test("the real scan CLI reports progress lines for the staged scope", () => {
 	expect(result.stderr).toContain("SCAN_PROGRESS 1/1");
 }, 30_000);
 
+/** Set the fixture env keys on the live process.env and restore exactly those keys; never replace the process.env object. */
+async function withBaseEnv(body: () => Promise<void>): Promise<void> {
+	const previous = Object.fromEntries(Object.keys(baseEnv).map((key) => [key, process.env[key]]));
+	const apply = (values: Record<string, string | undefined>) => {
+		for (const [key, value] of Object.entries(values)) {
+			if (value === undefined) delete process.env[key];
+			else process.env[key] = value;
+		}
+	};
+	apply(baseEnv);
+	try { await body(); }
+	finally { apply(previous); }
+}
+
 type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
 function extension(role: "main" | "work", answer: string | undefined) {
 	const handlers = new Map<string, Handler>();
@@ -222,9 +236,7 @@ test("PreToolUse scans a work commit: refusal shows the card, a proceed answer a
 	const dir = repo(false);
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
 	plainGit(dir, "add", "leak.txt");
-	const saved = { ...process.env };
-	Object.assign(process.env, baseEnv);
-	try {
+	await withBaseEnv(async () => {
 		const refusing = extension("work", "Fix and try again");
 		const blocked = await refusing.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t2", input: { command: "git commit -m leak" } }, refusing.ctx(dir)) as { block: boolean; reason: string };
 		expect(blocked.block).toBe(true);
@@ -234,23 +246,21 @@ test("PreToolUse scans a work commit: refusal shows the card, a proceed answer a
 		const approving = extension("work", "Proceed this time");
 		expect(await approving.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t3", input: { command: "git commit -m leak" } }, approving.ctx(dir))).toBeUndefined();
 		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded()).status).toBe(0);
-	} finally { process.env = saved; }
+	});
 }, 60_000);
 
 test("main is refused at once; its card answer arrives later as a follow-up message", async () => {
 	const dir = repo(false);
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
 	plainGit(dir, "add", "leak.txt");
-	const saved = { ...process.env };
-	Object.assign(process.env, baseEnv);
-	try {
+	await withBaseEnv(async () => {
 		const main = extension("main", "Proceed this time");
 		const blocked = await main.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m leak" } }, main.ctx(dir)) as { block: boolean; reason: string };
 		expect(blocked.block).toBe(true);
 		expect(blocked.reason).toContain("The user answers in the inbox card");
 		await new Promise((done) => setImmediate(done));
 		expect(main.sent[0]).toContain("The user approved this one time");
-	} finally { process.env = saved; }
+	});
 }, 60_000);
 
 test("a refusal by the session hook (push, eval scripts) becomes the same card through the tool result", async () => {
