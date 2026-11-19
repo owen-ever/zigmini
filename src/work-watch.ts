@@ -251,6 +251,8 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (children > 0) return childWait(Infinity);
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen.
+		if (live.children === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
 		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: at, next: Infinity };
 		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
 	}

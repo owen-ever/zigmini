@@ -1809,6 +1809,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "repo-security-check.updated":
 			repoSecurity.apply(e.data);
 			return;
+		case "main-goal.updated":
+			mainGoal.apply(e.data);
+			return;
 		case "formal-verification.updated":
 			applyFormal(e.data);
 			return;
@@ -2280,6 +2283,7 @@ function connect() {
 		void readVoiceSetting();
 		void readSecuritySetting();
 		void repoSecurity.read();
+		void mainGoal.read();
 		void readFormal();
 		void notificationSettings.connect();
 		void readVoiceInstall();
@@ -3352,6 +3356,7 @@ async function setSecurityEnabled(enabled) {
 
 // ---- Improvement 250 and bug 259: the repository security check switch and the formal verification tool rows ----
 const repoSecurity = setupSwitch({ path: "/api/settings/repo-security-check", button: $("toggle-repo-security"), nameKey: "settings.security.repo.title" });
+const mainGoal = setupSwitch({ path: "/api/settings/main-goal", button: $("toggle-main-goal"), nameKey: "settings.mainGoal.title" });
 
 /** A role=switch setting with GET/PUT {enabled} at `path`; `nameKey` names it in the failure line. */
 function setupSwitch({ path, button, nameKey }) {
@@ -7971,6 +7976,7 @@ function rerenderLanguage() {
 	renderSecuritySurfaces();
 	renderSecurityToggle();
 	repoSecurity.render();
+	mainGoal.render();
 	renderFormal();
 	renderAllowedValues();
 	renderSecurityBaseline();
