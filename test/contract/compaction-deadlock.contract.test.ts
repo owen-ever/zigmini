@@ -49,7 +49,7 @@ async function rig() {
 		const policy = await candidatePolicy();
 		const reserve = Math.min(policy.settings.reserveTokens, 131_072);
 		const seeded = await seedCompaction(h, "public-deadlock.jsonl", 131_072 - reserve + 1024);
-		db.rotateThread("main", seeded.path, new Date().toISOString(), null);
+		db.rotateThread("main", seeded.path, new Date().toISOString(), null, null);
 		main.attachOmo(h.omo);
 		await main.onOmoStatus("ready");
 		await main.commands("main");

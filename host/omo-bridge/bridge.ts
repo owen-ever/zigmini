@@ -13,6 +13,7 @@ import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-gu
 import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
+import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -89,7 +90,7 @@ function spawnOmo(): Subprocess {
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
-		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir) },
+		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV },
 		stdout: "inherit",
 		stderr: "inherit",
 	});

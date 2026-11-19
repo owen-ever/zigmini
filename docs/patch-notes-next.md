@@ -273,7 +273,12 @@
   - 새로 여는 main·작업 세션: 게이트웨이가 레벨을 넘기지 않으므로 이 맥의 공유 기억값(모델별)을 그대로 씁니다. main 세션은 6시간 이상·20분 쉼이면 자동 교체되므로 그때마다 다시 정해집니다.
   - 모델 전환: `PUT /api/model`이 열린 모든 대화 세션의 레벨을 새 모델의 공유 기억값으로 바꿉니다. 작업 세션도 같은 엔진 전환 순서를 씁니다(11/19 14:42:15 KST `zgw-work-c73df03b….jsonl` 7899줄, opus-5-5 `low`).
   - 다른 세션 조작: 이 맥의 어느 OMO 세션(게이트웨이 main·작업, 터미널 OMO)이든 기억하는 레벨 변경을 하면 이후 같은 모델로 시작하거나 전환하는 모든 세션의 레벨이 바뀝니다. 이미 열린 세션의 현재 레벨은 그 세션의 전환·명령 때만 바뀝니다.
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수. 이번 기록은 원인 조사만이며 코드는 바꾸지 않았습니다.
+- **수정 계획(작업 7487d263, 덮어쓰기·재적용·주기 보정 없음):**
+  - 엔진 패치 `omo-5.1.51-thinking-scope.patch`(매니페스트 revision 7, `5.1.51-zgw.7`): 브리지가 엔진 호스트를 `ZGW_THINKING_SCOPE=session`으로 띄웁니다. 이 프로세스의 `SettingsManager`는 공유 기억(`modelThinkingLevels`, `modelLastOnThinkingLevels`)을 읽지도 쓰지도 않습니다. `/efforts`·`/reasoning`, RPC `set_thinking_level`, 확장 API가 모두 이 한 지점을 지납니다. 모델 전환은 세션 자신의 레벨을 그대로 씁니다. 터미널 OMO는 이 변수가 없어 동작이 그대로입니다.
+  - 새 대화의 시작 레벨: settings.json `defaultThinkingLevel`(읽기만, 운영자 결정 D1).
+  - main 세션 교체: 닫기 전에 엔진 상태에서 레벨을 읽어 새 세션 파일의 시작 레벨로 넘깁니다. 읽지 못하면 교체를 하지 않습니다.
+  - 새 작업 세션: 작업을 만들 때 main의 실제 현재 레벨을 작업 기록에 저장하고 그 값으로 시작합니다(결정 D2). 엔진 상태를 읽지 못하면 main 세션 파일의 마지막 레벨 기록을 쓰고 로그를 남깁니다. 둘 다 없으면 작업 시작을 거절합니다(`main_thinking_level_unavailable`).
+- **담당 / 예정 버전 / 상태:** 작업 7487d263 / 다음 beta / 수정 중.
 - **근거:** 위 세션 기록 줄, `~/.zigmini/logs/gateway.log` 39422~39490줄, `~/.zigmini/logs/bridge-b.log` 28788·32313~32335줄, `~/.omo/agent/state.json`(수정 2026-11-19 15:26:53 KST, 현재 opus-5-5 `medium`), 엔진 `session-worker.js` 오프셋 9762210·9766149·14697248·15339300·15371222, `src/hub.ts:200-201,1190-1199,2133,2398-2409,3586,3613-3627`, `src/main.ts:1052-1056`, `host/omo-bridge/model-control.ts:43-50`. 조사 작업 afc13590.
 
 ### 359. main 도구 zgw_work_get이 작업의 commands·updates를 상한 없이 모두 돌려줌

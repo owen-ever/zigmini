@@ -103,7 +103,7 @@ export async function agentRig(options: {
 			const policy = await candidatePolicy();
 			const target = options.seed === "large" ? 131_072 - Math.min(policy.settings.reserveTokens, 131_072) + 1024 : 40_000;
 			const seeded = await seedCompaction({ ...h, workDir: knowledge }, `agent-${id}.jsonl`, target);
-			store.rotateThread(conv, seeded.path, new Date().toISOString(), null);
+			store.rotateThread(conv, seeded.path, new Date().toISOString(), null, null);
 		}
 		hub.attachOmo(h.omo);
 		await hub.onOmoStatus("ready");

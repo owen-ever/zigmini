@@ -73,9 +73,10 @@ export async function load(src: string, root: string): Promise<Modules> {
 		})),
 		integrity: () => {
 			// Revision 6 (dev merge of bug 300 and 294) appends memory receipts, then agent tool authority, after Terra.
-			strictEqual(manifest.revision, 6);
-			strictEqual(manifest.patches.at(-3), PATCH.split("/").at(-1));
-			strictEqual(manifest.files.length, 75);
+			// Revision 7 (bug 369) appends the thinking scope patch and binds sdk.js and settings-manager.js.
+			strictEqual(manifest.revision, 7);
+			strictEqual(manifest.patches.at(-4), PATCH.split("/").at(-1));
+			strictEqual(manifest.files.length, 77);
 			for (const target of fixture.targets) {
 				strictEqual(manifest.files.find((file) => file.path === `node_modules/${target.path}`)?.originalSha256, target.originalSha256);
 			}
