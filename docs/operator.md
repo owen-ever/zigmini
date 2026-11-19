@@ -555,6 +555,19 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 
 (The first command starts a fake OpenAI-compatible model on 127.0.0.1:18994. Then make `models.json`/`settings.json` of the omo agent folder use the fake provider by default, start the bridge (set with `ZGW_OMO_AGENT_DIR`) and the gateway, and run the last command.)
 
+## Finding the cause of a bug
+
+Common rule 19 (id `5a3e7d` in `assets/agent/gateway-rules.md`) says: fix the cause, not only the symptom. Use this procedure when a problem repeats, comes back after a fix, or has only a guessed cause.
+
+1. Follow the code flow from the start condition to the point where the failure is decided. Write each step as a file and line.
+2. Compare the flow with a working baseline, such as the original version or the code before a patch. Find the exact point where the two flows differ.
+3. If the gateway has no record of the failure, look in other records, such as the engine log or the system log. Find the real request, response or event.
+4. Reproduce the failure with real data or the real input order. Show that the check fails before the fix and passes after the fix. If you cannot reproduce the failure, do not report it as fixed.
+5. If an earlier fix touched the same problem, write down why it did not stop this case.
+6. Report only proven facts as "confirmed". Mark everything else as a guess or as unknown.
+
+Do not put personal values or quoted conversation text in the records of this procedure.
+
 ## Versions
 
 The project uses semantic versioning (`MAJOR.MINOR.PATCH`), but keeps the unit of commits separate from the unit of release versions.
