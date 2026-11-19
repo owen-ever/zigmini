@@ -111,6 +111,7 @@ const STRINGS = [
 	["model.designatedStatus", "(designated model)", "(지정모델)"],
 	["model.unknown", "Model source unconfirmed", "모델 지정 상태 확인 불가"],
 	["model.notStarted", "Session not started", "세션 시작 전"],
+	["model.followGlobal", "Follow global model", "전역 모델 따르기"],
 	["model.currentFallback", "the current model", "현재 모델"],
 	["model.pending", "→ {name} pending", "→ {name} 대기"],
 	["model.pending.tip", "Switching to {name} needs a smaller context. It is applied after compaction when the next message is sent. Until then {current} is used.",

@@ -81,16 +81,17 @@ test("A01 A02 A03 A05 scoped HTTP reads and global PUT isolate live session mode
 		const result = await curlModel(t.base, "/api/model", { provider: "provider-a", modelId: "model-y" });
 		expect(result.status).toBe(200);
 		await changed;
-		// Then both RPC recipients and actual subsequent state prove the same isolation.
+		// Then both RPC recipients and actual subsequent state prove the same isolation. The shared default set above now
+		// designates every agent, so the once-inheriting session leaves global changes too (command25 N4); an undesignated
+		// inheriting session still follows them in the C21-q2 case below.
 		const frames = t.rpc.calls.slice(frameMark).filter(c => c.name === "zgw.set_model");
-		expect(frames.map(c => c.sessionId).sort()).toEqual(["rpc-main", `rpc-${global.convId}`].sort());
+		expect(frames.map(c => c.sessionId)).toEqual(["rpc-main"]);
 		const scopedAfter = [];
 		for (const agent of [global, own, same, cleared, common]) {
 			const response = await curlModel(t.base, `/api/model?conv=${agent.convId}`);
-			// Command21 q1/q4: the header follows the current merged definition, and the shared default set above now
-			// designates every agent. The frames above prove each open session still keeps its applied origin.
-			expect(response.data).toMatchObject({ conv: agent.convId, sessionActive: true, source: "dedicated",
-				current: { id: agent === global ? "model-y" : "model-x" } });
+			// Command21 q1/q4: the header follows the current merged definition, which now designates every agent,
+			// and no open agent session took the global change (N4).
+			expect(response.data).toMatchObject({ conv: agent.convId, sessionActive: true, source: "dedicated", current: { id: "model-x" } });
 			scopedAfter.push(response);
 		}
 		expect((await curlModel(t.base)).data.current.id).toBe("model-y");
@@ -172,6 +173,37 @@ test("C21-q2 a conversation-scoped PUT changes only that agent session and leave
 		expect(t.rpc.modelState(other.convId)?.model?.id).toBe("model-y");
 		console.log("MODEL_CONVERSATION", JSON.stringify({ convs: { mine: mine.convId, other: other.convId }, result,
 			frames: t.rpc.calls.slice(frameMark).filter(c => c.name === "zgw.set_model") }));
+	});
+}, 30_000);
+
+async function curlDeleteModel(base: string, path: string) {
+	const child = Bun.spawn(["curl", "-sS", "-i", "--max-time", "10", "-X", "DELETE", `${base}${path}`], { stdout: "pipe", stderr: "pipe" });
+	const [code, raw, error] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+	expect([code, error]).toEqual([0, ""]);
+	const [headers, body] = raw.split("\r\n\r\n");
+	console.log("MODEL_HTTP_DELETE", JSON.stringify({ path, raw }));
+	return { status: Number(headers?.split(" ")[1]), data: JSON.parse(body ?? "") };
+}
+
+test("C27 follow-global DELETE reverts one agent conversation and refuses main, designated and missing scopes", async () => {
+	await fixture(async t => {
+		// Given main and an open undesignated agent on its own choice, plus a designated agent.
+		await t.web();
+		const mine = await t.create(), locked = await t.create("model: { provider: provider-b, modelId: model-x }");
+		for (const conv of ["main", mine.convId]) await barrier(t, conv);
+		expect((await curlModel(t.base, `/api/model?conv=${mine.convId}`, { provider: "provider-b", modelId: "model-x" })).status).toBe(200);
+		const mark = t.rpc.calls.length;
+		// When follow-global is asked for main, a designated conversation and a missing one.
+		const refused = [await curlDeleteModel(t.base, "/api/model"), await curlDeleteModel(t.base, `/api/model?conv=${locked.convId}`),
+			await curlDeleteModel(t.base, "/api/model?conv=invalid-conv")];
+		// Then each is refused before any RPC, and the unchanged main contract has no DELETE.
+		expect(refused.map(r => [r.status, r.data.error])).toEqual([[400, "model_change_scope_unsupported"], [409, "model_designated"], [404, "unknown_conversation"]]);
+		expect(t.rpc.calls).toHaveLength(mark);
+		// And the agent's DELETE drops its choice and moves its open session to main's model.
+		const reverted = await curlDeleteModel(t.base, `/api/model?conv=${mine.convId}`);
+		expect(reverted).toMatchObject({ status: 200, data: { conv: mine.convId, source: "global", choice: null, current: { provider: "provider-a", id: "model-x" } } });
+		expect(t.rpc.calls.slice(mark).filter(c => c.name === "zgw.set_model").map(c => c.sessionId)).toEqual([`rpc-${mine.convId}`]);
+		console.log("MODEL_FOLLOW_GLOBAL", JSON.stringify({ convs: { mine: mine.convId, locked: locked.convId }, refused, reverted }));
 	});
 }, 30_000);
 

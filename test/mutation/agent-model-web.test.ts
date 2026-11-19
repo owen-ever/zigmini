@@ -78,6 +78,9 @@ test("command21 header guards kill a fresh bounded sample of conversation-scope 
 		{ name: "conversation-locked", pattern: / \|\| source === "conversation"/g, replace: () => "" },
 		{ name: "agent-update-refresh-removed", pattern: /if \(state\.current !== "main"\) void loadModels\(\);/g, replace: () => "" },
 		{ name: "stale-retry-removed", pattern: /if \(retry && body\.error === "stale_model_state"\) return loadModels\(false\);/g, replace: () => "" },
+		{ name: "follow-global-hidden", pattern: /if \(followable\) modelSelect\.append/g, replace: () => "if (false) modelSelect.append" },
+		{ name: "follow-global-not-selected", pattern: /modelSelect\.value = following \? FOLLOW_GLOBAL/g, replace: () => "modelSelect.value = false ? FOLLOW_GLOBAL" },
+		{ name: "follow-global-sends-put", pattern: /followGlobal \? \{ method: "DELETE" \}/g, replace: () => 'false ? { method: "DELETE" }' },
 	];
 	const candidates = enumerateMutants(COMMAND21_REGIONS, operators);
 	const required = operators.map((operator, index) => {
@@ -85,7 +88,7 @@ test("command21 header guards kill a fresh bounded sample of conversation-scope 
 		if (!chosen) throw new TypeError(`command21_header_stratum_missing:${operator.name}`);
 		return chosen;
 	});
-	const sample = [...required, ...sampleMutants(candidates.filter(m => !required.includes(m)), seed, 12 - required.length)];
+	const sample = [...required, ...sampleMutants(candidates.filter(m => !required.includes(m)), seed, 14 - required.length)];
 	const first = sample[0];
 	if (!first) throw new TypeError("command21_header_candidates_missing");
 	console.log(`MUTATION_SEED bundle=command21-header seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=0`);
@@ -106,7 +109,7 @@ test("command21 header guards kill a fresh bounded sample of conversation-scope 
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-command21-header-seed${seed}.json`), `${JSON.stringify({
 		target: "web/app.js command21 conversation-scope header", seed, count: sample.length, candidates: candidates.length, excluded: {},
-		control, ms, budgetMs: 120_000, maxMutants: 12, results, survivors }, null, 2)}\n`);
+		control, ms, budgetMs: 120_000, maxMutants: 14, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT bundle=command21-header seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
 	expect(survivors).toEqual([]);
 	expect(ms).toBeLessThanOrEqual(120_000);

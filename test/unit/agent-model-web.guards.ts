@@ -238,6 +238,37 @@ export const GUARDS: readonly Guard<string>[] = [
 		strictEqual(await Promise.race([again.then(() => "settled"), rig.requestAt(4).then(() => "third read")]), "settled");
 		strictEqual(rig.select.disabled, true);
 	} },
+	{ name: "C27 an undesignated agent conversation returns to the global model with a scoped DELETE", run: async app => {
+		// Given an agent conversation on its own choice.
+		const rig = wire(app); await rig.read({ ...scoped("agent-a", "conversation"), current: B, choice: B });
+		strictEqual(rig.select.value, "provider-b/model-x");
+		// When its header picks "follow global".
+		const changed = rig.change("follow-global");
+		const removal = await rig.requestAt(1);
+		removal.answer({ ...scoped("agent-a", "global"), current: A, choice: null }); await changed;
+		// Then only this conversation's choice is removed and the header shows that it follows global.
+		deepStrictEqual([removal.url, removal.init?.method], ["/api/model?conv=agent-a", "DELETE"]);
+		deepStrictEqual([rig.select.value, rig.select.disabled, rig.requests.length], ["follow-global", false, 2]);
+	} },
+	{ name: "C27 follow-global is offered only in undesignated agent conversations", run: async app => {
+		// Given headers for an inheriting agent, a designated agent, main and a plain conversation.
+		const agent = wire(app), locked = wire(app), home = wire(app, "main"), plain = wire(app, "plain");
+		// When each reads its model state.
+		await agent.read(scoped("agent-a", "global")); await locked.read(scoped("agent-a"));
+		await home.read(main); await plain.read(scoped("plain", "global"));
+		// Then only the undesignated agent offers it, selected because it follows global.
+		const offered = (rig: ReturnType<typeof wire>) => rig.select.options.some(option => option.value === "follow-global");
+		deepStrictEqual([offered(agent), agent.select.value, offered(locked), offered(home), offered(plain)],
+			[true, "follow-global", false, false, false]);
+	} },
+	{ name: "C27 a header without any model keeps the not-started placeholder", run: async app => {
+		// Given a plain conversation whose session has not started.
+		const rig = wire(app, "plain");
+		// When its state has no current model and no choice.
+		await rig.read({ ...scoped("plain", "global"), current: null, sessionActive: false });
+		// Then the placeholder stays selected instead of an invented model, and the list stays usable (no load failure).
+		deepStrictEqual([rig.select.value, rig.select.options[0]?.value, rig.select.disabled], ["", "", false]);
+	} },
 	{ name: "A11 rejected PUT rereads actual state without cached rollback", run: async app => {
 		// Given a change whose engine partially advanced before refusing.
 		const rig = wire(app, "main"); await rig.read(main);
@@ -268,6 +299,12 @@ export const COMMAND21_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "const changeable =", lines: 1 },
 	{ file: "web/app.js", anchor: 'case "agent.updated":', lines: 3 },
 	{ file: "web/app.js", anchor: 'if (retry && body.error === "stale_model_state")', lines: 1 },
+	// Command27 (N5): the follow-global option, its selection and its scoped DELETE.
+	{ file: "web/app.js", anchor: "const followable = changeable &&", lines: 2 },
+	{ file: "web/app.js", anchor: "if (followable) modelSelect.append", lines: 1 },
+	{ file: "web/app.js", anchor: "modelSelect.value = following ? FOLLOW_GLOBAL", lines: 1 },
+	{ file: "web/app.js", anchor: "const followGlobal = scopedPut &&", lines: 3 },
+	{ file: "web/app.js", anchor: 'followGlobal ? { method: "DELETE" }', lines: 1 },
 ];
 export async function load(_srcDir: string, rootDir: string): Promise<string> {
 	return readFileSync(join(rootDir, "web/app.js"), "utf8");

@@ -1211,10 +1211,18 @@ export class Hub {
 		if (!conv || !this.store.listConversations(false).some(visible => visible.id === convId)) throw new Error("unknown_conversation");
 		if (convId !== "main") {
 			const rt = this.rt(convId);
-			const definitionModel = this.definitionModel(conv);
 			const sessionId = rt.sessionId;
-			const origin = sessionId ? rt.modelOrigin : this.persistedOrigin(conv, definitionModel);
-			const designation = modelOrigin(definitionModel);
+			let origin: ModelOrigin, designation: ModelOrigin;
+			if (sessionId) {
+				origin = rt.modelOrigin;
+				// N2: while open, an unreadable definition falls back to the live origin instead of failing the read.
+				designation = this.currentDesignation(convId) ??
+					(origin.source === "dedicated" ? origin : { source: "global", dedicated: null });
+			} else {
+				const definitionModel = this.definitionModel(conv);
+				origin = this.persistedOrigin(conv, definitionModel);
+				designation = modelOrigin(definitionModel);
+			}
 			const choice = this.conversationModel(convId);
 			// q1: the current definition locks the header; otherwise any session that does not follow global is conversation-scoped.
 			const source = designation.source === "dedicated" ? "dedicated"
@@ -1277,6 +1285,12 @@ export class Hub {
 			const omo = this.requireOmo();
 			for (const [conv, rt] of this.runtime) {
 				if (conv !== "main" && rt.modelOrigin.source !== "global") continue;
+				// N4: a designation added while the session is open takes it out of global changes from now on.
+				const designated = conv === "main" ? null : this.currentDesignation(conv);
+				if (designated?.source === "dedicated") {
+					rt.modelOrigin = designated;
+					continue;
+				}
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
 			const info = await this.models("main");
@@ -1289,10 +1303,7 @@ export class Hub {
 
 	/** Command21 q1/q2: an undesignated agent conversation's header change reaches only that conversation's session. */
 	async setConversationModel(convId: string, provider: string, modelId: string): Promise<ModelInfo> {
-		const conv = this.store.getConversation(convId);
-		if (!conv || !this.store.listConversations(false).some(visible => visible.id === convId)) throw new Error("unknown_conversation");
-		if (!conv.agentId) throw new Error("model_change_scope_unsupported");
-		if (modelOrigin(this.definitionModel(conv)).source === "dedicated") throw new Error("model_designated");
+		this.requireUndesignatedAgent(convId);
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
 		try {
@@ -1311,6 +1322,36 @@ export class Hub {
 		}
 	}
 
+	/** Command27 (N5, option 가): "follow global" drops the conversation's own choice; an open session moves to the global model now. */
+	async clearConversationModel(convId: string): Promise<ModelInfo> {
+		this.requireUndesignatedAgent(convId);
+		const release = this.reserveAdmission();
+		if (!release) throw new Error("session_rotating");
+		try {
+			this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
+			this.modelRevision += 1;
+			const rt = this.rt(convId);
+			if (rt.sessionId) {
+				rt.modelOrigin = { source: "global", dedicated: null };
+				// Without a saved global choice, global is whatever main runs now.
+				const current = (await this.models("main")).current;
+				const global = this.savedModel() ?? (current ? { provider: current.provider, modelId: current.id } : null);
+				if (global) await this.requireOmo().command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: global });
+			}
+			return await this.models(convId);
+		} finally {
+			release();
+		}
+	}
+
+	/** Command21 q1/q2: only a visible, currently undesignated agent conversation has its own model choice. */
+	private requireUndesignatedAgent(convId: string): void {
+		const conv = this.store.getConversation(convId);
+		if (!conv || !this.store.listConversations(false).some(visible => visible.id === convId)) throw new Error("unknown_conversation");
+		if (!conv.agentId) throw new Error("model_change_scope_unsupported");
+		if (modelOrigin(this.definitionModel(conv)).source === "dedicated") throw new Error("model_designated");
+	}
+
 	/** The merged definition's model (null without one); an unreadable or partial model is an agent session error. */
 	private definitionModel(conv: ConversationInfo): unknown {
 		if (!conv.agentId) return null;
@@ -1323,6 +1364,18 @@ export class Hub {
 		}
 		if (modelOrigin(model).source === "unknown") throw new AgentSessionError();
 		return model;
+	}
+
+	/** N2/N4: the current definition's designation, or null while the definition cannot be read. */
+	private currentDesignation(convId: string): ModelOrigin | null {
+		const conv = this.store.getConversation(convId);
+		if (!conv) return null;
+		try {
+			return modelOrigin(this.definitionModel(conv));
+		} catch (error) {
+			if (error instanceof AgentSessionError) return null;
+			throw error;
+		}
 	}
 
 	/** I2: an unopened conversation's origin from its persisted session's last applied record, or the next new file's definition. */
@@ -1383,7 +1436,11 @@ export class Hub {
 				rt.modelOrigin = { source: "unknown", dedicated: null };
 			}
 			const entry = trash();
-			const hide = () => this.store.setConversationHidden(convId, true);
+			const hide = () => {
+				this.store.setConversationHidden(convId, true);
+				// Command27 (N5): a deleted conversation keeps no model choice of its own.
+				this.store.deleteSetting(`${CONVERSATION_MODEL_SETTING}${convId}`);
+			};
 			if (this.options.documents) this.options.documents.retireRecipient(convId, conv.agentId, hide);
 			else hide();
 			return entry;
@@ -3830,6 +3887,7 @@ export class Hub {
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				await this.bindDocuments(conv, data.sessionId, sessionPath, rt, generation);
 				await this.bindAgentTools(conv, data.sessionId, sessionPath, rt, generation);
+				let reopened = false;
 				if (agent) {
 					const rotated = this.store.lastSeq(conv.id, "session.rotated");
 					let warnings: { code: string; message: string }[] = [];
@@ -3888,13 +3946,18 @@ export class Hub {
 					const origin = data.attached !== true && !resumed
 						? modelOrigin(agent.fields.model ?? null)
 						: recordedOrigin(applied, agent.fields.model ?? null);
-					rt.modelOrigin = origin.source === "global" && this.conversationModel(conv.id) ? { source: "conversation", dedicated: null } : origin;
+					const designated = modelOrigin(agent.fields.model ?? null);
+					// N4: the current designation wins over a reopened file's record; otherwise a saved choice makes it conversation-scoped (N1).
+					rt.modelOrigin = designated.source === "dedicated" ? designated
+						: this.conversationModel(conv.id) ? { source: "conversation", dedicated: null } : origin;
+					reopened = resumed || data.attached === true;
 					if (data.attached !== true) {
 						for (const warning of warnings) this.emit(conv.id, "notice", { kind: "agent-warning", level: "warning", ...warning });
 					}
 				} else rt.modelOrigin = { source: "global", dedicated: null };
 				// I1: a choice saved while this session was opening skipped it; apply the latest one for its origin once.
-				if (revision !== this.modelRevision) {
+				// N1: a reopened agent file keeps its old model (its file controls), so only a saved conversation choice is applied once too.
+				if (revision !== this.modelRevision || (reopened && rt.modelOrigin.source === "conversation")) {
 					const wanted = rt.modelOrigin.source === "global" ? this.savedModel()
 						: rt.modelOrigin.source === "conversation" ? this.conversationModel(conv.id) : null;
 					if (wanted) {

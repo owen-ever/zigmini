@@ -1075,6 +1075,20 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			return Response.json({ error: message }, { status });
 		}
 	}
+	if (url.pathname === "/api/model" && req.method === "DELETE") {
+		// Command27 (N5): "follow global" for one agent conversation; main and the no-query contract have no DELETE.
+		const conv = url.searchParams.get("conv");
+		if (conv === null || conv === "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
+		if (!requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
+		try {
+			return Response.json(await hub.clearConversationModel(conv));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
+				: message === "model_change_scope_unsupported" ? 400 : 503;
+			return Response.json({ error: message }, { status });
+		}
+	}
 	if (url.pathname === "/api/memo" && req.method === "GET") {
 		return Response.json(store.getMemo());
 	}

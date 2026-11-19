@@ -4,6 +4,16 @@ import { join } from "node:path";
 import { enumerateMutants, RELATIONAL_FLIP, runControl, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS as GUARD_REGIONS } from "../unit/agent-session.guards.ts";
 
+/** Command25 N3: every bundle leaves its seed, mutants and survivors as a per-seed evidence file. */
+function recordBundle(bundle: string, seed: number, record: Record<string, unknown>): void {
+	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-${bundle}-seed${seed}.json`), `${JSON.stringify({ bundle, seed, ...record }, null, 2)}\n`);
+}
+
+/** The model guard union: command21 decisions plus the command25/27 reopen and follow-global fixes. */
+const MODEL_UNION = ["MODEL_GUARDS", "CONVERSATION_GUARDS", "REOPEN_GUARDS", "FOLLOW_GLOBAL_GUARDS"];
+
 const MUTATION_REGIONS = [
 	...GUARD_REGIONS,
 	{ file: "src/hub.ts", anchor: "const resumed = existsSync(sessionPath);", lines: 1 },
@@ -20,7 +30,7 @@ test("agent session guards kill a fresh seeded sample", async () => {
 	const sample = sampleMutants(candidates, seed, 16);
 	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: ["LEGACY_GUARDS"] };
 	// Command21 code lives inside the watched agent block, so its guards join the model union.
-	const modelSpec = { module: spec.module, guards: ["MODEL_GUARDS", "CONVERSATION_GUARDS"] };
+	const modelSpec = { module: spec.module, guards: MODEL_UNION };
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${equivalent.length}`);
 	const first = sample[0];
 	if (!first) throw new Error("mutation_sample_empty");
@@ -36,6 +46,8 @@ test("agent session guards kill a fresh seeded sample", async () => {
 	}
 	const survivors = results.filter(result => result.killedBy === null);
 	console.log(`AGENT_SESSION_MUTATION_JSON ${JSON.stringify({ seed, killed: results.length - survivors.length, survived: survivors.length, excluded, results })}`);
+	recordBundle("agent-session-guards", seed, { target: "agent session block", count: sample.length, candidates: candidates.length,
+		excluded, ms: Math.round(performance.now() - started), results, survivors: survivors.map(result => result.id) });
 	expect(survivors.map(result => result.id)).toEqual([]);
 }, 180_000);
 
@@ -61,7 +73,7 @@ test("model provenance guards kill source, boundary and latest-definition mutati
 	const all = enumerateMutants(regions, operators);
 	const sample = [...required, ...sampleMutants(all.filter(m => !required.some(r => r.id === m.id)), seed, 12 - required.length)];
 	// Command21: the file seam now belongs to the I2 record lookup, which the conversation guards exercise.
-	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: ["MODEL_GUARDS", "CONVERSATION_GUARDS"] };
+	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: MODEL_UNION };
 	const first = sample[0];
 	if (!first) throw new Error("model_mutation_sample_empty");
 	await runControl(first, spec);
@@ -74,6 +86,8 @@ test("model provenance guards kill source, boundary and latest-definition mutati
 	const survivors = results.filter(result => result.killedBy === null);
 	console.log(`MODEL_PROVENANCE_MUTATION_JSON ${JSON.stringify({ seed, candidates: all.length, count: sample.length,
 		numerator: 4, denominator: 16, killed: results.length - survivors.length, survived: survivors.length, results })}`);
+	recordBundle("model-provenance", seed, { target: "src/hub.ts model provenance seams", count: sample.length, candidates: all.length,
+		excluded: {}, ms: Math.round(performance.now() - started), results, survivors: survivors.map(result => result.id) });
 	expect(survivors.map(result => result.id)).toEqual([]);
 }, 180_000);
 
@@ -83,7 +97,16 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	const regions = [
 		{ file: "src/hub.ts", anchor: 'const source = designation.source === "dedicated" ? "dedicated"', lines: 2 },
 		{ file: "src/hub.ts", anchor: 'if (modelOrigin(this.definitionModel(conv)).source === "dedicated") throw', lines: 1 },
-		{ file: "src/hub.ts", anchor: "if (revision !== this.modelRevision) {", lines: 3 },
+		{ file: "src/hub.ts", anchor: "if (revision !== this.modelRevision || (reopened && ", lines: 3 },
+		// Command25 N1/N2/N4 and command27 N5 seams.
+		{ file: "src/hub.ts", anchor: "reopened = resumed || data.attached === true;", lines: 1 },
+		{ file: "src/hub.ts", anchor: 'rt.modelOrigin = designated.source === "dedicated" ? designated', lines: 2 },
+		{ file: "src/hub.ts", anchor: 'const designated = conv === "main" ? null : this.currentDesignation(conv);', lines: 5 },
+		{ file: "src/hub.ts", anchor: "designation = this.currentDesignation(convId) ??", lines: 2 },
+		{ file: "src/hub.ts", anchor: "if (error instanceof AgentSessionError) return null;", lines: 1 },
+		{ file: "src/hub.ts", anchor: "async clearConversationModel(convId: string)", lines: 18 },
+		{ file: "src/hub.ts", anchor: "private requireUndesignatedAgent(convId: string): void {", lines: 5 },
+		{ file: "src/hub.ts", anchor: "// Command27 (N5): a deleted conversation keeps no model choice of its own.", lines: 2 },
 		{ file: "src/hub.ts", anchor: "if (!existsSync(sessionPath)) return modelOrigin(definitionModel);", lines: 4 },
 		{ file: "src/hub.ts", anchor: "let model = this.conversationModel(conv.id) ?? this.savedModel();", lines: 1 },
 		{ file: "src/hub.ts", anchor: 'return definitionModel === null ? { source: "global"', lines: 1 },
@@ -91,8 +114,14 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	const operators = [
 		{ name: "record-ignored", pattern: /recordedOrigin\(applied, definitionModel\)/g, replace: () => "modelOrigin(definitionModel)" },
 		{ name: "conversation-choice-dropped", pattern: /this\.conversationModel\(conv\.id\) \?\? this\.savedModel\(\)/g, replace: () => "this.savedModel()" },
-		{ name: "open-sync-skipped", pattern: /if \(revision !== this\.modelRevision\) \{/g, replace: () => "if (false) {" },
+		{ name: "open-sync-skipped", pattern: /if \(revision !== this\.modelRevision \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\)\) \{/g, replace: () => "if (false) {" },
 		{ name: "designated-refusal-removed", pattern: /throw new Error\("model_designated"\);/g, replace: () => ";" },
+		{ name: "reopen-sync-skipped", pattern: / \|\| \(reopened && rt\.modelOrigin\.source === "conversation"\)\) \{/g, replace: () => ") {" },
+		{ name: "open-designation-ignored", pattern: /rt\.modelOrigin = designated\.source === "dedicated" \? designated/g, replace: () => "rt.modelOrigin = false ? designated" },
+		{ name: "live-designation-ignored", pattern: /if \(designated\?\.source === "dedicated"\) \{/g, replace: () => "if (false) {" },
+		{ name: "broken-definition-fallback-removed", pattern: /if \(error instanceof AgentSessionError\) return null;/g, replace: () => "" },
+		{ name: "conversation-choice-kept", pattern: /this\.store\.deleteSetting\(`\$\{CONVERSATION_MODEL_SETTING\}\$\{convId\}`\);/g, replace: () => "" },
+		{ name: "follow-global-origin-kept", pattern: /rt\.modelOrigin = \{ source: "global", dedicated: null \};/g, replace: () => "" },
 	];
 	const enumerated = enumerateMutants(regions, operators);
 	// Equivalent: the q3 fallback's non-global value is read only by checks for "global", "conversation" and "dedicated"
@@ -106,8 +135,8 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 		if (!chosen) throw new Error(`command21_mutation_stratum_empty:${operator.name}`);
 		return chosen;
 	});
-	const sample = [...required, ...sampleMutants(all.filter(m => !required.includes(m)), seed, 12 - required.length)];
-	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: ["MODEL_GUARDS", "CONVERSATION_GUARDS"] };
+	const sample = [...required, ...sampleMutants(all.filter(m => !required.includes(m)), seed, 16 - required.length)];
+	const spec = { module: join(import.meta.dir, "../unit/agent-session.guards.ts"), guards: MODEL_UNION };
 	const first = sample[0];
 	if (!first) throw new Error("command21_mutation_sample_empty");
 	console.log(`MUTATION_SEED bundle=command21-server seed=${seed} sample=${sample.length} candidates=${all.length} excluded=${equivalent.length}`);
@@ -128,7 +157,7 @@ test("command21 conversation-scope guards kill seeded source mutations", async (
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(join(dir, `${new Date().toISOString().replaceAll(":", "")}-command21-server-seed${seed}.json`), `${JSON.stringify({
 		target: "src/hub.ts command21 conversation scope", seed, count: sample.length, candidates: all.length, excluded,
-		control, ms, budgetMs: 120_000, maxMutants: 12, results, survivors }, null, 2)}\n`);
+		control, ms, budgetMs: 120_000, maxMutants: 16, results, survivors }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT bundle=command21-server seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
 	expect(survivors).toEqual([]);
 }, 180_000);

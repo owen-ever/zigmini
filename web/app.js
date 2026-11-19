@@ -2095,6 +2095,7 @@ let modelInfo = null;
 let modelConv = null;
 let modelLoad = 0;
 let modelReady = false;
+const FOLLOW_GLOBAL = "follow-global";
 
 function renderModels(info) {
 	if ((info.conv ?? "main") !== state.current) return;
@@ -2106,6 +2107,9 @@ function renderModels(info) {
 	// Command21: "conversation" (this conversation's own model) is changeable like global; only its PUT is scoped.
 	const changeable = source === "global" || source === "conversation";
 	const designated = source === "dedicated" ? info.dedicated : null;
+	// Command27 (N5): an undesignated agent conversation can drop its own choice and follow the global model again.
+	const followable = changeable && state.current !== "main" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);
+	const following = followable && source === "global";
 	modelDesignated.hidden = !designated;
 	modelDesignated.textContent = t("model.designatedStatus");
 	const selected = designated ?? info.current ?? info.choice ?? null;
@@ -2119,7 +2123,8 @@ function renderModels(info) {
 			if (!groups.has(m.provider)) groups.set(m.provider, []);
 			groups.get(m.provider).push(m);
 		}
-		if (!selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
+		if (followable) modelSelect.append(new Option(t("model.followGlobal"), FOLLOW_GLOBAL));
+		else if (!selected) modelSelect.append(new Option(t(info.sessionActive === false ? "model.notStarted" : "model.unknown"), ""));
 		for (const [provider, models] of groups) {
 			const group = document.createElement("optgroup");
 			group.label = PROVIDER_LABELS[provider] ?? provider;
@@ -2132,7 +2137,7 @@ function renderModels(info) {
 			modelSelect.append(existing);
 		}
 	}
-	modelSelect.value = selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : "";
+	modelSelect.value = following ? FOLLOW_GLOBAL : selected && (changeable || designated) ? `${selected.provider}/${selected.id}` : "";
 	modelSelect.title = designated ? t("model.designated", { name: `${designated.name} (${designated.provider}/${designated.id})` })
 		: info.current ? t("model.current", { name: info.current.name }) : t("model.title");
 	const notices = [];
@@ -2201,15 +2206,19 @@ modelSelect.onchange = async () => {
 		renderModels(modelInfo);
 		return;
 	}
-	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
-	if (!chosen) { renderModels(modelInfo); return; }
-	const conv = state.current, load = ++modelLoad;
+	const conv = state.current;
 	// Command21 q2: an agent conversation changes only itself; main and plain conversations keep the global PUT.
 	const scopedPut = conv !== "main" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);
+	// Command27 (N5): "follow global" removes this agent conversation's own choice.
+	const followGlobal = scopedPut && modelSelect.value === FOLLOW_GLOBAL;
+	const chosen = modelInfo.options.find(m => `${m.provider}/${m.id}` === modelSelect.value);
+	if (!chosen && !followGlobal) { renderModels(modelInfo); return; }
+	const load = ++modelLoad;
 	modelReady = false;
 	modelSelect.disabled = true;
 	try {
-		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
+		const res = await fetch(scopedPut ? `/api/model?conv=${encodeURIComponent(conv)}` : "/api/model", followGlobal ? { method: "DELETE" }
+			: { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });
 		const body = await res.json();
 		if (load !== modelLoad || conv !== state.current) return;
 		if (!res.ok) throw new Error(body.error ?? res.status);
