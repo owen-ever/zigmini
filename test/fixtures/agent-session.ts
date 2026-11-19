@@ -52,7 +52,7 @@ export function startSessionRpc() {
 					case "get_state": data = {
 						sessionId: session?.sessionId, sessionFile: session?.sessionPath,
 						isStreaming: false, isCompacting: false, isBashRunning: false,
-						pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [],
+						pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [],
 					}; break;
 					case "extension_request":
 						data = frame.name === "zgw.agent_warnings"

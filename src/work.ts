@@ -6,6 +6,7 @@ import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "
 import { DecisionStoreError, Store, WorkStoreError, type Decision, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 import { notificationHistory } from "./notification-history.ts";
+import { requestedThinkingLevel, sessionFileThinkingLevel } from "./thinking-scope.ts";
 import type { AuditLine, AuditSink } from "./housekeeping/audit.ts";
 import { reconcileWorkId, type ReconcileItem } from "./housekeeping/collectors/reconcile-work.ts";
 import { say } from "./server-text.ts";
@@ -341,9 +342,10 @@ export class WorkRouter {
 		if (request.operation === "start") {
 			const cwd = required(p.cwd);
 			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
+			const thinkingLevel = await this.mainThinkingLevel(owner.conv, owner.sessionId, request.sourceSessionPath);
 			const result = this.store.createWork({ ownerConv: owner.conv, title: required(p.title), goal: required(p.goal), cwd,
 				sessionPath: join(this.options.sessionDir, `zgw-work-${createHash("sha256").update(request.requestKey).digest("hex")}.jsonl`),
-				requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
+				thinkingLevel, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
 			if (result.command.delivery === "pending") this.schedule(result.work.id);
 			return result;
 		}
@@ -574,6 +576,30 @@ export class WorkRouter {
 		}
 	}
 
+	/**
+	 * Bug 369: the level a new work starts at is main's actual current level. The live engine state is the source; when it
+	 * cannot be read, main's session file holds the last level the engine recorded. With neither, the work is refused:
+	 * starting it at a default or a shared remembered level would silently change the level the user chose.
+	 */
+	private async mainThinkingLevel(conv: string, sessionId: string, sessionPath: string): Promise<string> {
+		let cause: string;
+		try {
+			const state = await this.omo.command<{ thinkingLevel?: unknown; thinkingSelection?: unknown }>("get_state", { sessionId });
+			const live = requestedThinkingLevel(state);
+			if (live) return live;
+			cause = "state_without_level";
+		} catch (error) {
+			cause = errorText(error);
+		}
+		const recorded = sessionFileThinkingLevel(sessionPath);
+		if (recorded) {
+			console.error(`work start (${conv}): main thinking level read from its session file (${recorded}); live state unavailable: ${cause}`);
+			return recorded;
+		}
+		console.error(`work start (${conv}) refused: main thinking level unavailable (live state: ${cause}; session file: no level entry)`);
+		throw new RoutingError("main_thinking_level_unavailable", 503);
+	}
+
 	private async ensure(work: WorkItem): Promise<Binding> {
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		const existing = this.bindings.get(work.id);
@@ -587,6 +613,8 @@ export class WorkRouter {
 			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", promptSurface: "app", retain_on_disconnect: true, auto_title: false,
 			// Native applies these only on first creation, never on a persisted resume.
 			...(model ? { provider: model.provider, modelId: model.modelId } : {}),
+			// Bug 369: the level this work's session starts at (main's level when the work was created).
+			...(work.thinkingLevel ? { thinkingLevel: work.thinkingLevel } : {}),
 			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },
 		}).then((opened) => {
 			if (!this.ready || generation !== this.generation) throw new Error("stale_open_session");
