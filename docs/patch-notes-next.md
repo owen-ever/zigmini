@@ -541,6 +541,23 @@
   4. 실패 때 원본처럼 결정적 대체 압축을 쓰거나, 같은 원인이 반복되면 다음 요청을 멈춥니다.
 - **근거:** `.omo/evidence/compaction-cause-485f6715/`(흐름도 `flow.md`, 원본·입력·과거 버그 표 `compare.md`, 시각표와 재현 `replay-results.md`, 재현 시험 원본 `replay.test.ts.txt`). 설치 엔진 파일:줄은 `5.1.51-zgw.6` 기준입니다.
 
+### 387. 작업 정리가 한 번 실패한 세션 읽기를 계속 "명령이 닿지 못함"으로 알림: 받아들여진 명령에도 A3 알림이 나옴
+
+- **증상(확인됨, 2026-11-16-19 KST):** 작업 2db2011d에 "마지막 명령이 작업 세션에 닿지 못했습니다" 알림(`reconcile_confirm_unreachable`, 행 A3)이 여러 번 나왔습니다. 명령 14(11-16 23:36), 16(11-17 00:07), 19(11-19 14:42), 29(11-19 22:24 KST)의 알림은 모두 명령 전달이 accepted(엔진이 받음)입니다. 근거의 세션 값은 모두 `refused`, `retryable: false`, `error: decision_conflict`입니다. 명령 29는 실제로 닿았습니다.
+- **원인(확인됨, 코드와 로그):**
+  1. 세션 읽기(`readEvidence`)가 같은 작업 보고 기록에서 매번 실패합니다. 이 보고는 이미 끝난 질문(결정 `4e42e834`, 상태 delivered, 명령 5)을 가리킵니다. `report()` → `recordWorkUpdate()`가 `DecisionStoreError("decision_conflict")`를 던집니다(게이트웨이 로그의 스택: `readEvidence` → `report` → `recordWorkUpdate` → `store.ts:4014`, 운영 설치본 기준). `src/work.ts:730`은 `question_without_decision` 등 세 코드만 건너뜁니다. 그래서 오류가 그대로 올라가고 읽기 위치(`setWorkEntryCursor`)가 앞으로 가지 않습니다. 다음 읽기도 같은 기록에서 실패합니다. 게이트웨이 로그에 `decision_conflict` 줄이 1005개 있습니다.
+  2. 이 실패는 `refuse()`로 `refused`에 "다시 시도해도 안 되는 거절"로 남습니다(재연결 때 `src/work.ts:883`, 24시간 정체 검사 `:1023`). `refused`는 새로 바인딩할 때(`:567`)나 연결 세대가 바뀔 때(`:914`)만 지워집니다. 세션이 바인딩된 채 계속 일하면 남아 있습니다.
+  3. `classify()`는 `refused`이고 retryable이 아니면 명령 전달 상태와 관계없이 A3로 판정합니다(`src/housekeeping/reconcile/work.ts:112`). 그래서 받아들여진 명령마다 "닿지 못함" 알림이 나옵니다.
+- **원인(추정):** 이번 `refused`를 처음 넣은 경로가 재연결(`:883`)인지 정체 검사(`:1023`)인지는 확인하지 않았습니다. 그 보고 기록이 왜 끝난 질문을 가리키게 되었는지도 확인하지 않았습니다.
+- **재현(확인됨, 격리 스크래치, 커밋하지 않음):** dev 53756da8의 `classify()`에 명령 29의 근거(accepted, `session: refused / retryable false / decision_conflict`)를 넣으면 `confirm` / A3 / `reconcile_confirm_unreachable`가 나옵니다(`~/Documents/zigmini-output/tmp/watch-false-stop-4e8fb1c9/repro.ts`).
+- **영향 범위:** main은 닿은 명령을 "닿지 못함"으로 받고 운영자에게 취소나 재지시를 물을 수 있습니다. 같은 작업의 새 보고도 그 막힌 기록 뒤에 있으면 세션 읽기로는 반영되지 않습니다(추정: 실시간 보고 경로는 따로 동작). 저장된 작업 상태는 이 알림으로 바뀌지 않습니다.
+- **고칠 방향 후보(미결정):**
+  - 세션 읽기의 보고 반영 실패(`decision_conflict` 등)를 "세션에 닿지 못함"과 구분합니다. 세션 상태(`get_state`)를 읽었으면 `refused`로 두지 않습니다.
+  - 끝난 결정을 가리키는 보고 기록은 근거와 함께 건너뛰거나 따로 기록해, 읽기 위치가 한 기록에 묶이지 않게 합니다.
+  - A3는 그 명령보다 뒤에 생긴 거절에만 적용합니다. 전달이 accepted인 명령에는 A3를 내지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `~/.zigmini/logs/housekeeping.jsonl`의 2026-11-16T14:36:15Z, 15:07:11Z, 2026-11-19T05:42:28Z, 13:24:45Z 줄(작업 2db2011d, 행 A3), `~/.zigmini/logs/gateway.log`의 `decision_conflict` 스택(46077행 부근), `src/work.ts:567`, `:730`, `:883`, `:914`, `:1023`, `src/housekeeping/reconcile/work.ts:112`(dev 53756da8). 관련: 버그 282(작업 정리 도입), 버그 343(같은 정리의 A2 오판).
+
 ### 384. 협업 계약 시험 픽스처가 Finder AppleScript로 휴지통 이동을 하다가 임시 폴더를 남기고, 늦게 실행된 이동이 운영자에게 암호 창을 띄움
 
 - **발견:** 2026-11-19 KST. 운영자가 `zgw-contract-collaboration-*` 폴더의 휴지통 이동에 암호를 요구받았다고 지적했습니다. 운영자는 같은 문제를 전에도 지적했습니다. 그때의 기록은 노트와 기억에 없습니다. 조사: 작업 e2e9d6b7.
@@ -668,12 +685,27 @@
 - **원인(확인됨, 추가):** A2 근거에는 세션 lifecycle 값이 없습니다. `ReconcileEvidence`(`src/housekeeping/reconcile/work.ts:27-42`)의 `lifecycle`은 `session_closed` 이벤트만 담습니다(`src/work.ts:777`, `:924`). `idle`(`src/housekeeping/reconcile/work.ts:102`)은 `isStreaming === false`만 봅니다. 반면 같은 폴더의 24시간 정체 검사(버그 335, `src/housekeeping/reconcile/stall.ts:102`)는 세션 기록의 마지막 lifecycle을 읽고, `waiting_background`·`waiting_children`를 실행 중(`LIFECYCLE_ACTIVE`, `src/engine/session-record.ts`)으로 보고 정리하지 않습니다. 두 검사가 같은 상태를 다르게 봅니다.
 - **재현(확인됨, 격리 스크래치 시험, 커밋하지 않음):** 이번 근거 값(accepted start, `reported: false`, `isStreaming: false`, children 0)으로 `classify()`를 부르면 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다.
 - **다른 작업의 unknown/runtime_not_running(확인됨: 같은 투영, 추정: 같은 오판):** 작업 19981fd9, afc13590, 7487d263의 마지막 lifecycle은 모두 `waiting_background`였습니다(터미널 백그라운드 세션 1-2개, children 0). `src/work.ts:712-716`은 `isStreaming: false`면 running 작업을 unknown(runtime_not_running)으로 기록합니다. 그래서 시험이 도는 동안에도 카드가 "확인 중"으로 보입니다. 이 세 작업에는 오늘 A2 알림이 없었습니다. 마지막 명령에 이미 보고가 있어서 A2 조건(`!latest.reported`)을 채우지 않은 것으로 추정합니다(명령 목록은 확인하지 않았습니다).
+- **추가 사례(확인됨, 2026-11-19 23시 KST, 작업 4e8fb1c9 조사, 줄 번호는 dev 53756da8 기준):** 한 시간 안에 세 작업에서 같은 알림이 나왔습니다. main은 세 작업 모두 멈추지 않았다고 확인했습니다. 세 건 모두 같은 순서입니다.
+
+  | 작업 | 명령 | 차례 끝(assistant, stop) | `waiting_background` 기록 | 상태 읽기(`stateReadAt`) | A2 알림 | 그때 실행 중이던 것 |
+  |---|---|---|---|---|---|---|
+  | 849797d1 | 1(start) | 23:03:22 | 23:03:24.515 | 23:03:24.554 | 23:03:25.285 | `zigmini scan` eval 셀 1개 |
+  | 9bce158b | 10(instruct) | 23:05:46 | 23:05:48.274 | 23:05:48.310 | 23:05:49.111 | heavy 슬롯 `test:all` eval 셀 등 3개 |
+  | 9bc68e45 | 2(instruct) | 23:25:18 | 23:25:20.291 | 23:25:20.366 | 23:25:20.885 | 커밋·scan eval 셀 1개 |
+
+  - 세 알림 모두 `reconcile_confirm_no_report`, 행 A2, 전달 accepted, `isStreaming: false`, 마지막 명령 보고 없음입니다.
+  - 849797d1은 23:04:37에 다음 명령(2)을 받아 계속 진행했습니다. 9bc68e45는 명령 2를 23:25:14에 실행 중 차례로 받고(steer), "먼저 돌고 있는 커밋·scan 셀이 끝나기를 기다린다"고 쓴 뒤 차례를 끝냈습니다.
+- **원인(확인됨, 기록과 코드 흐름, 위 추정을 대신함):**
+  - OMO는 세션이 `waiting_background`일 때 `get_state`에 `isStreaming: false`를 줍니다. 세 건 모두 상태 읽기가 `waiting_background` 기록 0.04-0.08초 뒤이고, 그 값이 false입니다(세션 기록 `session-lifecycle`, `housekeeping.jsonl` 근거).
+  - 알림은 차례가 끝날 때마다 시간 조건 없이 바로 나옵니다. 흐름: `agent_settled` 이벤트(`src/work.ts:812`) → `reconcile()`가 `get_state`를 읽어 `lastState`에 넣음(`:706`, `:716`) → `schedule()` → `dispatch()`의 `.finally`(`:443`) → `reconcileAfterDispatch()`(`:961`) → `classify()`. `classify()`는 현재 시각을 보지 않습니다(`src/housekeeping/reconcile/work.ts` 머리 설명). 그래서 명령을 받은 차례가 보고 없이 백그라운드 대기로 끝나면 약 1초 안에 A2가 나옵니다. 세 건의 상태 읽기→알림 간격은 0.5-0.8초입니다.
+  - 보류 조건 중 하위 작업 수(`children`)는 senpi-task 작업만 셉니다. eval 셀·bash·monitor 대기는 세지 않아 0입니다.
+- **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/watch-false-stop-4e8fb1c9/repro.ts`):** dev 53756da8의 `classify()`에 세 작업의 근거 값(accepted, `reported: false`, `isStreaming: false`, children 0, 위 `stateReadAt`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `acceptedAt`은 세션 기록의 수락 시각 부근 값을 넣었습니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
 - **고칠 방향 후보(미결정):**
   - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
   - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
   - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`.
+- **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`. 추가(2026-11-19 23시, dev 53756da8 기준): `housekeeping.jsonl`의 2026-11-19T14:03:25.285Z(작업 849797d1), 14:05:49.111Z(작업 9bce158b), 14:25:20.885Z(작업 9bc68e45) 줄, 세 작업 세션 기록의 `session-lifecycle`(849797d1 seq 3, 9bce158b seq 75, 9bc68e45 seq 4), `src/work.ts:443`, `:706`, `:716`, `:812`, `:961`, `src/housekeeping/reconcile/work.ts:102`, `:118`.
 
 ### 342. 에이전트 목록 계약 시험의 에이전트 삭제가 가끔 409를 돌려줌 (GitHub CI와 로컬 공유 실행)
 
