@@ -2770,7 +2770,7 @@ function slashMenuKey(ev) {
 // before; then this guard consumes that key while the slash menu is open, so it neither picks a command nor sends.
 const slashIme = slashComposition();
 els.input.addEventListener("keydown", (ev) => {
-	if (ev.isComposing || ev.keyCode === 229 || documents.composing) return;
+	if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }
 	if (documents.key(ev)) { ev.preventDefault(); return; }
 	if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }
 	if (slashMenuKey(ev)) {
@@ -2795,7 +2795,7 @@ els.input.addEventListener("keydown", (ev) => {
 		sendText();
 	}
 });
-els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key));
+els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key, ev.timeStamp));
 els.input.addEventListener("input", (ev) => {
 	if (ev.isTrusted) {
 		cancelAutoSend(t("voice.autoSendCancel.edited"));
