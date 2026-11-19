@@ -14,7 +14,7 @@ import { WorkRouter, type WorkRequest, type WorkRouterOptions, type WorkSessionO
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
 import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
-import { WorkWatcher } from "../../src/work-watch.ts";
+import { judge, newLive, WorkWatcher } from "../../src/work-watch.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -2817,4 +2817,131 @@ test("bug 335: without a child-task answer the same stalled work is not closed a
 	expect(t.store.listWorkUpdates(work.id).filter((u) => u.sourceKey === id)).toHaveLength(1);
 	expect(t.audit.map((line) => [line.verdict, line.id, line.evidence?.ambiguous])).toEqual([["confirm", id, "children_unknown"]]);
 	expect(t.errors).toEqual([]);
+});
+
+/** Work 3680071a: two works of one repository, each bound to its own worker session, with fake git answers. */
+async function mergeRig(extra: Partial<WorkRouterOptions> = {}) {
+	const files = new Map<string, string[]>([["feat/a", ["src/work.ts"]], ["feat/b", ["src/store.ts"]]]);
+	const h = setup(30_000, false, false, undefined, { mergeGit: { repoOf: async () => "/repo/.git", branchFiles: async (_r, _t, branch) => files.get(branch) ?? [] }, ...extra });
+	const a = await h.start("merge-a"); await h.router.dispatch(a.work.id);
+	const b = await h.start("merge-b"); await h.router.dispatch(b.work.id);
+	let call = 0;
+	const merge = async (work: WorkItem, payload: Record<string, unknown>) => {
+		const response = await h.http(h.request("merge", { repo: "/repo/wt", ...payload }, `merge-${++call}`, work.sessionPath));
+		return { status: response.status, body: await response.json() as Record<string, unknown> };
+	};
+	const notices = (work: WorkItem) => h.store.listWorkCommands(work.id).filter((c) => (c.payload as Record<string, unknown>).notice === "merge");
+	const sessionOf = (work: WorkItem) => [...h.omo.sessions.values()].find((s) => s.sessionPath === work.sessionPath)?.sessionId;
+	return { ...h, a: a.work, b: b.work, aCommand: a.command, bCommand: b.command, files, merge, notices, sessionOf };
+}
+
+test("work 3680071a: entering the final test sends the other work an informational merge notice, and its code merge then waits", async () => {
+	const h = await mergeRig();
+	expect((await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" })).body.notices_sent).toEqual([]);
+	const announced = await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test", tested_sha: "abc" });
+	expect(announced.status).toBe(200);
+	expect(announced.body.notices_sent).toEqual([{ to: h.b.id, kind: "upcoming" }]);
+	const [notice] = h.notices(h.b);
+	expect(notice).toMatchObject({ kind: "instruct", sourceSessionPath: h.b.sessionPath });
+	expect(notice?.payload).toMatchObject({ notice: "merge", merge_notice: { kind: "upcoming", from_work_id: h.a.id, branch: "feat/a", files: ["src/work.ts"], docs_only: false } });
+	expect(h.notices(h.a)).toEqual([]);
+	await h.router.dispatch(h.b.id);
+	const prompt = h.omo.calls.filter((c) => c.type === "prompt" && c.params.sessionId === h.sessionOf(h.b)).at(-1);
+	expect(String(prompt?.params.message)).toContain("Gateway merge notice (informational, no report needed).");
+	const refused = await h.merge(h.b, { action: "claim" });
+	expect(refused.body).toMatchObject({ granted: false, reason: "ahead", position: 2 });
+	expect((refused.body.ahead as { work_id: string }[]).map((e) => e.work_id)).toEqual([h.a.id]);
+	expect((await h.merge(h.a, { action: "claim" })).body).toMatchObject({ granted: true, reason: "granted", position: 1 });
+	const list = await h.router.request(h.request("list", {})) as { merge_queue: { repo: string; target: string; holder: string; order: { work_id: string; phase: string; waiting: boolean }[] }[] };
+	expect(list.merge_queue).toEqual([{ repo: "/repo/.git", target: "dev", holder: h.a.id, order: [
+		expect.objectContaining({ work_id: h.a.id, phase: "merging", tested_sha: "abc", changed_files: 1 }),
+		expect.objectContaining({ work_id: h.b.id, phase: "preparing", waiting: true }),
+	] }]);
+	const released = await h.merge(h.a, { action: "release", outcome: "merged", merged_sha: "m1" });
+	expect((released.body.notices_sent as { kind: string }[]).map((n) => n.kind).sort()).toEqual(["merged", "turn_free"]);
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: true });
+});
+
+test("work 3680071a: a merge notice neither keeps an earlier completion report from closing the work (bug 75) nor raises the queued-instruction notice (bug 236)", async () => {
+	const queued: string[] = [];
+	const h = await mergeRig({ onInstructionQueued: (owner) => queued.push(owner.scope) });
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	h.omo.promptGate = Promise.resolve({ disposition: "queued" });
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test" });
+	await h.router.dispatch(h.b.id);
+	expect(h.notices(h.b).map((c) => c.delivery)).toEqual(["accepted"]);
+	expect(queued).toEqual([]);
+	const done = report(h.bCommand, h.b.sessionPath, "completed", "b-done");
+	h.omo.entries.set(String(h.sessionOf(h.b)), [done.entry]);
+	const response = await h.http(h.request("report", { work_id: h.b.id, entry_id: done.entry.id, report: done.entry.data }, "b-done", h.b.sessionPath));
+	const body = await response.json() as Record<string, unknown>;
+	expect(body.work_not_closed).toBeUndefined();
+	expect(h.store.getWork(h.b.id)?.status).toBe("completed");
+});
+
+test("work 3680071a: the watcher waits on the work's own last command, not on a merge notice after it", async () => {
+	const h = await mergeRig();
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	h.store.recordWorkUpdate(h.b.id, { sourceKey: "b-progress", kind: "progress", commandSeq: h.bCommand.seq, summary: "testing", details: null });
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test" });
+	await h.router.dispatch(h.b.id);
+	const now = Date.now();
+	const live = { ...newLive(now - 10 * 60_000), streaming: false, stoppedAt: now - 10 * 60_000 };
+	const verdict = judge({ work: h.store.getWork(h.b.id)!, commands: h.store.listWorkCommands(h.b.id), updates: h.store.listWorkUpdates(h.b.id), openDecisions: 0, live, ready: true, now });
+	expect(verdict).toMatchObject({ state: "waiting", reason: "reported_progress" });
+	expect(verdict.action).toBeUndefined();
+});
+
+test("work 3680071a: only a work session may use the merge turn, and a work that ends leaves it and wakes the waiting work", async () => {
+	const h = await mergeRig();
+	expect((await h.http(h.request("merge", { action: "status" }))).status).toBe(403);
+	expect((await h.merge(h.a, { action: "claim" })).body).toEqual({ error: "merge_not_announced" });
+	expect((await h.merge(h.a, { action: "bogus" })).status).toBe(400);
+	expect((await h.merge(h.a, { action: "release", outcome: "maybe" })).status).toBe(400);
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "ready" });
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	await h.merge(h.a, { action: "claim" });
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: false, reason: "holder_busy", holder: expect.objectContaining({ work_id: h.a.id }) });
+	const before = h.notices(h.b).length;
+	const done = report(h.aCommand, h.a.sessionPath, "completed", "a-done");
+	h.omo.entries.set(String(h.sessionOf(h.a)), [done.entry]);
+	const ended = signal(h.events, "update", () => h.notices(h.b).length > before);
+	expect((await h.http(h.request("report", { work_id: h.a.id, entry_id: done.entry.id, report: done.entry.data }, "a-done", h.a.sessionPath))).status).toBe(200);
+	await ended;
+	expect(h.notices(h.b).at(-1)?.payload).toMatchObject({ merge_notice: { kind: "turn_free", from_work_id: h.a.id } });
+	const status = await h.merge(h.b, { action: "status" });
+	expect((status.body.merge_queue as { order: { work_id: string }[] }[])[0]?.order.map((e) => e.work_id)).toEqual([h.b.id]);
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: true });
+});
+
+test("work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository", async () => {
+	const tools = new Map<string, { execute: (...args: unknown[]) => Promise<unknown> }>();
+	const api = {
+		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: "w1", zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on: () => () => {} }, on() {}, appendEntry() {},
+		registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<unknown> }) => tools.set(tool.name, tool),
+	};
+	taskControl(api as never);
+	expect([...tools.keys()].sort()).toEqual(["zgw_merge", "zgw_work_report"]);
+	const posted: unknown[] = [];
+	const server = Bun.serve({ port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });
+	const dir = mkdtempSync(join(tmpdir(), "zgw-merge-tool-"));
+	const env = { url: process.env.ZGW_WORK_URL, home: process.env.ZIGMINI_HOME };
+	try {
+		mkdirSync(join(dir, "run"), { recursive: true });
+		process.env.ZIGMINI_HOME = dir;
+		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+		const { runtimePaths } = await import("../../src/runtime/paths.ts");
+		mkdirSync(join(runtimePaths().omoTokenFile, ".."), { recursive: true });
+		writeFileSync(runtimePaths().omoTokenFile, "tok\n");
+		const ctx = { cwd: "/repo/wt", sessionManager: { getSessionFile: () => "/sessions/w1.jsonl", getEntries: () => [] } };
+		const result = await tools.get("zgw_merge")!.execute("call-1", { action: "claim" }, undefined, undefined, ctx);
+		expect(result).toMatchObject({ details: { granted: true } });
+		expect(posted).toEqual([{ operation: "merge", requestKey: JSON.stringify(["/sessions/w1.jsonl", "call-1"]), sourceSessionPath: "/sessions/w1.jsonl", payload: { action: "claim", repo: "/repo/wt" } }]);
+	} finally {
+		server.stop(true);
+		if (env.url === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = env.url;
+		if (env.home === undefined) delete process.env.ZIGMINI_HOME; else process.env.ZIGMINI_HOME = env.home;
+		rmSync(dir, { recursive: true, force: true });
+	}
 });

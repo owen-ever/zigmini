@@ -547,6 +547,26 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 
 (The first command starts a fake OpenAI-compatible model on 127.0.0.1:18994. Then make `models.json`/`settings.json` of the omo agent folder use the fake provider by default, start the bridge (set with `ZGW_OMO_AGENT_DIR`) and the gateway, and run the last command.)
 
+## Merge turn and merge notices
+
+When several works merge into the same target branch (usually `dev`) of one repository, the gateway sets the merge order (work 3680071a). The goal is to stop the waste of rerunning the full test (40 to 50 minutes) because another work merged first. Common rule 20 (id `9d27c4`) tells work sessions to follow these steps.
+
+| Phase | Meaning | Order |
+| --- | --- | --- |
+| `merging` | Holds the merge turn | One work per repository and target |
+| `ready` | Final test passed, only the merge is left | 1st |
+| `final_test` | Final test running | 2nd (the work that entered the phase first goes first) |
+| `preparing` | Still in development | 3rd (the work that claims first goes first) |
+
+1. A work session calls `announce`, `claim`, `release`, `withdraw` and `status` with the `zgw_merge` tool. Repositories are told apart by their git common directory, so worktrees of one repository stand in one line.
+2. `claim` is refused while another work holds the turn. A work that changes code is refused while a work in a higher phase is ahead of it. A documentation-only merge invalidates no other test, so it is granted at once.
+3. When a work enters `final_test` or `ready`, or first gets the turn, the gateway sends the other works of the line an "upcoming merge" notice (work name, branch, changed files, documentation only or not). After `release` (merged) it sends a "merged" notice with the commit, and when the turn frees it sends the waiting works a "turn free" notice.
+4. A notice is an informational command that needs no report. After a notice, a completion report on an earlier command_seq still closes the work, and the work watcher does not wait for a report on the notice.
+5. When a work ends (completed, failed, cancelled), its entry leaves the line and its turn frees. Time alone never removes an entry.
+6. Main sees the order and the waiting state in `merge_queue` of the `zgw_work_list` result. The queue lives in the gateway settings table (`merge.queue`), so it survives a gateway restart.
+
+`zigmini merge-check --tested <tested commit> [--branch HEAD] [--target origin/dev] [--repo <dir>]` tells whether the tree to merge differs from the tested tree. It builds the tree to merge with `git merge-tree` and compares it with the tested tree. The first line is `MERGE_CHECK_SUMMARY {...}`. Exit codes: 0 no new test run needed (same, documentation only), 1 code changed, 2 argument or git error, 3 conflict. Documentation means: top-level `*.md` files, every file under `docs/`, every file under `.omo/` (plans, notes, evidence), and `*.md` under `android/` and `host/`. Files under `src/`, `web/`, `assets/`, `test/` and `scripts/` are never documentation, even `.md` (the program or the tests read them). A documentation-only change still gets `zigmini scan` before a dev merge.
+
 ## Finding the cause of a bug
 
 Common rule 19 (id `5a3e7d` in `assets/agent/gateway-rules.md`) says: fix the cause, not only the symptom. Use this procedure when a problem repeats, comes back after a fix, or has only a guessed cause.

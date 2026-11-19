@@ -74,6 +74,7 @@ export const CATALOG: readonly CatalogEntry[] = [
 	mcpEntry("mcp__ast_grep_search", "ast_grep", "search", "mcp_ast", "read", ["read"], "path_scope"),
 	mcpEntry("mcp__ast_grep_rewrite", "ast_grep", "rewrite", "mcp_ast", "local_write", ["write"], "path_scope"),
 	gateway("zgw_work_report", "work_role", "control", ["report"], "role_only", "gateway_work", { roleOnly: "work" }),
+	gateway("zgw_merge", "work_role", "control", ["merge"], "role_only", "gateway_work", { roleOnly: "work" }),
 	gateway("zgw_agent_history_search", "agent_history", "read", ["search"], "own_history", "gateway_agent"),
 	gateway("zgw_attachment_read", "attachment", "read", ["read"], "attachment_selection", "gateway_agent"),
 	// 294 C7: the narrow Aside browser tool of a registered agent (host/omo-bridge/agent-control.ts registers it).

@@ -179,6 +179,18 @@
 | 346 | [설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음](#346-설치된-세대의-zigmini-scan이-scriptssecret-rulests를-찾지-못해-바로-죽음) | 미착수 | 미정 | 미배정 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 
+### 388. 여러 작업이 같은 dev로 머지할 때 다른 작업의 머지 때문에 전체 시험을 다시 돌림 (개선: 머지 차례·머지 예고·문서만 판정)
+
+- 증상: 2026-11-19 여러 작업이 같은 dev로 머지를 준비했습니다. 한 작업이 먼저 머지할 때마다 나머지 작업은 바뀐 dev를 합쳐 전체 시험(40~50분)을 처음부터 다시 돌렸습니다. 문서만 바뀐 머지 뒤에도 다시 돌렸고, 최종 시험 중인 큰 작업이 작은 작업의 코드 머지 때문에 다시 시험했습니다.
+- 원인(확인됨): 게이트웨이에 머지 순서를 정하거나 다른 작업에 머지 계획을 알리는 기능이 없었습니다. main이 말로 조정했고, 기억이 끊기면 같은 일이 반복되었습니다. 시험한 트리와 머지할 트리의 차이가 문서뿐인지 판정하는 도구도 없었습니다(재현: `test/unit/merge-turn.test.ts`의 "without the turn" 시험).
+- 영향 범위: 같은 저장소·같은 대상 브랜치로 머지하는 모든 작업 세션.
+- 담당: 작업 3680071a (브랜치 `feat/merge-queue-3680071a`).
+- 내용: 작업 세션 도구 `zgw_merge`(머지 차례), 머지 예고 자동 전달, CLI `zigmini merge-check`, main의 `zgw_work_list`에 `merge_queue`, 공통 규칙 20번(id `9d27c4`). 운영 문서 '머지 차례와 머지 예고'.
+- 후속 후보: 웹·앱 작업 상태 화면에 머지 순서 표시(이번 범위 밖).
+- 예정 버전: 다음 베타.
+- 상태: 수정 완료·배포 대기.
+- 근거: `src/merge/queue.ts`, `src/merge/classify.ts`, `src/work.ts`(operation `merge`), `.omo/evidence/merge-turn-3680071a/`.
+
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
 - **증상:** 2026-11-04 KST PR 27(1.0.0-beta.3)의 CI job unit에서 secret-scan 시험 8건, release-pack guard 시험 6건, npm 패키지 파일 검사 1건의 일부가 실패했습니다. 검사 스크립트가 `private_scan_baseline_missing`(보안 기준 없음)으로 바로 끝나고, 시험은 종료 코드 0이나 1을 기대합니다.

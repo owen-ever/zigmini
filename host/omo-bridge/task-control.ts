@@ -97,6 +97,12 @@ function mainDecisionEntry(entries: Entry[], details: unknown): Params {
 	throw new Error("report_command_not_received");
 }
 
+const MERGE_DESCRIPTION = "Take your turn to merge into a shared target branch (default dev) of a repository (default your cwd), one work at a time. " +
+	"announce registers your branch: phase preparing when you start it, final_test with tested_sha when your final test starts, ready when it passed. " +
+	"claim right before merging returns granted or the works ahead of you; when refused, wait for a merge notice and claim again. " +
+	"release after the merge and push (outcome merged with merged_sha, or aborted); withdraw drops your entry; status shows the order. " +
+	"Other works get informational merge notices; they need no report.";
+
 export const PRECOMMENT_MAX = 200;
 const PRECOMMENT_DESCRIPTION = "Show the user one short line in the gateway chat before you start work you cannot answer immediately. " +
 	"Use it only when you cannot answer right away, at most once per turn, and never for routine work notifications or periodic progress (the work card shows progress). " +
@@ -228,6 +234,26 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 				});
 				const result: unknown = await response.json();
 				if (!response.ok) throw new Error(`agent_list_http_${response.status}:${JSON.stringify(result)}`);
+				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+			},
+		});
+	}
+
+	if (isWork) {
+		pi.registerTool({
+			name: "zgw_merge", label: "Merge turn", description: MERGE_DESCRIPTION,
+			parameters: { type: "object", properties: {
+				action: { type: "string", enum: ["announce", "claim", "release", "withdraw", "status"] },
+				repo: string, target: string, branch: string,
+				phase: { type: "string", enum: ["preparing", "final_test", "ready"] },
+				tested_sha: string, merged_sha: string,
+				outcome: { type: "string", enum: ["merged", "aborted"] },
+			}, required: ["action"], additionalProperties: false },
+			async execute(toolCallId, params, signal, _update, ctx) {
+				const sourceSessionPath = ctx.sessionManager.getSessionFile();
+				if (!sourceSessionPath) throw new Error("work_source_session_missing");
+				const payload = { ...params, repo: typeof params.repo === "string" ? params.repo : ctx.cwd };
+				const result = await postWork("merge", JSON.stringify([sourceSessionPath, toolCallId]), sourceSessionPath, payload, signal);
 				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 			},
 		});

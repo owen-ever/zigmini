@@ -1,6 +1,7 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import { isMergeNotice } from "./merge/notice.ts";
 
 /**
  * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
@@ -203,7 +204,8 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
 	}
-	const command = commands.at(-1);
+	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
+	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
 	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
