@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded the 2026-11-18 usage leak audit in the patch notes: new bugs 359-366 and new measurements added to bugs 319 and 235. Record only; no behavior or compatibility change.
 - Fix (bug 339, test harness engine): without `ZGW_OMO_BIN`, the contract harness and its bridge now run on the built contract test engine instead of an old home path or a bare `omo`, and a missing engine fails with `omo_under_test_missing` naming the path. test:all builds the engine for the unit stage too, and test:mutation passes it to every file. Test tooling only; no gateway, engine install or compatibility change.
 - Fix (bug 367, contract test engine cache): the contract suite rebuilds its cached engine when the macOS temp cleaner has deleted the cached files (folders kept), instead of failing every run with `engine_hash_mismatch`. A rebuilt engine still passes every manifest hash check. Test tooling only; no gateway, engine install or compatibility change.
 - Docs: recorded improvement 357's plan to preserve request text in code during compaction, check its delivery, and respect newer user instructions. Record only; no behavior or compatibility change.
