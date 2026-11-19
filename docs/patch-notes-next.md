@@ -356,6 +356,7 @@
 - **영향 범위:** 시험 도구만. 제품 동작 변화 없음. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패할 수 있습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 90f218a9가 2026-11-19 깨끗한 origin/dev(7b1660c5)에서 `ZGW_MUTATION_SEED=1400948704`로 같은 결과를 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/resume-dev/`.
+- **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 
 ### 367. 계약 시험 엔진 캐시가 맥 임시 폴더 정리 뒤 engine_hash_mismatch로 계속 실패함
 
@@ -658,6 +659,7 @@
 - **영향 범위:** 이 시드에서 전체 뮤테이션 시험 게이트가 dev 기준으로 실패합니다. 기능 동작 영향은 확인되지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 개선 294 도구 권한 작업) / 미정 / 미착수.
 - **근거:** 개선 294 도구 권한 작업 통합 트리의 `.omo/evidence/agent-tool-permissions-294/implementation/gate-test-mutation-run1.log`(4008-4056행, `MUTATION_RESULT seed=30951180 killed=19/20`)와 같은 트리의 `.omo/evidence/mutation/2026-11-11T163001.177Z-private-strings-seed30951180.json`. 두 파일은 그 작업 worktree에만 있습니다.
+- **재발(2026-11-19, 작업 90f218a9):** 시드 `692642709`에서 `src/security/repo-scan.ts:126`의 `hit.value.length > 0`을 `> 1`로 바꾼 변이가 살아남았습니다(20개 중 19개). 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 
 ### 319. main 도구 zgw_work_list·zgw_work_get 결과가 너무 커서 대화 요약(컴팩션)이 연속 실패함
 
