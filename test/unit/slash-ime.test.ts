@@ -29,6 +29,23 @@ test("after compositionend the guard consumes one unshifted Enter or Tab while t
 	expect(modules.slash.slashComposition().consumes(enter, true)).toBe(false);
 });
 
+test("a keyup or keydown with the composing press's key and timeStamp belongs to that press; another stamp or key does not", () => {
+	// Given: Chrome's committing Enter was seen inside the composition at t=50 and the composition ended.
+	const pressed = () => { const guard = modules.slash.slashComposition(); guard.composingKey({ key: "Enter", timeStamp: 50 }); guard.composition(false); return guard; };
+	const afterKeyup = (key: string, at: number, next: number) => { const guard = pressed(); guard.keyup(key, at); return guard.consumes({ key: "Enter", shiftKey: false, timeStamp: next }, true); };
+	// Then: the same press's keyup keeps the guard for its second keydown; a real release or another key's keyup lowers it
+	// for the next press.
+	expect([afterKeyup("Enter", 50, 50), afterKeyup("Enter", 60, 70), afterKeyup("Escape", 50, 70)]).toEqual([true, false, false]);
+	// The same press's keydown is consumed even without compositionend; a composing letter keydown forgets the press.
+	const early = modules.slash.slashComposition();
+	early.composingKey({ key: "Enter", timeStamp: 50 });
+	const letter = modules.slash.slashComposition();
+	letter.composingKey({ key: "Enter", timeStamp: 50 });
+	letter.composingKey({ key: "ㄱ", timeStamp: 55 });
+	expect([early.consumes({ key: "Enter", shiftKey: false, timeStamp: 50 }, true), letter.consumes({ key: "Enter", shiftKey: false, timeStamp: 50 }, true)])
+		.toEqual([true, false]);
+});
+
 test("a non-letter keyup, a release and any keydown lower the guard; a letter keyup leaves it, and a new composition raises it again at its end", () => {
 	const after = (act: (guard: ReturnType<typeof raised>) => void) => { const guard = raised(); act(guard); return guard.consumes(enter, true); };
 	expect([

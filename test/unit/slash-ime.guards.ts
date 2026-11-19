@@ -74,11 +74,11 @@ class SlashMenuElement extends FakeElement {
 }
 
 interface SlashState { el: FakeElement; omo: Command[] | null; loading: Promise<void> | null; failed: boolean; items: Command[]; index: number }
-export interface KeyExtra { readonly keyCode?: number; readonly isComposing?: boolean; readonly shiftKey?: boolean }
+export interface KeyExtra { readonly keyCode?: number; readonly isComposing?: boolean; readonly shiftKey?: boolean; readonly timeStamp?: number }
 interface KeyEvent {
 	readonly type: "keydown" | "keyup"; readonly key: string; readonly keyCode: number; readonly isComposing: boolean;
 	readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey: boolean;
-	readonly isTrusted: boolean; defaultPrevented: boolean; preventDefault(): void;
+	readonly timeStamp: number; readonly isTrusted: boolean; defaultPrevented: boolean; preventDefault(): void;
 }
 
 export interface Rig {
@@ -96,7 +96,7 @@ export interface Rig {
 	activeRow(): string | undefined;
 	/** Dispatches a keydown on the textarea; true when a handler prevented its default. */
 	keydown(key: string, extra?: KeyExtra): boolean;
-	keyup(key: string): void;
+	keyup(key: string, extra?: KeyExtra): void;
 	/** Types text without an IME: keydown, the browser's insertion with its input event, keyup, per character. */
 	type(text: string): void;
 	/** The browser's own insertion (a paste, or a key's default action): the value and one trusted input event, no key events. */
@@ -111,10 +111,14 @@ export interface Rig {
 	pointerPick(index: number): void;
 }
 
+// Every physical key event gets its own later timeStamp unless a case gives one: a browser stamps the events it derives
+// from one native key press (Chrome's keyup and second keydown of a committing Enter) with that press's time.
+let clock = 1000;
 function keyEvent(type: "keydown" | "keyup", key: string, extra: KeyExtra = {}): KeyEvent {
+	clock += 10;
 	return {
 		type, key, keyCode: extra.keyCode ?? 0, isComposing: extra.isComposing ?? false, shiftKey: extra.shiftKey ?? false,
-		ctrlKey: false, metaKey: false, altKey: false, isTrusted: true, defaultPrevented: false,
+		ctrlKey: false, metaKey: false, altKey: false, timeStamp: extra.timeStamp ?? clock, isTrusted: true, defaultPrevented: false,
 		preventDefault() { this.defaultPrevented = true; },
 	};
 }
@@ -156,7 +160,7 @@ export function rig(m: Modules): Rig {
 			input.dispatchEvent(ev);
 			return ev.defaultPrevented;
 		},
-		keyup(key) { input.dispatchEvent(keyEvent("keyup", key)); },
+		keyup(key, extra) { input.dispatchEvent(keyEvent("keyup", key, extra)); },
 		type(text) {
 			for (const ch of text) {
 				if (!r.keydown(ch, { keyCode: KEYCODES[ch] ?? ch.toUpperCase().charCodeAt(0) })) { setValue(input.value + ch); inputEvent(false); }
@@ -232,6 +236,47 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(r.keydown("Enter", ENTER), true);
 		deepStrictEqual([r.picks, r.counts.sends, r.open()], [["옵션"], 0, false]);
 	} },
+	{ name: "B07 Chrome on macOS as recorded on the operator's Mac: keydown 229, compositionend, then a keyup and a second keydown with the same timeStamp; the press picks nothing, the next press picks once", run(m) {
+		// Given: "/옵션" composing. The order and stamps are the operator's Chrome 154 record (bug 298, sessions ga2zn5 and mmq5zy):
+		// keydown Enter 229 at t, compositionend, keyup Enter 13 at t, keydown Enter 13 at t, then the real keyup later.
+		const r = rig(m);
+		slashComposed(r, "/옵", "/옵션");
+		const t = 5987;
+		strictEqual(r.keydown("Enter", { ...COMPOSING_ENTER, timeStamp: t }), false);
+		r.compositionEnd();
+		strictEqual(r.open(), true);
+		r.keyup("Enter", { keyCode: 13, timeStamp: t });
+		// When: the second keydown of that same press arrives. Then: consumed, no pick, no send, the menu stays open.
+		strictEqual(r.keydown("Enter", { ...ENTER, timeStamp: t }), true);
+		deepStrictEqual([r.picks, r.counts.sends, r.input.value, r.open()], [[], 0, "/옵션", true]);
+		r.keyup("Enter", { keyCode: 13, timeStamp: t + 121.9 });
+		// When: the next press. Then: exactly one pick from the menu; a further press sends the command text once.
+		strictEqual(r.keydown("Enter", ENTER), true);
+		deepStrictEqual([r.picks, r.counts.sends, r.open()], [["옵션"], 0, false]);
+		r.keyup("Enter");
+		strictEqual(r.keydown("Enter", ENTER), true);
+		deepStrictEqual([r.picks, r.counts.sends], [["옵션"], 1]);
+		// Tab committed the same way is consumed the same way.
+		const tab = rig(m);
+		slashComposed(tab, "/기", "/기기");
+		strictEqual(tab.keydown("Tab", { keyCode: 229, isComposing: true, timeStamp: 7000 }), false);
+		tab.compositionEnd();
+		tab.keyup("Tab", { keyCode: 9, timeStamp: 7000 });
+		strictEqual(tab.keydown("Tab", { keyCode: 9, timeStamp: 7000 }), true);
+		deepStrictEqual([tab.picks, tab.open()], [[], true]);
+		tab.keyup("Tab", { keyCode: 9, timeStamp: 7090 });
+		strictEqual(tab.keydown("Tab", { keyCode: 9 }), true);
+		deepStrictEqual([tab.picks, tab.input.value], [["기기"], "/기기"]);
+		// A plain message in this order still sends exactly once on the same press: no menu owns the keys.
+		const plain = rig(m);
+		plain.compositionStart();
+		plain.composing("안녕");
+		strictEqual(plain.keydown("Enter", { ...COMPOSING_ENTER, timeStamp: 9000 }), false);
+		plain.compositionEnd();
+		plain.keyup("Enter", { keyCode: 13, timeStamp: 9000 });
+		strictEqual(plain.keydown("Enter", { ...ENTER, timeStamp: 9000 }), true);
+		deepStrictEqual([plain.picks, plain.counts.sends], [[], 1]);
+	} },
 	{ name: "B03 standard order: keydown 229, compositionend, keyup; a later separate Enter or Tab picks exactly once", run(m) {
 		// Given: the spec order (Chrome on other platforms, Edge, Firefox): the committing key's keyup follows compositionend.
 		const r = rig(m);
@@ -265,6 +310,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(plain.open(), false);
 		strictEqual(plain.keydown("Enter", ENTER), true);
 		deepStrictEqual([plain.counts.sends, plain.picks], [1, []]);
+		// A keydown reported with keyCode 229 but isComposing false after compositionend (Safari's committing key, WebKit
+		// 165004) still returns before every handler, as before: it neither sends nor picks.
+		const ime229 = rig(m);
+		ime229.compositionStart();
+		ime229.composing("안녕");
+		ime229.compositionEnd();
+		strictEqual(ime229.keydown("Enter", { keyCode: 229, isComposing: false }), false);
+		deepStrictEqual([ime229.counts.sends, ime229.picks], [0, []]);
 		// A plain message in Chrome order: the second keydown sends as before.
 		const chrome = rig(m);
 		chrome.compositionStart();
@@ -416,8 +469,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
  */
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/slash.js", anchor: "export function slashComposition(" },
+	{ file: "web/app.js", anchor: "if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }", lines: 1 },
 	{ file: "web/app.js", anchor: "if (slashIme.consumes(ev, !slash.el.hidden))", lines: 1 },
-	{ file: "web/app.js", anchor: 'els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key));', lines: 1 },
+	{ file: "web/app.js", anchor: 'els.input.addEventListener("keyup", (ev) => slashIme.keyup(ev.key, ev.timeStamp));', lines: 1 },
 	{ file: "web/app.js", anchor: 'els.input.addEventListener("compositionend", () => { slashIme.composition(false);', lines: 1 },
 	{ file: "web/app.js", anchor: 'els.input.addEventListener("click", () => { slashIme.release();', lines: 1 },
 	{ file: "web/app.js", anchor: 'els.input.addEventListener("blur", () => { slashIme.release();', lines: 1 },
