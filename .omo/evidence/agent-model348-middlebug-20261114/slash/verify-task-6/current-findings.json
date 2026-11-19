@@ -1,0 +1,100 @@
+{
+  "kind": "IndependentVerificationFindings",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "unit": {"exit_code": 0, "passed": 72, "failed": 0, "monitor": "mon_3WSMXBRGZE1ZTDNK"},
+  "binding": {
+    "branch": "fix/slash-ime298-2db2011d-w1-t6",
+    "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "tracked_product_diff_sha256": "bcd7c10ed04aa2f672bc827d607d1f5deab339a700aa8d67ca97ccfd59217fbf",
+    "all_five_source_and_three_document_hashes_match_claims": true,
+    "approved_plan_byte_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "live_plan_drift": "checkbox bookkeeping only",
+    "mismatched_branch_and_digest_rejected": true,
+    "success_text_with_exit_one_rejected": true,
+    "zero_exit_with_missing_artifact_rejected": true
+  },
+  "first_error_signature": "actual-surface artifact binding | ENOENT: current-en-light-1280-option.png",
+  "failure_class": "harness",
+  "missing_artifacts": {
+    "manifest": "actual-surface-matrix.json:9-818",
+    "count": 16,
+    "result": "All 16 claimed screenshot paths are absent after expanding HOME. A filename search under ~/.aside also found no current-en-light-1280-option.png or referenced session directory.",
+    "scope": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-*.png",
+    "consequence": "The matrix cannot be independently opened, signature-checked or digest-verified. Its visually_opened labels are not acceptance proof.",
+    "repair_attempted": false
+  },
+  "mutation": {
+    "reused_unchanged_evidence": true,
+    "initial_seed": 407480509,
+    "initial_actual_count": 12,
+    "initial_killed": 12,
+    "initial_survivors": 0,
+    "additional_seed": 1132185063,
+    "additional_slice_actual_counts": [9, 8, 8],
+    "additional_killed": 25,
+    "additional_survivors": 0,
+    "configured_count_caveat": "Each slice JSON says count=12, but actual results lengths are 9,8,8. sampleMutants explicitly partitions the entire 25-candidate shuffle when ZGW_MUTATION_SLICE is set.",
+    "new_top_level_cases": 8,
+    "designated_surveillance_cases": 6,
+    "designated_ratio": 0.75,
+    "distinct_actual_killer_guards": ["B01", "B03", "B04", "B05"],
+    "observed_killer_ratio": 0.5,
+    "app_guard_drop": "mutation/2026-11-14T131539.648Z-slash-ime-seed1132185063.json:20-29; killed by B01",
+    "app_compositionend_listener_drop": "same artifact:64-73; killed by B01",
+    "app_keyup_listener_drop": "mutation/2026-11-14T131537.848Z-slash-ime-seed1132185063.json:54-63; killed by B03",
+    "equivalent_exclusions": 0,
+    "historical_hash_manifest_limit": "No full historical execution-time source manifest exists; this limitation is preserved, not reconstructed."
+  },
+  "independent_runtime": {
+    "monitor": "mon_1KZY5ZDEBPYMXJ39",
+    "exit_code": 0,
+    "actual_omo_status": "ready",
+    "health_http": 200,
+    "model_http": 200,
+    "served_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+    "rpc_get_state": "success with expected synthetic provider/model",
+    "provider_requests": 0,
+    "gateway_pid": 84534,
+    "ports_rebound_on_stop": [63099, 63100, 63098],
+    "cleanup_errors": [],
+    "later_lsof_listener_matches": 0
+  },
+  "independent_browser": {
+    "monitor": "mon_G7HAXASV32R1GBE5",
+    "exit_code": 142,
+    "first_error_signature": "independent actual-input replay | heavy test slot wait exceeded outer alarm",
+    "observation": "Aside never started. The heavy wrapper waited behind one sibling slot and this verifier's running gateway slot until SIGALRM at 700 seconds. Queued REPL input was only terminal echo, not browser execution.",
+    "tabs_opened": 0,
+    "events_replayed": 0,
+    "retries_or_repairs": 0,
+    "riskiest_counterexample": "UNMET: both IME-confirm orders and next separate key were not independently replayed on real #input."
+  },
+  "initial_scan_launch": {
+    "exit_code": 127,
+    "signature": "scan executable resolution | env: zigmini: No such file or directory",
+    "scan_did_not_run": true,
+    "next_command": "Inspected package.json and bin/zigmini, then added only the worktree bin directory to the clean child PATH. No source, baseline, allowlist or fixture changed."
+  },
+  "preservation": {
+    "tracked_files": 11416,
+    "tracked_files_changed_during_verification": [],
+    "working_product_tree_files": 11419,
+    "working_product_tree_sha256": "2f43c59f8726b5b22ef8a3b95830240493eb4aa4bee709dfa8cd61836c656bcc",
+    "full_tracked_binary_diff_sha256": "c391177aea93ece10095e94bee9223d601a3dab3854317191f3a013b0ab10a0e",
+    "HEAD_tree": "72b6404fb880da55aaa620de7e81185149722bec",
+    "algorithm": "Sorted git ls-files paths plus the three untracked task tests; concatenate path + NUL + SHA256(file bytes) + newline, then SHA256."
+  },
+  "production_metadata": {
+    "before_entries": 133327,
+    "after_entries": 133328,
+    "added": 1,
+    "removed": 0,
+    "added_path": "~/.zigmini/data/transcripts/main/2026-11-15.jsonl",
+    "excluded": "heavy-slots descendants",
+    "method": "Directory entry metadata only; no data file opened.",
+    "attribution": "UNPROVEN. The new path was observed during verification, but its writer was not established. Zero-new-production-files gate is not demonstrated; do not label concurrent production activity a test side effect without evidence."
+  },
+  "pending": ["default-baseline scan", "owned temporary-root cleanup", "final verdict"]
+}

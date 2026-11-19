@@ -267,6 +267,74 @@ export function scanTracked(root: string, set: PrivateSet): PrivateFinding[] {
 	return scanPrivateFiles(root, files.filter((file) => existsSync(join(root, file)) && !lstatSync(join(root, file)).isSymbolicLink()), set);
 }
 
+/** One file version the git guard checks: its path and the blob that holds its content. */
+export interface BlobEntry { readonly path: string; readonly oid: string }
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+function gitText(root: string, args: readonly string[], env: NodeJS.ProcessEnv): string {
+	return execFileSync("git", ["-C", root, ...args], { env, maxBuffer: GIT_OUTPUT_LIMIT, stdio: ["pipe", "pipe", "pipe"] }).toString();
+}
+
+/** `git diff --raw -z` records of added, changed, renamed or retyped files (rename detection off): the new blob per path. */
+function rawEntries(text: string): BlobEntry[] {
+	const parts = text.split("\0");
+	const entries: BlobEntry[] = [];
+	for (let i = 0; i + 1 < parts.length; i += 2) {
+		const meta = parts[i]!, path = parts[i + 1]!;
+		const fields = meta.replace(/^:/, "").split(" ");
+		const mode = fields[1], oid = fields[3];
+		// A gitlink (160000) names a commit of another repository, not file content.
+		if (oid && mode !== "160000" && !/^0+$/.test(oid)) entries.push({ path, oid });
+	}
+	return entries;
+}
+
+/**
+ * The files a commit of the current index adds or changes: the index (GIT_INDEX_FILE when set, as in a pre-commit hook or
+ * `git commit -a`) against HEAD, or against the empty tree before the first commit. Deleted files are not content.
+ */
+export function stagedEntries(root: string, env: NodeJS.ProcessEnv = process.env): BlobEntry[] {
+	const head = (() => {
+		try { return gitText(root, ["rev-parse", "--verify", "-q", "HEAD"], env).trim(); }
+		catch { return EMPTY_TREE; }
+	})() || EMPTY_TREE;
+	return rawEntries(gitText(root, ["diff-index", "--cached", "--raw", "-z", "--no-renames", "--diff-filter=ACMRT", "--abbrev=40", head], env));
+}
+
+/**
+ * The files each pushed commit adds or changes, at that commit (operator decision, work 4e1eada5 command 3): a value added
+ * in one commit and removed in the next is still pushed in history, so every commit of the range counts, compared with
+ * its first parent. The range is `base..tip`, or tip minus everything the remote already has. A blob seen once is kept once.
+ */
+export function rangeEntries(root: string, tip: string, from: { readonly base?: string; readonly remote?: string }, env: NodeJS.ProcessEnv = process.env): BlobEntry[] {
+	const range = from.base !== undefined ? [`${from.base}..${tip}`] : [tip, "--not", `--remotes=${from.remote ?? ""}`];
+	if (from.base === undefined && !from.remote) throw new RepoScanError("private_scan_range_invalid");
+	const commits = gitText(root, ["rev-list", "--reverse", ...range, "--"], env).split("\n").filter((line) => line !== "");
+	const seen = new Set<string>();
+	const entries: BlobEntry[] = [];
+	for (const commit of commits) {
+		const parent = gitText(root, ["rev-list", "--parents", "-n", "1", commit], env).trim().split(" ")[1] ?? EMPTY_TREE;
+		for (const entry of rawEntries(gitText(root, ["diff-tree", "-r", "--raw", "-z", "--no-renames", "--diff-filter=ACMRT", "--abbrev=40", parent, commit], env))) {
+			if (seen.has(entry.oid)) continue;
+			seen.add(entry.oid);
+			entries.push(entry);
+		}
+	}
+	return entries;
+}
+
+/** Findings in the given blobs, named by their path; `progress` hears (done, total) before the first and after each blob. */
+export function scanBlobs(root: string, entries: readonly BlobEntry[], set: PrivateSet, progress?: (done: number, total: number) => void, env: NodeJS.ProcessEnv = process.env): PrivateFinding[] {
+	progress?.(0, entries.length);
+	const findings: PrivateFinding[] = [];
+	entries.forEach((entry, index) => {
+		const body = execFileSync("git", ["-C", root, "cat-file", "blob", entry.oid], { env, maxBuffer: GIT_OUTPUT_LIMIT });
+		findings.push(...scanBytes(entry.path, body, set));
+		progress?.(index + 1, entries.length);
+	});
+	return findings;
+}
+
 /** Refs whose objects the Git object check reads besides HEAD: the local dev, origin/dev and every tag. Other local and
  * remote-tracking branches, PR refs and any other ref belong to other work and are not read (user decision "작업 브랜치 + dev"). */
 export const SCOPE_REF = /^refs\/(?:heads\/dev|remotes\/origin\/dev|tags\/.+)$/;

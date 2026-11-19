@@ -1,0 +1,149 @@
+{
+  "type": "ReadOnlyPreUiReadiness",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "prepared_on": "2026-11-14",
+  "status": "PREPARATION_COMPLETE_ACCEPTANCE_NOT_CONFIRMED",
+  "confirmed": false,
+  "DoneClaim": false,
+  "runtime": {"PI_PROVIDER":"chatgpt-subscription","PI_MODEL":"gpt-6.1-sol","source":"이번 세션 eval 환경에서 직접 확인"},
+  "scope": {
+    "mode": "READ_ONLY_PREPARATION_WITH_ONE_EVIDENCE_ARTIFACT",
+    "heavy_commands_started": 0,
+    "runtimes_started": 0,
+    "browsers_started": 0,
+    "new_captures": 0,
+    "product_test_doc_edits": 0,
+    "redelegation_commit_integration": false,
+    "capacity": "현재 UI 실행권은 verifier6에만 있다. 이 파일은 후속 실행 허가가 아니다."
+  },
+  "current_binding": {
+    "classification": "CONFIRMED_CURRENT_SOURCE_BINDING",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2",
+    "branch": "feat/agent-model348-2db2011d-w1-t2",
+    "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "canonical_six_file_diff_sha256": "e554c260b5f2769939749e55f6d6b0909c5c2ee0b47e7f8e2167b908a26ce397",
+    "recipe": "current-guard-repair.json#/source_binding/canonical_diff_recipe",
+    "files": {
+      "test/mutation/agent-web.test.ts": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "test/unit/agent-web.guards.ts": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "test/unit/agent-web.test.ts": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/app.js": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba"
+    },
+    "ui_reuse_basis": "현재 세 product 파일 해시는 UI 증거의 product 해시와 같다. guard 수정은 test/unit/agent-web.guards.ts:467의 기존 settle 반환값 assertion뿐이다.",
+    "older_digest_limit": "7fbde6cf 계열 producer digest의 생성법과 과거 source-at-run manifest는 없다. 현재 결합으로 과거 전체 트리를 소급 입증하지 않는다."
+  },
+  "accepted_reuse": {
+    "unit": {"source":"current-guard-results.json#/affected_unit","pass":105,"fail":0,"exit_code":0,"rerun":false},
+    "mutation": {
+      "source": "current-guard-results.json#/exact_seed_replay and #/fresh_full_assigned_mutation",
+      "exact_original_seeds": {"whole":1994930762,"model":1002892056,"killed":[24,12],"samples":[24,12],"survivors":0,"exit_code":0},
+      "fresh_seeds": {"whole":498470687,"model":2105917820,"killed":[24,12],"samples":[24,12],"survivors":0,"exit_code":0},
+      "direct_artifact_audit": "네 원본 JSON을 구간별로 읽었다. 각 killed 수, 빈 survivors 및 빈 excluded를 확인했다. 원래 시드의 web/agents.js:958 no-lane true-to-false 변이는 실제 등록 guard가 잡았다.",
+      "artifact_sha256": {
+        "mutation-guard-repair/replay/2026-11-14T151929.938Z-agent-web-seed1994930762.json": "f8291b90a1f5ec9b30c93c0f1ba6c45ed6f3f1e5250341f96e6cf7b4dd4f2194",
+        "mutation-guard-repair/replay/2026-11-14T151930.719Z-agent-web-model-select-seed1002892056.json": "e77a70218845856845003483d0faaa7a977dbfc19d8acf505fa8c8f6d583e7ed",
+        "mutation-guard-repair/fresh/2026-11-14T152232.235Z-agent-web-seed498470687.json": "4842a12786af5ee974fdf99399c3be1fd2aa44a108dc6da63774efd04eabbbde",
+        "mutation-guard-repair/fresh/2026-11-14T152233.011Z-agent-web-model-select-seed2105917820.json": "54b9334774e64f1595ecc2d3a9b87b657dc444c0b09b421294ed95c31e3cee91"
+      },
+      "registered_and_cumulative_new_case_ratio": "4/8 = 50%",
+      "rerun": false,
+      "historical_survivor_is_current_blocker": false
+    },
+    "core_functional": {
+      "sources": ["current-ui-result.json#/requirements","current-happy-proof.json","current-failure-proof.json","current-ui-journal.json","current-final-ui.json#/observations"],
+      "accepted": [
+        "A06: 단일 select, provider별 동일 model ID 선택, 정확한 pair 저장·재조회, autosave/preview의 완전한 pair",
+        "own override 제거 후 common 전용 모델 상속; existing/new/default/draft 재진입",
+        "A07: unknown/partial 원본 보존, 다른 필드 dirty 상태의 503/empty 저장·재조회, loading 및 retry",
+        "editor 전환·draft 재진입 뒤 늦은 성공과 실패의 격리",
+        "실제 malformed DOM 선택 거부, ambiguous key 거부, markup 모양 label의 문자 처리",
+        "new-agent POST 201 뒤 provider-b/model-x 재조회",
+        "loading/503의 status 및 describedBy와 다른 필드 편집 가능 상태"
+      ],
+      "boundary": "producer의 실제 표면 증거를 수용한다. 이번 verifier가 독립 browser/HTTP 반례를 실행했다는 뜻은 아니다."
+    },
+    "images": {
+      "directory": "models/",
+      "filename_pattern": "current-<case>-<1280|390>-<en|ko>-<light|dark>.png",
+      "cases": ["existing","inherited","localized-existing","new","draft","defaults","http503","empty","unknown","partial","loading"],
+      "files": 88,
+      "missing_matrix_files": 0,
+      "valid_png_signatures": 88,
+      "distinct_byte_groups": 73,
+      "directly_inspected_distinct_images": 73,
+      "byte_identical_remaining_files": 15,
+      "inventory_sha256": "c52e193fc0793535d89a238c70ed793f976325c5350bec852a350dc176ba27f4",
+      "inventory_recipe": "파일명 오름차순으로 '<filename> <sha256(bytes)>\\n'을 결합한 UTF-8 문자열의 SHA-256",
+      "reuse": "기존 캡처는 다시 만들지 않는다. light/dark는 emulation 조건이며 실제 제품은 같은 dark-only palette다. 초기 locale 전환 한계와 재개방 localized-existing 증거를 함께 유지한다.",
+      "limit": "이 화면들은 기존 기능·기본 배치 증거다. 추가 text-spacing 및 폼 끝 acceptance의 대체 증거가 아니다."
+    }
+  },
+  "legacy_clipping_assessment": {
+    "classification": "CONFIRMED_VISIBLE_CLIPPING_ACCESSIBILITY_UNRESOLVED",
+    "sources": ["web/style.css:748-753","web/agents.js:735-761","web/app.js:6147-6182","current-partial-390-en-dark.png","current-partial-1280-en-dark.png","current-unknown-1280-en-light.png"],
+    "confirmed": "180x32 native select에서 영문 partial/unknown 상태 문구 끝이 보이지 않는다. 보존 화면에서 모델 identity 앞부분과 별도 origin/remove 동작은 보인다. 소스는 전체 label을 Option에 넣으며 저장값을 잘라 쓰지 않는다.",
+    "not_proven": "CSS가 오래됐다는 이유로 통과하지 않는다. intentional CSS ellipsis라고 입증되지 않았다. DOM의 전체 option text만으로 실제 접근 가능한 선택값 또는 사용자가 전체 문구를 확인할 수 있다고 단정하지 않는다.",
+    "minimal_observation": "후속 단일 실행에서 해당 영문 partial/unknown 선택값의 visible identity, 전체 accessible selected-option 값, native 선택 UI에서 전체 상태 문구 확인 가능 여부를 확인한다. 선택이 disabled인 상태도 구분한다.",
+    "decision_rule": "필수 identity와 상태를 화면 및 접근 가능한 경로에서 온전히 확인할 수 있으면 native truncation으로 한정해 기록한다. 필요한 정보가 어느 경로에서도 드러나지 않으면 실제 결함으로 root에 보고한다. 후자의 경우 이 준비 파일은 수정 허가나 acceptance 면제가 아니다.",
+    "separate_residual": "32px 높이와 44px 플랫폼 권장 크기 차이는 기존 관찰로 유지한다. 이번 범위에 전역 control 크기 변경이나 접근성 재설계를 추가하지 않는다."
+  },
+  "remaining_acceptance": [
+    {
+      "id": "independent-counterexample",
+      "status": "NOT_INDEPENDENTLY_REPRODUCED",
+      "source": "verify-task-2/fresh-checks.json#/real_surface",
+      "minimum": "현재 source에서 unresolved modelId-only legacy + dirty description + HTTP 503/empty 저장·재조회 반례를 독립 확인한다. producer가 이미 통과한 전체 A06/A07을 반복하지 않는다.",
+      "deduplication": "root가 verifier6의 현재 확정 증거가 이 독립 요구를 이미 충족한다고 연결하면 해당 반례는 후속 실행에서 뺀다. 현재 파일은 verifier6의 미수신 결과를 통과로 가정하지 않는다."
+    },
+    {
+      "id": "legacy-full-text",
+      "status": "UNRESOLVED",
+      "source": "legacy_clipping_assessment",
+      "minimum": "영문 partial/unknown의 필수 identity와 상태가 visible/accessible 경로에서 보존되는지 판정한다."
+    },
+    {
+      "id": "unobscured-spacing-and-end-form",
+      "status": "MISSING_ACCEPTED_IMAGES",
+      "source": "current-final-ui.json#/visual_blocker",
+      "minimum": "실제 Skip으로 tour를 닫고 기존에 가려진 spacing 8개와 폼 끝 4개만 확인한다. viewport는 1280x900과 390x844, 언어는 en/ko, spacing은 light/dark emulation이다.",
+      "spacing": {"line_height":1.5,"paragraph_spacing_em":2,"letter_spacing_em":0.12,"word_spacing_em":0.16},
+      "pass": "모델 identity·상태·retry·override 및 폼 끝 저장 동작이 가려지거나 겹치거나 잘려 사라지지 않는다. 실제 스크롤 도달과 가림 없는 이미지를 직접 확인한다.",
+      "instructions_consulted": ["frontend/SKILL.md","frontend/references/perfection/README.md","visual-qa/SKILL.md"],
+      "scope_limit": "필요한 spacing/reflow와 폼 끝 관찰만 적용한다. unrelated style, 새로운 접근성 감사, 전역 재설계는 추가하지 않는다."
+    },
+    {
+      "id": "explicit-reset-and-pending-route-shutdown",
+      "status": "MISSING_EXPLICIT_RECEIPT",
+      "source": "current-final-ui.json#/automation_failures_preserved and #/post_deadline_cleanup",
+      "minimum": "정리 전에 정확한 완료 신호를 구독한다. 소유 held 요청을 release/abort하고 routes/snoop을 dispose한다. 설정한 emulation을 모두 해제한 뒤 같은 창의 새 normal reference와 width/height를 정확히 대조한다. 소유 browser/runtime/REPL의 정상 종료와 소유 port/process 0을 기록한다.",
+      "deadline": "기존 600초 bound 유지. 고정 sleep이나 시간 운으로 통과시키지 않는다."
+    }
+  ],
+  "minimal_later_run": {
+    "requires": "root의 별도 UI capacity 허가 및 verifier6 결과와의 중복 제거",
+    "runs": 1,
+    "harness": "기존 수정된 qa/model-select-web-qa.ts와 격리 환경을 재사용한다. 새 product/harness 구현이나 설치는 하지 않는다.",
+    "sequence": [
+      "소스 결합을 확인하고 소유 격리 runtime/browser만 시작한다. 실제 Skip으로 tour를 닫는다.",
+      "여전히 없는 독립 반례만 수행한다. 그 화면에서 legacy 전체 문구 판정을 함께 얻는다.",
+      "가려져 acceptance가 실패한 spacing 8개와 폼 끝 4개의 최소 화면만 얻고 직접 본다.",
+      "held-route 정리, emulation 초기화의 정확한 크기 대조, 정상 종료 및 소유 자원 0 증거를 얻는다."
+    ],
+    "forbidden_repetition": "105/0 unit, 통과 mutation, 88개 기존 캡처, 전체 기능 순회 및 broad G gate",
+    "if_product_defect": "증거를 보존하고 root에 정확한 결함과 범위를 보고한다. read-only verifier가 수정하거나 예외를 승인하지 않는다."
+  },
+  "preserved_failures_and_limits": {
+    "original_failed_mutation": "원래 seed1994930762의 23/24, exit 1과 진단은 실패 이력으로 그대로 보존한다. 현재 해결된 survivor를 미해결로 재표시하지 않는다.",
+    "tour_overlay": "current-final-ui.json#/visual_blocker의 12개 캡처는 NOT_ACCEPTED다. ~/.Trash/zgw-task2-tail.O1OclQ-task2-20261114/chrome-RdKjbT에 보존된 파일을 성공 화면으로 바꾸지 않는다.",
+    "deadline": "mon_0253W9F1R0WRZEB3의 SIGALRM/exit 142는 그대로 실패다. 이후 live process/port 0은 정상 reset·graceful shutdown의 소급 증명이 아니다.",
+    "other_failures": "current-failure-proof.json 및 current-final-ui.json의 matcher, 등록, parse, hidden navigation 실패를 유지한다.",
+    "historical_baselines": "실제 baseline/red/green 로그를 유지한다. 원래 before 이미지와 source-at-run manifest는 없으며 새로 꾸며 만들지 않는다.",
+    "root_owned": "문서·CHANGELOG·patch notes, producer DoneClaim, 최종 intended evidence 보안검사 및 통합 판정은 root 소유다. 과거 requirements.json의 FAIL 문구를 최신 완료 상태로 간주하지 않으며 이 준비에서 해당 산출물의 완료를 주장하지 않는다.",
+    "security_scan_receipt": "전달된 FRESH_VERIFY_SCAN_EXIT=0 및 SECURITY_SCAN_SUMMARY는 보존한다. 이번 새 준비 파일까지 포함한 최종 제출 집합을 그 이전 검사로 소급 통과시키지 않는다."
+  },
+  "stop": "준비 파일 작성과 JSON 형식 확인 후 종료한다. 최종 task acceptance, UI 실행, 수정, commit 및 integration은 하지 않는다."
+}

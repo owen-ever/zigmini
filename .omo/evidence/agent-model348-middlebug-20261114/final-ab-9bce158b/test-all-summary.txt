@@ -1,0 +1,146 @@
+# test:all runs on integ/agent-model348-slash298-9bce158b (work 9bce158b)
+
+- run1: tree 0f15152a-era, stopped at tsc (merge duplicate property, guard types)
+- run2: tree before usage-leak merge, stopped by main command 11 (contract Q-09 seen once while another test:all ran)
+- run3: tree b7d58356 (amended), private-strings ipv4 in operator record UA
+- run4: tree d77fb14c, only A12 failed (merge choice of fixture thinkingLevel, fixed 69aa779b)
+
+## test-all-run1-tsc-fail.raw.txt
+test/unit/slash-ime.test.ts(34,80): error TS2339: Property 'composingKey' does not exist on type 'SlashComposition'.
+test/unit/slash-ime.test.ts(35,108): error TS2554: Expected 1 arguments, but got 2.
+test/unit/slash-ime.test.ts(35,168): error TS2353: Object literal may only specify known properties, and 'timeStamp' does not exist in type '{ readonly key: string; readonly shiftKey: boolean; }'.
+test/unit/slash-ime.test.ts(41,8): error TS2339: Property 'composingKey' does not exist on type 'SlashComposition'.
+test/unit/slash-ime.test.ts(43,9): error TS2339: Property 'composingKey' does not exist on type 'SlashComposition'.
+test/unit/slash-ime.test.ts(44,9): error TS2339: Property 'composingKey' does not exist on type 'SlashComposition'.
+test/unit/slash-ime.test.ts(45,58): error TS2353: Object literal may only specify known properties, and 'timeStamp' does not exist in type '{ readonly key: string; readonly shiftKey: boolean; }'.
+test/unit/slash-ime.test.ts(45,131): error TS2353: Object literal may only specify known properties, and 'timeStamp' does not exist in type '{ readonly key: string; readonly shiftKey: boolean; }'.
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+
+## test-all-run2-stopped-cmd11.raw.txt
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo
+ 5235 pass
+ 0 fail
+Ran 5235 tests across 312 files. [380.99s]
+TEST_SPLIT shared files=312 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.88s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [905.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [165.30s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [51.89s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=312 alone=4 failed=none
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo
+(fail) Q-09 registered five-hop peer chain rejects ancestry but admits a same-kind separate question [7800.00ms]
+TEST_SPLIT shared files=92 exit=143
+error: script "test:all" was terminated by signal SIGTERM (Polite quit request)
+error: script "heavy" exited with code 143
+
+## test-all-run3-ipv4-evidence.raw.txt
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo
+ 5254 pass
+ 0 fail
+Ran 5254 tests across 314 files. [344.50s]
+TEST_SPLIT shared files=314 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.95s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [950.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [33157.31ms]
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [120584.19ms]
+(fail) every file git tracks has no private string, home folder path or user name of this Mac [33157.31ms]
+(fail) every commit, tag and file reachable from the refs has no private string, home folder path or user name [120584.19ms]
+ 26 pass
+ 2 fail
+Ran 28 tests across 1 file. [158.30s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=1
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [51.96s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=314 alone=4 failed=test/unit/private-strings.test.ts
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+
+## test-all.raw.txt
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo
+ 5254 pass
+ 0 fail
+Ran 5254 tests across 314 files. [421.66s]
+TEST_SPLIT shared files=314 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.88s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [1188.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [281.60s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [52.01s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=314 alone=4 failed=none
+TEST_SPLIT contract engine /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo
+(fail) A12 main model HTTP and event data preserve the captured contract [102.16ms]
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [5.19s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [5.16s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [6.19s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [5.36s]
+(fail) A12 main model HTTP and event data preserve the captured contract [102.16ms]
+ 295 pass
+ 1 fail
+Ran 297 tests across 93 files. [1085.51s]
+TEST_SPLIT shared files=93 exit=1
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [14.40s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.76s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [44.91s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=93 alone=3 failed=shared
+error: script "test:all" exited with code 1
+error: script "heavy" exited with code 1
+
+## related-unit.raw.txt
+ 152 pass
+ 0 fail
+Ran 152 tests across 7 files. [9.12s]
+
+## related-contract.raw.txt
+(pass) A12 main model HTTP and event data preserve the captured contract [82.11ms]
+ 23 pass
+ 0 fail
+Ran 23 tests across 3 files. [8.66s]

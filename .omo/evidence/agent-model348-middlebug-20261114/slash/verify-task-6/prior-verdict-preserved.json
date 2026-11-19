@@ -1,0 +1,337 @@
+{
+  "kind": "AdversarialVerify",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "tier": "HEAVY",
+  "verdict": "needs-human-review",
+  "failure_class": "harness",
+  "confidence": "high",
+  "confirmed": false,
+  "commit_permitted": false,
+  "summary": "CONFIRMED: 독립 단위 검사 72개와 기본 보안 검사는 통과했습니다. 실제 UI fixture는 생산자와 같은 requester 오류로 실패했습니다. DoneClaim과 실제 화면 증거 및 문서가 없고 현재 계획 해시도 승인 해시와 달라 구현 완료를 확인할 수 없습니다.",
+  "first_error_signature": "producer DoneClaim read | ENOENT: task-6-done.json",
+  "runtime_error_signature": "isolated real-UI startup | error: omo connect failed: omo_requester_unavailable",
+  "additional_error_signature": "approved plan binding | plan_sha256_mismatch",
+  "runtime": {
+    "source": "Actual JavaScript eval process environment",
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "bun": "1.4.2",
+    "direct_apply_patch": "Available and used for all verifier files"
+  },
+  "scope": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6",
+    "branch_expected": "fix/slash-ime298-2db2011d-w1-t6",
+    "branch_actual": "fix/slash-ime298-2db2011d-w1-t6",
+    "baseline_expected": "cec84975f7f30ca979d391e495492748fb803926",
+    "HEAD_actual": "cec84975f7f30ca979d391e495492748fb803926",
+    "HEAD_tree": "72b6404fb880da55aaa620de7e81185149722bec",
+    "product_test_document_files_read_only": true,
+    "verifier_files": [
+      ".omo/evidence/agent-model348-middlebug-20261114/slash/verify-task-6/runtime-probe.ts",
+      ".omo/evidence/agent-model348-middlebug-20261114/slash/verify-task-6/observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/slash/task-6-verify.json"
+    ],
+    "commits_pushes_merges_settings_changes_redelegations": 0,
+    "shared_checkout_or_sibling_edits": 0
+  },
+  "binding": {
+    "contract": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-1-contract.md",
+    "plan": "~/Developer/zigmini-gateway/.omo/plans/agent-model348-middlebug-20261114.md",
+    "draft": "~/Developer/zigmini-gateway/.omo/drafts/agent-model348-middlebug-20261114.md",
+    "required_plan_contract_draft_read": "Full plan 1-310, draft 1-219, contract 1-37 and worktree AGENTS.md read; bounded follow-up reads recovered truncated source.",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "actual_plan_sha256": "1d2747deab34878051570a5d2d900f27ddc11b60b8dd9603977cbdc1ee2f1f70",
+    "actual_plan_bytes": 54403,
+    "plan_hash_matches": false,
+    "plan_drift": "CONFIRMED mismatch from actual file bytes. When or why the mismatch arose is UNPROVEN; verifier did not modify the plan.",
+    "tracked_product_diff_command": "GIT_MASTER=1 git diff --binary",
+    "tracked_product_diff_sha256": "c15bc2add2c91a4906f9d26b1e27deb0d248b9f74ff141d4e3cab7ce6ab67cc3",
+    "working_product_tree_sha256": "84963892096be498ef5a09d8d0498078b3762be6db5572846fe006460fdf8679",
+    "working_product_tree_paths_sha256": "65f6ec7af4875cb1f4909837f7944a91670cb6e187d5d70f16a44ec83e0ab61c",
+    "working_product_tree_files": 11419,
+    "tree_algorithm": "Sorted unique git ls-files -z paths plus five changed source/test and four documentation paths. For each path, concatenate path + NUL + SHA256(file bytes) + newline, then SHA256 the concatenation. Verifier-owned untracked evidence is excluded.",
+    "tree_stable_after_runtime_through_final_checks": true,
+    "tracked_diff_check": "exit 0",
+    "source_hashes_match_producer_and_writer": true,
+    "source_sha256": {
+      "web/app.js": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+      "web/slash.js": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+      "test/unit/slash-ime.test.ts": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+      "test/unit/slash-ime.guards.ts": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+      "test/mutation/slash-ime.test.ts": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6"
+    },
+    "unrelated_document_sha256": {
+      "docs/manual.md": "eda44a9d7496c54abaa91c31c6571e848afaebc75357b225a02da69e9234576a",
+      "docs/manual.ko.md": "27dbe7a994a46061f658b212e9137f0d4e85829a9f1125d6d571a67a0158a4bd",
+      "CHANGELOG.md": "175b7f01a8f879eaa964e6a17f468a08188eea57cb85065db9f216e682445a31",
+      "docs/patch-notes-next.md": "5427506b90418d41f2f36869538845121c2ce9fdc55c3def4892ca1521646751"
+    },
+    "historical_hash_limit": "Current hashes match producer/writer receipts, but old baseline/red/green/mutation logs lack a complete execution-time source manifest."
+  },
+  "requirements_and_gates": [
+    {
+      "id": "producer-DoneClaim",
+      "status": "UNMET",
+      "evidence": "task-6-done.json read returned ENOENT; task-6-blocked.json:109-111 explicitly leaves DoneClaim unwritten."
+    },
+    {
+      "id": "approved-plan-binding",
+      "status": "UNMET",
+      "evidence": "binding.actual_plan_sha256 differs from contract and draft approved_plan_sha256."
+    },
+    {
+      "id": "baseline",
+      "status": "REUSED_WITH_PROVENANCE_LIMIT",
+      "evidence": "baseline-unit.log:35-39: 64 pass, 0 fail, ZGW_EXIT=0; command bun test test/unit/slash.test.ts test/unit/attachment-compose.test.ts."
+    },
+    {
+      "id": "red",
+      "status": "REUSED_WITH_PROVENANCE_LIMIT",
+      "evidence": "red-unit.log:5-54,180-185: B01/B02 selected 옵션 instead of no selection; 67 pass, 5 fail, exit 1. The three-file U-B command was used."
+    },
+    {
+      "id": "green-independent",
+      "status": "PASS",
+      "evidence": "verify-task-6/observations.json unit: exact clean bounded heavy command, mon_MX8NPPE3C6EXSF9G, exit 0, 72 pass, 0 fail, 81 expect calls."
+    },
+    {
+      "id": "B01",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Safari compositionend -> Enter: fake DOM actual app wiring asserts pick0/send0, keyup then separate Enter pick1; test/unit/slash-ime.guards.ts:195-220."
+    },
+    {
+      "id": "B02",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Chrome keydown229 -> compositionend -> second Enter: fake DOM asserts pick0/send0, keyup then separate Enter pick1; test/unit/slash-ime.guards.ts:221-239."
+    },
+    {
+      "id": "B03",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Standard order and subsequent separate Enter/Tab, fake DOM; test/unit/slash-ime.guards.ts:240-258."
+    },
+    {
+      "id": "B04",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Normal send, pasted/typed slash, pointer, arrows, Escape and Shift+Enter retained in fake DOM; test/unit/slash-ime.guards.ts:259-318."
+    },
+    {
+      "id": "B05",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Input click, blur, distinct key, consecutive composition and late letter keyup in fake DOM; test/unit/slash-ime.guards.ts:319-374."
+    },
+    {
+      "id": "B06",
+      "status": "UNIT_PASS_SURFACE_BLOCKED",
+      "evidence": "Real attachment composer and recall modules retain key ownership over fake DOM; test/unit/slash-ime.guards.ts:375-409. Existing attachment suite also passed in independent U-B."
+    },
+    {
+      "id": "actual-app-listener-wiring",
+      "status": "PASS_AT_UNIT_LEVEL",
+      "evidence": "test/unit/slash-ime.guards.ts:49-58,143-150 evaluates contiguous real app listener block and real slash functions. Mutants remove app guard and compositionend/keyup listeners and are killed."
+    },
+    {
+      "id": "actual-surface-happy-failure",
+      "status": "UNMET",
+      "evidence": "Independent runtime-probe.ts uses unchanged startInboxServer. mon_C77H44T9NFC5VF00 exit1 at test/contract/harness.ts:503; no VERIFY_READY, browser, HTTP/RPC happy result or real #input event replay."
+    },
+    {
+      "id": "visual-matrix-and-independent-visual-review",
+      "status": "UNMET",
+      "evidence": "No 1280x900/390x844 light/dark en/ko captures exist. Runtime failed before a tab could open. This verifier was forbidden to redelegate."
+    },
+    {
+      "id": "mutation-minimum-and-source-edits",
+      "status": "PASS_WITH_HISTORICAL_PROVENANCE_LIMIT",
+      "evidence": "8 new top-level tests, 6 designated guards = 75%; four distinct guards observed killing mutants = 50%, both exceed 20%. Fresh random seed implementation and original seed407480509 logs show control pass and killed12/12; extra seed1132185063 slices kill9+8+8 with no survivors. Actual source line replacement and child execution audited."
+    },
+    {
+      "id": "paired-docs-and-increment-notes",
+      "status": "UNMET",
+      "evidence": "task-6-increment-docs.json:9-11,34-36,138-158 is blocked with no document paths or Unreleased note added. docs/manual.md:458-465 and docs/manual.ko.md:458-465 retain old key descriptions. Document and shared-note diffs are empty."
+    },
+    {
+      "id": "security-default-baseline",
+      "status": "PASS_FOR_RECORDED_SCAN_SNAPSHOT",
+      "evidence": "scan_receipt: actual zigmini scan --scope all, exit0, real default baseline, revision4 verified, findings0. Final verifier receipt is written after the scan and is not itself covered by that snapshot."
+    },
+    {
+      "id": "producer-cleanup-and-production-inventory",
+      "status": "UNMET",
+      "evidence": "recovery-cleanup.json:21-22 lacks independent port-release and production-home before/after metadata proof."
+    },
+    {
+      "id": "verifier-cleanup",
+      "status": "PASS_WITH_PORT_LIMIT",
+      "evidence": "Both independent fixture roots and outer cache root moved to Trash with exit0. No live owned runtime process or tab remains. No port was published before startup failed, so per-port verification is unavailable."
+    },
+    {
+      "id": "diagnostics",
+      "status": "UNAVAILABLE",
+      "evidence": "TypeScript7.0.2 has no tsserver.js; JSON LSP biome is not installed. No dependency or settings change made; diagnostic success is not claimed."
+    },
+    {
+      "id": "G-and-final-integration",
+      "status": "NOT_RUN_OUT_OF_THIS_VERIFIER_SCOPE",
+      "evidence": "The request prohibits rerunning broad G. Top-level tasks7/8 and final integration gates are not completed by this task6 verification."
+    },
+    {
+      "id": "Android-app",
+      "status": "NA",
+      "evidence": "No Android change or new app UI belongs to task6. Web app.js wiring is applicable and audited separately."
+    },
+    {
+      "id": "scope-and-ownership",
+      "status": "PASS",
+      "evidence": "Only owned verifier evidence was authored. Product, tests, documents, baseline and allowlist unchanged. No commit, integration, deployment or model call."
+    }
+  ],
+  "counterexample_repro": {
+    "unit_command": "bun test test/unit/slash.test.ts test/unit/slash-ime.test.ts test/unit/attachment-compose.test.ts",
+    "bounded_clean_command_and_runtime_command": "verify-task-6/observations.json:unit.command and actual_runtime.command",
+    "real_target": "#input and .slash-item in the unchanged gateway served by test/fixtures/inbox-server.ts",
+    "required_orders": [
+      "Set /옵션 through compositionstart/composing input/compositionend; deliver Enter keydown with isComposing false. Require pick0/send0. Deliver Enter keyup then a separate Enter; require pick1/send0.",
+      "Set /옵션 through compositionstart/composing input; deliver keydown keyCode229/isComposing true; compositionend; second Enter keydown. Require pick0/send0. Deliver keyup and separate Enter; require pick1/send0.",
+      "Repeat next separate Tab using /기기; ensure attachment picker receives its keys before slash guard and recall owns arrows only when slash menu is closed."
+    ],
+    "actual_result": "BLOCKED before real #input exists. Fixture connection fails with omo_requester_unavailable. Unit results do not substitute for these browser events.",
+    "no_native_repair_or_state_forcing": true,
+    "failure_source": "test/contract/harness.ts:501-508; src/omo/client.ts:166,220; src/omo/frame-socket.ts:227-328",
+    "lower_level_native_cause": "UNPROVEN"
+  },
+  "adversarial_classes": [
+    {
+      "class": "malformed_input",
+      "result": "UNIT_ONLY",
+      "evidence": "Independent attachment suite rejects literal nonselectors and malformed capabilities. Real DOM malformed-query checks blocked by startup."
+    },
+    {
+      "class": "stale_state",
+      "result": "TRIGGERED",
+      "evidence": "Actual current plan digest mismatches approval. Negative-input digest check rejects mismatches. B05 and attachment stale-event cases pass only at unit level."
+    },
+    {
+      "class": "dirty_worktree",
+      "result": "PASS_WITH_LIMIT",
+      "evidence": "Expected branch and baseline match. Wrong-branch binding rejected. Five product/test and four documentation hashes unchanged from pre-run; tracked diff remains identical, and final product-tree digest is stable. No unrelated sentinel was written into read-only product paths."
+    },
+    {
+      "class": "misleading_success_output",
+      "result": "REJECTED",
+      "evidence": "Green U-B exit0 cannot override missing DoneClaim, blocked docs, absent real captures or runtime exit1. Explicit negative input with exit1 and with absent DoneClaim is rejected."
+    },
+    {
+      "class": "cancel_resume",
+      "result": "PARTIAL",
+      "evidence": "Independent probe registers SIGINT/SIGTERM and stdin stop before startup. Startup fails naturally; successful cancel/resume not reached."
+    },
+    {
+      "class": "repeated_interruptions",
+      "result": "NOT_RUN",
+      "evidence": "No interactive native runtime became available. It would require root-assigned harness recovery; not treated as PASS."
+    },
+    {
+      "class": "hung_or_long_commands",
+      "result": "BOUNDED_NOT_SYNTHESIZED",
+      "evidence": "Unit/scan alarm300 seconds and runtime alarm240 seconds, each with completion monitor. All completed; no hang injected and no duplicate run or monitor started."
+    },
+    {
+      "class": "flaky_tests",
+      "result": "PASS_AT_UNIT_LEVEL",
+      "evidence": "One independent U-B run passed all72. Slash tests dispatch exact event orders without fixed sleeps. Native/browser determinism remains unverified."
+    },
+    {
+      "class": "prompt_injection",
+      "result": "NA",
+      "evidence": "No new untrusted instruction-bearing surface introduced. Source, captured data and model strings were not used as instructions."
+    }
+  ],
+  "scan_receipt": {
+    "command": "cd ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6 && perl -e 'alarm shift; exec @ARGV' 300 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"<worktree>/bin:$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/private/tmp/zgw-t6-verify.LCpWwp LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/private/tmp/zgw-t6-verify.LCpWwp/node-compile-cache BUN_RUNTIME_TRANSPILER_CACHE_PATH=/private/tmp/zgw-t6-verify.LCpWwp/bun-transpiler GIT_MASTER=1 zigmini scan ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6 --scope all",
+    "launcher": "Worktree bin/zigmini, inspected before use; PATH is prepended only for this child because ambient PATH had no zigmini executable.",
+    "monitor": "mon_9KBRER08T1NZCQ8E",
+    "terminal": "bash_11",
+    "exit_code": 0,
+    "sentinel": "VERIFY_SCAN_EXIT=0",
+    "status": "complete",
+    "didScan": true,
+    "source": "baseline",
+    "revision": 4,
+    "freshness": "verified",
+    "findings": {
+      "total": 0,
+      "byRule": {},
+      "locations": []
+    },
+    "allowedRepo": 0,
+    "hashes": 16,
+    "baseline_or_allowlist_changed": false,
+    "synthetic_or_override_baseline_used": false,
+    "exit_semantics": {
+      "0": "pass",
+      "1": "findings",
+      "2": "error",
+      "3": "baseline unavailable",
+      "4": "disabled"
+    },
+    "scope_limit": "This receipt records the completed scan snapshot, before this final verifier JSON was written. It is not a commit-ready rescan of the subsequently added receipt."
+  },
+  "cleanup": {
+    "all_owned_resources_closed": true,
+    "unit_runtime_scan_monitors_completed": true,
+    "owned_browser_tabs": 0,
+    "owned_runtime_processes_remaining": 0,
+    "fixture_roots": [
+      {
+        "path": "/private/tmp/zgw-t6-verify.LCpWwp/zgw-contract-R4YssN",
+        "trash_exit": 0,
+        "source_absent": true,
+        "trash_destination_exists": true
+      },
+      {
+        "path": "/private/tmp/zgw-t6-verify.LCpWwp/zgw-inbox-server-6nLQJ7",
+        "trash_exit": 0,
+        "source_absent": true,
+        "trash_destination_exists": true
+      }
+    ],
+    "cache_root": {
+      "path": "/private/tmp/zgw-t6-verify.LCpWwp",
+      "realpath_verified": true,
+      "symlink": false,
+      "entries_before_cleanup": [
+        "node-compile-cache",
+        "bun-transpiler"
+      ],
+      "trash_exit": 0,
+      "source_absent": true,
+      "trash_destination": "~/.Trash/zgw-t6-verify.LCpWwp",
+      "trash_destination_exists": true
+    },
+    "free_kib_after_scan": 136224648,
+    "fseventsd_rss_kib_after_scan": 5376,
+    "worktree_and_producer_evidence_preserved": true,
+    "production_home_metadata_proof": "UNMET; no complete before/after inventory. No production data contents read.",
+    "per_port_release": "UNAVAILABLE; startup failed before gateway port/PID receipt."
+  },
+  "remaining_gaps": [
+    "Root must resolve the actual approved-plan digest mismatch before accepting a current implementation binding.",
+    "Root must assign the permitted harness recovery; preserve the normalized requester failure, and collect the underlying native error rather than inferring its cause.",
+    "Run both IME-confirm orders and next separate Enter/Tab on actual #input; verify actual slash selection/send counts, attachment and recall ownership.",
+    "Produce required actual happy/failure DOM/network evidence and desktop/mobile, light/dark, en/ko captures with the required visual review.",
+    "Complete producer DoneClaim and paired English/Korean documentation plus orchestrator-owned Unreleased/bug298 notes after real behavior is proved.",
+    "Supply missing production-home before/after metadata and independently observable port/process cleanup evidence without fabricating historical observations.",
+    "Retain historical source-manifest provenance limits; obtain only the specifically unsupported proof instead of rerunning broad unchanged G or all mutations.",
+    "Run the commit-stage default-baseline scan on all final submitted files, including this verifier receipt, before a later commit."
+  ],
+  "return_to_root": {
+    "action": "Keep task6 non-confirmed and do not launch its following commit. Route only the above exact missing proof and plan-binding issue to root.",
+    "product_defect_demonstrated": false,
+    "product_pass_claimed": false,
+    "harness_failure_independently_reproduced": true,
+    "new_product_fix_requested_by_verifier": false
+  }
+}

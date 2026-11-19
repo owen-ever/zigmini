@@ -1,4 +1,5 @@
-import { factPresence, FOLLOWUP, LiveBudget, requireLive } from "./compaction-live.ts";
+import { factPresence, FOLLOWUP, LiveBudget, LiveFailure, requireLive } from "./compaction-live.ts";
+import { regionCounts } from "./compaction-live-original.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
 import { zstdDecompressSync } from "node:zlib";
 
@@ -41,6 +42,9 @@ export interface PayloadProof {
 	readonly estimatedTokens: number;
 	readonly nativeItemHashes: readonly string[];
 	readonly containsCurrentFollowup: boolean;
+	readonly regionCount?: number;
+	readonly openCount?: number;
+	readonly maxOutputTokens?: number | null;
 }
 export function nativeItemHashes(value: unknown): readonly string[] {
 	if (!Array.isArray(value)) return [];
@@ -68,6 +72,12 @@ export class LiveObserver {
 	sdkAuxiliaryHttp = 0;
 	otherHttp = 0;
 	gptAccountBinding: boolean | null = null;
+	/** original357: the stored region every later request is counted against, and the question it must carry. */
+	region: string | null = null;
+	followupText: string = FOLLOWUP;
+	/** original357: provider-reported input tokens (input + cache read + cache write) where a response reports usage. */
+	providerInputTokens = 0;
+	providerUsageReports = 0;
 	private compactAccount: string | null = null;
 	private readonly controller = new AbortController();
 	private readonly originalFetch = globalThis.fetch;
@@ -87,9 +97,23 @@ export class LiveObserver {
 		const text = JSON.stringify(row).replaceAll('\\"', '"');
 		const estimatedTokens = Math.ceil(text.length / 4);
 		if (this.phase === "compact") this.budget.input(estimatedTokens);
+		this.budget.charge(estimatedTokens);
+		const scenario = this.budget.options.scenario === "original357";
+		const cap = [row.max_tokens, row.max_output_tokens].find((value) => typeof value === "number" && Number.isSafeInteger(value));
 		this.payloads.push({ phase: this.phase, boundary, model: safeModel(row.model),
 			facts: factPresence(text), estimatedTokens, nativeItemHashes: nativeItemHashes(row.input),
-			containsCurrentFollowup: JSON.stringify(row).includes(JSON.stringify(FOLLOWUP).slice(1, -1)) });
+			containsCurrentFollowup: JSON.stringify(row).includes(JSON.stringify(this.followupText).slice(1, -1)),
+			...(this.region === null ? {} : regionCounts(row, this.region)),
+			...(scenario ? { maxOutputTokens: typeof cap === "number" ? cap : null } : {}) });
+	}
+	usage(value: unknown): void {
+		if (value === null || typeof value !== "object") return;
+		const usage = value as Record<string, unknown>;
+		const parts = [usage.input, usage.cacheRead, usage.cacheWrite, usage.input_tokens]
+			.filter((part): part is number => typeof part === "number" && Number.isSafeInteger(part) && part >= 0);
+		if (parts.length === 0) return;
+		this.providerUsageReports++;
+		this.providerInputTokens += parts.reduce((sum, part) => sum + part, 0);
 	}
 	observeModel(value: unknown): void {
 		const model = safeModel(value);
@@ -120,6 +144,7 @@ export class LiveObserver {
 			if (url.pathname.endsWith("/compact") && response.ok) {
 				const result = record(await response.clone().json());
 				this.observeModel(result.model);
+				if (this.budget.options.scenario === "original357") this.usage(result.usage);
 			}
 			return response;
 		}, { preconnect: this.originalFetch.preconnect });
@@ -131,6 +156,12 @@ export class LiveObserver {
 		const path = new URL(request.url).pathname;
 		const body = request.method === "GET" ? undefined : await request.text();
 		if (path.endsWith("/messages") && body) {
+			try { this.budget.httpStart(); }
+			catch (error) {
+				// A refused hidden request or retry is never forwarded; stop the SDK instead of letting it back off and retry.
+				if (error instanceof LiveFailure) this.abort();
+				throw error;
+			}
 			this.sdkHttp++;
 			const payload = record(JSON.parse(body));
 			const requested = this.sdkStarts.map((row) => row.model?.replace(/\[1m\]$/, "")).filter((model) => model !== undefined);
@@ -166,7 +197,9 @@ export class LiveObserver {
 				this.sdkStarts.push({ phase: this.phase, model: safeModel(options.model) });
 				const env = options.env === undefined ? {} : record(options.env);
 				// Keep SDK maxTurns, maxTokens and all output caps byte-for-byte unchanged.
-				const query = original.query({ ...input, options: { ...options, env: { ...env, ANTHROPIC_BASE_URL: origin } } });
+				const quiet = this.budget.options.scenario === "original357"
+					? { DISABLE_NON_ESSENTIAL_MODEL_CALLS: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" } : {};
+				const query = original.query({ ...input, options: { ...options, env: { ...env, ...quiet, ANTHROPIC_BASE_URL: origin } } });
 				this.queries.add(query);
 				const observer = this;
 				return new Proxy(query, {

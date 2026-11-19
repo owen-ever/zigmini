@@ -1,11 +1,28 @@
 import type { ServerWebSocket } from "bun";
 import { within } from "../contract/question-notifications.harness.ts";
 
+export const MODEL_FIXTURES = [
+	{ provider: "provider-a", id: "model-x", name: "Model X A" },
+	{ provider: "provider-b", id: "model-x", name: "Model X B" },
+	{ provider: "provider-a", id: "model-y", name: "Model Y A" },
+];
+type FixtureModel = { provider: string; id: string; name: string };
+type Session = {
+	sessionId: string; sessionPath: string;
+	model: FixtureModel | null; pendingModelSwitch: FixtureModel | null;
+};
+
 /** Wire-level engine double. It never invokes a provider or a native process. */
 export function startSessionRpc() {
 	const peers = new Set<ServerWebSocket<undefined>>();
 	const calls: Record<string, unknown>[] = [];
-	const sessions = new Map<string, { sessionId: string; sessionPath: string }>();
+	const sessions = new Map<string, Session>();
+	const switching = new Map<string, "apply" | "pending" | "reject">();
+	const failedReads = new Set<string>();
+	const statePauses = new Map<string, {
+		entered: ReturnType<typeof Promise.withResolvers<void>>;
+		released: ReturnType<typeof Promise.withResolvers<void>>;
+	}>();
 	const waiters = new Set<() => void>();
 	let attached = false;
 	let failOpen = false;
@@ -42,19 +59,51 @@ export function startSessionRpc() {
 						const conv = typeof context === "object" && context !== null && "zgw_conv" in context ? String(context.zgw_conv) : "main";
 						const sessionId = `rpc-${conv}`;
 						if (onOpen) applied.set(sessionId, await onOpen(frame));
-						sessions.set(sessionId, { sessionId, sessionPath: String(frame.sessionPath) });
+						const previous = sessions.get(sessionId);
+						const model = typeof frame.provider === "string" && typeof frame.modelId === "string"
+							? MODEL_FIXTURES.find(m => m.provider === frame.provider && m.id === frame.modelId) ??
+								{ provider: frame.provider, id: frame.modelId, name: frame.modelId }
+							: MODEL_FIXTURES[0] ?? null;
+						if (!previous || (attached !== true && previous.sessionPath !== frame.sessionPath)) {
+							sessions.set(sessionId, { sessionId, sessionPath: String(frame.sessionPath), model, pendingModelSwitch: null });
+						}
 						data = { sessionId, attached, state: { sessionId, isStreaming: false, clientInputIdentity: true, pendingQuestions: [] } };
 						break;
 					}
 					case "get_entries": data = { entries: [], leafId: null }; break;
 					case "get_commands": data = { commands: [] }; break;
 					case "prompt": data = { disposition: "started" }; break;
-					case "get_state": data = {
+					case "get_available_models": data = { models: MODEL_FIXTURES }; break;
+					case "get_state":
+						{
+							const pause = statePauses.get(String(frame.sessionId));
+							statePauses.delete(String(frame.sessionId));
+							if (pause) { pause.entered.resolve(); await pause.released.promise; }
+						}
+						if (failedReads.has(String(frame.sessionId))) {
+							ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: "fixture_state_failed" }));
+							return;
+						}
+						data = {
 						sessionId: session?.sessionId, sessionFile: session?.sessionPath,
+						model: session?.model ?? null, pendingModelSwitch: session?.pendingModelSwitch ?? null,
 						isStreaming: false, isCompacting: false, isBashRunning: false,
-						pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [],
+						pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "medium", pendingQuestions: [],
 					}; break;
 					case "extension_request":
+						if (frame.name === "zgw.set_model") {
+							const requested = frame.data;
+							const target = typeof requested === "object" && requested !== null && "provider" in requested && "modelId" in requested
+								? MODEL_FIXTURES.find(m => m.provider === requested.provider && m.id === requested.modelId) : undefined;
+							if (!target || !session || switching.get(session.sessionId) === "reject") {
+								ws.send(JSON.stringify({ type: "response", id: frame.id, command: frame.type, success: false, error: target ? "auth_rejected" : "unknown_model" }));
+								return;
+							}
+							if (switching.get(session.sessionId) === "pending") session.pendingModelSwitch = target;
+							else { session.model = target; session.pendingModelSwitch = null; }
+							data = { current: session.model, pending: session.pendingModelSwitch };
+							break;
+						}
 						data = frame.name === "zgw.agent_warnings"
 							? { warnings, appliedSha: applied.get(String(frame.sessionId)) } : { version: 1, status: "ready", ...session };
 						if (frame.name === "zgw.agent_warnings") {
@@ -80,6 +129,20 @@ export function startSessionRpc() {
 	});
 	return {
 		url: `ws://127.0.0.1:${server.port}`, calls,
+		modelState(conv: string) {
+			const session = sessions.get(`rpc-${conv}`);
+			return session ? { model: session.model, pending: session.pendingModelSwitch } : null;
+		},
+		switchMode(conv: string, mode: "apply" | "pending" | "reject") { switching.set(`rpc-${conv}`, mode); },
+		failState(conv: string, failed = true) {
+			if (failed) failedReads.add(`rpc-${conv}`);
+			else failedReads.delete(`rpc-${conv}`);
+		},
+		pauseNextState(conv: string) {
+			const pause = { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>() };
+			statePauses.set(`rpc-${conv}`, pause);
+			return { entered: pause.entered.promise, release: () => pause.released.resolve() };
+		},
 		attach(value: boolean) { attached = value; },
 		rejectOpen() { failOpen = true; },
 		rejectWarnings(value = true) { failWarnings = value; },

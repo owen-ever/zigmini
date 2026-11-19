@@ -15,6 +15,7 @@ import { GUARDS } from "./agent-web.guards.ts";
 import { fixture as apiFixture, load as loadApi } from "./agent-api.guards.ts";
 import { agentRow, FakeEl, systemRow } from "./profile-web.guards.ts";
 import { appFunction, appFunctions } from "./settings-i18n-web.guards.ts";
+import { main as mainModel, scoped as scopedModel, wire as wireModelHeader } from "./agent-model-web.guards.ts";
 
 // The expectations below are the Korean texts; English uses the same keys.
 setLanguage("ko");
@@ -39,8 +40,8 @@ test("editor fields come from the registry the gateway sends: a new registry row
 	const source = "---\nname: 면접관\ndescription: d\nlimits:\n  turns: 3\n---\nbody\n";
 	const state = agents.editorState({ id: "abcdef01", name: "면접관", source, registry, fields: { name: "면접관", description: "d", greeting: "안녕", limits: { turns: 3 } }, origins: { name: "agent", description: "agent", limits: "agent", "limits.turns": "agent" } }, "agent");
 	const rows = agents.editorRows(state);
-	// Every registry row but the hidden schema row is drawn; a forbidden row is drawn read-only (agent-ux todo 8).
-	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => f.name !== "schema").map((f) => f.name));
+	// Every registry row but the hidden ones is drawn (the schema row, and the model pair's children the model row draws itself, improvement 348); a forbidden row is drawn read-only (agent-ux todo 8).
+	expect(rows.map((r) => r.name)).toEqual(registry.filter((f) => !["schema", "model.provider", "model.modelId"].includes(f.name)).map((f) => f.name));
 	expect(rows.find((r) => r.name === "limits.raw")).toEqual({ kind: "forbidden", name: "limits.raw", label: "limits.raw", help: "" });
 	expect(rows.find((r) => r.name === "greeting")).toEqual({ kind: "field", name: "greeting", label: "greeting", help: "", widget: "text", type: "string", required: false, value: "안녕", own: false, origin: "package", originLabel: "패키지 기본값", clearable: false, unparsed: false });
 	expect(rows.find((r) => r.name === "limits")).toEqual({ kind: "group", name: "limits", label: "limits", help: "" });
@@ -2585,6 +2586,242 @@ test("agent-ux int: a brand-new create screen without a name shows what the new 
 		const detail = (await send({ method: "GET", path: `/api/agents/${created.body.id}` })).body;
 		expect(JSON.parse(agents.previewRequest(agents.editorState(detail, "agent")).body!)).toEqual({ source: agents.composeSource(agents.editorState(detail, "agent")) });
 	});
+});
+
+// ---- Improvement 348: the dedicated model is chosen from the gateway's model list (A06, A07); app.js wiring over a fake DOM. ----
+
+/** A DOM element as renderEditorRow needs it: children, attributes, listeners, the select/option properties; `all()` walks the subtree. */
+class ModelEl {
+	readonly children: ModelEl[] = [];
+	readonly attrs = new Map<string, string>();
+	readonly listeners = new Map<string, (() => void)[]>();
+	readonly dataset: Record<string, string> = {};
+	className = ""; id = ""; textContent = ""; htmlFor = ""; label = ""; value = ""; type = ""; disabled = false; required = false; selected = false; hidden = false;
+	onclick: (() => void) | null = null;
+	constructor(readonly tag: string, text = "", value = "") { this.textContent = text; this.value = value; }
+	append(...nodes: ModelEl[]): void { this.children.push(...nodes); }
+	setAttribute(name: string, value: string): void { this.attrs.set(name, String(value)); }
+	getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+	removeAttribute(name: string): void { this.attrs.delete(name); }
+	addEventListener(type: string, fn: () => void): void { this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]); }
+	fire(type: string): void { for (const fn of this.listeners.get(type) ?? []) fn(); }
+	all(): ModelEl[] { return this.children.flatMap((child) => [child, ...child.all()]); }
+}
+class ModelOption extends ModelEl { constructor(text: string, value: string) { super("option", text, value); } }
+
+const MODEL_OPTIONS = [
+	{ provider: "provider-a", id: "model-x", name: "Model X (A)" },
+	{ provider: "provider-b", id: "model-x", name: "Model X (B)" },
+	{ provider: "fake", id: "fake-1", name: "Fake 1" },
+];
+
+type ModelsState = { status: string; options: unknown[] | null; load: number };
+
+/** renderEditorRow of app.js over the fake DOM, with the editor's collaborators as spies; commitEditor stores the next state like the page does. */
+function modelRowRig(editor: ReturnType<typeof agents.editorState>, models: ModelsState) {
+	registerStrings(mainStrings);
+	const app = read("web/app.js");
+	const commits: ReturnType<typeof agents.editorState>[] = [];
+	const loads: number[] = [];
+	const refreshes: string[] = [];
+	const agentView = { load: 3, open: true, view: "editor", editor, models };
+	const document = { createElement: (tag: string) => new ModelEl(tag) };
+	const fns = appFunctions<{ renderEditorRow(row: unknown): ModelEl }>(app, ["renderEditorRow", "peSpan", "peButton"], {
+		document, Option: ModelOption, t, agentView,
+		commitEditor: (next: ReturnType<typeof agents.editorState>) => { commits.push(next); agentView.editor = next; },
+		refreshEditorRow: (_wrap: ModelEl, name: string) => { refreshes.push(name); },
+		peClearButton: () => new ModelEl("button", "clear"), renderSwitch: () => {}, renderSkillsControl: () => new ModelEl("div"), renderTargetsControl: () => new ModelEl("div"),
+		widgetValue: agents.widgetValue, setField: agents.setField, editorRows: agents.editorRows, modelSelection: agents.modelSelection, modelSelectValue: agents.modelSelectValue,
+		loadModelOptions: () => { loads.push(agentView.load); agentView.models = { status: "loading", options: null, load: agentView.load }; },
+		refreshModelRows: () => { refreshes.push("rows"); },
+		PROVIDER_LABELS: { "provider-a": "Provider A" },
+	});
+	const row = () => {
+		const found = agents.editorRows(agentView.editor).find((r) => r.kind === "field" && r.name === "model");
+		if (!found) throw new Error("model row missing");
+		return found;
+	};
+	const render = () => {
+		const wrap = fns.renderEditorRow(row());
+		const select = wrap.all().find((el) => el.tag === "select");
+		if (!select) throw new Error("model select missing");
+		const status = wrap.all().find((el) => el.tag === "p" && el.className === "pe-skills-status") ?? null;
+		return { wrap, select, status, retry: wrap.all().find((el) => el.tag === "button" && el.id === "pe-field-model-retry") ?? null, entries: select.children.filter((c) => c.tag === "option"), groups: select.children.filter((c) => c.tag === "optgroup").map((g) => [g.label, g.children.map((o) => [o.value, o.textContent])]) };
+	};
+	return { agentView, commits, loads, refreshes, render, app };
+}
+
+test("improvement 348 (A06): the model row is one select #pe-field-model over the header's provider groups with no provider text field; a choice commits the exact provider/id pair in one change, the empty entry clears it in one change, and the preview and draft requests never carry half a pair", () => {
+	const fresh = agents.setField(agents.setField(agents.editorState({ registry: REGISTRY, draftId: "abcdefghijkl" }, "new"), "name", "요약가"), "description", "d");
+	const rig = modelRowRig(fresh, { status: "ready", options: MODEL_OPTIONS, load: 3 });
+	const first = rig.render();
+	expect([first.select.id, first.select.className, first.select.disabled, first.select.value, first.status]).toEqual(["pe-field-model", "pe-input pe-select pe-model-select", false, "", null]);
+	expect(first.wrap.dataset.field).toBe("model");
+	expect(first.wrap.all().filter((el) => el.tag === "input" || el.tag === "textarea")).toEqual([]);
+	expect(first.entries.map((o) => [o.value, o.textContent, o.disabled])).toEqual([["", "(상속)", false]]);
+	expect(first.groups).toEqual([["Provider A", [["provider-a/model-x", "Model X (A)"]]], ["provider-b", [["provider-b/model-x", "Model X (B)"]]], ["fake", [["fake/fake-1", "Fake 1"]]]]);
+	// The list of this editor load is already here: no second request.
+	expect(rig.loads).toEqual([]);
+	// Choosing the same id under each provider in turn: one commit per choice, the chosen provider's pair, both keys in the source.
+	first.select.value = "provider-a/model-x";
+	first.select.fire("change");
+	expect([rig.commits.length, agents.fieldAt(rig.agentView.editor.own, "model")]).toEqual([1, { provider: "provider-a", modelId: "model-x" }]);
+	first.select.value = "provider-b/model-x";
+	first.select.fire("change");
+	expect([rig.commits.length, agents.fieldAt(rig.agentView.editor.own, "model"), rig.refreshes]).toEqual([2, { provider: "provider-b", modelId: "model-x" }, ["model", "model"]]);
+	expect(first.select.getAttribute("aria-invalid")).toBeNull();
+	const pairLines = "model:\n  provider: provider-b\n  modelId: model-x\n";
+	expect(frontmatter(agents.composeSource(rig.agentView.editor))).toContain(pairLines.trimEnd());
+	expect(parseAgentDefinition(agents.composeSource(rig.agentView.editor)).fields.model).toEqual({ provider: "provider-b", modelId: "model-x" });
+	// What the box and the autosave would send after each commit: both halves or none, never one.
+	for (const state of rig.commits) {
+		for (const body of [agents.previewRequest(state).body, agents.draftRequest(state).body]) {
+			if (typeof body !== "string") throw new TypeError("request body missing");
+			const payload: unknown = JSON.parse(body);
+			if (typeof payload !== "object" || payload === null || !("source" in payload) || typeof payload.source !== "string") throw new TypeError("request source missing");
+			const source = payload.source;
+			expect(/^model:\n  provider: \S+\n  modelId: \S+$/m.test(source) || !/^model/m.test(source)).toBe(true);
+		}
+	}
+	// Drawn again, the chosen entry is the selected one and the empty entry now clears; clearing is one commit that removes the override.
+	const chosen = rig.render();
+	expect([chosen.select.value, chosen.entries.map((o) => o.textContent)]).toEqual(["provider-b/model-x", ["(지우기)"]]);
+	chosen.select.value = "";
+	chosen.select.fire("change");
+	expect([rig.commits.length, agents.fieldAt(rig.agentView.editor.own, "model"), rig.agentView.editor.touched.has("model")]).toEqual([3, undefined, true]);
+	// A value the list does not carry is refused on the row and commits nothing.
+	chosen.select.value = "ghost/ghost-9";
+	chosen.select.fire("change");
+	expect([rig.commits.length, chosen.select.getAttribute("aria-invalid"), chosen.wrap.all().find((el) => el.className === "pe-error")?.textContent]).toEqual([3, "true", "목록에 있는 모델을 고르세요"]);
+	// The row asks for the list once when its editor load has none yet.
+	rig.agentView.models = { status: "idle", options: null, load: -1 };
+	const asking = rig.render();
+	expect([rig.loads, asking.select.disabled, asking.status?.children.map((c) => c.textContent)]).toEqual([[3], true, ["모델 목록을 불러오는 중입니다…"]]);
+	expect(rig.render().select.disabled).toBe(true);
+	expect(rig.loads).toEqual([3]);
+});
+
+test("improvement 348 (A07): a failed, empty or loading model list disables the model select alone with a status line and retry, keeps the saved pair as a selected disabled entry and every other edit, and a pair outside the list or half of one is shown by its identity", () => {
+	const source = "---\nname: 면접관\ndescription: d\nmodel:\n  provider: provider-b\n  modelId: model-x\n---\nbody\n";
+	const detail = { id: "abcdef01", name: "면접관", source, registry: REGISTRY, fields: { name: "면접관", description: "d", model: { provider: "provider-b", modelId: "model-x" } }, origins: { name: "agent", description: "agent", model: "agent" }, defaultsFields: {} };
+	const edited = agents.setField(agents.editorState(detail, "agent"), "description", "edited");
+	for (const [models, state, text, retried] of [
+		[{ status: "failed", options: null, load: 3 }, "failed", "모델 목록을 불러오지 못했습니다.", true],
+		[{ status: "loading", options: null, load: 3 }, "loading", "모델 목록을 불러오는 중입니다…", false],
+		[{ status: "ready", options: [], load: 3 }, "empty", "사용할 수 있는 모델이 없습니다.", true],
+	] as const) {
+		const rig = modelRowRig(edited, { ...models, options: models.options === null ? null : [...models.options] });
+		const view = rig.render();
+		expect([state, view.select.disabled, view.select.value, view.entries.map((o) => [o.value, o.textContent, o.disabled])]).toEqual([state, true, "saved", [["", "(지우기)", false], ["saved", "provider-b/model-x", true]]]);
+		expect([state, view.groups, view.status?.children[0]?.textContent, view.select.getAttribute("aria-describedby"), view.status?.getAttribute("role")]).toEqual([state, [], text, "pe-field-model-status", "status"]);
+		expect([state, view.retry !== null]).toEqual([state, retried]);
+		if (view.retry) {
+			view.retry.onclick?.();
+			expect([state, rig.loads, rig.refreshes]).toEqual([state, [3], ["rows"]]);
+		}
+		// Nothing was committed: the saved pair and the edited description stay exactly as they were.
+		expect([state, rig.commits, agents.fieldAt(rig.agentView.editor.own, "model"), rig.agentView.editor.own.description, rig.agentView.editor.dirty]).toEqual([state, [], { provider: "provider-b", modelId: "model-x" }, "edited", true]);
+	}
+	// A loaded list without the saved pair: choosing is open, the saved pair is a disabled selected entry that says it is not in the list.
+	const ghostDetail = { ...detail, source: source.replace("provider-b", "ghost").replace("model-x", "ghost-9"), fields: { ...detail.fields, model: { provider: "ghost", modelId: "ghost-9" } } };
+	const ghost = modelRowRig(agents.editorState(ghostDetail, "agent"), { status: "ready", options: MODEL_OPTIONS, load: 3 }).render();
+	expect([ghost.select.disabled, ghost.select.value, ghost.entries.map((o) => [o.value, o.textContent, o.disabled]), ghost.groups.length, ghost.status]).toEqual([false, "saved", [["", "(지우기)", false], ["saved", "ghost/ghost-9 (목록에 없음)", true]], 3, null]);
+	// Half a pair (a legacy entry) names its id and that it cannot be checked; choosing from the list replaces it with a whole pair in one commit.
+	const halfDetail = { ...detail, source: "---\nname: 면접관\ndescription: d\nmodel:\n  modelId: model-x\n---\nbody\n", fields: { ...detail.fields, model: { modelId: "model-x" } } };
+	const halfRig = modelRowRig(agents.editorState(halfDetail, "agent"), { status: "ready", options: MODEL_OPTIONS, load: 3 });
+	const half = halfRig.render();
+	expect([half.select.value, half.entries[1]?.textContent, half.entries[1]?.disabled]).toEqual(["saved", "?/model-x (확인 불가)", true]);
+	half.select.value = "provider-a/model-x";
+	half.select.fire("change");
+	expect([halfRig.commits.length, agents.fieldAt(halfRig.agentView.editor.own, "model"), agents.validateEditor(halfRig.agentView.editor)]).toEqual([1, { provider: "provider-a", modelId: "model-x" }, []]);
+	// Drawing the row never touches the state while the list is not ready, whatever the saved pair is.
+	expect(modelRowRig(agents.editorState(halfDetail, "agent"), { status: "failed", options: null, load: 3 }).render().entries[1]?.textContent).toBe("?/model-x (확인 불가)");
+});
+
+test("improvement 348 (A07): the model list answer lands only on the editor load that asked; an editor opened meanwhile asks again and the late answer, success or failure, is dropped", async () => {
+	const app = read("web/app.js");
+	const held: { resolve: (value: unknown) => void; reject: (error: unknown) => void }[] = [];
+	const requests: unknown[] = [];
+	const agentApi = (request: unknown) => { requests.push(request); return new Promise((resolve, reject) => { held.push({ resolve, reject }); }); };
+	const refreshed: string[] = [];
+	const applied = { resolvers: [] as (() => void)[] };
+	const agentView = { load: 5, open: true, editor: {}, models: { status: "idle", options: null as unknown[] | null, load: -1 } };
+	const fns = appFunctions<{ loadModelOptions(): void }>(app, ["loadModelOptions"], {
+		agentApi, agentView, refreshModelRows: () => { refreshed.push(`${agentView.models.status}:${(agentView.models.options?.[0] as { provider?: string } | undefined)?.provider ?? "-"}@${agentView.models.load}`); for (const resolve of applied.resolvers.splice(0)) resolve(); },
+	});
+	const nextRefresh = () => new Promise<void>((resolve) => applied.resolvers.push(resolve));
+	fns.loadModelOptions();
+	expect([agentView.models, requests]).toEqual([{ status: "loading", options: null, load: 5 }, [{ method: "GET", path: "/api/model" }]]);
+	// Another editor opened before the answer: it asks for its own list.
+	agentView.load = 6;
+	fns.loadModelOptions();
+	expect([agentView.models.load, held.length]).toEqual([6, 2]);
+	// The late answer of load 5 is dropped; the answer of load 6 lands and redraws the row once.
+	const landed = nextRefresh();
+	held[0]!.resolve({ options: [{ provider: "stale", id: "s", name: "s" }] });
+	held[1]!.resolve({ options: [{ provider: "fresh", id: "f", name: "f" }] });
+	await landed;
+	expect([agentView.models, refreshed]).toEqual([{ status: "ready", options: [{ provider: "fresh", id: "f", name: "f" }], load: 6 }, ["ready:fresh@6"]]);
+	// The same for a failure: a late refusal does not mark the new editor's list failed, the current one does (and only the row is redrawn, no state is touched).
+	agentView.load = 7;
+	fns.loadModelOptions();
+	agentView.load = 8;
+	fns.loadModelOptions();
+	const failed = nextRefresh();
+	held[2]!.reject(Object.assign(new Error("요청이 거절됐습니다 (HTTP 503)"), { status: 503 }));
+	held[3]!.reject(Object.assign(new Error("요청이 거절됐습니다 (HTTP 503)"), { status: 503 }));
+	await failed;
+	expect([agentView.models, refreshed.length, agentView.editor]).toEqual([{ status: "failed", options: null, load: 8 }, 2, {}]);
+	// A late success after a failure of the current load does not revive it either.
+	agentView.load = 9;
+	fns.loadModelOptions();
+	agentView.load = 10;
+	fns.loadModelOptions();
+	const settled = nextRefresh();
+	held[5]!.reject(new Error("down"));
+	await settled;
+	expect([agentView.models, refreshed.length]).toEqual([{ status: "failed", options: null, load: 10 }, 3]);
+	held[4]!.resolve({ options: [{ provider: "late", id: "l", name: "l" }] });
+	// An answer without a list is an empty list, never a guess. Its chain was queued after the late success above, so when it lands that
+	// success has run its course: one redraw for this load, none for the late one.
+	agentView.load = 11;
+	fns.loadModelOptions();
+	const empty = nextRefresh();
+	held[6]!.resolve({ current: null });
+	await empty;
+	expect([agentView.models, refreshed.length, refreshed.at(-1)]).toEqual([{ status: "ready", options: [], load: 11 }, 4, "ready:-@11"]);
+});
+
+test("improvement 348: both dictionaries carry the model row's status, retry, entry and refusal lines and app.js wires the row, the list loader and the row refresh", async () => {
+	for (const lang of ["en", "ko"] as const) {
+		for (const key of ["agents.model.loading", "agents.model.failed", "agents.model.empty", "agents.model.retry", "agents.model.keep", "agents.model.outside", "agents.model.partial", "agents.error.model.option", "agents.field.model.help", "agents.validation.model.pair"]) {
+			expect([lang, key, typeof agentStrings[lang][key as keyof typeof agentStrings.en]]).toEqual([lang, key, "string"]);
+		}
+	}
+	const app = read("web/app.js");
+	const row = appFunction(app, "renderEditorRow");
+	// The row commits through the one apply path (one setField per change) with the list-resolved pair, and asks for the list of its own editor load.
+	expect(row).toContain('} else if (row.widget === "model-select") {');
+	expect(row).toContain("if (agentView.models.load !== agentView.load) loadModelOptions();");
+	expect(row).toContain("const chosen = modelSelectValue(agentView.models.options, input.value);");
+	expect(row).toContain('apply(chosen.error ? input.value : chosen.value ?? "");');
+	expect(row.split("commitEditor(setField(agentView.editor, row.name, result.value));").length - 1).toBe(1);
+	expect(appFunction(app, "refreshModelRows")).toContain('#pe-form .pe-row[data-field="model"]');
+	expect(appFunction(app, "loadModelOptions")).toContain('agentApi({ method: "GET", path: "/api/model" })');
+	// The header's own selector is not touched by the editor's list: it keeps its own loader and change handler.
+	expect(app).toContain("modelSelect.onchange = async () => {");
+	// Given separate main and designated-conversation headers using the actual app code.
+	const mainHeader = wireModelHeader(app, "main");
+	const agentHeader = wireModelHeader(app, "agent-a");
+	// When each header reads its own model state.
+	await Promise.all([mainHeader.read(mainModel), agentHeader.read(scopedModel("agent-a"))]);
+	// Then main keeps the no-query GET while the agent uses its scoped GET and designation.
+	expect(mainHeader.requests.map(request => [request.url, request.init?.method ?? "GET"]))
+		.toEqual([["/api/model", "GET"]]);
+	expect(agentHeader.requests.map(request => [request.url, request.init?.method ?? "GET"]))
+		.toEqual([["/api/model?conv=agent-a", "GET"]]);
+	expect([mainHeader.select.value, mainHeader.select.disabled]).toEqual(["provider-a/model-x", false]);
+	expect([agentHeader.select.value, agentHeader.select.disabled]).toEqual(["provider-b/model-x", true]);
 });
 
 for (const guard of GUARDS) test(`agent web guard: ${guard.name}`, async () => await guard.run(modules));

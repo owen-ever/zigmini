@@ -24,3 +24,10 @@
 ## 비율
 
 새 시험 42건(merge-turn 24, merge-check 13, work.test 5) 중 뮤테이션 감시 시험 34건(merge-turn guards 21, merge-check guards 13) = 81%.
+
+## dev 합친 트리 (2026-11-20, origin/dev a75b1f38)
+
+- 9bce158b, 4e1eada5, d554746c가 들어간 dev를 합쳤습니다. 충돌: CHANGELOG.md, docs/patch-notes-next.md, src/work.ts import 줄(모두 양쪽 유지).
+- 합친 트리에서 찾은 결함(확인됨): 개선 357의 `delegatedOriginal`이 머지 예고를 위임 원본으로 보고 압축 보호 영수증을 붙였습니다. 357의 계약은 "알림에는 영수증 없음"입니다. `test/unit/compaction-original-input.guards.ts`에 시험을 더해 고치기 전 실패(`["delegated","delegated"]`)를 보이고, `isMergeNotice` 제외를 넣어 통과시켰습니다.
+- 뮤테이션: `compaction-original-input` 시드 14629659(8/8), 시드 230712977(8/8, 새 줄 `if (isMergeNotice(command.payload)) return null;` 삭제 변이가 죽음). 파일: `mutation-run-5-original-input.txt`, `mutation-run-6-original-input-all.txt`.
+- 새 시험 합계 43건 중 뮤테이션 감시 35건(81%).

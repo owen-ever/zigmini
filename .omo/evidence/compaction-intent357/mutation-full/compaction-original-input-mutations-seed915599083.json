@@ -1,0 +1,99 @@
+{
+  "seed": 915599083,
+  "candidates": 75,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 1708,
+  "results": [
+    {
+      "id": "src/hub.ts#return-change#0#return null;",
+      "file": "src/hub.ts",
+      "line": 2322,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: false == true",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2310,
+      "operator": "equality-flip",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason !== \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 194
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "file": "src/hub.ts",
+      "line": 2752,
+      "operator": "negation-removal",
+      "before": "\t\t\tconst original = !authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "after": "\t\t\tconst original = authored && originalText !== undefined && rt.clientInputIdentity && rt.originalInputProtection ? originalText : null;",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#return originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "file": "src/work.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\treturn originalInput({ inputId: command.id, origin: \"delegated\", receiptId: workCommandReceiptId(command.id), text: message });",
+      "after": "",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/engine/original-input.ts#return-change#0#if (fields.text === \"\") return null;",
+      "file": "src/engine/original-input.ts",
+      "line": 38,
+      "operator": "return-change",
+      "before": "\tif (fields.text === \"\") return null;",
+      "after": "\tif (fields.text === \"\") return \"context_changed\";",
+      "killedBy": "accepted body and decision answers retain receipt: definitely-unsent documents replay their body, not the document wrapper: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2319,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity !== true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 114
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin !== \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: original_input_invalid",
+      "verdict": "killed",
+      "ms": 155
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#skippedRequest: typeof fields.skippedRequest === \"boolean\" ? fields.skippedRequest : \"unknown\" }));",
+      "file": "src/hub.ts",
+      "line": 2311,
+      "operator": "literal-swap",
+      "before": "\t\t\tskippedRequest: typeof fields.skippedRequest === \"boolean\" ? fields.skippedRequest : \"unknown\" }));",
+      "after": "\t\t\tskippedRequest: typeof fields.skippedRequest === \"boolean\" ? fields.skippedRequest : \"live\" }));",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 187
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 3,
+  "original": {
+    "logical_path": "models/task-3-v3-01-checks.log",
+    "sha256": "095c0aee546274ec2c54ec84c370986817d83d77bd5c7f0337b99c12dca45650",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-checks.log",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "V3_01_red_and_intermediate_green",
+    "app_sha256_by_stage": {
+      "red": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+      "intermediate_green": "b026619ef7290c50fbf533904cfaa80c6d4a28882f49066d856522693909ff43"
+    },
+    "input": "A08 red 및 중간 U-A/typecheck/seed1789112287, pending 계측 만료, 중간 ARIA 관찰",
+    "command_or_surface": "원본의 모든 command 행을 observation.text에 그대로 포함",
+    "recorded_exits": {
+      "red": 1,
+      "intermediate_green": 0
+    }
+  },
+  "representation": {
+    "form": "complete_existing_command_excerpt_text",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "format": "existing_decisive_terminal_excerpt_not_full_raw_transcript",
+    "text": "V3-01 acceptance repair, same task3 attempt1 and executor attempt2.\nThese are decisive terminal excerpts. Original failures and successful receipts remain unchanged.\nEnvironment: task-3-v3-01-plan.json. Each command obtained its own fresh heavy lease.\n\n[before product repair]\nmonitor: mon_8WYRTNCXNGWK0W2W\ncommand: bun test test/unit/agent-model-web.test.ts -t A08\nguard: A08 dedicated blocks a programmatic change\nAssertionError: true !== false\nThe new separate designation node remained hidden in the old product.\n\nA08 a long designation has separate visible status and actual mismatch\nExpected: \"synthetic-model-with-a-long-name-that-must-not-hide-designated-status\"\nReceived: \"{\"key\":\"model.designated\",\"args\":{\"name\":\"synthetic-model-with-a-long-name-that-must-not-hide-designated-status\"}}\"\nThe old product still placed the required state inside the native option.\n\n2 pass\n16 filtered out\n2 fail\n4 expect() calls\nRan 4 tests across 1 file. [712.00ms]\nV3_COMMAND_EXIT=1\n\n[affected U-A after repair]\nmonitor: mon_SA2QAJ76V6E62EVB\ncommand: bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts test/unit/agent-model-web.test.ts\n125 pass\n0 fail\n1306 expect() calls\nRan 125 tests across 3 files. [255.00ms]\nV3_COMMAND_EXIT=0\n\n[typecheck after repair]\nmonitor: mon_2GGHB45FYZT6WF6T\ncommand: bun run typecheck\n$ tsc --noEmit\nV3_COMMAND_EXIT=0\n\n[fresh actual-source mutation]\nmonitor: mon_EC9Q4JTQQ95M2FTA\ncommand: bun test test/mutation/agent-model-web.test.ts\nMUTATION_SEED bundle=agent-model-web seed=1789112287 sample=12 candidates=16 excluded=0\nMUTATION_CONTROL ms=35 limit=10000\nMUTATION_RESULT bundle=agent-model-web seed=1789112287 killed=12/12 ms=942\n1 pass\n0 fail\n3 expect() calls\nRan 1 test across 1 file. [966.00ms]\nV3_COMMAND_EXIT=0\n\nRaw actual before/after mutations and killedBy:\nmutation/task-3-v3-01/2026-11-16T103743.692Z-agent-model-web-seed1789112287.json\nThe new designation-status-inversion was killed directly by A08, not by timeout.\nObserved distinct killing guards: A08 dedicated, A09 same-conversation generation, A10 main event, A12 provider mapping.\nTask3 new registrations remain 20; observed surveillance remains 4/20.\nThe whole A bundle remains 12/44. Existing cases were updated, not counted twice.\n\n[scope of the above green results]\nThe above first green and seed1789112287 bind the intermediate app hash:\nb026619ef7290c50fbf533904cfaa80c6d4a28882f49066d856522693909ff43.\nThe subsequent minimal aria-describedby correction changes that binding.\nFresh final-source checks will be recorded separately, not inferred from these successes.\n\n[observational failure preserved]\nThe first pending watcher ended with v3_state_deadline.\nThe actual wire response was PUT200, current provider-a/model-x, pending provider-a/model-y.\nThe actual DOM displayed Model X A and a separate pending Model Y A notice.\nThe watcher listened only for DOM mutations; the main event could render before the fetch recorder completed.\nThe corrected observer subscribes to both DOM changes and a response-recorded event before triggering actions.\nNo product timer, fallback, server or engine change was made for this observer error.\n\n[intermediate accessible-description observation]\nV3_ARIA_BEFORE {\"value\":\"provider-a/model-x\",\"describedBy\":\"model-designated model-pending\",\"designationHidden\":true,\"designationText\":\"(지정모델)\"}\nThe final product keeps only the existing model-pending description reference.\n"
+  },
+  "reference_map": [
+    {
+      "original_logical_reference": "task-3-v3-01-plan.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-plan.json",
+      "submitted": false
+    },
+    {
+      "original_logical_reference": "test/unit/agent-model-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-model-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "aac90030d6b3c75285696739484509d1c9f416d9",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/unit/agent-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "888895de4940af12ef9ef47e909c7390b4304b42",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/unit/agent-editor-update.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/unit/agent-editor-update.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "a3b375bd5db872e97f5015fa02e786779017cbd8",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "test/mutation/agent-model-web.test.ts",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "test/mutation/agent-model-web.test.ts",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "19d07d1278788927c2d5d799c1ad4112aeee4277",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    },
+    {
+      "original_logical_reference": "mutation/task-3-v3-01/2026-11-16T103743.692Z-agent-model-web-seed1789112287.json",
+      "availability": "retained_only",
+      "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/mutation/task-3-v3-01/2026-11-16T103743.692Z-agent-model-web-seed1789112287.json",
+      "submitted": false
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "중간 source의 성공·seed1789112287과 v3_state_deadline은 최종 source의 성공으로 승격하지 않습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

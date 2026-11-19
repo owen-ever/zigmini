@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- env "ZGW_OMO_BIN=" bun "$SCRATCH/before-package.ts" "~/Developer/zigmini-gateway-wt/compaction-intent357-d554746c" "$SCRATCH/root7" "$SCRATCH/m7.json"
+FAIL current candidate and runtime share exact patch bindings :: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+FAIL wrong manifest order bytes or launcher is rejected before runtime: the original patch before the thinking scope patch :: AssertionError [ERR_ASSERTION]: The input did not match the regular expression /patch_context_mismatch|patch_hunk_offset|engine_hash_mismatch/. Input:
+PASS wrong manifest order bytes or launcher is rejected before runtime: the payload patch before the thinking scope patch
+FAIL wrong manifest order bytes or launcher is rejected before runtime: a wrong patched hash of a new file :: Error: package_fixture_entry_missing:/core/session-manager.js
+PASS wrong manifest order bytes or launcher is rejected before runtime: a wrong pristine hash of a changed file
+FAIL wrong manifest order bytes or launcher is rejected before runtime: a manifest without a file the payload patch changes :: Error: package_fixture_entry_missing:/session-stream.js
+FAIL wrong manifest order bytes or launcher is rejected before runtime: a stock tree without a file the original patch changes :: Error: package_fixture_entry_missing:/core/lifecycle-delivery.js
+PASS wrong manifest order bytes or launcher is rejected before runtime: a manifest without the payload patch
+BEFORE_RESULT 3 pass 5 fail
+error: script "heavy" exited with code 1

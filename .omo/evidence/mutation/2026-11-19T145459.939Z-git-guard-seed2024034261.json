@@ -1,0 +1,121 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state, card, scan scopes)",
+  "seed": 2024034261,
+  "count": 10,
+  "candidates": 137,
+  "excluded": {},
+  "ms": 894,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#equality-flip#3#if (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 390,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "after": "\t\t\t\t\tif (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter !== \"e\") continue;",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/scan.ts#logical-flip#2#if (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "file": "src/cli/scan.ts",
+      "line": 79,
+      "operator": "logical-flip",
+      "before": "\tif (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") || switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "after": "\tif (guardScope && (values.has(\"--dev-ref\") || values.has(\"--exceptions\") && switches.has(\"--sync-hashes\"))) return fail(`--scope ${scope}`);",
+      "killedBy": "scan-guard-scopes-parse: --scope staged --exceptions x.txt",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "file": "src/security/git-guard.ts",
+      "line": 342,
+      "operator": "equality-flip",
+      "before": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "after": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub !== \"push\")) return \"git_environment_reset\";",
+      "killedBy": "bypass-commands-are-refused: env -i PATH=/usr/bin git push origin dev",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#1#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 391,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" && letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -C HEAD",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 390,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "after": "\t\t\t\t\tif (letter !== \"q\" || letter === \"v\" || letter === \"s\" || letter === \"e\") continue;",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "file": "src/security/git-guard.ts",
+      "line": 342,
+      "operator": "logical-flip",
+      "before": "\t\tif (call.envReset && (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "after": "\t\tif (call.envReset || (call.sub === \"commit\" || call.sub === \"push\")) return \"git_environment_reset\";",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 391,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter !== \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (call.sub === \"push\" && call.subArgs.some((arg) => arg === \"--no-verify\")) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 344,
+      "operator": "logical-flip",
+      "before": "\t\tif (call.sub === \"push\" && call.subArgs.some((arg) => arg === \"--no-verify\")) return \"no_verify\";",
+      "after": "\t\tif (call.sub === \"push\" || call.subArgs.some((arg) => arg === \"--no-verify\")) return \"no_verify\";",
+      "killedBy": "ordinary-commands-pass: git push -n origin dev",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#4#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 391,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter !== \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -t tmpl.txt",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "file": "src/security/git-guard.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "after": "\tif (code !== 1) return { kind: \"unable\", reason: code !== 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 9,
+  "original": {
+    "logical_path": "models/ui/task3-retained-evidence.json",
+    "sha256": "faec0756be26f414ffa4ab6bece963fcab7dfb47a45b4f20a6fe96d1e4e7a3e4",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-retained-evidence.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "historical_task3_header_before_V3_01",
+    "app_sha256": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1",
+    "input": {
+      "retained_capture_observations": [
+        "auth",
+        "readFailure"
+      ],
+      "network_records": 5
+    },
+    "command_or_surface": "기존 retained capture의 DOM/API와 served app digest",
+    "recorded_exit": "PUT503 뒤 GET200 및 scoped GET503를 보존. process exit는 이 JSON에 없음"
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "auth": {
+      "value": "provider-a/model-y",
+      "disabled": false,
+      "text": "Model Y A",
+      "note": "모델을 바꾸지 못했습니다: extension_request: auth_rejected",
+      "lang": "ko"
+    },
+    "readFailure": {
+      "value": "provider-b/model-x",
+      "disabled": true,
+      "text": "Model X B (지정모델)",
+      "note": "모델 목록을 불러오지 못했습니다: model_state_unavailable",
+      "lang": "ko"
+    },
+    "network": [
+      {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "PUT",
+        "status": 503,
+        "body": {
+          "error": "extension_request: auth_rejected"
+        }
+      },
+      {
+        "url": "/api/model",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-a",
+            "id": "model-y",
+            "name": "Model Y A"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwhvpk8mb",
+        "method": "GET",
+        "status": 200,
+        "body": {
+          "current": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "thinkingLevel": "medium",
+          "options": [
+            {
+              "provider": "provider-a",
+              "id": "model-x",
+              "name": "Model X A"
+            },
+            {
+              "provider": "provider-b",
+              "id": "model-x",
+              "name": "Model X B"
+            },
+            {
+              "provider": "provider-a",
+              "id": "model-y",
+              "name": "Model Y A"
+            }
+          ],
+          "pending": null,
+          "conv": "cmwhvpk8mb",
+          "source": "dedicated",
+          "dedicated": {
+            "provider": "provider-b",
+            "id": "model-x",
+            "name": "Model X B"
+          },
+          "sessionActive": true
+        }
+      },
+      {
+        "url": "/api/model?conv=cmwhvpk8mb",
+        "method": "GET",
+        "status": 503,
+        "body": {
+          "error": "model_state_unavailable"
+        }
+      }
+    ],
+    "served": "990c384fab73faa4675784721ec41d0d998a7ae42f076243795360a6f52f78b1"
+  },
+  "reference_map": [],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "served digest는 옛 header 바이트이며 최종 V3-01 바이트가 아닙니다. raw capture 경로와 발견값을 여기에서 새로 만들지 않습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

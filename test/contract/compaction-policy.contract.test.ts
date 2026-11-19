@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { messageReceiptId, originalInput } from "../../src/engine/original-input.ts";
 import { candidatePolicy, evidence, FACTS, seedCompaction, snapshot, workingProjection } from "../fixtures/compaction-policy.ts";
 import { startHarness } from "./harness.ts";
 
@@ -14,6 +16,18 @@ for (const boundary of ["below", "above", "overflow"] as const) {
 			const target = boundary === "overflow" ? policy.model.contextWindow - policy.geometry.reserveTokens + 1 :
 				policy.geometry.thresholdTokens + (boundary === "below" ? -1 : 1);
 			const seeded = await seedCompaction(h, `production-${boundary}.jsonl`, target);
+			// 357 keeps only gateway-receipted originals (a model-written <task-intent> is dropped). The seeded owner message
+			// that states the facts therefore carries the receipt the gateway sends beside clientInputId and the engine stores
+			// on that user entry. Message content and so the measured -1/+1 geometry stay unchanged.
+			const factText = `Build the public ledger. ${FACTS.join("\n")}`;
+			const receipt = originalInput({ inputId: crypto.randomUUID(), origin: "human", receiptId: messageReceiptId(1), text: factText });
+			const lines = readFileSync(seeded.path, "utf8").trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+			const factEntry = lines.find((entry) => entry.type === "message" &&
+				(entry.message as { role?: string; content?: unknown }).role === "user" &&
+				(entry.message as { content?: unknown }).content === factText);
+			if (!factEntry) throw new TypeError("seeded_fact_entry_missing");
+			factEntry.originalInput = receipt;
+			writeFileSync(seeded.path, `${lines.map((entry) => JSON.stringify(entry)).join("\n")}\n`);
 			const { sessionId } = await h.omo.command<{ sessionId: string }>("open_session", {
 				sessionPath: seeded.path, cwd: h.workDir, kind: "interactive", auto_title: false,
 			});
@@ -64,7 +78,14 @@ for (const boundary of ["below", "above", "overflow"] as const) {
 					expect(terminal.find((event) => event.accepted === true)?.reason).toBe("pre_prompt");
 				}
 				expect(records).toHaveLength(1);
+				// The facts come from the code-owned protected region, byte for byte, not from model output.
+				const summary = records[0]?.summary ?? "";
+				const region = summary.slice(0, summary.indexOf("</protected-original>"));
+				expect(summary.startsWith('<protected-original version="1"')).toBe(true);
+				expect(region.split("\n").filter((line) => line.startsWith("{")).map((line) => (JSON.parse(line) as { textBlocks: string[] }).textBlocks))
+					.toContainEqual([factText]);
 				for (const fact of FACTS) {
+					expect(region).toContain(fact);
 					expect(records[0]?.summary).toContain(fact);
 					expect(JSON.stringify([...requests].reverse().find((request) => !request.summary)?.messages)).toContain(fact);
 				}

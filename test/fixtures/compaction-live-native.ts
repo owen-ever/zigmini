@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { factPresence, firstAnswerProof, FOLLOWUP, LiveBudget, requireLive, selectLiveAccount, selectLiveModel, type LiveDriver } from "./compaction-live.ts";
+import type { Inspection, OriginalLiveDriver } from "./compaction-live-original.ts";
 import { assistantMetadata, jsonlRecords, LiveObserver, nativeItemHashes, record, safeModel } from "./compaction-live-boundaries.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
 
@@ -37,7 +38,7 @@ export async function loadLiveCredentials(dist: string, path: string, provider: 
 	return credentials;
 }
 /** The same exported CLI factory, AgentSession and RPC connection used by the real engine. */
-export async function createNativeDriver(input: NativeInput): Promise<LiveDriver> {
+export async function createNativeDriver(input: NativeInput): Promise<LiveDriver & OriginalLiveDriver> {
 	const { dist, temp, sharedAuthPath, budget, observer, signal, report } = input;
 	const core = `${dist}/core`;
 	const { ModelRuntime } = await import(`${core}/model-runtime.js`);
@@ -48,16 +49,23 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 	const { createRpcConnectionHandler } = await import(`${dist}/modes/rpc/connection-handler.js`);
 	const { estimateTokens, prepareCompaction } = await import(`${core}/compaction/compaction.js`);
 	const { resolvePromptSurface } = await import(`${core}/dynamic-prompt/build.js`);
+	const original357 = budget.options.scenario === "original357";
+	const renderProtectedOriginal: ((stored: unknown) => string) | undefined = original357
+		? (await import(`${core}/extensions/builtin/compaction/task-intent.js`)).renderProtectedOriginal : undefined;
 	const catalog = await import(Bun.resolveSync("@earendil-works/pi-ai/providers/all", core));
 	const agentDir = join(temp, "agent");
 	mkdirSync(agentDir, { recursive: true });
 	mkdirSync(join(temp, "sessions"));
 	// Only isolated files are written. The shared credential file is a read-only input.
 	writeFileSync(join(agentDir, "models.json"), JSON.stringify({ providers: {},
-		disabledProviders: [...catalog.builtinProviders().map((p: { id: string }) => p.id), "anthropic-subscription", "cursor-cli-oauth"]
+		// 5.1.51 (original357's candidate) registers one more builtin extension provider.
+		disabledProviders: [...catalog.builtinProviders().map((p: { id: string }) => p.id), "anthropic-subscription", "cursor-cli-oauth",
+			...(original357 ? ["vertex-garden"] : [])]
 			.filter((id: string) => id !== budget.options.provider) }));
 	writeFileSync(join(agentDir, "settings.json"), JSON.stringify({
-		compaction: { model: "auto", speculativeEnabled: false, idleCompactionEnabled: false },
+		// original357 has no budget for filler turns: keep only the newest reply so the receipted request is summarized,
+		// and switch off proactive compaction so only the two manual compactions can send a summary request.
+		compaction: { model: "auto", speculativeEnabled: false, idleCompactionEnabled: false, ...(original357 ? { keepRecentTokens: 1, enabled: false } : {}) },
 		snapshot: false,
 	}));
 	const credentials = await loadLiveCredentials(dist, sharedAuthPath, budget.options.provider, budget.options.accountLabel);
@@ -84,6 +92,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 			const result = original(requestModel, context, budget.options.provider === "chatgpt-subscription" ? { ...settings, transport: "sse" } : settings);
 			if (options.streamKind === "auxiliary") {
 				void result.result().then((message: Record<string, unknown>) => {
+					if (original357) observer.usage(message.usage);
 					report.summaryResponse = { stopReason: message.stopReason, observedModel: safeModel(message.responseModel),
 						diagnostic: assistantMetadata(message),
 						refused: record(message.stopDetails ?? {}).type === "refusal",
@@ -110,6 +119,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 	let originalRecords: { id: string; text: string }[] = [];
 	let originalMemoryRecords: { id: string; text: string }[] = [];
 	let compactResult: Record<string, unknown> = {};
+	let inspection: Inspection | undefined;
 	const handler = createRpcConnectionHandler(runtime, {
 		writeRaw(chunk: string) {
 			for (const line of chunk.split("\n").filter(Boolean)) {
@@ -176,15 +186,16 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		report.followupSha256 = sha256(FOLLOWUP);
 	} catch (error) { await close(); throw error; }
 	return {
-		async prompt(text) {
+		async prompt(text, params = {}) {
 			const ended = until((event) => event.type === "agent_end");
 			try {
-				await command("prompt", { message: text });
+				await command("prompt", { message: text, ...params });
 				await ended.promise;
 				await Promise.all(handler.pendingPrompts());
 				const messages: Record<string, unknown>[] = runtime.session.messages;
 				const assistant = messages.filter((message) => message.role === "assistant").at(-1);
 				report.lastAssistantDiagnostic = assistantMetadata(assistant);
+				if (original357) observer.usage(assistant?.usage);
 				requireLive(assistant?.stopReason === "stop", "assistant_not_normal_stop");
 				observer.observeModel(assistant.responseModel);
 				report.lastAssistantStop = assistant.stopReason;
@@ -196,6 +207,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		},
 		prepare() {
 			observer.phase = "compact";
+			delete report.summaryResponse;
 			originalPrefix = readFileSync(sessionFile(), "utf8");
 			const entries: { id: string }[] = manager.getBranch();
 			originalMemoryRecords = entries.map((entry) => ({ id: entry.id, text: JSON.stringify(entry) }));
@@ -205,6 +217,9 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 			const index = entries.findIndex((entry) => entry.id === preparation.firstKeptEntryId);
 			requireLive(index >= 0, "retained_entry_missing");
 			report.activeBefore = estimateActive();
+			const summarized = [...preparation.messagesToSummarize, ...(preparation.turnPrefixMessages ?? [])];
+			inspection = { summarized, retained: entries.slice(index),
+				inputTokens: summarized.reduce((sum: number, message: unknown) => sum + estimateTokens(message), 0) };
 			const proof = { summarizedFacts: factPresence(preparation.messagesToSummarize),
 				retainedFacts: factPresence(entries.slice(index)),
 				inputTokens: preparation.messagesToSummarize.reduce((sum: number, message: unknown) => sum + estimateTokens(message), 0) };
@@ -264,6 +279,17 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 				report.nativeEnvelope = { opaque: true, schema: details.schema, envelopeForwarded,
 					sameProvider: true, sameAccountOnActualNextRequest: true, provenancePresent: true };
 			} else report.nativeEnvelope = null;
+		},
+		inspect() {
+			requireLive(inspection, "history_not_compactable");
+			return inspection;
+		},
+		entries() {
+			return readFileSync(sessionFile(), "utf8").trimEnd().split("\n").map((line) => record(JSON.parse(line)));
+		},
+		render(stored) {
+			requireLive(renderProtectedOriginal, "scenario_render_unavailable");
+			return renderProtectedOriginal(stored);
 		},
 		close,
 	};

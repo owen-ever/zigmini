@@ -3093,6 +3093,10 @@ export class Store {
 		this.db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 	}
 
+	deleteSetting(key: string): void {
+		this.db.query("DELETE FROM settings WHERE key = ?").run(key);
+	}
+
 	/** A source occurrence is recorded even while disabled, making the eligibility boundary durable. */
 	recordReplyNotification(sessionPath: string, entryId: string, notification: ReplyNotification | null): void {
 		this.db.query("INSERT OR IGNORE INTO reply_notifications (session_path, entry_id, id, data) VALUES (?, ?, ?, ?)")

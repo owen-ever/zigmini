@@ -1,0 +1,387 @@
+{
+  "kind": "IndependentActualInputProbe",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T15:59:25.872Z",
+  "engine": "Aside official CLI; owned tab; actual served app",
+  "source_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+  "onboarding": "Dismissed through actual Skip button; no CSS hiding or overlay removal.",
+  "instrumentation": "Native textarea value descriptor delegates unchanged getter/setter; stack-origin counters observe pickSlashCommand assignments and effective sendText reads. Delegating WebSocket.send counts input.text. Delegating fetch observes real selector HTTP status. Actual app listeners and returns not replaced.",
+  "instrumentation_limit": "sendReads counts the value read after sendText transition/attachment early exits; not every function entry. Zero transport and unchanged menu/input corroborate no effective send.",
+  "repro": {
+    "safari": [
+      "compositionstart",
+      "input isComposing=true with /옵션",
+      "compositionend",
+      "keydown Enter or Tab isComposing=false",
+      "keyup same key",
+      "next separate keydown same key"
+    ],
+    "chrome": [
+      "compositionstart",
+      "input isComposing=true with /옵션",
+      "keydown229 isComposing=true",
+      "compositionend",
+      "second keydown Enter or Tab isComposing=false",
+      "keyup same key",
+      "next separate keydown same key"
+    ]
+  },
+  "results": [
+    {
+      "name": "safari confirm Enter",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": true,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari separate Enter",
+      "picks": 1,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari confirm Tab",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": true,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "safari separate Tab",
+      "picks": 1,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome confirm Enter",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": true,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome separate Enter",
+      "picks": 1,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome confirm Tab",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": true,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "chrome separate Tab",
+      "picks": 1,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "/옵션",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 229,
+          "isComposing": true,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Tab",
+          "keyCode": 9,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "ordinary send and recall",
+      "picks": 0,
+      "sendReads": 1,
+      "transport": 1,
+      "value": "Synthetic independent recall",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "ArrowUp",
+          "keyCode": 38,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "attachment confirm Enter",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "<synthetic selector>",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    },
+    {
+      "name": "attachment separate Enter",
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "value": "<synthetic selector>",
+      "menuOpen": false,
+      "events": [
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        },
+        {
+          "type": "keyup",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": false
+        },
+        {
+          "type": "keydown",
+          "key": "Enter",
+          "keyCode": 13,
+          "isComposing": false,
+          "prevented": true
+        }
+      ]
+    }
+  ],
+  "picker_http": [
+    {
+      "operation": "open",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "list",
+      "status": 200
+    },
+    {
+      "operation": "select",
+      "status": 202
+    }
+  ],
+  "attachment_scope": "Only existing synthetic attachment-qa.txt in own worktree selected. Commit Enter:0 selects; separate Enter:exactly1 select HTTP202. Removed by real Remove attachment-qa.txt button; no document submitted.",
+  "recall_scope": "One synthetic ordinary input.text frame,one effective send read,server message.user echo,then ArrowUp returned exact synthetic text. No successful model response claimed; known wire fixture native_binding_unavailable remains visible.",
+  "source": {
+    "status": 200,
+    "sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33"
+  },
+  "health": {
+    "status": 200,
+    "omo": "ready"
+  },
+  "safari_limit": "Synthetic browser event-order replay in Aside Chromium, not live OS IME or Safari.",
+  "producer_full_matrix_repeated": false,
+  "mobile_captures_repeated": false
+}

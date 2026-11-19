@@ -1,0 +1,120 @@
+$ bun host/heavy-slot.ts run test -- env "ZGW_OMO_BIN=$TMPDIR/zgw-contract-engine/5.1.51-81f644e27f9be9c4/omo/5.1.51-zgw.7/node_modules/.bin/omo" bun test test/contract/compaction-original.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/compaction-original.contract.test.ts:
+52 | 	expect(receipt).toMatchObject({ version: 1, origin: "human", inputId: prompt.clientInputId, textBlocks: [TEXT.trim()] });
+53 | 	const h = await startHarness({ compactionSettings: { keepRecentTokens: 64, speculativeEnabled: false, idleCompactionEnabled: false } });
+54 | 	try {
+55 | 		const sessionPath = join(h.sessionDir, "c1-original.jsonl");
+56 | 		const { sessionId } = await h.omo.command<{ sessionId: string }>("open_session", { sessionPath, cwd: h.workDir });
+57 | 		expect(await h.omo.command("get_state", { sessionId })).toMatchObject({ originalInputProtectionVersion: 1 });
+                                                               ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "originalInputProtectionVersion": 1,
++   "answeredUiRequests": [],
++   "atomicQueuedResume": true,
++   "autoCompactionEnabled": true,
++   "clientInputIdentity": true,
++   "contextUsage": {
++     "contextWindow": 128000,
++     "percent": 0,
++     "tokens": 0,
++   },
++   "cwd": "$TMPDIR/zgw-contract-dQTS2v/work",
++   "fastMode": false,
++   "favoriteModels": [],
++   "followUp": [],
++   "followUpMode": "one-at-a-time",
++   "holds": [],
++   "isBashRunning": false,
++   "isCompacting": false,
++   "isStreaming": false,
++   "lifecycle": {
++     "epoch": 0,
++     "epochOrigin": "automatic",
++     "holds": [],
++     "humanInputRevision": 0,
++     "persisted": false,
++     "restoring": false,
++     "role": "root",
++     "rootSessionId": "01a1f4ab-465f-7ffc-a249-14beb1760ff9",
++     "runPaused": false,
++     "selfSettleEligible": true,
++     "seq": 0,
++     "since": "2026-11-19T16:37:08.251Z",
++     "state": "done",
++     "waitingOn": {
++       "background": [],
++       "children": 0,
++       "human": [],
++     },
++   },
++   "messageCount": 0,
++   "model": {
++     "api": "openai-completions",
++     "baseUrl": "http://127.0.0.1:59805/v1",
++     "contextWindow": 128000,
++     "cost": {
++       "cacheRead": 0,
++       "cacheWrite": 0,
++       "input": 0,
++       "output": 0,
++       "unknown": true,
++     },
++     "id": "fake-1",
++     "input": [
++       "text",
++     ],
++     "maxTokens": 16384,
++     "name": "fake-1",
++     "provider": "fake",
++     "reasoning": true,
++   },
++   "ordered": [],
++   "pause": {
++     "pauseSeq": 0,
++     "records": [],
++   },
++   "paused": false,
++   "pausedHeldInputCount": 0,
++   "pausedNoticeCount": 0,
++   "pendingDialogs": [],
++   "pendingMessageCount": 0,
++   "pendingModelSwitch": null,
++   "pendingQuestions": [],
++   "projectTrusted": false,
++   "queueEpoch": "5ad78fef-6e45-4c53-b8c4-e3fcf8024ae5",
++   "retryAttempt": 0,
++   "runPaused": false,
++   "scopedModels": [],
++   "sessionFile": "$TMPDIR/zgw-contract-dQTS2v/gateway/omo-agent/sessions/c1-original.jsonl",
++   "sessionId": "01a1f4ab-465f-7ffc-a249-14beb1760ff9",
++   "sessionModelThinkingLevels": {
++     "fake/fake-1": "medium",
++   },
++   "steering": [],
++   "steeringMode": "all",
++   "thinkingLevel": "medium",
++   "thinkingLevelSource": "default",
++   "usageTotals": {
++     "cacheRead": 0,
++     "cacheWrite": 0,
++     "cost": 0,
++     "input": 0,
++     "output": 0,
++   },
+  }
+
+- Expected  - 1
++ Received  + 92
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/compaction-intent357-d554746c/test/contract/compaction-original.contract.test.ts:57:59)
+(fail) C1: a gateway-receipted input is stored, protected by compaction and sent once in the next provider request [2569.27ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [2.59s]
+error: script "heavy" exited with code 1

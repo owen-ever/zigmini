@@ -1,0 +1,19 @@
+# Final test:all on 3f689490 (origin/dev d14bf864 merged) failed 1 test: mutation-runner "bug133-a-verdict-removes-the-temp-dirs-the-guards-made".
+# Cause (confirmed): test/unit/git-guard.test.ts restored the environment with process.env = saved, which replaced the live process.env object.
+# After that, process.env.TMPDIR writes no longer reached os.tmpdir(), so childTemp() in the next test file returned the old temp dir.
+# Fix: withBaseEnv sets and restores only its keys on the live process.env. Order-fixed reproduction (one file, git guard tests then a tmpdir check):
+BEFORE FIX
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [513.74ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [177.31ms]
+Expected: "/tmp/zz-order-check"
+Received: "$TMPDIR"
+(fail) tmpdir follows process.env.TMPDIR after the git guard tests [0.16ms]
+ 2 pass
+ 1 fail
+
+AFTER FIX
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [491.60ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [170.56ms]
+(pass) tmpdir follows process.env.TMPDIR after the git guard tests [0.02ms]
+ 3 pass
+ 0 fail

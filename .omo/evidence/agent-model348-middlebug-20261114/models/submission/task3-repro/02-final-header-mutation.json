@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "kind": "Task3SubmittedEvidenceRepresentation",
+  "required_row": 2,
+  "original": {
+    "logical_path": "models/mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json",
+    "sha256": "3123c846304a476323f08c9419c852d6d72bdd83b330cd163f6ce32142d1ad81",
+    "retained_local_location": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json",
+    "original_unchanged": true
+  },
+  "observation_scope": {
+    "revision": "final_V3_01",
+    "app_sha256": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea",
+    "input": {
+      "seed": 1867813943,
+      "mutants": 12,
+      "watch_cases": 4,
+      "new_cases": 20
+    },
+    "command_or_surface": "bun test test/mutation/agent-model-web.test.ts",
+    "recorded_exit": 0
+  },
+  "representation": {
+    "form": "complete_JSON_value",
+    "new_execution": false,
+    "new_scan": false,
+    "original_raw_transcript_included": false,
+    "transformation": "JSON envelope only; the observation preserves the full original JSON value or existing text excerpt.",
+    "reference_semantics": "observation 안의 경로는 원본 logical namespace입니다. reference_map으로만 해석하며 이 파일 위치에 대한 직접 상대 경로가 아닙니다. command/code 안의 경로는 과거 실행 입력입니다."
+  },
+  "observation": {
+    "target": "web/app.js designated-model header",
+    "seed": 1867813943,
+    "count": 12,
+    "candidates": 16,
+    "excluded": {},
+    "control": {
+      "id": "control-web/app.js",
+      "file": "web/app.js",
+      "line": 1841,
+      "operator": "main-event-scope-removal",
+      "before": "\t\t\tif (state.current === \"main\") {",
+      "after": "\t\t\tif (state.current === \"main\") {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 30
+    },
+    "ms": 929,
+    "budgetMs": 120000,
+    "maxMutants": 12,
+    "results": [
+      {
+        "id": "web/app.js#main-event-scope-removal#0#if (state.current === \"main\") {",
+        "file": "web/app.js",
+        "line": 1841,
+        "operator": "main-event-scope-removal",
+        "before": "\t\t\tif (state.current === \"main\") {",
+        "after": "\t\t\tif (true) {",
+        "killedBy": "A10 main event refreshes an agent instead of painting main: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 33
+      },
+      {
+        "id": "web/app.js#negation-removal#0#modelDesignated.hidden = !designated;",
+        "file": "web/app.js",
+        "line": 2106,
+        "operator": "negation-removal",
+        "before": "\tmodelDesignated.hidden = !designated;",
+        "after": "\tmodelDesignated.hidden = designated;",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 31
+      },
+      {
+        "id": "web/app.js#equality-flip#1#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "file": "web/app.js",
+        "line": 2188,
+        "operator": "equality-flip",
+        "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "after": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source === \"global\")) {",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 30
+      },
+      {
+        "id": "web/app.js#logical-flip#0#if (load !== modelLoad || conv !== state.current) return;",
+        "file": "web/app.js",
+        "line": 2172,
+        "operator": "logical-flip",
+        "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+        "after": "\t\tif (load !== modelLoad && conv !== state.current) return;",
+        "killedBy": "A09 older same-conversation GET cannot win: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 31
+      },
+      {
+        "id": "web/app.js#equality-flip#0#const designated = source === \"dedicated\" ? info.dedicated : null;",
+        "file": "web/app.js",
+        "line": 2105,
+        "operator": "equality-flip",
+        "before": "\tconst designated = source === \"dedicated\" ? info.dedicated : null;",
+        "after": "\tconst designated = source !== \"dedicated\" ? info.dedicated : null;",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 30
+      },
+      {
+        "id": "web/app.js#designation-status-inversion#0#modelDesignated.hidden = !designated;",
+        "file": "web/app.js",
+        "line": 2106,
+        "operator": "designation-status-inversion",
+        "before": "\tmodelDesignated.hidden = !designated;",
+        "after": "\tmodelDesignated.hidden = Boolean(designated);",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 30
+      },
+      {
+        "id": "web/app.js#logical-flip#1#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "file": "web/app.js",
+        "line": 2188,
+        "operator": "logical-flip",
+        "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "after": "\tif (modelSelect.disabled || (state.current !== \"main\" || modelInfo.source !== \"global\")) {",
+        "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 33
+      },
+      {
+        "id": "web/app.js#equality-flip#0#if (state.current === \"main\") {",
+        "file": "web/app.js",
+        "line": 1841,
+        "operator": "equality-flip",
+        "before": "\t\t\tif (state.current === \"main\") {",
+        "after": "\t\t\tif (state.current !== \"main\") {",
+        "killedBy": "A10 main event refreshes an agent instead of painting main: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 32
+      },
+      {
+        "id": "web/app.js#provider-id-swap#0#const res = await fetch(\"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });",
+        "file": "web/app.js",
+        "line": 2198,
+        "operator": "provider-id-swap",
+        "before": "\t\tconst res = await fetch(\"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.provider, modelId: chosen.id }) });",
+        "after": "\t\tconst res = await fetch(\"/api/model\", { method: \"PUT\", headers: { \"content-type\": \"application/json\" }, body: JSON.stringify({ provider: chosen.id, modelId: chosen.id }) });",
+        "killedBy": "A12 main retains no-query PUT and exact provider pair: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 33
+      },
+      {
+        "id": "web/app.js#equality-flip#0#if (load !== modelLoad || conv !== state.current) return;",
+        "file": "web/app.js",
+        "line": 2172,
+        "operator": "equality-flip",
+        "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+        "after": "\t\tif (load === modelLoad || conv !== state.current) return;",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 31
+      },
+      {
+        "id": "web/app.js#generation-guard-deletion#0#if (load !== modelLoad || conv !== state.current) return;",
+        "file": "web/app.js",
+        "line": 2172,
+        "operator": "generation-guard-deletion",
+        "before": "\t\tif (load !== modelLoad || conv !== state.current) return;",
+        "after": "\t\t",
+        "killedBy": "A09 older same-conversation GET cannot win: Expected values to be strictly equal:",
+        "verdict": "killed",
+        "ms": 31
+      },
+      {
+        "id": "web/app.js#equality-flip#0#if (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "file": "web/app.js",
+        "line": 2188,
+        "operator": "equality-flip",
+        "before": "\tif (modelSelect.disabled || (state.current !== \"main\" && modelInfo.source !== \"global\")) {",
+        "after": "\tif (modelSelect.disabled || (state.current === \"main\" && modelInfo.source !== \"global\")) {",
+        "killedBy": "A08 dedicated blocks a programmatic change: Expected values to be strictly deep-equal:",
+        "verdict": "killed",
+        "ms": 30
+      }
+    ],
+    "survivors": [],
+    "newFunctionalCases": 20,
+    "watched": [
+      "A08 dedicated blocks a programmatic change",
+      "A09 older same-conversation GET cannot win",
+      "A10 main event refreshes an agent instead of painting main",
+      "A12 main retains no-query PUT and exact provider pair"
+    ],
+    "observedRatio": 0.2
+  },
+  "reference_map": [
+    {
+      "original_logical_reference": "web/app.js",
+      "availability": "available_in_HEAD",
+      "reference_role": "historical_command_or_mutation_source_path",
+      "repository_relative_path": "web/app.js",
+      "commit": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+      "git_blob_oid": "48910154ba6a0a625ee04149cc52cb01949a3579",
+      "note": "현재 커밋의 경로 존재를 확인했습니다. 중간 소스의 당시 바이트와 같다는 뜻은 아니며 observation_scope의 소스 hash를 따릅니다."
+    }
+  ],
+  "limits": [
+    "포장 단계에서 시험·변이·브라우저·엔진·S를 실행하지 않았습니다.",
+    "현재 HEAD의 경로/객체 확인은 옛 실행의 소스·ref·private input manifest를 새로 만들어 주지 않습니다.",
+    "retained_only 참조의 파일·픽셀·raw 로그는 제출본에 복제하지 않았으며 SHA만으로 그 관찰을 제출했다고 주장하지 않습니다.",
+    "control의 verdict=survived는 원본 그대로입니다. 변이 없는 control 기록이며 실제 mutant survivor 목록은 비어 있습니다."
+  ],
+  "integration_HOLD_released": false,
+  "procedural_acceptance_waived": false
+}

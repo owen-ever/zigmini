@@ -1,0 +1,55 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/agent-compaction.contract.test.ts test/contract/compaction-deadlock.contract.test.ts test/contract/compaction-policy.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/compaction-deadlock.contract.test.ts:
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"The model refused to complete the request","inputTokens":118056,"inputTokensSource":"estimate","requestSent":true}
+DEADLOCK_ADMISSION {"error":{"command":"prompt","code":"Context remains above the compaction threshold because compaction did not complete"},"events":[{"type":"queued"},{"type":"compaction_start","reason":"pre_prompt"},{"type":"extension_event"},{"type":"compaction_end","reason":"pre_prompt","accepted":false,"failure":{"kind":"refused","provider":"fake-summary","model":"fake-summary-1","error":"The model refused to complete the request","inputTokens":118056,"inputTokensSource":"estimate","requestSent":true}}],"requestKinds":["summary"]}
+(pass) bug 224: a required-compaction refusal closes only its input and manual rotation answers the next message [6541.90ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"The model refused to complete the request","inputTokens":118056,"inputTokensSource":"estimate","requestSent":true}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"The model refused to complete the request","inputTokens":118056,"inputTokensSource":"estimate","requestSent":true}
+(pass) bug 224: two real blocking failures rotate without close confirmation and detach late old-session output [5783.90ms]
+compaction_fallback {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown","route":"pre_prompt","skippedRequest":"unknown"}
+(pass) 357 contract change: a terminal provider summary failure applies the protected fallback and does not rotate [5477.96ms]
+
+test/contract/agent-compaction.contract.test.ts:
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (a): automatic compaction preserves the role and original MEMORY snapshot [5205.27ms]
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (b): manual compact succeeds, but an active answer refuses it without queuing [5122.86ms]
+AGENT_COMPACTION_QA overflow native-compaction=1 gateway-prompts=1 message-user-events=1 rotation=0
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (c): provider prompt-too-long compacts in the same session without gateway replay [4796.11ms]
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"The model refused to complete the request","inputTokens":105049,"inputTokensSource":"estimate","requestSent":true}
+compaction_failed {"failureKind":"refused","provider":"unknown","model":"unknown","error":"The model refused to complete the request","inputTokens":105049,"inputTokensSource":"estimate","requestSent":true}
+AGENT_COMPACTION_QA fresh-definition expected=31d65d6fcde1f4de2b28b72d3fccca395a40b8a4b54bef26426d577bd76edeac actual=31d65d6fcde1f4de2b28b72d3fccca395a40b8a4b54bef26426d577bd76edeac handoff=true auto-resend=false
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (d): consecutive failures retire the session and the next input uses fresh definition and memory [7588.98ms]
+compaction_fallback {"failureKind":"provider","provider":"unknown","model":"unknown","error":"unknown","inputTokens":"unknown","inputTokensSource":"unknown","requestSent":"unknown","route":"pre_prompt","skippedRequest":"unknown"}
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (d) 357 contract change: a terminal provider summary failure applies the fallback and keeps the session [5082.21ms]
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (e): forced size rotation opens the latest agent snapshot [5658.69ms]
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (e): forced compactions rotation opens the latest agent snapshot [5816.19ms]
+omo history read {"conv":"cmwnuhmua0","kind":"full","entries":134}
+omo history read {"conv":"cmwnuhmua0","kind":"since","entries":0}
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (f): gateway restart during compaction recovers the same native thread and agent context [5042.32ms]
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (g): rotation releases the old writer lock and the replacement acquires it [8390.70ms]
+AGENT_COMPACTION_CLEANUP hub-disconnected,store-closed,http-stopped,native-processes-drained,temp-root-removed
+(pass) agent (h): over-cap MEMORY warns in the conversation and still opens without truncation [4197.34ms]
+
+test/contract/compaction-policy.contract.test.ts:
+(pass) production registry geometry dispatches correctly at below [2555.47ms]
+(pass) production registry geometry dispatches correctly at above [2547.47ms]
+(pass) production registry geometry dispatches correctly at overflow [2545.20ms]
+SDK_DIAGNOSTIC {"starts":1,"errors":[]}
+(pass) real Claude adapter normal invalidates the resident only after accepted compaction [4459.11ms]
+SDK_DIAGNOSTIC {"starts":1,"errors":[]}
+(pass) real Claude adapter refusal invalidates the resident only after accepted compaction [4431.31ms]
+
+ 18 pass
+ 0 fail
+ 925 expect() calls
+Ran 18 tests across 3 files. [91.28s]

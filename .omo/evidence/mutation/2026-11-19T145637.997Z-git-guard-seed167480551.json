@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state, card, scan scopes)",
+  "seed": 167480551,
+  "count": 10,
+  "candidates": 125,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(claimed, { force: true });": "the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(target, { force: true }); }": "the path was created by the rename just before the read, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition"
+  },
+  "ms": 881,
+  "results": [
+    {
+      "id": "src/cli/scan.ts#equality-flip#6#if (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "file": "src/cli/scan.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base !== undefined || remote !== undefined) {",
+      "after": "\tif (scope === \"range\" ? tip === undefined || (base === undefined) === (remote === undefined) : tip !== undefined || base === undefined || remote !== undefined) {",
+      "killedBy": "scan-guard-scopes-parse: false == true",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "file": "src/security/git-guard.ts",
+      "line": 345,
+      "operator": "statement-deletion",
+      "before": "\t\tif (call.sub === \"commit\" && commitNoVerify(call.subArgs)) return \"no_verify\";",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: git commit --no-verify -m x",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return copy;",
+      "file": "src/security/git-guard.ts",
+      "line": 490,
+      "operator": "statement-deletion",
+      "before": "\treturn copy;",
+      "after": "",
+      "killedBy": "session-git-environment-round-trips: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 383,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "after": "\t\t\tif (arg === \"-a\" && arg === \"--all\") { all = true; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));",
+      "file": "src/security/git-guard.ts",
+      "line": 364,
+      "operator": "statement-deletion",
+      "before": "\treturn guardDirs.some((dir) => full === dir || full.startsWith(`${dir}/`));",
+      "after": "",
+      "killedBy": "eval-code-bypass-words: undefined == true",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#boolean-flip#0#if (arg === \"--\") return false;",
+      "file": "src/security/git-guard.ts",
+      "line": 307,
+      "operator": "boolean-flip",
+      "before": "\t\tif (arg === \"--\") return false;",
+      "after": "\t\tif (arg === \"--\") return true;",
+      "killedBy": "ordinary-commands-pass: git commit -m x -- file.txt",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 393,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter !== \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (letter === \"n\") return true;",
+      "file": "src/security/git-guard.ts",
+      "line": 311,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (letter === \"n\") return true;",
+      "after": "",
+      "killedBy": "bypass-commands-are-refused: git commit -nm x",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 383,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "after": "\t\t\tif (arg === \"-a\" || arg !== \"--all\") { all = true; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (code === 4) return { kind: \"disabled\" };",
+      "file": "src/security/git-guard.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\tif (code === 4) return { kind: \"disabled\" };",
+      "after": "",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

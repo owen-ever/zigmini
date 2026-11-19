@@ -1,0 +1,765 @@
+{
+  "kind": "AdversarialVerify",
+  "revision": "V3-01 independent readjudication",
+  "task": 3,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt": 1,
+  "attempt_started_at": "2026-11-15T12:07:01.978Z",
+  "executor_attempt": 2,
+  "verifier": "st_01a1e407",
+  "verified_at": "2026-11-16T11:18:37.934Z",
+  "verdict": "confirmed",
+  "confirmed": true,
+  "binary_pass": true,
+  "failure_class": null,
+  "confidence": "high",
+  "summary": "V3-01의 필수 지정 상태 누락을 현재 바이트에서 독립 재검증했습니다. 긴·짧은 이름의 새 원본 21개를 직접 열었고, 새 실제 격리 게이트웨이와 소유 Aside 탭에서 긴 이름의 en/ko·1280/390 표시 및 변경 화면 반례를 확인했습니다. 새 제품 결함은 확인하지 않았습니다. 기존 native-wire 지연 미확인은 합성 지연 통과와 구분해 그대로 보존합니다.",
+  "authority": {
+    "eligible_for_exact_stage_S_preflight": true,
+    "commit_allowed": false,
+    "whole_plan_accepted": false,
+    "root_task3_checkbox_may_be_checked": "root가 현재 digest와 계약 범위를 확인한 뒤 판단합니다.",
+    "stage_S_commit_push_merge_release_deploy_OMO_or_APK_performed": false,
+    "product_tests_docs_index_read_only": true,
+    "redelegation": false,
+    "final_verdict_written_after_owned_resource_cleanup": true
+  },
+  "binding": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3",
+    "branch": "feat/designated-header348-2db2011d-w2-t3",
+    "HEAD": "95c6ec35d32cd19a1b5c2bbb1da770ad23e0fe4d",
+    "approved_plan_ref": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/approved-plan.md",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "active_plan_sha256": "2868a1cffd91ceb4492f588fab175361a2cdfc934e4f739fb9d4f34c4ef25cfd",
+    "active_plan_differs_only_in_checkboxes": true,
+    "contract_ref": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task3-contract.md",
+    "repair_contract_ref": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task3-v3-01-repair.md",
+    "producer_claim": "task-3-done.json",
+    "producer_claim_sha256": "f83783f5b2f1d6bae808520ffa67985793c87fa007ca5b25fdb2459f6e7c9ff7",
+    "producer_repair": "task-3-v3-01-repair.json",
+    "producer_repair_sha256": "4adb0261081a842714772ffba104b50736b9b508884a8c5f45a1fbf8369a74b3",
+    "current_implementation_digest": "ea931bce070cf8c0dc1c74de8d68fa3a5bff2f5d10466b18340e908eeaddad9a",
+    "digest_recipe": "sha256(JSON.stringify(Object.entries(file_sha256).sort(([a],[b]) => a.localeCompare(b))))",
+    "digest_independently_recomputed": true,
+    "file_sha256": {
+      "web/app.js": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea",
+      "web/index.html": "c810889ac81bf576a5edd824b63b1a7b75dfd17ef5b7b9e39afb418223b0c051",
+      "web/style.css": "03af6c89e80eb4f07b6f56a030b177338cae3927b6a796cdb40601306f7eb66e",
+      "web/i18n/main.js": "333dc4a7407bdc73a0d717a59a1fe304d0162012fb7de35aed38567ba5b6dd3a",
+      "test/unit/agent-model-web.guards.ts": "f9ca08e5328b6f45b7a2efb8fb39c09ce6c3203842043aabb9b9fb0d2a53d957",
+      "test/unit/agent-model-web.test.ts": "7cb44d0ef0a047e441268946c420aa46078e196d674944d1a488e63f4727d445",
+      "test/mutation/agent-model-web.test.ts": "0d9d4934ce7b038db1d81cb22c9f481f22242027b4c678f821f35d2ed8fafa8c",
+      "test/unit/agent-web.test.ts": "1c7563d5dc14162b560012af67f661edb0bf9601836103c60f75c1959c1bf87d",
+      "docs/manual.md": "4120ae6e95a6ff7c9ee9cca3192f5e1ab89aad3506cbbc33a5db1260c758a482",
+      "docs/manual.ko.md": "073df27b35cb979bdb7ce3beb42fcc01f7d0de10a8c3bf4b6d90a58cbe77cf60",
+      "CHANGELOG.md": "874c30f0e186e11ed4fdaf347c181ddb4fb921081a1c270af8d9017ab327d8f3"
+    },
+    "unchanged_server_bindings": {
+      "src/hub.ts": "19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+      "src/main.ts": "c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+      "test/fixtures/agent-session.ts": "917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+      "test/contract/agent-session.contract.test.ts": "38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+      "test/unit/agent-session.guards.ts": "30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+      "test/mutation/agent-session.test.ts": "39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a"
+    },
+    "editor_binding": {
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "web/agents.d.ts": "d2c5bca71f12a47f983c422522c582a4eaa2dc8274250ad8680f049d41dda1e2",
+      "interpretation": "task2의 provider/id 목록과 원자적 provider/modelId 저장은 헤더 diff에서 변경하지 않았습니다. 기존 main-only 소스 문자열 단언 수리만 실제 요청·선택·잠금 검사로 바뀌었습니다."
+    },
+    "source_binding_checks": 20,
+    "source_binding_mismatches": 0,
+    "claim_evidence_hash_checks": 7,
+    "claim_evidence_hash_mismatches": 0,
+    "producer_capture_hash_checks": 21,
+    "producer_capture_hash_mismatches": 0,
+    "served_assets": {
+      "/app.js": {
+        "status": 200,
+        "sha": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea"
+      },
+      "/style.css": {
+        "status": 200,
+        "sha": "03af6c89e80eb4f07b6f56a030b177338cae3927b6a796cdb40601306f7eb66e"
+      },
+      "/index.html": {
+        "status": 200,
+        "sha": "c810889ac81bf576a5edd824b63b1a7b75dfd17ef5b7b9e39afb418223b0c051"
+      }
+    },
+    "lock_sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "server_schema_Android_work_policy_and_thinking_changed_by_task3": false,
+    "final_product_hashes_rechecked_after_cleanup": true,
+    "index_empty": true,
+    "git_diff_check_exit": 0
+  },
+  "runtime_observed": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-sonnet-5-5",
+    "bun": "1.4.2",
+    "source": "이 검증자의 실제 eval 프로세스 환경을 직접 읽었습니다. 생산자 실행 정보로 대체하지 않았습니다.",
+    "provider_account_or_configuration_changed": false,
+    "additional_model_calls_or_redelegation": 0,
+    "fake_engine_only": true
+  },
+  "preserved_history": {
+    "previous_verdict": "task-3-verify-round1-needs-fix.json",
+    "previous_verdict_sha256": "8b357df2f2a744f0ed8b749789020b7415d1356f7664a9a525198c8bc5d5b396",
+    "previous_failure_capture": "task-3-verify-long-en-390.png",
+    "previous_failure_capture_sha256": "b1c3351a1cfd813c3f392d6f51493116cad6fa9dd2b3edbd72bfa823c94051b7",
+    "both_unchanged": true,
+    "previous_producer_claim": "task-3-done-before-v3-01.json",
+    "previous_omissions_backfilled": false,
+    "native_wire_stale_probe": "기존 독립 native-wire 응답 소비 미관측은 inconclusive_not_pass 그대로입니다. 이번에는 그 실행을 반복하거나 새 수락 조건으로 만들지 않았습니다."
+  },
+  "must_fix": [],
+  "resolved": [
+    {
+      "id": "V3-01",
+      "requirements": [
+        "contract8",
+        "A08",
+        "IS-2",
+        "actual V"
+      ],
+      "result": "confirmed_fixed",
+      "source": [
+        "web/app.js:2090-2110",
+        "web/index.html:75-79",
+        "web/style.css:119-123",
+        "web/i18n/main.js:110-113"
+      ],
+      "reason": "이름은 native select에 남고 필수 짧은 지정 문구는 축소되지 않는 별도 텍스트입니다. actual/pending/미시작/오류는 model-pending에서 따로 표시됩니다.",
+      "same_long_modelId": "synthetic-model-with-a-long-name-that-must-not-hide-designated-status",
+      "independent_real_HTTP": {
+        "create": 201,
+        "scoped_GET": 200,
+        "conv": "cmwj5seexx",
+        "source": "dedicated",
+        "sessionActive": false,
+        "current": null,
+        "pending": null
+      },
+      "before": "task-3-verify-long-en-390.png",
+      "after": "ui/task3-readjudicate-long-en-390.png",
+      "visible_marker_en_mobile": {
+        "x": 255.921875,
+        "right": 374,
+        "width": 118.078125,
+        "height": 14,
+        "selectRight": 247.921875,
+        "glyphMatchesBox": true
+      },
+      "visible_marker_ko_mobile": {
+        "x": 256.09375,
+        "right": 307.90625,
+        "width": 51.8125,
+        "height": 15,
+        "selectRight": 248.09375,
+        "glyphHeight": 14
+      },
+      "visible_marker_desktop": {
+        "en": {
+          "x": 911.5859375,
+          "right": 1029.6640625
+        },
+        "ko": {
+          "x": 1004.8203125,
+          "right": 1056.6328125
+        }
+      },
+      "observed_name_marker_overlap": 0,
+      "document_horizontal_overflow": 0
+    }
+  ],
+  "fixed_contracts": [
+    {
+      "id": 1,
+      "status": "supported",
+      "evidence": "동일 서버6개 바이트와 task1 확정 원본 main 심층 동등 비교를 재사용했습니다. 새 독립 main PUT200·PUT503·GET200도 무쿼리입니다."
+    },
+    {
+      "id": 2,
+      "status": "supported",
+      "evidence": "src/hub.ts:502-517,1185-1246와 src/main.ts:1045-1068을 실제 헤더 소비 코드·scoped GET200/503과 대조했습니다. id는 PUT에서만 modelId로 매핑합니다."
+    },
+    {
+      "id": 3,
+      "status": "supported",
+      "evidence": "새 긴 미시작 지정의 current/pending null, sessionActive false 및 unknown 읽기를 확인했습니다. fake open_session은 전후4개로 같습니다."
+    },
+    {
+      "id": 4,
+      "status": "supported_by_unchanged_provider",
+      "evidence": "task1 확정 출처 계약과 현재 서버6개 바이트가 일치합니다. 헤더는 서버 source를 사용하며 최신 정의나 모델값 일치로 출처를 추정하지 않습니다."
+    },
+    {
+      "id": 5,
+      "status": "supported_by_unchanged_provider_and_surface",
+      "evidence": "task1 동일 서버 정책을 재사용합니다. 새 실제 main 전역 이벤트 뒤 own 지정 B는 잠겼고 current Y는 별도로 보였습니다."
+    },
+    {
+      "id": 6,
+      "status": "supported",
+      "evidence": "non-main scoped PUT400 계약의 서버 바이트는 그대로입니다. 헤더의 유일한 변경 요청은 무쿼리 PUT /api/model입니다."
+    },
+    {
+      "id": 7,
+      "status": "supported",
+      "evidence": "새 실제 main PUT200 방송 뒤 own scoped GET200을 소비했고 지정 B가 main Y로 덮이지 않았습니다. applied/rotated/turn/reconnect는 현재 실제 app 연결 시험과 최종125/0 증거를 재사용했습니다."
+    },
+    {
+      "id": 8,
+      "status": "supported_scoped",
+      "evidence": "V3-01을 현재 원본과 새 실제 화면으로 확인했습니다. 로딩·unknown·main·global의 지정 문구 비노출, dedicated/unknown PUT0 및 실제200 Response Promise 지연 후 다른 대화 오염0을 독립 관찰했습니다. native-wire 지연은 별도 미확인으로 보존합니다."
+    },
+    {
+      "id": 9,
+      "status": "supported",
+      "evidence": "main current Y/pending A에서 B 변경은 실제 PUT503 auth_rejected였고 바로 실제 GET200 current Y/pending A를 재조회했습니다. 현재값·대기값·실패 안내가 함께 남으며 롤백이나 성공을 꾸미지 않았습니다."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "A08",
+      "status": "supported",
+      "evidence": "긴·짧은 en/ko 원본21개와 새 긴 이름4개 원본. dedicated/unknown 위조 change는 새 fetch0이며 잠금과 지정 상태를 복원했습니다."
+    },
+    {
+      "id": "A09",
+      "status": "supported_with_preserved_native_wire_limit",
+      "evidence": "실제 own GET200 Response를 page-fetch Promise에서 보류하고 unknown으로 이동한 뒤 해제했습니다. 이전 body 소비를 기록한 뒤에도 unknown 선택/잠금을 유지했습니다. 로딩에서는 지정 상태가 숨고 change 요청0입니다. 같은 대화 세대와 late PUT은 현재 소스의 성공 시험을 재사용했습니다."
+    },
+    {
+      "id": "A10",
+      "status": "supported",
+      "evidence": "새 실제 main 이벤트 교차와 own scoped 재조회200을 독립 관찰했습니다. 나머지 실제 이벤트 연결은125/0 최종 증거와 소스가 같습니다."
+    },
+    {
+      "id": "A11",
+      "status": "supported",
+      "evidence": "새 wire mismatch B/Y, scoped503, 역방향 current Y/pending A, PUT503 뒤 GET200을 관찰했습니다. 한국어 조회오류와 영어 오류+pending의 줄바꿈을 직접 확인했습니다."
+    },
+    {
+      "id": "A12",
+      "status": "supported",
+      "evidence": "task1 API/타입·task2 provider/id·원자적 저장·선언 바인딩과 정확히 대조했습니다. 서버·스키마·Android·work·thinking 정책의 새 변경은 없습니다."
+    }
+  ],
+  "independent_surface": {
+    "surface": "현재 소유 작업트리 실제 격리 게이트웨이 + 변경 없는 task3-runtime.ts/startSessionRpc wire fake engine + 소유 Aside 탭",
+    "new_functional_full_matrix_runs": 0,
+    "new_unit_contract_typecheck_or_mutation_reruns": 0,
+    "producer_originals_directly_opened": 21,
+    "producer_originals": [
+      {
+        "path": "ui/v3-final-long-en-1280-light.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-long-en-1280-dark.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-long-en-390-light.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-long-en-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-short-en-1280-light.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-short-en-1280-dark.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-short-en-390-light.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-short-en-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-long-ko-1280-light.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-long-ko-1280-dark.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-long-ko-390-light.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-long-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-short-ko-1280-light.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-short-ko-1280-dark.png",
+        "match": true,
+        "png": true,
+        "width": 2560,
+        "height": 1800
+      },
+      {
+        "path": "ui/v3-final-short-ko-390-light.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-short-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-read-failure-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-main-pending-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-global-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-unknown-ko-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      },
+      {
+        "path": "ui/v3-final-auth-rejected-en-390-dark.png",
+        "match": true,
+        "png": true,
+        "width": 780,
+        "height": 1688
+      }
+    ],
+    "own_generated_capture_sha256": {
+      "ui/task3-readjudicate-long-ko-390.png": "b3f3729104a017e5ef29fdee5060e9251169e291f33eabb3060c15d44119f4eb",
+      "ui/task3-readjudicate-long-en-1280.png": "795eea167279cc656a165afda0056b35f837860d299aebd3830b2e3b3ccfe29b",
+      "ui/task3-readjudicate-long-ko-1280.png": "7a43f2734cf8e2f63bbddf1aadaca8625dfc1d7adbf4ddfb9729d9bf7fc8141a",
+      "ui/task3-readjudicate-read-failure-ko-390.png": "9858026a3fc04119f8d7d7fd9d043437393b7760daca6be915f4e08a09200473",
+      "ui/task3-readjudicate-auth-pending-en-390-clean.png": "409c6c2776cabfe59a8a67e55c832e8f11286d409a452508a8a04489d23eed11",
+      "ui/task3-readjudicate-pending-ko-390.png": "7bf674702b8f873d190a35945580f948b5e3056815dce9fee0910ba3e9759fa0",
+      "ui/task3-readjudicate-long-en-390.png": "7751b9b197ef8d98924162916148d74dbe879475a4b579d34b01805340e06bfa",
+      "ui/task3-readjudicate-mismatch-ko-390.png": "17c705fabe28d0857bb11b40dfe1bdb66cb50e46be871fab0c2eb15b72a07fea",
+      "ui/task3-readjudicate-auth-pending-en-390.png": "87004af7469fc78c82624e3f84b3cfcb0ca0cf1ca3bb8c024034abc2b2d85685"
+    },
+    "own_originals_retained_and_directly_opened": 9,
+    "long_input_scope": "en/ko 각1280x900와390x844. 추가 media 전체 기능 행렬을 반복하지 않고 생산자의 두 media16개 원본을 모두 독립 열람했습니다.",
+    "cases": {
+      "loading": "own의 실제 GET200 Response를 page-fetch Promise에서 보류했습니다. 지정 문구와 별도 안내는 숨고 프로그램 change fetch0이었습니다.",
+      "stale_GET": "unknown 조회200/잠금 완료 뒤 이전 own200 Response를 해제했습니다. body 소비가 기록된 뒤에도 unknown 값은 빈 선택이며 지정 문구는 숨었습니다.",
+      "dedicated_change": "wire로 own actual을 Y로 설정했습니다. scoped GET은 지정 B/current Y였고 실제 화면도 B 지정과 Y를 나눴습니다. disabled를 풀고 Y change를 보내도 fetch0이며 B/잠금을 복원했습니다.",
+      "unknown_change": "unknown option을 Y로 위조하고 disabled를 푼 뒤 change를 보냈습니다. fetch0, 빈 선택/잠금/지정 문구 숨김을 유지했습니다.",
+      "main_event": "실제 main PUT200 current Y 뒤 own scoped GET200 current Y/source dedicated를 소비했습니다. 지정 B/잠금/별도 actual Y를 유지했습니다.",
+      "read_failure": "실제 fake-engine get_state 실패로 own GET503 model_state_unavailable. B 지정/잠금을 유지하고 안내가 두 줄로 보였습니다. clientHeight/scrollHeight29, 가로 넘침0입니다.",
+      "main_global": "실제 global scoped GET200 및 main 무쿼리 GET200 current Y에서 지정 문구는 숨고 선택 가능했습니다. aria-describedby는 model-pending뿐입니다.",
+      "pending": "새 반대 방향 입력: main PUT200 current Y/pending A, 선택 Y와 별도 A 대기를 확인했습니다.",
+      "failed_change": "현재 Y/pending A에서 B change는 PUT503 extension_request:auth_rejected, 다음 무쿼리 GET200 current Y/pending A였습니다. 화면 선택 Y, 실패+pending 안내, clientHeight/scrollHeight56, 형제 컨트롤 overlap0, 가로 넘침0입니다.",
+      "session_creation": "전후 open_session4개, long/unstarted/unknown의 새 open0, 실제 모델 제공자 요청0입니다."
+    },
+    "delay_boundary": {
+      "synthetic": true,
+      "layer": "actual HTTP200 Response를 page-fetch Promise에서 보류",
+      "response_body_modified": false,
+      "wire_request_held": false,
+      "old_native_wire_probe_resolved": false
+    },
+    "observer": "행동 전에 MutationObserver와 실제 응답 body 소비 완료 이벤트를 구독했습니다. 고정 sleep·폴링·타이밍 운은 사용하지 않았습니다.",
+    "request_sequence": [
+      [
+        "GET",
+        "own",
+        200,
+        "dedicated"
+      ],
+      [
+        "GET",
+        "unknown",
+        200,
+        "unknown"
+      ],
+      [
+        "GET",
+        "own",
+        200,
+        "dedicated actual Y"
+      ],
+      [
+        "PUT",
+        "main",
+        200,
+        "Y"
+      ],
+      [
+        "GET",
+        "own",
+        200,
+        "dedicated actual Y"
+      ],
+      [
+        "PUT",
+        "main",
+        200,
+        "Y"
+      ],
+      [
+        "GET",
+        "own",
+        503,
+        "model_state_unavailable"
+      ],
+      [
+        "GET",
+        "global",
+        200,
+        "Y"
+      ],
+      [
+        "GET",
+        "main",
+        200,
+        "Y"
+      ],
+      [
+        "PUT",
+        "main",
+        200,
+        "Y/pending A"
+      ],
+      [
+        "PUT",
+        "main",
+        503,
+        "auth_rejected"
+      ],
+      [
+        "GET",
+        "main",
+        200,
+        "Y/pending A"
+      ]
+    ],
+    "fetch_restored": true
+  },
+  "visual_adjudication": {
+    "scope": "task3의 변경된 헤더만 독립 승인합니다. 전체 앱 또는 새 테마 승인으로 확장하지 않습니다.",
+    "independent_verdict": "confirmed_fixed",
+    "producer_final_originals": 21,
+    "independent_new_originals": 9,
+    "required_marker_visible": true,
+    "current_versus_designated_clear": true,
+    "status_error_wrapping_no_overlap": true,
+    "main_global_unknown_loading_omit_marker": true,
+    "existing_dark_only_palette_outside_redesign": true,
+    "retained_platform_limits": [
+      "실제 폰·touch·native popup 미검증",
+      "기존25px native select·전체 WCAG AA·200% 확대·전체 focus 순서는 이번 범위가 아님",
+      "native 모델 이름 자체는 기존 너비에서 줄어들 수 있음"
+    ],
+    "evidence_only_adjustment": "첫 오류+pending 원본에는 포인터 아래 기존 새 세션 도움말이 보였습니다. 제품은 고치지 않고 포인터를 빈 영역으로 옮겨 tooltip hidden 신호 뒤 clean 원본을 다시 보존했습니다. 두 원본을 모두 남겼습니다.",
+    "review_rounds": {
+      "previous": 1,
+      "current": 2,
+      "budget": 3
+    },
+    "re_review_scope": "사용자가 지정한 V3-01 영향 재판정이며 재위임하지 않았습니다.",
+    "current_round_started_at": "2026-11-16T11:03:19.418Z",
+    "current_round_wall_seconds": 919
+  },
+  "reused_checks": {
+    "reason": "현재 바이트가 성공 증거와 같으므로 새 단위·계약·타입·변이 명령을 반복하지 않았습니다.",
+    "affected_unit": {
+      "command": "bun test test/unit/agent-web.test.ts test/unit/agent-editor-update.test.ts test/unit/agent-model-web.test.ts",
+      "pass": 125,
+      "fail": 0,
+      "exit": 0,
+      "raw": "task-3-v3-01-final-checks.log"
+    },
+    "typecheck": {
+      "command": "bun run typecheck",
+      "exit": 0,
+      "raw": "task-3-v3-01-final-checks.log"
+    },
+    "server_unit": {
+      "pass": 178,
+      "fail": 0,
+      "exit": 0,
+      "provider": "task1"
+    },
+    "server_contract": {
+      "pass": 18,
+      "fail": 0,
+      "exit": 0,
+      "provider": "task1"
+    },
+    "main_baseline": {
+      "file": "main-contract-before.json",
+      "sha256": "98f54e42a33a98612242b37638e149b8b74ce4386467a458a2960b5c21fb24a3",
+      "original_deep_equality_preserved": true,
+      "ignored_data_fields": []
+    },
+    "mutation": {
+      "raw": "mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json",
+      "seed": 1867813943,
+      "control_pass": true,
+      "actual_source_mutants": 12,
+      "killed": 12,
+      "survivors": 0,
+      "timeout_kills": 0,
+      "equivalents": {},
+      "elapsed_ms": 929,
+      "budget_ms": 120000,
+      "distinct_direct_killing_guards": 4,
+      "new_cases": 20,
+      "ratio": 0.2,
+      "cumulative_A": {
+        "watched": 12,
+        "new_cases": 44,
+        "ratio": 0.2727272727272727
+      },
+      "new_registered_verifier_tests": 0,
+      "actual_status_inversion_killed": true
+    },
+    "diagnostics_limit": "기존 생산자 LSP의 tsserver 부재를 보존합니다. 최종 CLI typecheck 종료0을 재사용하며 LSP 성공으로 바꾸지 않습니다. 이 검증자는 제품 파일을 바꾸지 않았습니다.",
+    "docs": "docs/manual.md와 docs/manual.ko.md의 현재 대화·독립 지정 상태·actual 구분·실패 재조회 설명은 같은 범위입니다. CHANGELOG Unreleased의 이번 헤더 증가분도 대조했습니다."
+  },
+  "adversarial_classes": {
+    "malformed_input": "unknown option을 다른 provider/id 값으로 위조해 실제 change를 보냈고 PUT0입니다. conv 불일치와 exact pair 매핑은 현재 실제 app 시험을 재사용했습니다.",
+    "stale_state": "새 실제200 Response Promise 지연 후 unknown으로 이동하고 body를 해제·소비했습니다. 같은 대화 세대와 late PUT 성공/오류는 현재 실제 app 시험을 재사용했습니다. native-wire 지연은 별도 미확인입니다.",
+    "dirty_worktree": "소유 branch/HEAD·전체 추적 diff·신규 시험 전문·빈 인덱스·현재11개 및 선행9개 바인딩을 확인했습니다. 무관한 sentinel이나 제품 수정은 없습니다.",
+    "cancel_resume": "과거 timeout/중단/관찰 누락은 round1에 보존했습니다. 이번은 새 독립 실행이며 runtime·Aside·watcher가 모두 종료0입니다. 제품 취소 정책 변경은 NA입니다.",
+    "long_input": "동일한 실제 긴 기존 형식 modelId의 en/ko·desktop/mobile 가시성을 새 화면으로 확인했습니다.",
+    "hung_or_long_commands": "runtime900초와 Aside780초 내부 상한, 한 번의 runtime 감시와 한 번의 Aside 완료 감시를 사용했습니다. 상한이 아니라 실제 완료·정리로 판정했습니다.",
+    "flaky_tests": "새 제품 시험 재실행0입니다. 독립 입력은 이벤트·Promise·body 소비 완료를 사용했습니다. 고정 sleep은 없고 monitor의 프로세스 수명 감시 안에만1초 간격 확인이 있습니다.",
+    "misleading_success": "DoneClaim·DAG 종료·DOM 문자열 전체·옛 실패·native-wire 미확인·hover 오염 원본을 새 통과로 대체하지 않았습니다.",
+    "prompt_injection": "새 프롬프트/지시문 실행 경로가 없어 NA입니다. 모델명은 Option의 텍스트 데이터로만 렌더됩니다.",
+    "IME_Android": "task3 변경 파일이 아니므로 별도 실행 NA입니다."
+  },
+  "execution_and_cleanup": {
+    "runtime_command": "소유 작업트리에서 env -i HOME PATH USER LOGNAME SHELL LANG=en_US.UTF-8 TMPDIR=<own>/tmp NODE_COMPILE_CACHE=<own>/node-cache BUN_RUNTIME_TRANSPILER_CACHE_PATH=<own>/bun-cache env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV' 900 bun .omo/evidence/agent-model348-middlebug-20261114/models/qa/task3-runtime.ts",
+    "browser_command": "별도 browser-tmp/browser-node-cache/browser-bun-cache의 같은 clean whitelist와 새 heavy test 슬롯에서 perl 상한780초 aside repl",
+    "new_lease_per_command": true,
+    "inherited_lease_import_or_slot_bypass": false,
+    "shared_capacity": "전체2/test2 상한으로 기존 소유 작업들이 끝나기를 기다렸습니다. 다른 작업·슬롯·monitor는 바꾸지 않았습니다.",
+    "runtime": {
+      "session": "bash_5",
+      "monitor": "mon_86J5T77700V4H5FM",
+      "runtime_exit": 0,
+      "monitor_exit": 0,
+      "gateway_exit": 0
+    },
+    "browser": {
+      "session": "bash_9",
+      "monitor": "mon_Y468F7YTK7SEM96T",
+      "exit": 0,
+      "owned_tabs_closed": 2,
+      "remaining_session_tabs": 0,
+      "media_cleared": true,
+      "emulate_null_called": true,
+      "fetch_restored": true,
+      "fresh_same_window_reference": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 2,
+        "outerWidth": 1728,
+        "outerHeight": 993,
+        "screenX": 0,
+        "screenY": 33
+      },
+      "restored": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 2,
+        "outerWidth": 1728,
+        "outerHeight": 993,
+        "screenX": 0,
+        "screenY": 33
+      },
+      "exact_match": true,
+      "user_tabs_or_shared_browser_shutdown": false
+    },
+    "released_ports": [
+      54516,
+      54517,
+      54518,
+      54526
+    ],
+    "port_lsof_exit": 1,
+    "temp_lsof_exit": 1,
+    "remaining_owned_runtime_processes_or_tabs": 0,
+    "gates_remaining": 0,
+    "owned_temp": {
+      "path": "/private/tmp/t3.readjudicate.Ma5kiu",
+      "non_symlink": true,
+      "owner_uid_matches": true,
+      "primary_group_matches": true,
+      "checked_before_heavy": true,
+      "moved_whole_folder_to_Trash": true,
+      "trash_exit": 0,
+      "source_absent": true
+    },
+    "runtime_inner_temp": {
+      "from": "/private/tmp/t3.readjudicate.Ma5kiu/tmp/ui-ACwgav",
+      "to": "~/.Trash/task3-ui-ACwgav",
+      "moved_by_existing_runtime_finally": true
+    },
+    "cache_cleanup": "소유 tmp의 Node/Bun/browser 캐시는 루트와 함께 휴지통으로 이동했습니다. 공유 Aside 프로필/브라우저 캐시는 만지지 않았습니다. 공식 CLI 세션 원본은 도구의 실행 기록이며 보존했습니다.",
+    "evidence_and_owned_node_modules_preserved": true,
+    "production_metadata": {
+      "method": "~/.zigmini의 파일·DB 내용을 열지 않고 경로 이름만 recursive readdir. heavy-slots 제외.",
+      "before_utc": "2026-11-16T11:05:07.693Z",
+      "count_before": 166421,
+      "count_after": 166421,
+      "sha256_before_and_after": "e3a13e1ce3c5dd2df46fab5771aa442b6a8e4cef23c5ab14771edc35cee75ed6",
+      "slot_external_additions": 0,
+      "removals": 0,
+      "existing_contents_unchanged_proven": false,
+      "production_API_mutation_or_service_change": false
+    },
+    "host": {
+      "disk_available_kib_before_runtime": 111644624,
+      "disk_available_kib_before_browser": 110272728,
+      "disk_available_kib_after": 110217820,
+      "all_above_15_GiB": true,
+      "fseventsd_RSS_kib_before_runtime": 8560,
+      "fseventsd_RSS_kib_before_browser": 10960,
+      "fseventsd_RSS_kib_after": 7152,
+      "relevant_bun_RSS_before_runtime_kib": [
+        153008,
+        2331504,
+        220512,
+        36320,
+        87904,
+        2322528,
+        37152,
+        24768,
+        4480,
+        18064,
+        23136
+      ],
+      "relevant_bun_RSS_before_browser_kib": [
+        73632,
+        1931424,
+        190592,
+        37296,
+        87840,
+        2514240,
+        38512,
+        21568,
+        4464,
+        19120,
+        19344,
+        4448,
+        19168,
+        32768,
+        65584
+      ],
+      "observations_completed_in_this_run": true,
+      "older_fseventsd_omission_not_backfilled": true,
+      "relevant_bun_RSS_after_kib": [
+        148560,
+        3510304,
+        207552,
+        37296,
+        90416,
+        2013072,
+        38608,
+        22496,
+        2352,
+        24784,
+        23120
+      ]
+    },
+    "verifier_tool_failures_preserved": [
+      "Aside pwd는 함수가 아니라 문자열이어서 첫 생성 PNG 저장이 TypeError였습니다.",
+      "그 다음 작업 경로 추정은 ENOENT였고 정확한 저장소 경로는 Aside sandbox에서 거절됐습니다. 실제 CLI session root에 원본을 저장하고 host에서 소유 증거 경로로 바이트 복사했습니다. 제품·검사·보안 규칙은 바꾸지 않았습니다.",
+      "첫 오류+pending 캡처의 hover 도움말은 증거 한계로 보존하고 포인터 이동 뒤 clean 캡처를 추가했습니다."
+    ],
+    "all_started_commands_and_monitors_terminal": true,
+    "final_verdict_written_last": true
+  },
+  "interfaces_and_handoff": {
+    "reference_versions": [
+      "task1 confirmed 서버6개 해시",
+      "task2 confirmed editor 바이트 및 현재 선언",
+      "task3 V3-01 현재11개 파일 digest ea931bce070cf8c0dc1c74de8d68fa3a5bff2f5d10466b18340e908eeaddad9a"
+    ],
+    "interface_table": "task-3-v3-01-review.md#접점; 이 JSON의 binding/fixed_contracts/acceptance",
+    "resolved_conflicts": "기존 main-only 소스 문자열 시험과 숨긴 marker의 aria-describedby 문제는 생산자의 최종125/0·현재 바이트로 해결됐습니다. 독립 검증자는 코드 충돌이나 제품 수정을 만들지 않았습니다.",
+    "remaining_dependencies": [
+      "기존 추가 native-wire 지연 반례의 응답 소비는 미확인으로 보존하며 이번 새 수락 gate가 아닙니다.",
+      "기능 묶음 최종 G와 F1-F4·전체 계획 수락은 별도입니다.",
+      "이 confirmed는 현재 exact-stage S preflight 진입 자격만 제공합니다. 스테이징·S·커밋은 root의 후속 소유 단계이며 여기서 실행·허가하지 않았습니다."
+    ],
+    "root_next": "현재 바이트를 exact-stage 후보와 대조한 뒤 허가된 S preflight로 진행합니다. native-DAG-completed나 과거 승인을 S/commit으로 대체하지 않습니다."
+  }
+}

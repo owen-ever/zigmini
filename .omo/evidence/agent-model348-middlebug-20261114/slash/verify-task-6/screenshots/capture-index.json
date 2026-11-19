@@ -1,0 +1,475 @@
+{
+  "kind": "IndependentOriginalCaptureIndex",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "8 original desktop PNGs retained and directly opened before Aside exit",
+  "source_app_sha256": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+  "captured_new_provenance": true,
+  "historical_original_hashes_reused": false,
+  "viewport": {
+    "width": 1280,
+    "height": 900,
+    "dpr": 2
+  },
+  "pngs": [
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-option.png",
+      "scheme": "light",
+      "lang": "en",
+      "command": "/옵션",
+      "observed_at": "2026-11-14T15:58:16.586Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "value": "/옵션",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-light-1280-option.png",
+      "sha256": "40e4388ac636743fde07934e1e981c1ba38a1df6e21da5610f213c11e83fb1b4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 470254,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-device.png",
+      "scheme": "light",
+      "lang": "en",
+      "command": "/기기",
+      "observed_at": "2026-11-14T15:58:16.717Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "value": "/기기",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 760,
+            "width": 726,
+            "height": 30,
+            "top": 760,
+            "right": 1259,
+            "bottom": 790,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-light-1280-device.png",
+      "sha256": "1d3b92a6f12a8fe37b856e2fa356f3d4771861a66b63f5e1d28abe8d4f19b65e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 469137,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-option.png",
+      "scheme": "dark",
+      "lang": "en",
+      "command": "/옵션",
+      "observed_at": "2026-11-14T15:58:16.840Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "value": "/옵션",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-dark-1280-option.png",
+      "sha256": "b96607e41f780a71fde8ba5ccd3731da10347ac2ed8d876a79f474f42fa7f5a1",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 452884,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-device.png",
+      "scheme": "dark",
+      "lang": "en",
+      "command": "/기기",
+      "observed_at": "2026-11-14T15:58:16.966Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "value": "/기기",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 760,
+            "width": 726,
+            "height": 30,
+            "top": 760,
+            "right": 1259,
+            "bottom": 790,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 790,
+            "width": 726,
+            "height": 30,
+            "top": 790,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 732.09375,
+        "y": 839,
+        "width": 459.640625,
+        "height": 33,
+        "top": 839,
+        "right": 1191.734375,
+        "bottom": 872,
+        "left": 732.09375
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-en-dark-1280-device.png",
+      "sha256": "691eea3f22b283106ddfbecf2d4f995b98d4abf9370cf647b84003a96a51ead9",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 457226,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-option.png",
+      "scheme": "light",
+      "lang": "ko",
+      "command": "/옵션",
+      "observed_at": "2026-11-14T16:00:29.577Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "languageApi": {
+        "status": 200,
+        "language": "ko"
+      },
+      "prefersDark": false,
+      "value": "/옵션",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-light-1280-option.png",
+      "sha256": "2a1786c05f5e9565d90a3ffab9a925ab9f811da80103bb8badc6429c0a0823a4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435321,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-device.png",
+      "scheme": "light",
+      "lang": "ko",
+      "command": "/기기",
+      "observed_at": "2026-11-14T16:00:29.699Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "languageApi": {
+        "status": 200,
+        "language": "ko"
+      },
+      "prefersDark": false,
+      "value": "/기기",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 759,
+            "width": 726,
+            "height": 30.5,
+            "top": 759,
+            "right": 1259,
+            "bottom": 789.5,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-light-1280-device.png",
+      "sha256": "b04755663b38af94fb81c8c7b74c0b83b7671685f2974dc94a51c5b9479006bb",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440594,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-option.png",
+      "scheme": "dark",
+      "lang": "ko",
+      "command": "/옵션",
+      "observed_at": "2026-11-14T16:00:29.822Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "languageApi": {
+        "status": 200,
+        "language": "ko"
+      },
+      "prefersDark": true,
+      "value": "/옵션",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/옵션",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-dark-1280-option.png",
+      "sha256": "732df632e5427babd31760cc35372d32ccf1dfbad05eb31553db1460d532c04b",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 435369,
+      "retained_before_aside_exit": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-device.png",
+      "scheme": "dark",
+      "lang": "ko",
+      "command": "/기기",
+      "observed_at": "2026-11-14T16:00:29.949Z",
+      "width": 1280,
+      "height": 900,
+      "dpr": 2,
+      "languageApi": {
+        "status": 200,
+        "language": "ko"
+      },
+      "prefersDark": true,
+      "value": "/기기",
+      "menuOpen": true,
+      "picks": 0,
+      "sendReads": 0,
+      "transport": 0,
+      "rows": [
+        {
+          "name": "/기기",
+          "box": {
+            "x": 533,
+            "y": 759,
+            "width": 726,
+            "height": 30.5,
+            "top": 759,
+            "right": 1259,
+            "bottom": 789.5,
+            "left": 533
+          }
+        },
+        {
+          "name": "/기기 삭제",
+          "box": {
+            "x": 533,
+            "y": 789.5,
+            "width": 726,
+            "height": 30.5,
+            "top": 789.5,
+            "right": 1259,
+            "bottom": 820,
+            "left": 533
+          }
+        }
+      ],
+      "input": {
+        "x": 721.9765625,
+        "y": 839,
+        "width": 479.53125,
+        "height": 33,
+        "top": 839,
+        "right": 1201.5078125,
+        "bottom": 872,
+        "left": 721.9765625
+      },
+      "scrollWidth": 1280,
+      "onboarding": false,
+      "original_source": "~/.aside/u/0/sessions/2026-11-15_5XQcFywTAsthkiwn/artifacts/independent-ko-dark-1280-device.png",
+      "sha256": "e657dfad4dd16c6f88d30e3cae1d131156a9f13d255805e7be652af60561520e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "bytes": 440579,
+      "retained_before_aside_exit": true
+    }
+  ],
+  "retention": "Full tool-generated screenshot bytes copied without transformation from the live owned Aside artifacts. PNG signatures,2560x1800 IHDR dimensions,and source/destination SHA256 equality checked. Display-tool2000x1406 thumbnails are not stored substitutes.",
+  "visual_review": "All8 actual images directly opened. Slash names,descriptions,highlight and textarea agree with recorded DOM;menu is above composer,no task6-specific clipping/overlap. Both media requests retain existing fixed dark CSS. Synthetic recall and known wire-fixture native_binding_unavailable message remain visible and are not a successful model response claim."
+}

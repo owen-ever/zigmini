@@ -1,0 +1,187 @@
+{
+  "target": "user manual (src/manual.ts, web/manual.js with web/i18n/manual.js)",
+  "seed": 1257853588,
+  "count": 16,
+  "candidates": 35,
+  "excluded": {},
+  "ms": 1267,
+  "results": [
+    {
+      "id": "web/manual.js#return-change#0#return null;",
+      "file": "web/manual.js",
+      "line": 27,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#if (status === 0) return t(\"manual.loadFailedOffline\");",
+      "file": "web/manual.js",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "\tif (status === 0) return t(\"manual.loadFailedOffline\");",
+      "after": "",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/manual.ts#equality-flip#2#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null || value === \"\" || value !== \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#return `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "file": "web/manual.js",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "after": "\treturn `${MANUAL_PATH}?lang=${lang !== \"en\" ? \"en\" : \"ko\"}`;",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#return lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "file": "src/manual.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\treturn lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "after": "\treturn lang !== \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/manual.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "route-serves-the-chosen-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return Response.json({ error: \"manual_missing\", message: say(MANUAL_MISSING) }, { status: 404 });",
+      "file": "src/manual.ts",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ error: \"manual_missing\", message: say(MANUAL_MISSING) }, { status: 404 });",
+      "after": "",
+      "killedBy": "route-missing-file-is-404-with-a-hint: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "file": "src/manual.ts",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\treturn lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "after": "",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return new Response(file, { headers: { \"content-type\": \"text/markdown; charset=utf-8\", \"cache-control\": \"no-cache\", \"content-language\": lang } });",
+      "file": "src/manual.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn new Response(file, { headers: { \"content-type\": \"text/markdown; charset=utf-8\", \"cache-control\": \"no-cache\", \"content-language\": lang } });",
+      "after": "",
+      "killedBy": "route-serves-the-chosen-file: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/manual.js#return-change#0#if (typeof href !== \"string\") return null;",
+      "file": "web/manual.js",
+      "line": 23,
+      "operator": "return-change",
+      "before": "\tif (typeof href !== \"string\") return null;",
+      "after": "\tif (typeof href !== \"string\") return \"context_changed\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#if (file === \"manual.md\") return \"en\";",
+      "file": "web/manual.js",
+      "line": 25,
+      "operator": "statement-deletion",
+      "before": "\tif (file === \"manual.md\") return \"en\";",
+      "after": "",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#if (file === \"manual.ko.md\") return \"ko\";",
+      "file": "web/manual.js",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (file === \"manual.ko.md\") return \"ko\";",
+      "after": "",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#if (file === \"manual.ko.md\") return \"ko\";",
+      "file": "web/manual.js",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\tif (file === \"manual.ko.md\") return \"ko\";",
+      "after": "\tif (file !== \"manual.ko.md\") return \"ko\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#return lang === \"en\" ? \"ko\" : \"en\";",
+      "file": "web/manual.js",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn lang === \"en\" ? \"ko\" : \"en\";",
+      "after": "\treturn lang !== \"en\" ? \"ko\" : \"en\";",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return t(\"manual.loadFailedHttp\", { status });",
+      "file": "web/manual.js",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\treturn t(\"manual.loadFailedHttp\", { status });",
+      "after": "",
+      "killedBy": "web-failure-lines-in-both-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return null;",
+      "file": "web/manual.js",
+      "line": 27,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    }
+  ],
+  "survivors": []
+}

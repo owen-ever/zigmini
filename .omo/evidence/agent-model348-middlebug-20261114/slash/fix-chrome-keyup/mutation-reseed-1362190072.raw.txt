@@ -1,0 +1,30 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation slash-ime
+$ bun scripts/mutation-run.ts slash-ime
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=30377
+bun test v1.4.2 (744846f84)
+
+test/mutation/slash-ime.test.ts:
+MUTATION_SEED seed=1362190072 sample=12 candidates=38 excluded=0
+MUTATION_CONTROL ms=59 limit=10000
+MUTATION_CONTROL ms=61 limit=10000
+MUTANT {"file":"web/app.js","line":2773,"operator":"logical-flip","before":"if (ev.isComposing || ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }","after":"if (ev.isComposing && ev.keyCode === 229 || documents.composing) { slashIme.composingKey(ev); return; }","killedBy":"B04 regression: a plain message's committing Enter still sends; a typed or pasted slash query picks with Enter, Tab and a pointer; arrows, Escape and Shift+Enter keep their meaning: Expected values to be strictly equal:"}
+MUTANT {"file":"web/slash.js","line":89,"operator":"statement-drop","before":"if (!LETTER.test(key ?? \"\")) committed = false;","after":"","killedBy":"B03 standard order: keydown 229, compositionend, keyup; a later separate Enter or Tab picks exactly once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/slash.js","line":85,"operator":"logical-flip","before":"press = ev.key === \"Enter\" || ev.key === \"Tab\" ? { key: ev.key, at: ev.timeStamp } : null;","after":"press = ev.key === \"Enter\" && ev.key === \"Tab\" ? { key: ev.key, at: ev.timeStamp } : null;","killedBy":"B07 Chrome on macOS as recorded on the operator's Mac: keydown 229, compositionend, then a keyup and a second keydown with the same timeStamp; the press picks nothing, the next press picks once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/slash.js","line":77,"operator":"boolean-flip","before":"let committed = false, press = null;","after":"let committed = true, press = null;","killedBy":"B04 regression: a plain message's committing Enter still sends; a typed or pasted slash query picks with Enter, Tab and a pointer; arrows, Escape and Shift+Enter keep their meaning: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2775,"operator":"negation-removal","before":"if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }","after":"if (slashIme.consumes(ev, slash.el.hidden)) { ev.preventDefault(); return; }","killedBy":"B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2813,"operator":"boolean-flip","before":"els.input.addEventListener(\"compositionend\", () => { slashIme.composition(false); documents.composition(false); if (!documents.visible) renderSlashMenu(); });","after":"els.input.addEventListener(\"compositionend\", () => { slashIme.composition(false); documents.composition(true); if (!documents.visible) renderSlashMenu(); });","killedBy":"B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly equal:"}
+MUTANT {"file":"web/app.js","line":2814,"operator":"statement-drop","before":"els.input.addEventListener(\"click\", () => { slashIme.release(); documents.input(); });","after":"","killedBy":"B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/slash.js","line":81,"operator":"statement-drop","before":"committed = !active;","after":"","killedBy":"B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2816,"operator":"statement-drop","before":"els.input.addEventListener(\"blur\", () => { slashIme.release(); closeSlashMenu(); });","after":"","killedBy":"B05 release: a pointer in the input, the next distinct key, blur and a new composition release the guard; a non-letter keyup releases it and a rolled-over letter keyup does not: Expected values to be strictly equal:"}
+MUTANT {"file":"web/slash.js","line":78,"operator":"equality-flip","before":"const samePress = (key, at) => press !== null && key === press.key && at === press.at;","after":"const samePress = (key, at) => press !== null && key === press.key && at !== press.at;","killedBy":"B02 Chrome on macOS: keydown 229, compositionend, then the second Enter keydown picks nothing and sends nothing; after its keyup a separate Enter picks once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/app.js","line":2775,"operator":"guard-drop","before":"if (slashIme.consumes(ev, !slash.el.hidden)) { ev.preventDefault(); return; }","after":"","killedBy":"B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"web/slash.js","line":81,"operator":"negation-removal","before":"committed = !active;","after":"committed = active;","killedBy":"B01 Safari order: the Enter that ends the composition arrives after compositionend and picks nothing and sends nothing; the next separate Enter picks once: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1362190072 killed=12/12 ms=1228
+MUTATION_EVIDENCE ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-slash/.omo/evidence/mutation/2026-11-19T135245.916Z-slash-ime-seed1362190072.json
+(pass) slash IME-commit guards kill a seeded sample of code mutants of web/slash.js and web/app.js [1230.72ms]
+
+ 1 pass
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [1244.00ms]
+MUTATION_RUN files=1 passed=1 failed=0 timedOut=0 notRun=0 seconds=1

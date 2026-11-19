@@ -1,0 +1,65 @@
+{
+  "work": "2db2011d",
+  "commands": [25, 27],
+  "date": "2026-11-19",
+  "env": { "PI_PROVIDER": "anthropic-subscription", "PI_MODEL": "claude-opus-5-5", "checked": "eval on the real process environment" },
+  "base": "aa4f88e5a48da05e67c2bfc81653bfc7a529eae0",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "fixes": {
+    "N1": "src/hub.ts ensureSession: a reopened (resumed file or reattached) agent session with a saved conversation choice and no current designation gets that choice once via zgw.set_model; origin is conversation. A recorded dedicated session whose designation was cleared also takes the choice.",
+    "N2": "src/hub.ts models(): an open conversation whose definition cannot be read answers from the live origin (dedicated origin stays dedicated) instead of 503; unopened reads and changes keep the existing refusal.",
+    "N4": "src/hub.ts setModel and ensureSession: a current definition designation takes the session out of global changes and sets origin dedicated, for open, reopened and reattached sessions. Session model itself still changes only with a new session.",
+    "N3": "test/mutation/agent-session.test.ts: the agent-session-guards and model-provenance bundles now write per-seed result files (recordBundle), like the other bundles.",
+    "N5": "command27 option ga: deleting an agent conversation removes omo.model.conversation:<id> (store.deleteSetting); DELETE /api/model?conv=<id> (web port only) removes the choice, moves an open session to the saved global model (or main's current model) at once; web header shows 'Follow global model' only for undesignated agent conversations. Unopened sessions keep their file controls and follow the next global change (same as any inherited session).",
+    "N5_android": "No Android change: the app has no agent conversation screen and its header picker is main-only with the no-query API (android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:2638-2654, android/core/src/main/kotlin/dev/zigmini/core/Gateway.kt:183-187, Screens.kt:869,1004). Android tests not run because no Android file changed.",
+    "not_done": "N5 from command25 was not done as ordered; command27 then decided it (option ga) and it is implemented here."
+  },
+  "red": [
+    { "log": "command21-fix2-red-unit.log (ignored *.log, local only)", "cmd": "bun test test/unit/agent-session.test.ts", "exit": 1, "result": "58 pass / 7 fail: N1 x3 (resumed, attached, cleared designation), N4 x3 (live add, cold resume, reattach), N2 x1. The stale-designated-choice guard passed on base by design (it guards against an over-broad fix)." },
+    { "log": "command21-fix2-red-n5.log", "cmd": "bun test agent-session unit + agent-model-web unit + agent-session contract", "exit": 1, "result": "112 pass / 9 fail: 5 server follow-global/delete cases, 2 web C27 cases, 1 contract C27 DELETE, plus contract A01 failing from the N4 change (expectation updated, see below). N1/N2/N4 unit cases passed at this point." }
+  ],
+  "green": [
+    { "log": "command21-fix2-green-2.log", "cmd": "tsc --noEmit; bun test test/unit/agent-session.test.ts test/unit/agent-model-web.test.ts test/unit/agent-web.test.ts test/unit/model-control.test.ts test/contract/agent-session.contract.test.ts", "tsc_exit": 0, "exit": 0, "result": "223 pass / 0 fail" },
+    { "log": "command21-fix2-green-4-web.log", "cmd": "bun test test/unit/agent-model-web.test.ts (after the placeholder guard)", "exit": 0, "result": "32 pass / 0 fail" },
+    { "log": "command21-fix2-green-5-docs.log", "cmd": "bun test test/unit/manual.test.ts test/unit/doc-links.test.ts", "exit": 0, "result": "16 pass / 0 fail" }
+  ],
+  "design_correction": "A first green run widened the reopen sync to apply the global model to every reopened inherited agent session. Real-engine contract files (cold-session-controls, session-controls, agent-session-resume 'retains file controls', model-thinking cold reattach) pin that a cold resume keeps file controls. Those files could not connect in this clean environment (omo_requester_unavailable, harness.ts:503), so the sync was narrowed back to the conversation choice only (N1) before any commit. These five real-engine cases were not run successfully and are not claimed.",
+  "expectation_changes": [
+    "agent-session.guards model-reattach-preserves-*: a newly designated reattached session no longer follows global (N4); provider/id both checked.",
+    "agent-session.guards model-cold-resume-follows-the-applied-record-not-the-edited-definition renamed model-cold-resume-with-a-new-designation-stays-out-of-global-changes (N4).",
+    "contract A01: after the shared default designates every agent, only main receives the global switch (N4); undesignated inheriting sessions still follow global in contract C21-q2."
+  ],
+  "mutation": {
+    "impact_judgment": { "by": "this session (claude-opus-5-5), self", "why_self": "a cheap-model subtask would start another agent/model route; category routes can reach paid APIs, so the judgment stayed in this session", "scope": "Changed watched files: src/hub.ts (agent-session bundles) and web/app.js (agent-model-web bundles). src/main.ts DELETE route and src/store.ts deleteSetting are covered by unit/contract cases, not by a bundle. Ran only test/mutation/agent-session.test.ts and test/mutation/agent-model-web.test.ts." },
+    "runs": [
+      { "bundle": "agent-session-guards", "seed": 273486479, "killed": 16, "survived": 0 },
+      { "bundle": "model-provenance", "seed": 74391070, "killed": 7, "survived": 0 },
+      { "bundle": "command21-server", "seed": 983184555, "killed": 16, "survived": 0 },
+      { "bundle": "agent-model-web", "seed": 606979893, "killed": 12, "survived": 0 },
+      { "bundle": "command21-header", "seed": 246116506, "killed": 13, "survived": 1, "note": "survivor: logical-flip in the pre-existing 'selected && (changeable || designated)' part of the newly watched value line; the failure was caught by loadModels' catch. Added guard 'C27 a header without any model keeps the not-started placeholder' (checks the list stays enabled)." },
+      { "bundle": "command21-header", "seed": 1069345167, "killed": 14, "survived": 0, "file": "command21-fix2-mutation/2026-11-19T110128.356Z-command21-header-seed1069345167.json", "log": "command21-fix2-mutation-web2.log", "note": "fresh-seed run between the failing run and the replays (added by command27 fix3, F4)" },
+      { "bundle": "command21-header", "seed": 246116506, "replay": true, "killed": 13, "survived": 1, "file": "command21-fix2-mutation/2026-11-19T110211.362Z-command21-header-seed246116506.json", "log": "command21-fix2-mutation-web-replay.log", "note": "second failing run: same seed, same survivor. Cause not confirmed from the files; estimated: this replay ran before the new placeholder guard took effect. The next replay (110256Z, command21-fix2-mutation-web-replay2.log) killed 14/14 (added by command27 fix3, F4)" },
+      { "bundle": "command21-header", "seed": 246116506, "replay": true, "killed": 14, "survived": 0, "note": "same seed, same 14 mutants, after the new guard" },
+      { "bundle": "agent-model-web", "seed": 737589286, "killed": 12, "survived": 0 },
+      { "bundle": "command21-header", "seed": 785632440, "killed": 14, "survived": 0 }
+    ],
+    "result_files": "command21-fix2-mutation/*.json (one per seed run, including the failing run)",
+    "watched_ratio": { "new_cases": 15, "watched": 9, "ratio": "9/15 = 60%", "watched_cases": [
+      "model-choice-saved-while-unopened-applies-when-the-resumed-session-reopens",
+      "model-choice-saved-while-unopened-applies-when-the-attached-session-reopens",
+      "model-stale-choice-is-not-applied-when-a-designated-session-reopens",
+      "model-designation-added-while-open-takes-the-session-out-of-global-changes",
+      "model-open-session-read-survives-a-broken-definition",
+      "model-follow-global-reverts-an-open-conversation-and-survives-restart",
+      "model-follow-global-is-refused-for-designated-plain-and-missing-conversations",
+      "C27 an undesignated agent conversation returns to the global model with a scoped DELETE",
+      "C27 follow-global is offered only in undesignated agent conversations"
+    ] },
+    "ci": "not added to CI"
+  },
+  "remaining_risk": [
+    "Revert while the session is closed does not switch the file's model at reopen; the session follows the next global change (existing cold-resume rule).",
+    "A conversation whose recorded origin is dedicated (designation cleared) and that is reverted while closed still reads as conversation-scoped until a new session.",
+    "Real-engine contract files listed in design_correction were not run successfully in this environment."
+  ]
+}

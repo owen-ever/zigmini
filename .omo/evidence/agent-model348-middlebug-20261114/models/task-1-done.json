@@ -1,0 +1,212 @@
+{
+  "kind":"DoneClaim",
+  "task":1,
+  "work":"2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "attempt":1,
+  "checkpoint_opened_at":"2026-11-14T12:42:34.447Z",
+  "prepared_at":"2026-11-14T13:25:39.056Z",
+  "main_command_seq":2,
+  "tier":"HEAVY",
+  "claim_status":"producer_complete_pending_independent_verification",
+  "claim_scope":"Task 1 server implementation and its specified local checks; not the entire plan, integration, documentation, release or deployment.",
+  "unconditional_approval":false,
+  "independent_verification_required":true,
+  "acceptance_decision":null,
+  "worktree":"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1",
+  "branch":"feat/agent-model348-2db2011d-w1-t1",
+  "evidence_root":".omo/evidence/agent-model348-middlebug-20261114/models",
+  "source_sha":"cec84975f7f30ca979d391e495492748fb803926",
+  "plan_sha256":"fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "implementation_digest":"862f35fbf08ab3050fcf93c02ba47f40806add9bd6e58e7f69bd048642ff6477",
+  "implementation_digest_scheme":"sha256(JSON.stringify(sorted [relativePath,fileSha256] pairs))",
+  "diff_digest":"bad03d7154e6249029d7c7ae19d5d24103c8e8ad80e449ec470e1b351c570cf7",
+  "diff_digest_scheme":"SHA256 of tool.bash stdout text for git diff over the six changed paths; 43173 bytes.",
+  "runtime_observed":{"PI_PROVIDER":"chatgpt-subscription","PI_MODEL":"gpt-6.1-sol","bun":"1.4.2","provider_and_model_source":"actual eval environment"},
+  "changed_files":[
+    "src/hub.ts",
+    "src/main.ts",
+    "test/unit/agent-session.guards.ts",
+    "test/fixtures/agent-session.ts",
+    "test/contract/agent-session.contract.test.ts",
+    "test/mutation/agent-session.test.ts"
+  ],
+  "file_sha256":{
+    "src/hub.ts":"19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+    "src/main.ts":"c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+    "test/unit/agent-session.guards.ts":"30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+    "test/fixtures/agent-session.ts":"917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+    "test/contract/agent-session.contract.test.ts":"38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+    "test/mutation/agent-session.test.ts":"39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a"
+  },
+  "behavior_claims":[
+    "Scoped GET returns conv, source, dedicated and sessionActive with original ModelInfo fields; active agents read their existing native state.",
+    "Unstarted agent discovery returns current:null and pending:null without opening an agent session; planned dedicated controls stay separate from actual state.",
+    "Successful fresh opens retain merged model provenance. Existing sessions use only same-boundary non-mixed applied.model snapshots; explicit null is global and missing/mixed/partial controls remain unknown.",
+    "The global PUT mutates main and proven-global runtimes only. Own/common/same-valued/definition-cleared dedicated sessions and unknown sessions remain protected.",
+    "Non-main scoped PUT returns 400 model_change_scope_unsupported before config writes or native RPC; unknown/hidden/private/archived scoped reads do not fall back to main.",
+    "Scoped failures use safe 503 responses; pending/auth rejection preserve the observed actual state without claiming rollback or selecting another provider.",
+    "Late model-state responses crossing transport, handle or durable rotation boundaries are rejected, including a reused native handle.",
+    "Original no-query main GET/PUT JSON and main model.changed.data passed full deep equality against the genuine pre-product capture.",
+    "No bridge API, work-session policy, persistent schema, definition registry, settings/auth policy or thinking lock was changed."
+  ],
+  "command_environment":{
+    "cwd":"the original owned worktree",
+    "wrapper":"perl -e 'alarm shift; exec @ARGV' 1800 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <test|mutation> -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$RUN_TMP\" LANG=en_US.UTF-8 NODE_COMPILE_CACHE=\"$RUN_TMP/node-compile-cache\" BUN_RUNTIME_TRANSPILER_CACHE_PATH=\"$RUN_TMP/bun-transpiler\" <command>",
+    "security_baseline_override":false,
+    "real_USER_and_LOGNAME_preserved":true,
+    "production_settings_not_inherited_by_test_children":true,
+    "bounded_monitored_commands":true
+  },
+  "baseline":[
+    {"command":"bun test test/unit/hub.test.ts test/unit/agent-session.test.ts","slot":"test","handle":"bash_3","exit_code":0,"pass":166,"fail":0,"assertions":502,"evidence":"baseline.log"},
+    {"command":"bun test test/contract/agent-session.contract.test.ts","slot":"test","handle":"bash_4","exit_code":0,"pass":14,"fail":0,"assertions":120,"evidence":"baseline.log"},
+    {"command":"bun test test/contract/agent-session.contract.test.ts -t \"A12 main model\"","slot":"test","handle":"bash_5","exit_code":0,"pass":1,"fail":0,"product_modified":false,"test_fixture_instrumented_for_capture":true,"evidence":"main-contract-before.json"}
+  ],
+  "red":[
+    {"command":"bun test test/unit/hub.test.ts test/unit/agent-session.test.ts","slot":"test","handle":"bash_6","exit_code":1,"pass":166,"fail":11,"expected_regression_failure":true,"evidence":"red-unit.log"},
+    {"command":"bun test test/contract/agent-session.contract.test.ts","slot":"test","handle":"bash_7","exit_code":1,"pass":15,"fail":2,"expected_regression_failure":true,"evidence":"red-contract.log"},
+    {"command":"bun test test/unit/agent-session.test.ts -t \"model-read-cannot\"","slot":"test","handle":"bash_12","exit_code":1,"pass":0,"fail":1,"expected_regression_failure":true,"evidence":"additional-red.log"},
+    {"command":"bun run typecheck","slot":"test","handle":"bash_13","exit_code":1,"error":"TS2339: Property 'mixed' does not exist on type 'object'","resolved_by":"in narrowing, not suppression","evidence":"additional-red.log"}
+  ],
+  "green":[
+    {"command":"bun test test/unit/hub.test.ts test/unit/agent-session.test.ts","slot":"test","handle":"bash_26","exit_code":0,"pass":178,"fail":0,"evidence":"resume-green.log"},
+    {"command":"bun test test/contract/agent-session.contract.test.ts","slot":"test","handle":"bash_15","exit_code":0,"pass":18,"fail":0,"evidence":"green.log","reuse_reason":"Current product, wire fixture and contract file hashes are identical to this passing run."},
+    {"command":"bun run typecheck","slot":"test","handle":"bash_30","exit_code":0,"evidence":"resume-green.log"},
+    {"command":"bun test test/mutation/agent-session.test.ts","slot":"mutation","handle":"bash_27","exit_code":0,"pass":2,"fail":0,"evidence":"resume-green.log"},
+    {"command":"ZGW_MUTATION_SEED=912686897 bun test test/mutation/agent-session.test.ts -t \"model provenance guards\"","slot":"mutation","handle":"bash_29","exit_code":0,"pass":1,"fail":0,"purpose":"Required deterministic seed replay, not a reassurance rerun","evidence":"resume-green.log"}
+  ],
+  "manual_qa":{
+    "surface":"Real isolated gateway HTTP/WebSocket RPC through the existing agent-session contract harness; wire-level fake providers, no paid/native model call",
+    "happy":"task-1-happy.json",
+    "failure":"task-1-failure.json",
+    "raw_http":"http-model.log",
+    "pre_product_main_data":"main-contract-before.json",
+    "curl_inputs":[
+      "curl -sS -i --max-time 10 \"$BASE/api/model\"",
+      "curl -sS -i --max-time 10 \"$BASE/api/model?conv=$AGENT_CONV\"",
+      "curl -sS -i --max-time 10 -X PUT -H 'content-type: application/json' --data '{\"provider\":\"provider-a\",\"modelId\":\"model-y\"}' \"$BASE/api/model\""
+    ],
+    "synthetic_conversations":{
+      "global":"cmwgepq4w4","own":"cmwgepq52b","same_valued":"cmwgepq54f","definition_cleared":"cmwgepq56j",
+      "common":"cmwgepq5hy","unstarted":"cmwgepq5l14","archived":"cmwgepq9w4","active_failure":"cmwgepqal9","private_to_app":"cmwgepqdl4"
+    },
+    "global_rpc_recipients":["rpc-main","rpc-cmwgepq4w4"],
+    "per_session_frames_and_subsequent_state_recorded":true,
+    "unstarted_agent_open_count":0,
+    "non_main_put":{"status":400,"error":"model_change_scope_unsupported","rpc_delta":0,"config_write_proof":"early route return and unchanged creation default in the subsequent fresh open"},
+    "invalid_private_archived_get":{"status":404,"error":"unknown_conversation","rpc_delta":0},
+    "main_before_after_data_deep_equal":true,
+    "data_fields_ignored_in_equality":[],
+    "ignored_envelope_only":["event.id","event.ts"]
+  },
+  "mutation":{
+    "evidence":"mutation/resume-results.json",
+    "actual_source_mutations":true,
+    "fresh_random_default_seeds":true,
+    "legacy_seed":1883798088,
+    "legacy_sample":16,
+    "model_seed":912686897,
+    "model_sample":7,
+    "killed":23,
+    "survived":0,
+    "numerator":4,
+    "denominator":16,
+    "ratio":0.25,
+    "denominator_detail":{"new_unit_guards":12,"new_contract_tests":4},
+    "control_ms":[695,292,302],
+    "control_limit_ms":1000,
+    "mutant_limit_ms":10000,
+    "new_bundle_max_count":12,
+    "bundle_budget_ms":120000,
+    "all_guards_and_existing_sample_preserved":true,
+    "legacy_guard_strategy":"LEGACY_GUARDS first; a survivor also runs MODEL_GUARDS against the same source mutation. Controls are partitioned, not weakened.",
+    "replay":{"seed":912686897,"count":7,"killed":7,"survived":0,"source_mutations_order_verdict_and_killedBy_identical":true,"only_elapsed_ms_ignored":true},
+    "equivalent_exclusion":{"count":1,"reason":"agent.applied and session.rotated cannot share an event sequence","recorded_in":"mutation/resume-results.json"},
+    "original_failed_control":{"seed":347865398,"exit_code":1,"control_ms":1026,"unchanged_limit_ms":1000,"preserved_evidence":"mutation/failed-run.json","not_counted_as_a_product_pass":true}
+  },
+  "adversarial_probes":{
+    "malformed_input":{"result":"PASS","evidence":"task-1-failure.json","cases":["provider object","unoffered provider/model pair","unknown conversation","non-main scope"]},
+    "stale_state":{"result":"PASS","evidence":["additional-red.log","resume-green.log"],"cases":["same-valued dedicated","definition cleared while active","reconnect with opposite definition","absent/mixed/partial applied controls","reused handle after rotation"]},
+    "dirty_worktree":{"result":"NA for unrelated sentinel injection","reason":"The owned branch initially had no unrelated product edits. Exact current six-file scope and hashes preserve the actual authorized dirty state; sibling/shared trees were not written."},
+    "cancel_resume":{"result":"PASS","evidence":"Existing reconnect/retirement guards and the event-first promise-gated old model-state read; deferred responses release in finally."},
+    "repeated_interruptions":{"result":"NA for killing a running command","reason":"No user cancellation of a running baseline command occurred. The later reproduction was cancelled before test launch; zero handles and cleanup are recorded in baseline-repair/cancelled.json."},
+    "hung_or_long_commands":{"result":"PASS","evidence":"All heavy runs bounded and monitored; deferred RPC cleanup releases gates; owned processes ended and the final contract rebound 54 released ports."},
+    "flaky_tests":{"result":"PASS after disclosed harness correction","evidence":"mutation/resume-results.json","details":"Original failed control retained; original timing limits unchanged; partitioned controls and all current checks passed."},
+    "misleading_success_output":{"result":"PASS","details":"The earlier mutation exit 1 remained a failure despite its focused 7/7 kills. The current claim uses the later genuine full command exit 0."},
+    "prompt_injection":{"result":"NA","reason":"No untrusted instruction-bearing surface was added; model IDs and names are data."},
+    "IME":{"result":"NA","reason":"This is server task 1. Slash IME belongs to separate task 6."}
+  },
+  "cleanup_receipts":{
+    "original_runs":"cleanup.json",
+    "resumed_verification":"resume-metadata.json",
+    "cancelled_unused_baseline_root":"baseline-repair/cancelled.json",
+    "all_owned_processes_and_monitors_finished":true,
+    "final_contract_instances_closed":18,
+    "exact_released_ports_rebound":54,
+    "tabs_created":0,
+    "fs_watchers_created":0,
+    "owned_runtime_roots_moved_to_trash":[
+      "~/.Trash/agent-model348-task1.ZtB0ahRZsu",
+      "~/.Trash/agent-model348-task1-resume.wsv0dXgjmk",
+      "~/.Trash/agent-model348-task1-baseline-repair.4eWKp658n1"
+    ],
+    "permanent_delete":false,
+    "root_owned_baseline_worktree_preserved":true,
+    "current_resource_and_production_metadata":"resume-metadata.json",
+    "observed_production_metadata_added":0,
+    "observed_production_metadata_removed":0,
+    "production_data_or_DB_opened":false
+  },
+  "known_risks":[
+    {
+      "id":"historical_initial_telemetry_omission",
+      "description":"The first unchanged baseline commands did not have a full pre-command production-home metadata snapshot and separately recorded fseventsd sampling. Their actual functional results and original red chronology are preserved.",
+      "disposition":"Main command_seq 2 identifies this as a disclosed historical limitation, not permanent rejection of the current implementation. No old telemetry is backfilled, recovered or fabricated and no exception or final acceptance is self-approved.",
+      "current_observations":"Later real before/after metadata counts and digests match with 0 additions/removals; resource, process and cleanup evidence are preserved in verification-metadata.json and resume-metadata.json.",
+      "fresh_baseline_reproduction":"Cancelled before either test command started, as required by command_seq 2."
+    },
+    {
+      "id":"language_server_unavailable",
+      "description":"Installed TypeScript 7.0.2 has no tsserver.js; LSP initialization did not work. The actual CLI typecheck passed, with no suppression."
+    },
+    {
+      "id":"existing_large_modules",
+      "description":"The closed allowed-path task extends existing source/test monoliths. No out-of-scope module split was introduced; measured sizes and self-review remain in writer-summary.md and resume-metadata.json."
+    }
+  ],
+  "current_acceptance_gaps":[],
+  "dependencies_and_stage_boundaries":{
+    "later_web_consumer":"Task 3 consumes the ready scoped model contract; its UI is not claimed by task 1.",
+    "following_writer":"writer-summary.md gives exact behavior and source references; this producer did not change CHANGELOG or user docs.",
+    "independent_verifier":"Still required to judge this claim, risks, source and evidence. Workflow completion alone is not approval.",
+    "commit_integration_release":"No producer commit, push, merge, release, deployment, app install or OMO/config change occurred. Later scan/integration gates belong to their assigned nodes.",
+    "full_G_gate":"Not requested for this producer and not run."
+  },
+  "evidence_sha256":{
+    "baseline.log":"d8310d12d70d84a334a50632b294cfafdc3a2fb17efab4ca05081555403ef297",
+    "main-contract-before.json":"98f54e42a33a98612242b37638e149b8b74ce4386467a458a2960b5c21fb24a3",
+    "red-unit.log":"8dec823696fce90ca61a0b24519ce37338c973fdec96d527dfaa9a29f6de023c",
+    "red-contract.log":"5e8265f8e6b4ae007c557d40fd167b1b8aaade8c6cbff4a7401497e62d584a4e",
+    "additional-red.log":"72a4a9bd183c239cf17e88c2efd7ef576a8510df0fd532b51da2438c764fdf6b",
+    "green.log":"43303dc9ca083c61860126f5d7b13fb91f3b1b7d06d7a2956e06ed6abc68c25c",
+    "resume-green.log":"b9fe566ccf57e507e65d509f7f828b8fb7979e442b72d98a36400c6fce3ccc71",
+    "task-1-happy.json":"8e6e1bf11de05cac488bd81b742284e88d487d9f848816e249a242f3394f55a0",
+    "task-1-failure.json":"9caf154d54ad884094f415c7fc2aef60e2bb7fe1f6a53d662f5003abdd0ebbff",
+    "http-model.log":"4bf89bb52e146eb2beb1e0eed60a824a9a6ccc5de25984808c1d08e976c59e84",
+    "mutation/failed-run.json":"a51713c1fb819dad5205e600f59c072882588d42e05bcd9aedf1b6c98e1548b0",
+    "mutation/focused-results.json":"a8fa358f2d8fdde7b6a751076400668b34860e859bba7e006583878125fd0757",
+    "mutation/resume-results.json":"f98237d40f9ad28d200ea3941cb474b9c87636e13ab43dd86bed512e4502f6f7",
+    "cleanup.json":"fc13fb2ea2412b1f0f9d64a287e9511080c5f35355f75a500012843545e66bd8",
+    "verification-metadata.json":"f90a051ea1fd2c338e1bb4fc40ef34d5900bfe037e85124abd1bb6e352086d66",
+    "resume-metadata.json":"a629d69ece54445248a40107b4140fd7cd09ac50085ea6702d10e83acad8a5ae",
+    "baseline-repair/cancelled.json":"170b861649ce0e90a84df432619f680f2adf25042db7530e4deebd805450191e",
+    "baseline-repair/provenance.json":"7741851ff739e94ff2997bfe2f5726d46ad09444eb19549b4178dd7ea97e600e",
+    "baseline-repair/journal.md":"72594fa131b5c157c7961a726925287ce39098511333bd7af69305495eaa7bf9",
+    "writer-summary.md":"bcdddb7d8d3a46d4f9862f22860b0e13ba716fdc3e05708df41fa31c35e076fa"
+  },
+  "historical_reports_preserved":["task-1-blocked.json","task-1-resume-blocked.json"],
+  "only_authorized_code_tests_and_evidence_uncommitted":true,
+  "no_baseline_or_implementation_gate_rerun_under_command_seq_2":true,
+  "no_code_changes_under_command_seq_2":true,
+  "no_commit_push_merge_deploy_or_OMO_config_change":true
+}

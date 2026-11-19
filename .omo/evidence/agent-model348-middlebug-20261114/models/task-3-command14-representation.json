@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "kind": "Task3Command14RepresentationReceipt",
+  "status": "produced_pending_independent_comparison",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command": {
+    "sequence": 14,
+    "id": "a6d54219-efb5-455f-ab14-177237e4b644",
+    "decision_id": "cde297e3-4d9a-4ddd-b651-44f621fcaccb",
+    "decision_revision": 5,
+    "submission_id": "b733be01-8ab3-4966-9061-e56c8078c875"
+  },
+  "scope": "이력 보존형 제출 표현의 producer 단계만 수행했습니다. 9행 증거 또는 기능 검토를 반복하지 않았습니다.",
+  "runtime_observed_before_authoring": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "official_apply_patch_exposed": true
+  },
+  "authoring": {
+    "tool": "official apply_patch",
+    "transport": "functions.eval -> native tool.apply_patch",
+    "fallback_write_edit_shell": false,
+    "only_new_files": [
+      "models/submission/task3-repro/10-pack-verification.json",
+      "models/task-3-command14-representation.json"
+    ],
+    "original_file_authored_by_this_step": false,
+    "receipt_written_last": true
+  },
+  "contract": {
+    "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task3-command14-submission.md",
+    "sha256": "97558932e2ce727dccaad3741f57f5f4312f46050528c4920e5db58940f7f1a7"
+  },
+  "original": {
+    "logical_path": "models/task-3-evidence-pack-verify.json",
+    "retained_local_path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack-verify.json",
+    "sha256_before": "d847b89bf35214c89c6f5987dabaaa162a3948614d88f67cac9cf1abf0f40dd2",
+    "sha256_after": "d847b89bf35214c89c6f5987dabaaa162a3948614d88f67cac9cf1abf0f40dd2",
+    "bytes": 28874,
+    "unchanged": true
+  },
+  "representation": {
+    "logical_path": "models/submission/task3-repro/10-pack-verification.json",
+    "local_path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3/.omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/10-pack-verification.json",
+    "sha256": "4c663b4af9db4e2feeba6d1f8448b52f4f62a89a19cbb13aa0c171cb760fe56b",
+    "bytes": 33557,
+    "payload_json_pointer": "/verification",
+    "complete_original_object_included": true,
+    "wrapper_status": "prepared_for_independent_comparison"
+  },
+  "transformation": {
+    "operation_count": 1,
+    "operation": "rename_one_object_key",
+    "from_original_json_pointer": "/git_and_byte_preservation/only_authored_path",
+    "to_payload_json_pointer": "/git_and_byte_preservation/report_relative_path",
+    "unchanged_value": "models/task-3-evidence-pack-verify.json",
+    "other_payload_data_changed": false,
+    "wrapper_removed_for_comparison": true,
+    "inverse_description": "verification 객체를 꺼내고 report_relative_path 키를 only_authored_path로 되돌린 객체 전체를 원본 검증 객체 전체와 비교했습니다.",
+    "full_deep_equal_after_inverse": true,
+    "full_JSON_stringify_equal_after_inverse": true,
+    "original_compact_JSON_sha256": "40a1d046c2d62de7e95d1f1d9c9f98ce9a1db116be9ddfecedd739956cef67c2",
+    "inverse_compact_JSON_sha256": "40a1d046c2d62de7e95d1f1d9c9f98ce9a1db116be9ddfecedd739956cef67c2",
+    "only_changed_payload_pointers": [
+      "/git_and_byte_preservation/only_authored_path",
+      "/git_and_byte_preservation/report_relative_path"
+    ],
+    "original_raw_bytes_rewritten": false
+  },
+  "preservation": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3",
+    "HEAD_before": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+    "HEAD_after": "ac344ab7d2bb044fb16b6beb752a064387e72f36",
+    "branch_before": "feat/designated-header348-2db2011d-w2-t3",
+    "branch_after": "feat/designated-header348-2db2011d-w2-t3",
+    "index_sha256_before": "3a08f532f57511de5dc8a0fc0b46f4304784baf273bb24d7b5efcc3e3c6e2d91",
+    "index_sha256_after": "3a08f532f57511de5dc8a0fc0b46f4304784baf273bb24d7b5efcc3e3c6e2d91",
+    "index_bytes_unchanged": true,
+    "staged_binary_diff_sha256_before": "64da10e858d9203371a24e88838f2234020e25995122a90eb220f2d93c63a569",
+    "staged_binary_diff_sha256_after": "64da10e858d9203371a24e88838f2234020e25995122a90eb220f2d93c63a569",
+    "current_staged_path_count": 12,
+    "current_staged_paths": [
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/01-task3-failure.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/02-final-header-mutation.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/03-v3-01-pre-final-commands.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/04-v3-01-final-commands.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/05-before-ui-observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/06-after-ui-observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/07-programmatic-ui-observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/08-failure-ui-observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/09-retained-capture-observations.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/manifest.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack-verify.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack.json"
+    ],
+    "exact_12_path_index_preserved": true,
+    "tracked_working_diff_before": "",
+    "tracked_working_diff_after": "",
+    "confirmed_source_test_doc_count": 11,
+    "source_digest_before": "ea931bce070cf8c0dc1c74de8d68fa3a5bff2f5d10466b18340e908eeaddad9a",
+    "source_digest_after": "ea931bce070cf8c0dc1c74de8d68fa3a5bff2f5d10466b18340e908eeaddad9a",
+    "source_digest_recipe": "sha256(JSON.stringify(Object.entries(file_sha256).sort(([a],[b]) => a.localeCompare(b))))",
+    "source_file_sha256": {
+      "web/app.js": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea",
+      "web/index.html": "c810889ac81bf576a5edd824b63b1a7b75dfd17ef5b7b9e39afb418223b0c051",
+      "web/style.css": "03af6c89e80eb4f07b6f56a030b177338cae3927b6a796cdb40601306f7eb66e",
+      "web/i18n/main.js": "333dc4a7407bdc73a0d717a59a1fe304d0162012fb7de35aed38567ba5b6dd3a",
+      "test/unit/agent-model-web.guards.ts": "f9ca08e5328b6f45b7a2efb8fb39c09ce6c3203842043aabb9b9fb0d2a53d957",
+      "test/unit/agent-model-web.test.ts": "7cb44d0ef0a047e441268946c420aa46078e196d674944d1a488e63f4727d445",
+      "test/mutation/agent-model-web.test.ts": "0d9d4934ce7b038db1d81cb22c9f481f22242027b4c678f821f35d2ed8fafa8c",
+      "test/unit/agent-web.test.ts": "1c7563d5dc14162b560012af67f661edb0bf9601836103c60f75c1959c1bf87d",
+      "docs/manual.md": "4120ae6e95a6ff7c9ee9cca3192f5e1ab89aad3506cbbc33a5db1260c758a482",
+      "docs/manual.ko.md": "073df27b35cb979bdb7ce3beb42fcc01f7d0de10a8c3bf4b6d90a58cbe77cf60",
+      "CHANGELOG.md": "874c30f0e186e11ed4fdaf347c181ddb4fb921081a1c270af8d9017ab327d8f3"
+    },
+    "all_11_source_hashes_unchanged": true,
+    "preserved_evidence_file_count": 28,
+    "preserved_evidence_sha256": {
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/01-task3-failure.json": "6277ce8e5670af9a7e905c82772c9ae5b27b358374ef362b0d23d497199adf4b",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/02-final-header-mutation.json": "416ca3dea2e6c573957a3c2b0a6474769a6875d76626d5be6e1adc2d446b71ba",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/03-v3-01-pre-final-commands.json": "736579ae275a919b55662ddb2406ec685f18460694e5e045287131e7ac6fc7e4",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/04-v3-01-final-commands.json": "af8e9671e0aa78a54ec2f9a35cb500d73e0bbc230c1076b9cf388b89bb3d5602",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/05-before-ui-observations.json": "4cae32421e0d090df040b2c7d104f92b71b613569a6c5f4c90b6261bbcb0690f",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/06-after-ui-observations.json": "333076723ab0743091bd8bdc92161c22fdba94857cf1d809375e1e4c0bba495d",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/07-programmatic-ui-observations.json": "98fe5c1f81efd0e4050a3e675f9a79bc670551daa6a4663ae0a6bd3781557141",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/08-failure-ui-observations.json": "59a8ae2a7246642ad4537783e00b94c25070285da6a2e1815f125af653f8f3db",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/09-retained-capture-observations.json": "b05f208a2657e8c5810fcce74b8949f94fb60f15b29ffbe9133454e300611bc5",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/manifest.json": "f283b1a1ed11f6e852524a0038fc0e7fac516e5bb8881d53a98fadd322c03680",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-failure.json": "b17b92217ebe87d8e241e5e63f1d667934f44a414a7d9a1e0849ec5795c47688",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/mutation/task-3-v3-01-final/2026-11-16T105453.305Z-agent-model-web-seed1867813943.json": "3123c846304a476323f08c9419c852d6d72bdd83b330cd163f6ce32142d1ad81",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-checks.log": "095c0aee546274ec2c54ec84c370986817d83d77bd5c7f0337b99c12dca45650",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-v3-01-final-checks.log": "a95676786f1c8872452363021ddb9b565fa34963629e51b4e6997d00350a516f",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-before-observations.json": "8222e6fb57266463c61bf799dce6906a42d362fd73e36e4510a1db1cdbaa7ba5",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-after-observations.json": "58bc2b424216e72cfd74430a2acb1c26c519aa8443d5e40e2c8ae5757fda3cb0",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-programmatic.json": "a50b62ede899aba0b942fa36b6c0a94f01ad536f5bb3785c1ef74700e48c2679",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-failures.json": "94f8797ba6ac6fd98d8a6526824519649b646b66ad61f73bb56f1f822655e61c",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/ui/task3-retained-evidence.json": "faec0756be26f414ffa4ab6bece963fcab7dfb47a45b4f20a6fe96d1e4e7a3e4",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack.json": "9227ad3a696d4ef23344b7ac0c6854d380c2dd5cc71fcb466075d3292086edf1",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack-verify.json": "d847b89bf35214c89c6f5987dabaaa162a3948614d88f67cac9cf1abf0f40dd2",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-commit-audit.json": "64839dc83558f10d30d806c2a98ec5445303e1a70dcb02899bcd94c3b7156e06",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S-launch-fixed.json": "58286a0fa6f83fc062f14837271bd3d2c4f6c9a10ab77dadaf256c902f6c4f22",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S-staged.patch": "64da10e858d9203371a24e88838f2234020e25995122a90eb220f2d93c63a569",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S.json": "b6770ed48500a8b3fa608d727f97b3c3a36570973e439738de188821228acade",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S-launch.json": "44cf7282c160ce04b40ad36cab8497ab47787d03f3697a5b09d4357fa80d296f",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S-inputs.json": "de6f3fc8b666259e924c0eb77ad624ae23b78d6817244df940978162d2a7b514",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-S-scan-output.jsonl": "bbeae9bda5b63a2e0907ba986ee72124093fc5bf527f97eed083e5f814436d29"
+    },
+    "all_28_evidence_hashes_unchanged": true,
+    "failed_S_artifact_count": 6,
+    "failed_S_artifacts": [
+      {
+        "path": "models/task-3-evidence-S-launch-fixed.json",
+        "sha256": "58286a0fa6f83fc062f14837271bd3d2c4f6c9a10ab77dadaf256c902f6c4f22"
+      },
+      {
+        "path": "models/task-3-evidence-S-staged.patch",
+        "sha256": "64da10e858d9203371a24e88838f2234020e25995122a90eb220f2d93c63a569"
+      },
+      {
+        "path": "models/task-3-evidence-S.json",
+        "sha256": "b6770ed48500a8b3fa608d727f97b3c3a36570973e439738de188821228acade"
+      },
+      {
+        "path": "models/task-3-evidence-S-launch.json",
+        "sha256": "44cf7282c160ce04b40ad36cab8497ab47787d03f3697a5b09d4357fa80d296f"
+      },
+      {
+        "path": "models/task-3-evidence-S-inputs.json",
+        "sha256": "de6f3fc8b666259e924c0eb77ad624ae23b78d6817244df940978162d2a7b514"
+      },
+      {
+        "path": "models/task-3-evidence-S-scan-output.jsonl",
+        "sha256": "bbeae9bda5b63a2e0907ba986ee72124093fc5bf527f97eed083e5f814436d29"
+      }
+    ],
+    "latest_failed_S": {
+      "path": "models/task-3-evidence-S.json",
+      "sha256": "b6770ed48500a8b3fa608d727f97b3c3a36570973e439738de188821228acade",
+      "actual_exit": 1,
+      "didScan": true,
+      "findings": 1,
+      "location": "models/task-3-evidence-pack-verify.json:401",
+      "unchanged": true
+    }
+  },
+  "prospective_path_substitution": {
+    "performed": false,
+    "current_staged_repository_path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-evidence-pack-verify.json",
+    "candidate_repository_path": ".omo/evidence/agent-model348-middlebug-20261114/models/submission/task3-repro/10-pack-verification.json",
+    "original_retained_locally": true,
+    "only_prospective_substitution_path_count": 12,
+    "final_new_exact_input_set_owner": "root",
+    "condition": "root가 배정한 독립 비교가 통과한 다음에만 새 exact input을 확정하고 stage 변경과 새 S를 진행합니다. 이번 단계에서는 인덱스를 바꾸지 않았습니다.",
+    "S_pass_claimed": false
+  },
+  "validation": {
+    "mode": "in-memory JSON·전체 역변환 비교·SHA-256과 필요한 read-only Git 확인",
+    "stored_representation_JSON_parse": true,
+    "stored_representation_matches_authored_bytes": true,
+    "all_preservation_checks_passed": true,
+    "read_only_git_form": "GIT_MASTER=1 GIT_OPTIONAL_LOCKS=0 git -C \"$HOME/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w2-t3\" <read-only arguments>",
+    "read_only_git_operations": [
+      "rev-parse HEAD",
+      "branch --show-current",
+      "rev-parse --git-path index",
+      "diff --cached --name-only -z",
+      "diff --cached --binary",
+      "diff --name-only"
+    ],
+    "all_git_command_exits": 0,
+    "LSP": "Biome 미설치로 JSON LSP는 실행할 수 없었습니다. 설치·설정 변경 없이 JSON.parse와 전체 값 비교를 사용했습니다.",
+    "independent_verification_performed_here": false
+  },
+  "authority": {
+    "history_preserving_repair": true,
+    "historical_failure_erased": false,
+    "old_S_reclassified_as_pass": false,
+    "CA_01_waived": false,
+    "former_audit_tooling_violation_waived": false,
+    "task3_marked_complete": false,
+    "integration_HOLD_released": false,
+    "root_following_gates": [
+      "독립 원본/표현 비교",
+      "root가 새 exact input을 기록한 뒤 별도 S"
+    ],
+    "no_stage_unstage_or_scan": true
+  },
+  "cleanup": {
+    "new_runtime_resources": 0,
+    "remaining_runtime_resources": 0,
+    "new_tests": 0,
+    "new_scans": 0,
+    "new_browser_runs": 0,
+    "new_mutation_runs": 0,
+    "new_contract_runs": 0,
+    "new_engine_runs": 0,
+    "new_installs": 0,
+    "new_background_sessions": 0,
+    "new_monitors": 0,
+    "new_temp_roots": 0,
+    "redelegations": 0,
+    "stage_unstage_commit_merge_push_history_or_configuration_changes": 0,
+    "production_data_or_DB_opened": false,
+    "description": "짧은 읽기 전용 Git 명령은 모두 종료했습니다. 새 소유 실행 자원이나 임시 폴더를 만들지 않았습니다."
+  }
+}

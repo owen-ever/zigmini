@@ -1,0 +1,59 @@
+{
+  "source_sha": "cec84975f7f30ca979d391e495492748fb803926",
+  "product_modified": false,
+  "captured_at": "2026-11-14T12:45:20Z",
+  "command": "bun test test/contract/agent-session.contract.test.ts -t \"A12 main model\"",
+  "wrapper": "clean heavy test, bounded monitor bash_5",
+  "exit_code": 0,
+  "capture": {
+    "before": {
+      "status": 200,
+      "data": {
+        "current": {"provider":"provider-a","id":"model-x","name":"Model X A"},
+        "thinkingLevel": "medium",
+        "options": [
+          {"provider":"provider-a","id":"model-x","name":"Model X A"},
+          {"provider":"provider-b","id":"model-x","name":"Model X B"},
+          {"provider":"provider-a","id":"model-y","name":"Model Y A"}
+        ],
+        "pending": null
+      }
+    },
+    "put": {
+      "status": 200,
+      "data": {
+        "current": {"provider":"provider-a","id":"model-y","name":"Model Y A"},
+        "thinkingLevel": "medium",
+        "options": [
+          {"provider":"provider-a","id":"model-x","name":"Model X A"},
+          {"provider":"provider-b","id":"model-x","name":"Model X B"},
+          {"provider":"provider-a","id":"model-y","name":"Model Y A"}
+        ],
+        "pending": null
+      }
+    },
+    "after": {
+      "status": 200,
+      "data": {
+        "current": {"provider":"provider-a","id":"model-y","name":"Model Y A"},
+        "thinkingLevel": "medium",
+        "options": [
+          {"provider":"provider-a","id":"model-x","name":"Model X A"},
+          {"provider":"provider-b","id":"model-x","name":"Model X B"},
+          {"provider":"provider-a","id":"model-y","name":"Model Y A"}
+        ],
+        "pending": null
+      }
+    },
+    "eventData": {
+      "current": {"provider":"provider-a","id":"model-y","name":"Model Y A"},
+      "thinkingLevel": "medium",
+      "options": [
+        {"provider":"provider-a","id":"model-x","name":"Model X A"},
+        {"provider":"provider-b","id":"model-x","name":"Model X B"},
+        {"provider":"provider-a","id":"model-y","name":"Model Y A"}
+      ],
+      "pending": null
+    }
+  }
+}

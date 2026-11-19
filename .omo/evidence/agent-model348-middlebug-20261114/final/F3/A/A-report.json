@@ -1,0 +1,5643 @@
+{
+  "tree": "A",
+  "engine": "Aside CLI repl (browser order 1)",
+  "gateway": "startInboxServer isolated temp home, free port, fake model, never 8700",
+  "fixtures": {
+    "D": {
+      "conv": "cmwniywpv4",
+      "agent": "b0a52384"
+    },
+    "P": {
+      "conv": "cmwniywpx8",
+      "agent": "3b29dc58"
+    },
+    "P2": {
+      "conv": "cmwniywpyc",
+      "agent": "c489ff43"
+    },
+    "O": {
+      "conv": "cmwniywpzg",
+      "agent": "7de4e428"
+    }
+  },
+  "pass": true,
+  "steps": [
+    {
+      "name": "en-1280-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            1280,
+            900,
+            false,
+            "en"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (designated model)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(designated model)",
+              "pendingShown": true,
+              "pendingText": "Session not started",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠The definition changed Press New session to apply the changed defi",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠The definition changed Press New session to apply the changed defini",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠The definition changed Press New session to apply the changed de",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "The model list could not be loaded.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "No models are available.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (not in the list)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (not in the list)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(inherit)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(inherit)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-en-1280-light.png",
+        "A-designated-header-en-1280-light.png",
+        "A-outside-header-en-1280-light.png",
+        "A-plain-header-en-1280-light.png",
+        "A-plain-scoped-change-en-1280-light.png",
+        "A-race-held-designated-en-1280-light.png",
+        "A-race-held-plain-en-1280-light.png",
+        "A-main-after-en-1280-light.png",
+        "A-editor-list-503-en-1280-light.png",
+        "A-editor-list-empty-en-1280-light.png",
+        "A-editor-outside-en-1280-light.png",
+        "A-editor-pick-en-1280-light.png",
+        "A-editor-same-id-en-1280-light.png"
+      ],
+      "reqlog": [
+        {
+          "t": 452,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 859,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpzg",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1318,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1721,
+          "method": "PUT",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1985,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1992,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2000,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2138,
+          "method": "DELETE",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2400,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2452,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": "hold:d",
+          "releasedAt": 3025
+        },
+        {
+          "t": 2759,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3243,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": "hold:p",
+          "releasedAt": 3816
+        },
+        {
+          "t": 3552,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4035,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4477,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4785,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4799,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 5243,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 5693,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6160,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6478,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6489,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7046,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7252,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7516,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7832,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7887,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8149,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8204,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8519,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8530,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 9088,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 9396,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 11100
+    },
+    {
+      "name": "en-1280-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            1280,
+            900,
+            true,
+            "en"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (designated model)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(designated model)",
+              "pendingShown": true,
+              "pendingText": "Session not started",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠The definition changed Press New session to apply the changed defi",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠The definition changed Press New session to apply the changed defini",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠The definition changed Press New session to apply the changed de",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "The model list could not be loaded.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "No models are available.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (not in the list)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (not in the list)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(inherit)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(inherit)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-en-1280-dark.png",
+        "A-designated-header-en-1280-dark.png",
+        "A-outside-header-en-1280-dark.png",
+        "A-plain-header-en-1280-dark.png",
+        "A-plain-scoped-change-en-1280-dark.png",
+        "A-race-held-designated-en-1280-dark.png",
+        "A-race-held-plain-en-1280-dark.png",
+        "A-main-after-en-1280-dark.png",
+        "A-editor-list-503-en-1280-dark.png",
+        "A-editor-list-empty-en-1280-dark.png",
+        "A-editor-outside-en-1280-dark.png",
+        "A-editor-pick-en-1280-dark.png",
+        "A-editor-same-id-en-1280-dark.png"
+      ],
+      "reqlog": [
+        {
+          "t": 452,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 860,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpzg",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1318,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1724,
+          "method": "PUT",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1985,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1993,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2003,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2139,
+          "method": "DELETE",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2406,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2460,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": "hold:d",
+          "releasedAt": 3037
+        },
+        {
+          "t": 2769,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3251,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": "hold:p",
+          "releasedAt": 3827
+        },
+        {
+          "t": 3561,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4035,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4477,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4786,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4797,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 5251,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 5710,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6169,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6478,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6487,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7048,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7235,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7497,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7811,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7862,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8126,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8178,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8487,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8495,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 9057,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 9364,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 11050
+    },
+    {
+      "name": "en-390-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            390,
+            844,
+            false,
+            "en"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (designated model)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(designated model)",
+              "pendingShown": true,
+              "pendingText": "Session not started",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠The definition changed Press New session to apply the changed defi",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠The definition changed Press New session to apply the changed defini",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠The definition changed Press New session to apply the changed de",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "The model list could not be loaded.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "No models are available.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (not in the list)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (not in the list)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(inherit)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(inherit)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-en-390-light.png",
+        "A-designated-header-en-390-light.png",
+        "A-outside-header-en-390-light.png",
+        "A-plain-header-en-390-light.png",
+        "A-plain-scoped-change-en-390-light.png",
+        "A-race-held-designated-en-390-light.png",
+        "A-race-held-plain-en-390-light.png",
+        "A-main-after-en-390-light.png",
+        "A-editor-list-503-en-390-light.png",
+        "A-editor-list-empty-en-390-light.png",
+        "A-editor-outside-en-390-light.png",
+        "A-editor-pick-en-390-light.png",
+        "A-editor-same-id-en-390-light.png"
+      ],
+      "reqlog": [
+        {
+          "t": 265,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 524,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 537,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 915,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 1307,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1707,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2033,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2043,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2615,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2757,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3027,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3361,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3418,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3690,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3759,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4085,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4094,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 4668,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4978,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 12177
+    },
+    {
+      "name": "en-390-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            390,
+            844,
+            true,
+            "en"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (designated model)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(designated model)",
+              "pendingShown": true,
+              "pendingText": "Session not started",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠The definition changed Press New session to apply the changed defi",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, Follow global model offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠The definition changed Press New session to apply the changed defini",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠The definition changed Press New session to apply the changed de",
+            "options": [
+              {
+                "text": "Follow global model",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠The definition changed Press New session to apply the changed d",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(designated model)",
+            "pendingShown": true,
+            "pendingText": "Session not started",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(designated model)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "The model list could not be loaded.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "No models are available.Try againThe saved model is kept as it is when you save.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (not in the list)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(clear)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (not in the list)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(inherit)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(inherit)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-en-390-dark.png",
+        "A-designated-header-en-390-dark.png",
+        "A-outside-header-en-390-dark.png",
+        "A-plain-header-en-390-dark.png",
+        "A-plain-scoped-change-en-390-dark.png",
+        "A-race-held-designated-en-390-dark.png",
+        "A-race-held-plain-en-390-dark.png",
+        "A-main-after-en-390-dark.png",
+        "A-editor-list-503-en-390-dark.png",
+        "A-editor-list-empty-en-390-dark.png",
+        "A-editor-outside-en-390-dark.png",
+        "A-editor-pick-en-390-dark.png",
+        "A-editor-same-id-en-390-dark.png"
+      ],
+      "reqlog": [
+        {
+          "t": 261,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 511,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 523,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 886,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 1261,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1645,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1954,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1964,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2528,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2645,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2911,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3225,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3278,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3545,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3604,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3912,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3923,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 4482,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4791,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 11902
+    },
+    {
+      "name": "ko-1280-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            1280,
+            900,
+            false,
+            "ko"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (지정모델)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(지정모델)",
+              "pendingShown": true,
+              "pendingText": "세션 시작 전",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "모델 목록을 불러오지 못했습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "사용할 수 있는 모델이 없습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (목록에 없음)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (목록에 없음)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(상속)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(상속)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-ko-1280-light.png",
+        "A-designated-header-ko-1280-light.png",
+        "A-outside-header-ko-1280-light.png",
+        "A-plain-header-ko-1280-light.png",
+        "A-plain-scoped-change-ko-1280-light.png",
+        "A-race-held-designated-ko-1280-light.png",
+        "A-race-held-plain-ko-1280-light.png",
+        "A-main-after-ko-1280-light.png",
+        "A-editor-list-503-ko-1280-light.png",
+        "A-editor-list-empty-ko-1280-light.png",
+        "A-editor-outside-ko-1280-light.png",
+        "A-editor-pick-ko-1280-light.png",
+        "A-editor-same-id-ko-1280-light.png"
+      ],
+      "reqlog": [
+        {
+          "t": 337,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 727,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpzg",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1161,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1555,
+          "method": "PUT",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1817,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1824,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1831,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1955,
+          "method": "DELETE",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2219,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2278,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": "hold:d",
+          "releasedAt": 2862
+        },
+        {
+          "t": 2595,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3052,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": "hold:p",
+          "releasedAt": 3631
+        },
+        {
+          "t": 3362,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3819,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4236,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4545,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4557,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 4994,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 5444,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 5894,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6203,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6214,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6777,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6970,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7232,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7546,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7596,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7863,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7922,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8237,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8248,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 8807,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 9115,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 10782
+    },
+    {
+      "name": "ko-1280-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            1280,
+            900,
+            true,
+            "ko"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (지정모델)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(지정모델)",
+              "pendingShown": true,
+              "pendingText": "세션 시작 전",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "모델 목록을 불러오지 못했습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "사용할 수 있는 모델이 없습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (목록에 없음)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (목록에 없음)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(상속)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(상속)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-ko-1280-dark.png",
+        "A-designated-header-ko-1280-dark.png",
+        "A-outside-header-ko-1280-dark.png",
+        "A-plain-header-ko-1280-dark.png",
+        "A-plain-scoped-change-ko-1280-dark.png",
+        "A-race-held-designated-ko-1280-dark.png",
+        "A-race-held-plain-ko-1280-dark.png",
+        "A-main-after-ko-1280-dark.png",
+        "A-editor-list-503-ko-1280-dark.png",
+        "A-editor-list-empty-ko-1280-dark.png",
+        "A-editor-outside-ko-1280-dark.png",
+        "A-editor-pick-ko-1280-dark.png",
+        "A-editor-same-id-ko-1280-dark.png"
+      ],
+      "reqlog": [
+        {
+          "t": 442,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 825,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpzg",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1267,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1657,
+          "method": "PUT",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1921,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1931,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1938,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2075,
+          "method": "DELETE",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2336,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2399,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": "hold:d",
+          "releasedAt": 2977
+        },
+        {
+          "t": 2709,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpyc",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3175,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": "hold:p",
+          "releasedAt": 3760
+        },
+        {
+          "t": 3492,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpv4",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3949,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4375,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4692,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4705,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 5133,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 5583,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6034,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6350,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6360,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 6924,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7108,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7372,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7686,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 7744,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8011,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8069,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8384,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 8395,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 8957,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 9268,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 10940
+    },
+    {
+      "name": "ko-390-light",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            390,
+            844,
+            false,
+            "ko"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (지정모델)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(지정모델)",
+              "pendingShown": true,
+              "pendingText": "세션 시작 전",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "모델 목록을 불러오지 못했습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "사용할 수 있는 모델이 없습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (목록에 없음)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (목록에 없음)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(상속)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(상속)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-ko-390-light.png",
+        "A-designated-header-ko-390-light.png",
+        "A-outside-header-ko-390-light.png",
+        "A-plain-header-ko-390-light.png",
+        "A-plain-scoped-change-ko-390-light.png",
+        "A-race-held-designated-ko-390-light.png",
+        "A-race-held-plain-ko-390-light.png",
+        "A-main-after-ko-390-light.png",
+        "A-editor-list-503-ko-390-light.png",
+        "A-editor-list-empty-ko-390-light.png",
+        "A-editor-outside-ko-390-light.png",
+        "A-editor-pick-ko-390-light.png",
+        "A-editor-same-id-ko-390-light.png"
+      ],
+      "reqlog": [
+        {
+          "t": 262,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 523,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 531,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 888,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 1254,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1638,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1954,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1964,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2528,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2638,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2900,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3211,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3264,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3528,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3582,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3897,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3906,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 4469,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4782,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 12034
+    },
+    {
+      "name": "ko-390-dark",
+      "ok": true,
+      "checks": [
+        {
+          "name": "viewport, scheme, language",
+          "pass": true,
+          "detail": [
+            390,
+            844,
+            true,
+            "ko"
+          ]
+        },
+        {
+          "name": "main header: enabled global picker, fake-1 current, no designated label, no follow-global",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: locked, one option fake-1, label (지정모델)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "designated agent: programmatic change sends 0 model writes and redraws the lock",
+          "pass": true,
+          "detail": {
+            "writes": [],
+            "desAfter": {
+              "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+              "options": [
+                {
+                  "text": "fake-1",
+                  "value": "fake/fake-1",
+                  "disabled": false,
+                  "group": null
+                }
+              ],
+              "value": "fake/fake-1",
+              "disabled": true,
+              "designatedShown": true,
+              "designatedText": "(지정모델)",
+              "pendingShown": true,
+              "pendingText": "세션 시작 전",
+              "overflow": false
+            }
+          }
+        },
+        {
+          "name": "designated outside the list: locked, keeps ghost/ghost-9 with the label, no substitution",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Outside ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "ghost-9",
+                "value": "ghost/ghost-9",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "ghost/ghost-9",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated agent: no label, 전역 모델 따르기 offered and selected",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "undesignated change: exactly one PUT /api/model?conv=<P> with the fake/fake-2 pair; main stays fake-1; other agent stays global",
+          "pass": true,
+          "detail": {
+            "put": [
+              {
+                "method": "PUT",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+                "status": 200
+              }
+            ],
+            "main": {
+              "current": {
+                "provider": "fake",
+                "id": "fake-1",
+                "name": "fake-1"
+              }
+            },
+            "p2": {
+              "source": "global",
+              "choice": null
+            },
+            "p": {
+              "source": "conversation",
+              "choice": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              },
+              "current": null
+            }
+          }
+        },
+        {
+          "name": "follow-global again: one DELETE /api/model?conv=<P>, source back to global",
+          "pass": true,
+          "detail": {
+            "del": [
+              {
+                "method": "DELETE",
+                "url": "/api/model?conv=cmwniywpx8",
+                "body": null,
+                "status": 200
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "held designated GET released after moving to another agent: header keeps the other agent (unlocked, follow-global, no label)",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Plain Two ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "전역 모델 따르기",
+                "value": "follow-global",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "follow-global",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "held undesignated GET released after moving to the designated agent: header keeps the lock and label",
+          "pass": true,
+          "detail": {
+            "conv": "F F3 Designated ⚠정의가 바뀌었습니다 새 세션 버튼을 누르면 바뀐 정의가 적용됩니다 새 세션 버튼으로 적용됩니다",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": null
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": true,
+            "designatedShown": true,
+            "designatedText": "(지정모델)",
+            "pendingShown": true,
+            "pendingText": "세션 시작 전",
+            "overflow": false
+          }
+        },
+        {
+          "name": "fast switching sent 0 model writes",
+          "pass": true,
+          "detail": [
+            {
+              "method": "PUT",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": "{\"provider\":\"fake\",\"modelId\":\"fake-2\"}",
+              "status": 200
+            },
+            {
+              "method": "DELETE",
+              "url": "/api/model?conv=cmwniywpx8",
+              "body": null,
+              "status": 200
+            }
+          ]
+        },
+        {
+          "name": "main header after the agent changes: same options, value and state as the baseline",
+          "pass": true,
+          "detail": {
+            "conv": "main",
+            "options": [
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "value": "fake/fake-1",
+            "disabled": false,
+            "designatedShown": false,
+            "designatedText": "(지정모델)",
+            "pendingShown": false,
+            "pendingText": "",
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor list 503: model row alone disabled, saved ghost/ghost-9 kept, status + retry, no typed provider input, other fields editable",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "모델 목록을 불러오지 못했습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor empty list: row disabled, value ghost/ghost-9 kept, no auto first choice",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": true,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              }
+            ],
+            "status": "사용할 수 있는 모델이 없습니다.다시 시도저장된 모델은 저장할 때 그대로 유지됩니다.",
+            "retry": true,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor out-of-list value: list ready, ghost/ghost-9 kept as a disabled saved entry, grouped fake list offered",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "saved",
+            "selectedText": "ghost/ghost-9 (목록에 없음)",
+            "selectedDisabled": true,
+            "options": [
+              {
+                "text": "(지우기)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "ghost/ghost-9 (목록에 없음)",
+                "value": "saved",
+                "disabled": true,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor failure flow sent 0 agent saves for the outside agent",
+          "pass": true,
+          "detail": 0
+        },
+        {
+          "name": "editor model row: one select grouped by provider, inherit entry first, no typed provider/model input",
+          "pass": true,
+          "detail": {
+            "tag": "SELECT",
+            "disabled": false,
+            "value": "",
+            "selectedText": "(상속)",
+            "selectedDisabled": false,
+            "options": [
+              {
+                "text": "(상속)",
+                "value": "",
+                "disabled": false,
+                "group": null
+              },
+              {
+                "text": "fake-1",
+                "value": "fake/fake-1",
+                "disabled": false,
+                "group": "fake"
+              },
+              {
+                "text": "fake-2",
+                "value": "fake/fake-2",
+                "disabled": false,
+                "group": "fake"
+              }
+            ],
+            "status": null,
+            "retry": false,
+            "typed": 0,
+            "nameEnabled": true,
+            "overflow": false
+          }
+        },
+        {
+          "name": "editor pick fake-2: every preview carries provider and modelId together (no half pair)",
+          "pass": true,
+          "detail": [
+            "{\"source\":\"---\\nschema: 1\\nname: F3 Plain\\ndescription: F3 manual QA fixture\\nmodel:\\n  provider: fake\\n  modelId: fake-2\\n---\\nF3 fixture.\\n\"}"
+          ]
+        },
+        {
+          "name": "editor save: one PUT with the provider/modelId pair; the conversation now reads dedicated fake-2",
+          "pass": true,
+          "detail": {
+            "saved": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\nmodel:\n  provider: fake\n  modelId: fake-2\n---\nF3 fixture.\n"
+              }
+            ],
+            "scoped": {
+              "source": "dedicated",
+              "dedicated": {
+                "provider": "fake",
+                "id": "fake-2",
+                "name": "fake-2"
+              }
+            }
+          }
+        },
+        {
+          "name": "editor clear: one PUT without any model line; the conversation follows global again",
+          "pass": true,
+          "detail": {
+            "cleared": [
+              {
+                "status": 200,
+                "source": "---\nschema: 1\nname: F3 Plain\ndescription: F3 manual QA fixture\n---\nF3 fixture.\n"
+              }
+            ],
+            "source": "global"
+          }
+        },
+        {
+          "name": "same id under two providers: alt/fake-1 then fake/fake-1 produce exactly those pairs, never mixed",
+          "pass": true,
+          "detail": [
+            [
+              "alt",
+              "fake-1"
+            ],
+            [
+              "fake",
+              "fake-1"
+            ]
+          ]
+        },
+        {
+          "name": "no agent save for P2 during the same-id check",
+          "pass": true,
+          "detail": 0
+        }
+      ],
+      "shots": [
+        "A-main-header-ko-390-dark.png",
+        "A-designated-header-ko-390-dark.png",
+        "A-outside-header-ko-390-dark.png",
+        "A-plain-header-ko-390-dark.png",
+        "A-plain-scoped-change-ko-390-dark.png",
+        "A-race-held-designated-ko-390-dark.png",
+        "A-race-held-plain-ko-390-dark.png",
+        "A-main-after-ko-390-dark.png",
+        "A-editor-list-503-ko-390-dark.png",
+        "A-editor-list-empty-ko-390-dark.png",
+        "A-editor-outside-ko-390-dark.png",
+        "A-editor-pick-ko-390-dark.png",
+        "A-editor-same-id-ko-390-dark.png"
+      ],
+      "reqlog": [
+        {
+          "t": 265,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 514,
+          "method": "GET",
+          "url": "/api/agents/7de4e428",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 524,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 503,
+          "injected": "503"
+        },
+        {
+          "t": 889,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "empty"
+        },
+        {
+          "t": 1265,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1640,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1958,
+          "method": "GET",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 1969,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2530,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2640,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 2911,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3224,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3275,
+          "method": "PUT",
+          "url": "/api/agents/3b29dc58",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3541,
+          "method": "GET",
+          "url": "/api/model?conv=cmwniywpx8",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3601,
+          "method": "GET",
+          "url": "/api/agents/drafts",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3917,
+          "method": "GET",
+          "url": "/api/agents/c489ff43",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 3927,
+          "method": "GET",
+          "url": "/api/model",
+          "status": 200,
+          "injected": "alt"
+        },
+        {
+          "t": 4488,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        },
+        {
+          "t": 4796,
+          "method": "POST",
+          "url": "/api/agents/preview",
+          "status": 200,
+          "injected": null
+        }
+      ],
+      "error": null,
+      "ms": 11966
+    }
+  ],
+  "at": "2026-11-19T12:34:18.450Z"
+}
