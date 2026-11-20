@@ -1,0 +1,8 @@
+# Task 6 - cleanup receipt
+
+- Processes left: 0 (`pgrep` for this worktree's fixture roots and the refusal child after the last run; every fixture teardown also ran test/fixtures/owned-processes.py on its root: processes 0 in all 8 receipts of logs/qa-iter5.log).
+- launchd test labels left: 0 (`launchctl list | grep -i zigmini` shows only com.zigmini.bridge, com.zigmini.gateway, com.zigmini.updater).
+- Temp folders left: 0. Each fixture moved its own root to ~/.Trash (AGENT_TOOL_FIXTURE_CLEANUP lines). Four roots my earlier runs had leaked (recreated after teardown by the process-wide engine importer, see F.md: `zgw-contract-agent-tool-engine-VRNgpA`, `-H9OZKQ`, `-4x4IOG` and the old fixture's `agent-tool-engine-iWtMju`, all named in my logs) were moved to ~/.Trash after checking their absolute path. My probe folder (`t06-probe-*`, two scratch probe tests run outside the repo for the diagnosis, logs kept as logs/probe.log and logs/probe2.log with `~`) and the two marker files were moved to ~/.Trash. After the fix: 0 roots recreated (checked against a second marker after the final runs).
+- Installed engine: unchanged (every receipt engineChanged 0: `find <E1> -newer <marker> -o -cnewer <marker>` empty).
+- `find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*'`: 8 paths, 0 from a test home: ~/.zigmini/git-guard/state/denials (+2 files), ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/heavy-slots (the folder itself), ~/.zigmini/data/gateway.sqlite, ~/.zigmini/data/gateway.sqlite-wal (production gateway and bridge activity; listed by name only, nothing opened). The tests ran with HOME and ZIGMINI_HOME inside their temp roots.
+- Nothing deleted permanently; the Trash was not emptied.

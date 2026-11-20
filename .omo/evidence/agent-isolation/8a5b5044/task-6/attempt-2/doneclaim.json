@@ -1,0 +1,54 @@
+{
+  "DoneClaim": {
+    "task": "6. 실제 등록 경로의 실패 장벽 fixture 확장 (attempt 2)",
+    "changed_files": [
+      "test/fixtures/agent-tool-engine.ts",
+      "test/fixtures/agent-tool-engine-reaper.ts",
+      "test/fixtures/agent-tool-engine-home.child.ts",
+      "test/fixtures/agent-tool-engine-refusal.child.ts",
+      "test/contract/agent-tool-engine.contract.inproc.ts",
+      "test/unit/agent-isolation-t06.guards.ts",
+      "test/mutation/agent-isolation-t06.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/ (attempt-2/, doneclaim.json, doneclaim.attempt-1.json)"
+    ],
+    "tests": [
+      "QA (final tree): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 0; agent-tool-engine.contract.inproc.ts 22 pass / 0 fail, agent-tool-authority-boundary.contract.inproc.ts 9/0, outer 5/0 (harness-cleanup 3/0) [task-6/attempt-2/logs/qa-final.log]",
+      "Failing first: same command on an owned scratch copy with the attempt-1 fixture (attempt-2/attempt-1-fixture.ts.txt, sha256 db77ebcf...7215) and the final tests -> exit 1, inner 18 pass / 4 fail: T06 guards (homeGuardSpec missing), T06-A production home (child not killed), T06-F publication release and T06-A publication release revoke (files.share undefined) [task-6/attempt-2/logs/failfirst-final.log]",
+      "Shared-fixture consumers (final tree): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts -> exit 0; inner races 17/0, resume 6/0, migration 3/0, outer 12/0 [task-6/attempt-2/logs/regression-final-2.log]",
+      "Typecheck (final tree): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bunx tsc --noEmit --extendedDiagnostics -> exit 0, 1709 files [task-6/attempt-2/logs/tsc-final.log]",
+      "Mutation: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" ZGW_MUTATION_EVIDENCE_DIR=<task-6/attempt-2/mutation-runs> bun run heavy mutation -- bun run test:mutation agent-isolation-t06 -> run 1 seed 2024055865 10/12 (2 survivors in the reaper's streaming parser, fixed by removing it); final tree seed 2133462294 12/12 killed of 26 candidates, survivors 0; all candidates (ZGW_MUTATION_COUNT=1000) seed 672794109 26/26 [task-6/attempt-2/logs/mutation-1.log, mutation-2.log, mutation-all.log, mutation-runs/]"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/mutation.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/cleanup.md",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (4 task-6 attempt-2 rows: roles-runtime:RR-15, runtime-browser:E02, runtime-browser:E12, operator-contracts:H-R08)"
+    ],
+    "mutation": {
+      "new_cases": 28,
+      "sentinels": 12,
+      "seed": 2133462294,
+      "mutants": 12,
+      "survivors": 0
+    },
+    "cleanup": [
+      "processes left 0 (pgrep: no reaper, home/refusal child, log stream or sleeper of this todo); launchd test labels left 0 (only com.zigmini.bridge, com.zigmini.gateway, com.zigmini.updater)",
+      "temp folders left 0 from my runs: 7 probe/iteration folders and the fail-first scratch copy moved to ~/.Trash; every fixture receipt {servers 0, processes 0, external 0, engineChanged 0, temp 0}; killed home child reaped {roots 1, processes 0, trashed 1}",
+      "find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*' -> 14 paths, all in production-written folders (logs, data, git-guard state, the heavy-slots folder itself), names only; a test write there is impossible under the kernel guard (it would kill the test process)",
+      "attempt-1 evidence unchanged; attempt-1 DoneClaim preserved verbatim as task-6/doneclaim.attempt-1.json"
+    ],
+    "risks": [
+      "BUG CANDIDATE (engine/product, outside my files; please record in docs/patch-notes-next.md and tell the operator): the engine's built-in rules extension reads the operator's global rules (~/.claude/CLAUDE.md, ~/.claude/rules, ~/.config/opencode/AGENTS.md) through os.homedir(), which ignores HOME, even with --no-context-files (engine core/extensions/builtin/rules/rules/finder.js:17, constants.js:46). Confirmed in the fixture's registered launch by kernel deny records (two reads of ~/.claude/CLAUDE.md per run). Inferred production impact: agent sessions of the production bridge load the operator's private global instructions. The fixture sets the engine's switch PI_RULES_DISABLED=1. Owner: the plan's engine isolation todos (7/30).",
+      "Bun's os.homedir() ignores HOME (confirmed, also at spawn), so any in-process `~` expansion (engine utils/paths.js:190, host/omo-bridge/agent-control.ts:586) targets the real home in production code paths too; the fixture now makes such an access kill the test process. Product fix belongs to todos 7/9 (agent-control) and the engine patches.",
+      "Design decided: kernel sandbox with SIGKILL on access plus an abort reaper. Rejected: an unsandboxed `log stream` recorder of deny lines with canaries (implemented and measured in attempt 2): the kernel left some denials unreported (absent from the persistent log store; the engine's real ~/.zigmini read once, a canary in 3 of 3 runs; cause not identified, inferred report suppression), so it could miss a real access.",
+      "Kernel guard limits: darwin only (fixture_home_guard_unavailable elsewhere; the CI contract job on ubuntu already fails earlier at the E1 hash check because the installed engine is absent there). The sandbox stays on the test process until it exits (macOS cannot remove it); a sandboxed process cannot apply another profile, so the guards case runs in the first describe of the inproc file (before the first engine open). The allow list (worktree, ~/.Trash, ~/.bun, ~/Library/Caches/bun, ~/.CFUserTextEncoding, engine source read-only, ancestor listings, /bin/ps unsandboxed) was derived from measured runtime accesses; a new legitimate toolchain read under the home would kill the run and must be added with its reason.",
+      "Shared fixture behavior change for consumers (todos 7-14, 21): every agent tool engine fixture now runs under the home guard and starts a reaper; any test that touches the real home dies with SIGKILL. Races, resume, migration, aside-hold and collaboration consumers pass. The registered-path attachment API (registeredAgent().attachments: share/bind/revoke/context/releases) and the publication_release barrier are ready for todos 21-23.",
+      "Misleading success (outside my files, BC10, unchanged from attempt 1): deliver() returns `resumed` when the continuation's final provider send fails (src/agent/tool-delivery.ts:247). Owner: todo 3/9.",
+      "Unchanged from attempt 1 and still open: agent-control's collaboration file boundary re-registers read/write/edit (host/omo-bridge/agent-control.ts:516, agent-collaboration-files.ts:161 vs src/agent/tool-catalog.ts:27): a held read/write/edit gets no owner card.",
+      "CHANGELOG.md and docs/patch-notes-next.md not touched (orchestrator). Nothing committed."
+    ]
+  }
+}
