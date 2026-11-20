@@ -1,0 +1,36 @@
+{
+  "AdversarialVerify": {
+    "verdict": "confirmed",
+    "confidence": 0.9,
+    "failure_class": "none",
+    "subject": "wave-1 integration fix: todo-6 registered-path card request answered 409 tool_request_origin_unknown after merging todo 3",
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-w1",
+    "branch": "feat/agent-isolation-8a5b5044-w1",
+    "head": "862a13889f6a7e78470c2ddc207e186360a9b4c4",
+    "evidence": [
+      "(a) cause: src/hub.ts:4523-4524 refuses an owner card when ledger.inputSeqOf(call.convId, call.inputId) is null; Store.inputSeqOf (src/agent/tool-permissions.ts:941-952) maps an id only via a main.input event with origin 'user' and that input_id, a root reply activation, or a continuation. HEAD callTool appended only message.user, so nothing mapped. This is traced in code, and I reproduced it myself: on an APFS clone (cp -cR) of the worktree with test/contract/agent-tool-engine.contract.inproc.ts replaced by its HEAD content (the only file that differs from the worktree, apart from node_modules/.omo/.git which were excluded from the comparison), the todo-6 QA command exited 1 with inproc 19 pass / 3 fail. The failures were exactly T06-H, T06-F resume admission and T06-F provider send, each 'Received: 409' at the card status assertion. The outer wrapper failed for that reason only (harness-cleanup 9/9 pass).",
+      "(a) fidelity: Hub.prompt (src/hub.ts:2807-2813), on a non-authored, non-native-command input, emits main.input {origin:'user', input_ref:{message_seq: reference}, session_path, handoff, input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity} before the RPC write, and sends params.clientInputId = inputId (hub.ts:2763). The fix appends message.user, then main.input with origin user, input_ref.message_seq = that message seq, handoff null, input_id = the id passed as clientInputId to h.turn, native_identity true. That is the same event production writes, in the same order (before the prompt RPC). The fields inputSeqOf reads (type, origin, input_id, input_ref.message_seq) match. Two fields differ: session_path = the engine session file (production: conversation threadId) and wire_message = inputId (production: the wire text). Neither is read on the /internal/agent-tools/request path. Their only readers are Hub ledger/reconcile code (hub.ts:1743, 2042, 3605, 3813), and no Hub runs in this harness. The shape is identical to todo 3's own ownerInput helper (test/contract/agent-tool-origin.contract.inproc.ts:48-53). Not a synthetic shortcut.",
+      "(b) no weakening: the diff touches only callTool (10+/3-). There is no product change and no inputSeqOf fallback. No assertion was removed or loosened, no skip was added, no timeout changed, and STEP_TIMEOUT stays 30_000. todo 3's origin refusal stays active (fail-before shows it still answers 409 to an unmapped id). The todo-6 barriers and assertions (heldAndAllowed expects status 200 and permission_pending; crash/resume cases) are unchanged and now run past the card instead of stopping at it.",
+      "(c) my reruns (clean env -i, AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8, bun run heavy test, foreground, df Available 67G before each): todo-6 QA (test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts) exit 0: inproc 22/0, cleanup 9/0, outer 5/0. T06-H, T06-F resume admission and T06-F provider send pass. Every AGENT_TOOL_FIXTURE_RECEIPT shows servers 0, processes 0, external 0, engineChanged 0, temp 0.",
+      "(c) todo-3 QA (test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts) exit 0: 17/0, 6/0, 8/0, outer 3/0.",
+      "(c) unit: only test/unit/agent-isolation-t03.test.ts and t04.test.ts exist as test files (t01/t02 ship only .guards.ts/registry.json). bun test of both: exit 0, 43 pass / 0 fail.",
+      "(c) bunx tsc --noEmit (TypeScript 7.0.2 native, tsconfig includes src/test/host): exit 0, no diagnostics.",
+      "(c) fail-before: the scratch-clone run above, exit 1, with the 3 named 409 failures. The executor's qa-before.log matches.",
+      "(d) scope: git -C <wt> status shows only 'M test/contract/agent-tool-engine.contract.inproc.ts' plus the untracked evidence folder. diff --stat is 1 file, 10 insertions, 3 deletions. Test code only. HEAD and diff were the same before and after my runs (stale_state / dirty_worktree probe).",
+      "(e) cleanup: owned processes left 0 (pgrep zgw-w1verify|zgw-contract|agent-tool-engine- empty). Launchd test labels 0 (only the production com.zigmini.gateway, com.zigmini.bridge-b and com.zigmini.updater are listed). zgw-contract-* roots newer than my marker 0. My temp root ($TMPDIR/zgw-w1verify-*, with the clone and logs) goes to the macOS Trash after this file is written. find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*' lists 5 names: logs/gateway.log, logs/bridge-b.log, the heavy-slots directory entry itself, data/transcripts/main/<date>.jsonl and data/gateway.sqlite-wal. I infer these are the live production gateway/bridge writing during this session plus the heavy-slot directory mtime, none from test homes. I listed names only and opened nothing under ~/.zigmini/data. Only GET /api/health was called (ok true).",
+      "misleading_success_output probe: the pass counts come from per-file bun summaries and the named (pass) lines, not only the exit code. The fail-before run proves the suite can fail on this exact path."
+    ],
+    "repro": "cp -cR <wt> $TMPDIR/zgw-w1verify-*/clone; write `git -C <wt> show HEAD:test/contract/agent-tool-engine.contract.inproc.ts` over the clone copy; from the clone run env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 1, 3 x Received 409; the same command in the worktree -> exit 0.",
+    "residual_risks": [
+      "callToolText still records no main.input. Its current tests pass because attachments.bind records its own owner input, but a future held-card test driven through callToolText would hit the same 409 (the executor flagged this; not a defect of this fix).",
+      "The fixture's main.input uses session_path = session file and wire_message = inputId rather than threadId and the wire text. That is harmless here because no Hub consumer runs, but it would matter if a later test exercised Hub reconcile on these events."
+    ],
+    "not_applicable": {
+      "malformed_input": "no input handling changed",
+      "prompt_injection": "no model/tool text handling changed",
+      "repeated_interruptions": "crash/resume barriers are unchanged and pass",
+      "hung_commands": "all runs finished in under 60s inside the heavy slot",
+      "flaky_tests": "one run per command; the pass/fail split is deterministic on the main.input presence"
+    }
+  }
+}
