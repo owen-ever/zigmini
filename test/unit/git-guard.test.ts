@@ -161,7 +161,7 @@ test("a one-time approval lets exactly one hook run through", async () => {
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
 	plainGit(dir, "add", "leak.txt");
 	const target = guard.commitTarget(dir, false, baseEnv);
-	new guard.GuardState(state).approve(target.key);
+	new guard.GuardState(state).approve(target.key, null);
 	const deps = { packageRoot: ROOT, lang: "en" as const };
 	expect((await guard.runHook("pre-commit", [], "", guarded(), dir, deps)).code).toBe(0);
 	expect((await guard.runHook("pre-commit", [], "", guarded(), dir, deps)).code).toBe(1);
@@ -203,9 +203,10 @@ async function withBaseEnv(body: () => Promise<void>): Promise<void> {
 }
 
 type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
-function extension(role: "main" | "work", answer: string | undefined) {
+function extension(role: "main" | "work", answer: string | undefined, sessionFile?: string) {
 	const handlers = new Map<string, Handler>();
 	const asked: string[] = [];
+	let onAsk: (title: string) => void = () => {};
 	const sent: string[] = [];
 	const previous = { ZIGMINI_HOME: process.env.ZIGMINI_HOME, ZGW_HOME: process.env.ZGW_HOME };
 	process.env.ZIGMINI_HOME = home;
@@ -220,9 +221,21 @@ function extension(role: "main" | "work", answer: string | undefined) {
 	} as never);
 	Object.assign(process.env, previous);
 	for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key];
-	const ctx = (cwd: string) => ({ cwd, sessionManager: { getSessionFile: () => undefined, getEntries: () => [] },
-		ui: { select: async (title: string) => { asked.push(title); return answer; } } });
-	return { handlers, asked, sent, ctx };
+	const ctx = (cwd: string) => ({ cwd, sessionManager: { getSessionFile: () => sessionFile, getEntries: () => [] },
+		ui: { select: async (title: string) => { asked.push(title); onAsk(title); return answer; } } });
+	/** Resolves with the next card title; rejects after a bounded wait. */
+	const nextAsk = (ms: number) => new Promise<string>((done, fail) => {
+		const timer = setTimeout(() => fail(new Error("no card within the wait")), ms);
+		onAsk = (title) => { clearTimeout(timer); onAsk = () => {}; done(title); };
+	});
+	return { handlers, asked, sent, ctx, nextAsk };
+}
+
+function leakRepo(): string {
+	const dir = repo(false);
+	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
+	plainGit(dir, "add", "leak.txt");
+	return dir;
 }
 
 test("PreToolUse refuses a way around the guard before git runs", async () => {
@@ -243,9 +256,10 @@ test("PreToolUse scans a work commit: refusal shows the card, a proceed answer a
 		expect(blocked.reason).toStartWith("GIT_GUARD_BLOCKED commit");
 		expect(blocked.reason).not.toContain(TERM);
 		expect(refusing.asked[0]?.split("\n")[0]).toBe("Git security check: commit refused");
-		const approving = extension("work", "Proceed this time");
+		const approving = extension("work", "Proceed this time", "/s/w1.jsonl");
 		expect(await approving.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t3", input: { command: "git commit -m leak" } }, approving.ctx(dir))).toBeUndefined();
-		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded()).status).toBe(0);
+		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: "/s/other.jsonl" })).status).not.toBe(0);
+		expect(run(dir, ["commit", "-q", "-m", "approved"], guarded({ PI_SESSION_FILE: "/s/w1.jsonl" })).status).toBe(0);
 	});
 }, 60_000);
 
@@ -254,7 +268,7 @@ test("main is refused at once; its card answer arrives later as a follow-up mess
 	writeFileSync(join(dir, "leak.txt"), `${TERM}\n`);
 	plainGit(dir, "add", "leak.txt");
 	await withBaseEnv(async () => {
-		const main = extension("main", "Proceed this time");
+		const main = extension("main", "Proceed this time", "/s/main-t4.jsonl");
 		const blocked = await main.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t4", input: { command: "git commit -m leak" } }, main.ctx(dir)) as { block: boolean; reason: string };
 		expect(blocked.block).toBe(true);
 		expect(blocked.reason).toContain("The user answers in the inbox card");
@@ -264,11 +278,69 @@ test("main is refused at once; its card answer arrives later as a follow-up mess
 }, 60_000);
 
 test("a refusal by the session hook (push, eval scripts) becomes the same card through the tool result", async () => {
-	const ext = extension("work", "Fix and try again");
+	const ext = extension("work", "Fix and try again", "/s/w5.jsonl");
 	const at = Date.now();
 	await ext.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "t5", input: { command: "git push" } }, ext.ctx(temp));
-	new guard.GuardState(state).recordDenial({ key: "push-key", mode: "push", repoName: "r", outcome: { kind: "found", total: 1, byRule: { "private-term": 1 }, locations: [] }, at });
+	new guard.GuardState(state).recordDenial({ key: "push-key", mode: "push", repoName: "r", outcome: { kind: "found", total: 1, byRule: { "private-term": 1 }, locations: [] }, at, sessionFile: "/s/w5.jsonl" });
 	const result = await ext.handlers.get("tool_result")!({ toolName: "bash", toolCallId: "t5", content: [{ type: "text", text: "error: failed to push" }] }, ext.ctx(temp)) as { content: { text: string }[] };
 	expect(ext.asked[0]?.split("\n")[0]).toBe("Git security check: push refused");
 	expect(result.content[1]?.text).toContain("GIT_GUARD_BLOCKED push");
 });
+
+// Bug 399: denials and approvals belong to the session whose git caused them (PI_SESSION_FILE, which the engine's bash
+// tool and eval kernels put into their children), or to no session (git the engine process runs itself).
+
+test("the hook records the caller's session file: a bash child, an eval Bun.$ child, and engine git without a session", async () => {
+	const since = Date.now();
+	const dir = leakRepo();
+	expect(run(dir, ["commit", "-q", "-m", "bash"], guarded({ PI_SESSION_FILE: "/s/bash.jsonl" })).status).not.toBe(0);
+	const fromEval = await Bun.$`git commit -q -m eval`.cwd(dir).env(guarded({ PI_SESSION_FILE: "/s/eval.jsonl" }) as Record<string, string>).nothrow().quiet();
+	expect(fromEval.exitCode).not.toBe(0);
+	expect(run(dir, ["commit", "-q", "-m", "engine"], guarded()).status).not.toBe(0);
+	const shared = new guard.GuardState(state);
+	const repoName = dir.split("/").pop() ?? "";
+	for (const owner of ["/s/bash.jsonl", "/s/eval.jsonl"]) {
+		const claimed = shared.claimDenials(since, owner);
+		expect(claimed.map((d) => [d.sessionFile, d.repoName])).toEqual([[owner, repoName]]);
+	}
+	const engine = shared.claimDenials(since, null).filter((d) => d.repoName === repoName);
+	expect(engine.map((d) => d.sessionFile)).toEqual([null]);
+}, 60_000);
+
+test("two work sessions with open calls: only the session whose git was refused gets the card; engine git goes to neither", async () => {
+	const dir = leakRepo();
+	const a = extension("work", "Fix and try again", "/s/work-a.jsonl");
+	const b = extension("work", "Fix and try again", "/s/work-b.jsonl");
+	await a.handlers.get("tool_call")!({ toolName: "eval", toolCallId: "a1", input: { code: "await Bun.sleep(1)" } }, a.ctx(dir));
+	await b.handlers.get("tool_call")!({ toolName: "bash", toolCallId: "b1", input: { command: "git push" } }, b.ctx(dir));
+	expect(run(dir, ["commit", "-q", "-m", "b"], guarded({ PI_SESSION_FILE: "/s/work-b.jsonl" })).status).not.toBe(0);
+	expect(run(dir, ["commit", "-q", "-m", "engine"], guarded()).status).not.toBe(0);
+	const outputA = await a.handlers.get("tool_result")!({ toolName: "eval", toolCallId: "a1", content: [{ type: "text", text: "done" }] }, a.ctx(dir));
+	expect(outputA).toBeUndefined();
+	expect(a.asked).toEqual([]);
+	const outputB = await b.handlers.get("tool_result")!({ toolName: "bash", toolCallId: "b1", content: [{ type: "text", text: "refused" }] }, b.ctx(dir)) as { content: { text: string }[] };
+	expect(b.asked.map((title) => title.split("\n")[0])).toEqual(["Git security check: commit refused"]);
+	expect(outputB.content[1]?.text).toContain("GIT_GUARD_BLOCKED commit");
+	const repoName = dir.split("/").pop();
+	expect(new guard.GuardState(state).claimDenials(0, null).filter((d) => d.repoName === repoName).length).toBe(1);
+}, 60_000);
+
+test("main shows engine git's sessionless denial without a tool call, and its proceed answer approves engine git only", async () => {
+	const dir = leakRepo();
+	const shared = new guard.GuardState(state);
+	shared.claimDenials(0, null);
+	const main = extension("main", "Proceed this time", "/s/main.jsonl");
+	const ctx = main.ctx(dir);
+	await main.handlers.get("session_start")!({}, ctx);
+	try {
+		const card = main.nextAsk(10_000);
+		expect(run(dir, ["commit", "-q", "-m", "engine"], guarded()).status).not.toBe(0);
+		const title = await card;
+		expect(title.split("\n")[0]).toBe("Git security check: commit refused");
+		expect(title).toContain(`Repository: ${dir.split("/").pop()}`);
+		await new Promise((done) => setImmediate(done));
+		expect(run(dir, ["commit", "-q", "-m", "main"], guarded({ PI_SESSION_FILE: "/s/main.jsonl" })).status).not.toBe(0);
+		expect(run(dir, ["commit", "-q", "-m", "engine again"], guarded()).status).toBe(0);
+		expect(main.sent).toEqual([]);
+	} finally { await main.handlers.get("session_shutdown")!({}, ctx); }
+}, 60_000);

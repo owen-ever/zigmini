@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
@@ -21,6 +21,7 @@ interface ExtensionApi {
 	readonly sessionContext: Readonly<Record<string, string>>;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: Context) => unknown): void;
 	on(event: "tool_result", handler: (event: ToolResult, ctx: Context) => unknown): void;
+	on(event: "session_start" | "session_shutdown", handler: (event: unknown, ctx: Context) => unknown): void;
 	readonly rpc: { emit(name: string, data: unknown): void };
 	appendEntry(customType: string, data: unknown): void;
 	sendMessage(message: { customType: string; content: string; display: boolean }, options: { triggerTurn: boolean; deliverAs: "followUp" }): void;
@@ -87,25 +88,27 @@ export default function gitGuard(pi: ExtensionApi): void {
 
 	/**
 	 * Show the card. A work waits for the answer, as with any required question; main never pauses on a question, so it is
-	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message.
+	 * refused at once and a later "proceed" answer is recorded and announced to main as a follow-up message (not for engine
+	 * git, which has no session and retries on its own). The approval belongs to the denial's session file (bug 399) and is
+	 * recorded before the card is reported as received.
 	 */
-	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string): Promise<{ approved: boolean; note: string }> => {
+	const decide = async (denial: GuardDenial, ctx: Context, toolCallId: string | undefined): Promise<{ approved: boolean; note: string }> => {
 		const language = lang(), card = guardCard(denial, language), note = NOTE[language];
 		if (denial.outcome.kind === "unable" && isWork) void notifyMain(ctx, denial, card.title.split("\n").join(" / "));
 		const title = card.title.split("\n")[0];
 		const ask = async () => {
-			const answer = await ctx.ui.select(card.title, [...card.options], { toolCallId });
+			const answer = await ctx.ui.select(card.title, [...card.options], toolCallId === undefined ? undefined : { toolCallId });
+			if (answer === proceedLabel(language)) state.approve(denial.key, denial.sessionFile);
 			if (answer !== undefined) pi.rpc.emit("zgw.git_guard_received", { title });
 			return answer;
 		};
 		if (isWork) {
 			const answer = await ask();
-			if (answer === proceedLabel(language)) { state.approve(denial.key); return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${note.approved}` }; }
+			if (answer === proceedLabel(language)) { return { approved: true, note: `${card.text}\n${note.user}: ${answer}\n${note.approved}` }; }
 			return { approved: false, note: `${card.text}\n${note.user}: ${answer ?? "-"}\n${note.refused}` };
 		}
 		void ask().then((answer) => {
-			if (answer !== proceedLabel(language)) return;
-			state.approve(denial.key);
+			if (answer !== proceedLabel(language) || denial.sessionFile === null) return;
 			pi.sendMessage({ customType: "zgw.git_guard", content: `[git guard] ${title}: ${note.user}: ${answer}. ${note.approved}`, display: true },
 				{ triggerTurn: true, deliverAs: "followUp" });
 		}, (error: unknown) => { console.error(`git guard: card failed: ${error instanceof Error ? error.message : String(error)}`); });
@@ -139,7 +142,8 @@ export default function gitGuard(pi: ExtensionApi): void {
 				const outcome = await runGuardScan(scanCommand(packageRoot, target.repo, ["--scope", "staged"]), { cwd: target.repo, env: target.env });
 				if (outcome.kind === "pass") { state.recordPass(target.key); continue; }
 				if (outcome.kind === "disabled") continue;
-				const decision = await decide({ key: target.key, mode: "commit", repoName: target.repo.split("/").pop() ?? "", outcome, at: Date.now() }, ctx, event.toolCallId);
+				const decision = await decide({ key: target.key, mode: "commit", repoName: target.repo.split("/").pop() ?? "", outcome, at: Date.now(),
+					sessionFile: ctx.sessionManager.getSessionFile() ?? null }, ctx, event.toolCallId);
 				if (!decision.approved) return { block: true, reason: `GIT_GUARD_BLOCKED commit key=${target.key.slice(0, 12)}\n${decision.note}` };
 			} finally { target.cleanup(); }
 		}
@@ -150,9 +154,34 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const since = started.get(event.toolCallId);
 		if (since === undefined) return;
 		started.delete(event.toolCallId);
-		const [denial] = state.claimDenials(since);
+		// Bug 399: only this session's own denials; a session without a file has none (its git reaches the hook sessionless).
+		const sessionFile = ctx.sessionManager.getSessionFile();
+		if (!sessionFile) return;
+		const [denial] = state.claimDenials(since, sessionFile);
 		if (!denial) return;
 		const decision = await decide(denial, ctx, event.toolCallId);
 		return { content: [...event.content, { type: "text", text: `\nGIT_GUARD_BLOCKED ${denial.mode} key=${denial.key.slice(0, 12)}\n${decision.note}` }] };
 	});
+
+	/**
+	 * Bug 399: git the engine process runs itself (memory commits) has no session, so its denials belong to no work. Main
+	 * shows them as inbox cards through the non-blocking main path, as soon as they are written: it sweeps once at start
+	 * and on every change of the denials folder. Claiming is a rename, so one main session shows each denial.
+	 */
+	if (!isMain) return;
+	let watcher: FSWatcher | null = null;
+	pi.on("session_start", (_event, ctx) => {
+		watcher?.close();
+		const sweep = () => {
+			const failed = (error: unknown) => { console.error(`git guard: engine denial card failed: ${error instanceof Error ? error.message : String(error)}`); };
+			try { for (const denial of state.claimDenials(0, null)) decide(denial, ctx, undefined).catch(failed); }
+			catch (error) { failed(error); }
+		};
+		const folder = join(dirs.state, "denials");
+		mkdirSync(folder, { recursive: true, mode: 0o700 });
+		watcher = watch(folder, sweep);
+		watcher.on("error", (error) => { console.error(`git guard: denials watch failed: ${error.message}`); });
+		sweep();
+	});
+	pi.on("session_shutdown", () => { watcher?.close(); watcher = null; });
 }
