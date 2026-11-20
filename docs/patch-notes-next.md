@@ -172,6 +172,7 @@
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 397 | [Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함) | 미착수 | 미정 | 미배정 |
+| 402 | [머지 차례가 오래된 로컬 `dev`로 변경 파일을 세어 모든 브랜치가 983개·"문서만 아님"으로 나오고, 같은 원인으로 `merge-check --target dev`가 코드 변경을 놓침](#402-머지-차례가-오래된-로컬-dev로-변경-파일을-세어-모든-브랜치가-983개문서만-아님으로-나오고-같은-원인으로-merge-check---target-dev가-코드-변경을-놓침) | 미착수 | 미정 | 미배정 |
 | 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
@@ -365,6 +366,52 @@
   2. eval 글 검사를 없애고, 세션 git 훅과 가드 폴더 쓰기 보호에만 맡깁니다. 이 방향은 셀이 `process.env`나 `Bun.spawn`의 env로 훅 설정을 지우는 우회를 무엇으로 막을지 따로 정해야 합니다.
   3. 환경 변수 이름 규칙(eval·bash)을 대입·`unset`·`env` 값으로 쓸 때로 좁힙니다. 가드 폴더 규칙의 `>`는 그 경로로 보낼 때만 쓰기로 봅니다(`2>/dev/null` 제외).
   4. 어느 방향이든 git이 아닌 명령과 읽기 전용 언급이 통과하는 시험을 `test/unit/git-guard.guards.ts`에 넣고, 고치기 전에 실패하는지 확인합니다. 글자 쪼개기 우회(재현 14)를 어디서 막을지도 함께 정합니다.
+
+### 402. 머지 차례가 오래된 로컬 `dev`로 변경 파일을 세어 모든 브랜치가 983개·"문서만 아님"으로 나오고, 같은 원인으로 `merge-check --target dev`가 코드 변경을 놓침
+
+- **발견:** 2026-11-20 18:4x~18:5x KST, 격리 작업 `8a5b5044`의 보고와 main의 `zgw_work_list` 확인. 원인 조사와 기록은 작업 `1b3c382a`입니다.
+- **증상(확인됨):** 머지 차례(개선 388, 도구 `zgw_merge`) 대기열에서 서로 다른 브랜치가 모두 `changed_files 983`, `docs_only false`로 보였습니다. 문서만 바꾼 `docs/git-guard-eval-false-positive-14dfb9d5`(바뀐 파일 2개), 막 만든 `fix/git-guard-memory-exempt-06c35b6c`, origin/dev와 같은 커밋이던 `feat/agent-isolation-8a5b5044-w1`도 같았습니다. 이 작업의 문서 브랜치도 `announce`(preparing)에서 `changed_files 983`, `docs_only false`를 받았습니다(2026-11-20 18:53 KST).
+- **원인(확인됨, 코드 흐름과 재현):**
+  1. 도구 입력에 target이 없거나 `dev`이면 게이트웨이는 대상을 글자 그대로 `dev`로 둡니다(`src/work.ts:532`).
+  2. 저장소는 `git rev-parse --git-common-dir`로 정합니다(`src/merge/queue.ts:64-68`). 그래서 계산은 worktree가 아니라 공용 저장소에서 돕니다.
+  3. `announce`(`src/merge/queue.ts:206`)와 `claim`(`src/merge/queue.ts:236`)은 `branchFiles`를 부릅니다. `branchFiles`는 `git diff --name-only dev...<브랜치>`입니다(`src/merge/classify.ts:63-65`). `dev`는 원격 추적 브랜치 `origin/dev`가 아니라 공용 저장소의 로컬 브랜치 `refs/heads/dev`입니다.
+  4. 로컬 `dev`는 `ffd751c7`(2026-11-16 00:10 KST, reflog의 마지막 갱신)에 멈춰 있습니다. 그 뒤 dev 머지는 원격 `dev`만 움직였고, origin/dev는 162커밋 앞섰습니다. `git diff --name-only dev...origin/dev`는 983개입니다.
+  5. 최근 origin/dev에서 만든 브랜치는 merge-base가 로컬 `dev`(`ffd751c7`)입니다. 그래서 브랜치 자기 변경에 origin/dev가 그동안 바꾼 983개가 더해집니다. `docs_only`는 이 목록 전체로 정하므로(`src/merge/queue.ts:215`, `:237`) `false`입니다. 대기열 표시는 이 목록의 길이입니다(`src/work.ts:156`).
+  - 공용 저장소의 브랜치별 대조(2026-11-20 18:5x KST):
+
+  | 브랜치 | 로컬 `dev` 기준(게이트웨이 계산) | origin/dev 기준 |
+  | --- | --- | --- |
+  | `docs/git-guard-eval-false-positive-14dfb9d5` | 983 | 0 (이미 dev에 머지됨) |
+  | `docs/memory-guard-exempt-3d11e3c8` | 983 | 2 |
+  | `docs/guard-exempt-locations-6d40885a` | 983 | 0 |
+  | `fix/git-guard-memory-exempt-06c35b6c` | 983 | 0 |
+  | `feat/agent-isolation-8a5b5044-w1`(지금 `e41b12c3`) | 1016 | 34 |
+
+  - 격리 작업이 983과 맞는 기준을 못 찾은 이유: origin/dev, origin/main, 로컬 main과 비교했고, 로컬 `dev`와는 비교하지 않았습니다.
+- **같은 원인의 두 번째 결함(확인됨, 임시 저장소 재현): `merge-check`가 코드 변경을 놓침.** `zigmini merge-check` 자체는 기본 대상이 `origin/dev`입니다(`src/cli/merge-check.ts:7`). 그러나 머지 예고 글은 `--target ${notice.target}`, 곧 `--target dev`를 쓰라고 안내합니다(`src/merge/queue.ts:127`). 공통 규칙 20번도 `--target <대상>`이라고 씁니다(`assets/agent/gateway-rules.md:63`). `--target dev`이면 `git merge-tree`(`src/merge/classify.ts:70`)가 오래된 로컬 `dev`와 합칩니다. 로컬 `dev`가 브랜치의 조상이면 머지 결과는 브랜치 트리 그대로입니다. 그래서 origin/dev에 코드 머지가 들어와도 "same"(종료 0, 다시 시험 필요 없음)이 나옵니다. 983 표시와 달리 이 결함은 필요한 다시 시험을 건너뛰게 합니다.
+- **재현(확인됨):** 작업 소유 임시 폴더의 git 저장소(bare 원격, 클론 2개, worktree 1개)에서 설치본 `1.1.1-beta-2bb3c6f7403e`의 `src/merge/classify.ts`·`queue.ts` 함수만 불렀습니다. 운영 게이트웨이와 운영 DB는 쓰지 않았습니다.
+
+  | 번호 | 상황 | 호출 | 결과 | 맞는 값 |
+  | --- | --- | --- | --- | --- |
+  | 1 | 다른 클론이 origin/dev에 코드 파일 5개를 올림. 로컬 `dev`는 그대로. origin/dev에서 만든 문서 브랜치가 `docs/n.md` 1개를 바꿈 | `branchFiles(공용 저장소, "dev", 브랜치)` | 6개, `docs_only false` | 1개, 문서만 |
+  | 2 | 1과 같음 | `branchFiles(공용 저장소, "origin/dev", 브랜치)` | 1개, `docs_only true` | 맞음 |
+  | 3 | 1의 브랜치 HEAD를 시험한 뒤 origin/dev에 코드 파일 `src/g.ts`가 들어옴 | `mergeCheck({ tested, target: "dev" })` | `same`(종료 0) | `code`(종료 1) |
+  | 4 | 3과 같음 | `mergeCheck({ tested, target: "origin/dev" })` | `code`, `src/g.ts` | 맞음 |
+
+- **출하 범위(확인됨):** 설치본 `~/.zigmini/generations/1.1.1-beta-2bb3c6f7403e`의 `src/merge/classify.ts:64`와 `src/merge/queue.ts:127`은 dev와 같은 글입니다. 개선 388(머지 차례, 1.1.0-beta.6)과 함께 출하되었습니다.
+- **원인(추정):** 로컬 `dev`가 멈춘 이유. 작업들은 worktree에서 머지한 결과를 원격 `dev`로 push하고, 공용 저장소의 로컬 `dev`는 갱신하지 않는 것으로 보입니다. 머지 절차 어디에도 로컬 `dev`를 맞추는 단계가 없습니다. 각 작업의 정확한 push 명령은 확인하지 않았습니다.
+- **모름:** 실제 작업이 `merge-check --target dev`로 다시 시험을 건너뛴 일이 있었는지는 확인하지 않았습니다. 정리 기능의 `src/housekeeping/collectors/worktree.ts:16`(`MERGE_TARGET = "dev"`)이 같은 영향을 받는지도 확인하지 않았습니다.
+- **영향 범위:**
+  - 대기열과 머지 예고(확인됨): 문서만 바꾼 머지도 "문서만: 아니오"로 예고됩니다. 다른 작업이 예고만 보고 최종 시험을 다시 돌릴 수 있습니다(추정). `claim`에서 문서만 머지의 바로 통과(`src/merge/queue.ts:100`)가 동작하지 않습니다. 문서 작업도 코드 작업 뒤에서 기다립니다(확인됨, 코드 흐름). 공통 규칙 20번의 목적과 어긋납니다.
+  - `merge-check --target dev`(확인됨, 재현): 대상 브랜치에 코드가 들어와도 "다시 시험 필요 없음"이 나옵니다. 시험하지 않은 트리가 dev에 머지될 수 있습니다.
+  - 로컬 `dev`가 최신이면 두 결함 모두 나타나지 않습니다. 증상은 로컬 `dev`가 얼마나 뒤졌는지에 따라 달라집니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(dev `4e8b9c98` 기준), 공용 저장소의 `git rev-parse dev`·`git reflog show dev`·`git diff --name-only` 결과(위 표), 작업 `1b3c382a`의 임시 저장소 재현(커밋하지 않은 임시 스크립트, 결과는 위 표), 이 작업의 `zgw_merge announce` 응답, 작업 `8a5b5044` 보고.
+- **고칠 방향 후보(정하지 않음):**
+  1. 게이트웨이가 변경 파일을 셀 때 대상을 원격 추적 브랜치(`origin/<대상>`)로 풉니다. 없을 때만 로컬 브랜치를 씁니다. 계산 전 `git fetch`를 할지는 따로 정합니다(네트워크와 시간 비용).
+  2. 머지 예고 글(`src/merge/queue.ts:127`)과 공통 규칙 20번(`assets/agent/gateway-rules.md:63`)의 `merge-check` 안내를 `--target origin/<대상>`(또는 인자 없이 기본값)으로 바꿉니다. `merge-check`가 로컬 브랜치를 받으면 원격 추적 브랜치보다 뒤졌을 때 오류를 내는 방법도 있습니다.
+  3. 대기열 기록에 계산 기준 커밋을 함께 남겨, 표시만 보고도 기준을 알 수 있게 합니다.
+  4. 어느 방향이든 "로컬 대상 브랜치가 원격보다 뒤진 저장소" 시험을 `branchFiles`와 `mergeCheck`에 넣고, 고치기 전에 실패하는지 확인합니다.
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
