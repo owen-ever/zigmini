@@ -1,0 +1,148 @@
+{
+  "target": "bug 369 rotation level carry (src/hub.ts, src/thinking-scope.ts)",
+  "seed": 922680137,
+  "count": 12,
+  "candidates": 19,
+  "excluded": {},
+  "ms": 2546,
+  "results": [
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#return null;",
+      "file": "src/thinking-scope.ts",
+      "line": 33,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: undefined is not an object (evaluating 'text.split')",
+      "verdict": "killed",
+      "ms": 72
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#if (!path) return null;",
+      "file": "src/thinking-scope.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (!path) return null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 150
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "file": "src/hub.ts",
+      "line": 1972,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "after": "",
+      "killedBy": "a rotation whose level cannot be read is refused and keeps the old session: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 147
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "file": "src/hub.ts",
+      "line": 1972,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "after": "\t\t\tif (thinkingLevel) throw new Error(\"session_thinking_level_unknown\");",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: session_thinking_level_unknown",
+      "verdict": "killed",
+      "ms": 152
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#const carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "file": "src/hub.ts",
+      "line": 3633,
+      "operator": "negation-removal",
+      "before": "\t\tconst carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "after": "\t\tconst carried = resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#if (level) return level;",
+      "file": "src/hub.ts",
+      "line": 2160,
+      "operator": "statement-deletion",
+      "before": "\t\tif (level) return level;",
+      "after": "",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 146
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.emit(convId, \"notice\", { kind: \"thinking-level-unknown\", level: \"warning\", message: say(HUB_TEXT.thinkingLevelUnknown) });",
+      "file": "src/hub.ts",
+      "line": 2162,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.emit(convId, \"notice\", { kind: \"thinking-level-unknown\", level: \"warning\", message: say(HUB_TEXT.thinkingLevelUnknown) });",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 209
+    },
+    {
+      "id": "src/thinking-scope.ts#statement-deletion#0#if (level) return level;",
+      "file": "src/thinking-scope.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (level) return level;",
+      "after": "",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#const carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "file": "src/hub.ts",
+      "line": 3633,
+      "operator": "equality-flip",
+      "before": "\t\tconst carried = !resumed && typeof agent?.fields.thinking !== \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "after": "\t\tconst carried = !resumed && typeof agent?.fields.thinking === \"string\" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;",
+      "killedBy": "a rotated main session starts at the old session's level, also after a gateway restart: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 183
+    },
+    {
+      "id": "src/thinking-scope.ts#equality-flip#0#if (entry.type !== \"thinking_level_change\") continue;",
+      "file": "src/thinking-scope.ts",
+      "line": 41,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (entry.type !== \"thinking_level_change\") continue;",
+      "after": "\t\t\tif (entry.type === \"thinking_level_change\") continue;",
+      "killedBy": "the last level entry of a session file wins, and a missing file or entry gives null: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return null;",
+      "file": "src/hub.ts",
+      "line": 2163,
+      "operator": "statement-deletion",
+      "before": "\t\treturn null;",
+      "after": "",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 185
+    },
+    {
+      "id": "src/thinking-scope.ts#number-shift#1#for (let index = lines.length - 1; index >= 0; index--) {",
+      "file": "src/thinking-scope.ts",
+      "line": 36,
+      "operator": "number-shift",
+      "before": "\tfor (let index = lines.length - 1; index >= 0; index--) {",
+      "after": "\tfor (let index = lines.length - 1; index >= 1; index--) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 175
+    }
+  ],
+  "survivors": [
+    "src/thinking-scope.ts#statement-deletion#0#if (!path) return null;",
+    "src/hub.ts#statement-deletion#0#this.emit(convId, \"notice\", { kind: \"thinking-level-unknown\", level: \"warning\", message: say(HUB_TEXT.thinkingLevelUnknown) });",
+    "src/hub.ts#statement-deletion#0#return null;",
+    "src/thinking-scope.ts#number-shift#1#for (let index = lines.length - 1; index >= 0; index--) {"
+  ]
+}

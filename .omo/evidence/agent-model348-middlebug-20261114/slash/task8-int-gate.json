@@ -1,0 +1,270 @@
+{
+  "kind": "task8-int-gate",
+  "work": "2db2011d",
+  "command": "command28",
+  "planRow": 8,
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-b-int",
+  "branch": "test/slash-ime298-b-int",
+  "base": {
+    "branch": "fix/slash-ime-298",
+    "sha": "0c34eae62b307db3b009e42c9b9cf7dc57ee012c"
+  },
+  "originDev": {
+    "instructed": "795fa7c77b2e8b76af9530e229bd8f2163dd94c5",
+    "afterFetchPrune": "88268720e63df378bbcbb2ccd4070ac13563235c",
+    "moved": true,
+    "delta": [
+      "ddd08e5f fix: main questions meet open work questions before posting (bug 368)",
+      "b7bb8e1c test: guard malformed question payloads; bug 368 mutation evidence",
+      "9b5df891 fix(bug 377): hide the formal verification settings group on web and Android",
+      "88268720 merge fix/formal-hide-1df10895 into dev"
+    ],
+    "decision": "merged the fetched tip 88268720 (fast-forward descendant of 795fa7c7) per repo rule to integrate the refreshed origin/dev; old dev 6d9a1dba, a0f21bd1, 25073663 not merged"
+  },
+  "mergeCommit": "1667c828720e6a042f321ad045a79797d8b1852a",
+  "conflicts": [
+    {
+      "file": "CHANGELOG.md",
+      "resolution": "kept both Unreleased sides: bug 298 entries (B) then dev entries (bugs 377, 368, 370, 369, 343, 371-373, 359-366, 339, 367, 357, 354)"
+    }
+  ],
+  "autoMerged": [
+    "docs/manual.md",
+    "docs/manual.ko.md",
+    "docs/patch-notes-next.md",
+    "web/app.js"
+  ],
+  "bug298NumberCheck": {
+    "title": "### 298. 한글 슬래시 명령을 조합을 끝내는 Enter가 고를 수 있음",
+    "distinctTitles": 1,
+    "refsScanned": 663,
+    "worktreesScanned": 163
+  },
+  "appJsBothSides": {
+    "slashIme": "web/app.js:2769-2816 (slashComposition wiring present)",
+    "formalHide": "web/app.js:3288,3420-3425 (FORMAL_SETTINGS_SHOWN present)",
+    "nodeCheck": "app.js and slash.js parse OK"
+  },
+  "testAll": {
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- perl -e 'alarm shift; exec @ARGV or exit 127' 3600 env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 bun run test:all",
+    "startedAt": "2026-11-19T11:26:43.069Z",
+    "finishedAt": "2026-11-19T11:52:17.704Z",
+    "exit": 0,
+    "tsc": "no error",
+    "unit": {
+      "pass": 5240,
+      "skip": 0,
+      "fail": 0,
+      "tests": 5240,
+      "split": "shared=309 alone=4 failed=none"
+    },
+    "contract": {
+      "pass": 304,
+      "skip": 1,
+      "fail": 0,
+      "tests": 305,
+      "split": "shared=91 alone=3 failed=none",
+      "skipped": "packaged beta7 live-old/schema10 update preserves real registered state and completes (existing skip)"
+    },
+    "failures": [],
+    "raw": "task8-int-private/task8-int-test-all.raw.txt (untracked; fixture trace matches credential-assignment)",
+    "summary": "task8-int-test-all-summary.txt"
+  },
+  "mutation": {
+    "judgedBy": "this work session (2db2011d command28 executor)",
+    "why": "merge delta changes web/app.js only at lines 3281+ (formal settings, bug 377), outside the slash IME wiring, but web/app.js is a SPEC copy input of test/mutation/slash-ime.test.ts, so the slash-ime file was run once on the merged tree. main-question-guard targets are not touched by B. settings-i18n-web copies web/app.js, which B changes (import line and input listeners), but its mutation region (test/unit/settings-i18n-web.guards.ts:387-407) is untouched by B; their dev-side mutation evidence stands, not rerun.",
+    "command": "env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy mutation -- perl -e 'alarm shift; exec @ARGV or exit 127' 900 env -i ... ZGW_MUTATION_EVIDENCE_DIR=<slash/task8-int-mutation> bun run test:mutation slash-ime",
+    "startedAt": "2026-11-19T11:53:02.844Z",
+    "finishedAt": "2026-11-19T11:53:04.396Z",
+    "exit": 0,
+    "seed": 737239907,
+    "sample": 12,
+    "candidates": 25,
+    "excluded": 0,
+    "killed": "12/12",
+    "survivors": 0,
+    "evidence": "task8-int-mutation/2026-11-19T115304.355Z-slash-ime-seed737239907.json",
+    "raw": "task8-int-mutation.raw.txt"
+  },
+  "reusedEvidence": "focused B tests/mutation and contracts 25/0+13/0 in ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w3-t8/.omo/evidence/agent-model348-middlebug-20261114/slash/ (same B input, not rerun)",
+  "bug298Status": "NOT complete; pending the operator real-device check (Mac Safari/Chrome Korean IME, phone keyboard)",
+  "resourcesPre": {
+    "at": "2026-11-19T11:26:19.538Z",
+    "diskAvailGiB": 101.93,
+    "bun": {
+      "count": 13,
+      "rssMiB": 5727
+    },
+    "node": {
+      "count": 0,
+      "rssMiB": 0
+    },
+    "fseventsd": {
+      "count": 1,
+      "rssMiB": 9
+    },
+    "zigminiChildren": [
+      {
+        "name": "access.json",
+        "type": "file",
+        "mode": "644",
+        "size": 51,
+        "mtimeMs": 1792310043785
+      },
+      {
+        "name": "agents",
+        "type": "dir",
+        "mode": "755",
+        "size": 192,
+        "mtimeMs": 1794491792865
+      },
+      {
+        "name": "attachments",
+        "type": "dir",
+        "mode": "700",
+        "size": 128,
+        "mtimeMs": 1794490133782
+      },
+      {
+        "name": "config.env",
+        "type": "file",
+        "mode": "600",
+        "size": 1456,
+        "mtimeMs": 1792310028322
+      },
+      {
+        "name": "consent.json",
+        "type": "file",
+        "mode": "600",
+        "size": 192,
+        "mtimeMs": 1792309939436
+      },
+      {
+        "name": "formal-tools",
+        "type": "dir",
+        "mode": "755",
+        "size": 96,
+        "mtimeMs": 1795075422540
+      },
+      {
+        "name": "generations",
+        "type": "dir",
+        "mode": "700",
+        "size": 128,
+        "mtimeMs": 1794648120382
+      },
+      {
+        "name": "heavy-slots",
+        "type": "dir",
+        "mode": "755",
+        "size": 128,
+        "mtimeMs": 1795087562002
+      },
+      {
+        "name": "language",
+        "type": "file",
+        "mode": "600",
+        "size": 3,
+        "mtimeMs": 1794490122172
+      },
+      {
+        "name": "logs",
+        "type": "dir",
+        "mode": "755",
+        "size": 256,
+        "mtimeMs": 1794489865367
+      },
+      {
+        "name": "migrate-result.json",
+        "type": "file",
+        "mode": "644",
+        "size": 889,
+        "mtimeMs": 1792310615176
+      },
+      {
+        "name": "migrate-state.json",
+        "type": "file",
+        "mode": "644",
+        "size": 839,
+        "mtimeMs": 1792310615175
+      },
+      {
+        "name": "omo",
+        "type": "dir",
+        "mode": "755",
+        "size": 256,
+        "mtimeMs": 1794489852945
+      },
+      {
+        "name": "rules.md",
+        "type": "file",
+        "mode": "644",
+        "size": 10277,
+        "mtimeMs": 1794488127787
+      },
+      {
+        "name": "run",
+        "type": "dir",
+        "mode": "700",
+        "size": 160,
+        "mtimeMs": 1794648120347
+      },
+      {
+        "name": "secrets",
+        "type": "dir",
+        "mode": "700",
+        "size": 160,
+        "mtimeMs": 1795075481748
+      },
+      {
+        "name": "sessions",
+        "type": "dir",
+        "mode": "755",
+        "size": 64,
+        "mtimeMs": 1792310040375
+      },
+      {
+        "name": "update",
+        "type": "dir",
+        "mode": "755",
+        "size": 1664,
+        "mtimeMs": 1794648060554
+      },
+      {
+        "name": "update-beta17",
+        "type": "dir",
+        "mode": "755",
+        "size": 128,
+        "mtimeMs": 1792321357393
+      },
+      {
+        "name": "update-beta17-result.json",
+        "type": "file",
+        "mode": "644",
+        "size": 2477,
+        "mtimeMs": 1792321651701
+      },
+      {
+        "name": "voice",
+        "type": "dir",
+        "mode": "755",
+        "size": 96,
+        "mtimeMs": 1792310040331
+      }
+    ]
+  },
+  "untrackedTestSideEffects": [
+    "M .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (rewritten by a test during test:all; not staged)",
+    "?? .omo/evidence/attachments-293/runtime/model-logs/ (written by tests during test:all; not staged)"
+  ],
+  "scanAttempt1": {
+    "exitCode": 1,
+    "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":1,\"byRule\":{\"credential-assignment\":1}},\"allowedRepo\":0,\"hashes\":16}",
+    "finding": "credential-assignment in task8-int-test-all.raw.txt:1030 (fixture trace); raw unstaged and replaced by summary"
+  },
+  "scanAttempt2": {
+    "exitCode": 0,
+    "command": "<worktree>/bin/zigmini scan <worktree> (the installed zigmini fails with bug 346 or probe_failed, so the repo entry point was used)",
+    "summary": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+  }
+}

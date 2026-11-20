@@ -1,0 +1,30 @@
+{
+  "type": "OperationalControlPreStartupFailure",
+  "task": 2,
+  "command_seq": 5,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "monitors": {
+    "launcher": "mon_0P43DRR31RS51ZHX",
+    "browser": "mon_7QDNKBDPXTV7E2HG"
+  },
+  "commands": {
+    "launcher": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' /bin/sh -c 'test \"$HOME\" = \"~\" || exit 91; test -z \"$ZGW_HOME$ZIGMINI_HOME$ZGW_HEAVY_SLOT$ZGW_HEAVY_SLOTS$CI\" || exit 92; printf \"OPS_ENV role=launcher pid=%s HOME=~ HOME_verified=true TMPDIR=%s NODE_COMPILE_CACHE=%s BUN_RUNTIME_TRANSPILER_CACHE_PATH=%s clean_gateway_variables=true\\n\" \"$$\" \"$TMPDIR\" \"$NODE_COMPILE_CACHE\" \"$BUN_RUNTIME_TRANSPILER_CACHE_PATH\"; exec perl -e '''alarm shift; exec @ARGV''' 900 bun repl'",
+    "browser": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' /bin/sh -c 'test \"$HOME\" = \"~\" || exit 91; test -z \"$ZGW_HOME$ZIGMINI_HOME$ZGW_HEAVY_SLOT$ZGW_HEAVY_SLOTS$CI\" || exit 92; printf \"OPS_ENV role=browser pid=%s HOME=~ HOME_verified=true TMPDIR=%s NODE_COMPILE_CACHE=%s BUN_RUNTIME_TRANSPILER_CACHE_PATH=%s clean_gateway_variables=true\\n\" \"$$\" \"$TMPDIR\" \"$NODE_COMPILE_CACHE\" \"$BUN_RUNTIME_TRANSPILER_CACHE_PATH\"; exec perl -e '''alarm shift; exec @ARGV''' 600 aside repl'"
+  },
+  "exit_codes": {
+    "launcher": 127,
+    "browser": 127
+  },
+  "first_signature": "/bin/bash: line 0: exec: @ARGV 900 bun repl: not found",
+  "browser_signature": "/bin/bash: line 0: exec: @ARGV 600 aside repl: not found",
+  "gateway_or_browser_started": false,
+  "classification": "executor_shell_quoting_failure_before_runtime",
+  "correction": "중첩 sh -c와 내부 perl quoting을 없앴다. 단일 인용 perl env gate가 환경 확인·기존 bound·exec를 수행한다.",
+  "corrected_commands": {
+    "launcher": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' perl -e '$|=1; my $role=shift; die \"home_mismatch\\n\" unless $ENV{HOME} eq \"~\"; for my $k (qw(ZIGMINI_HOME ZGW_HOME ZGW_HEAVY_SLOT ZGW_HEAVY_SLOTS CI)) { die \"dirty_child_env:$k\\n\" if length($ENV{$k}//\"\"); } print \"OPS_ENV role=$role pid=$$ HOME=~ HOME_verified=true TMPDIR=$ENV{TMPDIR} NODE_COMPILE_CACHE=$ENV{NODE_COMPILE_CACHE} BUN_RUNTIME_TRANSPILER_CACHE_PATH=$ENV{BUN_RUNTIME_TRANSPILER_CACHE_PATH} clean_gateway_variables=true\\n\"; alarm shift; exec @ARGV or die \"exec_failed:$!\\n\";' launcher 900 bun repl",
+    "browser": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' perl -e '$|=1; my $role=shift; die \"home_mismatch\\n\" unless $ENV{HOME} eq \"~\"; for my $k (qw(ZIGMINI_HOME ZGW_HOME ZGW_HEAVY_SLOT ZGW_HEAVY_SLOTS CI)) { die \"dirty_child_env:$k\\n\" if length($ENV{$k}//\"\"); } print \"OPS_ENV role=$role pid=$$ HOME=~ HOME_verified=true TMPDIR=$ENV{TMPDIR} NODE_COMPILE_CACHE=$ENV{NODE_COMPILE_CACHE} BUN_RUNTIME_TRANSPILER_CACHE_PATH=$ENV{BUN_RUNTIME_TRANSPILER_CACHE_PATH} clean_gateway_variables=true\\n\"; alarm shift; exec @ARGV or die \"exec_failed:$!\\n\";' browser 600 aside repl"
+  },
+  "original_before_receipt": "operational-controls-before.json",
+  "not_a_passing_control_run": true
+}

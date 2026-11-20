@@ -1,0 +1,112 @@
+{
+  "target": "bug 369 engine patch: SettingsManager shared thinking memory gate",
+  "seed": 870536456,
+  "candidates": [
+    "settings-manager.js#equality-flip#0#return process.env.ZGW_THINKING_SCOPE === \"session\";",
+    "settings-manager.js#literal-swap#0#return process.env.ZGW_THINKING_SCOPE === \"session\";",
+    "settings-manager.js#statement-deletion#0#return process.env.ZGW_THINKING_SCOPE === \"session\";",
+    "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+    "settings-manager.js#statement-deletion#0#return {};",
+    "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+    "settings-manager.js#statement-deletion#0#return undefined;",
+    "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+    "settings-manager.js#statement-deletion#0#return;",
+    "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+    "settings-manager.js#statement-deletion#0#return undefined;",
+    "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+    "settings-manager.js#statement-deletion#0#return;"
+  ],
+  "excluded": {},
+  "ms": 3909,
+  "results": [
+    {
+      "id": "settings-manager.js#statement-deletion#0#return;",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 93,
+      "operator": "statement-deletion",
+      "before": "+            return;",
+      "after": "+",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 506
+    },
+    {
+      "id": "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 70,
+      "operator": "scope-negation",
+      "before": "+        if (this.isThinkingSessionScoped())",
+      "after": "+        if (!this.isThinkingSessionScoped())",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 428
+    },
+    {
+      "id": "settings-manager.js#statement-deletion#0#return undefined;",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "+            return undefined;",
+      "after": "+",
+      "killedBy": "load: Cannot use a declaration in a single-statement context",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 92,
+      "operator": "scope-negation",
+      "before": "+        if (this.isThinkingSessionScoped())",
+      "after": "+        if (!this.isThinkingSessionScoped())",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 409
+    },
+    {
+      "id": "settings-manager.js#statement-deletion#0#return undefined;",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "+            return undefined;",
+      "after": "+",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 409
+    },
+    {
+      "id": "settings-manager.js#scope-negation#0#if (this.isThinkingSessionScoped())",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 85,
+      "operator": "scope-negation",
+      "before": "+        if (this.isThinkingSessionScoped())",
+      "after": "+        if (!this.isThinkingSessionScoped())",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 407
+    },
+    {
+      "id": "settings-manager.js#statement-deletion#0#return {};",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "+            return {};",
+      "after": "+",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 415
+    },
+    {
+      "id": "settings-manager.js#equality-flip#0#return process.env.ZGW_THINKING_SCOPE === \"session\";",
+      "file": "host/omo-check/patches/omo-5.1.51-thinking-scope.patch",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "+        return process.env.ZGW_THINKING_SCOPE === \"session\";",
+      "after": "+        return process.env.ZGW_THINKING_SCOPE !== \"session\";",
+      "killedBy": "a session-scoped engine neither reads nor writes the shared per-model memory but still reads the configured default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 457
+    }
+  ],
+  "survivors": []
+}

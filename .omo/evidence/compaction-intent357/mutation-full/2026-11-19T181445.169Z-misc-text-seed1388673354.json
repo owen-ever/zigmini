@@ -1,0 +1,99 @@
+{
+  "target": "small server texts (manual, question title, schema guard, security check, store, persona files)",
+  "seed": 1388673354,
+  "count": 8,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 817,
+  "results": [
+    {
+      "id": "src/store.ts#statement-deletion#0#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 4549,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/repo-security-setting.ts#logical-flip#0#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "\tif (argv.includes(\"--help\") && argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "\tif (lang !== null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 4549,
+      "operator": "equality-flip",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "\t\t\t\treturn typeof title === \"string\" && title.trim() === \"\" ? title : say(UNTITLED_QUESTION);",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "file": "src/manual.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\tif (lang === null) return Response.json({ error: \"unknown_lang\", message: say(UNKNOWN_LANG) }, { status: 400 });",
+      "after": "",
+      "killedBy": "manual-messages-follow-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return findings.map((finding) => say(FINDING_COUNT, { label: finding.label, count: finding.count })).join(\", \");",
+      "file": "src/security-check.ts",
+      "line": 165,
+      "operator": "statement-deletion",
+      "before": "\treturn findings.map((finding) => say(FINDING_COUNT, { label: finding.label, count: finding.count })).join(\", \");",
+      "after": "",
+      "killedBy": "security-check-hold-message-and-summary-follow-the-server-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "file": "src/store.ts",
+      "line": 4549,
+      "operator": "logical-flip",
+      "before": "\t\t\t\treturn typeof title === \"string\" && title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "after": "\t\t\t\treturn typeof title === \"string\" || title.trim() !== \"\" ? title : say(UNTITLED_QUESTION);",
+      "killedBy": "untitled-question-fallback-follows-the-server-language: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/repo-security-setting.ts#statement-deletion#0#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "statement-deletion",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "",
+      "killedBy": "repository-check-notice-names-the-label-of-its-language: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

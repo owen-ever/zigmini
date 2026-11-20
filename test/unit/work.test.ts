@@ -14,7 +14,7 @@ import { WorkRouter, type WorkRequest, type WorkRouterOptions, type WorkSessionO
 import taskControl from "../../host/omo-bridge/task-control.ts";
 import { OmoCheckScheduler } from "../../src/omo-check.ts";
 import { ReplyNotifications, type NativeReplyObserver } from "../../src/reply-notifications.ts";
-import { WorkWatcher } from "../../src/work-watch.ts";
+import { judge, newLive, WorkWatcher } from "../../src/work-watch.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -107,7 +107,7 @@ class FakeOmo {
 				sessionFile: this.sessions.get(String(params.sessionId))?.sessionPath,
 				steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming,
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
-				retryAttempt: 0, pendingQuestions: this.pendingQuestions,
+				retryAttempt: 0, thinkingLevel: "high", pendingQuestions: this.pendingQuestions,
 			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
@@ -2817,4 +2817,320 @@ test("bug 335: without a child-task answer the same stalled work is not closed a
 	expect(t.store.listWorkUpdates(work.id).filter((u) => u.sourceKey === id)).toHaveLength(1);
 	expect(t.audit.map((line) => [line.verdict, line.id, line.evidence?.ambiguous])).toEqual([["confirm", id, "children_unknown"]]);
 	expect(t.errors).toEqual([]);
+});
+
+/** Work 3680071a: two works of one repository, each bound to its own worker session, with fake git answers. */
+async function mergeRig(extra: Partial<WorkRouterOptions> = {}) {
+	const files = new Map<string, string[]>([["feat/a", ["src/work.ts"]], ["feat/b", ["src/store.ts"]]]);
+	const h = setup(30_000, false, false, undefined, { mergeGit: { repoOf: async () => "/repo/.git", branchFiles: async (_r, _t, branch) => files.get(branch) ?? [] }, ...extra });
+	const a = await h.start("merge-a"); await h.router.dispatch(a.work.id);
+	const b = await h.start("merge-b"); await h.router.dispatch(b.work.id);
+	let call = 0;
+	const merge = async (work: WorkItem, payload: Record<string, unknown>) => {
+		const response = await h.http(h.request("merge", { repo: "/repo/wt", ...payload }, `merge-${++call}`, work.sessionPath));
+		return { status: response.status, body: await response.json() as Record<string, unknown> };
+	};
+	const notices = (work: WorkItem) => h.store.listWorkCommands(work.id).filter((c) => (c.payload as Record<string, unknown>).notice === "merge");
+	const sessionOf = (work: WorkItem) => [...h.omo.sessions.values()].find((s) => s.sessionPath === work.sessionPath)?.sessionId;
+	return { ...h, a: a.work, b: b.work, aCommand: a.command, bCommand: b.command, files, merge, notices, sessionOf };
+}
+
+test("work 3680071a: entering the final test sends the other work an informational merge notice, and its code merge then waits", async () => {
+	const h = await mergeRig();
+	expect((await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" })).body.notices_sent).toEqual([]);
+	const announced = await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test", tested_sha: "abc" });
+	expect(announced.status).toBe(200);
+	expect(announced.body.notices_sent).toEqual([{ to: h.b.id, kind: "upcoming" }]);
+	const [notice] = h.notices(h.b);
+	expect(notice).toMatchObject({ kind: "instruct", sourceSessionPath: h.b.sessionPath });
+	expect(notice?.payload).toMatchObject({ notice: "merge", merge_notice: { kind: "upcoming", from_work_id: h.a.id, branch: "feat/a", files: ["src/work.ts"], docs_only: false } });
+	expect(h.notices(h.a)).toEqual([]);
+	await h.router.dispatch(h.b.id);
+	const prompt = h.omo.calls.filter((c) => c.type === "prompt" && c.params.sessionId === h.sessionOf(h.b)).at(-1);
+	expect(String(prompt?.params.message)).toContain("Gateway merge notice (informational, no report needed).");
+	const refused = await h.merge(h.b, { action: "claim" });
+	expect(refused.body).toMatchObject({ granted: false, reason: "ahead", position: 2 });
+	expect((refused.body.ahead as { work_id: string }[]).map((e) => e.work_id)).toEqual([h.a.id]);
+	expect((await h.merge(h.a, { action: "claim" })).body).toMatchObject({ granted: true, reason: "granted", position: 1 });
+	const list = await h.router.request(h.request("list", {})) as { merge_queue: { repo: string; target: string; holder: string; order: { work_id: string; phase: string; waiting: boolean }[] }[] };
+	expect(list.merge_queue).toEqual([{ repo: "/repo/.git", target: "dev", holder: h.a.id, order: [
+		expect.objectContaining({ work_id: h.a.id, phase: "merging", tested_sha: "abc", changed_files: 1 }),
+		expect.objectContaining({ work_id: h.b.id, phase: "preparing", waiting: true }),
+	] }]);
+	const released = await h.merge(h.a, { action: "release", outcome: "merged", merged_sha: "m1" });
+	expect((released.body.notices_sent as { kind: string }[]).map((n) => n.kind).sort()).toEqual(["merged", "turn_free"]);
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: true });
+});
+
+test("work 3680071a: a merge notice neither keeps an earlier completion report from closing the work (bug 75) nor raises the queued-instruction notice (bug 236)", async () => {
+	const queued: string[] = [];
+	const h = await mergeRig({ onInstructionQueued: (owner) => queued.push(owner.scope) });
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	h.omo.promptGate = Promise.resolve({ disposition: "queued" });
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test" });
+	await h.router.dispatch(h.b.id);
+	expect(h.notices(h.b).map((c) => c.delivery)).toEqual(["accepted"]);
+	expect(queued).toEqual([]);
+	const done = report(h.bCommand, h.b.sessionPath, "completed", "b-done");
+	h.omo.entries.set(String(h.sessionOf(h.b)), [done.entry]);
+	const response = await h.http(h.request("report", { work_id: h.b.id, entry_id: done.entry.id, report: done.entry.data }, "b-done", h.b.sessionPath));
+	const body = await response.json() as Record<string, unknown>;
+	expect(body.work_not_closed).toBeUndefined();
+	expect(h.store.getWork(h.b.id)?.status).toBe("completed");
+});
+
+test("work 3680071a: the watcher waits on the work's own last command, not on a merge notice after it", async () => {
+	const h = await mergeRig();
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	h.store.recordWorkUpdate(h.b.id, { sourceKey: "b-progress", kind: "progress", commandSeq: h.bCommand.seq, summary: "testing", details: null });
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "final_test" });
+	await h.router.dispatch(h.b.id);
+	const now = Date.now();
+	const live = { ...newLive(now - 10 * 60_000), streaming: false, stoppedAt: now - 10 * 60_000 };
+	const verdict = judge({ work: h.store.getWork(h.b.id)!, commands: h.store.listWorkCommands(h.b.id), updates: h.store.listWorkUpdates(h.b.id), openDecisions: 0, live, ready: true, now });
+	expect(verdict).toMatchObject({ state: "waiting", reason: "reported_progress" });
+	expect(verdict.action).toBeUndefined();
+});
+
+test("work 3680071a: only a work session may use the merge turn, and a work that ends leaves it and wakes the waiting work", async () => {
+	const h = await mergeRig();
+	expect((await h.http(h.request("merge", { action: "status" }))).status).toBe(403);
+	expect((await h.merge(h.a, { action: "claim" })).body).toEqual({ error: "merge_not_announced" });
+	expect((await h.merge(h.a, { action: "bogus" })).status).toBe(400);
+	expect((await h.merge(h.a, { action: "release", outcome: "maybe" })).status).toBe(400);
+	await h.merge(h.a, { action: "announce", branch: "feat/a", phase: "ready" });
+	await h.merge(h.b, { action: "announce", branch: "feat/b", phase: "preparing" });
+	await h.merge(h.a, { action: "claim" });
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: false, reason: "holder_busy", holder: expect.objectContaining({ work_id: h.a.id }) });
+	const before = h.notices(h.b).length;
+	const done = report(h.aCommand, h.a.sessionPath, "completed", "a-done");
+	h.omo.entries.set(String(h.sessionOf(h.a)), [done.entry]);
+	const ended = signal(h.events, "update", () => h.notices(h.b).length > before);
+	expect((await h.http(h.request("report", { work_id: h.a.id, entry_id: done.entry.id, report: done.entry.data }, "a-done", h.a.sessionPath))).status).toBe(200);
+	await ended;
+	expect(h.notices(h.b).at(-1)?.payload).toMatchObject({ merge_notice: { kind: "turn_free", from_work_id: h.a.id } });
+	const status = await h.merge(h.b, { action: "status" });
+	expect((status.body.merge_queue as { order: { work_id: string }[] }[])[0]?.order.map((e) => e.work_id)).toEqual([h.b.id]);
+	expect((await h.merge(h.b, { action: "claim" })).body).toMatchObject({ granted: true });
+});
+
+test("work 3680071a: the work session's zgw_merge tool posts the merge operation with its cwd as the default repository", async () => {
+	const tools = new Map<string, { execute: (...args: unknown[]) => Promise<unknown> }>();
+	const api = {
+		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: "w1", zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on: () => () => {} }, on() {}, appendEntry() {},
+		registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<unknown> }) => tools.set(tool.name, tool),
+	};
+	taskControl(api as never);
+	expect([...tools.keys()].sort()).toEqual(["zgw_merge", "zgw_work_report"]);
+	const posted: unknown[] = [];
+	const server = Bun.serve({ port: 0, fetch: async (req) => { posted.push(await req.json()); return Response.json({ granted: true }); } });
+	const dir = mkdtempSync(join(tmpdir(), "zgw-merge-tool-"));
+	const env = { url: process.env.ZGW_WORK_URL, home: process.env.ZIGMINI_HOME };
+	try {
+		mkdirSync(join(dir, "run"), { recursive: true });
+		process.env.ZIGMINI_HOME = dir;
+		process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+		const { runtimePaths } = await import("../../src/runtime/paths.ts");
+		mkdirSync(join(runtimePaths().omoTokenFile, ".."), { recursive: true });
+		writeFileSync(runtimePaths().omoTokenFile, "tok\n");
+		const ctx = { cwd: "/repo/wt", sessionManager: { getSessionFile: () => "/sessions/w1.jsonl", getEntries: () => [] } };
+		const result = await tools.get("zgw_merge")!.execute("call-1", { action: "claim" }, undefined, undefined, ctx);
+		expect(result).toMatchObject({ details: { granted: true } });
+		expect(posted).toEqual([{ operation: "merge", requestKey: JSON.stringify(["/sessions/w1.jsonl", "call-1"]), sourceSessionPath: "/sessions/w1.jsonl", payload: { action: "claim", repo: "/repo/wt" } }]);
+	} finally {
+		server.stop(true);
+		if (env.url === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = env.url;
+		if (env.home === undefined) delete process.env.ZIGMINI_HOME; else process.env.ZIGMINI_HOME = env.home;
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+// Usage-leak fix (work 90f218a9, items 1, 2, 4, 5): every work tool response is bounded.
+function seedWorks(h: ReturnType<typeof setup>, count: number, terminalEvery = 2) {
+	const items: WorkItem[] = [];
+	for (let i = 0; i < count; i++) {
+		const { work, command } = h.store.createWork({ ownerConv: "main", title: `work ${i}`, goal: "g".repeat(400), cwd: "/work",
+			sessionPath: `/sessions/seed-${i}.jsonl`, requestKey: `seed-${i}`, sourceSessionPath: main, payload: { instructions: "i".repeat(400) } });
+		if (i % terminalEvery === 0) h.store.recordWorkUpdate(work.id, { sourceKey: `done-${i}`, kind: "completed", commandSeq: command.seq, summary: "done", details: {} });
+		items.push(h.store.getWork(work.id) as WorkItem);
+	}
+	return items;
+}
+function seedDecision(h: ReturnType<typeof setup>, id: string, scope = "conv:main", close = true, workId: string | null = null) {
+	const decision = h.store.createDecision({ ownerConv: "main", scope, workId, sourceSessionPath: main, sourceRequestId: id,
+		method: "select", payload: { title: id, options: ["A"], body: "b".repeat(2000) }, bindingState: "unknown" });
+	if (close) h.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: "answered" });
+	return decision;
+}
+type Listing = { works?: { id: string; status: string }[]; unreported?: unknown[]; unreported_remaining?: number; decisions?: { id: string }[]; total?: number; next_cursor?: string | null };
+
+test("zgw_work_list without a filter lists only unfinished works with short rows (usage leak 2)", async () => {
+	const h = setup();
+	const works = seedWorks(h, 6);
+	const listing = await h.router.request(h.request("list", {})) as Listing;
+	expect(listing.works?.map((w) => w.id).sort()).toEqual(works.filter((_, i) => i % 2 === 1).map((w) => w.id).sort());
+	expect(Object.keys(listing.works?.[0] ?? {})).not.toContain("goal");
+});
+
+test("zgw_work_list returns open decisions and replacement candidates only, never older history (usage leak 1)", async () => {
+	const h = setup();
+	const at = (minute: number) => setSystemTime(new Date(Date.UTC(2026, 10, 18, 1, minute)));
+	cleanups.push(() => setSystemTime());
+	at(0);
+	for (let i = 0; i < 5; i++) seedDecision(h, `old-${i}`);
+	const none = await h.router.request(h.request("list", {})) as Listing;
+	expect(none.decisions).toEqual([]);
+	at(1);
+	const open = seedDecision(h, "open-1", "conv:main", false);
+	at(2);
+	const newer = seedDecision(h, "newer-answered");
+	const plain = await h.router.request(h.request("list", {})) as Listing;
+	expect(plain.decisions?.map((d) => d.id)).toEqual([open.id]);
+	// Once the open question awaits a replacement, a newer answered question is a valid target (Store.replaceDecisionFromReport).
+	h.store.claimDecision(open.id, { expectedRevision: h.store.getDecision(open.id)!.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+	for (const filter of ["active", "unreported"]) {
+		const listing = await h.router.request(h.request("list", { filter })) as Listing;
+		expect(listing.decisions?.map((d) => d.id)).toEqual([open.id, newer.id]);
+	}
+	at(3);
+	for (let i = 0; i < 30; i++) seedDecision(h, `later-${i}`);
+	for (let i = 0; i < 24; i++) seedDecision(h, `backlog-${i}`, "conv:main", false);
+	const backlog = await h.router.request(h.request("list", {})) as Listing & { decisions_remaining: number };
+	const all = h.store.allDecisions("conv:main");
+	const openAll = all.filter((d) => ["pending", "submitted", "needs_review"].includes(d.status));
+	const later = all.filter((d) => d.status === "closed" && d.createdAt >= h.store.getDecision(open.id)!.createdAt);
+	expect(backlog.decisions?.map((d) => d.id)).toEqual([...openAll.slice(0, 10), ...later.slice(-10)].map((d) => d.id));
+	expect(backlog.decisions_remaining).toBe(openAll.length - 10);
+});
+
+test("zgw_work_list filter unreported carries no work rows and caps unreported updates (usage leak 6)", async () => {
+	const h = setup();
+	const [work] = seedWorks(h, 1, 99);
+	const command = h.store.listWorkCommands(work!.id)[0]!;
+	for (let i = 0; i < 25; i++) h.store.recordWorkUpdate(work!.id, { sourceKey: `p-${i}`, kind: "progress", commandSeq: command.seq, summary: `p${i}`, details: {} });
+	const listing = await h.router.request(h.request("list", { filter: "unreported" })) as Listing;
+	expect(listing.works).toBeUndefined();
+	const pending = h.store.unreportedWorkUpdates("main");
+	expect(pending.length).toBeGreaterThanOrEqual(25);
+	expect(listing.unreported).toEqual(pending.slice(0, 20));
+	expect(listing.unreported_remaining).toBe(pending.length - 20);
+});
+
+test("zgw_work_list filter all pages newest first with a cursor and no history fields (usage leak 2)", async () => {
+	const h = setup();
+	seedWorks(h, 30);
+	const works = h.store.listWorks("main");
+	const first = await h.router.request(h.request("list", { filter: "all" })) as Listing;
+	expect(first.total).toBe(30);
+	expect(first.works?.map((w) => w.id)).toEqual(works.slice(10).reverse().map((w) => w.id));
+	expect(first.decisions).toBeUndefined();
+	expect(first.unreported).toBeUndefined();
+	const second = await h.router.request(h.request("list", { filter: "all", cursor: first.next_cursor })) as Listing;
+	expect(second.works?.map((w) => w.id)).toEqual(works.slice(0, 10).reverse().map((w) => w.id));
+	expect(second.next_cursor).toBeNull();
+	const small = await h.router.request(h.request("list", { filter: "all", limit: 500 })) as Listing;
+	expect(small.works).toHaveLength(30);
+	await expect(h.router.request(h.request("list", { filter: "all", cursor: "missing" }))).rejects.toThrow("invalid_cursor");
+});
+
+test("zgw_work_get returns the latest reports without observations and pages older ones (usage leak 4)", async () => {
+	const h = setup();
+	const [work] = seedWorks(h, 1, 99);
+	const command = h.store.listWorkCommands(work!.id)[0]!;
+	for (let i = 0; i < 30; i++) {
+		h.store.recordWorkUpdate(work!.id, { sourceKey: `r-${i}`, kind: "progress", commandSeq: command.seq, summary: `r${i}`, details: {} });
+		h.store.recordWorkUpdate(work!.id, { sourceKey: `o-${i}`, kind: "observation", commandSeq: null, summary: `o${i}`, details: {} });
+	}
+	type Got = { updates: { summary: string; id: string }[]; updates_total: number; next_before: string | null; commands: unknown[]; commands_total: number };
+	const got = await h.router.request(h.request("get", { work_id: work!.id })) as Got;
+	const reports = h.store.listWorkUpdates(work!.id).filter((u) => u.kind !== "observation");
+	expect(reports.length).toBeGreaterThanOrEqual(30);
+	expect(got.updates.map((u) => u.summary)).toEqual(reports.slice(-20).map((u) => u.summary));
+	expect(got.updates.map((u) => u.summary)).toContain("r29");
+	expect(got.updates_total).toBe(reports.length);
+	expect(got.commands_total).toBe(1);
+	const older = await h.router.request(h.request("get", { work_id: work!.id, before: got.next_before, limit: 5 })) as Got;
+	expect(older.updates.map((u) => u.summary)).toEqual(reports.slice(-25, -20).map((u) => u.summary));
+	const all = await h.router.request(h.request("get", { work_id: work!.id, include_observations: true, limit: 100 })) as Got;
+	const everything = h.store.listWorkUpdates(work!.id);
+	expect(all.updates_total).toBe(everything.length);
+	expect(all.updates.map((u) => u.id)).toEqual(everything.slice(-100).map((u) => u.id));
+});
+
+test("a work report response names only that work's actionable decisions (usage leak 5)", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	cleanups.push(() => setSystemTime());
+	setSystemTime(new Date(Date.UTC(2026, 10, 18, 2, 0)));
+	for (let i = 0; i < 4; i++) seedDecision(h, `w-old-${i}`, `work:${work.id}`, true, work.id);
+	setSystemTime(new Date(Date.UTC(2026, 10, 18, 2, 1)));
+	const open = seedDecision(h, "w-open", `work:${work.id}`, false, work.id);
+	setSystemTime();
+	const sid = workSession(h, work);
+	const progress = report(command, work.sessionPath, "progress", "progress-bounded");
+	h.omo.entries.set(sid, [progress.entry]);
+	const result = await h.router.request(h.request("report", { work_id: work.id, entry_id: progress.entry.id, report: progress.entry.data }, "progress-bounded", work.sessionPath)) as { decisions: { id: string }[] };
+	expect(result.decisions.map((d) => d.id)).toEqual([open.id]);
+});
+
+test("work tool responses stay under fixed size bounds with a large history (usage leak 1, 2, 4)", async () => {
+	const h = setup();
+	const works = [...seedWorks(h, 490, 1), ...seedWorks(h, 10, 99)];
+	const lingering = seedDecision(h, "lingering-open", "conv:main", false);
+	h.store.claimDecision(lingering.id, { expectedRevision: lingering.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+	for (let i = 0; i < 300; i++) seedDecision(h, `hist-${i}`);
+	const busy = works.at(-1)!;
+	const command = h.store.listWorkCommands(busy.id)[0]!;
+	for (let i = 0; i < 600; i++) h.store.recordWorkUpdate(busy.id, { sourceKey: `u-${i}`, kind: i % 3 ? "observation" : "progress", commandSeq: i % 3 ? null : command.seq, summary: "s".repeat(200), details: { n: i } });
+	const size = async (operation: WorkRequest["operation"], payload: Record<string, unknown>) => JSON.stringify(await h.router.request(h.request(operation, payload))).length;
+	expect(await size("list", {})).toBeLessThan(60_000);
+	expect(await size("list", { filter: "unreported" })).toBeLessThan(60_000);
+	expect(await size("list", { filter: "all" })).toBeLessThan(20_000);
+	expect(await size("get", { work_id: busy.id })).toBeLessThan(60_000);
+});
+
+test("a work notification carries at most the oldest 20 unreported updates and the rest wake main again after the turn (usage leak 6)", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	for (let i = 0; i < 24; i++) h.store.recordWorkUpdate(work.id, { sourceKey: `many-${i}`, kind: "progress", commandSeq: command.seq, summary: `m${i}`, details: {} });
+	const first = h.omo.wait("send_custom_message");
+	await hub.notifyWorkUpdates("main");
+	await first;
+	const wakes = () => h.omo.calls.filter((call) => call.type === "send_custom_message").map((call) => (call.params.details as { update_ids: string[] }).update_ids);
+	const pending = h.store.unreportedWorkUpdates("main");
+	expect(pending).toHaveLength(24);
+	expect(wakes()).toEqual([pending.slice(0, 20).map((u) => u.id)]);
+	const listed = await h.router.request(h.request("list", { filter: "unreported" })) as { unreported: { id: string }[] };
+	expect(listed.unreported.map((u) => u.id)).toEqual(wakes()[0]!);
+	await h.router.request(h.request("publish", { update_ids: wakes()[0], text: "first twenty" }));
+	const second = h.omo.wait("send_custom_message", 2);
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	await second;
+	expect(wakes()[1]).toEqual(pending.slice(20).map((u) => u.id));
+	await h.router.request(h.request("publish", { update_ids: wakes()[1], text: "last four" }));
+	expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
+});
+
+test("main still finds the newer delivered permission a replacement report names (usage leak 1, fake-model permission path)", async () => {
+	const h = setup();
+	const MAINP = main;
+	const old = h.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-old", method: "select",
+		permission: true, required: true, payload: { title: "Permission", options: ["Allow once", "Deny"] }, bindingState: "unknown" });
+	h.store.claimDecision(old.id, { expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "request_permission" });
+	const fresh = h.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: MAINP, sourceRequestId: "perm-new", method: "select",
+		permission: true, required: true, payload: { title: "Permission", detail: "write permission-x.txt", options: ["Allow once", "Deny"] }, bindingState: "live" });
+	const submitted = h.store.submitDecision(fresh.id, { expectedRevision: fresh.revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { value: "Allow once" }, liveBinding: { sourceSessionPath: MAINP, sourceRequestId: "perm-new" } });
+	h.store.transitionDecision(submitted.id, submitted.revision, { status: "delivered", reason: "native_permission_receipt" });
+	for (const filter of ["active", "unreported"]) {
+		const listing = await h.router.request(h.request("list", { filter })) as { decisions: { id: string; permission: boolean; status: string }[] };
+		const found = listing.decisions.filter((d) => d.permission === true && d.status === "delivered");
+		expect(found.map((d) => d.id)).toEqual([fresh.id]);
+		expect(listing.decisions.map((d) => d.id)).toContain(old.id);
+	}
 });

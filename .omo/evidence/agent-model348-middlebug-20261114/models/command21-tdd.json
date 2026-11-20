@@ -1,0 +1,295 @@
+{
+  "work": "2db2011d",
+  "command": 21,
+  "also": "command24 (bug 298 decision recorded in the plan only), command25 (verification rules)",
+  "date": "2026-11-19",
+  "env": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-opus-5-5",
+    "checked": "eval of the real process environment"
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "base": "39614d03c558757514caa85781740c30a8847872",
+  "decisions": {
+    "q1": "잠금 유지, 단 에이전트의 고정 모델을 해제하면 그 때는 그 대화만 바꿔지게 동작.",
+    "q2": "그 대화만 바꿈",
+    "q3": "전역 상속으로 봄",
+    "q4": "지정모델로 봄 (지금)",
+    "command24_bug298": "실제 기기에서 확인하겠음.",
+    "recorded_in": [
+      "docs/patch-notes-next.md improvement 348 (operator decisions block)",
+      ".omo/plans/agent-model348-middlebug-20261114.md ## 2026-11-19 command21 decisions (untracked plan in the shared checkout)"
+    ]
+  },
+  "audit_item_map": {
+    "I1": "reaudit-impl F-A1",
+    "I2": "F-A2",
+    "I3": "F-A3",
+    "I4": "F-A4",
+    "I5": "F-A5 superseded by q2 (no global change from an agent header any more)",
+    "I6": "F-A6",
+    "I7": "F-A7",
+    "I8": "F-A8",
+    "I9": "F-B1 lives in web/slash.js on fix/slash-ime-298 (worktree B); not in this owned worktree, so not changed here",
+    "P5": "reaudit-plan F05",
+    "P7": "F07",
+    "P8": "F08",
+    "P9": "F09",
+    "P10": "F10"
+  },
+  "api_contract": {
+    "unchanged": "no-query GET/PUT /api/model and model.changed data (contract A12 deep-compares models/main-contract-before.json: pass)",
+    "scoped_get": "GET /api/model?conv=<id> now returns source global|dedicated|conversation and choice (conversation's own pick); stale_model_state is reported as its own 503 code",
+    "scoped_put": "PUT /api/model?conv=<id> (trusted web port only, else 404): agent conversation without designation -> 200 scoped ModelInfo; designated -> 409 model_designated; plain conversation -> 400 model_change_scope_unsupported; unknown -> 404. No model.changed event is emitted for it.",
+    "storage": "gateway setting omo.model.conversation:<convId> = {provider, modelId}; used as the creation model of that conversation's next sessions"
+  },
+  "red_green": [
+    {
+      "item": "I1 global change during open",
+      "test": "model-global-change-during-agent-open-reaches-the-opening-session",
+      "red": "fail (setModel skipped the opening session)",
+      "green": "pass"
+    },
+    {
+      "item": "I1 conversation change during open",
+      "test": "model-conversation-change-during-agent-open-reaches-the-opening-session",
+      "red": "fail (setConversationModel missing; added after the first red run, red by construction on base)",
+      "green": "pass"
+    },
+    {
+      "item": "I2 restart restores origin",
+      "test": "model-restart-restores-recorded-origins-for-unopened-agent-reads",
+      "red": "fail",
+      "green": "pass"
+    },
+    {
+      "item": "I3 agent.updated refresh",
+      "test": "guard C21-I3 agent.updated rereads the current agent conversation; C21-I3 agent.updated leaves main alone",
+      "red": "fail / pass(regression)",
+      "green": "pass / pass"
+    },
+    {
+      "item": "I4 stale retry once",
+      "test": "guard C21-I4 a stale scoped read is retried once; C21-I4 a second stale answer shows the failure without a third read",
+      "red": "fail / fail(timeout)",
+      "green": "pass / pass"
+    },
+    {
+      "item": "I6 app-port 404",
+      "test": "C21-I6 a conversation hidden from this port shows a locked unconfirmed state",
+      "red": "fail",
+      "green": "pass"
+    },
+    {
+      "item": "I8 modelOrigin reset on sessionId=null",
+      "test": "none: no reader observes rt.modelOrigin without a session (models() recomputes, setModel needs sessionId, open resets); hygiene only",
+      "red": "n/a",
+      "green": "n/a"
+    },
+    {
+      "item": "q1 designated refusal / cleared unlock",
+      "test": "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing; C21-q1 a conversation-scoped source keeps the picker usable",
+      "red": "fail / fail",
+      "green": "pass / pass"
+    },
+    {
+      "item": "q2 conversation-only change",
+      "test": "model-conversation-change-applies-only-to-that-session-and-its-next-open; guard C21-q2 scoped PUT; C21-q2 unopened choice stays selected; contract C21-q2 scoped PUT",
+      "red": "fail x4",
+      "green": "pass x4"
+    },
+    {
+      "item": "q2 plain conversation keeps global",
+      "test": "guard C21-q2 a plain conversation keeps the global PUT; model-conversation-change-for-a-plain-or-missing-conversation-is-refused",
+      "red": "pass(regression) / fail",
+      "green": "pass / pass"
+    },
+    {
+      "item": "q3 unrecorded old sessions",
+      "test": "model-unrecorded-{absent,mixed,partial}-snapshot-without-a-definition-model-inherits-global (renamed from model-unproven-*); model-existing-file-without-a-record-follows-the-definition",
+      "red": "fail x4",
+      "green": "pass x4"
+    },
+    {
+      "item": "q4 defaults stay designated",
+      "test": "model-unrecorded-snapshot-with-a-definition-model-stays-out-of-global-changes; contract A01",
+      "red": "fail / fail",
+      "green": "pass / pass"
+    },
+    {
+      "item": "P7 options only from engine catalog",
+      "test": "model-conversation-options-and-choices-come-only-from-the-engine-catalog",
+      "red": "fail (setConversationModel missing)",
+      "green": "pass"
+    },
+    {
+      "item": "cold resume keeps recorded origin (added to kill a surviving mutant)",
+      "test": "model-cold-resume-follows-the-applied-record-not-the-edited-definition",
+      "red": "not red on base (behavior preserved; guard covers it)",
+      "green": "pass"
+    }
+  ],
+  "changed_expectations": [
+    {
+      "test": "model-reattach-preserves-{global,dedicated}-snapshot-after-opposite-definition-edit",
+      "before": "source == applied origin",
+      "after": "source follows the edited definition (dedicated / conversation); the RPC check that the session keeps its applied model is unchanged",
+      "why": "q1: the header lock follows the current definition, and a cleared designation makes the header conversation-scoped"
+    },
+    {
+      "test": "model-unproven-* -> model-unrecorded-*",
+      "before": "unknown, no global switch",
+      "after": "global, receives the global switch",
+      "why": "q3"
+    },
+    {
+      "test": "model-existing-file-without-current-runtime-stays-unknown -> model-existing-file-without-a-record-follows-the-definition",
+      "before": "unknown",
+      "after": "dedicated with the definition pair; global after clearing",
+      "why": "q3/q4 and I2"
+    },
+    {
+      "test": "contract A01",
+      "before": "source global for the inheriting agent",
+      "after": "source dedicated for every agent after the shared default is set",
+      "why": "q4: shared default designates; frames still prove only main and the inheriting session got the global switch"
+    },
+    {
+      "test": "contract A11",
+      "before": "non-main scoped PUT -> 400 model_change_scope_unsupported",
+      "after": "designated conversation -> 409 model_designated, still before any RPC",
+      "why": "q2 replaced the blanket 400"
+    },
+    {
+      "test": "test/mutation/agent-session.test.ts provenance region",
+      "before": "anchor if (existsSync(sessionPath)) origin = unknown",
+      "after": "anchor if (!existsSync(sessionPath)) return modelOrigin(definitionModel); guards MODEL+CONVERSATION",
+      "why": "I2 replaced that line; its seam is exercised by the conversation guards"
+    },
+    {
+      "test": "test/mutation/agent-session.test.ts legacy model union",
+      "before": "MODEL_GUARDS",
+      "after": "MODEL_GUARDS + CONVERSATION_GUARDS",
+      "why": "command21 code is inside the watched agent block"
+    }
+  ],
+  "runs": {
+    "red_unit": {
+      "command": "bun test test/unit/agent-session.test.ts test/unit/agent-model-web.test.ts (worktree, before product edits)",
+      "exit": 1,
+      "pass": 66,
+      "fail": 20
+    },
+    "red_contract": {
+      "command": "bun test agent-session.contract.test.ts -t 'A01|A11|C21' in a git-archive copy of HEAD with the new contract/guard files",
+      "exit": 1,
+      "pass": 0,
+      "fail": 3
+    },
+    "green_contract": {
+      "command": "ZGW_OMO_BIN=<CI contract engine> bun test test/contract/agent-session.contract.test.ts agent-session-resume.contract.test.ts model-thinking.contract.test.ts",
+      "exit": 0,
+      "pass": 22,
+      "fail": 0,
+      "note": "without ZGW_OMO_BIN three real-engine cases fail with omo_requester_unavailable on HEAD too (known bug 339); the CI contract engine from test/fixtures/contract-engine.ts was used"
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "exit": 0,
+      "note": "rerun once after test edits"
+    },
+    "final_unit": {
+      "command": "bun test hub, agent-session, agent-web, agent-editor-update, agent-model-web, manual, doc-links",
+      "exit": 0,
+      "pass": 337,
+      "fail": 0,
+      "why_rerun": "diff changed after the 321-pass run (C3 guard extension, mutation specs, docs)"
+    },
+    "env": "every command ran as env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy <kind> -- perl alarm N env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG=en_US.UTF-8 ..."
+  },
+  "mutation": {
+    "impact_judgment": {
+      "judge": "this worker (claude-opus-5-5, anthropic-subscription)",
+      "cheapModelSubtask": "unavailable: the task tool refused the spawn with 'Subagent nesting limit reached: this spawn would run at depth 2, beyond max_depth 1'",
+      "verdict": "SMALL",
+      "reasons": [
+        "No test tooling, config, engine patch or shared contract schema changed; no file added, deleted or renamed (git diff --stat: 15 modified files).",
+        "Product changes are inside the model feature: src/hub.ts models/setModel/setConversationModel/openSession/ensureSession origin lines, src/main.ts /api/model routes, web/app.js model header block and the agent.updated case.",
+        "The no-query /api/model and model.changed contract used by Android is unchanged and deep-compared by contract A12 (green).",
+        "Mutation regions anchored in changed lines exist only in test/mutation/agent-session.test.ts, test/unit/agent-session.guards.ts (agent block) and test/unit/agent-model-web.guards.ts.",
+        "test/unit/rotation-recovery.guards.ts:15 anchors the unchanged closeAcknowledged if-line (1 line); the inserted modelOrigin reset is the next block line, outside that region."
+      ],
+      "run": [
+        "test/mutation/agent-session.test.ts",
+        "test/mutation/agent-model-web.test.ts"
+      ]
+    },
+    "final": [
+      {
+        "bundle": "agent session guards (legacy + model + conversation union)",
+        "seed": 1335795864,
+        "killed": 16,
+        "survived": 0,
+        "excluded": 1,
+        "note": "first final attempt seed 818832074 stopped at control: mutation_control_slow 1009 ms under a shared mutation slot; only this bundle was rerun"
+      },
+      {
+        "bundle": "model provenance",
+        "seed": 1878542363,
+        "killed": 7,
+        "survived": 0
+      },
+      {
+        "bundle": "command21-server",
+        "seed": 1495746493,
+        "killed": 12,
+        "survived": 0,
+        "excluded": {
+          "reason": "q3 fallback literal 'unknown' -> any other non-matching string: every reader tests global, conversation or dedicated"
+        },
+        "file": "2026-11-19T090019.021Z-command21-server-seed1495746493.json"
+      },
+      {
+        "bundle": "agent-model-web",
+        "seed": 1797970501,
+        "killed": 12,
+        "survived": 0,
+        "file": "2026-11-19T090020.491Z-agent-model-web-seed1797970501.json"
+      },
+      {
+        "bundle": "command21-header",
+        "seed": 852366655,
+        "killed": 12,
+        "survived": 0,
+        "file": "2026-11-19T090052.028Z-command21-header-seed852366655.json"
+      }
+    ],
+    "earlier_attempts": "kept in command21-mutation/: survivors found and fixed (record-file seam, scopedPut plain conversation, cold resume, reopened choice targeting); see the per-seed files",
+    "ratio": {
+      "newCases": 19,
+      "designatedWatched": 9,
+      "observedKillers": [
+        "model-restart-restores-recorded-origins-for-unopened-agent-reads",
+        "model-conversation-change-applies-only-to-that-session-and-its-next-open",
+        "model-global-change-during-agent-open-reaches-the-opening-session",
+        "model-conversation-change-is-refused-while-designated-and-allowed-after-clearing",
+        "C21-q2 an undesignated agent conversation sends a conversation-scoped PUT",
+        "C21-I3 agent.updated rereads the current agent conversation",
+        "C21-I4 a stale scoped read is retried once"
+      ],
+      "observedRatio": "7/19 = 36.8%",
+      "ciIncluded": false
+    }
+  },
+  "remaining_risk": [
+    "bug 298 (B branch): not complete until the operator reports real-device results (Mac Safari/Chrome Korean IME, phone virtual keyboard)",
+    "F06/F-B2 real IME not tested by agents",
+    "a second web tab on the same agent conversation sees a scoped change only after its next model refresh (no event is emitted, to keep model.changed unchanged)"
+  ],
+  "report_notes": {
+    "P8": "new API and the 'unconfirmed' lock text are listed in api_contract",
+    "P9": "patch-note references cite item numbers",
+    "P10": "the high/medium/low bug criterion was created by the plan (stated in patch-notes 348)"
+  }
+}

@@ -1,0 +1,24 @@
+# Final gate: env -u ZIGMINI_HOME -u ZGW_HOME (clean env) bun run heavy test -- bun run test:all
+# tree ac7f4c36 = feat/git-guard-4e1eada5 with origin/dev d14bf864 merged, 2026-11-19T15:59:31.078Z, EXIT=0
+Ran 5281 tests across 315 files. [290.55s]
+Ran 8 tests across 1 file. [4.14s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+Ran 9 tests across 1 file. [652.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+Ran 28 tests across 1 file. [126.96s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+Ran 21 tests across 1 file. [57.42s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=315 alone=4 failed=none
+Ran 5 tests across 1 file. [4.78s]
+Ran 3 tests across 1 file. [4.79s]
+Ran 17 tests across 1 file. [5.85s]
+Ran 6 tests across 1 file. [5.13s]
+Ran 298 tests across 94 files. [992.02s]
+Ran 2 tests across 1 file. [14.30s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+Ran 2 tests across 1 file. [15.65s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+Ran 13 tests across 1 file. [42.13s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=94 alone=3 failed=none

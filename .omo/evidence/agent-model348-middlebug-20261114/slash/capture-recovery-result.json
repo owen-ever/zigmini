@@ -1,0 +1,603 @@
+{
+  "kind": "CaptureRecoveryResult",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T15:40:23.702Z",
+  "recovery_step_finished": true,
+  "status": "partial-original-recovery; needs-root-serialized-desktop-capture",
+  "producer_complete": false,
+  "independent_approval": false,
+  "summary": "Eight mobile PNGs were recovered exactly from this producer retained image outputs, verified against the recorded original SHA-256 and 780x1688 dimensions, and installed in project evidence. Eight desktop originals were not found in permitted owned locations; retained 2000x1406 display images fail the original hashes and are not substituted. No runtime, browser, test or event replay was launched.",
+  "artifact_bindings": [
+    {
+      "file": "screenshots/current-en-light-1280-option.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "22a93fbd2ebbcf91d73007006473484e90e8a132ae84eab49e9d4df2bd53d850",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "3f3a1e166c5279b728f8191c1447fffb1b034065ab8747eacf625f664ebe2395",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-en-light-1280-device.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "cf56417aedfed14fdfbcc30892cba5b11bd7fd7a2a0cf29c38203e553dff6ab1",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "1eedc2df7e5b103cfc661c654d5b747eeaeb15c44e2621f707b3c208552a8f59",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-en-light-390-option.png",
+      "status": "verified_original",
+      "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-en-light-390-option.png",
+        "destination": "screenshots/current-en-light-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 210,
+        "source_observed_at": "2026-11-14T14:43:47.838Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-en-light-390-device.png",
+      "status": "verified_original",
+      "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-en-light-390-device.png",
+        "destination": "screenshots/current-en-light-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 210,
+        "source_observed_at": "2026-11-14T14:43:47.838Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-en-dark-1280-option.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "2ee888bd5cbafd59a63a4672fafcc437a65025476c06df195ad3e9e9b2d98213",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "eb07251043e9541ce9c1ae945670c9cb2a028a4864fd8a407faf7cd5080d2f64",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-en-dark-1280-device.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "380ef9586280ad7a7c2350492f88f5b12b2ed67a7c8f939e0c3642f786f9b1fa",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "eda3d39b2589261e75bbf73038042e3d9d5dca5fd72ed9b4873e1cf02bc26680",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-en-dark-390-option.png",
+      "status": "verified_original",
+      "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-en-dark-390-option.png",
+        "destination": "screenshots/current-en-dark-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 216,
+        "source_observed_at": "2026-11-14T14:44:13.356Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-en-dark-390-device.png",
+      "status": "verified_original",
+      "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-en-dark-390-device.png",
+        "destination": "screenshots/current-en-dark-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 216,
+        "source_observed_at": "2026-11-14T14:44:13.356Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-light-1280-option.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "8e353dba7472630eb8ba75da496bba8cd1834f7a63d1f0de85766d12815dea09",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "ba34ddd2190b416dce0a2bfb099153c5070ce67cfe0434ef8682dbf1305645fd",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-ko-light-1280-device.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "c85a90177c6858d2d7e47d4f194d84eb6b22ac0cf4be6d75ba0b68a370211970",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "b2ad61ade1eb8fbfdd34bba96bc761fbb0c1d52eb5304e708be40cea7ffddbbe",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-ko-light-390-option.png",
+      "status": "verified_original",
+      "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-ko-light-390-option.png",
+        "destination": "screenshots/current-ko-light-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 230,
+        "source_observed_at": "2026-11-14T14:45:18.793Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-light-390-device.png",
+      "status": "verified_original",
+      "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-ko-light-390-device.png",
+        "destination": "screenshots/current-ko-light-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 230,
+        "source_observed_at": "2026-11-14T14:45:18.793Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-dark-1280-option.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "6b5acbe182c67374b5cf9684f5875b1b1c166b143f01e2c09963de4935244ed5",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "f666cef30de5c47506f8b9392805ad93b63dd19f0cd034fa5684c63e1af6a044",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-ko-dark-1280-device.png",
+      "status": "missing_deferred_recapture",
+      "expected_original_sha256": "cb7f5f53682fa3653ed0cb20d97aaf7192c903751b4569f7ea00b684e8aa4e1a",
+      "expected_png_width": 2560,
+      "expected_png_height": 1800,
+      "retained_display_sha256": "a6d50d8117a7370759a261782988f70a52381f5150ade1bacc77197bc6c017bc",
+      "retained_display_width": 2000,
+      "retained_display_height": 1406,
+      "retained_display_matches_original": false
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-option.png",
+      "status": "verified_original",
+      "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-ko-dark-390-option.png",
+        "destination": "screenshots/current-ko-dark-390-option.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 236,
+        "source_observed_at": "2026-11-14T14:45:47.003Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-device.png",
+      "status": "verified_original",
+      "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "png_width": 780,
+      "png_height": 1688,
+      "original_sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "original_sha_match": true,
+      "provenance": {
+        "name": "current-ko-dark-390-device.png",
+        "destination": "screenshots/current-ko-dark-390-device.png",
+        "mode": "exact_original_bytes_from_retained_capture_output",
+        "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+        "png_width": 780,
+        "png_height": 1688,
+        "original_recorded_sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+        "original_sha_match": true,
+        "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+        "source_line": 236,
+        "source_observed_at": "2026-11-14T14:45:47.003Z",
+        "capture_timestamp": "Not independently recorded; source_observed_at is the original image-read tool result time."
+      }
+    }
+  ],
+  "counts": {
+    "required": 16,
+    "verified_original_pngs": 8,
+    "new_provenance_replacements": 0,
+    "missing_desktop_pngs": 8
+  },
+  "preserved_history": {
+    "manifest": {
+      "file": "history/actual-surface-matrix-before-capture-recovery.json",
+      "sha256": "8201c9d9f12c991926af259eb977af1457e9760eb9785bf58025bfd2545e95ef",
+      "byte_identical": true
+    },
+    "done_claim": {
+      "file": "history/task-6-done-before-capture-recovery.json",
+      "sha256": "32a2267ad71962dee86ca27ad073d98dc16b1001fc39e86ba182dbdfb1dc9659",
+      "byte_identical": true
+    },
+    "product_test_bytes": {
+      "web/app.js": {
+        "before": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "after": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+        "unchanged": true
+      },
+      "web/slash.js": {
+        "before": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+        "after": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+        "unchanged": true
+      },
+      "test/unit/slash-ime.test.ts": {
+        "before": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+        "after": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+        "unchanged": true
+      },
+      "test/unit/slash-ime.guards.ts": {
+        "before": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+        "after": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+        "unchanged": true
+      },
+      "test/mutation/slash-ime.test.ts": {
+        "before": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6",
+        "after": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6",
+        "unchanged": true
+      }
+    },
+    "successful_unit_mutation_event_proof": {
+      "baseline-unit.log": {
+        "before": "66f3002cdb97d0caafb7287e0852190fa1e9d38456babbf3588ac6270021b2e2",
+        "after": "66f3002cdb97d0caafb7287e0852190fa1e9d38456babbf3588ac6270021b2e2",
+        "unchanged": true
+      },
+      "red-unit.log": {
+        "before": "3e6dc25be07a78e3f090da763de9d3b2fc5f04b4f385e1fd6435b6d92294f860",
+        "after": "3e6dc25be07a78e3f090da763de9d3b2fc5f04b4f385e1fd6435b6d92294f860",
+        "unchanged": true
+      },
+      "green-unit.log": {
+        "before": "b940f0eb757d819487df19f46d7bc4335296db068d6402960b1830feec194126",
+        "after": "b940f0eb757d819487df19f46d7bc4335296db068d6402960b1830feec194126",
+        "unchanged": true
+      },
+      "mutation-run.log": {
+        "before": "8f0a8d0e11a267c22cd284fea163227196647b2d828ccdf71e01ea0ace4d565a",
+        "after": "8f0a8d0e11a267c22cd284fea163227196647b2d828ccdf71e01ea0ace4d565a",
+        "unchanged": true
+      },
+      "mutation-slice-1of3.log": {
+        "before": "4eb5a0c1a409f9a4b93be14a2f0ed77abbc2dd04c3801534c89894eb614ec4fc",
+        "after": "4eb5a0c1a409f9a4b93be14a2f0ed77abbc2dd04c3801534c89894eb614ec4fc",
+        "unchanged": true
+      },
+      "mutation-slice-2of3.log": {
+        "before": "c8d6f249c53565fb1e25a065a39014c567b447112b4ff743055cd2cf59b04518",
+        "after": "c8d6f249c53565fb1e25a065a39014c567b447112b4ff743055cd2cf59b04518",
+        "unchanged": true
+      },
+      "mutation-slice-3of3.log": {
+        "before": "93f2a1ea12756fbd2f309375dc103e5c4e2ba080bdeebe96e58e50f7ac5c1420",
+        "after": "93f2a1ea12756fbd2f309375dc103e5c4e2ba080bdeebe96e58e50f7ac5c1420",
+        "unchanged": true
+      },
+      "actual-dom-events.json": {
+        "before": "74988b61608a41784647a5b0bf87697a5b5d7b72a51cd0b751d209665e288d6e",
+        "after": "74988b61608a41784647a5b0bf87697a5b5d7b72a51cd0b751d209665e288d6e",
+        "unchanged": true
+      },
+      "task-6-happy.json": {
+        "before": "865f6eecb27773a42b92c93d0d06bcf15b400cf55ea50ff3e1d848f178747c1c",
+        "after": "865f6eecb27773a42b92c93d0d06bcf15b400cf55ea50ff3e1d848f178747c1c",
+        "unchanged": true
+      },
+      "task-6-failure.json": {
+        "before": "3369c64b1199ef88cdf2a8f00f90d20f4ac9a226c959c2abc8561b61953dad0d",
+        "after": "3369c64b1199ef88cdf2a8f00f90d20f4ac9a226c959c2abc8561b61953dad0d",
+        "unchanged": true
+      }
+    },
+    "original_raw_outputs": "Preserved in place. Only exact PNG image payloads from this producer tool results were decoded into project evidence; no raw conversation/log text was copied into delivery."
+  },
+  "failed_lookup": {
+    "original_file_observations": [
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-1280-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-1280-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-390-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-light-390-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-1280-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-1280-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-390-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-en-dark-390-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-1280-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-1280-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-390-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-light-390-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-1280-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-1280-device.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-390-option.png",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm/artifacts/current-ko-dark-390-device.png",
+        "status": "ENOENT"
+      }
+    ],
+    "owned_aside_sessions": [
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_CqbGmckF7Ls1mEEm",
+        "status": "ENOENT"
+      },
+      {
+        "file": "~/.aside/u/0/sessions/2026-11-14_jTorGgCjNqZByluk",
+        "status": "ENOENT"
+      }
+    ],
+    "owned_aside_mirrors": {
+      "agent_directories_checked": 1,
+      "exact_own_session_mirrors_found": 0,
+      "unrelated_session_contents_read": 0
+    },
+    "owned_artifact_directory": {
+      "file": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf-artifacts",
+      "entries": 7,
+      "standalone_pngs": 0
+    },
+    "owned_retained_roots": [
+      {
+        "file": "~/.Trash/zgw-ui-harness-repair-A1j75E-task-6-9Az8tj",
+        "entries": 22,
+        "pngs": 0
+      },
+      {
+        "file": "~/.Trash/zgw-slash-followup-e7gCHj",
+        "entries": 0,
+        "pngs": 0
+      },
+      {
+        "file": "~/.Trash/zgw-slash-ime-recovery-09kegE",
+        "entries": 4621,
+        "pngs": 0
+      },
+      {
+        "file": "~/.Trash/zgw-slash-ime-FKvUs5",
+        "entries": 404,
+        "pngs": 0
+      },
+      {
+        "file": "~/.Trash/zgw-ui-harness-repair-A1j75E",
+        "observed_top_level": [
+          "node-compile-cache",
+          "bun-transpiler"
+        ],
+        "limit": "Only known owned roots were inspected; no sweep of other work or user Trash."
+      }
+    ],
+    "lookup_limit": "Listing the Trash root returned EPERM; known owned subdirectories remained directly readable. No claim is made that all host/Trash locations were searched, or that originals were deleted. The eight desktop originals were not recoverable from the inspected permitted locations.",
+    "retained_tool_outputs": {
+      "source": "~/Developer/zigmini-gateway/.omo/senpi-task/children/st_01a1da7f/sessions/st_01a1da7f/2026-11-14T14-38-02.720Z_9f1df153-f35a-484d-8081-ecf69f48a0cf.jsonl",
+      "source_lines": [
+        210,
+        216,
+        230,
+        236
+      ],
+      "exact_mobile_originals": 8,
+      "resized_desktop_derivatives": 8,
+      "desktop_derivative_dimensions": "2000x1406, not original 2560x1800",
+      "desktop_derivative_hashes_match_originals": false
+    }
+  },
+  "required_next_run": {
+    "owner": "root",
+    "prerequisite": "Wait for task 2 to release both its runtime and Aside lease, then serialize an image-only run. Root reported a verify-6 runtime holding one heavy-test slot while Aside waited 700 seconds for another; this recovery did not reproduce or bypass that condition.",
+    "capture_count": 8,
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 900,
+        "dpr": 2,
+        "png_width": 2560,
+        "png_height": 1800
+      }
+    ],
+    "languages": [
+      "en",
+      "ko"
+    ],
+    "media": [
+      "light",
+      "dark"
+    ],
+    "commands": [
+      "/옵션",
+      "/기기"
+    ],
+    "scope": "Replace only the eight missing desktop screenshots with clearly new capture provenance, using the same verified product source and existing corrected isolated recipe. Do not rerun mobile captures, unit/mutation tests or IME/event acceptance. Move binary PNGs into slash/screenshots before exiting the producing Aside session.",
+    "source_sha256": {
+      "web/app.js": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+      "web/slash.js": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+      "test/unit/slash-ime.test.ts": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+      "test/unit/slash-ime.guards.ts": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+      "test/mutation/slash-ime.test.ts": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6"
+    },
+    "existing_launcher": ".omo/evidence/agent-model348-middlebug-20261114/slash/runtime.ts",
+    "browser_order": [
+      "Aside official CLI, owned background tabs",
+      "attached BrowserSkill only after a documented first-choice failure",
+      "owned muted headless Chrome only after documented earlier-choice failures"
+    ],
+    "cleanup": "Clear tab metrics/media overrides, compare width and height against a fresh same-window owned reference, close owned tabs and runtime, verify owned ports released; obey existing heavy slots without bypass."
+  },
+  "changed_evidence_paths": [
+    "history/actual-surface-matrix-before-capture-recovery.json",
+    "history/task-6-done-before-capture-recovery.json",
+    "screenshots/current-en-light-390-option.png",
+    "screenshots/current-en-light-390-device.png",
+    "screenshots/current-en-dark-390-option.png",
+    "screenshots/current-en-dark-390-device.png",
+    "screenshots/current-ko-light-390-option.png",
+    "screenshots/current-ko-light-390-device.png",
+    "screenshots/current-ko-dark-390-option.png",
+    "screenshots/current-ko-dark-390-device.png",
+    "actual-surface-matrix.json",
+    "task-6-done.json",
+    "capture-recovery-result.json"
+  ],
+  "current_manifest": "actual-surface-matrix.json",
+  "current_done_claim": "task-6-done.json",
+  "current_claim_state": "Explicitly blocked by eight missing desktop image bindings; historical successful unit/mutation/event claims and observation limits remain intact.",
+  "limits": [
+    "No new screenshot capture was performed; missing desktop expected hashes and dimensions remain historical values, not verified artifacts.",
+    "Existing fixed-dark styling under both media emulations, synthetic event replay limits and absent historical pre-edit captures are unchanged.",
+    "No origin disappearance/deletion cause is inferred.",
+    "Biome LSP is unavailable; no package or tooling installation was performed."
+  ],
+  "cleanup": {
+    "processes_started": 0,
+    "runtimes_started": 0,
+    "browser_sessions_started": 0,
+    "tabs_opened": 0,
+    "ports_opened": 0,
+    "heavy_commands_started": 0,
+    "unit_mutation_event_reruns": 0,
+    "temporary_roots_created": 0,
+    "persistent_evidence_pngs": 8,
+    "resources_left_running_by_this_correction": 0,
+    "source_and_proof_preserved": true,
+    "commits_pushes_integration_redelegation": 0,
+    "production_state_touched": false
+  },
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "Actual eval process environment"
+  },
+  "stop": "This narrow lookup/relocation and blocking-need report is finished. Root already watches this exact file. Stop after publishing it; do not launch the deferred image-only run."
+}

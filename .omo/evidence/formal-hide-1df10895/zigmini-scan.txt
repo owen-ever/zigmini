@@ -1,0 +1,10 @@
+~/.bun/bin/zigmini scan <worktree> on the branch rebuilt on dev 795fa7c7
+
+run 1 (exit 3):
+검사 오류: baseline_probe_failed
+SECURITY_FINDING_COUNTS null
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"not_scanned","didScan":false,"source":"baseline","revision":6,"freshness":"probe_failed","counts":null,"allowedRepo":null,"hashes":null}
+
+run 2 (exit 0):
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}

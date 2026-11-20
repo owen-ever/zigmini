@@ -1,0 +1,67 @@
+{
+  "seed": 1352089266,
+  "candidates": 5,
+  "excluded": {
+    "src/work-watch.ts#return-change#0#return null;": "a string result has no string error/provider/model fields, same as null",
+    "src/work-watch.ts#statement-deletion#0#return null;": "undefined is falsy like null, so the observation gets no described fields either way"
+  },
+  "ms": 681,
+  "results": [
+    {
+      "id": "src/work-watch.ts#literal-swap#0#const route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 422,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "after": "\t\t\tconst route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"live\";",
+      "killedBy": "route-is-sanitized-and-non-string-described-fields-are-not-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/work-watch.ts#equality-flip#0#const route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 422,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "after": "\t\t\tconst route = typeof event.reason !== \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#this.hooks.compactionLog?.(pending.line, { workId, route, ...described });",
+      "file": "src/work-watch.ts",
+      "line": 423,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.hooks.compactionLog?.(pending.line, { workId, route, ...described });",
+      "after": "",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/work-watch.ts#logical-flip#0#const route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "file": "src/work-watch.ts",
+      "line": 422,
+      "operator": "logical-flip",
+      "before": "\t\t\tconst route = typeof event.reason === \"string\" && COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "after": "\t\t\tconst route = typeof event.reason === \"string\" || COMPACTION_ROUTE.test(event.reason) ? event.reason : \"unknown\";",
+      "killedBy": "route-is-sanitized-and-non-string-described-fields-are-not-stored: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/work-watch.ts#statement-deletion#0#return described;",
+      "file": "src/work-watch.ts",
+      "line": 424,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn described;",
+      "after": "",
+      "killedBy": "failed-blocking-compaction-logs-once-and-keeps-sanitized-error-and-model: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    }
+  ],
+  "survivors": []
+}

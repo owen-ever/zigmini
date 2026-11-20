@@ -1,0 +1,100 @@
+// Deterministic replay of the 2026-11-19 work-session compaction failures.
+// No model call: the recorded summary responses from the incident are fed into
+// the real engine compaction code through a module mock of generateSummaryMessage.
+// Inputs come from env: REPLAY_ROOT (temp root with engine/, session/, sdk/).
+import { expect, mock, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = process.env.REPLAY_ROOT!;
+const ENGINE = process.env.REPLAY_ENGINE ?? "patched";
+const C = join(ROOT, "engine", ENGINE, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction");
+
+const realSummary = await import(join(C, "speculative-summary.js"));
+let nextResponse: any;
+const seenPrompts: any[] = [];
+mock.module(join(C, "speculative-summary.js"), () => ({
+  ...realSummary,
+  generateSummaryMessage: async (options: any) => {
+    seenPrompts.push(options.prompt);
+    return nextResponse;
+  },
+}));
+const spec = await import(join(C, "speculative.js"));
+const intent = await import(join(C, "task-intent.js"));
+
+const lines = readFileSync(join(ROOT, "session", "work-2db2011d.jsonl"), "utf8").split("\n");
+const entries: any[] = [];
+let successLine = -1;
+for (let i = 0; i < lines.length; i++) {
+  if (!lines[i]) continue;
+  let e: any;
+  try { e = JSON.parse(lines[i]); } catch { continue; }
+  if (e.type === "compaction" && e.timestamp?.startsWith("2026-11-19T11:43")) { successLine = i + 1; break; }
+  entries.push(e);
+}
+const lastCompaction = entries.findLast((e) => e.type === "compaction");
+
+function recorded(file: string) {
+  const objs = readFileSync(join(ROOT, "sdk", file), "utf8").split("\n").filter(Boolean)
+    .map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const asst = objs.filter((o: any) => o.type === "assistant").pop();
+  const user = objs.find((o: any) => o.type === "user");
+  const uc = user?.message?.content;
+  const userText = typeof uc === "string" ? uc : (uc ?? []).map((b: any) => b.text ?? "").join("\n");
+  const text = (asst?.message?.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+  return { asst, text, userText, ts: asst?.timestamp, stop: asst?.message?.stop_reason };
+}
+
+const model = { api: "claude-sdk-oauth", provider: "anthropic-subscription", id: "claude-sonnet-5-5", contextWindow: 1_000_000, maxTokens: 64_000 };
+const files = readdirSync(join(ROOT, "sdk")).filter((f) => f.endsWith(".jsonl"))
+  .filter((f) => readFileSync(join(ROOT, "sdk", f), "utf8").includes("Immutable provenance of the original task"))
+  .map((f) => ({ f, r: recorded(f) })).sort((a, b) => String(a.r.ts).localeCompare(String(b.r.ts)));
+
+test("replay recorded summary responses through the engine", async () => {
+  const inherited = intent.resolveInheritedTaskIntent(entries);
+  console.log(JSON.stringify({ engine: ENGINE, entriesBeforeSuccess: entries.length, successLine, inheritedLength: inherited?.length ?? null, lastCompactionAt: lastCompaction?.timestamp }));
+  const rows: any[] = [];
+  for (const { f, r } of files) {
+    // claude-sdk-oauth maps the SDK "end_turn" stop to the engine "stop" reason;
+    // the one applied compaction (11:43:45Z) passed validateSummaryResponse, which requires "stop".
+    const u = r.asst?.message?.usage ?? {};
+    const input = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+    nextResponse = { role: "assistant", stopReason: r.stop === "end_turn" ? "stop" : r.stop, content: [{ type: "text", text: r.text }], provider: model.provider, model: model.id,
+      usage: { input, output: u.output_tokens ?? 0, contextUsage: { input, output: u.output_tokens ?? 0 } } };
+    const ci = /<custom-instructions>\n([\s\S]*?)\n<\/custom-instructions>\s*$/.exec(r.userText)?.[1];
+    const context: any = {
+      sessionManager: { getSessionFile: () => "replay:" + f },
+      getCompactionModel: () => model,
+      getCompactionSettings: () => ({ model: "auto" }),
+      modelRegistry: { getApiKeyAndHeaders: async () => ({ ok: true, apiKey: "replay-only" }) },
+    };
+    const snapshot: any = {
+      generation: 1, origin: "blocking", model, contextWindow: model.contextWindow, promptVariant: "update",
+      customInstructions: ci,
+      preparation: { messagesToSummarize: [], turnPrefixMessages: [], previousSummary: lastCompaction.summary, firstKeptEntryId: "replay", tokensBefore: 0, settings: {} },
+      branchEntries: entries, systemPrompt: "", tools: [],
+    };
+    seenPrompts.length = 0;
+    let outcome: any;
+    try {
+      const compaction = await spec.runExtensionCompaction(context, snapshot, undefined);
+      outcome = { result: "accepted", storedIntentLength: compaction?.details?.taskIntent?.length ?? null };
+    } catch (error: any) {
+      const failure = spec.compactionFailure(error, model);
+      outcome = { result: "failed", kind: failure.kind, error: failure.error };
+    }
+    const anchorStart = seenPrompts[0]?.user?.indexOf("<task-intent>") ?? -1;
+    const engineAnchor = anchorStart >= 0 ? seenPrompts[0].user.slice(anchorStart) : "";
+    const parsed = intent.extractTaskIntent(r.text);
+    rows.push({
+      sdkResponseAt: r.ts, stop: r.stop, customInstructions: ci?.slice(0, 40), responseIntentLength: parsed.taskIntent?.length ?? null,
+      intentEqual: parsed.taskIntent === inherited,
+      intentEqualIgnoringWhitespace: (parsed.taskIntent ?? "").replace(/\s+/g, " ") === (inherited ?? "").replace(/\s+/g, " "),
+      engineBuiltAnchorMatchesRecordedRequest: engineAnchor.length > 0 && r.userText.endsWith(engineAnchor),
+      ...outcome,
+    });
+  }
+  for (const row of rows) console.log(JSON.stringify(row));
+  expect(rows.length).toBeGreaterThan(0);
+});

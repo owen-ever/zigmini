@@ -1,0 +1,647 @@
+{
+  "kind": "AIntegrationSubmission",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_seq": 5,
+  "status": "blocked",
+  "merge_ready": false,
+  "reason": "CONFIRMED: 결합 트리 typecheck 종료1, 시험 파일2개의 오류26개. 소스 수정 권한이 없어 보존합니다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+  "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+  "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "current_plan_sha256": "76f5576b5e4894111f9fa0061ac88023123d8d727ca9db7a7ac82f4415618099",
+  "plan_difference": "승인 고정본과 현재 계획의 차이는 todo1·6·7 완료 체크3개뿐입니다. 계약 본문은 같습니다.",
+  "index_before_receipt": "f5be37f1d28c116832bb495626736eb61b420685",
+  "prior_staged_path_count": 136,
+  "prior_staged_name_status_sha256": "ab463402af50d723a2bc1ccb9b287fd0002d4583950b7d2354693d94cc75677d",
+  "docs_receipt_sha256": "820e148804562f0c2b9bb5bb6928c8d534439d39a4668595de5e175336c41d6f",
+  "parent_receipts": [
+    {
+      "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1/.omo/evidence/agent-model348-middlebug-20261114/models/task-1-verify.json",
+      "sha256": "d276cb6a0f66c2b85c8ad93c68a1e5866b9c4beadd6afffbfeaf950868d60f56"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1/.omo/evidence/agent-model348-middlebug-20261114/models/task-1-landable.json",
+      "sha256": "dfd1a4ba893bba93dbf6419709d7547d5730dd1f8adcefc65ceb1ed8339b1b86"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2/.omo/evidence/agent-model348-middlebug-20261114/models/task-2-verify.json",
+      "sha256": "3393f2ac5c17c7edf519e3f4bf2357690c199d10bd8b509e1e65aaa75e00b572"
+    },
+    {
+      "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2/.omo/evidence/agent-model348-middlebug-20261114/models/task-2-landable.json",
+      "sha256": "9ff32269afdf9ef928b249de04ab9aeecc06403a74fecf66ebd98757032f7b2d"
+    }
+  ],
+  "source_bindings": [
+    {
+      "path": "src/hub.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+      "index_blob": "6ebd0b1f2ec54e1dbe22743c89a362159c85b84a"
+    },
+    {
+      "path": "src/main.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+      "index_blob": "fb52a11f65d6e68be55de2f00ce7c6c56f06889d"
+    },
+    {
+      "path": "test/contract/agent-session.contract.test.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+      "index_blob": "b310fcda8e69446c47620415b0d8965b81cbbb19"
+    },
+    {
+      "path": "test/fixtures/agent-session.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+      "index_blob": "1eded2894ca38876802db54cd4de1b90c1e9f27c"
+    },
+    {
+      "path": "test/mutation/agent-session.test.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a",
+      "index_blob": "363d9756fac655096d55b431fdf5977e833aa31f"
+    },
+    {
+      "path": "test/unit/agent-session.guards.ts",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+      "index_blob": "0a3eb18cebc36b33888141bc6a91b75c3ea532a4"
+    },
+    {
+      "path": "docs/operator.md",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "507a3a317f4950862ab9063bf6bd3d0b13abf93f4e6b95ef68096f5bff8ac9b1",
+      "index_blob": "837e5506eaaeb7b1621796271cb258d0f7910f1f"
+    },
+    {
+      "path": "docs/operator.ko.md",
+      "parent": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "sha256": "7f43a8f4436a1b96635082a74901c245ea105da548a78eeaa9ab8d8198f9f765",
+      "index_blob": "5f23b589843888034bf068857aa3b2673183fd9a"
+    },
+    {
+      "path": "web/agents.js",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "index_blob": "e88330047565f703624d0267945b4854a3c5aa8a"
+    },
+    {
+      "path": "web/app.js",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "index_blob": "20ecd7be2be16d1e1f1535b8d4ec418be7ced056"
+    },
+    {
+      "path": "web/i18n/agents.js",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "index_blob": "105d871c4b0717875a1cde48e6b4399139bb923a"
+    },
+    {
+      "path": "test/mutation/agent-web.test.ts",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "index_blob": "cce4324d4e952aacfa603aa6362519198f8ae868"
+    },
+    {
+      "path": "test/unit/agent-web.guards.ts",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "index_blob": "2691818e64c3e5717ad94f6c1ee9364e00da92c6"
+    },
+    {
+      "path": "test/unit/agent-web.test.ts",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "index_blob": "f0238fd3468239e7a82db087213a48f3c1310a8f"
+    },
+    {
+      "path": "docs/manual.md",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "c78c741bf3696024c32518efc1017ba932d8359aeda6dfdf21365f20fd50c61e",
+      "index_blob": "1f2355a112780c017831fc282456f4345bc58274"
+    },
+    {
+      "path": "docs/manual.ko.md",
+      "parent": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+      "sha256": "8c67fb81469366ac1c2160b34111e63497af1bf2d321470e15a83c4133cc6002",
+      "index_blob": "736f158371e37b4754523025bcf71e0d0463df82"
+    }
+  ],
+  "merge_audit": {
+    "combined_changes_from_base": 148,
+    "server_increment_paths": 13,
+    "editor_increment_paths": 136,
+    "index_unexpected": [],
+    "missing_expected": [],
+    "unmerged": [],
+    "unstaged": [],
+    "all_non_changelog_index_entries_equal_authorized_parent": true,
+    "changelog_both_complete_entries_preserved": true,
+    "changelog_entry_sha256": [
+      "0cac102ad86cd039f6343c1211b91994f9f17cd073cad78827c6eccc439f4dab",
+      "52d12b0d957fca4084c0dd5a2ebcb4f935105aaeeb8a1a632711aadc5b3391d8"
+    ],
+    "released_tail_identical": true
+  },
+  "exact_staged_delta_paths_from_head": [
+    ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-docs.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-submission.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-defaults-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-draft-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-empty-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-existing-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-failure-proof.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-final-ui.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-guard-repair.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-guard-results.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-happy-proof.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-http503-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-inherited-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-loading-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-localized-existing-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-new-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-partial-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-ui-result.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-1280-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/current-unknown-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/history/task-2-landable.blocked-20261114.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/history/task-2-landable.scan-exit1-pre-derivative-20261115.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/mutation-guard-repair/fresh/2026-11-14T152232.235Z-agent-web-seed498470687.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/mutation-guard-repair/fresh/2026-11-14T152233.011Z-agent-web-model-select-seed2105917820.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/mutation-guard-repair/replay/2026-11-14T151929.938Z-agent-web-seed1994930762.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/mutation-guard-repair/replay/2026-11-14T151930.719Z-agent-web-model-select-seed1002892056.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/submission/spacing-1280-ko-light.lossless.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-done.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-increment-docs.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-png-submission-verify.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-png-submission.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-verify.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/current-surface-result.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/metadata-reconciliation.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-after.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-before.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-plan.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-result.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-run-before.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/operational-controls-startup-failure.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/png-submission-artifact-review.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/pre-ui-readiness.json",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-390-en-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-390-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-390-ko-light.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-end-1280-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-end-1280-ko-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-end-390-en-dark.png",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-end-390-ko-dark.png",
+    "CHANGELOG.md",
+    "docs/manual.ko.md",
+    "docs/manual.md",
+    "test/mutation/agent-web.test.ts",
+    "test/unit/agent-web.guards.ts",
+    "test/unit/agent-web.test.ts",
+    "web/agents.js",
+    "web/app.js",
+    "web/i18n/agents.js"
+  ],
+  "exact_staged_delta_count": 138,
+  "exact_path_inventory_sha256": "7a0881f8c430836cf3b49347fd6cd4485e04df468a631795f0d431360af9aeef",
+  "submission_exclusions": {
+    "parent_untracked_paths": [
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/assignment-send-proposal-not-dispatched.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/assignment.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/journal.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/result.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/runtime.ts",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/task-2-startup.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/harness-repair/task-6-startup.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/server-increment-retained.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/task8-baseline-contract.md",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-2-contract.md",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-2-definition.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-3-contract.md",
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-3-definition.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/final/interfaces.md"
+    ],
+    "original_png": ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-ko-light.png",
+    "final_preflight": "작성 순서상 S·정리 뒤 마지막에 작성하는 별도 최종 판정입니다. 이 검사 집합에 포함됐다고 주장하지 않습니다.",
+    "raw_logs": false,
+    "node_modules": false
+  },
+  "dependencies": {
+    "initially_available": false,
+    "command": "bun install --frozen-lockfile",
+    "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+    "install_count": 1,
+    "exit_code": 0,
+    "bun": "1.4.2",
+    "typescript": "7.0.2",
+    "node_modules_realpath": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules",
+    "tsc_realpath": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules/typescript/bin/tsc",
+    "lock_sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+    "index_unchanged_after_install": true,
+    "tracked_worktree_diff_after_install": []
+  },
+  "typecheck": {
+    "command": "bun run typecheck",
+    "entry_point": "tsc --noEmit",
+    "exit_code": 1,
+    "monitor": "mon_YSSXF9ZPJZBNW77H",
+    "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+    "fresh_heavy_slot": "test",
+    "error_count": 26,
+    "diagnostics": [
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1039,
+        "column": 20,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1042,
+        "column": 38,
+        "code": "TS7006",
+        "message": "Parameter 'group' implicitly has an 'any' type."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1042,
+        "column": 84,
+        "code": "TS7006",
+        "message": "Parameter 'option' implicitly has an 'any' type."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1043,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1044,
+        "column": 18,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1047,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1051,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1052,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1053,
+        "column": 17,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1056,
+        "column": 19,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1058,
+        "column": 31,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1058,
+        "column": 86,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1061,
+        "column": 17,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1062,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1065,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1066,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1067,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1068,
+        "column": 21,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1069,
+        "column": 139,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1070,
+        "column": 8,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1071,
+        "column": 8,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1073,
+        "column": 8,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.guards.ts",
+        "line": 1074,
+        "column": 17,
+        "code": "TS2339",
+        "message": "Property 'modelOptionKey' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.test.ts",
+        "line": 2633,
+        "column": 117,
+        "code": "TS2339",
+        "message": "Property 'modelSelection' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.test.ts",
+        "line": 2633,
+        "column": 158,
+        "code": "TS2339",
+        "message": "Property 'modelSelectValue' does not exist on type 'typeof import(\"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/web/agents\")'."
+      },
+      {
+        "path": "test/unit/agent-web.test.ts",
+        "line": 2678,
+        "column": 31,
+        "code": "TS2345",
+        "message": "Argument of type 'string | undefined' is not assignable to parameter of type 'string'."
+      }
+    ],
+    "output_sha256": "f8dcd99f86fd5d54e7eba8a887219c63478915c83058628e2c149e1be6fd3062",
+    "before": {
+      "utc": "2026-11-15T07:13:22.033Z",
+      "disk_available_kib": 113334340,
+      "threshold_pass": true,
+      "fseventsd": {
+        "count": 1,
+        "rss_kib": 6784
+      },
+      "bun": {
+        "count": 11,
+        "rss_kib": 5668176
+      },
+      "aside": {
+        "count": 25,
+        "rss_kib": 5108736
+      },
+      "production_path_count": 166421,
+      "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+    },
+    "after": {
+      "utc": "2026-11-15T07:14:04.936Z",
+      "disk_available_kib": 113349384,
+      "threshold_pass": true,
+      "fseventsd": {
+        "count": 1,
+        "rss_kib": 6112
+      },
+      "bun": {
+        "count": 11,
+        "rss_kib": 5742432
+      },
+      "aside": {
+        "count": 27,
+        "rss_kib": 4634240
+      },
+      "production_path_count": 166421,
+      "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+    },
+    "production_path_additions": 0,
+    "production_path_removals": 0,
+    "classification": "CONFIRMED: 새 JS export3개의 기존 d.ts 선언 누락과 JSON.parse의 optional body 오류. 실행 기능 결함으로 확대 추정하지 않습니다.",
+    "references": [
+      "web/agents.js:739",
+      "web/agents.d.ts:1",
+      "test/unit/agent-web.guards.ts:1039",
+      "test/unit/agent-web.test.ts:2633",
+      "test/unit/agent-web.test.ts:2678"
+    ]
+  },
+  "execution": {
+    "runtime": {
+      "PI_PROVIDER": "anthropic-subscription",
+      "PI_MODEL": "claude-sonnet-5-5"
+    },
+    "outer_clean_env": true,
+    "actual_environment": {
+      "HOME": "~",
+      "PATH": "~/.zigmini/omo/5.1.51-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.6/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin",
+      "USER": "실제 프로세스 값을 변경 없이 전달",
+      "LOGNAME": "실제 프로세스 값을 변경 없이 전달",
+      "SHELL": "/bin/zsh",
+      "TMPDIR": "/private/tmp/a-integration-preflight-WIhYX0/tmp",
+      "LANG": "en_US.UTF-8",
+      "NODE_COMPILE_CACHE": "/private/tmp/a-integration-preflight-WIhYX0/node-cache",
+      "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "/private/tmp/a-integration-preflight-WIhYX0/bun-cache",
+      "BUN_INSTALL_CACHE_DIR": "/private/tmp/a-integration-preflight-WIhYX0/install-cache"
+    },
+    "wrapper": "env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG NODE_COMPILE_CACHE BUN_RUNTIME_TRANSPILER_CACHE_PATH BUN_INSTALL_CACHE_DIR perl -e alarm(1800) env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- <단일 명령>",
+    "inherited_session_or_bypass_env": false,
+    "baseline_overrides": false,
+    "production_observations": "경로 메타데이터 이름만 읽었습니다. 운영 data 파일 내용·DB는 열지 않았습니다.",
+    "install_before": {
+      "utc": "2026-11-15T07:11:38.226Z",
+      "disk_available_kib": 113383084,
+      "fseventsd": {
+        "count": 1,
+        "rss_kib": 4480
+      },
+      "bun": {
+        "count": 9,
+        "rss_kib": 5738096
+      },
+      "aside": {
+        "count": 25,
+        "rss_kib": 5322544
+      },
+      "production_path_count": 166421,
+      "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+    },
+    "install_after": {
+      "utc": "2026-11-15T07:13:21.580Z",
+      "disk_available_kib": 113334348,
+      "threshold_pass": true,
+      "fseventsd": {
+        "count": 1,
+        "rss_kib": 6784
+      },
+      "bun": {
+        "count": 11,
+        "rss_kib": 5594912
+      },
+      "aside": {
+        "count": 25,
+        "rss_kib": 5108704
+      },
+      "production_path_count": 166421,
+      "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+    },
+    "install_inventory_equal": true,
+    "observer_failure": "설치 뒤 경로 차이 계산에서 매 항목마다 Set를 재생성한 eval을 취소했습니다. JS 커널이 재시작됐습니다. 설치는 이미 종료0이었고 재실행하지 않았습니다. 남아 있는 이전 inventory 해시와 새 관측 해시가 일치합니다."
+  },
+  "scope": {
+    "new_functional_tests": 0,
+    "new_mutation_tests": 0,
+    "ui_reruns": 0,
+    "reused_task1_and_task2_verified_evidence": true,
+    "source_tests_docs_edits": 0,
+    "commits": 0,
+    "merges": 0,
+    "pushes": 0,
+    "plan_boulder_changes": 0,
+    "settings_rules_allowlist_changes": 0,
+    "A3_header_F_gates": "미구현 또는 별도 미완료 단계이며 완료로 주장하지 않습니다."
+  },
+  "scan": "이 증거와 검토한 docs 영수증만 exact-stage한 뒤 실제 기본 기준 S를 실행합니다. 결과는 마지막 preflight에 기록합니다."
+}

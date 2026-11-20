@@ -61,7 +61,7 @@ async function rotate(w: World) {
 	w.native((type, params) => {
 		if (type === "extension_request" && String(params.name).startsWith("zgw.continuity_readiness")) return { version: 1, status: "ready", sessionId: w.durable, sessionPath: w.sessionPath };
 		if (type === "get_state" && !closed) return { sessionId: w.durable, sessionFile: w.sessionPath, isStreaming: false, isCompacting: false,
-			isBashRunning: false, pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [] };
+			isBashRunning: false, pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [] };
 		if (type === "close_session") { closed = true; return {}; }
 		if (type === "list_sessions" && closed) return { sessions: [] };
 		return undefined;

@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from "node:util";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import { agentRules } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
+import { MAIN_GOAL_TOOLS, mainGoalAllowed } from "../../src/main-goal-setting.ts";
 import { nicknamePrompt, PROFILE_TIMEOUT_MS, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
@@ -36,8 +37,10 @@ const string = { type: "string", minLength: 1 };
 const properties: Record<string, { fields: Params; required: string[]; description: string }> = {
 	start: { fields: { title: string, goal: string, cwd: string, instructions: string }, required: ["title", "goal", "cwd", "instructions"], description: "Accept independent work durably and return its ID immediately, not its completion. Use an absolute host cwd." },
 	send: { fields: { work_id: string, instructions: string, retry_command_id: string, supersedes_command_id: string }, required: ["work_id"], description: "Send a new instruction to an existing work. Or retry an existing pending command with retry_command_id and no instructions. Unknown delivery is never retried: explicitly supersede only after checking execution risk." },
-	list: { fields: { filter: { type: "string", enum: ["all", "active"] } }, required: [], description: "List this conversation's work and unreported updates without starting execution." },
-	get: { fields: { work_id: string }, required: ["work_id"], description: "Read a work's commands and reports, reconciling positive receipt evidence without replaying unknown instructions." },
+	list: { fields: { filter: { type: "string", enum: ["active", "unreported", "all"] }, cursor: string, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: [],
+		description: "List this conversation's work without starting execution. active (default): unfinished works, up to 20 unreported updates and actionable decisions (the 10 oldest open ones, and while a question awaits a replacement the 10 newest it may name). unreported: only unreported updates and actionable decisions; use it after a work update notification. all: every work as short rows, newest first, 20 per page; pass next_cursor as cursor for the next page." },
+	get: { fields: { work_id: string, before: string, limit: { type: "integer", minimum: 1, maximum: 100 }, include_observations: { type: "boolean" } }, required: ["work_id"],
+		description: "Read a work's latest commands and reports (20 by default, status observations excluded), reconciling positive receipt evidence without replaying unknown instructions. Pass next_before as before for older reports." },
 	cancel: { fields: { work_id: string, reason: string, mode: { type: "string", enum: ["cooperative", "interrupt"] } }, required: ["work_id", "reason"], description: "Request cooperative cleanup (default), or interrupt the turn. Acceptance is not proof that children or external work stopped." },
 	report: { fields: { kind: { type: "string", enum: ["progress", "waiting", "question", "completed", "failed", "cancelled"] }, command_seq: { type: "integer", minimum: 1 }, summary: string, details: {} }, required: ["kind", "command_seq", "summary", "details"], description: "Durably report on your own work, naming a received command_seq. The result includes your own decisions and their exact IDs for explicit replacement reports. Completion must cover that instruction; cancelled must include actual cleanup evidence." },
 	publish: { fields: { update_ids: { type: "array", items: string, minItems: 1 }, text: string }, required: ["update_ids", "text"], description: "Atomically publish unreported results into the main conversation. Do not repeat the published text in a final answer. A mixed already-published batch must be rewritten." },
@@ -96,6 +99,12 @@ function mainDecisionEntry(entries: Entry[], details: unknown): Params {
 	}
 	throw new Error("report_command_not_received");
 }
+
+const MERGE_DESCRIPTION = "Take your turn to merge into a shared target branch (default dev) of a repository (default your cwd), one work at a time. " +
+	"announce registers your branch: phase preparing when you start it, final_test with tested_sha when your final test starts, ready when it passed. " +
+	"claim right before merging returns granted or the works ahead of you; when refused, wait for a merge notice and claim again. " +
+	"release after the merge and push (outcome merged with merged_sha, or aborted); withdraw drops your entry; status shows the order. " +
+	"Other works get informational merge notices; they need no report.";
 
 export const PRECOMMENT_MAX = 200;
 const PRECOMMENT_DESCRIPTION = "Show the user one short line in the gateway chat before you start work you cannot answer immediately. " +
@@ -157,6 +166,9 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
 	collaboration = isMain ? registerAgentCollaboration(pi) : undefined;
+	// Usage leak 12: the operator's main goal switch, read at each call so a change reaches open main sessions.
+	if (isMain) pi.on("tool_call", (event) => MAIN_GOAL_TOOLS.includes(event.toolName) && !mainGoalAllowed(runtimePaths().mainGoalFile)
+		? { block: true, reason: "main_goal_disabled" } : undefined);
 	if (collaboration) {
 		pi.on("input", event => { collaboration?.input(event); });
 		for (const event of ["session_abort", "session_shutdown", "agent_settled"] as const) pi.on(event, () => { collaboration?.revoke(); });
@@ -228,6 +240,26 @@ export default function taskControl(pi: ExtensionApi, loadSdk: () => Promise<Nat
 				});
 				const result: unknown = await response.json();
 				if (!response.ok) throw new Error(`agent_list_http_${response.status}:${JSON.stringify(result)}`);
+				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+			},
+		});
+	}
+
+	if (isWork) {
+		pi.registerTool({
+			name: "zgw_merge", label: "Merge turn", description: MERGE_DESCRIPTION,
+			parameters: { type: "object", properties: {
+				action: { type: "string", enum: ["announce", "claim", "release", "withdraw", "status"] },
+				repo: string, target: string, branch: string,
+				phase: { type: "string", enum: ["preparing", "final_test", "ready"] },
+				tested_sha: string, merged_sha: string,
+				outcome: { type: "string", enum: ["merged", "aborted"] },
+			}, required: ["action"], additionalProperties: false },
+			async execute(toolCallId, params, signal, _update, ctx) {
+				const sourceSessionPath = ctx.sessionManager.getSessionFile();
+				if (!sourceSessionPath) throw new Error("work_source_session_missing");
+				const payload = { ...params, repo: typeof params.repo === "string" ? params.repo : ctx.cwd };
+				const result = await postWork("merge", JSON.stringify([sourceSessionPath, toolCallId]), sourceSessionPath, payload, signal);
 				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 			},
 		});

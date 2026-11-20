@@ -1,0 +1,7 @@
+# bun run heavy android -- ./android/build.sh test, tree 0d7d6842 (SettingsStrings.kt texts), 2026-11-19T14:49:22.704Z
+EXIT=0
+> Task :core:testClasses
+> Task :core:test
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 5m 8s
+53 actionable tasks: 53 executed

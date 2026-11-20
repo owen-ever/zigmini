@@ -214,3 +214,40 @@ test("an optional main question (with an idle deadline) stays answerable after a
 		expect(f.mainDispatches).toEqual([]);
 	});
 }, 15_000);
+
+// Bug 368: a work asked its question itself; main read the work report and asked the same decision again, so the inbox
+// held two cards. Main's question now meets the open work question first.
+test("main's question does not duplicate an open work question; a different question posts after one listed return", async () => {
+	await withGateway("work-question-open", async (f) => {
+		const dir = String(f.store.getConversation("main")?.threadId).replace(/main\.jsonl$/, "");
+		const { work } = f.store.createWork({
+			ownerConv: "main", title: "merge work", goal: "ask", cwd: dir, sessionPath: `${dir}work.jsonl`,
+			requestKey: crypto.randomUUID(), sourceSessionPath: `${dir}main.jsonl`, payload: { instructions: "ask" },
+		});
+		const asked = f.store.createDecision({
+			ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath, sourceRequestId: "work-ask",
+			method: "question", required: true, bindingState: "live", deadlineAt: null, payload: { title: "Install", questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }] }] },
+		});
+		const cards = () => f.store.allDecisions().filter((d) => d.method === "question");
+
+		await f.push(question("same", { questions: [{ id: "i", header: "Install", question: "  install? ", options: [{ label: "Yes" }] }] }));
+		const duplicate = await f.sent("duplicate return", (frame) => frame.type === "extension_ui_response" && frame.id === "same");
+		expect(String(duplicate.comment).startsWith("ZGW_QUESTION_DUPLICATE ")).toBe(true);
+		expect(String(duplicate.comment)).toContain(asked.id);
+		expect(cards().map((d) => d.id)).toEqual([asked.id]);
+
+		const other = { questions: [{ id: "deploy", header: "Deploy", question: "Deploy now?", options: [{ label: "Yes" }] }] };
+		await f.push(question("other-1", other));
+		const listed = await f.sent("listed return", (frame) => frame.type === "extension_ui_response" && frame.id === "other-1");
+		expect(String(listed.comment).startsWith("ZGW_WORK_QUESTION_OPEN ")).toBe(true);
+		expect(String(listed.comment)).toContain(asked.id);
+		expect(cards()).toHaveLength(1);
+
+		await f.push(question("other-2", other));
+		const posted = await f.sent("posted release", (frame) => frame.type === "extension_ui_response" && frame.id === "other-2");
+		expect(posted.comment).toBe(MAIN_QUESTION_RELEASED);
+		expect(cards()).toHaveLength(2);
+		expect(decisionFor(f, "other-2").status).toBe("pending");
+		console.log(`MAIN_QUESTION_DEDUP ${JSON.stringify({ workQuestion: asked.id, duplicate: "refused", different: "posted_on_repeat" })}`);
+	});
+}, 15_000);

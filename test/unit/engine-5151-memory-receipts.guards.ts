@@ -49,9 +49,11 @@ export async function load(src: string, root: string): Promise<Modules> {
 		patched: estimate(receiptSource, patched.slice(receiptSource.length + 1)),
 		integrity: () => {
 			// Revision 6 (dev merge with 294) keeps memory receipts and appends the agent tool authority patch after it.
-			strictEqual(manifest.revision, 6);
-			strictEqual(manifest.candidate, "<zigmini home>/omo/5.1.51-zgw.6");
-			strictEqual(manifest.patches.at(-2), PATCH.split("/").at(-1));
+			// Revision 7 (bug 369) appends the thinking scope patch after the agent tool authority patch.
+			// Revision 8 (improvement 357) appends the two compaction-original patches after the thinking scope patch.
+			strictEqual(manifest.revision, 8);
+			strictEqual(manifest.candidate, "<zigmini home>/omo/5.1.51-zgw.8");
+			strictEqual(manifest.patches.at(-5), PATCH.split("/").at(-1));
 			const file = manifest.files.find((entry) => entry.path === `node_modules/${target.path}`);
 			strictEqual(file?.originalSha256, target.originalSha256);
 			strictEqual(file?.patchedSha256, target.patchedSha256);

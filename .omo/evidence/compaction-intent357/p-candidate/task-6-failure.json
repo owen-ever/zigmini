@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "sparseStockCopy": true,
+  "productionEngineTouched": false,
+  "providerCalls": 0,
+  "results": [
+    {
+      "scenario": "the original patch before the thinking scope patch",
+      "rejected": true,
+      "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/agent-session.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "the payload patch before the thinking scope patch",
+      "rejected": true,
+      "error": "patch_context_mismatch:@code-yeongyu/senpi/dist/core/sdk.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "a wrong patched hash of a new file",
+      "rejected": true,
+      "error": "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/session-manager.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "a wrong pristine hash of a changed file",
+      "rejected": true,
+      "error": "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "a manifest without a file the payload patch changes",
+      "rejected": true,
+      "error": "engine_patch_unlisted:@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "a stock tree without a file the original patch changes",
+      "rejected": true,
+      "error": "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/lifecycle-delivery.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    },
+    {
+      "scenario": "a manifest without the payload patch",
+      "rejected": true,
+      "error": "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+      "published": false,
+      "entries": [
+        "5.1.51"
+      ]
+    }
+  ]
+}

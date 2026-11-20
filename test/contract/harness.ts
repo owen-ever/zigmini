@@ -8,6 +8,7 @@ import { isolatedQ03Environment } from "../fixtures/attachments/runtime/live-q03
 import { q03HostNetworkProfile } from "../fixtures/attachments/runtime/live-q03-host-network.ts";
 import { createQ03Spawner } from "../fixtures/attachments/runtime/live-q03-spawn.ts";
 import { withoutProductionInstall } from "../fixtures/production-env.ts";
+import { omoUnderTest } from "../fixtures/contract-engine.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
@@ -63,6 +64,10 @@ export interface HarnessOptions {
 	readonly modelFixture?: string;
 	/** Fake model reasoning capabilities, loaded before the native host starts. */
 	readonly thinkingLevelMap?: Readonly<Record<string, string | null>>;
+	/** Bug 369: a model's own default level, the configured default level and the shared state.json, before the host starts. */
+	readonly modelDefaultThinkingLevel?: string;
+	readonly defaultThinkingLevel?: string;
+	readonly agentState?: Readonly<Record<string, unknown>>;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -178,6 +183,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					}),
 					...(id === SECOND_FAKE_MODEL ? options.secondModelGeometry ?? {} : {}),
 					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
+					...(options.modelDefaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.modelDefaultThinkingLevel }),
 				})),
 			},
 		},
@@ -200,6 +206,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		disabledBuiltinExtensions: ["mcp"],
 		...(extensions === undefined ? {} : { extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
+		...(options.defaultThinkingLevel === undefined ? {} : { defaultThinkingLevel: options.defaultThinkingLevel }),
 	});
 	const canonicalAuth = JSON.stringify(options.q03 ? {} : { [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
@@ -212,6 +219,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(agentDir, "models.json"), canonicalModels);
 	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
 	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
+	if (options.agentState !== undefined) writeFileSync(join(agentDir, "state.json"), JSON.stringify(options.agentState));
 	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
 	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
@@ -573,14 +581,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 }
 
 /**
- * The omo these tests exercise: ZGW_OMO_BIN (a candidate from ./check-omo.sh), else the gateway's pinned omo,
- * else the omo on PATH. The bridge started by the harness gets the same one.
+ * The omo these tests exercise: ZGW_OMO_BIN (a candidate from ./check-omo.sh), else the built contract engine
+ * (bug 339, test/fixtures/contract-engine.ts). The bridge started by the harness gets the same one.
  */
-export function omoUnderTest(): string {
-	if (process.env.ZGW_OMO_BIN) return process.env.ZGW_OMO_BIN;
-	const pinned = join(process.env.HOME ?? ".", ".zigmini-gateway", "omo", "current", "node_modules", ".bin", "omo");
-	return existsSync(pinned) ? pinned : "omo";
-}
+export { omoUnderTest };
 
 export function installedVersions(): { omo: string; senpi: string } {
 	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();

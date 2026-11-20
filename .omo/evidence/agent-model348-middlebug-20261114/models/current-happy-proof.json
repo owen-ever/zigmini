@@ -1,0 +1,23 @@
+{
+  "type": "CurrentActualSurfaceProof",
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "status": "partial_not_done",
+  "source_diff_sha256": "fda64c3fb02832fbb697ecec692b4e612138f741bf3c3dc53510e88b90b4460a",
+  "runtime": {"PI_PROVIDER":"chatgpt-subscription","PI_MODEL":"gpt-6.1-sol"},
+  "browser": "Owned headless Google Chrome driven directly through omowright after documented Aside screenshot stall and attached BrowserSkill no-daemon.",
+  "monitor": "mon_F9SHENP1XMQF3A1C",
+  "observed": [
+    {"event":"QA_DOM","classification":"CONFIRMED","model_select_count":1,"provider_text_inputs":0,"initial_selected":"provider-b/model-x","viewport":[1280,900]},
+    {"event":"QA_SAVE_A","classification":"CONFIRMED","put_status":200,"reread_status":200,"stored_model":{"provider":"provider-a","modelId":"model-x"}},
+    {"event":"QA_SAVE_B","classification":"CONFIRMED","put_status":200,"reread_status":200,"stored_model":{"provider":"provider-b","modelId":"model-x"}},
+    {"event":"QA_ATOMIC","classification":"CONFIRMED","preview_posts":2,"draft_puts":2,"statuses":[200,200,200,200],"pairs":[{"provider":"provider-a","modelId":"model-x"},{"provider":"provider-b","modelId":"model-x"}],"half_pairs":0},
+    {"event":"QA_REOPENED","classification":"CONFIRMED","selected":"provider-b/model-x","name_preserved":true,"persisted_source_has_complete_pair":true},
+    {"event":"QA_DEFAULT_SAVE","classification":"CONFIRMED","stored_model":{"provider":"provider-b","modelId":"model-x"},"selected":"provider-b/model-x"},
+    {"event":"QA_PREPARED_MATRIX","classification":"CONFIRMED","cases":["localized-existing","new","draft","defaults"],"captures_per_case":8,"viewport_widths":[1280,390],"languages":["en","ko"],"emulated_color_schemes":["light","dark"],"horizontal_document_overflow":0,"per_language_editor_reopened_before_capture":true}
+  ],
+  "observation_method": "Subscribe to the exact future agent PUT response using network snoop before clicking the actual #pe-save; then GET the same agent through the real gateway and inspect fields.model plus its saved YAML source. Same modelId under distinct providers is observed, not inferred from helper tests.",
+  "capture_note": "current-existing-* and current-localized-existing-*, current-new-*, current-draft-*, current-defaults-* were directly opened. Live language switching retains prior registry-label language; corrected per-language editor-open captures are separate and do not overwrite the observation. The two emulated color schemes both render the shipped dark tokens; no light theme is invented.",
+  "whole_mutation_gate": "FAIL, original command exit 1; unchanged existing settle return guard gap. This file is not a DoneClaim."
+}

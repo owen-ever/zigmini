@@ -1,0 +1,12 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/update-restart-continuity.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/update-restart-continuity.contract.test.ts:
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [12101.94ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [10607.16ms]
+
+ 2 pass
+ 0 fail
+ 10 expect() calls
+Ran 2 tests across 1 file. [22.79s]
+RERUN_EXIT 0

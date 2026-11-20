@@ -141,6 +141,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(formalToolSummary({ id: "tla-tlc", description: "gateway text" }), m.strings.ko["settings.formal.toolSummary.tla-tlc"]);
 		m.i18n.setLanguage("en", null);
 	} },
+	{ name: "the-formal-verification-group-stays-hidden-until-the-concurrency-work-shows-it-again", run: (m) => {
+		// Bug 377: the group promised checks the gateway does not run, so it is hidden; improvement 375 sets the flag back to true.
+		const flag = m.app.match(/^const FORMAL_SETTINGS_SHOWN = (true|false);$/m)?.[1];
+		strictEqual(flag, "false");
+	} },
+	{ name: "showing-the-formal-verification-group-sets-the-hidden-attribute-of-its-section", run: (m) => {
+		const { showFormalSettings } = appFunctions<{ showFormalSettings: (section: { hidden: boolean }, shown: boolean) => void }>(m.app, ["showFormalSettings"], {});
+		const section = { hidden: false };
+		showFormalSettings(section, false);
+		strictEqual(section.hidden, true);
+		showFormalSettings(section, true);
+		strictEqual(section.hidden, false);
+	} },
 	{ name: "the-install-control-of-a-tool-row-follows-its-status", run: (m) => {
 		const { formalInstallAction } = appFunctions<{ formalInstallAction: (status: unknown) => "install" | "installing" | null }>(m.app, ["formalInstallAction"], {});
 		// Bug 259: the Install button shows for a tool that is not installed or whose install failed; "installing" hides it
@@ -379,6 +392,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app.js", anchor: "async function saveUiLanguage(" },
 	{ file: "web/app.js", anchor: "function renderSwitch(" },
 	{ file: "web/app.js", anchor: "function infoTipButton(" },
+	{ file: "web/app.js", anchor: "const FORMAL_SETTINGS_SHOWN =", lines: 1 },
+	{ file: "web/app.js", anchor: "function showFormalSettings(" },
 	{ file: "web/app.js", anchor: "function formalStatusText(" },
 	{ file: "web/app.js", anchor: "function formalToolDetail(" },
 	{ file: "web/app.js", anchor: "function formalToolSummary(" },

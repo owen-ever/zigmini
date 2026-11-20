@@ -1,0 +1,67 @@
+{
+  "type": "OperationalControlsPlan",
+  "command_seq": 5,
+  "task": 2,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "run_tmp": "/tmp/zgw-ui-harness-repair-ops5-I74KjU",
+  "source_binding": {
+    "test/mutation/agent-web.test.ts": {
+      "sha256": "0a7621f6149cc62f6f94ad3bd9101bf2f108106a40b1ae6ce8459917e74967a7",
+      "match": true
+    },
+    "test/unit/agent-web.guards.ts": {
+      "sha256": "c55eff15d00dd1464225efb88f48e617e8f32ac30a6577f2b7a431cd7721a0cd",
+      "match": true
+    },
+    "test/unit/agent-web.test.ts": {
+      "sha256": "afc3ba976ce54eb7e2f6b9bec97fcc33788442eb1635c5e549b6940d309a48a8",
+      "match": true
+    },
+    "web/agents.js": {
+      "sha256": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "match": true
+    },
+    "web/app.js": {
+      "sha256": "8118beded130a6e51a639c14e8c643e70840e3b77c8cd484ed5d0a29ef3a1bd5",
+      "match": true
+    },
+    "web/i18n/agents.js": {
+      "sha256": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "match": true
+    }
+  },
+  "source_claim_sha256": "5d093224a8948f605097531733fee29c1363e4b19b9ad11697f4bdb93de7958b",
+  "actions": [
+    "기존 startWireQa(2, 현재 worktree)를 직접 사용해 준비 신호를 얻는다. 모델 호출과 agent seed/save 기능 검사는 하지 않는다.",
+    "소유 Aside 탭 하나로 격리 web URL을 열고 실제 app snapshot만 확인한 뒤 닫는다. 캡처·편집·설정 변경은 하지 않는다.",
+    "browser 종료 뒤 fixture.stop으로 gateway와 wire fixture를 정상 종료한다. 소유 ports 반환과 wrapper 종료를 확인한다."
+  ],
+  "slots": {
+    "kind": "test",
+    "launcher": 1,
+    "browser": 1,
+    "total_cap": 2,
+    "no_bypass": true
+  },
+  "commands": {
+    "launcher": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/launcher-bun-cache' /bin/sh -c 'test \"$HOME\" = \"~\" || exit 91; test -z \"$ZGW_HOME$ZIGMINI_HOME$ZGW_HEAVY_SLOT$ZGW_HEAVY_SLOTS$CI\" || exit 92; printf \"OPS_ENV role=launcher pid=%s HOME=~ HOME_verified=true TMPDIR=%s NODE_COMPILE_CACHE=%s BUN_RUNTIME_TRANSPILER_CACHE_PATH=%s clean_gateway_variables=true\\n\" \"$$\" \"$TMPDIR\" \"$NODE_COMPILE_CACHE\" \"$BUN_RUNTIME_TRANSPILER_CACHE_PATH\"; exec perl -e '''alarm shift; exec @ARGV''' 900 bun repl'",
+    "browser": "cd '~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2' && env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT -u ZGW_HEAVY_SLOTS -u CI TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR='/tmp/zgw-ui-harness-repair-ops5-I74KjU' LANG=en_US.UTF-8 NODE_COMPILE_CACHE='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-node-cache' BUN_RUNTIME_TRANSPILER_CACHE_PATH='/tmp/zgw-ui-harness-repair-ops5-I74KjU/browser-bun-cache' /bin/sh -c 'test \"$HOME\" = \"~\" || exit 91; test -z \"$ZGW_HOME$ZIGMINI_HOME$ZGW_HEAVY_SLOT$ZGW_HEAVY_SLOTS$CI\" || exit 92; printf \"OPS_ENV role=browser pid=%s HOME=~ HOME_verified=true TMPDIR=%s NODE_COMPILE_CACHE=%s BUN_RUNTIME_TRANSPILER_CACHE_PATH=%s clean_gateway_variables=true\\n\" \"$$\" \"$TMPDIR\" \"$NODE_COMPILE_CACHE\" \"$BUN_RUNTIME_TRANSPILER_CACHE_PATH\"; exec perl -e '''alarm shift; exec @ARGV''' 600 aside repl'"
+  },
+  "home_scope": {
+    "launcher": "계약대로 명시한 HOME=~; 기존 fixture의 worktree 검사를 위해 유지",
+    "gateway": "fixture가 만든 소유 임시 root를 HOME/ZIGMINI_HOME/data/transcripts/sessions/work로 사용",
+    "browser": "공식 Aside 기존 연결을 사용하는 명시적 HOME=~; tab은 새 소유 background tab. 격리 cache/TMPDIR은 이번 소유 root",
+    "limit": "launcher/browser의 operator HOME 유지 자체를 격리 HOME이라고 부르지 않는다. 운영 홈 경로 비교를 실제로 수집한다."
+  },
+  "production_metadata": {
+    "root": "~/.zigmini",
+    "read": "readdir withFileTypes 경로·종류만; symlink 미추적; 파일 내용·DB 열기 금지",
+    "comparison": "전체 경로 집합 before/after, ~/ .zigmini/heavy-slots의 정확한 슬롯 subtree만 분리; 슬롯 외 추가 0 필수",
+    "stored": "경로 목록 digest·종류별 count·범위·실제 시각·변경 경로의 비공개 hash; 실제 private 경로명은 제출 파일에 넣지 않음"
+  },
+  "host": "시각과 df -k, 관련 Bun/Aside PID·PPID·RSS·comm 및 fseventsd를 실행 전후 수집",
+  "pass": "현재 소스 동일, 두 real heavy/clean/cache wrapper, gateway ready+소유 browser open/close, slot-external added=0, 정상 exit0 및 소유 자원 0",
+  "history": "새 통제 실행이며 과거 NULL/실패를 복원하거나 덮어쓰지 않음",
+  "cleanup": "fixture는 소유 child root 전체를 Trash로 보존. cache 포함 소유 parent도 realpath/non-symlink/collision 확인 후 Trash로 이동. 운영 경로는 변경하지 않음"
+}

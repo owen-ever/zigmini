@@ -31,7 +31,7 @@ class Native {
 		}
 		if (type === "extension_request") return { version: 1, status: "ready", sessionId: "native-old", sessionPath: this.path };
 		if (type === "get_state") return { sessionId: "native-old", sessionFile: this.path, isStreaming: false,
-			isCompacting: false, isBashRunning: false, pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: [] };
+			isCompacting: false, isBashRunning: false, pendingMessageCount: 0, retryAttempt: 0, thinkingLevel: "high", pendingQuestions: [] };
 		if (type === "list_sessions") {
 			if (this.list instanceof Error) throw this.list;
 			return this.list;

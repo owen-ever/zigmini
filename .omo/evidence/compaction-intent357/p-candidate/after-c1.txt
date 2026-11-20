@@ -1,0 +1,11 @@
+$ bun host/heavy-slot.ts run test -- bun test test/contract/compaction-original.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/compaction-original.contract.test.ts:
+C1_ORIGINAL {"receiptStored":true,"checkpointRevision":1,"regionBytes":3119,"providerRequests":4,"regionsInNextRequest":1,"network":false}
+(pass) C1: a gateway-receipted input is stored, protected by compaction and sent once in the next provider request [3931.28ms]
+
+ 1 pass
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [3.95s]

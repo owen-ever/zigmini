@@ -19,6 +19,7 @@ import { parseScanArgs, prepareScan, reportScan, resolveScanBaseline, runScan, s
 	type ResolvedScanBaseline, type ScanResult } from "./scan.ts";
 import { SCAN_DISABLED_EXIT, scanDisabledNotice } from "../repo-security-setting.ts";
 import { probeRevision } from "../security/revision-probe.ts";
+import { runMergeCheck } from "./merge-check.ts";
 
 export const HELP = message("ko", "help");
 
@@ -102,6 +103,7 @@ if (import.meta.main) {
 		}
 		process.exit(argv[0] === "migrate" ? await runMigrate(options, systemMigrateDeps()) : await runMigrateRun(options, systemMigrateRunDeps()));
 	}
+	if (argv[0] === "merge-check") process.exit(await runMergeCheck(argv.slice(1), { cwd: process.cwd(), out: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) }));
 	const deps = systemDeps();
 	const ctx = systemContext();
 	const kind = installKind();

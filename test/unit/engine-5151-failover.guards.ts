@@ -30,7 +30,27 @@ const TERRA_TARGETS = [
 // Bug 300: the memory token estimate target has its own pristine-line and behavior guards in engine-5151-memory-receipts.
 const RECEIPTS_PATCH = "omo-5.1.51-memory-receipts.patch";
 const RECEIPTS_TARGETS = ["omo-ai/plugin/extensions/omo.js"] as const;
-const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS];
+// Bug 369: the thinking scope patch's sdk.js and settings-manager.js have their own guards in engine-5151-thinking-scope;
+// its agent-session.js part is replayed here like every other patch, so the whole-file hash of that file still binds.
+const SCOPE_PATCH = "omo-5.1.51-thinking-scope.patch";
+const SCOPE_TARGETS = ["@code-yeongyu/senpi/dist/core/sdk.js", "@code-yeongyu/senpi/dist/core/settings-manager.js"] as const;
+const SEPARATE_TARGETS: readonly string[] = [...TERRA_TARGETS, ...RECEIPTS_TARGETS, ...SCOPE_TARGETS];
+// Improvement 357 (revision 8): the two compaction-original patches are replayed here for every file this fixture holds,
+// so those whole-file hashes still bind. Their 14 files outside the fixture (and sdk.js) are bound against the real stock
+// tree by engine-compaction-original-package.guards.ts.
+const ORIGINAL_PATCHES = ["omo-5.1.51-compaction-original.patch", "omo-5.1.51-compaction-original-payload.patch"] as const;
+const ORIGINAL_NEW_FILES = 14;
+
+/** The dist paths of a patch's file sections. */
+function sectionPaths(patch: string): string[] {
+	return [...patch.matchAll(/^--- a\/(.+)$/gm)].map((match) => match[1]!);
+}
+
+/** The patch without the file sections of `drop` (sections start at their `--- a/<path>` header). */
+function withoutSections(patch: string, drop: readonly string[]): string {
+	const sections = patch.split(/(?=^--- a\/)/m);
+	return sections.filter((section) => !drop.some((path) => section.startsWith(`--- a/${path}\n`))).join("");
+}
 
 type Manifest = {
 	readonly upstream: { readonly omo: string; readonly senpi: string };
@@ -609,7 +629,11 @@ export async function load(src: string, root: string): Promise<Modules> {
 	for (const patch of manifest.patches) {
 		// The three catalog targets have separate pristine-line and behavior guards in engine-5151-terra.
 		if (patch === TERRA_PATCH || patch === RECEIPTS_PATCH) continue;
-		for (const [path, text] of applyPatch(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"), (path: string) => {
+		const diff = readFileSync(join(root, "host/omo-check/patches", patch), "utf8");
+		const replayed = patch === SCOPE_PATCH ? withoutSections(diff, SCOPE_TARGETS)
+			: (ORIGINAL_PATCHES as readonly string[]).includes(patch) ? withoutSections(diff, sectionPaths(diff).filter((path) => !originals.has(path)))
+			: diff;
+		for (const [path, text] of applyPatch(replayed, (path: string) => {
 			const value = sources.get(path);
 			if (value === undefined) throw new Error(`engine_5151_pristine_missing:${path}`);
 			return value;
@@ -631,10 +655,14 @@ export async function load(src: string, root: string): Promise<Modules> {
 		integrity: () => {
 			deepStrictEqual(fixture.upstream, { omo: "5.1.51", senpi: "2026.10.27-1" });
 			deepStrictEqual(manifest.upstream, fixture.upstream);
-			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1)]);
-			strictEqual(manifest.files.length, 75);
-			deepStrictEqual(manifest.files.filter((file) => !originals.has(file.path.replace(/^node_modules\//, "")))
-				.map((file) => file.path.replace(/^node_modules\//, "")), SEPARATE_TARGETS);
+			deepStrictEqual(manifest.patches, [...PATCHES.map((path) => path.split("/").at(-1)), TERRA_PATCH, RECEIPTS_PATCH, AUTHORITY_PATCH.split("/").at(-1), SCOPE_PATCH, ...ORIGINAL_PATCHES]);
+			strictEqual(manifest.files.length, 77 + ORIGINAL_NEW_FILES);
+			const outside = manifest.files.filter((file) => !originals.has(file.path.replace(/^node_modules\//, "")))
+				.map((file) => file.path.replace(/^node_modules\//, ""));
+			deepStrictEqual(outside.slice(0, SEPARATE_TARGETS.length), SEPARATE_TARGETS);
+			const originalTargets = new Set(ORIGINAL_PATCHES.flatMap((patch) => sectionPaths(readFileSync(join(root, "host/omo-check/patches", patch), "utf8"))));
+			deepStrictEqual(outside.slice(SEPARATE_TARGETS.length).filter((path) => !originalTargets.has(path)), []);
+			strictEqual(outside.length, SEPARATE_TARGETS.length + ORIGINAL_NEW_FILES);
 			for (const [path, expected] of Object.entries(fixture.dependencyHashes)) {
 				const original = originals.get(path);
 				if (original === undefined) throw new Error(`engine_5151_dependency_missing:${path}`);
@@ -643,7 +671,7 @@ export async function load(src: string, root: string): Promise<Modules> {
 			}
 			for (const file of manifest.files) {
 				const path = file.path.replace(/^node_modules\//, "");
-				if (SEPARATE_TARGETS.includes(path)) continue;
+				if (SEPARATE_TARGETS.includes(path) || !originals.has(path)) continue;
 				const original = originals.get(path), patched = sources.get(path);
 				if (original === undefined || patched === undefined) throw new Error(`engine_5151_binding_missing:${path}`);
 				strictEqual(hash(original), file.originalSha256, path);

@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "task": 4,
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_sequence": 18,
+  "date": "2026-11-17",
+  "status": "done",
+  "done_claim": true,
+  "claim_scope": "task4 문서 생산자의 여섯 문서 변경과 소스·양언어·링크 대조 및 두 증거 파일만 완료했습니다. 독립 검토, 보안 S, 커밋, 기능 묶음 최종 검증, dev 반영과 배포는 포함하지 않습니다.",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w3-t4",
+  "branch": "docs/agent-model348-2db2011d-w3-t4",
+  "initial_head": "ca5666560296faeed8025c55fbd7974a8185e2ae",
+  "final_head": "ca5666560296faeed8025c55fbd7974a8185e2ae",
+  "runtime_observed_before_authoring": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6-astra",
+    "source": "현재 eval 프로세스의 지정된 두 환경변수만 읽었습니다.",
+    "official_apply_patch_exposed_and_used": true,
+    "alternate_editor_or_provider": false,
+    "model_account_or_configuration_changed": false
+  },
+  "changed_files": [
+    "docs/manual.md",
+    "docs/manual.ko.md",
+    "docs/operator.md",
+    "docs/operator.ko.md",
+    "CHANGELOG.md",
+    "docs/patch-notes-next.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-4-doc-review.md",
+    ".omo/evidence/agent-model348-middlebug-20261114/models/task-4-done.json"
+  ],
+  "hashes": {
+    "algorithm": "SHA-256 over UTF-8 file contents",
+    "files": {
+      "docs/manual.md": "d4dc83bd1a600506512d27c01096af56cb96ce4424431c0cdc79ab368f9eeca5",
+      "docs/manual.ko.md": "956cb8c46ed5eb88cb842b92fd47c5eebe62578c1ac6160e364071522c6417a7",
+      "docs/operator.md": "32aa457aa2f8af67c584744acc7a9f20e79252a01688e79c00cfbf08c9b47f39",
+      "docs/operator.ko.md": "84e12297ecaf63f08cefeba31d61487f279fcc980f80d800463fd8576aedb881",
+      "CHANGELOG.md": "bebdeb409b911aaf623793109ca612696a5b237bed30143289340c73a1d110c0",
+      "docs/patch-notes-next.md": "99f998589676a46e6cfee2972b9a8d26cacb98aecc5fdafe988411a50e7d42d9",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/task-4-doc-review.md": "0bd3cd0558200a79604393cd29ffbb93f07c46e6c9b02e59b8e8383aba495826"
+    },
+    "self_hash": null,
+    "self_hash_reason": "마지막에 작성하는 이 영수증의 자기 참조 해시는 넣지 않습니다. 후속 검증자가 실제 바이트를 해시합니다.",
+    "documents_diff_sha256": "13c15936af2e47a840d3a69a5d2469cc82c2dff03dfd0911aa6967bede9099e6",
+    "documents_diff_command": "GIT_MASTER=1 git -C \"$HOME/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w3-t4\" diff --no-ext-diff --no-color -- docs/manual.md docs/manual.ko.md docs/operator.md docs/operator.ko.md CHANGELOG.md docs/patch-notes-next.md",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "active_plan_sha256": "ad6a770056184797cef68e7b54850aed5d317b47dbb20f628a0f48f3ef97985c",
+    "active_plan_differs_only_in_checkboxes": true
+  },
+  "source_bindings": {
+    "implementation_head": "ca5666560296faeed8025c55fbd7974a8185e2ae",
+    "review": ".omo/evidence/agent-model348-middlebug-20261114/models/task-4-doc-review.md",
+    "matrix_section": "접점과 양언어 대조",
+    "label_section": "실제 사전 라벨",
+    "confirmed_receipts": [
+      {
+        "path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-1-verify.json",
+        "verdict": "confirmed",
+        "sha256": "d276cb6a0f66c2b85c8ad93c68a1e5866b9c4beadd6afffbfeaf950868d60f56",
+        "scope": "서버 A01-A05, A11-A12와 전역 변경 제외·새 세션·재연결·main 계약"
+      },
+      {
+        "path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-2-verify.json",
+        "verdict": "confirmed",
+        "sha256": "3393f2ac5c17c7edf519e3f4bf2357690c199d10bd8b509e1e65aaa75e00b572",
+        "scope": "편집기 A06-A07의 선택·원자적 쌍·상속·기존 값 보존"
+      },
+      {
+        "path": ".omo/evidence/agent-model348-middlebug-20261114/models/task-3-verify.json",
+        "verdict": "confirmed",
+        "sha256": "923933467af2f66972a3692b9e410098a2bd34c8bafc428d28f31680700c550a",
+        "scope": "V3-01 재판정, 헤더 A08-A12와 현재 서버·편집기 소스 결합"
+      }
+    ],
+    "current_file_sha256": {
+      "src/hub.ts": "19d054e119a92f076187730cd4dce0837a6a553f9e7b0a45977e687a499240ed",
+      "src/main.ts": "c19c74c0131a3bb1ede2171e43ae848dce90acde0533a72266f78238873f81d1",
+      "test/fixtures/agent-session.ts": "917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+      "test/contract/agent-session.contract.test.ts": "38e2c0fa109ebd9572dc8f42523e49c8e9ef5ffea16ab5797efb1bcc56272cd9",
+      "test/unit/agent-session.guards.ts": "30c6e7339d8091b958d0ee5c50cdb011a1eeaa11b78e15889459a90a82bc457b",
+      "test/mutation/agent-session.test.ts": "39062e1ac2202713a9f8f5030eda2b377bae7e1d98c25c8353906d7aa3737f1a",
+      "web/agents.js": "d5f54e454b95d515d26b060247f8488e3c275b47495688efeb209a383676f53d",
+      "web/i18n/agents.js": "cae51ca57999be5605ac47610543f05853160979e59cc7f1b23907e47ea77aba",
+      "web/agents.d.ts": "d2c5bca71f12a47f983c422522c582a4eaa2dc8274250ad8680f049d41dda1e2",
+      "web/app.js": "d235248618ac43b272672fc7f3dde14c41d4dee3dacd8a50bfd5c116e4d636ea",
+      "web/index.html": "c810889ac81bf576a5edd824b63b1a7b75dfd17ef5b7b9e39afb418223b0c051",
+      "web/style.css": "03af6c89e80eb4f07b6f56a030b177338cae3927b6a796cdb40601306f7eb66e",
+      "web/i18n/main.js": "333dc4a7407bdc73a0d717a59a1fe304d0162012fb7de35aed38567ba5b6dd3a",
+      "test/unit/agent-model-web.guards.ts": "f9ca08e5328b6f45b7a2efb8fb39c09ce6c3203842043aabb9b9fb0d2a53d957",
+      "test/unit/agent-model-web.test.ts": "7cb44d0ef0a047e441268946c420aa46078e196d674944d1a488e63f4727d445",
+      "test/mutation/agent-model-web.test.ts": "0d9d4934ce7b038db1d81cb22c9f481f22242027b4c678f821f35d2ed8fafa8c",
+      "test/unit/agent-web.test.ts": "1c7563d5dc14162b560012af67f661edb0bf9601836103c60f75c1959c1bf87d"
+    },
+    "comparison": {
+      "receipt": "task-3-verify.json",
+      "sections": [
+        "binding.unchanged_server_bindings",
+        "binding.editor_binding",
+        "binding.file_sha256 (소스·시험만)"
+      ],
+      "matched": 17,
+      "mismatched": 0,
+      "historical_task2_app_hash_claimed_current": false,
+      "definition_merge_and_registry_read": [
+        "src/agent/definition.ts:214-238",
+        "src/agent/fields.ts:20-22"
+      ]
+    },
+    "unchanged_source_behavior_reused": {
+      "new_runtime_runs": 0,
+      "task1_unit_pass": 178,
+      "task1_contract_pass": 18,
+      "task2_unit_pass_at_its_checkpoint": 105,
+      "task3_final_combined_unit_pass": 125,
+      "historical_limits_preserved": [
+        "task1 초기 자원 관측 누락",
+        "task2 과거 실행 전체 트리 바인딩 한계 및 native suffix 잘림",
+        "task3 추가 native-wire 지연 반례 미확인, 합성 page-fetch 관찰과 구분"
+      ]
+    }
+  },
+  "checks": {
+    "source_to_document_review": {
+      "status": "pass",
+      "coverage_rows": 13,
+      "source_or_document_range_checks": 32,
+      "out_of_bounds_ranges": 0,
+      "both_language_coverage_equal": true,
+      "actual_en_and_ko_labels_used": true,
+      "atomic_new_choice_distinguished_from_untouched_partial": true,
+      "common_clear_distinguished_from_global_inheritance": true,
+      "current_dedicated_session_protection_explicit": true
+    },
+    "changed_markdown_read": {
+      "status": "pass",
+      "documents": 6,
+      "review_markdown": true,
+      "full_document_diff_read": true,
+      "unrelated_text_preserved_files": 6,
+      "new_unreleased_entries": 1,
+      "bug347_and_improvement348": "수정 완료·배포 대기, 작업 브랜치 기준, 최종 검증 별도",
+      "improvement348_summary_row_updated": true,
+      "entries_deleted": 0,
+      "versions_reserved": 0
+    },
+    "local_markdown_links": {
+      "status": "pass_for_changed_and_related_links_with_preexisting_failures",
+      "method": "읽은 Markdown의 fenced code를 제외하고 eval 메모리 안에서 상대 파일 존재와 제목·명시적 앵커를 대조했습니다. 외부 URL과 브라우저는 사용하지 않았습니다.",
+      "total": 229,
+      "valid": 146,
+      "preexisting_missing_anchor_occurrences": 83,
+      "new_failures": 0,
+      "all_target_files_exist": true,
+      "new_links_pass": 2,
+      "related_347_348_links_pass": 6,
+      "preexisting": {
+        "CHANGELOG.md": {
+          "occurrences": 65,
+          "unique_targets": 39
+        },
+        "docs/patch-notes-next.md": {
+          "occurrences": 18,
+          "unique_targets": 16
+        }
+      },
+      "same_urls_and_missing_anchors_in_before_edit_copy": true,
+      "patch_note_heading_set_unchanged": true,
+      "exact_failure_locations": "task-4-doc-review.md의 링크와 앵커 절",
+      "whole_repository_link_green_claimed": false
+    },
+    "obsolete_claim_searches": [
+      {
+        "category": "provider_text",
+        "candidate_count": 18,
+        "current_model_editor_false_claims": 0,
+        "historical_entries_and_unrelated_compaction_PDF_text_preserved": true
+      },
+      {
+        "category": "universal_global_application",
+        "candidate_count": 55,
+        "current_model_policy_false_claims": 0,
+        "historical_bug347_and_release_record_preserved": true
+      },
+      {
+        "category": "temporary_header_model_change",
+        "candidate_count": 10,
+        "current_temporary_dedicated_change_promises": 0,
+        "separate_improvement349_scope_preserved": true
+      }
+    ],
+    "README_conditional_scope": {
+      "status": "not_applicable",
+      "obsolete_model_provider_field_explanations": 0,
+      "changed": false,
+      "sha256": {
+        "README.md": "523a6004ca05efad0c2e66bc1369b0656c98f1564dca3af6835d3e7b1a86cec2",
+        "README.ko.md": "73c788bee14c01144964598c2f93550a6acc635b4cc9e65fc7a14d4d3ae5d8f8"
+      }
+    },
+    "git_diff_check": {
+      "command": "GIT_MASTER=1 git -C \"$HOME/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w3-t4\" diff --check",
+      "exit_code": 0
+    },
+    "markdown_diagnostics": {
+      "status": "unavailable",
+      "message": "No LSP server configured for extension: .md",
+      "replacement": "변경 본문·전체 diff·소스/사전·링크 대조",
+      "configuration_changed": false
+    },
+    "not_run": [
+      "기능·UI·계약·변이·타입·전체 G 검사",
+      "브라우저·Android·실제 폰 검사",
+      "보안 S: 후속 커밋 노드 소유",
+      "새 prose 고정 시험"
+    ]
+  },
+  "cleanup": {
+    "new_runtime_processes": 0,
+    "new_browser_tabs": 0,
+    "new_ports": 0,
+    "new_background_sessions": 0,
+    "new_monitors": 0,
+    "new_temp_folders": 0,
+    "heavy_slots_acquired": 0,
+    "remaining_owned_resources": 0,
+    "short_read_only_git_commands_terminal": true,
+    "trash_cleanup": "not_applicable_no_owned_temporary_resources",
+    "existing_evidence_and_other_work_resources_preserved": true,
+    "production_files_DB_APIs_or_services_accessed": false,
+    "permanent_delete": false
+  },
+  "authority_and_handoff": {
+    "index_empty_before_final_receipt": true,
+    "stage_commit_push_or_merge": false,
+    "dev_main_production_version_OMO_APK_changed": false,
+    "source_tests_schema_Android_changed": false,
+    "redelegation": false,
+    "all_session_queries": false,
+    "root_shared_note_ownership_explicitly_delegated": true,
+    "independent_verifier_pending": true,
+    "following_security_and_commit_node_pending": true,
+    "whole_plan_accepted": false,
+    "resolved_conflicts": "모델 선택의 원자성과 기존 부분 값 보존을 분리했고, 348 본문과 요약표 상태를 일치시켰습니다. 파일 소유권 충돌은 없습니다.",
+    "reference_version": "ca5666560296faeed8025c55fbd7974a8185e2ae와 task1·2·3 confirmed 영수증",
+    "interface_table": ".omo/evidence/agent-model348-middlebug-20261114/models/task-4-doc-review.md의 접점과 양언어 대조",
+    "remaining_dependencies": "독립 문서 검토, 후속 기본 보안 S와 로컬 커밋, root 통합 판단",
+    "this_file_written_last_after_scoped_checks_and_cleanup": true
+  }
+}

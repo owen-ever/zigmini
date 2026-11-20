@@ -1,0 +1,284 @@
+{
+  "kind": "AIntegrationPreflight",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "command_seq": 5,
+  "verdict": "blocked",
+  "confirmed": false,
+  "merge_ready": false,
+  "blocker": {
+    "classification": "CONFIRMED",
+    "component": "A 결합 트리 typecheck",
+    "exit_code": 1,
+    "error_count": 26,
+    "error_files": [
+      "test/unit/agent-web.guards.ts",
+      "test/unit/agent-web.test.ts"
+    ],
+    "details": "modelSelection·modelSelectValue·modelOptionKey 선언 누락 및 optional body의 JSON.parse 전달 오류입니다. 권한 범위상 수정하지 않았습니다."
+  },
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+  "branch": "feat/agent-model-picker-348",
+  "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+  "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+  "index_tree_at_S": "6887ba8cc0350a5a2f8172c86d5012ac28594345",
+  "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+  "current_plan_sha256": "76f5576b5e4894111f9fa0061ac88023123d8d727ca9db7a7ac82f4415618099",
+  "approved_plan_archive": "~/Developer/zigmini-gateway/.omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/approved-plan.md",
+  "source_and_index_bindings": {
+    "receipt": ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-submission.json",
+    "sha256": "2a2caa3cff0fd3933588c4b89bcc137cee83549d50f0f0cdf4f2f606e3471583",
+    "source_files": 16,
+    "verified_parents": [
+      "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+      "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d"
+    ],
+    "all_16_worktree_files_equal_verified_parent_and_index": true,
+    "all_other_index_entries_equal_authorized_parent": true,
+    "initial_combined_changes_from_base": 148,
+    "changelog_both_complete_entries": true,
+    "released_tail_unchanged": true,
+    "unmerged_paths": []
+  },
+  "submission": {
+    "exact_paths_receipt": ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-submission.json",
+    "json_pointer": "/exact_staged_delta_paths_from_head",
+    "staged_delta_from_head_count": 138,
+    "staged_paths_inventory_sha256": "7a0881f8c430836cf3b49347fd6cd4485e04df468a631795f0d431360af9aeef",
+    "added_by_this_task": [
+      ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-docs.json",
+      ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-submission.json"
+    ],
+    "final_preflight_staged": false,
+    "final_preflight_scanned": false,
+    "final_preflight_scope": "S와 정리 후 작성하는 최종 판정이므로 위 검사 집합에서 제외했습니다. root가 후속 제출에 포함한다면 그 제출 집합에 별도 S가 필요합니다.",
+    "excluded_original_png": ".omo/evidence/agent-model348-middlebug-20261114/models/verify-task-2/spacing-1280-ko-light.png",
+    "parent_metadata_staged": false,
+    "node_modules_staged": false,
+    "raw_logs_staged": false
+  },
+  "checks": {
+    "frozen_install": {
+      "exit_code": 0,
+      "count": 1,
+      "bun": "1.4.2",
+      "typescript": "7.0.2",
+      "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+      "actual_node_modules": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules",
+      "actual_tsc": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules/typescript/bin/tsc",
+      "lock_sha256": "028a36fffe1f44a40149268d2e1339033266d2875dea0b02388c7135ab235a5a",
+      "lock_and_source_and_index_unchanged": true,
+      "monitor": "mon_2S6NXN3E0Z0X351P"
+    },
+    "typecheck": {
+      "exit_code": 1,
+      "command": "bun run typecheck",
+      "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+      "fresh_heavy_slot": "test",
+      "monitor": "mon_YSSXF9ZPJZBNW77H",
+      "error_count": 26,
+      "structured_diagnostics": ".omo/evidence/agent-model348-middlebug-20261114/models/a-integration-submission.json#/typecheck/diagnostics",
+      "complete_output_sha256": "f8dcd99f86fd5d54e7eba8a887219c63478915c83058628e2c149e1be6fd3062"
+    },
+    "security_scan": {
+      "type": "summary",
+      "status": "complete",
+      "didScan": true,
+      "source": "baseline",
+      "revision": 5,
+      "freshness": "verified",
+      "counts": {
+        "total": 0,
+        "byRule": {}
+      },
+      "allowedRepo": 0,
+      "hashes": 16,
+      "command": "zigmini scan ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models --scope all --json",
+      "exit_code": 0,
+      "monitor": "mon_P1E3NHEBGM4BPFGY",
+      "actual_cwd": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models",
+      "fresh_heavy_slot": "test",
+      "index_tree": "6887ba8cc0350a5a2f8172c86d5012ac28594345",
+      "staged_delta_path_count": 138,
+      "complete_output_sha256": "5a936a10824bf3b0d41443f644d2c76843d108b50f47ea0a6a8d35e025f5e147",
+      "before": {
+        "utc": "2026-11-15T07:15:43.020Z",
+        "disk_available_kib": 113319472,
+        "threshold_pass": true,
+        "fseventsd": {
+          "count": 1,
+          "rss_kib": 6352
+        },
+        "bun": {
+          "count": 11,
+          "rss_kib": 6232176
+        },
+        "aside": {
+          "count": 25,
+          "rss_kib": 4596624
+        },
+        "production_path_count": 166421,
+        "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+      },
+      "after": {
+        "utc": "2026-11-15T07:18:11.857Z",
+        "disk_available_kib": 113309440,
+        "threshold_pass": true,
+        "fseventsd": {
+          "count": 1,
+          "rss_kib": 5184
+        },
+        "bun": {
+          "count": 11,
+          "rss_kib": 4201568
+        },
+        "aside": {
+          "count": 25,
+          "rss_kib": 3383248
+        },
+        "production_path_count": 166421,
+        "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+      },
+      "production_added_paths": 0,
+      "production_removed_paths": 0
+    }
+  },
+  "actual_runtime": {
+    "PI_PROVIDER": "anthropic-subscription",
+    "PI_MODEL": "claude-sonnet-5-5",
+    "source": "실제 eval 프로세스 환경에서 직접 읽었습니다. 모델·계정을 바꾸지 않았습니다."
+  },
+  "actual_environment": {
+    "HOME": "~",
+    "PATH": "~/.zigmini/omo/5.1.51-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.6/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.6/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin",
+    "USER": "실제 프로세스 값을 변경 없이 전달",
+    "LOGNAME": "실제 프로세스 값을 변경 없이 전달",
+    "SHELL": "/bin/zsh",
+    "TMPDIR": "/private/tmp/a-integration-preflight-WIhYX0/tmp",
+    "LANG": "en_US.UTF-8",
+    "NODE_COMPILE_CACHE": "/private/tmp/a-integration-preflight-WIhYX0/node-cache",
+    "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "/private/tmp/a-integration-preflight-WIhYX0/bun-cache",
+    "BUN_INSTALL_CACHE_DIR": "/private/tmp/a-integration-preflight-WIhYX0/install-cache"
+  },
+  "execution_controls": {
+    "clean_outer_env": true,
+    "real_HOME_PATH_USER_LOGNAME_SHELL_preserved": true,
+    "owned_TMPDIR_and_compile_caches": true,
+    "heavy_commands_separate": true,
+    "only_fresh_heavy_slot_inherited": true,
+    "baseline_overrides": false,
+    "inherited_bypass_or_session_env": false,
+    "per_command_deadline_seconds": 1800,
+    "production_data_contents_opened": false,
+    "browser_or_gateway_started": false,
+    "observer_cancellation": "설치 뒤 경로 차이 계산에서 매 항목마다 Set를 재생성한 eval을 취소했습니다. JS 커널이 재시작됐습니다. 설치는 이미 종료0이었고 재실행하지 않았습니다. 남아 있는 이전 inventory 해시와 새 관측 해시가 일치합니다."
+  },
+  "reused_verification": {
+    "parent_receipts": [
+      {
+        "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1/.omo/evidence/agent-model348-middlebug-20261114/models/task-1-verify.json",
+        "sha256": "d276cb6a0f66c2b85c8ad93c68a1e5866b9c4beadd6afffbfeaf950868d60f56"
+      },
+      {
+        "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t1/.omo/evidence/agent-model348-middlebug-20261114/models/task-1-landable.json",
+        "sha256": "dfd1a4ba893bba93dbf6419709d7547d5730dd1f8adcefc65ceb1ed8339b1b86"
+      },
+      {
+        "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2/.omo/evidence/agent-model348-middlebug-20261114/models/task-2-verify.json",
+        "sha256": "3393f2ac5c17c7edf519e3f4bf2357690c199d10bd8b509e1e65aaa75e00b572"
+      },
+      {
+        "path": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t2/.omo/evidence/agent-model348-middlebug-20261114/models/task-2-landable.json",
+        "sha256": "9ff32269afdf9ef928b249de04ab9aeecc06403a74fecf66ebd98757032f7b2d"
+      }
+    ],
+    "functional_UI_and_mutation_reruns": 0,
+    "historical_limits": "기존 영수증의 과거 NULL·실패·native clipping 한계를 유지했습니다. 이번 결과로 과거 관측을 복원하지 않았습니다."
+  },
+  "remaining": {
+    "A3_header": "미구현 또는 대기",
+    "whole_A_G": "이 checkpoint 범위 밖이며 미실행",
+    "F_gates": "별도 미완료",
+    "dev_main_push_versions_deployment_OMO_APK": "미실행",
+    "root_merge_commit": "이 typecheck 차단이 해결되기 전에는 준비 완료가 아닙니다."
+  },
+  "diagnostics_tooling": {
+    "json_LSP": "Biome 미설치. 의존성을 추가하지 않았습니다. 실제 JSON 파싱으로 구조를 확인합니다."
+  },
+  "cleanup": {
+    "all_started_commands_terminal": true,
+    "command_exits": {
+      "frozen_install": 0,
+      "typecheck": 1,
+      "security_scan": 0,
+      "trash": 0
+    },
+    "owned_gateways": 0,
+    "owned_tabs": 0,
+    "permanent_deletion": false,
+    "sources_removed": [
+      "/private/tmp/a-integration-preflight-WIhYX0",
+      "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules"
+    ],
+    "source_absence_confirmed": true,
+    "destination_checks": [
+      {
+        "path": "~/.Trash/a-integration-preflight-WIhYX0",
+        "exists": true,
+        "is_directory": true
+      },
+      {
+        "path": "~/.Trash/node_modules 16-18-38-362",
+        "exists": true,
+        "is_directory": true
+      }
+    ],
+    "trash_cli_receipt": "# Moved \"/private/tmp/a-integration-preflight-WIhYX0\" to \"~/.Trash/a-integration-preflight-WIhYX0\"\n# Moved \"~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-models/node_modules\" to \"~/.Trash/node_modules 16-18-38-362\"\n",
+    "trash_directory_inventory_error": "EPERM. 휴지통 전체 목록은 읽지 못했지만 두 정확한 목적지의 lstat은 성공했습니다.",
+    "final_host": {
+      "utc": "2026-11-15T07:18:59.999Z",
+      "disk_available_kib": 113312320,
+      "threshold_pass": true,
+      "fseventsd": {
+        "count": 1,
+        "rss_kib": 5728
+      },
+      "bun": {
+        "count": 11,
+        "rss_kib": 4474784
+      },
+      "aside": {
+        "count": 27,
+        "rss_kib": 3467888
+      },
+      "production_path_count": 166421,
+      "production_path_list_sha256": "4b2b9954715c6d7538ae00afc91c62bbb1916b1ff204feeeafd40b153acd72ec"
+    },
+    "production_path_inventory_matches_before_all_commands": true,
+    "production_added_paths": 0,
+    "production_removed_paths": 0
+  },
+  "final_state": {
+    "head": "d82723aa15140dcf8fbc0cb00f0796e37adf2bd7",
+    "merge_head": "d74ddce86cf49d23dec54a7fac0a34f9f1efbe2d",
+    "branch": "feat/agent-model-picker-348",
+    "index": "6887ba8cc0350a5a2f8172c86d5012ac28594345",
+    "unstaged": "",
+    "unmerged": "",
+    "source_drift": [],
+    "parent_metadata_drift": [
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-3-definition.json"
+    ]
+  },
+  "parent_metadata": {
+    "preserved_untracked_files": 14,
+    "unchanged_files": 13,
+    "concurrently_changed_paths": [
+      ".omo/evidence/agent-model348-middlebug-20261114/execution-2db2011d/wave-3-definition.json"
+    ],
+    "actor": "미확인",
+    "handling": "해당 부모 소유 파일은 작업 중 해시가 바뀌었습니다. 본 작업은 읽기만 했으며 수정·stage·덮어쓰기하지 않고 현재 내용을 그대로 보존했습니다.",
+    "staged": false
+  },
+  "completed_at": "2026-11-15T07:19:26.351Z",
+  "completion_scope": "독립 preflight 보고 작성 완료입니다. 구현·머지 준비 완료가 아닙니다. 실제 typecheck 차단 때문에 root의 후속 수정이 필요합니다."
+}

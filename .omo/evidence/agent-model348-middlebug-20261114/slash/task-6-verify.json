@@ -1,0 +1,584 @@
+{
+  "kind": "AdversarialVerify",
+  "work": "2db2011d-c63b-4ecd-a4a0-064fc3adf415",
+  "task": 6,
+  "top_level_task": 6,
+  "attempt": 1,
+  "checkpoint_opened_at": "2026-11-14T12:42:34.447Z",
+  "recorded_at": "2026-11-14T16:19:41.994Z",
+  "tier": "HEAVY",
+  "verdict": "confirmed",
+  "confirmed": true,
+  "failure_class": "none",
+  "confidence": "high",
+  "first_error_signature": null,
+  "commit_permitted": false,
+  "commit_permitted_reason": "Current task-6 implementation/documentation increment is independently confirmed. Final exact-path staging and a real default-baseline S scan covering the submitted new images and final receipts remain mandatory before the root-controlled commit node may commit. This verifier did not stage or repeat the scan.",
+  "eligible_for_root_commit_preflight": true,
+  "whole_plan_ready": false,
+  "ready_for_dev": false,
+  "summary": "CONFIRMED: 현재 task 6 증가분의 IME 확정키 보호, 실제 앱 연결, 첨부·recall 소유권, 문서와 16개 원본 이미지 연결을 확인했습니다. 기존 72개 시험·변이·보안검사와 실제 입력 11개 검증을 재사용했고 이번 갱신은 증거만 읽었습니다. 이전 누락 이미지·슬롯 종료142·운영 메타데이터 +1은 이력으로 보존했습니다. 전체 계획 G/F 검증·최종 스테이징 S·커밋·통합 완료 주장은 아닙니다.",
+  "runtime": {
+    "PI_PROVIDER": "chatgpt-subscription",
+    "PI_MODEL": "gpt-6.1-sol",
+    "source": "Actual eval process environment",
+    "bun": "1.4.2"
+  },
+  "refresh_scope": {
+    "mode": "evidence-only",
+    "runtime_runs": 0,
+    "browser_runs": 0,
+    "test_runs": 0,
+    "mutation_runs": 0,
+    "scan_runs": 0,
+    "product_test_docs_edits": 0,
+    "redelegations": 0,
+    "commits_pushes_merges_or_integration": 0,
+    "new_resources_started": 0,
+    "current_resources_remaining": 0,
+    "final_verdict_written_last": true
+  },
+  "binding": {
+    "worktree": "~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6",
+    "branch": "fix/slash-ime298-2db2011d-w1-t6",
+    "HEAD": "cec84975f7f30ca979d391e495492748fb803926",
+    "HEAD_tree": "72b6404fb880da55aaa620de7e81185149722bec",
+    "pinned_baseline": "cec84975f7f30ca979d391e495492748fb803926",
+    "approved_plan_sha256": "fd962c787754f079c74e16957b0598626ec5e8422d3560ab5cc6a956244a4469",
+    "approved_plan_interpretation": "Plan V line99 requires current real screen/DOM/API agreement. No fabricated historical before-images, light-theme redesign or touch-target redesign added.",
+    "tracked_product_diff_sha256": "bcd7c10ed04aa2f672bc827d607d1f5deab339a700aa8d67ca97ccfd59217fbf",
+    "tracked_full_binary_diff_sha256": "c391177aea93ece10095e94bee9223d601a3dab3854317191f3a013b0ab10a0e",
+    "documentation_diff_sha256": "e5c41690270bdbb30e76beadd8ef915cd0c3d587a59c4c55df2ca102af61bb2d",
+    "working_product_tree_sha256": "2f43c59f8726b5b22ef8a3b95830240493eb4aa4bee709dfa8cd61836c656bcc",
+    "working_product_tree_files": 11419,
+    "working_product_tree_algorithm": "Sorted tracked paths plus three untracked task test paths; SHA256(path + NUL + SHA256(file bytes) + newline). Reused exact tree digest because HEAD and full binary diff are unchanged and all three untracked test hashes match.",
+    "source_and_document_sha256": {
+      "web/app.js": "34a930ec63f48232b18db5de9064a18b6c1acc59af029e1b63bff444c9498c33",
+      "web/slash.js": "70f69b0f21d37428d3bec4a3bf09f7bbe4d5d32e63f3ddd74532dbb584d2034c",
+      "test/unit/slash-ime.test.ts": "96cd64a4415aa7f3349dfdfe3c9bfd4cfb2ff8e43c365c494d94d62d5c0f3618",
+      "test/unit/slash-ime.guards.ts": "c4066a7f4b128ce3a324d04cdfae428bfdf5ad7ed709d2d1b1fb2c4748f89854",
+      "test/mutation/slash-ime.test.ts": "99b431d0fbf08c1de7ed7d85558fd53a27011c9d47185a59e9800ca28bddddf6",
+      "docs/manual.md": "e57778e074488c7624a36ee2d9a9b2f0f21db89942b69a99ffaea2c0434e5cf2",
+      "docs/manual.ko.md": "4da88d5247539ab3fc80221abb14b835e8d39971000e764018223cd3a958df2b",
+      "CHANGELOG.md": "406329dd670309117688da7acc85b0ecdf129537a378b29adb43f89c4d084921"
+    },
+    "source_matches_producer_writer_and_actual_ui": true,
+    "all_evidence_inputs_stable_through_final_write": true,
+    "current_producer": {
+      "file": "task-6-done.json",
+      "sha256": "801043034dfbb823ea1698efa3387d1abacbb0b747ea037192329125f8a210a9",
+      "recorded_at": "2026-11-14T16:12:13.009Z",
+      "status": "producer-complete",
+      "approval": false,
+      "independent_approval": false,
+      "unmet_current_checks": []
+    },
+    "writer": {
+      "file": "task-6-increment-docs.json",
+      "sha256": "6b68ae6f5f27d07e801278ce8f02aba283cc70e9f338f74aeeb7fca50ab48ac3",
+      "status": "documentation-complete",
+      "document_sha256": {
+        "docs/manual.md": "e57778e074488c7624a36ee2d9a9b2f0f21db89942b69a99ffaea2c0434e5cf2",
+        "docs/manual.ko.md": "4da88d5247539ab3fc80221abb14b835e8d39971000e764018223cd3a958df2b",
+        "CHANGELOG.md": "406329dd670309117688da7acc85b0ecdf129537a378b29adb43f89c4d084921"
+      },
+      "document_bytes_match_current": true,
+      "documentation_diff_sha256_matches": true,
+      "receipt_modified": false,
+      "relationship": "Writer receipt refers to the producer filename/status and source hashes, not the current producer byte digest. Its earlier producer context is the preserved 14:57 claim; current 16:12 claim differs only in evidence/recovery/cleanup/provenance metadata, not product or behavior proof. No original byte equality with current producer is claimed.",
+      "writer_era_claim_archive": "history/task-6-done-before-capture-recovery.json",
+      "writer_era_claim_sha256": "32a2267ad71962dee86ca27ad073d98dc16b1001fc39e86ba182dbdfb1dc9659",
+      "writer_era_recorded_at": "2026-11-14T14:57:12.077Z",
+      "unchanged_behavior_proof_fields": [
+        "source_sha256",
+        "changed_files",
+        "tracked_product_diff_sha256",
+        "baseline",
+        "red",
+        "green",
+        "mutation",
+        "review_notes"
+      ],
+      "evidence_only_delta": "Current timestamps, summaries, artifact paths/hashes, recovered/new capture provenance, independent UI result links, cleanup and ownership/history metadata. Source/manual bytes and behavior proof fields are identical."
+    },
+    "evidence_sha256": {
+      "task-6-done.json": "801043034dfbb823ea1698efa3387d1abacbb0b747ea037192329125f8a210a9",
+      "task-6-increment-docs.json": "6b68ae6f5f27d07e801278ce8f02aba283cc70e9f338f74aeeb7fca50ab48ac3",
+      "actual-surface-matrix.json": "336419adeed691c3e71f6408b4027ecbd5eeb7ea81c656d07df1be8c143b0973",
+      "final-artifact-binding.json": "771c0a0fe528344c2229d50c6fec435d6aee8af6eee81afaf27a5954234066ab",
+      "verify-task-6/current-surface-result.json": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+      "verify-task-6/screenshots/capture-index.json": "eed0541ebe61ec3c9a4b42b400e6bd6c8801f889cd194c6ce1aed7d0e317b16c",
+      "verify-task-6/current-input-probes.json": "ce529d3c7466eb984ca43a15564aad8d6a8ad524019acd3f2d7b622f9a257143",
+      "verify-task-6/ui-run-resources.json": "4af6dca33bcaef345f42cf3d00ac5467e644e42f71929d7c6d638d58aae92210",
+      "verify-task-6/pre-ui-readiness.json": "f19de8b71b532f070021e9555d01eaad17565387fd2a74c3bf4ccc6d9c802732",
+      "verify-task-6/current-findings.json": "9f11eb252d415e773c610505046632279fec677ab24f62e10c44092807470a97",
+      "verify-task-6/resources.json": "bf231eb3d6169c443a903956a84d900d63d37c5e411c6c7c4bf961fbbbbffe80",
+      "capture-recovery-result.json": "1cb09229a1e15905f30add8179b5d0a96a51f816ab8281e33bbd44a9dfb90925"
+    },
+    "artifact_set_sha256": "3e0f0f5205b1a489c4c0ea1aac3c85bc7713a4faf65f6d20894167527be68af1",
+    "artifact_set_algorithm": "Sort each file + NUL + declared verified SHA256 + newline, concatenate and SHA256."
+  },
+  "requirements_and_gates": [
+    {
+      "id": "current-producer-and-scope",
+      "status": "PASS",
+      "evidence": "Current producer 16:12:13.009Z is producer-complete with approval false; exact branch/baseline and source/diff bindings match."
+    },
+    {
+      "id": "baseline",
+      "status": "PASS_REUSED",
+      "evidence": "baseline-unit.log:64 pass,0 fail,exit0. No redundant run."
+    },
+    {
+      "id": "red-before-green",
+      "status": "PASS_REUSED_WITH_HISTORICAL_LIMIT",
+      "evidence": "red-unit.log:67 pass,5 fail,exit1,including B01/B02 unexpected command selection. green-unit.log:72 pass,0 fail,exit0. No complete historical execution-time source hash manifest was retained; limitation remains disclosed."
+    },
+    {
+      "id": "independent-targeted-U-B",
+      "status": "PASS_REUSED",
+      "evidence": "mon_3WSMXBRGZE1ZTDNK ran exactly slash.test.ts,slash-ime.test.ts,attachment-compose.test.ts in bounded clean heavy test environment;72 pass,0 fail,exit0."
+    },
+    {
+      "id": "B01-Safari-order",
+      "status": "PASS",
+      "evidence": "current-input-probes.json: real #input compositionend->confirm Enter/Tab produces pick0,effective send0,transport0;separate key pick1."
+    },
+    {
+      "id": "B02-Chrome-double-keydown",
+      "status": "PASS",
+      "evidence": "Same actual input:keydown229->compositionend->second keydown protected;next separate Enter/Tab picks once."
+    },
+    {
+      "id": "B03-standard-and-separate-key",
+      "status": "PASS_REUSED",
+      "evidence": "Unchanged unit B03 and producer actual-dom-events.json standard-order cases pass;current separate-key positive controls corroborate pick1 and no send."
+    },
+    {
+      "id": "B04-ordinary-input-and-navigation",
+      "status": "PASS",
+      "evidence": "Unchanged B04/producer event proof preserves ordinary send,pointer,arrows,Escape,Shift+Enter. Independent current ordinary send gives exactly one input.text frame and one effective send read."
+    },
+    {
+      "id": "B05-explicit-release-boundaries",
+      "status": "PASS_REUSED",
+      "evidence": "Unchanged B05 and producer DOM proof cover blur,click,late letter keyup,new composition,distinct keys. No time window/sleep added."
+    },
+    {
+      "id": "B06-attachment-recall-ownership",
+      "status": "PASS",
+      "evidence": "Independent attachment confirm selects0;separate Enter selects1 with HTTP202 and no slash/send. Actual remove button used. One synthetic ordinary send is echoed and recalled by ArrowUp."
+    },
+    {
+      "id": "real-app-event-wiring",
+      "status": "PASS",
+      "evidence": "web/app.js actual listener block remains connected;host-file documents.key precedes slash guard,recall follows menu. Mutation guard-drop/compositionend listener-drop killed by B01;keyup listener-drop killed by B03."
+    },
+    {
+      "id": "real-runtime-and-current-source",
+      "status": "PASS",
+      "evidence": "Approved isolated wire runtime actual omo.status ready;health/model HTTP200,RPC get_state expected model,served app SHA matches current bytes. No provider/native engine call."
+    },
+    {
+      "id": "current-screen-DOM-API-agreement",
+      "status": "PASS",
+      "evidence": "Independent current-surface-result:real command/input/menu geometry and 8 desktop originals agree;Korean setting GET200 matches DOM. Previously directly inspected 8 recovered mobile originals retain exact hashes. No missing current artifact."
+    },
+    {
+      "id": "16-current-original-images",
+      "status": "PASS",
+      "evidence": "All16 files exist,PNG signatures and recorded hashes/dimensions match final-artifact-binding.json. Eight new independent desktop originals2560x1800 were retained before Aside exit;eight mobile originals780x1688 match recovered original hashes. Display derivatives not substituted."
+    },
+    {
+      "id": "mutation-surveillance",
+      "status": "PASS_REUSED",
+      "evidence": "8 new cases;6 designated guards=75%;4 distinct observed killer guards=50%. Seed407480509 kills12/12;seed1132185063 slices9+8+8 kill25/25;zero survivors and exclusions. Actual code replacements and child execution audited,not helper-only labels."
+    },
+    {
+      "id": "paired-docs-and-Unreleased",
+      "status": "PASS",
+      "evidence": "Current manual.md/manual.ko.md:83,466 explain open-menu IME confirmation versus separate Enter/Tab. CHANGELOG.md:7 Unreleased matches implementation. Exact document hashes and diff equal unchanged writer receipt."
+    },
+    {
+      "id": "cleanup-current-run",
+      "status": "PASS",
+      "evidence": "ui-run-resources.json:two owned tabs closed,exact1440x900 DPR2 reference/restoration,Aside/runtime/gateway exit0,three ports rebound,no later listeners,cache roots moved to Trash exit0."
+    },
+    {
+      "id": "fresh-current-metadata-inventory",
+      "status": "PASS_CURRENT_RUN_ONLY",
+      "evidence": "Fresh isolated UI run before133328/after133328,+0/-0. Prior133327->133328,+1 daily transcript and unproved writer remain unchanged historical observations."
+    },
+    {
+      "id": "default-baseline-scan-snapshot",
+      "status": "PASS_REUSED_SNAPSHOT_ONLY",
+      "evidence": "mon_490HHPVGBZ4TGNK9 actual default baseline revision4 verified;exit0,findings0,didScan true. Does not cover subsequently staged new artifacts/receipts;final staged S remains root-owned."
+    },
+    {
+      "id": "unrelated-files-preserved",
+      "status": "PASS",
+      "evidence": "Same HEAD/full binary diff and unchanged product/test/manual hashes;only authorized evidence/history updates in refresh. No sibling/shared product edits."
+    },
+    {
+      "id": "historical-before-images-and-existing-design",
+      "status": "LIMIT_NOT_NEW_GATE",
+      "evidence": "Missing genuine pre-edit images,fixed-dark CSS,and existing30/30.5px targets are preserved limits. Root clarified they are not fabricated or redesigned to satisfy current plan V."
+    },
+    {
+      "id": "later-top-level-task7-task8-G-F",
+      "status": "OUTSIDE_THIS_INCREMENT",
+      "evidence": "Shared bug298 note finalization,combined-tree G/full mutation,final F reviews,staged commit S and integration remain later root/top-level responsibilities. Current confirmed increment is not whole-plan/dev readiness."
+    },
+    {
+      "id": "diagnostics",
+      "status": "DISCLOSED_TOOL_LIMIT",
+      "evidence": "Biome LSP absent and installed TypeScript has no tsserver.js;no install or diagnostics success invented. Existing typecheck.log exit0 and unchanged-source test evidence reused."
+    }
+  ],
+  "reused_checks": {
+    "independent_unit": {
+      "command": "bun test test/unit/slash.test.ts test/unit/slash-ime.test.ts test/unit/attachment-compose.test.ts",
+      "monitor": "mon_3WSMXBRGZE1ZTDNK",
+      "passed": 72,
+      "failed": 0,
+      "exit_code": 0,
+      "repeated_in_refresh": false
+    },
+    "mutation": {
+      "initial_seed": 407480509,
+      "killed": 12,
+      "total": 12,
+      "survivors": 0,
+      "additional_seed": 1132185063,
+      "actual_slice_counts": [
+        9,
+        8,
+        8
+      ],
+      "additional_survivors": 0,
+      "configured_count_caveat": "Each slice JSON configured count12;ZGW_MUTATION_SLICE partitions the full25-candidate shuffle,actual sizes9/8/8.",
+      "new_cases": 8,
+      "designated_surveillance": 6,
+      "designated_ratio": 0.75,
+      "observed_killer_guards": [
+        "B01",
+        "B03",
+        "B04",
+        "B05"
+      ],
+      "observed_ratio": 0.5,
+      "excluded": 0,
+      "repeated_in_refresh": false
+    },
+    "scan": {
+      "command": "cd ~/Developer/zigmini-gateway-wt/agent-model348-2db2011d-w1-t6 && perl -e 'alarm shift; exec @ARGV' 600 env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- env -i HOME=\"$HOME\" PATH=\"<worktree>/bin:$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=/tmp/task6-verify.TTJV7K LANG=en_US.UTF-8 NODE_COMPILE_CACHE=/tmp/task6-verify.TTJV7K/node-compile-cache BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/task6-verify.TTJV7K/bun-transpiler GIT_MASTER=1 zigmini scan <worktree> --scope all",
+      "launcher": "Worktree bin/zigmini inspected; prepended only to child PATH after ambient executable resolution failed.",
+      "monitor": "mon_490HHPVGBZ4TGNK9",
+      "exit_code": 0,
+      "didScan": true,
+      "status": "complete",
+      "source": "baseline",
+      "revision": 4,
+      "freshness": "verified",
+      "findings": 0,
+      "byRule": {},
+      "locations": [],
+      "allowedRepo": 0,
+      "hashes": 16,
+      "initial_launch_exit_code": 127,
+      "initial_launch_didScan": false,
+      "initial_launch_signature": "env: zigmini: No such file or directory",
+      "baseline_overrides_or_allowlist_changes": false,
+      "exit_semantics": {
+        "0": "pass",
+        "1": "findings",
+        "2": "error",
+        "3": "unavailable",
+        "4": "disabled"
+      },
+      "scope_limit": "Actual --scope all scans tracked files and reachable scoped Git objects. Final untracked verifier receipts are added after this scan; a later exact-stage default-baseline scan remains mandatory before any commit."
+    },
+    "actual_input": {
+      "result": "verify-task-6/current-surface-result.json",
+      "result_sha256": "31ee96ecbac3497a7f8a9a476e25ae67f8afcd16c28fb3efea906ecbeb2ff306",
+      "probe": "verify-task-6/current-input-probes.json",
+      "probe_sha256": "ce529d3c7466eb984ca43a15564aad8d6a8ad524019acd3f2d7b622f9a257143",
+      "checkpoints": 11,
+      "ime_pass": true,
+      "attachment_pass": true,
+      "recall_pass": true,
+      "repeated_in_refresh": false
+    }
+  },
+  "current_artifacts": [
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-option.png",
+      "sha256": "40e4388ac636743fde07934e1e981c1ba38a1df6e21da5610f213c11e83fb1b4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-light-1280-device.png",
+      "sha256": "1d3b92a6f12a8fe37b856e2fa356f3d4771861a66b63f5e1d28abe8d4f19b65e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-en-light-390-option.png",
+      "sha256": "bf90cd6c7b384277250b104fe7a91677acaf071dad07536ffe4bcf12a7000f1e",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-en-light-390-device.png",
+      "sha256": "3466f190a54642b9cadecf53127817ba97ae8dc1ae454d11ba135fb36b143fc8",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-option.png",
+      "sha256": "b96607e41f780a71fde8ba5ccd3731da10347ac2ed8d876a79f474f42fa7f5a1",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-en-dark-1280-device.png",
+      "sha256": "691eea3f22b283106ddfbecf2d4f995b98d4abf9370cf647b84003a96a51ead9",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-en-dark-390-option.png",
+      "sha256": "13c11fd251c3c82b4bc6c7258c5fe444730fa599a9174d63da2316f595241552",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-en-dark-390-device.png",
+      "sha256": "9f939bcd5163c4207afd5a4070d7e33c25b0895dc6968b2b4faafa28305b4b04",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-option.png",
+      "sha256": "2a1786c05f5e9565d90a3ffab9a925ab9f811da80103bb8badc6429c0a0823a4",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-light-1280-device.png",
+      "sha256": "b04755663b38af94fb81c8c7b74c0b83b7671685f2974dc94a51c5b9479006bb",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-ko-light-390-option.png",
+      "sha256": "062a1bd6127afb3f4ef418ae7069e49c90989c68805e14a185ebaa4cd0d97a1f",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-ko-light-390-device.png",
+      "sha256": "fe3f0ff7f97b293c0a2d7992563287905de9145aa0bdd7bd1212257409fa6e0c",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-option.png",
+      "sha256": "732df632e5427babd31760cc35372d32ccf1dfbad05eb31553db1460d532c04b",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "verify-task-6/screenshots/independent-ko-dark-1280-device.png",
+      "sha256": "e657dfad4dd16c6f88d30e3cae1d131156a9f13d255805e7be652af60561520e",
+      "png_width": 2560,
+      "png_height": 1800,
+      "kind": "new_verifier_desktop_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-option.png",
+      "sha256": "d93d40418e2a21f4a2dfc79a63ce528e0b919871192efc3fd129c1f79e83b39d",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    },
+    {
+      "file": "screenshots/current-ko-dark-390-device.png",
+      "sha256": "bdb703aebb77033ad94cfc8b4db15381f377a4422fe26d19ca25dee6d6d376a1",
+      "png_width": 780,
+      "png_height": 1688,
+      "kind": "recovered_historical_mobile_original",
+      "directly_inspected_previously": true,
+      "unchanged_since_inspection": true
+    }
+  ],
+  "adversarial_classes": [
+    {
+      "class": "stale_state",
+      "status": "PASS",
+      "evidence": "Current exact producer timestamp/digest,writer/source relationship and16 artifact links checked. Final pre-write hash conjunction rejects input drift;earlier wrong-branch/digest probes rejected."
+    },
+    {
+      "class": "dirty_worktree",
+      "status": "PASS",
+      "evidence": "Pinned HEAD/current branch/full diff plus source/manual hashes unchanged;unrelated work untouched. No staging/reset/cleanup of others."
+    },
+    {
+      "class": "misleading_success_output",
+      "status": "PASS",
+      "evidence": "Producer approval false is not treated as approval. Actual original byte hashes/dimensions and existing successful probes—not labels—establish confirmation. Earlier queued REPL echo/exit142 and failed executable launch127 stay failures;scan exit0 is a distinct later actual scan."
+    },
+    {
+      "class": "malformed_input",
+      "status": "PASS_REUSED",
+      "evidence": "Existing grammar/B04/B05 and unchanged producer DOM unknown command,double slash,embedded slash,argument query cases reviewed."
+    },
+    {
+      "class": "cancel_resume",
+      "status": "PASS_FOR_CLEANUP",
+      "evidence": "Resumed same attempt/checkpoint;approved one UI run used existing recipe,stopped via stdin stop and released owned ports. No new durable resume feature exists."
+    },
+    {
+      "class": "repeated_interruptions",
+      "status": "NA",
+      "reason": "Synchronous IME guard has no resumable job. Artificial restart/repeated interruption is not a new acceptance requirement."
+    },
+    {
+      "class": "hung_or_long_commands",
+      "status": "PASS_WITH_HISTORY",
+      "evidence": "Historical Aside heavy slot wait142 preserved. Later serialized runtime1000s/Aside900s bounds and exact monitors completed exit0;no bypass,duplicate live run or polling."
+    },
+    {
+      "class": "flaky_tests",
+      "status": "PASS_REUSED",
+      "evidence": "Single72-case independent run passed. Actual input/attachment/echo waits subscribe before triggers with bounded rejection;no sleeps or timing-luck tests added."
+    },
+    {
+      "class": "prompt_injection",
+      "status": "NA",
+      "reason": "No new instruction-bearing untrusted surface;model labels,command text and evidence treated as data."
+    }
+  ],
+  "history": {
+    "previous_verdict_archive": "verify-task-6/history/task-6-verify-before-final-rebind.json",
+    "previous_verdict_archive_sha256": "f84b7d69e810d743cd4f07b9e5fc16a52738c80eb0dff48c4d493b948d283a9e",
+    "archive_byte_identical": true,
+    "previous_verdict": "needs-human-review",
+    "preserved_report_sha256": {
+      "verify-task-6/current-findings.json": "9f11eb252d415e773c610505046632279fec677ab24f62e10c44092807470a97",
+      "verify-task-6/resources.json": "bf231eb3d6169c443a903956a84d900d63d37c5e411c6c7c4bf961fbbbbffe80",
+      "verify-task-6/prior-verdict-preserved.json": "e28934b0b8e79dcca743ff8918bc281033e0c5b2b2e76563e0a2f9a33f97066b",
+      "capture-recovery-result.json": "1cb09229a1e15905f30add8179b5d0a96a51f816ab8281e33bbd44a9dfb90925",
+      "history/task-6-done-blocked-before-verifier-image-binding.json": "e816f9073a571b31c092d263f1fbf97b61772a7570c824a71bb50bbca6c2fcd0",
+      "history/actual-surface-matrix-before-verifier-image-binding.json": "a3c87674dee0312da20428154eddcc00632e8cf4e603047d794705e68721ad51"
+    },
+    "historical_first_errors": [
+      "actual-surface artifact binding | ENOENT: current-en-light-1280-option.png",
+      "independent actual-input replay | heavy test slot wait exceeded outer alarm"
+    ],
+    "slot_wait_exit_code": 142,
+    "old_missing_images": "Historical originals unavailable;mobile8 recovered exactly,new independent desktop8 replace current matrix slots with new provenance. No historical hash equality claimed for new desktops.",
+    "metadata_prior": {
+      "before": 133327,
+      "after": 133328,
+      "added": 1,
+      "removed": 0,
+      "path": "~/.zigmini/data/transcripts/main/2026-11-15.jsonl",
+      "writer": "UNPROVEN",
+      "preserved": true
+    },
+    "metadata_fresh_ui_run": {
+      "before": 133328,
+      "after": 133328,
+      "added": 0,
+      "removed": 0,
+      "scope": "Only newly authorized independent UI run;does not erase prior +1."
+    },
+    "historical_source_manifest": "Missing full original execution-time source manifest remains disclosed;no past observations invented."
+  },
+  "cleanup": {
+    "all_owned_resources_closed": true,
+    "receipt": "verify-task-6/ui-run-resources.json",
+    "receipt_sha256": "4af6dca33bcaef345f42cf3d00ac5467e644e42f71929d7c6d638d58aae92210",
+    "Aside_exit": 0,
+    "runtime_exit": 0,
+    "gateway_exit": 0,
+    "tabs_closed": 2,
+    "tabs_remaining": 0,
+    "ports_rebound": [
+      64253,
+      64254,
+      64252
+    ],
+    "listener_matches_after": 0,
+    "trash_exit": 0,
+    "permanent_deletion": false,
+    "production_data_files_opened": 0,
+    "refresh_resources_started": 0
+  },
+  "remaining_limits": [
+    "Synthetic actual-browser event replay is not live Safari,OS IME or physical mobile testing.",
+    "No historical before-images or original desktop files reconstructed. New desktop captures have new provenance.",
+    "Existing fixed-dark styling and small row target heights remain unchanged;not a broad accessibility or redesign approval.",
+    "Synthetic send echo/recall passes;known wire-fixture native_binding_unavailable is not a successful model answer. No real provider calls claimed.",
+    "Original baseline/red/green/mutation execution-time full source manifest was not recorded. Current unchanged code and preserved result evidence support authorized reuse without inventing history.",
+    "Writer receipt did not hash this current producer claim. Current docs/source bytes and behavior proof are unchanged;only producer evidence bindings evolved. Receipt not rewritten.",
+    "Final exact staging and default-baseline scan of all submitted new images/receipts are still required before commit. The previously passed scan is a recorded snapshot.",
+    "Tasks7/8,combined-tree G/full mutation,F review,dev integration and deployment are not established by this increment verdict.",
+    "Historical production metadata +1 remains with unproven writer. Fresh +0/-0 applies only to the new isolated UI run."
+  ],
+  "handoff": {
+    "current_increment": "CONFIRMED",
+    "following_commit_node": "Eligible for root-controlled exact-stage/S preflight;commit_permitted remains false until that gate passes.",
+    "whole_plan": "NOT READY by this receipt alone",
+    "interfaces": "interfaces.md",
+    "counterpart_versions": "Approved plan fd962c78;harness84d1a2734e30f2763503a03b9e1c684479ad091bb9ea4f373abfcfa52d9fe452;wire917c0b56e1f208455e994928ae30ed8e6e1916000054469f6920bf9dd1250176",
+    "resolved_conflicts": "Current source/event contracts unchanged. Earlier requester and slot/image blockers were resolved by approved wire recipe,serialized independent UI run and explicit producer rebinding;historical failures retained.",
+    "remaining_dependencies": "Root-owned staged S/commit preflight and later task7/task8/whole-plan gates only.",
+    "stop": "Final current AdversarialVerify written last. No further edits,runs,commit or integration by this verifier."
+  }
+}

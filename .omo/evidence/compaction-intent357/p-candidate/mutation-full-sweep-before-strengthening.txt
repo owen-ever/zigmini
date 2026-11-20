@@ -1,0 +1,23 @@
+MUTATION_RUN contract engine $TMPDIR/zgw-contract-engine/5.1.51-c636fa0e7e199221/omo/5.1.51-zgw.8/node_modules/.bin/omo
+MUTATION_SEED engine-compaction-original-claude seed=1047541569 sample=15 candidates=15 excluded=0
+MUTATION_RESULT engine-compaction-original-claude seed=1047541569 killed=15/15 ms=4857
+MUTATION_SEED engine-compaction-original-fallback seed=1039394098 sample=34 candidates=34 excluded=0
+MUTANT {"line":1078,"operator":"logical-flip","before":"+    const carried = (protection && latest !== undefined ? stripProtectedOriginal(latest).body : latest)?.trim();","after":"+    const carried = (protection || latest !== undefined ? stripProtectedOriginal(latest).body : latest)?.trim();","killedBy":null}
+MUTANT {"line":1078,"operator":"equality-flip","before":"+    const carried = (protection && latest !== undefined ? stripProtectedOriginal(latest).body : latest)?.trim();","after":"+    const carried = (protection && latest === undefined ? stripProtectedOriginal(latest).body : latest)?.trim();","killedBy":null}
+MUTATION_RESULT engine-compaction-original-fallback seed=1039394098 killed=32/34 ms=9036
+MUTATION_SEED engine-compaction-original-gaps seed=11309385 sample=38 candidates=38 excluded=0
+MUTANT {"line":1790,"operator":"logical-flip","before":"+        if (entry.type === \"custom\" && entry.customType === STORAGE_REJECTED_ENTRY && typeof entry.data?.entryId === \"string\")","after":"+        if (entry.type === \"custom\" && entry.customType === STORAGE_REJECTED_ENTRY || typeof entry.data?.entryId === \"string\")","killedBy":null}
+MUTANT {"line":1790,"operator":"logical-flip","before":"+        if (entry.type === \"custom\" && entry.customType === STORAGE_REJECTED_ENTRY && typeof entry.data?.entryId === \"string\")","after":"+        if (entry.type === \"custom\" || entry.customType === STORAGE_REJECTED_ENTRY && typeof entry.data?.entryId === \"string\")","killedBy":null}
+MUTANT {"line":1794,"operator":"logical-flip","before":"+        if (entry.type !== \"compaction\" || inactive.has(entry.id) || entry.details?.protectedOriginal === undefined)","after":"+        if (entry.type !== \"compaction\" && inactive.has(entry.id) || entry.details?.protectedOriginal === undefined)","killedBy":null}
+MUTANT {"line":1794,"operator":"logical-flip","before":"+        if (entry.type !== \"compaction\" || inactive.has(entry.id) || entry.details?.protectedOriginal === undefined)","after":"+        if (entry.type !== \"compaction\" || inactive.has(entry.id) && entry.details?.protectedOriginal === undefined)","killedBy":null}
+MUTATION_RESULT engine-compaction-original-gaps seed=11309385 killed=34/38 ms=10716
+MUTATION_SEED engine-compaction-original-payload seed=1027039671 sample=28 candidates=28 excluded=0
+MUTATION_RESULT engine-compaction-original-payload seed=1027039671 killed=28/28 ms=15831
+MUTATION_SEED engine-compaction-original-summary seed=53145857 sample=13 candidates=13 excluded=0
+MUTATION_RESULT engine-compaction-original-summary seed=53145857 killed=13/13 ms=3617
+MUTATION_SEED engine-compaction-original seed=1988101194 sample=84 candidates=84 excluded=0
+MUTANT {"line":1568,"operator":"logical-flip","before":"+    if (actual.digest !== expected.digest || JSON.stringify(actual.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord)))","after":"+    if (actual.digest !== expected.digest && JSON.stringify(actual.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord)))","killedBy":null}
+MUTANT {"line":2068,"operator":"logical-flip","before":"+        (value.entry.originalInput !== undefined || value.entry.originalInputs !== undefined ||","after":"+        (value.entry.originalInput !== undefined || value.entry.originalInputs !== undefined &&","killedBy":null}
+MUTANT {"line":1514,"operator":"boolean-flip","before":"+            return { ok: false, reason: \"original_input_invalid\", entryId: entry.id };","after":"+            return { ok: true, reason: \"original_input_invalid\", entryId: entry.id };","killedBy":null}
+MUTATION_RESULT engine-compaction-original seed=1988101194 killed=81/84 ms=19119
+MUTATION_RUN files=6 passed=3 failed=3 timedOut=0 notRun=0 seconds=64

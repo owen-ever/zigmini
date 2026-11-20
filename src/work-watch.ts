@@ -1,6 +1,7 @@
 import { blockingCompaction, COMPACTION_FAILURE_KINDS, compactionOutcome, type OmoEvent } from "./omo/client.ts";
 import { say, type Text } from "./server-text.ts";
 import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+import { isMergeNotice } from "./merge/notice.ts";
 
 /**
  * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
@@ -203,7 +204,8 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (input.openDecisions > 0 || work.status === "waiting_input") {
 		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
 	}
-	const command = commands.at(-1);
+	// A merge notice (work 3680071a) asks for no report, so the latest command the work answers is the one before it.
+	const command = commands.filter((candidate) => !isMergeNotice(candidate.payload)).at(-1);
 	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
 	const commandAt = Date.parse(command.createdAt);
 	const reports = workReports(updates);
@@ -251,6 +253,8 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	if (children > 0) return childWait(Infinity);
 	if (command.kind === "cancel" && command.delivery === "accepted") {
 		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+		// Usage leak 14: an unknown child count is not zero. Closing then could leave child tasks running unseen.
+		if (live.children === null) return { state: "unknown", reason: "children_unknown", since: at, next: Infinity };
 		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: say(NOTE_CANCEL_STOPPED), since: at, next: Infinity };
 		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
 	}
@@ -308,11 +312,19 @@ export interface WorkWatcherHooks {
 	alerted(work: WorkItem): void;
 	/** A verdict changed: refresh the board. */
 	changed(): void;
+	/** Bug 383: one gateway log line per failed blocking compaction and per deterministic fallback, like main's. */
+	compactionLog?(line: "compaction_failed" | "compaction_fallback", fields: Record<string, unknown>): void;
+	/** The loggable fields of a compaction failure (sanitized error, listed provider/model, counts); raw text never leaves it. */
+	describeCompactionFailure?(kind: string, failure: unknown): Record<string, unknown>;
 }
+
+const COMPACTION_ROUTE = /^[a-z_-]{1,32}$/;
 
 /** Keeps the live signals, re-judges on signals and deadlines, and performs the durable actions (status request, broken alert, cancel close). */
 export class WorkWatcher {
 	private readonly lives = new Map<string, Live>();
+	/** Set by apply() for the one compaction_end being observed; consumed by observe(). */
+	private pendingCompaction: { line: "compaction_failed" | "compaction_fallback"; kind: string; failure: unknown } | null = null;
 	private observing = false;
 	private ready = false;
 	private stopped = false;
@@ -382,7 +394,9 @@ export class WorkWatcher {
 		const live = this.live(workId);
 		live.lastActivityAt = now;
 		const previousError = live.lastError;
+		this.pendingCompaction = null;
 		const changed = this.apply(live, event, now);
+		const described = this.pendingCompaction ? this.emitCompaction(workId, event, this.pendingCompaction) : null;
 		if (previousError !== live.lastError &&
 			(previousError?.kind === "compaction_failed" || live.lastError?.kind === "compaction_failed")) {
 			this.store.recordWorkUpdate(workId, {
@@ -392,11 +406,28 @@ export class WorkWatcher {
 				summary: "compaction_state",
 				details: { source: "compaction-watcher", at: now,
 					failureKind: live.lastError?.kind === "compaction_failed" ? live.lastError.message : null,
-					requestId: event.type === "compaction_end" && typeof event.requestId === "string" ? event.requestId : null },
+					requestId: event.type === "compaction_end" && typeof event.requestId === "string" ? event.requestId : null,
+					// Only the described (sanitized) strings; never the event's own error text.
+					...(described ? Object.fromEntries(["error", "provider", "model"].flatMap((key) =>
+						typeof described[key] === "string" ? [[key, described[key]]] : [])) : {}) },
 			});
 		}
 		// Plain activity changes a verdict only when it clears an unresponsive or broken one.
 		if (changed || this.flagged(workId)) this.schedule();
+	}
+
+	/** Logs one line for the pending compaction outcome and returns its described fields; a log failure never stops the watcher. */
+	private emitCompaction(workId: string, event: OmoEvent,
+		pending: { line: "compaction_failed" | "compaction_fallback"; kind: string; failure: unknown }): Record<string, unknown> | null {
+		try {
+			const described = this.hooks.describeCompactionFailure?.(pending.kind, pending.failure) ?? {};
+			const route = typeof event.reason === "string" && COMPACTION_ROUTE.test(event.reason) ? event.reason : "unknown";
+			this.hooks.compactionLog?.(pending.line, { workId, route, ...described });
+			return described;
+		} catch (error) {
+			console.error("compaction_log_failed", error instanceof Error ? error.name : "error");
+			return null;
+		}
 	}
 
 	private flagged(workId: string): boolean {
@@ -446,7 +477,11 @@ export class WorkWatcher {
 					live.compactionTerminals.add(event.requestId);
 				}
 				const outcome = compactionOutcome(event);
+				if (outcome.status === "completed" && record(event.fallback)) {
+					this.pendingCompaction = { line: "compaction_fallback", kind: String(event.fallback.kind), failure: event.fallback };
+				}
 				if (outcome.status !== "failed") return false;
+				this.pendingCompaction = { line: "compaction_failed", kind: outcome.failureKind, failure: event.failure };
 				live.lastError = { kind: "compaction_failed", message: outcome.failureKind, at: now };
 				return true;
 			}

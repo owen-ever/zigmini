@@ -58,3 +58,44 @@ export function commandInsertText(c) {
 	const complete = c.source === "web" && c.name !== "기기 삭제";
 	return complete ? `/${c.name}` : `/${c.name} `;
 }
+
+const LETTER = /^\p{L}$/u;
+
+/**
+ * Bug 298: the key that commits an IME composition can reach keydown after compositionend with isComposing false (Safari,
+ * WebKit 165004; Chrome on macOS with Korean input sends a second keydown after the keyCode 229 one). While the slash menu
+ * owns the keys, that key only finishes the composition: it picks no command and sends no message. The flag raised at
+ * compositionend is lowered by the next keydown outside a composition, by a non-letter keyup (a rolled-over letter keyup is
+ * not the committing key), by a pointer in the input or blur, and by a new composition; no timer is involved.
+ * Chrome on macOS derives a keyup and the second keydown from the one native press of the committing key, all three
+ * stamped with that press's timeStamp (the operator's record: keydown 229 at t, compositionend, keyup at t, keydown at t).
+ * That keyup is not a release: the press is remembered from its keydown inside the composition, and a keyup or keydown
+ * of the same key with the same timeStamp belongs to it. A later native press always carries a later timeStamp, so the
+ * remembered press needs no clearing; the next keydown inside a composition replaces it.
+ */
+export function slashComposition() {
+	let committed = false, press = null;
+	const samePress = (key, at) => press !== null && key === press.key && at === press.at;
+	return {
+		composition(active) {
+			committed = !active;
+		},
+		/** A keydown inside a composition: an Enter or Tab there is the press that may commit it. */
+		composingKey(ev) {
+			press = ev.key === "Enter" || ev.key === "Tab" ? { key: ev.key, at: ev.timeStamp } : null;
+		},
+		keyup(key, at) {
+			if (samePress(key, at)) return;
+			if (!LETTER.test(key ?? "")) committed = false;
+		},
+		release() {
+			committed = false;
+		},
+		/** True when this keydown is the committing key and the open menu would otherwise pick or send on it; the caller consumes it. */
+		consumes(ev, open) {
+			const was = committed || samePress(ev.key, ev.timeStamp);
+			committed = false;
+			return was && open && (ev.key === "Tab" || (ev.key === "Enter" && !ev.shiftKey));
+		},
+	};
+}

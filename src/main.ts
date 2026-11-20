@@ -13,6 +13,7 @@ import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/
 import { handleHeld, handleSecurityAllowedValues, handleSecurityBaseline, handleSecurityCheckSetting, MessageGuard, SECURITY_BASELINE_PATH, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SECURITY_ALLOWED_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { defaultFormalDeps, FormalVerification, handleFormalVerification } from "./formal-verification.ts";
 import { handleRepoSecurityCheckSetting, REPO_SECURITY_CHECK_PATH } from "./repo-security-setting.ts";
+import { handleMainGoalSetting, MAIN_GOAL_PATH } from "./main-goal-setting.ts";
 import { handleUiLanguage, readUiLanguage, UI_LANGUAGE_EVENT, UI_LANGUAGE_PATH } from "./ui-language.ts";
 import { say, setServerLanguage } from "./server-text.ts";
 import { SecurityBaseline } from "./security-baseline.ts";
@@ -51,10 +52,10 @@ import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { fixAgentName, readProfile, saveProfile } from "./profile.ts";
 import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
-import { AgentToolBindings, AgentToolInternalApi, Hub, type ScopedQuestionFrame } from "./hub.ts";
+import { AgentToolBindings, AgentToolInternalApi, compactionFailureLog, Hub, sanitizeProviderError, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
-import { OmoClient } from "./omo/client.ts";
+import { COMPACTION_FAILURE_KINDS, OmoClient } from "./omo/client.ts";
 import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
@@ -286,6 +287,7 @@ const hub = new Hub(
 );
 const agentFiles = new AgentFileStore();
 const agentApi = new AgentApi(agentFiles, store, hub);
+let workCompactionChecker: ReturnType<typeof defaultChecker> | undefined;
 const watcher = new WorkWatcher(store, {
 	requestStatus: (workId, requestKey, instructions) => {
 		work.requestStatus(workId, requestKey, instructions);
@@ -295,6 +297,14 @@ const watcher = new WorkWatcher(store, {
 		void hub.notifyWorkUpdates(alerted.ownerConv);
 	},
 	changed: () => workStatus.schedule(),
+	// Bug 383: work compactions log like main's. The hub's listed-model set is read through its private field: no accessor yet.
+	compactionLog: (line, fields) => console.error(line, JSON.stringify(fields)),
+	describeCompactionFailure: (kind, failure) => {
+		workCompactionChecker ??= defaultChecker();
+		const checker = workCompactionChecker;
+		return compactionFailureLog(COMPACTION_FAILURE_KINDS.find((known) => known === kind) ?? "provider", failure, hub.knownModelSet,
+			(text) => sanitizeProviderError(text, checker));
+	},
 }, watchConfigFromEnv());
 const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
@@ -912,6 +922,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		}));
 		if (response) return response;
 	}
+	if (url.pathname === MAIN_GOAL_PATH) {
+		const response = await handleMainGoalSetting(req, trusted, runtime.mainGoalFile, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "main-goal.updated", data: { enabled },
+		}));
+		if (response) return response;
+	}
 	{
 		const response = await handleFormalVerification(req, url, trusted, formalVerification);
 		if (response) return response;
@@ -1043,20 +1059,50 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "GET") {
+		const conv = url.searchParams.get("conv");
+		if (conv !== null && conv !== "main" && !requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
 		try {
-			return Response.json(await hub.models());
+			const info = await hub.models(conv ?? "main");
+			return Response.json(conv === "main" ? { ...info, conv, source: "global", dedicated: null, sessionActive: hub.hasSession("main") } : info);
 		} catch (error) {
+			if (conv !== null) {
+				const code = error instanceof Error ? error.message : "";
+				const missing = code === "unknown_conversation";
+				// I4: a read that raced a rotation says so, so the web can read once more instead of showing a failure.
+				return Response.json({ error: missing ? code : code === "stale_model_state" ? code : "model_state_unavailable" }, { status: missing ? 404 : 503 });
+			}
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
 		}
 	}
 	if (url.pathname === "/api/model" && req.method === "PUT") {
+		const conv = url.searchParams.get("conv");
+		// Command21 q2: a non-main conversation's change reaches only that conversation (private, like the scoped read).
+		const scope = conv !== null && conv !== "main" ? conv : null;
+		if (scope !== null && !requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
 		const body = (await req.json().catch(() => null)) as { provider?: unknown; modelId?: unknown } | null;
 		if (typeof body?.provider !== "string" || typeof body.modelId !== "string") return Response.json({ error: "provider_and_model_required" }, { status: 400 });
 		try {
-			return Response.json(await hub.setModel(body.provider, body.modelId));
+			return Response.json(scope === null ? await hub.setModel(body.provider, body.modelId)
+				: await hub.setConversationModel(scope, body.provider, body.modelId));
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
-			return Response.json({ error: message }, { status: message.startsWith("unknown_model") ? 400 : 503 });
+			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
+				: message.startsWith("unknown_model") || message === "model_change_scope_unsupported" ? 400 : 503;
+			return Response.json({ error: message }, { status });
+		}
+	}
+	if (url.pathname === "/api/model" && req.method === "DELETE") {
+		// Command27 (N5): "follow global" for one agent conversation; main and the no-query contract have no DELETE.
+		const conv = url.searchParams.get("conv");
+		if (conv === null || conv === "main") return Response.json({ error: "model_change_scope_unsupported" }, { status: 400 });
+		if (!requestContexts.get(req)?.trusted) return Response.json({ error: "unknown_conversation" }, { status: 404 });
+		try {
+			return Response.json(await hub.clearConversationModel(conv));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			const status = message === "unknown_conversation" ? 404 : message === "model_designated" ? 409
+				: message === "model_change_scope_unsupported" ? 400 : 503;
+			return Response.json({ error: message }, { status });
 		}
 	}
 	if (url.pathname === "/api/memo" && req.method === "GET") {
