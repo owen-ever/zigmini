@@ -1,0 +1,126 @@
+{
+  "task": 32,
+  "id": "20261120042803",
+  "mode": "release-gate-update",
+  "startedAt": "2026-11-20T04:28:25.971Z",
+  "finishedAt": "2026-11-20T04:29:41.457Z",
+  "ok": false,
+  "summary": {
+    "ok": false,
+    "passed": 8,
+    "failed": 1,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "1.1.1-qa.b072ff6e",
+    "baseline": "1.1.0-beta.5"
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": [
+      {
+        "version": "1.1.0-beta.6",
+        "reason": "bug 392: the generation snapshot lacks scripts/secret-rules.ts, so the new generation's bridge dies and every update to this version rolls back"
+      }
+    ]
+  },
+  "isolation": {
+    "root": "/tmp/zigmini-qa-32-20261120042803",
+    "home": "/tmp/zigmini-qa-32-20261120042803/home",
+    "zigminiHome": "/tmp/zigmini-qa-32-20261120042803/home/.zigmini",
+    "bunInstall": "/tmp/zigmini-qa-32-20261120042803/home/.bun",
+    "agentDir": "/tmp/zigmini-qa-32-20261120042803/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261120042803",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "1.1.1-qa.b072ff6e",
+      "sha256": "bb3e894d4d0d30d61b14eddb0d7cd18a103b89312c9b832124ba226544ac8e07",
+      "size": 17106167
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 228,
+      "detail": "홈 /tmp/zigmini-qa-32-20261120042803/home, BUN_INSTALL /tmp/zigmini-qa-32-20261120042803/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261120042803.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 39,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 42407), 에이전트 폴더 /tmp/zigmini-qa-32-20261120042803/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2352,
+      "detail": "Bun을 /tmp/zigmini-qa-32-20261120042803/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 17,
+      "detail": "bun 1.4.5 (/tmp/zigmini-qa-32-20261120042803/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 442,
+      "detail": "zigmini 1.1.0-beta.5 설치(zigmini@1.1.0-beta.5)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 15211,
+      "detail": "setup 종료 코드 0, Engine: 5.1.51-zgw.6 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261120042803.gateway, com.zigmini.qa-32.20261120042803.bridge (plist HOME=임시 홈)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 54,
+      "detail": "omo=ready, 게이트웨이 1.1.0-beta.5, zigmini --version 1.1.0-beta.5"
+    },
+    {
+      "name": "update-to-candidate",
+      "status": "fail",
+      "ms": 50939,
+      "detail": "zigmini update 1.1.1-qa.b072ff6e: 종료 코드 1, 답한 질문 없음, 결과 {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Installing the new engine failed: Engine installation failed: engine_smoke_timeout. Rolled back to 1.1.0-beta.5. Records made after the pre-update backup (conversations and so on) may be lost.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.1-qa.b072ff6e\",\"logPath\":\"/tmp/zigmini-qa-32-20261120042803/home/.zigmini/update/update-umwohbl3f.log\",\"finishedAt\":\"2026-11-20T04:29:34.766Z\"}\n업데이트 시작: 1.1.0-beta.5 → 1.1.1-qa.b072ff6e\n- 업데이트 도우미를 시작하는 중\n- 새 엔진을 설치하는 중\n- 실패해 이전 버전으로 되돌리는 중\nUpdate failed: Installing the new engine failed: Engine installation failed: engine_smoke_timeout. Rolled back to 1.1.0-beta.5. Records made after the pre-update backup (conversations and so on) may be lost.\n결과: ok=false rolledBack=true 1.1.0-beta.5 → 1.1.1-qa.b072ff6e\n로그: /tmp/zigmini-qa-32-20261120042803/home/.zigmini/update/update-umwohbl3f.log"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 6203,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)"
+    }
+  ],
+  "diagnostics": {
+    "update/update-umwohbl3f.log": "2026-11-20T04:28:47.170Z 업데이트 1.1.0-beta.5 → 1.1.1-qa.b072ff6e (출처 /tmp/zgw-gate-b072ff6e/fixed/zigmini-1.1.1-qa.b072ff6e.tgz, 요청 cli, 전략 auto)\n2026-11-20T04:28:47.170Z 단계: pack\n2026-11-20T04:28:47.802Z $ bun pm pack -> 0\n2026-11-20T04:28:47.802Z 단계: install\n2026-11-20T04:28:47.926Z $ bun add -g /tmp/zgw-gate-b072ff6e/fixed/zigmini-1.1.1-qa.b072ff6e.tgz -> 0\n2026-11-20T04:28:47.926Z 단계: engine\n2026-11-20T04:29:32.647Z $ bun /private/tmp/zigmini-qa-32-20261120042803/home/.bun/install/global/node_modules/zigmini/src/cli/main.ts setup --non-interactive --engine-only -> 1\n2026-11-20T04:29:32.647Z 실패: Installing the new engine failed: Engine installation failed: engine_smoke_timeout\n2026-11-20T04:29:32.647Z 단계: rollback\n2026-11-20T04:29:32.752Z $ bun add -g /tmp/zigmini-qa-32-20261120042803/home/.zigmini/update/prev-1.1.0-beta.5.tgz -> 0\n2026-11-20T04:29:34.766Z 결과: {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Installing the new engine failed: Engine installation failed: engine_smoke_timeout. Rolled back to 1.1.0-beta.5. Records made after the pre-update backup (conversations and so on) may be lost.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.1-qa.b072ff6e\",\"logPath\":\"/tmp/zigmini-qa-32-20261120042803/home/.zigmini/update/update-umwohbl3f.log\",\"finishedAt\":\"2026-11-20T04:29:34.766Z\"}",
+    "logs/updater.log": "Update failed: Installing the new engine failed: Engine installation failed: engine_smoke_timeout. Rolled back to 1.1.0-beta.5. Records made after the pre-update backup (conversations and so on) may be lost."
+  },
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261120042803.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261120042803.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261120042803.updater -> 0",
+      "rm /tmp/zigmini-qa-32-20261120042803/home/Library/LaunchAgents/com.zigmini.qa-32.20261120042803.gateway.plist",
+      "rm /tmp/zigmini-qa-32-20261120042803/home/Library/LaunchAgents/com.zigmini.qa-32.20261120042803.bridge.plist",
+      "rm /tmp/zigmini-qa-32-20261120042803/home/Library/LaunchAgents/com.zigmini.qa-32.20261120042803.updater.plist",
+      "rm -rf /tmp/zigmini-qa-32-20261120042803"
+    ],
+    "problems": []
+  }
+}

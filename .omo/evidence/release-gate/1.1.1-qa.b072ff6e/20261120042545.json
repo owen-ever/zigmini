@@ -1,0 +1,36 @@
+{
+  "improvement": 393,
+  "id": "20261120042545",
+  "startedAt": "2026-11-20T04:25:45.935Z",
+  "candidate": {
+    "version": "1.1.1-qa.b072ff6e",
+    "file": "zigmini-1.1.1-qa.b072ff6e.tgz",
+    "sha256": "bb3e894d4d0d30d61b14eddb0d7cd18a103b89312c9b832124ba226544ac8e07",
+    "size": 17106167
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": [
+      {
+        "version": "1.1.0-beta.6",
+        "reason": "bug 392: the generation snapshot lacks scripts/secret-rules.ts, so the new generation's bridge dies and every update to this version rolls back"
+      }
+    ]
+  },
+  "scenarios": {
+    "fresh": {
+      "ok": true,
+      "result": "20261120042545-fresh.json"
+    },
+    "update": {
+      "ok": false,
+      "result": "20261120042545-update.json"
+    }
+  },
+  "finishedAt": "2026-11-20T04:27:26.571Z",
+  "ok": false,
+  "problems": [
+    "update update-to-candidate: zigmini update 1.1.1-qa.b072ff6e: 종료 코드 1, 답한 질문 없음, 결과 {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Installing the new engine failed: Engine installation failed: engine_smoke_timeout. Rolled back to 1.1.0-beta.5. Records made after the pre-update backup (conversations and so on) may be lost.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.1-qa.b072ff6e\",\"logPath\":\"/tmp/zigmini-qa-32-20261120042546/home/.zigmini/update/update-umwoh8ozy.log\",\"finishedAt\":\"2026-11-20T04:27:20.111Z\"}"
+  ]
+}

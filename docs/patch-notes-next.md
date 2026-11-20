@@ -558,6 +558,16 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 8a608d9c) / 미정 / 미착수.
 - **근거:** 작업 8a608d9c의 test:all 뒤 `git status --short`(위 두 경로), 위 코드 위치.
 
+### 396. 격리 계정의 `zigmini update`(1.1.0-beta.5에서)가 엔진 스모크 시험 시간 초과(`engine_smoke_timeout`)로 실패하고 되돌아감
+
+- **증상(확인됨, 2026-11-20 13:26~13:40 KST, 작업 b072ff6e):** 개선 393의 발행 전 검사(`scripts/fresh-install-check.ts --release-gate`)에서 업데이트 검사가 7번 모두 같은 이유로 실패했습니다. 업데이트 로그는 `setup --non-interactive --engine-only -> 1`, "Installing the new engine failed: Engine installation failed: engine_smoke_timeout"이고 결과는 `ok=false rolledBack=true`입니다. 대상은 버그 392 수정이 든 dev 트리의 시험 패키지(2번), `v1.1.0-beta.6` 트리를 같은 방식으로 묶은 패키지(1번), 발행된 1.1.0-beta.6 tarball(4번)입니다. 같은 시각 같은 격리 환경의 새 설치 setup은 같은 엔진(`5.1.51-zgw.8`) 스모크 시험을 15초 안에 통과했습니다.
+- **다른 때와의 차이(확인됨):** 같은 발행 1.1.0-beta.6 tarball의 같은 검사를 10:51 KST에 돌렸을 때는 엔진 단계가 11초에 통과했고, 그 뒤 세대 교대에서 버그 392로 실패했습니다(`.omo/evidence/release-gate/1.1.0-beta.6/`). 스모크 코드(`src/engine/install.ts`)는 `v1.1.0-beta.6`과 dev 사이에 바뀌지 않았습니다(`git diff --stat`).
+- **관찰(확인됨, 프로세스 기록):** 스모크 엔진 프로세스(`senpi/dist/cli.js --mode rpc --listen unix://<스모크 폴더>/rpc.sock -e <스모크 폴더>/smoke.ts`)는 1초 안에 소켓을 열고 연결 1개를 받았습니다. 그 뒤 CPU 0%로 30초 한도까지 멈췄 있었고 자식 프로세스는 없었습니다. 그래서 멈춘 곳은 연결 뒤 핸드셰이크(인증 또는 도구 목록 확인, `src/engine/install.ts`의 `smokeEngine`) 단계입니다. 업데이트 스모크 프로세스에는 새 설치 때 없는 환경 변수 `ZGW_OMO_PERMISSION_PRESET`, `ZGW_LAN_HOST`, `ZIGMINI_UPDATE_SOURCE`, `XPC_SERVICE_NAME`이 있습니다(launchd 업데이터 작업에서 실행).
+- **원인(미확인):** 핸드셰이크가 왜 멈추는지, 왜 10:51에는 통과했는지 확인하지 못했습니다. 추정 후보: (1) launchd 업데이터 환경만의 차이(위 변수, 표준 입출력), (2) 10:51 뒤에 바뀐 이 맥의 공유 상태(임시 폴더·캐시·네트워크). 두 후보 모두 검증하지 않았습니다. 시험 도구의 패키지 만드는 방식은 원인이 아닙니다(발행 tarball도 같은 실패, 확인됨).
+- **영향 범위:** 개선 393의 통과 증명(버그 392 수정 트리 패키지의 업데이트 통과)을 막습니다. 운영 맥의 다음 업데이트에도 같은 일이 생길 수 있습니다(추정, 운영에서는 확인하지 않음). 운영 게이트웨이의 1.1.0-beta.6 업데이트(10:18 KST)는 엔진 단계를 통과했습니다(버그 392 기록).
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 b072ff6e) / 다음 배포 전 / 미착수.
+- **근거:** `.omo/evidence/release-gate/1.1.1-qa.b072ff6e/` (실패 2번, 업데이트 로그 줄 포함), `.omo/evidence/release-gate/bug396-smoke-timeout.md`(다른 5번의 실행·프로세스 기록 요약), `src/engine/install.ts:192-196`(30초 한도), `src/engine/install.ts:237-`(`smokeEngine`).
+
 ### 392. 1.1.0-beta.6 업데이트에서 새 세대 브리지가 `scripts/secret-rules.ts`를 찾지 못해 죽고, 업데이트가 실패해 되돌아감
 
 - **증상(확인됨, 2026-11-20 10:18~10:20 KST, 작업 9b91c515):** 이 맥에서 `zigmini update 1.1.0-beta.6`을 실행했습니다. 설치와 엔진 설치(`5.1.51-zgw.8`)는 끝났습니다. 세대 교대(generationHandoff)에서 "새 세대(슬롯 a) 확인 실패: 90초 안에 엔진이 뜨지 않았습니다"로 실패했습니다. 업데이트는 설치를 1.1.0-beta.5로 되돌렸고, 실행 중인 게이트웨이와 브리지(슬롯 b)는 그대로 돌았습니다(`ok=false rolledBack=true`, health `omo: ready`). 슬롯 a 브리지 로그에는 `Cannot find module '../../scripts/secret-rules.ts' from '~/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'`가 반복해서 남았습니다.
