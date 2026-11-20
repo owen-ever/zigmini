@@ -1,0 +1,57 @@
+{
+ "DoneClaim": {
+  "task": "5. 허용 스킬 manifest와 실제 적용 snapshot 연결 (attempt 2)",
+  "changed_files": [
+   "host/omo-bridge/agent-control.ts (attempt 1 + attempt 2: SKILL_BINDING_EVENT, skillBinding(), binding emits)",
+   "src/hub.ts (attempt 1; unchanged in attempt 2)",
+   "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch (new: skill-access.js, mcp/skills.js, mcp/index.js, agent-session.js)",
+   "test/fixtures/agent-isolation-candidate.manifest.json (test-only candidate: t05 patch + hashes)",
+   "test/fixtures/agent-control.ts (FakeExtension events)",
+   "test/unit/agent-web.test.ts (2 stale source pins replaced by the new menu source pins)",
+   "test/unit/agent-isolation-t05.guards.ts",
+   "test/unit/agent-isolation-t05.test.ts",
+   "test/mutation/agent-isolation-t05.test.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/{H,F,A,mutation,cleanup}.md, logs/, mutation-runs/",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/doneclaim-attempt-1.json (renamed), doneclaim.json",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (task-5 rows)"
+  ],
+  "tests": [
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t05.test.ts -> attempt-1 scratch tree exit 1, 20 pass / 5 fail (the 5 new guards; logs/fail-first-final.log); final tree exit 0, 25 pass / 0 fail (logs/final-t05.log)",
+   "same prefix, plan QA bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts -> exit 0, 44 pass / 0 fail (logs/qa-plan.log)",
+   "same prefix, bun test test/unit/agent-web.test.ts -> exit 0, 99 pass / 0 fail (logs/agent-web.log)",
+   "same prefix, bun test test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t04.test.ts -> exit 0, 43 pass / 0 fail (logs/t03-t04.log)",
+   "same prefix, todo-3 QA bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts -> exit 0, all pass (logs/qa-todo3.log)",
+   "same prefix, todo-6 QA bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts -> exit 1: T06-H, T06-F resume admission, T06-F provider send fail with HTTP 409; identical on the attempt-1 tree and on HEAD 862a1388 production files without t05 (pre-existing; logs/qa-todo6.log, a1tree-qa-todo6.log, head-qa-todo6.log)",
+   "same prefix, related unit set (test/unit/agent- hub manual-compact rotation thinking-scope forced-rotation compaction) -> exit 1, 1573 pass / 2 fail = pre-existing Q07-T8, Q07-T11 (logs/related-unit.log)",
+   "same prefix, bunx tsc --noEmit -> exit 0 (logs/tsc.log)",
+   "same prefix, bun run heavy mutation -- bun run test:mutation agent-isolation-t05 -> exit 0; gateway seed 536837799 12/12, engine seed 704414198 8/8, 0 survivors (attempt-2/mutation.md)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-5/attempt-2/A.md"
+  ],
+  "mutation": {
+   "new_cases": 6,
+   "sentinels": 5,
+   "seed": 536837799,
+   "engine_seed": 704414198,
+   "mutants": 20,
+   "survivors": 0
+  },
+  "cleanup": [
+   "processes left 0, test launchd labels left 0, own temp folders left 0 (temp root + 24 empty zgw-agent-skills-* moved to ~/.Trash/zgw-t05a2-temp-20261121-022938)",
+   "real-home writes from this task's early engine-guard runs (~/.senpi/agent extensions/, logs/mcp/, 1701 cache files) moved to ~/.Trash/zgw-t05a2-senpi-20261121-014329; 0 after the isolation fix",
+   "~/.zigmini entries newer than the marker: 10 listed (live gateway logs/data, git-guard pass records, heavy-slots), none opened, 0 attributable to this task"
+  ],
+  "risks": [
+   "Pre-existing, not caused and not masked: todo-6 QA T06-H / T06-F resume admission / T06-F provider send fail with HTTP 409 from /internal/agent-tools/request on HEAD 862a1388 too (same family as the Q07-T8/T11 409s). Owner: the orchestrator / todo 6.",
+   "Design decision: engine and gateway share the binding over the session's extension bus (pi.events, channel zgw.skill_binding), keyed by session id, and the engine fails closed: agent-control emits an empty binding at every session_start before binding, and a malformed list binds no skill. Rejected: a new extension API action (4 more engine files: loader/runner/session wiring) and serving snapshot bytes from the engine (the binding would carry bodies; refusal matches the gateway's 'changed' state). A session with no binding at all (main/work, or an agent session whose agent-control never emitted) keeps the engine default; agent sessions always load agent-control in the bridge.",
+   "A skill MCP server registered on an earlier turn from verified bound bytes stays registered after the file changes (the engine has no unload signal); that server is the applied declaration, and the changed one never registers.",
+   "A refused invocation throws SkillBindingError from the engine's expansion (like UnknownCommandError at the same point). On the queued (steer/followUp) path the input then gets no 'queued' disposition; the gateway's input check refuses changed skills first, so this is only the check/use race backstop.",
+   "Bodies with invalid UTF-8 never match their bound digest in the engine (it hashes the decoded text), so such a skill is refused (fail closed).",
+   "Process note: my first engine-guard runs wrote into ~/.senpi (Bun ignores a runtime HOME change). Cleaned and fixed (A.md); recorded so the verifier can check it.",
+   "Mutation evidence was produced on guard sha256 6705dfce...; the later teardown-only edit was not re-mutated because the shared mutation slot was held by another task (mutation.md has the reasoning)."
+  ]
+ }
+}

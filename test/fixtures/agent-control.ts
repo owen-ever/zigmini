@@ -56,6 +56,10 @@ export class FakeExtension implements Api {
 		emit: (name: string, data: unknown) => { this.emitted.push({ name, data }); },
 		handle: (name: string, handler: (data: unknown) => unknown) => { this.rpcHandlers.set(name, handler); },
 	};
+	/** pi.events, the session's extension bus: what was emitted, in order; `bus` also forwards it to a real engine bus a guard sets. */
+	readonly busEvents: { channel: string; data: unknown }[] = [];
+	bus: { emit(channel: string, data: unknown): void } | undefined;
+	readonly events = { emit: (channel: string, data: unknown) => { this.busEvents.push({ channel, data }); this.bus?.emit(channel, data); } };
 	active: string[] = [];
 	policy: Parameters<Api["registerFilesystemPolicy"]>[0] | undefined;
 	commands = [{ name: "skill:research", source: "skill" }, { name: "skill:unsafe", source: "skill" }];

@@ -1,0 +1,101 @@
+{
+  "target": "agent isolation todo 5: omo-5.1.51-agent-isolation-t05.patch binding intake (skill-access.js), bound MCP discovery (mcp/skills.js, mcp/index.js) and bound invocation expansion (agent-session.js)",
+  "seed": 704414198,
+  "suite": "engine",
+  "candidates": 39,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#return undefined;": "The last statement of skillResource; a block-bodied arrow function that ends without a return statement also returns undefined."
+  },
+  "ms": 40799,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#equality-flip#1#+                if (bound !== undefined && skillTextDigest(content) !== bound.digest)",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 195,
+      "operator": "equality-flip",
+      "before": "+                if (bound !== undefined && skillTextDigest(content) !== bound.digest)",
+      "after": "+                if (bound !== undefined && skillTextDigest(content) === bound.digest)",
+      "killedBy": "QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing: SkillBindingError: skill_changed: a",
+      "verdict": "killed",
+      "ms": 4445
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#equality-flip#1#+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "after": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry === null &&",
+      "killedBy": "QA-T05-A skill MCP discovery registers only the applied skills' bound declarations; a changed or non-allowed one registers none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4213
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#logical-flip#0#+            if (binding !== undefined && bound === undefined)",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 186,
+      "operator": "logical-flip",
+      "before": "+            if (binding !== undefined && bound === undefined)",
+      "after": "+            if (binding !== undefined || bound === undefined)",
+      "killedBy": "QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing: SkillBindingError: skill_not_applied: a",
+      "verdict": "killed",
+      "ms": 4708
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#equality-flip#0#+            const bound = binding === undefined ? undefined : boundSkill(binding, skill);",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "+            const bound = binding === undefined ? undefined : boundSkill(binding, skill);",
+      "after": "+            const bound = binding !== undefined ? undefined : boundSkill(binding, skill);",
+      "killedBy": "QA-T05-F an invocation whose skill file changes after the gateway's check is refused by the engine and expands nothing: SkillBindingError: skill_not_applied: a",
+      "verdict": "killed",
+      "ms": 4585
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#logical-flip#1#+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "after": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" || entry !== null &&",
+      "killedBy": "QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws: null is not an object (evaluating 'entry.name')",
+      "verdict": "killed",
+      "ms": 4294
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#logical-flip#1#+    if (typeof value !== \"object\" || value === null || typeof value.sessionId !== \"string\" || value.sessionId === \"\")",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 17,
+      "operator": "logical-flip",
+      "before": "+    if (typeof value !== \"object\" || value === null || typeof value.sessionId !== \"string\" || value.sessionId === \"\")",
+      "after": "+    if (typeof value !== \"object\" || value === null && typeof value.sessionId !== \"string\" || value.sessionId === \"\")",
+      "killedBy": "QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws: null is not an object (evaluating 'value.sessionId')",
+      "verdict": "killed",
+      "ms": 4283
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#logical-flip#1#+                if (skills.length > 0 || (binding !== undefined && !preview)) {",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "+                if (skills.length > 0 || (binding !== undefined && !preview)) {",
+      "after": "+                if (skills.length > 0 || (binding !== undefined || !preview)) {",
+      "killedBy": "QA-T05-A skill MCP discovery registers only the applied skills' bound declarations; a changed or non-allowed one registers none: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 4362
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch#logical-flip#2#+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "file": "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null &&",
+      "after": "+    const wellFormed = Array.isArray(value.skills) && value.skills.every((entry) => typeof entry === \"object\" && entry !== null ||",
+      "killedBy": "QA-T05-F a malformed applied manifest on the bus is ignored without a session, or binds no skill, and never throws: null is not an object (evaluating 'entry.name')",
+      "verdict": "killed",
+      "ms": 4377
+    }
+  ],
+  "survivors": []
+}
