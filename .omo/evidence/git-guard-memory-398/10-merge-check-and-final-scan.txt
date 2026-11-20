@@ -1,0 +1,11 @@
+HEAD 22c55dd944038f3f8ef490d7c3d60ddb67efd15b
+origin/dev 1021f6fd2350e80d5842d4dd928f8373fd4a14fd
+command: zigmini merge-check --tested f06231111811bf765e635719c68f13b57f0917e6 --target origin/dev
+exit 0
+MERGE_CHECK_SUMMARY {"verdict":"docs_only","files":7,"docs":7,"code":[]}
+다시 시험하지 않아도 됩니다. dev 머지 전 zigmini scan은 그대로 합니다.
+
+command: ~/.bun/bin/zigmini scan <worktree>
+exit 0
+SECURITY_FINDING_COUNTS {"total":0,"byRule":{}}
+SECURITY_SCAN_SUMMARY {"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":0,"byRule":{}},"allowedRepo":0,"hashes":16}

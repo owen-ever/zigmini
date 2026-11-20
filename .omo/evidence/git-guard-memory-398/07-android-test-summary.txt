@@ -1,0 +1,8 @@
+tested commit f06231111811bf765e635719c68f13b57f0917e6 (branch fix/git-guard-memory-exempt-06c35b6c = origin/dev e4acd06e + this work), clean env (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG), heavy slots
+command: bun run heavy android -- ./android/build.sh test
+exit 0
+> Task :app:testDebugUnitTest
+> Task :core:testClasses
+> Task :core:test
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 2m 40s

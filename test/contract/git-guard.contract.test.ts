@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { DecisionInfo, DecisionUpdatedData, Envelope } from "../../src/protocol.ts";
 import { guardDirs, guardEnv } from "../../src/security/git-guard.ts";
 import { cleanupInbox, startInboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
@@ -11,7 +11,8 @@ import { freePort } from "./harness.ts";
 // Work 4e1eada5 end to end: an isolated gateway, the real bridge (git guard extension and session hooks) and the native
 // engine with a scripted model. Main tries to commit a file with a baseline value: the commit is refused, the inbox gets
 // the git guard card, and the "proceed this time" answer reaches main and lets the same content through once. A clean
-// commit passes.
+// commit passes. Improvement 398: the same value committed in the engine's memory store (OMO_MEMORY_HOME of the harness)
+// passes without a card, through the bash tool (PreToolUse and hook) and straight from the engine process (hook only).
 
 const ROOT = join(import.meta.dir, "..", "..");
 const TERM = "zz-guard-e2e-4e1e";
@@ -29,9 +30,8 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 	const closedPort = String(freePort());
 	const gitEnv = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid",
 		GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
-	const repo = (name: string, content: string) => {
-		const dir = join(temp, name);
-		mkdirSync(dir);
+	const repo = (name: string, content: string, dir = join(temp, name)) => {
+		mkdirSync(dir, { recursive: true });
 		const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, env: { ...process.env, ...gitEnv } });
 		git("init", "-q", "-b", "dev");
 		writeFileSync(join(dir, "README.md"), "fixture\n");
@@ -112,6 +112,25 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		await doneClean;
 		expect(execFileSync("git", ["-C", clean, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("e2e");
 		evidence.clean = { committed: true };
+
+		// The harness gives the bridge OMO_MEMORY_HOME=<root>/omo-memory; the engine's memory store lives under it.
+		const memoryRoot = join(dirname(server.harness.home), "omo-memory");
+		const denials = () => existsSync(join(state, "denials")) ? readdirSync(join(state, "denials")).length : 0;
+		const cardsBefore = socket.events.filter((e) => String((decisionOf(e)?.payload as { title?: unknown } | undefined)?.title ?? "").startsWith("Git security check:")).length;
+		const denialsBefore = denials();
+		for (const [id, direct] of [["memtool", false], ["memdirect", true]] as const) {
+			const store = repo(id, `fact ${TERM}\n`, join(memoryRoot, "agents", `e2e-${id}`, "repo"));
+			const done = server.waitRpc(`${id} turn done`, (e) => e.type === "message_end" &&
+				JSON.stringify(e.message ?? "").includes(`ZGW_GIT_GUARD_DONE ${id} `), server.rpcEvents.length, 90_000);
+			socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_GIT_GUARD_E2E ${id} ${store}${direct ? " direct" : ""}` } }));
+			const said = JSON.stringify((await done).message ?? "");
+			expect(said).toContain(`ZGW_GIT_GUARD_DONE ${id} ran`);
+			expect(execFileSync("git", ["-C", store, "log", "--format=%s", "-n", "1"], { encoding: "utf8" }).trim()).toBe("e2e");
+		}
+		const cardsAfter = socket.events.filter((e) => String((decisionOf(e)?.payload as { title?: unknown } | undefined)?.title ?? "").startsWith("Git security check:")).length;
+		expect(cardsAfter).toBe(cardsBefore);
+		expect(denials()).toBe(denialsBefore);
+		evidence.memoryStore = { bashTool: "ran", engineProcess: "ran", newCards: cardsAfter - cardsBefore, newDenials: denials() - denialsBefore };
 		allowing = false;
 		console.log(`GIT_GUARD_E2E ${JSON.stringify(evidence)}`);
 		void allowPermissions;

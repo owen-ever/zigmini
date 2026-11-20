@@ -2,7 +2,9 @@ import { appendFileSync } from "node:fs";
 
 // Deterministic provider for the git guard contract test (work 4e1eada5). "ZGW_GIT_GUARD_E2E <id> <repo>" asks for one eval
 // cell that runs `git -C <repo> commit -m e2e` through tool.bash (the engine offers bash only inside eval), as a real
-// model does; after its result the model answers "ZGW_GIT_GUARD_DONE <id> <kind>".
+// model does; after its result the model answers "ZGW_GIT_GUARD_DONE <id> <kind>". "ZGW_GIT_GUARD_E2E <id> <repo> direct" runs the
+// same commit straight from the eval cell (Bun.$ with the engine's environment, no bash tool), the way the engine's own
+// memory code runs git: only the session hook sees it (improvement 398).
 // The guard's follow-up message to main ("[git guard] ...") is answered with "ZGW_GIT_GUARD_FOLLOWUP".
 
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
@@ -25,17 +27,19 @@ function reply(messages: Message[]): string {
 	const lastUser = [...messages].reverse().find((message) => message.role === "user");
 	const userText = text(lastUser);
 	if (userText.includes("[git guard]")) return say("ZGW_GIT_GUARD_FOLLOWUP");
-	const ask = /ZGW_GIT_GUARD_E2E (\S+) (\S+)/.exec(userText);
+	const ask = /ZGW_GIT_GUARD_E2E (\S+) (\S+)( direct)?/.exec(userText);
 	if (!ask) return say("ok");
 	const callId = `gg_${ask[1]}`;
 	const result = messages.find((message) => message.role === "tool" && message.tool_call_id === callId);
 	if (!result) {
-		const code = `try { const r = await tool.bash({ command: ${JSON.stringify(`git -C ${ask[2]} commit -m e2e`)} }); print("RAN " + JSON.stringify(r)); } catch (e) { print("ERR " + String(e && e.message || e)); }`;
+		const code = ask[3]
+			? `const r = await Bun.$\`git -C ${ask[2]} commit -q -m e2e\`.nothrow().quiet(); print("EXIT " + r.exitCode + " " + r.stderr.toString());`
+			: `try { const r = await tool.bash({ command: ${JSON.stringify(`git -C ${ask[2]} commit -m e2e`)} }); print("RAN " + JSON.stringify(r)); } catch (e) { print("ERR " + String(e && e.message || e)); }`;
 		return chunk({ role: "assistant", tool_calls: [{ index: 0, id: callId, type: "function",
 			function: { name: "eval", arguments: JSON.stringify({ language: "js", summary: "git commit", code }) } }] }, null) + chunk({}, "tool_calls");
 	}
 	const body = text(result);
-	const kind = body.includes("GIT_GUARD_BLOCKED") ? "blocked" : body.includes("GIT_GUARD_BYPASS") ? "bypass" : "ran";
+	const kind = body.includes("GIT_GUARD_BLOCKED") ? "blocked" : body.includes("GIT_GUARD_BYPASS") ? "bypass" : /EXIT [1-9]/.test(body) ? "failed" : "ran";
 	return say(`ZGW_GIT_GUARD_DONE ${ask[1]} ${kind}`);
 }
 

@@ -199,6 +199,9 @@
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 | 399 | [Git 보안검사의 거부 카드가 커밋하지 않은 관계없는 도구 호출에 붙고, 다른 경로의 거부도 가져감](#399-git-보안검사의-거부-카드가-커밋하지-않은-관계없는-도구-호출에-붙고-다른-경로의-거부도-가져감) | 미착수 | 미정 | 미배정 |
 | 401 | [작업 세션의 Git 보안검사 카드는 답해도 수신 확인이 안 되어 다시 확인만 남고, 다시 확인하면 풀 방법이 없음](#401-작업-세션의-git-보안검사-카드는-답해도-수신-확인이-안-되어-다시-확인만-남고-다시-확인하면-풀-방법이-없음) | 미착수 | 미정 | 미배정 |
+| 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -367,6 +370,33 @@
   2. 답을 이미 받은 확장 대화상자 카드에는 "다시 확인"을 허용하지 않거나, recheck 명령에 "이미 답을 받아 소비함"으로 닫는 보고 형식을 둡니다.
   3. 1번만 고쳐도 새 카드는 막을 수 있습니다. 이미 "검토 필요"로 남은 카드를 어떻게 닫을지는 따로 정합니다.
 
+### 403. scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/security-scan-cli.test.ts`가 24개 중 23개만 잡았습니다. 살아남은 변이는 `src/cli/scan.ts:286`의 `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` 문장을 지운 것입니다. 같은 시드로 깨끗한 origin/dev(`1021f6fd`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 해시 동기화 대상이 일반 파일이 아닐 때(예: 폴더) 거부하는 경우를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 변이 시험만 실패합니다. 제품 동작의 결함인지는 확인하지 않았습니다(추정: 아님). 이 시드가 뽑히면 dev 머지 전 `test:mutation`이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
+
+### 404. agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-model-web.test.ts`의 command21 header 묶음이 14개 중 13개만 잡았습니다. 살아남은 변이는 `web/app.js:2131`의 `if (!following && !selected)`를 `||`로 바꾼 것입니다. 같은 묶음의 변이 4개는 10초 안에 판정이 나지 않아(타임아웃) 잡은 것으로 셌습니다. 같은 시드로 깨끗한 origin/dev(`1021f6fd`)에서도 같은 결과입니다.
+- **원인(추정):** 감시 시험이 "전역 모델 따르기" 상태에서 선택 값이 있을 때 자리표시 항목이 붙지 않는 경우를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 변이 시험만 실패합니다(추정). 이 시드가 뽑히면 dev 머지 전 `test:mutation`이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
+
+### 405. agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 `bun run test:all` 뒤 `git status`.
+- **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
+- **원인(추정):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄은 확인하지 않았습니다.
+- **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
+
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
 - **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
@@ -383,6 +413,7 @@
 - **원인(추정):** 감시 시험이 새로 만든 저장 줄(lane)의 처음 `saved` 값이 화면 표시나 저장 흐름에 주는 차이를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **추가 재현(2026-11-20 KST, 작업 `06c35b6c`):** 시드 `1177436319`에서도 같은 변이가 살아남습니다. 깨끗한 origin/dev(`1021f6fd`)에서도 같습니다(작업 `06c35b6c` 증거 `09-mutation-failures-on-clean-dev.txt`).
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
@@ -1752,7 +1783,7 @@
 | 372 | [작업 상태 카드 hover 내용을 생략 없이 전부 표시](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시) | 미착수 | 미정 | 미배정 |
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
-| 398 | [에이전트 기억 저장소의 git commit·push를 Git 보안검사에서 빼기](#398-에이전트-기억-저장소의-git-commitpush를-git-보안검사에서-빼기) | 수정 중 | 미정 | 수정 작업 06c35b6c |
+| 398 | [에이전트 기억 저장소의 git commit·push를 Git 보안검사에서 빼기](#398-에이전트-기억-저장소의-git-commitpush를-git-보안검사에서-빼기) | 수정 완료·배포 대기 | 다음 beta | 수정 작업 06c35b6c |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
 
 ### 398. 에이전트 기억 저장소의 git commit·push를 Git 보안검사에서 빼기
@@ -1792,7 +1823,14 @@
   4. **알려진 위험(push 예외):** 지금은 원격이 없어 값이 맥 밖으로 나가지 않습니다(위 7). 나중에 기억 저장소에 원격(예: 기억 동기화)을 붙이면 `notes/facts` 같은 파일의 값이 검사 없이 밖으로 나갈 수 있습니다. 대책 후보(결정 아님): 원격이 생기면 main에 알림, 원격 주소가 이 맥 밖이면 push 예외를 끔.
   5. **설정 화면 설명 문구:** `web/i18n/main.js:417-420`(`settings.security.repo.summary`, `settings.security.repo.detail`, 영어·한국어)에 "에이전트 기억 저장소는 검사하지 않습니다"를 넣습니다. 앱 설정에 같은 문구가 있는지는 확인하지 않았습니다(모름). `docs/security-check.md`와 사용 설명서의 Git 보안검사 설명도 함께 고칩니다.
   6. **시험:** 기억 루트 아래 저장소의 commit·push는 통과하고, 루트 밖·심볼릭 링크·이름만 같은 저장소는 계속 검사하는 시험을 넣습니다. 고치기 전에 실패하는지 확인합니다.
-- **담당 / 예정 버전 / 상태:** 수정 작업 06c35b6c("수정: 엔진 기억 저장소를 Git 보안검사 기본 예외로 처리") / 미정 / 수정 중.
+- **구현(작업 06c35b6c, 2026-11-20):**
+  1. (확인됨, 코드와 실행) 기억 루트의 근거: 브리지는 엔진을 자기 환경에 PATH·에이전트 폴더·thinking 범위 변수만 더해 띄웁니다(`host/omo-bridge/bridge.ts` `engineEnv`). 엔진 memory-core는 기억 루트를 `OMO_MEMORY_HOME`(빈 값이 아니면 세션 폴더 기준 resolve), 없으면 `os.homedir()/.omo/memory`로 구합니다(`omo.js`와 `memory-run-supervisor.mjs`의 같은 함수, `bin/lib/doctor.js` `memoryRoot` 주석). 엔진을 띄우는 Bun의 `os.homedir()`는 `HOME`을 읽습니다(`env HOME=<임시> bun -e` 실행으로 확인). 그래서 브리지가 엔진에 주는 환경 그대로 `engineMemoryRoot`(`src/security/git-guard.ts`)를 계산해 가드 환경 변수 `ZGW_GIT_GUARD_MEMORY_ROOT`로 엔진에 넘깁니다. 상대 경로 `OMO_MEMORY_HOME`은 세션마다 루트가 달라서 예외를 주지 않습니다. 사용자 이름이나 홈 경로는 코드에 고정하지 않습니다.
+  2. (확인됨, 코드) 두 검사 경로가 같은 판정 `inMemoryStore`를 씁니다. 확장의 실행 전 검사는 엔진 자기 환경의 값을, 세션 git 훅(`runHook`)은 git이 물려준 엔진 환경의 값을 읽습니다. 판정은 `git rev-parse --show-toplevel`과 `--git-common-dir`를 실제 경로로 바꾼 뒤, 둘 다 기억 루트의 실제 경로 아래일 때만 참입니다. 실패하면 거짓(원래대로 검사)입니다. 예외여도 저장소 원래 훅은 그대로 실행합니다. `--no-verify` 등 우회 거부와 설정 스위치는 바꾸지 않았습니다.
+  3. (확인됨, 코드) 명령줄에서 이 변수를 바꿔 다른 저장소가 예외를 받는 길은 우회로 거부합니다(`memory_root_environment`, bash·eval 모두).
+  4. 후보 중 하지 않은 것: `agents/<에이전트>/repo` 모양으로 좁히기, 기억 루트 쓰기 보호, 예외 통과 로그, 원격이 생기면 push 예외 끄기. 세션이 기억 루트 안에 새 저장소를 만들면 예외를 받는 점과 push 예외의 위험은 남아 있습니다. 사용자 지정 예외 위치(기록 작업 6d40885a)와 함께 다시 봅니다.
+  5. 문구: 설정 화면 설명(웹 `settings.security.repo.detail`, 앱 `settings.outputCheck.detail`, 한국어·영어), 사용 설명서의 "Git 보안검사 가드", README에 예외와 push 위험을 썼습니다. `docs/security-check.md`에는 Git 보안검사 설명이 없어 고치지 않았습니다.
+  6. 시험: `test/unit/git-guard-memory.test.ts`(실제 git·훅·scan), `test/unit/git-guard.guards.ts`(뮤테이션 감시), `test/contract/git-guard.contract.test.ts`(격리 게이트웨이의 실제 엔진이 기억 저장소에 커밋, 카드 0건). 고치기 전 코드에서 기억 저장소 commit·push가 거부되는 것을 먼저 확인했습니다(`.omo/evidence/git-guard-memory-398/`).
+- **담당 / 예정 버전 / 상태:** 수정 작업 06c35b6c("수정: 엔진 기억 저장소를 Git 보안검사 기본 예외로 처리") / 다음 beta / 수정 완료·배포 대기.
 - **근거:** 위 파일:줄(dev `8f025554`), 엔진 `~/.zigmini/omo/5.1.51-zgw.8/node_modules/omo-ai/plugin/extensions/`의 `omo-memory-commands.js`·`omo.js`(압축 코드라 줄 번호 없음, 함수 이름으로 찾음), 작업 `8a5b5044` 세션 기록(2026-11-20 08:56:44Z eval 시작, 09:07:44Z 결과), 기억 저장소 git 기록(읽기만), `~/.zigmini/logs/updater.log`(07:35:06Z), main 확인(기억 저장소 24개 원격 없음, 설치본 1.1.1-beta의 값 단위 예외), 운영자 결정 두 건(main 전달, 작업 3d11e3c8 명령 2·4).
 
 ### 400. Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가

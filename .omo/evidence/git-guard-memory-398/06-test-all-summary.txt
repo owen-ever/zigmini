@@ -1,0 +1,55 @@
+tested commit f06231111811bf765e635719c68f13b57f0917e6 (branch fix/git-guard-memory-exempt-06c35b6c = origin/dev e4acd06e + this work), clean env (env -i HOME PATH USER LOGNAME SHELL TMPDIR LANG), heavy slots
+command: bun run heavy test -- bun run test:all
+exit 0 (tsc, unit split, contract split; only result lines kept)
+TEST_SPLIT contract engine $TMPDIR/zgw-contract-engine/5.1.51-c636fa0e7e199221/omo/5.1.51-zgw.8/node_modules/.bin/omo
+ 5435 pass
+ 0 fail
+Ran 5435 tests across 329 files. [327.62s]
+TEST_SPLIT shared files=329 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.72s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [686.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [155.85s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [58.65s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=329 alone=4 failed=none
+TEST_SPLIT contract engine $TMPDIR/zgw-contract-engine/5.1.51-c636fa0e7e199221/omo/5.1.51-zgw.8/node_modules/.bin/omo
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [5.29s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [5.05s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [6.07s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [5.66s]
+ 300 pass
+ 0 fail
+Ran 301 tests across 95 files. [1123.20s]
+TEST_SPLIT shared files=95 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [15.80s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [17.54s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [53.75s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=95 alone=3 failed=none

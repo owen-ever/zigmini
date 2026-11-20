@@ -1,0 +1,75 @@
+command: bun test test/unit/git-guard-memory.test.ts test/unit/git-guard.test.ts test/unit/settings-i18n-web.test.ts test/unit/generation-snapshot-load.test.ts (clean env, fixed src)
+exit 0
+bun test v1.4.2 (744846f84)
+
+test/unit/settings-i18n-web.test.ts:
+(pass) settings i18n guard: a-switch-carries-its-state-in-aria-checked-and-the-info-icon-keeps-the-full-text-as-its-tip [0.47ms]
+(pass) settings i18n guard: dates-use-the-korean-locale-only-for-the-korean-ui [0.07ms]
+(pass) settings i18n guard: formal-tool-rows-read-known-statuses-and-tools-from-the-dictionary-and-fall-back-to-the-gateway-text [0.46ms]
+(pass) settings i18n guard: the-formal-verification-group-stays-hidden-until-the-concurrency-work-shows-it-again [0.04ms]
+(pass) settings i18n guard: showing-the-formal-verification-group-sets-the-hidden-attribute-of-its-section [0.13ms]
+(pass) settings i18n guard: the-install-control-of-a-tool-row-follows-its-status [0.13ms]
+(pass) settings i18n guard: an-older-formal-state-never-replaces-a-newer-one [0.17ms]
+(pass) settings i18n guard: a-tool-row-shows-install-only-for-a-not-installed-or-failed-tool-and-locks-its-controls-while-an-install-runs [0.99ms]
+(pass) settings i18n guard: pressing-install-posts-to-the-tool-install-path-and-a-refusal-is-reported-with-the-returned-state [0.42ms]
+(pass) settings i18n guard: the-language-is-read-before-the-first-render-and-applied-only-when-it-is-a-known-other-language [0.39ms]
+(pass) settings i18n guard: saving-the-language-puts-it-applies-the-answer-and-a-refused-value-is-reported-without-switching [0.31ms]
+(pass) settings i18n guard: the-mic-send-and-connection-texts-follow-their-state-in-the-ui-language [0.55ms]
+(pass) the message check and the output check are role=switch buttons with a label, a 1-2 line summary and an info icon holding the full description [0.46ms]
+(pass) the formal verification group is only a title over the tools list; the master switch, its info icon, its summary, the busy mark and the status line are gone [0.96ms]
+(pass) the stylesheet draws a switch from aria-checked with the existing tokens, and the info icon and the last-sent prefix follow [0.17ms]
+(pass) the settings have a Language select that app.js fills from UI_LANGUAGES, saves with PUT /api/settings/language, reads before the first render and follows ui-language.updated [0.40ms]
+(pass) a language change redraws every text app.js owns, and an open manual reloads in the new language [0.47ms]
+(pass) index.html and app.js carry no hard-coded Korean outside comments, every key they name exists in both languages, and dates use the UI locale [2.32ms]
+
+test/unit/generation-snapshot-load.test.ts:
+(pass) bug 392 guard: the-bridge-entry-loads-from-a-generation-snapshot [100.36ms]
+(pass) bug 392 guard: the-gateway-entry-loads-from-a-generation-snapshot [118.28ms]
+(pass) bug 392 guard: the-bridge-extensions-and-the-git-guard-hook-resolve-inside-a-generation-snapshot [80.16ms]
+(pass) bug 392 guard: zigmini-scan-loads-from-a-generation-snapshot [404.93ms]
+
+test/unit/git-guard-memory.test.ts:
+(pass) a commit with a baseline value in the engine memory store passes the session hook [349.90ms]
+(pass) a push of a value from the engine memory store passes the session hook [439.47ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [357.61ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [167.06ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [187.88ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [499.39ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [160.44ms]
+(pass) the repository's own hook still runs in the memory store, and no denial is written [172.40ms]
+(pass) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [263.21ms]
+
+test/unit/git-guard.test.ts:
+(pass) git guard guard: bypass-commands-are-refused [0.52ms]
+(pass) git guard guard: ordinary-commands-pass [0.10ms]
+(pass) git guard guard: eval-code-bypass-words [0.10ms]
+(pass) git guard guard: commit-plans-scan-plain-commits-only [0.12ms]
+(pass) git guard guard: scan-exit-codes-map-to-outcomes [0.04ms]
+(pass) git guard guard: session-git-environment-round-trips [0.06ms]
+(pass) git guard guard: engine-memory-root-follows-the-engine-environment [0.04ms]
+(pass) git guard guard: memory-root-environment-is-a-way-around [0.04ms]
+(pass) git guard guard: memory-store-is-the-real-root-only [321.47ms]
+(pass) git guard guard: push-input-and-scopes [0.21ms]
+(pass) git guard guard: state-approval-is-used-once-and-passes-expire [1.34ms]
+(pass) git guard guard: card-shows-rules-locations-and-choices [0.15ms]
+(pass) git guard guard: scan-guard-scopes-parse [0.20ms]
+(pass) a clean commit passes the guard hook and the repository's own pre-commit hook still runs [312.78ms]
+(pass) a commit with a baseline value is refused with rule, location and count, never the value [209.11ms]
+(pass) commit -a is checked with the content it really records [184.21ms]
+(pass) the output check switch off lets the commit pass (scan exit 4) [234.38ms]
+(pass) a scan that cannot run (no baseline, exit 3) refuses the commit as a failed check [173.47ms]
+(pass) a push is refused when a middle commit added a value that the next commit removed [438.45ms]
+(pass) a clean push passes and the repository's own pre-push hook gets the same input [350.82ms]
+(pass) content that already passed is not scanned again by the hook (one check per content) [144.57ms]
+(pass) a one-time approval lets exactly one hook run through [270.63ms]
+(pass) the stall limit ends a scan with no progress; steady progress outlives it; the total limit still ends it [3467.55ms]
+(pass) the real scan CLI reports progress lines for the staged scope [149.52ms]
+(pass) PreToolUse refuses a way around the guard before git runs [0.21ms]
+(pass) PreToolUse scans a work commit: refusal shows the card, a proceed answer approves once for the hook [364.81ms]
+(pass) main is refused at once; its card answer arrives later as a follow-up message [173.52ms]
+(pass) a refusal by the session hook (push, eval scripts) becomes the same card through the tool result [0.58ms]
+
+ 59 pass
+ 0 fail
+ 1211 expect() calls
+Ran 59 tests across 4 files. [10.21s]

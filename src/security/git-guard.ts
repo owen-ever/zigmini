@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
@@ -15,6 +15,7 @@ import { rangeEntries, stagedEntries, type BlobEntry } from "./repo-scan.ts";
  * Both run `zigmini scan` on the files the commit or the push adds (scopes staged and range), never history. A finding
  * refuses the command; a scan that cannot finish (exit 2 or 3, a stall, the total limit) refuses it as "check failed";
  * the output check switch off (exit 4) lets it pass. The same content is scanned once: a pass is cached by content key.
+ * The engine's own memory store is not checked (improvement 398, operator decision): see inMemoryStore.
  */
 
 export const STALL_MS = 60_000;
@@ -231,6 +232,7 @@ function closing(text: string, open: number): number {
 const WRAPPERS = new Set(["command", "exec", "nohup", "time", "sudo", "nice", "builtin", "caffeinate"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const GIT_ENV = /\bGIT_CONFIG_(?:COUNT|KEY_\d*|VALUE_\d*|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
+const MEMORY_ENV = /\bZGW_GIT_GUARD_MEMORY_ROOT\b/;
 const HOOKS_KEY = /^core\.hookspath(?:=|$)/i;
 const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--list-cmds", "--attr-source"]);
 
@@ -336,6 +338,7 @@ const WRITERS = /(?:^|[\s;&|(])(?:rm|rmdir|mv|cp|ln|chmod|chown|chflags|trash|te
 /** The rule a command breaks to get around the guard, or null (operator decision 9: stop mistakes, as far as possible). */
 export function bypassReason(command: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
 	if (GIT_ENV.test(command)) return "git_config_environment";
+	if (MEMORY_ENV.test(command)) return "memory_root_environment";
 	for (const segment of command.split(/[;\n]|&&|\|\|/)) {
 		if (guardForms(guardDirs, home).some((form) => segment.includes(form)) && WRITERS.test(segment)) return "guard_files_changed";
 	}
@@ -352,6 +355,7 @@ export function bypassReason(command: string, guardDirs: readonly string[], home
 /** An eval cell cannot be parsed as shell, so only the plain words of a way around the guard are refused there. */
 export function evalBypassReason(code: string, guardDirs: readonly string[], home = process.env.HOME ?? ""): string | null {
 	if (GIT_ENV.test(code)) return "git_config_environment";
+	if (MEMORY_ENV.test(code)) return "memory_root_environment";
 	if (/--no-verify\b/.test(code) && /\bgit\b/.test(code)) return "no_verify";
 	if (/core\.hookspath/i.test(code)) return "hooks_path_override";
 	if (guardForms(guardDirs, home).some((form) => code.includes(form))) return "guard_files_changed";
@@ -458,6 +462,36 @@ export function pushTarget(repo: string, remote: string, updates: readonly PushU
 export const GUARD_ENV_STATE = "ZGW_GIT_GUARD_STATE";
 export const GUARD_ENV_BASE = "ZGW_GIT_GUARD_BASE_COUNT";
 export const GUARD_ENV_PACKAGE = "ZGW_GIT_GUARD_PACKAGE";
+export const GUARD_ENV_MEMORY = "ZGW_GIT_GUARD_MEMORY_ROOT";
+
+/**
+ * The memory root of an engine started with `env` (improvement 398), the way the engine computes it (omo-ai memory-core,
+ * engine 5.1.51-zgw.8): OMO_MEMORY_HOME when it is not blank, else <home>/.omo/memory, where the home is os.homedir(),
+ * which reads HOME. The engine resolves a relative OMO_MEMORY_HOME against each session's folder, so such a value has no
+ * single root and gets none (null: no exemption). No HOME gives none too.
+ */
+export function engineMemoryRoot(env: Readonly<Record<string, string | undefined>>): string | null {
+	const override = env.OMO_MEMORY_HOME;
+	if (override !== undefined && override.trim() !== "") return isAbsolute(override) ? resolve(override) : null;
+	const home = env.HOME;
+	return home !== undefined && isAbsolute(home) ? join(home, ".omo", "memory") : null;
+}
+
+/**
+ * The repository at `repo` is the engine's memory store (improvement 398): its work tree top and its common git folder,
+ * both with symbolic links resolved, are inside the memory root (or are it). So a symbolic link, a ".." path, a copied
+ * name or a worktree of another repository placed in the root gets no exemption. Any failure is false: checked as before.
+ */
+export function inMemoryStore(repo: string, root: string | null | undefined, env: NodeJS.ProcessEnv): boolean {
+	if (!root || !isAbsolute(root)) return false;
+	try {
+		const base = realpathSync(root);
+		const inside = (path: string) => path === base || path.startsWith(`${base}/`);
+		const top = realpathSync(git(repo, ["rev-parse", "--show-toplevel"], env));
+		const common = realpathSync(resolve(top, git(top, ["rev-parse", "--git-common-dir"], env)));
+		return inside(top) && inside(common);
+	} catch { return false; }
+}
 
 export function guardDirs(home: string): { readonly hooks: string; readonly state: string } {
 	return { hooks: join(home, "git-guard", "hooks"), state: join(home, "git-guard", "state") };
@@ -466,13 +500,14 @@ export function guardDirs(home: string): { readonly hooks: string; readonly stat
 /**
  * Environment entries that point the engine's git at the guard hooks. Command-scope config (GIT_CONFIG_COUNT) wins over
  * every config file, so repository and user settings stay as they are; an existing parent COUNT keeps its entries.
+ * The engine's memory root (engineMemoryRoot) goes with them, empty when unknown, so an inherited value never stays.
  */
-export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string): Record<string, string> {
+export function guardEnv(parent: Readonly<Record<string, string | undefined>>, hooks: string, state: string, packageRoot: string, memoryRoot: string | null = null): Record<string, string> {
 	const base = Number.parseInt(parent.GIT_CONFIG_COUNT ?? "0", 10);
 	const count = Number.isSafeInteger(base) && base > 0 ? base : 0;
 	return {
 		GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: "core.hooksPath", [`GIT_CONFIG_VALUE_${count}`]: hooks,
-		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot,
+		[GUARD_ENV_BASE]: String(count), [GUARD_ENV_STATE]: state, [GUARD_ENV_PACKAGE]: packageRoot, [GUARD_ENV_MEMORY]: memoryRoot ?? "",
 	};
 }
 
@@ -486,7 +521,7 @@ export function withoutGuardEnv(env: Readonly<Record<string, string | undefined>
 	delete copy[`GIT_CONFIG_VALUE_${count}`];
 	if (count > 0) copy.GIT_CONFIG_COUNT = String(count);
 	else delete copy.GIT_CONFIG_COUNT;
-	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE]) delete copy[key];
+	for (const key of [GUARD_ENV_BASE, GUARD_ENV_STATE, GUARD_ENV_PACKAGE, GUARD_ENV_MEMORY]) delete copy[key];
 	return copy;
 }
 
@@ -533,12 +568,13 @@ function runOriginalHook(file: string, args: readonly string[], input: string, e
 /**
  * A guard hook run: scan unless the same content passed or the user approved it once, refuse on a finding or a failed
  * check (writing the denial for the extension's card), then run the repository's own hook with the guard env removed.
+ * The engine's memory store (the root the bridge put in the engine's environment) is not scanned (improvement 398).
  */
 export async function runHook(name: string, args: readonly string[], input: string, env: NodeJS.ProcessEnv, cwd: string, deps: HookDeps): Promise<{ code: number; message: string }> {
 	const stateDir = env[GUARD_ENV_STATE];
 	const plain = withoutGuardEnv(env) as NodeJS.ProcessEnv;
 	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
-	if (name === "pre-commit" || name === "pre-push") {
+	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
 		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
 			const denial: GuardDenial = { key, mode: name === "pre-push" ? "push" : "commit", repoName: basename(top), outcome, at: (deps.now ?? Date.now)() };
 			state?.recordDenial(denial);

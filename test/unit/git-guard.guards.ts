@@ -1,7 +1,8 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as ScanModule from "../../src/cli/scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -87,7 +88,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "session-git-environment-round-trips", run: ({ guard }) => {
 		const fresh = guard.guardEnv({}, "/h", "/s", "/p");
 		deepStrictEqual(fresh, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: "/h",
-			ZGW_GIT_GUARD_BASE_COUNT: "0", ZGW_GIT_GUARD_STATE: "/s", ZGW_GIT_GUARD_PACKAGE: "/p" });
+			ZGW_GIT_GUARD_BASE_COUNT: "0", ZGW_GIT_GUARD_STATE: "/s", ZGW_GIT_GUARD_PACKAGE: "/p", ZGW_GIT_GUARD_MEMORY_ROOT: "" });
+		strictEqual(guard.guardEnv({}, "/h", "/s", "/p", "/u/.omo/memory").ZGW_GIT_GUARD_MEMORY_ROOT, "/u/.omo/memory");
+		strictEqual(guard.guardEnv({ ZGW_GIT_GUARD_MEMORY_ROOT: "/stale" }, "/h", "/s", "/p").ZGW_GIT_GUARD_MEMORY_ROOT, "");
+		deepStrictEqual(guard.withoutGuardEnv({ ...guard.guardEnv({}, "/h", "/s", "/p", "/m"), PATH: "/bin" }), { PATH: "/bin" });
 		const parent = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.name", GIT_CONFIG_VALUE_0: "x", PATH: "/bin" };
 		const added: Record<string, string | undefined> = { ...parent, ...guard.guardEnv(parent, "/h", "/s", "/p") };
 		strictEqual(added.GIT_CONFIG_COUNT, "2");
@@ -96,6 +100,54 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(guard.withoutGuardEnv({ ...fresh, PATH: "/bin" }), { PATH: "/bin" });
 		deepStrictEqual(guard.withoutGuardEnv({ PATH: "/bin", GIT_CONFIG_COUNT: "1" }), { PATH: "/bin", GIT_CONFIG_COUNT: "1" });
 		for (const bad of ["-1", "x", ""]) strictEqual(guard.guardEnv({ GIT_CONFIG_COUNT: bad }, "/h", "/s", "/p").GIT_CONFIG_KEY_0, "core.hooksPath", bad);
+	} },
+	{ name: "engine-memory-root-follows-the-engine-environment", run: ({ guard }) => {
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u" }), "/u/.omo/memory");
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u", OMO_MEMORY_HOME: "/m" }), "/m");
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u", OMO_MEMORY_HOME: "/m/x/../n" }), "/m/n");
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u", OMO_MEMORY_HOME: "  " }), "/u/.omo/memory");
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u", OMO_MEMORY_HOME: "" }), "/u/.omo/memory");
+		strictEqual(guard.engineMemoryRoot({ HOME: "/u", OMO_MEMORY_HOME: "memory" }), null);
+		strictEqual(guard.engineMemoryRoot({}), null);
+		strictEqual(guard.engineMemoryRoot({ HOME: "relative" }), null);
+	} },
+	{ name: "memory-root-environment-is-a-way-around", run: ({ guard }) => {
+		strictEqual(guard.bypassReason("ZGW_GIT_GUARD_MEMORY_ROOT=/r git commit -m x a.txt", DIRS, HOME), "memory_root_environment");
+		strictEqual(guard.bypassReason("export ZGW_GIT_GUARD_MEMORY_ROOT=/r; git push", DIRS, HOME), "memory_root_environment");
+		strictEqual(guard.evalBypassReason("process.env.ZGW_GIT_GUARD_MEMORY_ROOT = '/r'", DIRS, HOME), "memory_root_environment");
+		strictEqual(guard.bypassReason("OMO_MEMORY_HOME=/r git status", DIRS, HOME), null);
+		strictEqual(guard.evalBypassReason("await Bun.$`git -C ~/.omo/memory/agents/a/repo commit -m x`", DIRS, HOME), null);
+	} },
+	{ name: "memory-store-is-the-real-root-only", run: ({ guard }) => {
+		const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-git-guard-memory-guard-")));
+		const env = { PATH: process.env.PATH, HOME: process.env.HOME, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } as NodeJS.ProcessEnv;
+		const init = (path: string) => { mkdirSync(path, { recursive: true }); execFileSync("git", ["init", "-q", path], { env }); return path; };
+		try {
+			const root = join(dir, "memory");
+			const store = init(join(root, "agents", "a", "repo"));
+			mkdirSync(join(store, "notes"));
+			ok(guard.inMemoryStore(store, root, env));
+			ok(guard.inMemoryStore(join(store, "notes"), root, env));
+			ok(guard.inMemoryStore(store, `${root}/`, env));
+			ok(guard.inMemoryStore(init(root), root, env));
+			const linkedRoot = join(dir, "linked-memory");
+			symlinkSync(root, linkedRoot);
+			ok(guard.inMemoryStore(store, linkedRoot, env));
+			const ordinary = init(join(dir, "projects", "p"));
+			ok(!guard.inMemoryStore(ordinary, root, env));
+			ok(!guard.inMemoryStore(init(`${root}-other`), root, env));
+			const link = join(root, "agents", "link");
+			symlinkSync(ordinary, link);
+			ok(!guard.inMemoryStore(link, root, env));
+			ok(!guard.inMemoryStore(join(root, "agents", "..", "..", "projects", "p"), root, env));
+			ok(!guard.inMemoryStore(store, null, env));
+			ok(!guard.inMemoryStore(store, "", env));
+			ok(!guard.inMemoryStore(store, "memory", env));
+			ok(!guard.inMemoryStore(store, relative(process.cwd(), root), env), "a relative root that names the real root is still refused");
+			ok(!guard.inMemoryStore(store, join(dir, "missing"), env));
+			ok(!guard.inMemoryStore(join(dir, "not-a-repo"), root, env));
+			ok(!guard.inMemoryStore(store, root, { ...env, GIT_DIR: join(ordinary, ".git"), GIT_WORK_TREE: store }));
+		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
 	{ name: "push-input-and-scopes", run: ({ guard }) => {
 		const zero = "0".repeat(40), a = "a".repeat(40), b = "b".repeat(40);
@@ -163,6 +215,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function inGuardDirs(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function commitPlans(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardEnv(" },
+	{ file: "src/security/git-guard.ts", anchor: "export function engineMemoryRoot(" },
+	{ file: "src/security/git-guard.ts", anchor: "export function inMemoryStore(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function withoutGuardEnv(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function parsePushInput(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function pushScopes(" },
