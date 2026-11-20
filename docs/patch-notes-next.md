@@ -398,11 +398,29 @@
 
 - **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 `bun run test:all` 뒤 `git status`.
 - **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
-- **원인(추정):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄은 확인하지 않았습니다.
+- **원인(확인됨, 코드):** `test/contract/agent-collaboration-read-engine.contract.test.ts:10`이 기록 경로(`RECEIPTS`)를 저장소의 커밋된 증거 폴더로 정하고, `:93`의 `writeFileSync(RECEIPTS, ...)`가 실행마다 그 파일을 덮어씁니다. 작업 `8a5b5044` 단계 1 lane에서도 같은 변경이 재현되었습니다(`git status`의 M).
 - **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
 
+
+### 410. 엔진 rules 확장이 운영자 전역 규칙을 os.homedir()로 읽어, 격리 HOME을 쓰는 시험에서도 실제 홈의 규칙을 읽으려 함
+
+- **발견:** 2026-11-20 KST, 작업 `8a5b5044` todo 6의 독립 검증(비차단 메모).
+- **증상(확인됨):** todo 6의 엔진 fixture는 `PI_RULES_DISABLED=1`로 rules 확장을 꺼야 실제 홈 차단 장치(sandbox)에 걸리지 않습니다. 그래서 fixture가 운영과 다르게 동작합니다.
+- **원인(추정):** rules 확장이 HOME 환경 변수 대신 `os.homedir()`로 전역 규칙 경로를 정합니다. 코드 줄은 아직 확인하지 않았습니다.
+- **영향 범위:** 격리 홈을 쓰는 시험의 충실도. 운영 동작은 바뀌지 않습니다(추정).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-6/verify-attempt-2.json`.
+
+### 411. 기존 단위·회귀 시험 픽스처가 $TMPDIR에 임시 폴더를 지우지 않고 남김
+
+- **발견:** 2026-11-20 KST, 작업 `8a5b5044` todo 2 실행자의 관련 회귀 시험 실행 뒤.
+- **증상(확인됨):** 한 번의 단위 회귀 실행 뒤 306개(admission-world 42, retired-zgw-agent-session 75 등), 다른 실행 뒤 278개(api-world 106 등)의 폴더가 남았습니다. 접두어는 `api-world-*`, `retired-zgw-agent-session-*`, `read-guard-*`, `collaboration-store-*`, `admission-world-*`, `artifact-*`입니다. 버그 384(`zgw-contract-collaboration-*`, Finder 휴지통 이동 시간 초과)와 다른 문제입니다.
+- **원인:** `api-world-*`는 `test/fixtures/agent-collaboration-api.ts`가 만듭니다(실행자 기록). 나머지 접두어를 만드는 곳과 정리하지 않는 이유는 **추정**입니다(코드 줄 미확인).
+- **영향 범위:** 시험을 돌릴 때마다 디스크와 $TMPDIR에 폴더가 쌓입니다. 정리 기록의 "남은 폴더 0"을 세기 어렵습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/agent-isolation/8a5b5044/task-2/cleanup.md`, `task-2/attempt-2/cleanup.md`.
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
 - **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.

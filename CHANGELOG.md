@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Agent isolation, wave 1 of 5 (work 8a5b5044; not shipped alone, the whole plan lands on dev once): a registered agent stays pending-deny until the gateway applies its first policy (todo 2); every held tool call is bound to the owner input that started it, and delivery is refused with `binding_refused` when that binding cannot be proven (todo 3); read/write/edit and grep/find/glob/ls go through the descriptor file core, so traversal, symlink and hardlink escapes are refused at the actual I/O (todo 4); allowed skills are bound to their origin, digest, package root and declared files, and `/skill:` plus managed-session MCP discovery use only bound, unchanged skills (todo 5); the engine test fixture covers real-path failure barriers and fails any run that reads or writes under the real home (todo 6). Compatibility: the t03/t05 engine patches are in the test-only candidate manifest until the plan's final engine revision; `src/engine/compat.json` and the installed engine are unchanged; no data migration. Records: bug 405 cause confirmed, bugs 410 and 411 added.
+
 ## 1.1.2-beta - 2026-11-20
 
 Release scope: **1.1.2-beta** (PATCH by semantic versioning: one fix, no new product feature; operator hotfix instruction "그거 메모리 보안검사 얘외처리만 핫픽스 배포 진행해라"), Android versionCode **40**. Engine stays `5.1.51-zgw.8` (manifest revision 8; `src/engine/compat.json` unchanged from 1.1.1-beta).
