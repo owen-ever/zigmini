@@ -8,11 +8,18 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.0-beta.6 발행 준비 (2026-11-20)
+## 1.1.1-beta 발행 준비 (2026-11-20)
+
+- 발행할 버전은 `1.1.1-beta`(2026-11-20 운영자 확인함 "버그 392" 답 "고치고 1.1.1-beta 배포"), Android `versionCode`는 39입니다. 새 제품 기능 없이 버그 수정만 있어 PATCH를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)로 1.1.0-beta.6과 같습니다.
+- 이번 버전에 들어가는 항목: 업데이트 되돌림 수정(버그 392, 346), 발행 전 설치·업데이트 검사(개선 393)와 그 검사의 동의 창 대기 수정(버그 396, 시험 서비스가 운영 업데이터의 Bun을 씀), 공통 규칙 2(질문 카드), 릴리스 버전 규칙과 배포 절차의 CI 제외(문서), 버그 343·394·395 기록. 내용은 CHANGELOG의 1.1.1-beta 절에 있습니다. 출하한 항목(392, 346, 393, 396)은 이 문서에서 지웠습니다.
+- 이 맥은 1.1.0-beta.6 업데이트가 되돌아가 1.1.0-beta.5로 돕니다. 1.1.0-beta.6의 수정(버그 369 등)은 1.1.1-beta 업데이트로 이 맥에 처음 들어갑니다.
+
+## 1.1.0-beta.6 발행 완료 (2026-11-20)
 
 - 발행할 버전은 `1.1.0-beta.6`(2026-11-20 운영자 지시 "그 작업 끝나면 배포해라"), Android `versionCode`는 38입니다. 엔진은 `5.1.51-zgw.6`에서 `5.1.51-zgw.8`(manifest revision 8)로 바뀝니다.
 - 이번 버전에 들어가는 항목: 사용량 결함 수정(버그 319, 359, 360, 363, 365, 368), 에이전트 모델 선택(개선 348, 버그 347), 슬래시 한글 입력(버그 298), git commit·push 전 보안검사(개선 389), 대화 요약 원문 보존(개선 357, 버그 385, 버그 383 방향 1), thinking 레벨 분리(버그 369), 머지 차례(개선 388), 형식 검증 설정 숨김(버그 377), 시험 도구 수정(버그 339, 367), 공통 규칙 19·20과 매 요청 규칙 문단. 내용은 CHANGELOG의 1.1.0-beta.6 절에 있습니다. 출하한 항목은 이 문서에서 지웠습니다. 개선 357은 "후속: GPT 실제 시험" 절만, 버그 383은 방향 2~4만 남깁니다.
-- 알려진 문제로 남는 항목: 개선 357의 GPT 실제 시험 미확인, 버그 322, 327, 328, 331, 332, 333, 334, 336, 338, 340, 341, 342, 343, 344, 346, 350, 352, 353, 354, 361, 362, 364, 366, 370, 374, 378~381, 383(방향 2~4), 384, 386, 387, 390, 개선 294의 살아남은 변이, 버그 278~281, 320, 325, 329와 아래의 미착수 항목.
+- 발행 결과(2026-11-20): PR #33 머지(main `a6349904`), 태그 `v1.1.0-beta.6`, Pre-release, npm 발행은 끝났습니다. 이 맥 게이트웨이 업데이트는 버그 392로 실패해 1.1.0-beta.5로 되돌아갔습니다.
+- 알려진 문제로 남는 항목: 버그 392(1.1.0-beta.6 업데이트 실패), 개선 357의 GPT 실제 시험 미확인, 버그 322, 327, 328, 331, 332, 333, 334, 336, 338, 340, 341, 342, 343, 344, 346, 350, 352, 353, 354, 361, 362, 364, 366, 370, 374, 378~381, 383(방향 2~4), 384, 386, 387, 390, 개선 294의 살아남은 변이, 버그 278~281, 320, 325, 329와 아래의 미착수 항목.
 
 ## 1.1.0-beta.5 발행 완료 (2026-11-14)
 
@@ -163,6 +170,8 @@
 | 370 | [에이전트가 쓴 도식이 형식 밖 인자 때문에 그려지지 않고 JSON 코드 블록으로 보임](#370-에이전트가-쓴-도식이-형식-밖-인자-때문에-그려지지-않고-json-코드-블록으로-보임) | 미착수(수정 예정) | 미정 | 미배정 |
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
+| 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -185,7 +194,6 @@
 | 284 | [에이전트 대화창의 말풍선 이름·아바타와 프로필이 그 에이전트가 아니라 지그(main)로 보임](#284-에이전트-대화창의-말풍선-이름아바타와-프로필이-그-에이전트가-아니라-지그main로-보임) | 미착수 | 미정 | 미배정 |
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
 | 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
-| 346 | [설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음](#346-설치된-세대의-zigmini-scan이-scriptssecret-rulests를-찾지-못해-바로-죽음) | 미착수 | 미정 | 미배정 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -291,6 +299,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **판정(2026-11-19):** 보류. 게이트웨이 재시작 뒤 작업을 이어 가기 위한 설계(`src/work.ts` stop 주석, `docs/operator.ko.md`)이고 낭비 근거가 없음(작업 90f218a9 판정).
 - **근거:** 조사 `.omo/evidence/usage-leak-audit-20261118/report.md`(main 체크아웃, 작업 e144109d, 기준 `b0f7f6ba`), 표 번호 15. `src/work.ts:864-871`. (조사 보고서의 main 기준 줄 `:857`은 dev에서 이 위치입니다.) 줄 번호는 dev `ffd751c7` 기준입니다.
+
+### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-tool-aside.test.ts`가 시드 `383046148`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `host/omo-bridge/agent-aside.ts:413`의 `if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;`에서 `||`를 `&&`로 바꾼 것입니다. 같은 시드로 깨끗한 dev(`3820ca28`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 "주소(origin)는 있지만 보호된 탭(게이트웨이 주소, 로그인 화면)"을 목록에서 빼는지 따로 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 지금 제품 코드는 맞습니다. 다만 이 조건은 보호 탭을 등록 에이전트의 탭 목록에서 빼는 보안 조건이라, 감시가 없으면 나중의 회귀를 놓칠 수 있습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `host/omo-bridge/agent-aside.ts:413`.
+
+### 395. agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-web.test.ts`의 첫 시험이 시드 `2070372307`로 24개 중 23개만 잡았습니다. 살아남은 변이는 `web/agents.js:912`의 `lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };`에서 `saved: true`를 `false`로 바꾼 것입니다. 같은 시드로 깨끗한 dev(`3820ca28`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 새로 만든 저장 줄(lane)의 처음 `saved` 값이 화면 표시나 저장 흐름에 주는 차이를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
@@ -536,15 +562,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 8a608d9c) / 미정 / 미착수.
 - **근거:** 작업 8a608d9c의 test:all 뒤 `git status --short`(위 두 경로), 위 코드 위치.
 
-### 346. 설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음
-
-- **증상(확인됨, 2026-11-13 KST 작업 782dd8c5):** 설치된 세대 `~/.zigmini/generations/1.1.0-beta.3-*/bin/zigmini scan <저장소>`가 검사 전에 `Cannot find module '../../scripts/secret-rules.ts' from '.../src/security/repo-scan.ts'`로 끝납니다. 종료 코드는 1이라 "발견"과 구분되지 않습니다. 1.1.0-beta.2 세대 폴더에도 `scripts/`가 없습니다.
-- **원인(확인됨, 코드):** 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. `src/security/repo-scan.ts:21`은 `../../scripts/secret-rules.ts`를 가져오고, npm 패키지에는 이 파일이 들어 있습니다(`package.json`의 `files`). 그래서 세대에서만 빠집니다.
-- **영향 범위:** 설치된 게이트웨이의 `zigmini scan`(작업의 dev 머지 전 보안검사, 규칙 10)이 동작하지 않습니다. 대신 저장소 체크아웃의 `./bin/zigmini scan`은 동작합니다. 게이트웨이의 다른 보안검사 경로(결과물 검사 등)가 같은 모듈을 여는지는 확인하지 않았습니다(추정: CLI만 영향).
-- **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 `scripts`(패키지에 든 규칙 파일)를 넣거나, 규칙 모듈을 `src/` 아래로 옮깁니다. 세대 폴더에서 `zigmini scan`을 실제로 돌리는 시험을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 782dd8c5) / 미정 / 미착수.
-- **근거:** `src/runtime/generations.ts:13`, `src/security/repo-scan.ts:21`, `package.json`의 `files`, 작업 782dd8c5의 실행 출력(커밋하지 않은 임시 로그).
-
 ### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함
 
 - **증상(확인됨, 2026-11-13 KST):** main push CI(run 43347297347, 머지 커밋 73c8b223, contract job)에서 `test/contract/update-restart-continuity.contract.test.ts`의 "bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn"이 실패했습니다(11:02:53 KST, 5708.95ms). 오류는 `SystemError: kill() failed: ESRCH: No such process`이고, 위치는 185행 38열 `process.kill(pid, "SIGSTOP")`입니다.
@@ -592,10 +609,33 @@
   - 알림은 차례가 끝날 때마다 시간 조건 없이 바로 나옵니다. 흐름: `agent_settled` 이벤트(`src/work.ts:812`) → `reconcile()`가 `get_state`를 읽어 `lastState`에 넣음(`:706`, `:716`) → `schedule()` → `dispatch()`의 `.finally`(`:443`) → `reconcileAfterDispatch()`(`:961`) → `classify()`. `classify()`는 현재 시각을 보지 않습니다(`src/housekeeping/reconcile/work.ts` 머리 설명). 그래서 명령을 받은 차례가 보고 없이 백그라운드 대기로 끝나면 약 1초 안에 A2가 나옵니다. 세 건의 상태 읽기→알림 간격은 0.5-0.8초입니다.
   - 보류 조건 중 하위 작업 수(`children`)는 senpi-task 작업만 셉니다. eval 셀·bash·monitor 대기는 세지 않아 0입니다.
 - **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/watch-false-stop-4e8fb1c9/repro.ts`):** dev 53756da8의 `classify()`에 세 작업의 근거 값(accepted, `reported: false`, `isStreaming: false`, children 0, 위 `stateReadAt`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `acceptedAt`은 세션 기록의 수락 시각 부근 값을 넣었습니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
+- **추가 사례(확인됨, 2026-11-20 KST, 작업 72047b00 조사, 줄 번호는 dev e6872504 기준):** 작업 세 개에서 같은 알림이 다시 나왔습니다. main은 앞의 두 작업의 백그라운드 프로세스가 살아 있음을 ps로 확인했습니다(이 작업에서는 다시 확인하지 않음).
+
+  | 작업 | 명령 | 차례 끝(assistant, stop) | 명령 수락 기록 `completed` 와 `waiting_background` | 상태 읽기(`stateReadAt`) | A2 알림 | 그때 실행 중이던 것 |
+  |---|---|---|---|---|---|---|
+  | c1f330d6 | 6(instruct) | 11:40:03.592 | 11:40:05.668 | 11:40:05.704 | 11:40:05.946 | 전체 뮤테이션(bash_23)과 그 대기 명령(bash_24) |
+  | 4c643438 | 3(instruct) | 12:01:13.226 | 12:01:15.254-15.255 | 12:01:15.402 | 12:01:16.234 | `zigmini scan` 분리 eval 셀 |
+  | b072ff6e | 4(instruct, main이 "정보(보고 불필요)"로 보냄) | 12:04:36.798 | 12:04:38.874-38.875 | 12:04:38.959 | 12:04:39.155 | 터미널 monitor(origin/dev 감시) |
+
+  - 세 알림 모두 `reconcile_confirm_no_report`, 행 A2, 전달 accepted, `isStreaming: false`, `lifecycle: null`입니다(`housekeeping.jsonl` 36-38행).
+  - b072ff6e는 명령 문구대로 보고를 보내지 않고 차례를 끝냈습니다. 그래도 알림이 나왔습니다.
+  - c1f330d6은 10분 뒤 11:50:06에 명령 7을 받아 진행 보고를 올렸고, 11:51:09에 bash_23이 종료 코드 0으로 끝났습니다. 4c643438은 scan 셀 결과를 기다리던 중이었습니다.
+  - 세션 기록에서는 같은 밀리초에 `rpc_client_message_admission`이 `state: completed`(`outcome.kind: completed`)가 되고 `session-lifecycle`이 `waiting_background`가 됩니다. 엔진은 차례가 끝나면 명령 처리를 completed로 적지만, 작업은 백그라운드 결과를 기다리는 중입니다.
+- **원인(확인됨, 코드, dev e6872504 기준):** 이전 사례의 원인과 같습니다. 현재 줄 번호와 판정에 쓰는 값은 다음과 같습니다.
+  - 상태 변경: `src/work.ts:913-919`는 `get_state`의 `isStreaming`이 false이고 작업이 running(또는 submitted와 마지막 명령 전달 sending·accepted·unknown)이면 작업을 unknown(runtime_not_running)으로 기록합니다. 백그라운드 대기를 따로 보지 않습니다.
+  - 알림 흐름: `agent_settled`(`src/work.ts:986`) → `reconcile()` → `schedule()` → `dispatch()`의 `.finally`(`:610`) → `reconcileAfterDispatch()`(`:1135`) → `classify()`(`:1145`) → `applyVerdict()`(`:1216`) → `recordWatchAlert()`(`:1238`). 문구는 `RECONCILE_CONFIRM_SUMMARIES.reconcile_confirm_no_report`(`src/work-watch.ts:137-140`)입니다. `recordWatchAlert()`(`src/store.ts:3323-3331`)는 kind를 늘 failed로 저장합니다. 저장된 작업 상태는 바꾸지 않습니다.
+  - A2 조건: `src/housekeeping/reconcile/work.ts:102`(`idle`: `isStreaming` false이고 상태를 수락 뒤에 읽음), `:117-118`(accepted, cancel 아님, idle, 보고 없음). 보류 조건(`:65-73`)의 하위 작업 수는 senpi-task 작업만 셉니다.
+  - `lifecycle: null`인 이유: `collect()`(`src/work.ts:1105`)는 `lifecycle`을 `this.lifecycle`에서 읽습니다(`:1127`). 이 값은 `session_closed` 이벤트 때만 채웁니다(`:980`). 세션 기록의 `session-lifecycle` 항목(`waiting_background`)은 읽지 않습니다. 그래서 세션이 열려 있으면 늘 null입니다.
+  - 보고가 필요 없는 명령도 A2 대상입니다: `collect()`는 마지막 명령을 `commands.at(-1)`로 고릅니다(`:1109`). 머지 알림(`payload.notice === "merge"`, `src/merge/notice.ts:9`)도 빼지 않습니다. 반면 감시자 `judge()`는 머지 알림을 빼고 마지막 명령을 고릅니다(`src/work-watch.ts:208`). `ReconcileCommand`(`src/housekeeping/reconcile/work.ts:18`)에는 payload가 없어 `classify()`는 명령 내용을 볼 수 없습니다. main의 "정보(보고 불필요)" 명령은 보통 instruct이고 이를 나타내는 값이 없습니다(b072ff6e 세션 기록의 명령 4 payload는 `instructions`뿐).
+  - 판정에 쓰지 않는 값: 게이트웨이 `src/`에는 `rpc_client_message_admission`을 읽는 코드가 없습니다. `session-lifecycle`은 24시간 정체 검사(`src/housekeeping/reconcile/stall.ts`, `src/engine/session-record.ts:5-8`)에서만 읽습니다. 명령의 disposition(`started`·`queued` 등)은 `src/work.ts`가 전달 기록에 저장하지만 `classify()`는 `delivery === "accepted"`만 봅니다.
+- **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/bug343-72047b00/repro.ts`):** dev e6872504의 `classify()`에 세 사례의 근거 값(instruct, accepted, `reported: false`, `isStreaming: false`, 위 `stateReadAt`, children 0, `lifecycle: null`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `createdAt`·`acceptedAt`은 세션 기록의 명령 도착 시각 부근 값입니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
+- **영향 범위(추가):** main은 이 failed 알림을 받으면 멀쩡한 작업이 멈춘 것으로 운영자에게 잘못 알릴 수 있습니다. 알림 문구가 취소나 새 지시를 물으라고 하므로, 불필요한 취소·재지시로 이어질 수 있습니다. 작업 카드도 시험이 도는 동안 unknown(runtime_not_running)으로 보입니다.
 - **고칠 방향 후보(미결정):**
   - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
   - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
   - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
+  - 보고가 필요 없는 명령을 A2에서 뺍니다. 머지 알림은 `judge()`와 같이 `isMergeNotice()`로 뺍니다. main의 정보 명령에는 머지 알림처럼 기계가 읽는 표시(예: payload의 보고 불필요 표시)를 두는 방안을 검토합니다.
+  - 근거로 세션 기록 대신 엔진의 실시간 lifecycle 값(예: `get_state`에 `waiting_background` 상태와 백그라운드 수)을 받을 수 있는지 확인합니다. 받을 수 있으면 `src/work.ts:913-919`와 A2가 같은 값을 씁니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`. 추가(2026-11-19 23시, dev 53756da8 기준): `housekeeping.jsonl`의 2026-11-19T14:03:25.285Z(작업 849797d1), 14:05:49.111Z(작업 9bce158b), 14:25:20.885Z(작업 9bc68e45) 줄, 세 작업 세션 기록의 `session-lifecycle`(849797d1 seq 3, 9bce158b seq 75, 9bc68e45 seq 4), `src/work.ts:443`, `:706`, `:716`, `:812`, `:961`, `src/housekeeping/reconcile/work.ts:102`, `:118`.
 
@@ -786,6 +826,7 @@
 - 1.0.0-beta.3 배포 중 사용자 결정: "권장대로 진행하는데, ci 수정에 대한 논의를 작업 예정항목에 기록해둬". 이번 배포는 로컬 검사로 대신하고, CI 수정(278~280)은 별도 작업으로 나눕니다.
 - 고치는 방향: 278은 hash-only 설정 읽기를 연결합니다. 279는 CI 로그를 확인한 뒤 hash-only에서 계정 이름 항목을 처리합니다. 280은 고정 시간 대기 대신 정확한 신호를 기다립니다.
 - CI를 고친 뒤 다음 배포부터는 CI 통과를 머지 조건으로 다시 씁니다.
+- 2026-11-20 운영자 결정으로 위 줄을 바꿉니다. 배포 절차에서 GitHub CI를 뺍니다. CI를 고쳐도 CI 통과를 머지 조건으로 쓰지 않습니다. 278~280을 고치는 일은 CI 자체의 상태를 위한 것입니다.
 
 ### 273. Android 에이전트 변이 시험의 JVM 감시가 실패함
 

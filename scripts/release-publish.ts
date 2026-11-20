@@ -4,7 +4,9 @@
 // whose upload has no location fields, and checks the exact metadata npm would send before the real publish:
 // (1) the tarball matches .omo/evidence/release/<version>/pack.json, (2) a local capture registry receives a dry publish,
 // (3) the captured manifest has no location field, home path, Mac user name or private string, and its attachment is
-// the checked tarball. With --publish it then publishes and checks the registry's own metadata the same way.
+// the checked tarball. With --publish it then runs the install and update check (improvement 393, scripts/fresh-install-check.ts
+// --release-gate) on the same tarball, and publishes only when it passes; there is no option to skip it. After the
+// publish it checks the registry's own metadata the same way.
 // Exit codes: 0 checks passed (and published with --publish), 1 a check failed, 2 usage error.
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
@@ -32,11 +34,15 @@ export const COMMAND_LIMIT_MS = 10 * 60_000;
 export interface Capture { readonly registry: string; readonly documents: readonly Record<string, unknown>[]; stop(): void }
 export interface Options { readonly publish: boolean; readonly otp: string | null }
 export interface Problem { readonly rule: string; readonly where: string }
+/** Improvement 393: the result of the pre-publish install and update check of one tarball. */
+export interface GateResult { readonly ok: boolean; readonly evidence: string; readonly problems: readonly string[] }
 
 export interface Deps {
 	readonly root: string;
 	readonly exec: Exec;
 	readonly capture: () => Capture;
+	/** Installs the tarball in a clean isolated account and updates the previous good version to it (improvement 393). */
+	readonly installGate: (tarball: string) => Promise<GateResult>;
 	readonly fetchVersion: (name: string, version: string) => Promise<{ readonly status: number; readonly body: unknown }>;
 	readonly sleep: (ms: number) => Promise<void>;
 	/** null when both baseline sources are missing; the run then stops before any npm call. */
@@ -186,6 +192,11 @@ export async function releasePublish(deps: Deps, options: Options): Promise<numb
 			out(`발행: bun scripts/release-publish.ts --publish --otp <코드>`);
 			return 0;
 		}
+		out("release-publish: 발행 전 설치·업데이트 검사를 시작합니다(새 설치, 직전 정상 버전에서 업데이트)");
+		const gate = await deps.installGate(tarball);
+		report.installGate = { ok: gate.ok, evidence: relative(root, gate.evidence), problems: gate.problems };
+		if (!gate.ok) return fail([`install_gate_failed: 발행하지 않았습니다. 기록 ${relative(root, gate.evidence)}`, ...gate.problems]);
+		out(`release-publish: 발행 전 설치·업데이트 검사 통과(기록 ${relative(root, gate.evidence)})`);
 		const real = await exec([...npmArgs(deps.registry), ...(options.otp === null ? [] : ["--otp", options.otp])], packageDir);
 		report.published = real.code === 0;
 		if (real.code !== 0) return fail([`npm_publish_failed: ${real.stderr.trim().split("\n").at(-1) ?? ""}`]);
@@ -226,6 +237,10 @@ export function defaultDeps(root: string, env: Env = process.env): Deps {
 		root,
 		exec: defaultExec,
 		capture: startCapture,
+		installGate: async (tarball) => {
+			const { runReleaseGate } = await import("./fresh-install-check.ts");
+			return await runReleaseGate({ mode: "release-gate", candidate: tarball, out: null });
+		},
 		fetchVersion: async (name, version) => {
 			const response = await fetch(`${base}${name}/${version}`);
 			return { status: response.status, body: response.status === 200 ? await response.json() : null };

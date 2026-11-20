@@ -41,8 +41,6 @@ try {
 		const copy = join(temp, `m${index}`);
 		mkdirSync(copy);
 		for (const dir of ["src", "host", "assets"]) cpSync(join(root, dir), join(copy, dir), { recursive: true });
-		mkdirSync(join(copy, "scripts"));
-		for (const file of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) cpSync(join(root, "scripts", file), join(copy, "scripts", file));
 		cpSync(join(root, "package.json"), join(copy, "package.json"));
 		symlinkSync(join(root, "node_modules"), join(copy, "node_modules"));
 		const target = join(copy, mutant.file), lines = readFileSync(target, "utf8").split("\n");

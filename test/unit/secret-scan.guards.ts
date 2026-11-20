@@ -17,10 +17,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor })).concat([
 	"export function entropy", "export function compileRules", "export function validateAllow", "export function ipv4ToInt", "export function inCidr",
 	"export function isAllowed", "export function scanLine",
-].map((anchor) => ({ file: "scripts/secret-rules.ts", anchor })));
+].map((anchor) => ({ file: "src/security/secret-rules.ts", anchor })));
 
-export const RULES: readonly Rule[] = (JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.rules.json"), "utf8")) as { rules: Rule[] }).rules;
-export const ALLOW: readonly AllowEntry[] = (JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.allow.json"), "utf8")) as { allow: AllowEntry[] }).allow;
+export const RULES: readonly Rule[] = (JSON.parse(readFileSync(join(ROOT, "src/security/secret-scan.rules.json"), "utf8")) as { rules: Rule[] }).rules;
+export const ALLOW: readonly AllowEntry[] = (JSON.parse(readFileSync(join(ROOT, "src/security/secret-scan.allow.json"), "utf8")) as { allow: AllowEntry[] }).allow;
 export const GITHUB_TOKEN = `gh${"p_"}${"a1B2c3D4e5".repeat(4)}`;
 export const PRIVATE_EMAIL = `alice.kim${"@"}mail.test.org`;
 

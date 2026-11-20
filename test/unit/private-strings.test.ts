@@ -89,7 +89,7 @@ function places(raw: readonly ps.PrivateFinding[], set: ps.LoadedPrivateSet): st
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
 	const set = repositorySet();
 	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, [
-		"docs/security-check.md", "scripts/secret-rules.ts",
+		"docs/security-check.md", "src/security/secret-rules.ts",
 		"src/security/terms.ts", "src/security/repo-scan.ts", "src/security/baseline.ts",
 	], set)], set)).toEqual([]);
 }, 120_000);

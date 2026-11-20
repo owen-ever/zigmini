@@ -1,0 +1,179 @@
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":19}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":20}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":21}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":22}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":23}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":24}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":25}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":26}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":27}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":28}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":29}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":30}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":31}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":32}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":33}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":34}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":35}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":36}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":37}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":38}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":39}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":40}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":41}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":42}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":43}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":44}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":45}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":46}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":47}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":48}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":49}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":50}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":51}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":52}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":53}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":54}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":55}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":58}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":59}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":60}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":61}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":62}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":63}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":64}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":65}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":66}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":67}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":68}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":69}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":70}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":73}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":74}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":75}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":76}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":77}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":78}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":86}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":94}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":95}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":96}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":97}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":102}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":103}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":104}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":107}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":110}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":111}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":112}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":113}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":116}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":117}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":118}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":119}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":120}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":121}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":122}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":129}
+{"type":"finding","rule":"ipv6-internal","file":"src/security/secret-scan.allow.json","line":130}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":131}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":132}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":135}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":136}
+{"type":"finding","rule":"internal-host","file":"src/security/secret-scan.allow.json","line":137}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":138}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":139}
+{"type":"finding","rule":"email","file":"src/security/secret-scan.allow.json","line":142}
+{"type":"finding","rule":"email","file":"src/security/secret-scan.allow.json","line":146}
+{"type":"finding","rule":"email","file":"src/security/secret-scan.allow.json","line":147}
+{"type":"finding","rule":"ipv4","file":"src/security/secret-scan.allow.json","line":150}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":19}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":20}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":21}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":22}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":23}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":24}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":25}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":26}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":27}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":28}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":29}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":30}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":31}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":32}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":33}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":34}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":35}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":36}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":37}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":38}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":39}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":40}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":41}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":42}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":43}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":44}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":45}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":46}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":47}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":48}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":49}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":50}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":51}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":52}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":53}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":54}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":55}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":58}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":59}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":60}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":61}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":62}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":63}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":64}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":65}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":66}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":67}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":68}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":69}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":70}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":73}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":74}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":75}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":76}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":77}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":78}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":86}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":94}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":95}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":96}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":97}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":102}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":103}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":104}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":107}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":110}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":111}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":112}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":113}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":116}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":117}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":118}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":119}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":120}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":121}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":122}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":129}
+{"type":"finding","rule":"ipv6-internal","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":130}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":131}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":132}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":135}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":136}
+{"type":"finding","rule":"internal-host","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":137}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":138}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":139}
+{"type":"finding","rule":"email","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":142}
+{"type":"finding","rule":"email","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":146}
+{"type":"finding","rule":"email","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":147}
+{"type":"finding","rule":"ipv4","file":"blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a","line":150}
+{"type":"summary","status":"complete","didScan":true,"source":"baseline","revision":6,"freshness":"verified","counts":{"total":178,"byRule":{"ipv4":120,"ipv6-internal":30,"internal-host":22,"email":6}},"allowedRepo":0,"hashes":16}

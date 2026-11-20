@@ -218,6 +218,8 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 패키지 공통 규칙은 모든 사용자용 글(main 답변, 작업 보고, 프리코멘트, 확인함 질문)에 ASD-STE100의 명확한 기술 글쓰기 원칙을 적용합니다(개선 181). 에이전트는 사용자가 요청하거나 설정한 언어로 씁니다. 짧은 능동문을 쓰고 한 문장에는 사실이나 행동 하나를 담습니다. 주어는 생략하지 않고 주체와 대상을 명시하며, 같은 대상에는 같은 명칭을 씁니다. 필요한 전문 용어와 약어는 뜻을 설명합니다. 절차와 선행 조건은 실행 순서대로 적습니다. 상태 보고는 완료된 일, 미완료된 일, 차단 원인과 다음 행동을 구분합니다. 사실과 추정을 나누고 누가 무엇을 허가하거나 확인하거나 바꾸었는지 적습니다. 이 안내는 정식 ASD-STE100 인증을 뜻하지 않으며, 영어 통제 어휘를 다른 언어에 그대로 적용하지 않습니다.
 
+공통 규칙 2번은 확인함 질문 카드를 쓰는 방법도 정합니다. 카드는 사용자가 직접 판단하는 곳입니다. 그래서 카드에 맥락, 이유, 앞뒤 흐름을 써서 사용자가 카드만 읽고 판단할 수 있게 합니다. 카드 설명은 이 기능이 하는 일, 전에는 왜 문제가 없었나, 무엇을 왜 바꿨나, 지금 왜 문제인가, 선택지와 각 선택지의 결과 순서로 씁니다. 에이전트는 보내기 전에 사용자가 이 카드만 읽고 판단할 수 있는지 확인합니다.
+
 매 요청 규칙은 임시 지시문이며 사용자 메시지나 세션 이력 항목으로 저장하지 않습니다. 도구 후속 요청, 작업 중 새 지시와 재시도를 포함한 응답 생성 요청에 적용합니다. 스트리밍 출력 조각마다 다시 붙이지 않습니다. 압축과 다른 내부 호출에는 매 요청 규칙을 추가하지 않습니다. 기존 기본 규칙과 설치별 규칙의 로딩·이력 동작은 유지합니다.
 
 도식 문장은 [채팅 작성 형식](manual.ko.md#흐름도와-구조도)을 가리킵니다.
@@ -288,10 +290,10 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
       - 새 스위트는 감시 모듈에서 `load(src, root)`와 감시 테스트 배열을 내보내고, `runMutant(mutant, { module: <감시 모듈 경로> })`를 부릅니다. 직접 임시 트리를 만드는 스위트는 `runGuardsInChild(SPEC, dir)`를 씁니다.
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
    4. `dev`를 origin에 push합니다.
-2. `dev` push의 CI: `dev` push에서는 CI가 돌지 않습니다(2026-10-13 사용자 결정 "dev push CI 끄기": GitHub Actions 무료 시간 월 2,000분 초과로 과금되지 않게 함). 그래서 1의 로컬 검사가 `dev`의 유일한 확인입니다. CI는 3의 dev→main PR(필수)과 수동 실행(`workflow_dispatch`)에서만 돕니다. 수동 실행도 무료 시간을 쓰므로 꼭 필요할 때만 씁니다.
-3. `dev` → `main`: CI 통과가 필수입니다.
+2. `dev` push의 CI: `dev` push에서는 CI가 돌지 않습니다(2026-10-13 사용자 결정 "dev push CI 끄기": GitHub Actions 무료 시간 월 2,000분 초과로 과금되지 않게 함). 그래서 1의 로컬 검사가 `dev`의 유일한 확인입니다. CI는 3의 dev→main PR과 수동 실행(`workflow_dispatch`)에서만 돕니다. PR의 CI 결과는 배포 조건이 아닙니다(3 참고). 수동 실행도 무료 시간을 쓰므로 꼭 필요할 때만 씁니다.
+3. `dev` → `main`: 배포 절차에서 GitHub CI는 뺍니다(2026-11-20 운영자 결정).
    1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다. `dev`에 이번에 내보내지 않을 작업이 있을 때만 "운영 배포의 버전 번호" 3의 릴리스 브랜치 → `main` PR을 씁니다.
-   2. PR의 CI job `unit`, `contract`, `android`가 모두 통과해야 합니다. 실패하면 `dev`에서 고치고 다시 push합니다.
+   2. PR의 CI 결과를 기다리거나 확인하지 않습니다. CI가 실패해도 로컬 대체 허가를 묻지 않고, local-ci 증거 파일도 만들지 않습니다. 배포 전 확인은 1의 로컬 전체 시험과 발행 전 설치·업데이트 검사가 맡습니다. `.github/workflows/ci.yml` 등 CI 설정 파일은 그대로 둡니다.
    3. 운영 배포 허가가 있을 때 GitHub에서 merge commit으로 머지합니다(`gh pr merge <번호> --merge`). squash와 rebase는 쓰지 않습니다.
    4. main 체크아웃(`main` 브랜치의 게이트웨이 저장소 폴더)에서 `git pull --ff-only origin main`을 실행합니다.
 
@@ -305,7 +307,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 #### 운영 업데이트
 
-1. 위 "main 반영 규칙"으로 dev→main PR을 CI 통과 뒤 머지합니다(사용자 허가). main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
+1. 위 "main 반영 규칙"으로 dev→main PR을 머지합니다(사용자 허가). main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
 2. 아래 "운영 배포의 버전 번호" 6으로 npm에 발행합니다(사용자 허가).
 3. 설치된 게이트웨이를 업데이트합니다(사용자 허가). 웹 설정의 "업데이트"를 누르거나 `zigmini update`를 실행합니다.
 4. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`와 새 버전이 있는지 확인합니다.
@@ -316,10 +318,18 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 운영 배포(`main` 머지 뒤 npm 발행과 업데이트, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
-1. 다음 미사용 beta 번호를 정합니다(예: `0.8.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
+1. 시멘틱 버저닝으로 `x.y.z`를 정하고 번호 없는 `-beta`를 붙입니다(예: `1.2.0-beta`, `1.1.1-beta`). beta 뒤 숫자(`-beta.N`)는 붙이지도 올리지도 않습니다(2026-11-20 운영자 결정).
+   - 출하 묶음의 CHANGELOG 항목에 새 기능이 하나라도 있으면 MINOR를 올립니다(`x.Y.0-beta`).
+   - 버그 수정만 있으면 PATCH를 올립니다(`x.y.Z-beta`).
+   - 공개 계약을 깨는 변경은 MAJOR입니다. MAJOR는 운영자가 정하고, 영향과 이전 방법을 기록합니다.
+   - 정식 버전(`-beta` 없음)으로 바꾸는 때도 운영자가 정합니다.
+   - 지금 버전이 `x.y.z-beta.N`이면 같은 `x.y.z-beta`는 쓰지 않습니다. SemVer 순서에서 `1.1.0-beta`는 `1.1.0-beta.6`보다 낮아서 업데이트가 되지 않기 때문입니다. `1.1.0-beta.6` 다음은 `1.2.0-beta` 또는 `1.1.1-beta`입니다.
+   - Android `versionName`은 같은 번호를 쓰고, `versionCode`는 +1입니다.
+   - MINOR·PATCH는 배포 작업이 이 기준으로 정하고, 근거(새 기능 항목 또는 버그 수정만)를 보고와 PR 설명에 씁니다.
+   - `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
 2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다. dev→main PR에는 `dev` 전체가 들어가므로 이때는 `## Unreleased` 항목을 모두 옮깁니다.
 3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push한 뒤 `dev` → `main` PR을 엽니다. `dev`에 이번에 내보내지 않을 작업이 있으면 배포할 커밋에서 만든 릴리스 브랜치 → `main` PR을 열고, 그 이유를 PR 설명에 씁니다. 릴리스 커밋은 `dev`에도 머지하고, `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
-4. PR의 GitHub Actions CI가 통과하면 GitHub에서 merge commit으로 PR을 머지합니다. CI가 실패하면 머지·배포하지 않고 원인을 기록합니다. `main`에 로컬 머지하거나 직접 push하지 않습니다.
+4. 운영 배포 허가가 있으면 GitHub에서 merge commit으로 PR을 머지합니다. PR의 GitHub Actions CI 결과는 기다리거나 확인하지 않습니다("main 반영 규칙" 3). `main`에 로컬 머지하거나 직접 push하지 않습니다.
 5. `main`의 머지 커밋에 `v<버전>` 태그를 붙여 push합니다(`git push origin v<버전>`, 강제 push 금지).
 6. npm 패키지를 만들고 발행합니다. 이 단계는 릴리스 맥에서 사용자가 합니다.
    1. 태그 커밋의 깨끗한 체크아웃에서 릴리스 서명 변수(`ZIGMINI_ANDROID_*` 4개)를 정하고 `bun scripts/release-pack.ts`를 실행합니다. 이 스크립트는 작업 트리와 `v<버전>` 태그, 권한 안내문, Android `versionName`을 확인하고, 비밀 값을 검사하고, `./android/build.sh release`로 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 만들고, `npm pack`으로 `dist/release/zigmini-<버전>.tgz`를 만듭니다. tarball을 다시 검사하고(비밀 값 0건, 파일 목록, 60MB 이하, APK sha256) 결과를 `.omo/evidence/release/<버전>/pack.json`에 씁니다. 검사가 하나라도 실패하면 tarball을 지우고 종료 코드 1로 끝납니다. 발행은 하지 않습니다.
@@ -327,6 +337,15 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
    3. 스크립트가 출력한 명령 `bun scripts/release-publish.ts --publish --otp <코드>`를 실행합니다. `npm publish dist/release/zigmini-<버전>.tgz`는 실행하지 않습니다. 이 명령은 로컬 tarball 경로(홈 폴더와 맥 사용자 이름)를 공개 레지스트리 메타데이터 `_resolved`에 남깁니다(버그 222).
       - 스크립트는 tarball이 `pack.json`의 것과 같은지(sha256) 확인하고, 임시 폴더에 풀어 그 폴더를 발행합니다. 폴더 발행은 같은 바이트를 보내고 위치 필드를 보내지 않습니다.
       - 실제 발행 전에 `127.0.0.1`의 로컬 캡처 레지스트리로 한 번 발행하고, npm이 보내는 문서를 검사합니다. `_resolved`, `_from`, `_where`, `_location`이 없어야 하고, 모든 필드에 홈 경로·맥 사용자 이름·개인 문자열이 0건이어야 하고, `latest` 태그와 업로드 바이트가 검사한 tarball과 같아야 합니다. 검사가 실패하면 실제 발행 전에 종료 코드 1로 멈춥니다.
+      - 이어서 같은 tarball로 설치·업데이트 검사를 합니다(개선 393, `scripts/fresh-install-check.ts --release-gate`). 건너뛰는 옵션은 없습니다. 30~60분졀도 걸려서 `--otp`로 준 코드는 만료될 수 있습니다. 계정이 OTP를 요구하지 않으면 `--otp` 없이 실행합니다. 두 검사 모두 `~/.zigmini/qa/zigmini-qa-32-<id>` 아래의 임시 홈(`/tmp`나 OS 임시 폴더는 쓰지 않음, 정리 단계에서 휴지통으로 옮김), 임시 Bun, 포트 18640~18645, launchd 라벨 `com.zigmini.qa-32.<id>.*`를 씁니다. `~/.zigmini`의 운영 파일(`~/.zigmini/qa`만 씀), 포트 8700, 운영 launchd는 건드리지 않고, 성공·실패·중단 모두에서 프로세스·라벨·폴더를 정리합니다.
+        - 임시 Bun은 README 설치 단계를 확인할 때만 씁니다. launchd가 띄우는 시험 서비스(게이트웨이, 브리지, 업데이터, 그 엔진)는 서비스 Bun을 씁니다. 서비스 Bun은 운영 업데이터가 쓰는 것과 같은 Bun 파일입니다. 검사는 `~/Library/LaunchAgents/com.zigmini.updater.plist`의 `ProgramArguments`를 읽기만 하고, 그 실제 경로(예: `/opt/homebrew/Cellar/bun/1.4.2/bin/bun`)를 씁니다. 이 plist가 없으면 검사를 멈춥니다(버그 396).
+        - 이유: macOS는 네트워크 볼륨(`/home`) 허가를 프로그램 경로마다 기억합니다. 임시 Bun은 실행마다 경로가 새로 생겨서 macOS가 실행마다 다시 물었고, 답하지 않은 질문이 검사를 멈췄습니다. 운영 Bun은 이미 허가를 받아서 검사 중에 질문이 뜨지 않습니다.
+        - 남은 위험: 운영 Bun 경로가 바뀌면(예: Homebrew Bun 업그레이드) macOS가 새 경로에 대해 운영 업데이터와 이 검사 모두에서 한 번 묻습니다. 그때 한 번 허용합니다.
+        - 새 설치: tarball을 `bun add -g`로 설치하고 `zigmini setup --non-interactive`를 실행합니다. `/api/health`가 `omo: ready`이고 게이트웨이와 `zigmini --version`이 새 버전을 보일 때까지 기다립니다.
+        - 업데이트: npm의 직전 정상 버전을 같은 방식으로 설치하고, tarball을 업데이트 원본으로 주고 `zigmini update <버전>`(세대 교대)을 실행합니다. 결과가 `ok=true`, `rolledBack=false`, 새 버전, `omo: ready`일 때만 통과합니다.
+        - 직전 정상 버전은 npm `latest` 태그부터 내려가며 새 버전보다 낮고 `scripts/release-broken-versions.json`에 없는 가장 높은 발행 버전입니다. 발행한 버전이 고장으로 확인되면 버그 번호와 함께 이 파일에 넣습니다.
+        - 하나라도 실패하면 발행하지 않고 종료 코드 1로 끝납니다. 결과는 `.omo/evidence/release-gate/<버전>/`에 있습니다(요약 1개와 검사별 파일, 실패한 검사는 업데이트 로그와 오류 로그 줄 포함). `publish.json`의 `installGate`에도 적습니다.
+        - tarball 하나에 이 검사만 하려면 `bun scripts/fresh-install-check.ts --release-gate --candidate <tgz>`를 실행합니다.
       - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 읽어(최대 10분) 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
@@ -335,10 +354,10 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
    - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 대상 버전이 무중단 전환(`generationHandoff`, "업데이트 절차" 참고)을 지원하면 게이트웨이만 다시 시작하고 진행 중인 턴은 이어집니다. 연결은 몇 초 끊깁니다. 그렇지 않으면 게이트웨이와 브리지가 다시 시작하고 진행 중인 턴이 끊깁니다. 확인함에 답을 기다리는 질문이 있으면(`pending_questions`, `--force`로도 넘기지 못함) 또는 이전 세대를 아직 정리하는 중이면 업데이트를 거절합니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
 
    `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
-8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
+8. 머지 커밋의 `main` push CI 결과는 확인하지 않습니다. 릴리스 완료 조건이 아닙니다.
 9. GitHub Pre-release `v<버전>`을 만들고 APK를 첨부합니다. npm에 발행한 릴리스는 6의 `assets/android/zigmini.apk`를, npm 발행 전 릴리스는 `zigmini-debug.apk`를 첨부합니다.
 
-기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
+이미 배정한 번호, 태그, 릴리스(기존 `-beta.N` 포함)는 다시 쓰거나 고치지 않습니다. npm dist-tag는 그대로 `latest`입니다.
 
 #### 릴리스 서명 키
 
@@ -614,11 +633,12 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 시멘틱 버저닝(`MAJOR.MINOR.PATCH`)을 쓰되, 커밋과 릴리스 버전의 단위를 분리합니다.
 
 - 검증한 작업은 자주 커밋하고 push합니다. 내부 태스크 완료나 문서·테스트 변경마다 버전과 태그를 자동으로 올리지 않습니다.
-- MINOR는 확인함처럼 사용자에게 제공할 기능 묶음의 완성·릴리스를 기준으로 결정합니다. 같은 기능의 서버·웹·Android 태스크를 각각 다른 MINOR로 나누지 않습니다. 1.0 전의 호환성 변경도 별도 MINOR 릴리스로 관리하며 MAJOR는 올리지 않습니다.
-- PATCH는 기존 제공 기능의 버그 수정 릴리스에 사용합니다.
-- 개발 중간 빌드는 대상 기능 버전의 `-beta.N` 번호를 올립니다(예: `0.7.0-beta.1`, `0.7.0-beta.2`). 지금 개발은 `0.8.0-beta.N`으로 이어 갑니다. 이미 공개한 태그(`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`)는 재작성하지 않습니다.
-- 버전이 바뀌는 릴리스 커밋에는 `package.json` 변경을 함께 넣고 `v<버전>` 태그를 붙여 push합니다. 커밋 전에 기존 버전·태그와 릴리스 범위를 확인하고 CI 결과를 검증합니다.
-- 운영 배포마다 다음 beta 번호를 붙입니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
+- MINOR는 출하 묶음의 CHANGELOG 항목에 새 기능이 하나라도 있을 때 올립니다. 같은 기능의 서버·웹·Android 태스크를 각각 다른 MINOR로 나누지 않습니다.
+- PATCH는 출하 묶음이 버그 수정만일 때 올립니다.
+- MAJOR는 공개 계약을 깨는 변경에 씁니다. MAJOR는 운영자가 정합니다.
+- 운영 배포 버전에는 번호 없는 `-beta`를 붙입니다(예: `1.2.0-beta`). beta 뒤 숫자(`-beta.N`)는 더 쓰지 않습니다(2026-11-20 운영자 결정). 정식 버전(`-beta` 없음) 전환은 운영자가 정합니다. 이미 공개한 beta 태그(`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`, `v1.1.0-beta.N` 등)와 릴리스는 재작성하지 않습니다.
+- 버전이 바뀌는 릴리스 커밋에는 `package.json` 변경을 함께 넣고 `v<버전>` 태그를 붙여 push합니다. 커밋 전에 기존 버전·태그와 릴리스 범위를 확인합니다. CI 결과는 확인하지 않습니다("main 반영 규칙" 3).
+- 운영 배포마다 위 기준으로 새 버전을 붙이고, GitHub에는 지금처럼 Pre-release를 만듭니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
 
 Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리스 버전과 맞추고 `versionCode`를 증가시킵니다. 단위 테스트나 화면 검증만으로 앱 버전을 올리지는 않습니다.
 

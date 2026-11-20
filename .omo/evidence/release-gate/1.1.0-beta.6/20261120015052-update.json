@@ -1,0 +1,122 @@
+{
+  "task": 32,
+  "id": "20261120015053",
+  "mode": "release-gate-update",
+  "startedAt": "2026-11-20T01:51:17.536Z",
+  "finishedAt": "2026-11-20T01:53:29.974Z",
+  "ok": false,
+  "summary": {
+    "ok": false,
+    "passed": 8,
+    "failed": 1,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "1.1.0-beta.6",
+    "baseline": "1.1.0-beta.5"
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": []
+  },
+  "isolation": {
+    "root": "/tmp/zigmini-qa-32-20261120015053",
+    "home": "/tmp/zigmini-qa-32-20261120015053/home",
+    "zigminiHome": "/tmp/zigmini-qa-32-20261120015053/home/.zigmini",
+    "bunInstall": "/tmp/zigmini-qa-32-20261120015053/home/.bun",
+    "agentDir": "/tmp/zigmini-qa-32-20261120015053/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261120015053",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "1.1.0-beta.6",
+      "sha256": "87a7dd86c134ee0db06e49f24a3f8462ea4590a6c8cd11b374ea263f2a013105",
+      "size": 17161605
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 276,
+      "detail": "홈 /tmp/zigmini-qa-32-20261120015053/home, BUN_INSTALL /tmp/zigmini-qa-32-20261120015053/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261120015053.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 47,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 7001), 에이전트 폴더 /tmp/zigmini-qa-32-20261120015053/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2402,
+      "detail": "Bun을 /tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 14,
+      "detail": "bun 1.4.5 (/tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 521,
+      "detail": "zigmini 1.1.0-beta.5 설치(zigmini@1.1.0-beta.5)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 15893,
+      "detail": "setup 종료 코드 0, Engine: 5.1.51-zgw.6 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261120015053.gateway, com.zigmini.qa-32.20261120015053.bridge (plist HOME=임시 홈)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 53,
+      "detail": "omo=ready, 게이트웨이 1.1.0-beta.5, zigmini --version 1.1.0-beta.5"
+    },
+    {
+      "name": "update-to-candidate",
+      "status": "fail",
+      "ms": 106530,
+      "detail": "zigmini update 1.1.0-beta.6: 종료 코드 1, 답한 질문 없음, 결과 {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Check of the new generation (slot b) failed: The engine did not start within 90 seconds. The running gateway and bridge were not restarted, and the installation was rolled back to 1.1.0-beta.5.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.0-beta.6\",\"logPath\":\"/tmp/zigmini-qa-32-20261120015053/home/.zigmini/update/update-umwobpj7z.log\",\"finishedAt\":\"2026-11-20T01:53:22.735Z\"}\n업데이트 시작: 1.1.0-beta.5 → 1.1.0-beta.6\n- 업데이트 도우미를 시작하는 중\n- 새 엔진을 설치하는 중\n- 게이트웨이와 브리지를 다시 시작하는 중\nUpdate failed: Check of the new generation (slot b) failed: The engine did not start within 90 seconds. The running gateway and bridge were not restarted, and the installation was rolled back to 1.1.0-beta.5.\n결과: ok=false rolledBack=true 1.1.0-beta.5 → 1.1.0-beta.6\n로그: /tmp/zigmini-qa-32-20261120015053/home/.zigmini/update/update-umwobpj7z.log"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 6701,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 7개)"
+    }
+  ],
+  "diagnostics": {
+    "update/update-umwobpj7z.log": "2026-11-20T01:51:40.229Z 업데이트 1.1.0-beta.5 → 1.1.0-beta.6 (출처 /tmp/zgw-gate-b072ff6e/beta6/zigmini-1.1.0-beta.6.tgz, 요청 cli, 전략 auto)\n2026-11-20T01:51:40.229Z 단계: pack\n2026-11-20T01:51:41.014Z $ bun pm pack -> 0\n2026-11-20T01:51:41.014Z 단계: install\n2026-11-20T01:51:41.161Z $ bun add -g /tmp/zgw-gate-b072ff6e/beta6/zigmini-1.1.0-beta.6.tgz -> 0\n2026-11-20T01:51:41.161Z 단계: engine\n2026-11-20T01:51:52.321Z $ bun /private/tmp/zigmini-qa-32-20261120015053/home/.bun/install/global/node_modules/zigmini/src/cli/main.ts setup --non-interactive --engine-only -> 0\n2026-11-20T01:51:52.321Z 단계: restart\n2026-11-20T01:51:52.321Z 전략: generationHandoff\n2026-11-20T01:53:22.585Z handoff: ZGW_HANDOFF FAILED {\"untouched\":true,\"message\":\"Check of the new generation (slot b) failed: The engine did not start within 90 seconds\"}\n2026-11-20T01:53:22.585Z 실패(실행 중인 것은 그대로): Check of the new generation (slot b) failed: The engine did not start within 90 seconds\n2026-11-20T01:53:22.586Z 단계: rollback\n2026-11-20T01:53:22.733Z $ bun add -g /tmp/zigmini-qa-32-20261120015053/home/.zigmini/update/prev-1.1.0-beta.5.tgz -> 0\n2026-11-20T01:53:22.735Z 결과: {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Check of the new generation (slot b) failed: The engine did not start within 90 seconds. The running gateway and bridge were not restarted, and the installation was rolled back to 1.1.0-beta.5.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.0-beta.6\",\"logPath\":\"/tmp/zigmini-qa-32-20261120015053/home/.zigmini/update/update-umwobpj7z.log\",\"finishedAt\":\"2026-11-20T01:53:22.735Z\"}",
+    "logs/bridge-b.log": "error: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'\nerror: Cannot find module '../../scripts/secret-rules.ts' from '/private/tmp/zigmini-qa-32-20261120015053/home/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'",
+    "logs/updater.log": "2026-11-20T01:51:52.364Z handoff umwobpj7z 자원: 압박 1, 여유 9025912832, 스왑 3249998397.44, 이전 세대 356007936, 새 세대 null\n2026-11-20T01:51:52.364Z handoff umwobpj7z 최대 겹침 마감 2026-11-20T07:51:52.348Z (Enough resources: up to 6 hours)\n2026-11-20T01:53:22.584Z handoff umwobpj7z 실패: Check of the new generation (slot b) failed: The engine did not start within 90 seconds\nUpdate failed: Check of the new generation (slot b) failed: The engine did not start within 90 seconds. The running gateway and bridge were not restarted, and the installation was rolled back to 1.1.0-beta.5."
+  },
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261120015053.updater -> 0",
+      "bootout com.zigmini.qa-32.20261120015053.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261120015053.bridge -> 0",
+      "rm /tmp/zigmini-qa-32-20261120015053/home/Library/LaunchAgents/com.zigmini.qa-32.20261120015053.bridge.plist",
+      "rm /tmp/zigmini-qa-32-20261120015053/home/Library/LaunchAgents/com.zigmini.qa-32.20261120015053.gateway.plist",
+      "rm /tmp/zigmini-qa-32-20261120015053/home/Library/LaunchAgents/com.zigmini.qa-32.20261120015053.updater.plist",
+      "rm -rf /tmp/zigmini-qa-32-20261120015053"
+    ],
+    "problems": []
+  }
+}

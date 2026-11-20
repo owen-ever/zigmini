@@ -43,9 +43,8 @@ test.skipIf(!native)("fresh seed selects real source mutants of read OCR limits 
 			const text = readFileSync(join(repo, rule.file), "utf8");
 			assert.equal(text.split(rule.before).length, 2, `stale mutation anchor: ${rule.before}`);
 			const destination = join(root, `candidate-${index}`);
-			mkdirSync(join(destination, "scripts"), { recursive: true });
+			mkdirSync(destination, { recursive: true });
 			cpSync(join(repo, "src"), join(destination, "src"), { recursive: true });
-			for (const file of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) cpSync(join(repo, "scripts", file), join(destination, "scripts", file));
 			writeFileSync(join(destination, rule.file), text.replace(rule.before, () => after));
 			return { rule, after, source: join(destination, "src") };
 		});

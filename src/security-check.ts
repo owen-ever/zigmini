@@ -1,6 +1,6 @@
-import { entropy, isAllowed, type AllowEntry, type Rule } from "../scripts/secret-rules.ts";
-import ruleConfig from "../scripts/secret-scan.rules.json";
-import allowConfig from "../scripts/secret-scan.allow.json";
+import { entropy, isAllowed, type AllowEntry, type Rule } from "./security/secret-rules.ts";
+import ruleConfig from "./security/secret-scan.rules.json";
+import allowConfig from "./security/secret-scan.allow.json";
 import { readVoiceSetting, writeVoiceSetting } from "./voice-setting.ts";
 import { isDeepStrictEqual } from "node:util";
 import { canonicalSecurityValue, SecurityRuntimeError, type HeldState, type SecurityApprover, type MessageSecurityHoldRecord as SecurityHoldRecord, type SecurityIntent, type SecurityReceipt } from "./security-allow.ts";
@@ -10,8 +10,8 @@ import { say, type Text } from "./server-text.ts";
 export type { HeldState, AllowedValue } from "./security-allow.ts";
 
 // Improvement 165: every user text bound for the engine passes one security check first (work 779e5b0e).
-// The rules, the allow list and the matching helpers are the repository security check's own (scripts/secret-rules.ts,
-// scripts/secret-scan.rules.json, scripts/secret-scan.allow.json; docs/security-check.md). Detector expressions compile
+// The rules, the allow list and the matching helpers are the repository security check's own (src/security/secret-rules.ts,
+// src/security/secret-scan.rules.json, src/security/secret-scan.allow.json; docs/security-check.md). Detector expressions compile
 // once. Runtime approvals use the gateway-owned Store; unapproved originals stay in memory.
 
 export type SecurityRule = Rule;

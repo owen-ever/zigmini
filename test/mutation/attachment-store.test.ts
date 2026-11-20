@@ -63,10 +63,6 @@ test("fresh seeded SQLite guard mutations fail on real changed production code",
 			const destination = join(temp, `candidate-${index}`);
 			mkdirSync(destination);
 			cpSync(join(root, "src"), join(destination, "src"), { recursive: true });
-			mkdirSync(join(destination, "scripts"));
-			for (const file of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) {
-				cpSync(join(root, "scripts", file), join(destination, "scripts", file));
-			}
 			const target = join(destination, mutant.file), lines = readFileSync(target, "utf8").split("\n");
 			assert.equal(lines[mutant.line - 1], mutant.before);
 			lines[mutant.line - 1] = mutant.after;

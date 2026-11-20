@@ -225,6 +225,8 @@ Release 1.1.0-beta.5 (2026-11-14 KST, Android `versionCode` 37) makes work recon
 
 Release 1.1.0-beta.6 (2026-11-20 KST, Android `versionCode` 38) adds the agent model picker, the git security guard before commit and push, word-for-word request originals in compaction (engine `5.1.51-zgw.8`), merge turns for works, smaller main work tool results and the Korean IME fix in the slash menu. Notes: [docs/releases/1.1.0-beta.6.md](docs/releases/1.1.0-beta.6.md).
 
+Release 1.1.1-beta (2026-11-20 KST, Android `versionCode` 39) fixes the update rollback of 1.1.0-beta.6 (bugs 392 and 346), so it is the first update that brings the 1.1.0-beta.6 changes to a Mac that stayed on 1.1.0-beta.5. Releases now pass an install and update check before npm publish (improvement 393). Notes: [docs/releases/1.1.1-beta.md](docs/releases/1.1.1-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.

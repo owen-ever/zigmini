@@ -1,0 +1,131 @@
+{
+  "task": 32,
+  "id": "20261120063525",
+  "mode": "release-gate-update",
+  "startedAt": "2026-11-20T06:35:52.808Z",
+  "finishedAt": "2026-11-20T06:36:35.308Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "1.1.1-qa.2ded857b",
+    "baseline": "1.1.0-beta.5"
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": [
+      {
+        "version": "1.1.0-beta.6",
+        "reason": "bug 392: the generation snapshot lacks scripts/secret-rules.ts, so the new generation's bridge dies and every update to this version rolls back"
+      }
+    ]
+  },
+  "isolation": {
+    "root": "/tmp/zigmini-qa-32-20261120063525",
+    "home": "/tmp/zigmini-qa-32-20261120063525/home",
+    "zigminiHome": "/tmp/zigmini-qa-32-20261120063525/home/.zigmini",
+    "bunInstall": "/tmp/zigmini-qa-32-20261120063525/home/.bun",
+    "serviceBun": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun",
+    "agentDir": "/tmp/zigmini-qa-32-20261120063525/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261120063525",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "1.1.1-qa.2ded857b",
+      "sha256": "8d068e16c79dd4e418e0e13f0597f5599362b97eb568da8c2ff6bdb939d4b55a",
+      "size": 7918344
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 251,
+      "detail": "홈 /tmp/zigmini-qa-32-20261120063525/home, BUN_INSTALL /tmp/zigmini-qa-32-20261120063525/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261120063525.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 42,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 2901), 에이전트 폴더 /tmp/zigmini-qa-32-20261120063525/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2359,
+      "detail": "Bun을 /tmp/zigmini-qa-32-20261120063525/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 11,
+      "detail": "bun 1.4.5 (/tmp/zigmini-qa-32-20261120063525/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 7,
+      "detail": "서비스 Bun /opt/homebrew/Cellar/bun/1.4.2/bin/bun (bun 1.4.2, 운영 업데이터 plist의 프로그램과 같은 파일)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 448,
+      "detail": "zigmini 1.1.0-beta.5 설치(zigmini@1.1.0-beta.5)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 17767,
+      "detail": "setup 종료 코드 0, Engine: 5.1.51-zgw.6 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261120063525.bridge, com.zigmini.qa-32.20261120063525.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 59,
+      "detail": "omo=ready, 게이트웨이 1.1.0-beta.5, zigmini --version 1.1.0-beta.5"
+    },
+    {
+      "name": "update-to-candidate",
+      "status": "pass",
+      "ms": 15164,
+      "detail": "1.1.0-beta.5 → 1.1.1-qa.2ded857b, 답한 질문 없음, 결과 {\"ok\":true,\"rolledBack\":false,\"omo\":\"ready\",\"message\":\"Updated to 1.1.1-qa.2ded857b\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.1-qa.2ded857b\",\"logPath\":\"/tmp/zigmini-qa-32-20261120063525/home/.zigmini/update/update-umwolvjfi.log\",\"finishedAt\":\"2026-11-20T06:36:27.660Z\"}, omo=ready, 게이트웨이 1.1.1-qa.2ded857b, zigmini --version 1.1.1-qa.2ded857b"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 6390,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 9개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "bootout com.zigmini.qa-32.20261120063525.updater -> 0",
+      "bootout com.zigmini.qa-32.20261120063525.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261120063525.gateway -> 0",
+      "bootout com.zigmini.qa-32.20261120063525.bridge-b -> 0",
+      "rm /tmp/zigmini-qa-32-20261120063525/home/Library/LaunchAgents/com.zigmini.qa-32.20261120063525.bridge-b.plist",
+      "rm /tmp/zigmini-qa-32-20261120063525/home/Library/LaunchAgents/com.zigmini.qa-32.20261120063525.updater.plist",
+      "rm /tmp/zigmini-qa-32-20261120063525/home/Library/LaunchAgents/com.zigmini.qa-32.20261120063525.bridge.plist",
+      "rm /tmp/zigmini-qa-32-20261120063525/home/Library/LaunchAgents/com.zigmini.qa-32.20261120063525.gateway.plist",
+      "rm -rf /tmp/zigmini-qa-32-20261120063525"
+    ],
+    "problems": []
+  }
+}

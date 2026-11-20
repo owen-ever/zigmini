@@ -1,0 +1,42 @@
+{
+  "improvement": 393,
+  "id": "20261120063004",
+  "startedAt": "2026-11-20T06:30:04.022Z",
+  "candidate": {
+    "version": "1.1.1-qa.2ded857b",
+    "file": "zigmini-1.1.1-qa.2ded857b.tgz",
+    "sha256": "8d068e16c79dd4e418e0e13f0597f5599362b97eb568da8c2ff6bdb939d4b55a",
+    "size": 7918344
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": [
+      {
+        "version": "1.1.0-beta.6",
+        "reason": "bug 392: the generation snapshot lacks scripts/secret-rules.ts, so the new generation's bridge dies and every update to this version rolls back"
+      }
+    ]
+  },
+  "scenarios": {
+    "fresh": {
+      "ok": false,
+      "result": "summary-fresh.json"
+    },
+    "update": {
+      "ok": false,
+      "result": "summary-update.json"
+    }
+  },
+  "finishedAt": "2026-11-20T06:30:12.418Z",
+  "ok": false,
+  "problems": [
+    "fresh install-candidate: zigmini --version: 종료 코드 1 (기대 0)",
+    "fresh readme-4-setup: blocked: install-candidate",
+    "fresh candidate-ready: blocked: readme-4-setup",
+    "update install-baseline: zigmini --version: 종료 코드 1 (기대 0)",
+    "update readme-4-setup: blocked: install-baseline",
+    "update baseline-ready: blocked: readme-4-setup",
+    "update update-to-candidate: blocked: baseline-ready"
+  ]
+}
