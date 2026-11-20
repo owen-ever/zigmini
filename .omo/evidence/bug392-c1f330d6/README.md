@@ -60,3 +60,9 @@
 | agent-web | 2070372307 | 첫 시험 23/24, `web/agents.js:912` `saved: true`→`false` 생존 | 같은 변이 생존 | 기존, 새로 기록(버그 395) |
 
 - agent-web의 두 번째 묶음(model-select)은 작업 트리에서 시드 258487256으로 12/12였습니다. 대조 실행은 `ZGW_MUTATION_SEED`가 두 묶음에 같은 시드를 줘서 비교 대상이 아닙니다.
+
+## 9. dev 머지 전 scan 판정 (명령 5, HEAD `9eb4c1d2`)
+
+- 브랜치 자체 scan: 종료 0, `SECURITY_SCAN_SUMMARY` didScan:true total 0 (`scan-final-branch.txt`).
+- 설치본 scan(1.1.0-beta.5): 종료 1, total 178 (`scan-final-installed.txt`, `scan-final-installed.jsonl`, 파일별 집계 `scan-final-installed-by-file.txt`). 작업 파일 `src/security/secret-scan.allow.json` 89건과 그 커밋 객체 blob `e01d5f90` 89건입니다. blob은 지금 파일과 같은 객체이고(처음 생긴 커밋 `89f1a274`), 두 묶음의 (규칙, 줄) 89쌍이 같습니다. 다른 파일은 0건입니다.
+- 명령 5의 조건은 "89건"이어서, 같은 89건이 두 번 세어진 것을 충족으로 볼지 main에 확인을 요청했습니다.
