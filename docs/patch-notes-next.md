@@ -1551,23 +1551,6 @@
 | 372 | [작업 상태 카드 hover 내용을 생략 없이 전부 표시](#372-작업-상태-카드-hover-내용을-생략-없이-전부-표시) | 미착수 | 미정 | 미배정 |
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
-| 391 | [release-pack 끝 안내가 아직 "GitHub Pre-release"에 APK를 첨부하라고 출력함](#391-release-pack-끝-안내가-아직-github-pre-release에-apk를-첨부하라고-출력함) | 미착수 | 미정 | 미배정 |
-
-### 391. release-pack 끝 안내가 아직 "GitHub Pre-release"에 APK를 첨부하라고 출력함
-
-- **배경:** 2026-11-20 운영자 결정으로 운영 배포는 `-beta.N` 없이 시멘틱 버저닝(MINOR·PATCH)을 쓰고, GitHub에는 Pre-release가 아닌 정식 Release를 만듭니다. 문서(`AGENTS.md`, `docs/operator.md`·`docs/operator.ko.md`의 "운영 배포의 버전 번호"와 "버전")는 작업 c9baca5d에서 바꿉니다.
-- **증상:** `bun scripts/release-pack.ts`가 끝에 "GitHub Pre-release v<버전>에 zigmini.apk 첨부"를 출력합니다. 발행하는 사람이 이 안내를 따르면 새 규칙과 다르게 Pre-release를 만듭니다.
-- **원인(확인됨, 코드):** `scripts/release-pack.ts:241`의 출력 문구가 옛 규칙 그대로입니다.
-- **다음 정식 배포를 막는지(확인됨, 코드 읽기, origin/dev `1dca7b1b`):** 막지 않습니다. 안내 문구만 다릅니다.
-  - `scripts/release-pack.ts:68-71`, `:187-190`은 HEAD의 `v<버전>` 태그와 Android `versionName` 일치만 봅니다. beta 형식을 요구하지 않습니다.
-  - `scripts/release-publish.ts:118`, `:142`는 dist-tag `latest`를 씁니다. 새 규칙도 `latest`입니다.
-  - `src/update/check.ts:57-72`는 SemVer 순서로 `1.1.0`을 `1.1.0-beta.6`보다 새 버전으로 봅니다. 그래서 `1.1.0-beta.6` 설치에 `1.1.0` 업데이트 알림이 뜹니다.
-  - `.github/workflows/ci.yml`에는 버전 형식을 검사하는 단계가 없습니다.
-  - 저장소 밖 운영 도구 dev-kit(`~/.zigmini-release/dev-kit/dev-kit.ts:150-157`)은 정식 버전 기준에서 시험 버전을 `<major>.<minor>.<patch+1>-0.dev...`로 만듭니다. 다음 PATCH·MINOR보다 낮아서 업데이트를 막지 않습니다. 같은 도구의 설치 안내(`dev-kit.ts:357`)도 "GitHub Pre-release"를 말합니다. 이 도구는 저장소에 넣지 않으므로 따로 고칩니다.
-- **영향:** 다음 발행(`1.1.0` 예정)에서 발행하는 사람이 출력 안내를 따르면 GitHub 릴리스를 Pre-release로 잘못 만들 수 있습니다. 문서 절차는 이미 정식 Release를 적습니다.
-- **고칠 방향:** `release-pack.ts:241`의 문구를 "GitHub Release v<버전>"로 바꿉니다. 출력 문구를 고정하는 시험이 있으면 같이 바꿉니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `scripts/release-pack.ts:241`, `src/update/check.ts:57-72`, `scripts/release-publish.ts:118,142`, 작업 c9baca5d.
 
 ### 371. 작업 상태창에 heavy 슬롯 사용 현황 표시 (어느 작업이 어느 슬롯을 쓰는지, 대기 중인 명령)
 
