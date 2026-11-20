@@ -344,3 +344,22 @@ test("main shows engine git's sessionless denial without a tool call, and its pr
 		expect(main.sent).toEqual([]);
 	} finally { await main.handlers.get("session_shutdown")!({}, ctx); }
 }, 60_000);
+
+test("main drops stale engine denials (left by the old code, or older than 10 minutes) without a card and still shows a fresh one (bug 399)", async () => {
+	const shared = new guard.GuardState(state);
+	shared.claimDenials(0, null);
+	const outcome = { kind: "unable" as const, reason: "stalled" };
+	// A denial the code before bug 399 wrote and nobody claimed: no sessionFile field, written 11 minutes ago.
+	shared.recordDenial({ key: "old", mode: "commit", repoName: "legacy", outcome, at: Date.now() - 11 * 60_000 } as never);
+	shared.recordDenial({ key: "fresh", mode: "commit", repoName: "fresh", outcome, at: Date.now(), sessionFile: null });
+	const main = extension("main", "Fix and try again", "/s/main.jsonl");
+	const ctx = main.ctx(temp);
+	const card = main.nextAsk(10_000);
+	await main.handlers.get("session_start")!({}, ctx);
+	try {
+		expect(await card).toContain("Repository: fresh");
+		await new Promise((done) => setImmediate(done));
+		expect(main.asked.length).toBe(1);
+		expect(shared.claimDenials(0, null)).toEqual([]);
+	} finally { await main.handlers.get("session_shutdown")!({}, ctx); }
+}, 60_000);

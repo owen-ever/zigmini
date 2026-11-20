@@ -166,7 +166,8 @@ export default function gitGuard(pi: ExtensionApi): void {
 	/**
 	 * Bug 399: git the engine process runs itself (memory commits) has no session, so its denials belong to no work. Main
 	 * shows them as inbox cards through the non-blocking main path, as soon as they are written: it sweeps once at start
-	 * and on every change of the denials folder. Claiming is a rename, so one main session shows each denial.
+	 * and on every change of the denials folder. Claiming is a rename, so one main session shows each denial. Denials
+	 * older than the 10-minute approval window are dropped without a card (GuardState.claimEngineDenials).
 	 */
 	if (!isMain) return;
 	let watcher: FSWatcher | null = null;
@@ -174,7 +175,11 @@ export default function gitGuard(pi: ExtensionApi): void {
 		watcher?.close();
 		const sweep = () => {
 			const failed = (error: unknown) => { console.error(`git guard: engine denial card failed: ${error instanceof Error ? error.message : String(error)}`); };
-			try { for (const denial of state.claimDenials(0, null)) decide(denial, ctx, undefined).catch(failed); }
+			try {
+				const { fresh, stale } = state.claimEngineDenials();
+				if (stale > 0) console.error(`git guard: dropped ${stale} engine denial(s) older than 10 minutes without a card`);
+				for (const denial of fresh) decide(denial, ctx, undefined).catch(failed);
+			}
 			catch (error) { failed(error); }
 		};
 		const folder = join(dirs.state, "denials");

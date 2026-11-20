@@ -198,6 +198,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(guard.hookSessionFile({}), null);
 		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
+	// Bug 399: main cards engine git's denials only while they are actionable (the 10-minute approval window); older ones,
+	// such as denials the old code left unclaimed, are claimed and dropped. A session's denial is never main's.
+	{ name: "engine-denials-are-carded-only-while-actionable", run: ({ guard }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-git-guard-engine-"));
+		try {
+			const now = 20 * 60_000;
+			const state = new guard.GuardState(dir, () => now);
+			const outcome = { kind: "unable" as const, reason: "stalled" };
+			const edge = { key: "edge", mode: "commit" as const, repoName: "r", outcome, at: now - 10 * 60_000, sessionFile: null };
+			const stale = { key: "stale", mode: "commit" as const, repoName: "r", outcome, at: now - 10 * 60_000 - 1, sessionFile: null };
+			const work = { key: "w", mode: "commit" as const, repoName: "r", outcome, at: now - 20 * 60_000, sessionFile: "/s/a.jsonl" };
+			for (const denial of [edge, stale, work]) state.recordDenial(denial);
+			deepStrictEqual(state.claimEngineDenials(), { fresh: [edge], stale: 1 });
+			deepStrictEqual(state.claimEngineDenials(), { fresh: [], stale: 0 });
+			deepStrictEqual(state.claimDenials(0, "/s/a.jsonl"), [work], "a session's denial is never dropped by main");
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
 	{ name: "approval-is-bound-to-its-session-and-ten-minutes", run: ({ guard }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-git-guard-approval-"));
 		try {
@@ -271,6 +288,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null): void {", lines: 1 },
 	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string, sessionFile: string | null): boolean {" },
 	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number, sessionFile: string | null): GuardDenial[] {" },
+	{ file: "src/security/git-guard.ts", anchor: "\tclaimEngineDenials(): " },
 	{ file: "src/security/git-guard.ts", anchor: "export function hookSessionFile(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardCard(" },
 	{ file: "src/cli/scan.ts", anchor: "if (scope === \"range\" ? tip === undefined", lines: 3 },

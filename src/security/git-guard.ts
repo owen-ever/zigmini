@@ -180,6 +180,16 @@ export class GuardState {
 		}
 		return claimed;
 	}
+	/**
+	 * Engine git's (sessionless) denials for main's card, only while they are actionable: written within PASS_TTL_MS, the
+	 * window of the approval the card can give. Older ones (left unclaimed by the code before bug 399, or written while no
+	 * main session ran) are claimed and dropped, so a restart never floods main's inbox with stale cards.
+	 */
+	claimEngineDenials(): { readonly fresh: GuardDenial[]; readonly stale: number } {
+		const all = this.claimDenials(0, null), cutoff = this.now() - PASS_TTL_MS;
+		const fresh = all.filter((denial) => denial.at >= cutoff);
+		return { fresh, stale: all.length - fresh.length };
+	}
 }
 
 const TEXT = {
