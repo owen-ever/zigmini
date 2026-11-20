@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
 import type * as ScanModule from "../../src/cli/scan.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -143,6 +143,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(!guard.inMemoryStore(store, null, env));
 			ok(!guard.inMemoryStore(store, "", env));
 			ok(!guard.inMemoryStore(store, "memory", env));
+			ok(!guard.inMemoryStore(store, relative(process.cwd(), root), env), "a relative root that names the real root is still refused");
 			ok(!guard.inMemoryStore(store, join(dir, "missing"), env));
 			ok(!guard.inMemoryStore(join(dir, "not-a-repo"), root, env));
 			ok(!guard.inMemoryStore(store, root, { ...env, GIT_DIR: join(ordinary, ".git"), GIT_WORK_TREE: store }));
