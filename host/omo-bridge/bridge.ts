@@ -14,7 +14,7 @@ import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 import { asciiJson } from "./ascii-json.ts";
 import { THINKING_SCOPE_ENV } from "../../src/thinking-scope.ts";
-import { guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
+import { engineMemoryRoot, guardDirs, guardEnv, writeGuardHooks } from "../../src/security/git-guard.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
@@ -63,7 +63,6 @@ writeFileSync(pidFile, `${process.pid}\n`);
 const gitGuard = guardDirs(home);
 writeGuardHooks(gitGuard.hooks, process.execPath, join(import.meta.dir, "..", "git-guard", "hook.ts"));
 mkdirSync(gitGuard.state, { recursive: true, mode: 0o700 });
-const GIT_GUARD_ENV = guardEnv(process.env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."));
 if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("hex"), { mode: 0o600 });
 const token = readFileSync(tokenFile, "utf8").trim();
 
@@ -83,6 +82,15 @@ function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
 }
 
+/**
+ * The engine's environment. The guard entries carry the memory root this engine computes from this same environment
+ * (improvement 398: the engine's memory store is not checked).
+ */
+function engineEnv(omoPath: string | undefined): Record<string, string | undefined> {
+	const env = { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV };
+	return { ...env, ...guardEnv(env, gitGuard.hooks, gitGuard.state, join(import.meta.dir, "..", ".."), engineMemoryRoot(env)) };
+}
+
 function spawnOmo(): Subprocess {
 	const omoBin = engineRoot ? join(engineRoot, "node_modules", ".bin", "omo") : engine.binPath(home);
 	const omoPath = engineSearchPath(omoBin, process.env.PATH);
@@ -96,7 +104,7 @@ function spawnOmo(): Subprocess {
 		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
-		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir), ...THINKING_SCOPE_ENV, ...GIT_GUARD_ENV },
+		env: engineEnv(omoPath),
 		stdout: "inherit",
 		stderr: "inherit",
 	});

@@ -48,13 +48,17 @@ val SettingsStrings: Map<String, Pair<String, String>> = mapOf(
             "`zigmini scan`. A commit checks the files it records. A push checks the files that each pushed commit changes. " +
             "A finding, or a check that cannot finish, stops the command and asks you in the inbox. The scan looks for values " +
             "that could help someone reach your Mac, servers or accounts. Only git is checked, not npm publish or the git " +
-            "commands you type in your own terminal. The agent rules also tell new sessions to scan a repository before they " +
+            "commands you type in your own terminal. The engine's own memory store (the agent memory notes, by default in " +
+            "~/.omo/memory) is left out of the commit and push check. Risk: if that store later gets a remote, its push sends " +
+            "values out without a check. The agent rules also tell new sessions to scan a repository before they " +
             "merge. When this check is off, git commands pass without a scan, `zigmini scan` ends without a scan (exit code 4), " +
             "and new sessions do not get that rule. Sessions that already run keep the rules they started with." to
             "이 검사를 켜면 게이트웨이 main·작업 세션이 하는 git commit과 git push를 먼저 `zigmini scan`으로 검사합니다. " +
             "commit은 그 커밋에 들어가는 파일을, push는 올라가는 커밋마다 바뀐 파일을 검사합니다. 발견이 있거나 " +
             "검사를 끝내지 못하면 명령을 멈추고 확인함에서 물어봅니다. 검사는 맥, 서버, 계정에 접근하는 데 쓰일 수 있는 " +
-            "값을 찾습니다. npm 발행과 사용자가 터미널에서 직접 치는 git은 검사하지 않습니다. 에이전트 규칙도 새 " +
+            "값을 찾습니다. npm 발행과 사용자가 터미널에서 직접 치는 git은 검사하지 않습니다. 엔진의 기억 저장소(에이전트 " +
+            "기억 노트, 기본 위치 ~/.omo/memory)는 commit·push 검사에서 뺍니다. 위험: 나중에 기억 저장소에 원격을 붙이면 " +
+            "그 push는 검사 없이 값을 내보낼 수 있습니다. 에이전트 규칙도 새 " +
             "세션에 머지하기 전에 저장소를 검사하라고 알립니다. 이 검사를 끄면 git 명령은 검사 없이 통과하고, " +
             "`zigmini scan`은 검사하지 않고 끝나며(종료 코드 4), 새 세션에는 그 규칙을 넣지 않습니다. " +
             "이미 실행 중인 세션은 시작할 때 받은 규칙을 그대로 씁니다."

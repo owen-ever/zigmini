@@ -1,0 +1,76 @@
+base 4e8b9c98b3f075d1a50dbee7a9f1f07bd4f1d909 (origin/dev, unfixed src)
+command: bun test test/unit/git-guard-memory.test.ts (clean env)
+exit 1
+bun test v1.4.2 (744846f84)
+
+test/unit/git-guard-memory.test.ts:
+71 | 
+72 | test("a commit with a baseline value in the engine memory store passes the session hook", () => {
+73 | 	const dir = memoryRepo();
+74 | 	stageLeak(dir);
+75 | 	const result = run(dir, ["commit", "-q", "-m", "chore(facts): extract 1 facts"], engineEnv());
+76 | 	expect(result.stderr).not.toContain("Git security check");
+                                ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "Git security check"
+Received: "Git security check: commit refused\nRepository: repo\nFindings by rule: private-list 1 (1)\nLocations:\n- private-list notes.md:1\nDo not print or copy the found values. The user decides in the inbox card.\n"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:76:28)
+(fail) a commit with a baseline value in the engine memory store passes the session hook [494.01ms]
+82 | 	const dir = memoryRepo();
+83 | 	bareRemote(dir);
+84 | 	stageLeak(dir);
+85 | 	plainGit(dir, "commit", "-q", "--no-verify", "-m", "fact");
+86 | 	const result = run(dir, ["push", "-q", "origin", "dev"], engineEnv());
+87 | 	expect(result.stderr).not.toContain("Git security check");
+                                ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "Git security check"
+Received: "Git security check: push refused\nRepository: repo\nFindings by rule: private-list 1 (1)\nLocations:\n- private-list notes.md:1\nDo not print or copy the found values. The user decides in the inbox card.\nerror: failed to push some refs to '$TMPDIR/zgw-git-guard-memory-X1FZEo/remote-2.git'\n"
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:87:28)
+(fail) a push of a value from the engine memory store passes the session hook [482.82ms]
+(pass) the same value in an ordinary repository is still refused for commit and push [399.27ms]
+(pass) a symbolic link inside the memory root to an ordinary repository gets no exemption [188.70ms]
+(pass) a worktree of an ordinary repository placed inside the memory root gets no exemption [210.90ms]
+(pass) a repository that only copies the memory path's name, or reaches it through '..', gets no exemption [540.58ms]
+(pass) with no memory root (unknown engine root) the memory store is checked as before [182.54ms]
+152 | 	mkdirSync(join(dir, ".githooks"));
+153 | 	writeFileSync(join(dir, ".githooks", "pre-commit"), "#!/bin/sh\necho own > \"$(git rev-parse --show-toplevel)/.own-pre-commit\"\n", { mode: 0o755 });
+154 | 	plainGit(dir, "config", "core.hooksPath", ".githooks");
+155 | 	stageLeak(dir);
+156 | 	const before = existsSync(join(state, "denials")) ? readdirSync(join(state, "denials")).length : 0;
+157 | 	expect(run(dir, ["commit", "-q", "-m", "fact"], engineEnv()).status).toBe(0);
+                                                                            ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:157:71)
+(fail) the repository's own hook still runs in the memory store, and no denial is written [190.62ms]
+191 | 	const memory = memoryRepo();
+192 | 	stageLeak(memory);
+193 | 	const ordinary = ordinaryRepo();
+194 | 	stageLeak(ordinary);
+195 | 	await inEngine(engineEnv(), async (call, asked) => {
+196 | 		expect(await call("git commit -m fact", memory)).toBeUndefined();
+                                                         ^
+error: expect(received).toBeUndefined()
+
+Received: {
+  block: true,
+  reason: "GIT_GUARD_BLOCKED commit key=9452c7a352a5\nGit security check: commit refused\nRepository: repo\nFindings by rule: private-list 1 (1)\nLocations:\n- private-list notes.md:1\nDo not print or copy the found values. The user decides in the inbox card.\nUser answer: Fix and try again\nThe user did not approve. Fix the files and try again.",
+}
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:196:52)
+      at async inEngine (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:186:9)
+      at async <anonymous> (~/Developer/zigmini-gateway-wt/git-guard-memory-exempt-06c35b6c/test/unit/git-guard-memory.test.ts:195:8)
+(fail) PreToolUse lets a memory store commit through without a card and still scans an ordinary commit [255.75ms]
+
+ 5 pass
+ 4 fail
+ 19 expect() calls
+Ran 9 tests across 1 file. [3.00s]

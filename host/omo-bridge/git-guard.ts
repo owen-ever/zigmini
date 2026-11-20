@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 import {
-	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GuardState, inGuardDirs, proceedLabel,
-	runGuardScan, scanCommand, withoutGuardEnv, type GuardDenial, type GuardLanguage,
+	bypassReason, commitPlans, commitTarget, evalBypassReason, guardCard, guardDirs, GUARD_ENV_MEMORY, GuardState, inGuardDirs, inMemoryStore,
+	proceedLabel, runGuardScan, scanCommand, withoutGuardEnv, type GuardDenial, type GuardLanguage,
 } from "../../src/security/git-guard.ts";
 import { readUiLanguage } from "../../src/ui-language.ts";
 
@@ -127,10 +127,12 @@ export default function gitGuard(pi: ExtensionApi): void {
 		const command = event.input.command;
 		const reason = bypassReason(command, guarded);
 		if (reason !== null) return { block: true, reason: `GIT_GUARD_BYPASS ${reason}` };
+		const gitEnv = withoutGuardEnv(process.env) as NodeJS.ProcessEnv;
 		for (const plan of commitPlans(command, cwd)) {
-			if (plan.kind !== "scan") continue;
+			// Improvement 398: the engine's memory store, by the root the bridge put in this engine's own environment.
+			if (plan.kind !== "scan" || inMemoryStore(plan.repo, process.env[GUARD_ENV_MEMORY], gitEnv)) continue;
 			let target: ReturnType<typeof commitTarget>;
-			try { target = commitTarget(plan.repo, plan.all, withoutGuardEnv(process.env) as NodeJS.ProcessEnv); }
+			try { target = commitTarget(plan.repo, plan.all, gitEnv); }
 			catch { continue; }
 			try {
 				if (target.entries.length === 0 || state.hasPass(target.key)) continue;
