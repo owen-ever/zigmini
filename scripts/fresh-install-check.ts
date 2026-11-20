@@ -3,8 +3,14 @@
 // follows the public README install order in a throwaway account-like home, and checks the installed gateway end to end:
 // Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
 // `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
-// Isolation: temp HOME, ZIGMINI_HOME and BUN_INSTALL under /tmp/zigmini-qa-32-<id>, ports 18640-18645, launchd labels
+// Isolation: temp HOME, ZIGMINI_HOME, BUN_INSTALL and TMPDIR under ~/.zigmini/qa/zigmini-qa-32-<id> (QA_ROOT; never /tmp, the
+// OS temp folder or the production files of ~/.zigmini; cleanup moves the run folder to the Trash), ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
+// Bug 396: the README steps install Bun in the temp home only to check those steps. Every zigmini command after them
+// runs with the service Bun: the Bun that the production updater's launchd plist runs (chooseServiceBun), so the launchd
+// jobs (gateway, bridge, updater, and the engines they start) run a binary that macOS already allowed. macOS TCC keeps the
+// network volume consent per binary path; the run folder's Bun was a new path every run, so every run asked again, and
+// an unanswered prompt blocked the run.
 // Every step prints one line and lands in the result JSON. `--cleanup <id>` removes what a killed run left behind.
 // Improvement 393: `--release-gate --candidate <tgz>` is the pre-publish check that scripts/release-publish.ts runs before
 // `npm publish`. It installs the candidate tarball in a clean isolated account (setup, health omo ready, same version),
@@ -12,10 +18,13 @@
 // generation handoff); the update passes only when the new version comes up with omo ready and nothing rolled back.
 // Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
+import { agentLabel, plistPath } from "../src/cli/launchd.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
+import { DEFAULT_LAUNCHD_PREFIX } from "../src/runtime/paths.ts";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
 import { compareVersions, parseVersion, registryUrl } from "../src/update/check.ts";
 import { tarEntry } from "../src/update/target.ts";
@@ -26,7 +35,8 @@ import { gradleVersion } from "./release-pack.ts";
 export const TODO = 32;
 export const DIR_PREFIX = "zigmini-qa-32-";
 export const LABEL_ROOT = "com.zigmini.qa-32";
-export const TMP_ROOT = "/tmp";
+/** Every run folder lives here (operator decision 2026-11-20): not /tmp, not the OS temp folder, not a protected folder. */
+export const QA_ROOT = join(homedir(), ".zigmini", "qa");
 export const PORT_BASE = 18640;
 export const PORT_LIMIT = 18660;
 export const PRODUCTION_PORTS: readonly number[] = [8700, 8701, 18990, 8787, 23244, 23245];
@@ -235,8 +245,8 @@ export function parseArgs(argv: readonly string[]): Options | string {
 	return { mode: "run", withVoice, apk, fromRegistry, out };
 }
 
-export function layout(id: string, tmp: string = TMP_ROOT): Layout {
-	const root = join(tmp, `${DIR_PREFIX}${id}`);
+export function layout(id: string, qaRoot: string = QA_ROOT): Layout {
+	const root = join(qaRoot, `${DIR_PREFIX}${id}`);
 	const home = join(root, "home");
 	return {
 		id,
@@ -269,7 +279,7 @@ export function shellEnv(l: Layout, base: Readonly<Record<string, string | undef
 		LOGNAME: base.LOGNAME ?? base.USER ?? "",
 		SHELL: "/bin/zsh",
 		PATH: SYSTEM_PATH,
-		TMPDIR: base.TMPDIR ?? `${TMP_ROOT}/`,
+		TMPDIR: `${join(l.root, "tmp")}/`,
 		LANG: "en_US.UTF-8",
 		TERM: "dumb",
 		ZIGMINI_HOME: l.zigminiHome,
@@ -292,6 +302,7 @@ export function isolationProblems(env: Readonly<Record<string, string>>, l: Layo
 	if (!inside(env.HOME)) problems.push("home_not_isolated");
 	if (!inside(env.ZIGMINI_HOME)) problems.push("zigmini_home_not_isolated");
 	if (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push("bun_install_not_isolated");
+	if (!inside(env.TMPDIR)) problems.push("tmpdir_not_isolated");
 	if (!(env.ZIGMINI_LAUNCHD_PREFIX ?? "").startsWith(`${LABEL_ROOT}.`)) problems.push("launchd_prefix_not_isolated");
 	for (const key of ALLOWED_ZGW) {
 		const port = Number(env[key]);
@@ -377,6 +388,34 @@ export function fakeAgentFiles(modelPort: number): Record<string, string> {
 		"settings.json": `${JSON.stringify({ defaultProvider: "fake", defaultModel: "fake-1", disabledBuiltinExtensions: ["mcp"] }, null, 2)}\n`,
 		"auth.json": `${JSON.stringify({ fake: { type: "api_key", key: "fake" } }, null, 2)}\n`,
 	};
+}
+
+/** Bug 396: the production updater's launchd plist (read only); its program is the Bun macOS already allowed. */
+export function productionUpdaterPlist(userHome: string): string {
+	return plistPath(userHome, agentLabel(DEFAULT_LAUNCHD_PREFIX, "updater"));
+}
+
+/**
+ * The service Bun from the production updater plist's program: its real path (TCC records the resolved binary path, and
+ * Bun reports process.execPath resolved, so the test plists then name exactly this file). It never depends on the run,
+ * so every run uses the same binary. A string is the reason there is no usable service Bun; the check then stops.
+ */
+export function chooseServiceBun(program: string | null, realPath: (path: string) => string | null, versionOf: (bun: string) => string): { readonly path: string; readonly version: string } | string {
+	if (program === null || program === "") return "service_bun_unknown: the production updater plist has no program";
+	if (!program.startsWith("/")) return `service_bun_not_absolute: ${program}`;
+	const path = realPath(program);
+	if (path === null) return `service_bun_missing: ${program}`;
+	const version = versionOf(path);
+	if (!bunAtLeast(version)) return `service_bun_too_old: ${path} ${version || "(no version)"}`;
+	return { path, version };
+}
+
+/**
+ * A zigmini command in the isolated shell. The installed launcher (bin/zigmini, a sh script) runs the first `bun` on PATH,
+ * so the service Bun folder goes first for this one command; the temp home's ~/.zshrc PATH stays as the README wrote it.
+ */
+export function zigminiCommand(serviceBun: string, args: string): string {
+	return `PATH=${quote(dirname(serviceBun))}:"$PATH" zigmini ${args}`;
 }
 
 const REPO = join(import.meta.dir, "..");
@@ -478,14 +517,11 @@ export async function cleanupRun(l: Layout, log: (line: string) => void): Promis
 		const deadline = Date.now() + 10_000;
 		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
 	}
-	for (const plist of plistsOf(l)) {
-		rmSync(plist, { force: true });
-		note(`rm ${plist}`);
-	}
-	for (const dir of [l.root, l.bunInstall]) {
-		if (!existsSync(dir)) continue;
-		rmSync(dir, { recursive: true, force: true });
-		note(`rm -rf ${dir}`);
+	// The plists and the Bun folder are inside the run folder, so moving that one folder to the Trash removes all of them.
+	if (existsSync(l.root)) {
+		const trashed = join(homedir(), ".Trash", `${basename(l.root)}-${Date.now()}`);
+		renameSync(l.root, trashed);
+		note(`trash ${l.root} -> ${trashed}`);
 	}
 	const problems = cleanupProblems(cleanupState(l, [process.pid]));
 	return { ok: problems.length === 0, actions, problems };
@@ -505,6 +541,8 @@ interface RunState {
 	readonly steps: StepResult[];
 	apk: (ApkManifest & { readonly source: string; readonly size: number }) | null;
 	tarballs: Tarball[];
+	/** Bug 396: the production updater's Bun (service-bun step); every zigmini command and so every launchd job uses it. */
+	serviceBun: string | null;
 	fakeModel: ReturnType<typeof Bun.spawn> | null;
 	cleanup: { ok: boolean; actions: string[]; problems: string[] } | null;
 	gate?: GateScenario;
@@ -525,7 +563,7 @@ function writeResult(state: RunState, finished: boolean): void {
 			: state.options.fromRegistry === null ? state.versions : { base: state.options.fromRegistry },
 		baseline: state.gate?.baseline ?? undefined,
 		isolation: {
-			root: state.l.root, home: state.l.home, zigminiHome: state.l.zigminiHome, bunInstall: state.l.bunInstall,
+			root: state.l.root, home: state.l.home, zigminiHome: state.l.zigminiHome, bunInstall: state.l.bunInstall, serviceBun: state.serviceBun,
 			agentDir: state.l.agentDir, launchdPrefix: state.l.labelPrefix, ports: state.l.ports,
 			note: "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다",
 		},
@@ -614,8 +652,22 @@ async function waitHealth(state: RunState, ok: (body: Record<string, unknown>) =
 	return last;
 }
 
+/** Bug 396: a zigmini command run by the service Bun; the steps after service-bun use only this. */
+function zig(state: RunState, args: string): string {
+	if (state.serviceBun === null) fail("서비스 Bun이 없습니다(service-bun 단계가 실패했거나 실행되지 않음)");
+	return zigminiCommand(state.serviceBun, args);
+}
+
+/** The launchd plists of this run whose program is not the service Bun (bug 396), as `<plist>: <program>`. */
+function plistBunProblems(state: RunState): string[] {
+	return plistsOf(state.l).flatMap((plist) => {
+		const program = execSync(["plutil", "-extract", "ProgramArguments.0", "raw", "-o", "-", plist]).stdout.trim();
+		return program === state.serviceBun ? [] : [`${basename(plist)}: ${program}`];
+	});
+}
+
 async function installedVersion(state: RunState): Promise<string> {
-	const out = await zsh(state, "zigmini --version", { timeoutMs: MINUTE });
+	const out = await zsh(state, zig(state, "--version"), { timeoutMs: MINUTE });
 	expectCode(out, 0, "zigmini --version");
 	return out.stdout.trim();
 }
@@ -754,6 +806,32 @@ async function bunVersionStep(state: RunState): Promise<string> {
 	return `bun ${version} (${path}), node·npm 없음`;
 }
 
+function bunVersionOf(bun: string): string {
+	try {
+		return execSync([bun, "--version"]).stdout.trim();
+	} catch {
+		return "";
+	}
+}
+
+function realPathOrNull(path: string): string | null {
+	try {
+		return realpathSync(path);
+	} catch {
+		return null;
+	}
+}
+
+async function serviceBunStep(state: RunState): Promise<string> {
+	// Bug 396: the README Bun of this run folder stays for the README checks; launchd gets the production updater's Bun.
+	const plist = productionUpdaterPlist(homedir());
+	const read = existsSync(plist) ? execSync(["plutil", "-extract", "ProgramArguments.0", "raw", "-o", "-", plist]) : null;
+	const choice = chooseServiceBun(read?.code === 0 ? read.stdout.trim() : null, realPathOrNull, bunVersionOf);
+	if (typeof choice === "string") fail(`${choice} (${tildeHome(plist)})`);
+	state.serviceBun = choice.path;
+	return `서비스 Bun ${choice.path} (bun ${choice.version}, 운영 업데이터 plist의 프로그램과 같은 파일)`;
+}
+
 async function addStep(state: RunState): Promise<string> {
 	// README 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
 	const spec = state.options.fromRegistry === null ? tarball(state, state.versions.base) : `zigmini@${state.options.fromRegistry}`;
@@ -768,7 +846,7 @@ async function addStep(state: RunState): Promise<string> {
 	return `zigmini ${version} 설치(${where.stdout.trim()})`;
 }
 
-const SETUP = "zigmini setup --non-interactive --accept-license --access lan";
+const SETUP = "setup --non-interactive --accept-license --access lan";
 
 async function documentHelperStep(state: RunState): Promise<string> {
 	// The installed copy, started directly with no compiler on PATH: both helpers must launch from the package as shipped.
@@ -779,7 +857,7 @@ async function documentHelperStep(state: RunState): Promise<string> {
 }
 
 async function declineStep(state: RunState): Promise<string> {
-	const out = await zsh(state, SETUP, { stdin: "아니요\n", timeoutMs: 2 * MINUTE });
+	const out = await zsh(state, zig(state, SETUP), { stdin: "아니요\n", timeoutMs: 2 * MINUTE });
 	expectCode(out, EXIT_DECLINED, "동의 거부 setup");
 	const installed = [join(state.l.zigminiHome, "consent.json"), join(state.l.zigminiHome, "omo"), join(state.l.zigminiHome, "data")].filter((path) => existsSync(path));
 	if (installed.length > 0) fail(`동의하지 않았는데 만들어졌습니다: ${installed.join(", ")}`);
@@ -789,7 +867,7 @@ async function declineStep(state: RunState): Promise<string> {
 
 async function setupStep(state: RunState): Promise<string> {
 	// README 설치 15 (묻지 않는 설치): the consent word on standard input.
-	const out = await zsh(state, SETUP, { stdin: `${CONSENT_WORD}\n`, timeoutMs: 25 * MINUTE });
+	const out = await zsh(state, zig(state, SETUP), { stdin: `${CONSENT_WORD}\n`, timeoutMs: 25 * MINUTE });
 	expectCode(out, 0, "zigmini setup");
 	const labels = launchdLabels(state.l.labelPrefix);
 	for (const name of ["gateway", "bridge"]) {
@@ -797,9 +875,11 @@ async function setupStep(state: RunState): Promise<string> {
 		const home = execSync(["plutil", "-extract", "EnvironmentVariables.HOME", "raw", "-o", "-", join(state.l.launchAgents, `${state.l.labelPrefix}.${name}.plist`)]);
 		if (home.stdout.trim() !== state.l.home) fail(`${name} plist의 HOME이 임시 홈이 아닙니다: ${home.stdout.trim()}`);
 	}
+	const wrongBun = plistBunProblems(state);
+	if (wrongBun.length > 0) fail(`plist의 프로그램이 서비스 Bun이 아닙니다: ${wrongBun.join("; ")}`);
 	const engine = out.stdout.split("\n").find((line) => /^(?:엔진|Engine):/.test(line));
 	if (engine === undefined) fail("setup 출력에 엔진 설치 줄이 없습니다");
-	return `setup 종료 코드 0, ${engine.trim()}, 라벨 ${labels.join(", ")} (plist HOME=임시 홈)`;
+	return `setup 종료 코드 0, ${engine.trim()}, 라벨 ${labels.join(", ")} (plist HOME=임시 홈, 프로그램=서비스 Bun)`;
 }
 
 async function healthStep(state: RunState): Promise<string> {
@@ -809,7 +889,7 @@ async function healthStep(state: RunState): Promise<string> {
 }
 
 async function doctorStep(state: RunState): Promise<string> {
-	const out = await zsh(state, "zigmini doctor --json", { timeoutMs: 3 * MINUTE });
+	const out = await zsh(state, zig(state, "doctor --json"), { timeoutMs: 3 * MINUTE });
 	let report: { ok?: unknown; items?: { status?: unknown; name?: unknown; id?: unknown; detail?: unknown }[] };
 	try {
 		report = JSON.parse(out.stdout);
@@ -902,7 +982,7 @@ async function voiceStep(state: RunState): Promise<string | null> {
 async function useUpdateSource(state: RunState, file: string): Promise<void> {
 	const configFile = join(state.l.zigminiHome, "config.env");
 	writeFileSync(configFile, mergeConfigEnv(readFileSync(configFile, "utf8"), { ZIGMINI_UPDATE_SOURCE: file }), { mode: 0o600 });
-	const out = await zsh(state, "zigmini start", { timeoutMs: 5 * MINUTE });
+	const out = await zsh(state, zig(state, "start"), { timeoutMs: 5 * MINUTE });
 	expectCode(out, 0, "zigmini start (ZIGMINI_UPDATE_SOURCE 반영)");
 }
 
@@ -910,12 +990,14 @@ async function updateStep(state: RunState): Promise<string | null> {
 	if (state.options.fromRegistry !== null) return null;
 	const { next } = state.versions;
 	await useUpdateSource(state, tarball(state, next));
-	const out = await zsh(state, `zigmini update ${next}`, { timeoutMs: 20 * MINUTE });
+	const out = await zsh(state, zig(state, `update ${next}`), { timeoutMs: 20 * MINUTE });
 	expectCode(out, 0, `zigmini update ${next}`);
 	const version = await installedVersion(state);
 	const current = await updateStatusVersion(state);
 	const health = await waitHealth(state, (b) => b.omo === "ready", 2 * MINUTE);
 	if (version !== next || current !== next || health?.omo !== "ready") fail(`업데이트 뒤 버전 ${version}, 게이트웨이 ${String(current)}, omo=${String(health?.omo)} (기대 ${next}, ready)`);
+	const wrongBun = plistBunProblems(state);
+	if (wrongBun.length > 0) fail(`업데이트 뒤 plist의 프로그램이 서비스 Bun이 아닙니다: ${wrongBun.join("; ")}`);
 	return `${state.versions.base} → ${next}, omo=ready`;
 }
 
@@ -923,7 +1005,7 @@ async function rollbackStep(state: RunState): Promise<string | null> {
 	if (state.options.fromRegistry !== null) return null;
 	const { next, broken } = state.versions;
 	await useUpdateSource(state, tarball(state, broken));
-	const out = await zsh(state, `zigmini update ${broken}`, { timeoutMs: 20 * MINUTE });
+	const out = await zsh(state, zig(state, `update ${broken}`), { timeoutMs: 20 * MINUTE });
 	expectCode(out, EXIT_FAILED, `실패하는 zigmini update ${broken}`);
 	const result = ((await http(web(state, "/api/update/state"))).body as { result?: { ok?: unknown; rolledBack?: unknown; from?: unknown; to?: unknown } | null } | null)?.result;
 	if (result?.ok !== false || result.rolledBack !== true) fail(`되돌리기 결과가 아닙니다: ${JSON.stringify(result)}`);
@@ -944,7 +1026,7 @@ async function gcStep(state: RunState): Promise<string> {
 }
 
 async function uninstallStep(state: RunState): Promise<string> {
-	const stop = await zsh(state, "zigmini stop --uninstall", { timeoutMs: 3 * MINUTE });
+	const stop = await zsh(state, zig(state, "stop --uninstall"), { timeoutMs: 3 * MINUTE });
 	expectCode(stop, 0, "zigmini stop --uninstall");
 	const skip = [process.pid, ...(state.fakeModel === null ? [] : [state.fakeModel.pid])];
 	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.bridge]), dirs: [] });
@@ -998,6 +1080,7 @@ async function preflightStep(l: Layout): Promise<string> {
 		fail(`격리 조건 실패: ${[...problems, ...busy.map((p) => `port_in_use: ${p}`), ...labels.map((x) => `label_exists: ${x}`)].join(", ") || "run folder exists"}`);
 	}
 	mkdirSync(l.work, { recursive: true });
+	mkdirSync(join(l.root, "tmp"), { recursive: true });
 	return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 5}, 라벨 ${l.labelPrefix}.*`;
 }
 
@@ -1029,7 +1112,7 @@ async function answeredUpdate(state: RunState, version: string): Promise<Output 
 	const env = shellEnv(state.l, process.env);
 	const problems = isolationProblems(env, state.l);
 	if (problems.length > 0) fail(`격리 환경이 아닙니다: ${problems.join(", ")}`);
-	const proc = Bun.spawn(["/bin/zsh", "-ic", `zigmini update ${quote(version)}`], { cwd: state.l.home, env, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+	const proc = Bun.spawn(["/bin/zsh", "-ic", zig(state, `update ${quote(version)}`)], { cwd: state.l.home, env, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	let timedOut = false;
 	const timer = setTimeout(() => {
 		timedOut = true;
@@ -1064,13 +1147,15 @@ async function gateUpdateStep(state: RunState): Promise<string> {
 	const seen = `답한 질문 ${out.answered.join(",") || "없음"}, 결과 ${JSON.stringify(result)}`;
 	if (out.timedOut || out.code !== 0) fail(`zigmini update ${candidate.version}: ${out.timedOut ? "시간 초과" : `종료 코드 ${out.code}`}, ${seen}\n${outputTail(out.stdout + out.stderr, 15)}`);
 	if (result?.ok !== true || result.rolledBack !== false || result.to !== candidate.version) fail(`업데이트 결과가 성공이 아닙니다: ${seen}`);
+	const wrongBun = plistBunProblems(state);
+	if (wrongBun.length > 0) fail(`업데이트 뒤 plist의 프로그램이 서비스 Bun이 아닙니다: ${wrongBun.join("; ")}`);
 	return `${state.gate!.baseline?.version} → ${candidate.version}, ${seen}, ${await readyVersionStep(state, candidate.version)}`;
 }
 
 async function runGateScenario(gate: GateScenario, id: string, outFile: string): Promise<{ readonly ok: boolean; readonly failed: readonly string[] }> {
 	const l = layout(id);
 	const options = { mode: "run", withVoice: false, apk: null, fromRegistry: null, out: outFile } as const;
-	const state: RunState = { options, l, versions: qaVersions(id), startedAt: new Date().toISOString(), outFile, steps: [], apk: null, tarballs: [gate.candidate], fakeModel: null, cleanup: null, gate };
+	const state: RunState = { options, l, versions: qaVersions(id), startedAt: new Date().toISOString(), outFile, steps: [], apk: null, tarballs: [gate.candidate], serviceBun: null, fakeModel: null, cleanup: null, gate };
 	console.log(`GATE ${gate.scenario} RUN_ID ${id} RESULT ${outFile}`);
 	console.log(`정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup ${id}`);
 	try {
@@ -1078,13 +1163,14 @@ async function runGateScenario(gate: GateScenario, id: string, outFile: string):
 		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
 		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
 		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
+		await step(state, "service-bun", ["readme-2-new-terminal"], () => serviceBunStep(state));
 		if (gate.scenario === "fresh") {
-			await step(state, "install-candidate", ["readme-2-new-terminal"], () => gateInstallStep(state, gate.candidate.file, gate.candidate.version));
+			await step(state, "install-candidate", ["readme-2-new-terminal", "service-bun"], () => gateInstallStep(state, gate.candidate.file, gate.candidate.version));
 			await step(state, "readme-4-setup", ["install-candidate", "fake-model"], () => setupStep(state));
 			await step(state, "candidate-ready", ["readme-4-setup"], () => readyVersionStep(state, gate.candidate.version));
 		} else {
 			const base = gate.baseline!.version;
-			await step(state, "install-baseline", ["readme-2-new-terminal"], () => gateInstallStep(state, `zigmini@${base}`, base));
+			await step(state, "install-baseline", ["readme-2-new-terminal", "service-bun"], () => gateInstallStep(state, `zigmini@${base}`, base));
 			await step(state, "readme-4-setup", ["install-baseline", "fake-model"], () => setupStep(state));
 			await step(state, "baseline-ready", ["readme-4-setup"], () => readyVersionStep(state, base));
 			await step(state, "update-to-candidate", ["baseline-ready"], () => gateUpdateStep(state));
@@ -1169,7 +1255,7 @@ export async function runCheck(options: Extract<Options, { mode: "run" }>, now: 
 	const id = makeRunId(now);
 	const l = layout(id);
 	const outFile = options.out ?? join(REPO, ".omo/evidence/npm-distribution/fresh-install", `${id}.json`);
-	const state: RunState = { options, l, versions: qaVersions(id), startedAt: now.toISOString(), outFile, steps: [], apk: null, tarballs: [], fakeModel: null, cleanup: null };
+	const state: RunState = { options, l, versions: qaVersions(id), startedAt: now.toISOString(), outFile, steps: [], apk: null, tarballs: [], serviceBun: null, fakeModel: null, cleanup: null };
 	console.log(`RUN_ID ${id}`);
 	console.log(`PID ${process.pid}`);
 	console.log(`RESULT ${outFile}`);
@@ -1180,7 +1266,8 @@ export async function runCheck(options: Extract<Options, { mode: "run" }>, now: 
 		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
 		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
 		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
-		await step(state, "readme-3-bun-add", ["pack", "readme-2-new-terminal"], () => addStep(state));
+		await step(state, "service-bun", ["readme-2-new-terminal"], () => serviceBunStep(state));
+		await step(state, "readme-3-bun-add", ["pack", "readme-2-new-terminal", "service-bun"], () => addStep(state));
 		await step(state, "document-helpers", ["readme-3-bun-add"], () => documentHelperStep(state));
 		await step(state, "consent-decline", ["readme-3-bun-add", "fake-model"], () => declineStep(state));
 		await step(state, "readme-4-setup", ["consent-decline"], () => setupStep(state));
