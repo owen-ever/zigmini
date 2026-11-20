@@ -1291,6 +1291,166 @@
    "scenario": "QA-T04/tool-mcp__ast_grep_rewrite/{H,F,A}",
    "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-4/A.md",
    "status": "not covered by todo 4: still on the native canonical policy only; per-file descriptor identity left to todo 10 (risk)"
+  },
+  {
+   "task": 6,
+   "id": "roles-runtime:RR-15",
+   "scenario": "QA-T06/roles-runtime:RR-15/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/H.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Pinned E1 candidate engine launched like the bridge (agent-control loaded): H one held call, one execution, one continuation; F initial authority crash stays pending-deny until the next open's rebind, release crash keeps the current session and its lock; A.md abort and cleanup crash"
+  },
+  {
+   "task": 6,
+   "id": "runtime-browser:E02",
+   "scenario": "QA-T06/runtime-browser:E02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/A.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Home override as a path selection contract: HOME, ZIGMINI_HOME, ZGW_WORK_URL and ZGW_OMO_BIN point into the fixture root (start refuses fixture_production_home otherwise); with the fixture gateway URL removed the real agent-control fell back to 127.0.0.1:8700 and all three calls were refused and recorded; os.homedir() still sees the real home (limitation)"
+  },
+  {
+   "task": 6,
+   "id": "runtime-browser:E12",
+   "scenario": "QA-T06/runtime-browser:E12/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/F.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "No raw fallback: a provider redirect off the fixture endpoint and production gateway calls are refused before a connection and fail the teardown unless a test owns them; ownership kept across a crashed initial authority (pending-deny, then the next open's bind sequence) and a resume admission crash (redelivery duplicate, one execution)"
+  },
+  {
+   "task": 6,
+   "id": "operator-contracts:H-R08",
+   "scenario": "QA-T06/operator-contracts:H-R08/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/F.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Insufficient engine refused before use: baseline hash mismatch and missing candidate patch before the clone, copy failure as engine_clone_failed, unsupported capability (no agent_tool_authority_binding) after the first open in its own process; temp root 0 and env/cwd/fetch restored in every case; installed engine unchanged (engineChanged 0)"
+  },
+  {
+   "task": 6,
+   "id": "roles-runtime:RR-15",
+   "scenario": "QA-T06/roles-runtime:RR-15/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Attempt 2 on the final tree: kernel home guard (an access to the operator's home kills the process; the home child was killed at its engine's ~ read, reaper left 0 roots), BC11 publication_release barrier on the real attachment routes (crash publishes nothing; a revoke during the held release wins with 410), H/F/A re-run green (22/0, 9/0, 5/0), consumers 17/6/3/12 pass, mutation 12/12 and 26/26 killed",
+   "attempt": 2,
+   "evidenceFiles": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/A.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/mutation.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/cleanup.md"
+   ]
+  },
+  {
+   "task": 6,
+   "id": "runtime-browser:E02",
+   "scenario": "QA-T06/runtime-browser:E02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Attempt 2 on the final tree: kernel home guard (an access to the operator's home kills the process; the home child was killed at its engine's ~ read, reaper left 0 roots), BC11 publication_release barrier on the real attachment routes (crash publishes nothing; a revoke during the held release wins with 410), H/F/A re-run green (22/0, 9/0, 5/0), consumers 17/6/3/12 pass, mutation 12/12 and 26/26 killed",
+   "attempt": 2,
+   "evidenceFiles": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/A.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/mutation.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/cleanup.md"
+   ]
+  },
+  {
+   "task": 6,
+   "id": "runtime-browser:E12",
+   "scenario": "QA-T06/runtime-browser:E12/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Attempt 2 on the final tree: kernel home guard (an access to the operator's home kills the process; the home child was killed at its engine's ~ read, reaper left 0 roots), BC11 publication_release barrier on the real attachment routes (crash publishes nothing; a revoke during the held release wins with 410), H/F/A re-run green (22/0, 9/0, 5/0), consumers 17/6/3/12 pass, mutation 12/12 and 26/26 killed",
+   "attempt": 2,
+   "evidenceFiles": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/A.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/mutation.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/cleanup.md"
+   ]
+  },
+  {
+   "task": 6,
+   "id": "operator-contracts:H-R08",
+   "scenario": "QA-T06/operator-contracts:H-R08/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/contract/harness-cleanup.contract.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "Attempt 2 on the final tree: kernel home guard (an access to the operator's home kills the process; the home child was killed at its engine's ~ read, reaper left 0 roots), BC11 publication_release barrier on the real attachment routes (crash publishes nothing; a revoke during the held release wins with 410), H/F/A re-run green (22/0, 9/0, 5/0), consumers 17/6/3/12 pass, mutation 12/12 and 26/26 killed",
+   "attempt": 2,
+   "evidenceFiles": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/A.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/mutation.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-6/attempt-2/cleanup.md"
+   ]
   }
  ]
 }
