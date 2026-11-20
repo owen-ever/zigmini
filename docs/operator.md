@@ -295,7 +295,13 @@ Do not wait even if a session is working. The gateway connects again to the same
 
 Each production deployment (npm publication and update after the `main` merge, or a phone APK installation) gets a new number.
 
-1. Pick the next unused beta number (for example `0.8.0-beta.7`). It must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
+1. Pick the new version with semantic versioning. Don't add a prerelease number such as `-beta.N` (operator decision, 2026-11-20).
+   - If the CHANGELOG items of the shipped bundle have at least one new feature, raise MINOR (`x.Y.0`).
+   - If they have only bug fixes, raise PATCH (`x.y.Z`).
+   - A change that breaks the public contract is MAJOR. The operator decides MAJOR and records the impact and the migration steps.
+   - If the current version is `x.y.z-beta.N`, the next deployment is the final `x.y.z` (for example `1.1.0` after `1.1.0-beta.6`). After that, use the rules above.
+   - The deployment work picks MINOR or PATCH with these rules and writes the reason (a new feature item, or bug fixes only) in its report and in the PR description.
+   - The number must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
 2. Create a release unit branch from `dev` and make the version commit. Change `version` in `package.json`, and `versionName` (the same number) and `versionCode` (+1) in `android/app/build.gradle.kts`. Move the deployed items of `## Unreleased` in `CHANGELOG.md` to a `## <버전> - <날짜>` section (version - date) and write the user-visible changes, compatibility, verification results and known problems. A dev→main PR contains all of `dev`, so in that case move all `## Unreleased` items.
 3. Merge the release unit branch into `dev` with stage 1 of "Rules for changing main", push, then open the `dev` → `main` PR. If `dev` has work that you will not ship this time, open a release branch → `main` PR made from the commit to deploy, and write the reason in the PR description. Also merge the release commit into `dev`, and keep the undeployed items of `dev` in `## Unreleased`.
 4. When the GitHub Actions CI of the PR passes, merge the PR on GitHub with a merge commit. If CI fails, do not merge or deploy, and record the cause. Do not merge into `main` locally or push to it directly.
@@ -309,15 +315,15 @@ Each production deployment (npm publication and update after the `main` merge, o
       - After the publish, it reads `zigmini@<버전>` from the registry (up to 10 minutes) and checks the same fields and the `dist.shasum`. It writes the results to `.omo/evidence/release/<버전>/publish.json`.
       - To run only the checks (no publish), run `bun scripts/release-publish.ts` without arguments.
    4. Check that `npm view zigmini@<버전> version` prints the new version.
-   5. Attach the same APK (`assets/android/zigmini.apk`) to the GitHub Pre-release `v<버전>`.
+   5. Attach the same APK (`assets/android/zigmini.apk`) to the GitHub Release `v<버전>`. Don't make it a Pre-release.
 7. Update the main checkout with `git pull --ff-only origin main`, and update the installed gateway to the new version (after the publication of step 6, user permission).
    - In "업데이트" (Update) in the web settings, push "지금 확인" (Check now), and when the new version appears, push "업데이트" (Update). In a terminal, run `zigmini update` (latest when the version is empty). Both ways back up the DB → install the new version → restart → check the state, and go back to the previous version if this fails. If the target version supports the zero-downtime switch (`generationHandoff`, see "Update procedure"), only the gateway restarts and the turns in progress continue; the connection is cut for a few seconds. Otherwise the gateway and the bridge restart and the turns in progress are cut. The update is refused while an inbox question waits for an answer (`pending_questions`; `--force` does not override it) and while the previous generation is still being drained. When the web connects again, it shows again "지금 버전" (Current version) and the result line in the settings.
 
    Check the version and the build commit in `/api/health` and in the chat command `/version`. Build the APK with `./android/build.sh apk` from the same commit and install it.
 8. Check the CI result of the `main` push of the merge commit. If it fails, do not bypass it; record the cause.
-9. Create the GitHub Pre-release `v<버전>` and attach the APK. For a release published to npm, attach `assets/android/zigmini.apk` from step 6. For a release before npm publication, attach `zigmini-debug.apk`.
+9. Create the GitHub Release `v<버전>` (not a Pre-release) and attach the APK. For a release published to npm, attach `assets/android/zigmini.apk` from step 6. For a release before npm publication, attach `zigmini-debug.apk`.
 
-When a feature bundle is done, the user decides the official version (MINOR/PATCH). Do not reuse or change numbers, tags or releases that are already assigned.
+Do not reuse or change numbers, tags or releases that are already assigned, including the old `-beta.N` ones. The npm dist-tag stays `latest`.
 
 #### Release signing key
 
@@ -593,11 +599,12 @@ Do not put personal values or quoted conversation text in the records of this pr
 The project uses semantic versioning (`MAJOR.MINOR.PATCH`), but keeps the unit of commits separate from the unit of release versions.
 
 - Commit and push verified work often. Do not raise the version or add a tag automatically for each internal task or each document or test change.
-- MINOR is decided by the completion and release of a feature bundle for users, such as the inbox. Do not split the server, web and Android tasks of the same feature into different MINOR versions. Compatibility changes before 1.0 are also managed as separate MINOR releases, and MAJOR is not raised.
-- PATCH is for bug fix releases of features already delivered.
-- Intermediate development builds raise the `-beta.N` number of the target feature version (for example `0.7.0-beta.1`, `0.7.0-beta.2`). Development now continues as `0.8.0-beta.N`. Already published tags (`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`) are not rewritten.
+- Raise MINOR when the CHANGELOG items of the shipped bundle have at least one new feature. Do not split the server, web and Android tasks of the same feature into different MINOR versions.
+- Raise PATCH when the shipped bundle has only bug fixes.
+- MAJOR is for changes that break the public contract. The operator decides MAJOR.
+- Prerelease numbers such as `-beta.N` are no longer used (operator decision, 2026-11-20). If the current version is `x.y.z-beta.N`, the next deployment is the final `x.y.z`. Already published beta tags (`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`, `v1.1.0-beta.N` and others) and their releases are not rewritten.
 - A release commit that changes the version includes the `package.json` change, gets a `v<버전>` tag and is pushed. Before the commit, check the existing versions and tags and the release scope, and verify the CI result.
-- Each production deployment gets the next beta number. The procedure is "Version numbers for production deployments" in "Update procedure".
+- Each production deployment gets a new version by the rules above, and GitHub gets a full Release, not a Pre-release. The procedure is "Version numbers for production deployments" in "Update procedure".
 
 When you deploy a new Android APK, match `versionName` of that build to the release version and increase `versionCode`. Do not raise the app version only for unit tests or screen checks.
 

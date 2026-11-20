@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs (release versioning, operator decision 2026-11-20): production deployments now pick a plain semantic version instead of the next `-beta.N`. A shipped bundle with at least one new feature raises MINOR (`x.Y.0`); bug fixes only raise PATCH (`x.y.Z`); the operator decides MAJOR. The next deployment after `1.1.0-beta.6` is the final `1.1.0`. GitHub gets a full Release, not a Pre-release; the npm dist-tag stays `latest` and Android `versionCode` still goes up by 1. Updated `AGENTS.md` and `docs/operator.md`/`docs/operator.ko.md`. Intent: a version number should show what changed, not keep raising only the beta counter. Already assigned versions, tags and releases (including `1.1.0-beta.6`) don't change. Code check: no release script or CI step blocks a final version; the leftover "GitHub Pre-release" text in `scripts/release-pack.ts` output is improvement 391.
+
 ## 1.1.0-beta.6 - 2026-11-20
 
 Release scope: **1.1.0-beta.6** (sixth candidate of target 1.1.0, operator instruction), Android versionCode **38**. Engine changes from `5.1.51-zgw.6` to `5.1.51-zgw.8` (manifest revision 8; revision 7 added the thinking scope patch, revision 8 the compaction original patches).
