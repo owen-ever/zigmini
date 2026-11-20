@@ -1,0 +1,25 @@
+clean origin/dev worktree at 1021f6fd2350e80d5842d4dd928f8373fd4a14fd (no change of this work), same seeds, clean env, heavy mutation slot
+
+== test/mutation/agent-web.test.ts exit 1
+MUTANT {"file":"web/agents.js","line":912,"operator":"boolean-flip","before":"lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };","after":"lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: false };","killedBy":null}
+MUTATION_RESULT seed=1177436319 killed=23/24 ms=1716
+MUTATION_RESULT bundle=model-select seed=1177436319 killed=12/12 ms=1123
+(fail) agent web guard tests kill a seeded sample of code mutants of web/agents.js and the hub's agent command filter [1723.52ms]
+(pass) the model row's guard tests kill a seeded sample of code mutants of the model presentation, rows, selection view, value mapping and pair check (improvement 348) [1123.86ms]
+
+== test/mutation/security-scan-cli.test.ts exit 1
+MUTANT {"id":"src/cli/scan.ts#statement-deletion#0#if (!current.isFile()) throw new ScanError(\"hash_sync_file_invalid\");","file":"src/cli/scan.ts","line":286,"operator":"statement-deletion","before":"\t\t\t\tif (!current.isFile()) throw new ScanError(\"hash_sync_file_invalid\");","after":"","kille
+MUTATION_RESULT seed=1492598641 killed=23/24 ms=7291
+(fail) scan CLI guards kill a fresh seeded sample of argument and exit-code mutations [7294.28ms]
+
+== test/mutation/agent-model-web.test.ts exit 1
+MUTATION_RESULT bundle=agent-model-web seed=175138787 killed=12/12 ms=892
+MUTANT {"id":"web/app.js#scoped-put-off#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);","file":"web/app.js","line":2215,"operator":"scoped-put-off","before":"\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id 
+MUTANT {"id":"web/app.js#follow-global-hidden#0#if (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_GLOBAL));","file":"web/app.js","line":2129,"operator":"follow-global-hidden","before":"\t\tif (followable) modelSelect.append(new Option(t(\"model.followGlobal\"), FOLLOW_G
+MUTANT {"id":"web/app.js#equality-flip#0#const followable = changeable && state.current !== \"main\" && Boolean(state.conversations.find(c => c.id === state.current)?.agentId);","file":"web/app.js","line":2114,"operator":"equality-flip","before":"\tconst followable = changeable && state.current !== 
+MUTANT {"id":"web/app.js#equality-flip#0#const scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id === conv)?.agentId);","file":"web/app.js","line":2215,"operator":"equality-flip","before":"\tconst scopedPut = conv !== \"main\" && Boolean(state.conversations.find(c => c.id ==
+MUTANT {"id":"web/app.js#logical-flip#0#if (!following && !selected) modelSelect.append(new Option(t(info.sessionActive === false ? \"model.notStarted\" : \"model.unknown\"), \"\"));","file":"web/app.js","line":2131,"operator":"logical-flip","before":"\t\tif (!following && !selected) modelSelect.app
+MUTATION_RESULT bundle=command21-header seed=175138787 killed=13/14 ms=41035
+(pass) designated-model header guards kill a fresh bounded sample of actual app source mutants [894.50ms]
+115 | 	console.log(`MUTATION_RESULT bundle=command21-header seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
+(fail) command21 header guards kill a fresh bounded sample of conversation-scope app mutants [41038.11ms]

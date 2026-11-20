@@ -199,6 +199,9 @@
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 | 399 | [Git 보안검사의 거부 카드가 커밋하지 않은 관계없는 도구 호출에 붙고, 다른 경로의 거부도 가져감](#399-git-보안검사의-거부-카드가-커밋하지-않은-관계없는-도구-호출에-붙고-다른-경로의-거부도-가져감) | 미착수 | 미정 | 미배정 |
 | 401 | [작업 세션의 Git 보안검사 카드는 답해도 수신 확인이 안 되어 다시 확인만 남고, 다시 확인하면 풀 방법이 없음](#401-작업-세션의-git-보안검사-카드는-답해도-수신-확인이-안-되어-다시-확인만-남고-다시-확인하면-풀-방법이-없음) | 미착수 | 미정 | 미배정 |
+| 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -367,6 +370,33 @@
   2. 답을 이미 받은 확장 대화상자 카드에는 "다시 확인"을 허용하지 않거나, recheck 명령에 "이미 답을 받아 소비함"으로 닫는 보고 형식을 둡니다.
   3. 1번만 고쳐도 새 카드는 막을 수 있습니다. 이미 "검토 필요"로 남은 카드를 어떻게 닫을지는 따로 정합니다.
 
+### 403. scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/security-scan-cli.test.ts`가 24개 중 23개만 잡았습니다. 살아남은 변이는 `src/cli/scan.ts:286`의 `if (!current.isFile()) throw new ScanError("hash_sync_file_invalid");` 문장을 지운 것입니다. 같은 시드로 깨끗한 origin/dev(`1021f6fd`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 해시 동기화 대상이 일반 파일이 아닐 때(예: 폴더) 거부하는 경우를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 변이 시험만 실패합니다. 제품 동작의 결함인지는 확인하지 않았습니다(추정: 아님). 이 시드가 뽑히면 dev 머지 전 `test:mutation`이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
+
+### 404. agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-model-web.test.ts`의 command21 header 묶음이 14개 중 13개만 잡았습니다. 살아남은 변이는 `web/app.js:2131`의 `if (!following && !selected)`를 `||`로 바꾼 것입니다. 같은 묶음의 변이 4개는 10초 안에 판정이 나지 않아(타임아웃) 잡은 것으로 셌습니다. 같은 시드로 깨끗한 origin/dev(`1021f6fd`)에서도 같은 결과입니다.
+- **원인(추정):** 감시 시험이 "전역 모델 따르기" 상태에서 선택 값이 있을 때 자리표시 항목이 붙지 않는 경우를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 변이 시험만 실패합니다(추정). 이 시드가 뽑히면 dev 머지 전 `test:mutation`이 실패합니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` 증거 `.omo/evidence/git-guard-memory-398/08-test-mutation-summary.txt`, `09-mutation-failures-on-clean-dev.txt`.
+
+### 405. agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀
+
+- **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 `bun run test:all` 뒤 `git status`.
+- **증상(확인됨):** `test:all`을 돌린 뒤 추적 파일 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`이 바뀌어 있었습니다. 바뀐 내용은 새로 만든 ID(holdId, requestId 등)뿐입니다. 이 파일 이름을 쓰는 곳은 `test/contract/agent-collaboration-read-engine.contract.test.ts` 하나입니다.
+- **원인(추정):** 그 계약 시험이 증거를 임시 폴더가 아니라 저장소의 커밋된 증거 경로에 씁니다. 코드 줄은 확인하지 않았습니다.
+- **영향 범위:** 시험을 돌린 모든 worktree에 바뀐 추적 파일이 남습니다. `git add -A`를 쓰면 관계없는 증거 변경이 커밋에 섞입니다(추정). 이 작업은 정확한 경로만 스테이징해 섞지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `06c35b6c` worktree의 `git diff --stat`(test:all 뒤), `grep -rl f3-receipts.jsonl test scripts`.
+
 ### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
 
 - **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
@@ -383,6 +413,7 @@
 - **원인(추정):** 감시 시험이 새로 만든 저장 줄(lane)의 처음 `saved` 값이 화면 표시나 저장 흐름에 주는 차이를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **추가 재현(2026-11-20 KST, 작업 `06c35b6c`):** 시드 `1177436319`에서도 같은 변이가 살아남습니다. 깨끗한 origin/dev(`1021f6fd`)에서도 같습니다(작업 `06c35b6c` 증거 `09-mutation-failures-on-clean-dev.txt`).
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
