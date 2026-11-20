@@ -375,8 +375,8 @@
           <h3>개발과 CI</h3>
         </div>
         <ul>
-          <li>GitHub Actions CI가 <code>main</code>·<code>dev</code> push와 <code>main</code> PR에서 <code>unit</code>, <code>contract</code>, <code>android</code> job을 실행합니다.</li>
-          <li>운영 반영은 dev→main PR의 CI 통과 뒤에만 합니다.</li>
+          <li>GitHub Actions CI가 <code>main</code> push와 <code>main</code> PR에서 <code>unit</code>, <code>contract</code>, <code>android</code> job을 실행합니다.</li>
+          <li>운영 반영은 dev→main PR 머지로만 합니다. 배포 절차는 CI 결과를 보지 않고, 로컬 전체 시험과 발행 전 설치·업데이트 검사로 확인합니다.</li>
         </ul>
       </div>
     </div>
