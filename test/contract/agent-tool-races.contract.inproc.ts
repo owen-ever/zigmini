@@ -50,9 +50,11 @@ async function held(label: string, tool: string, args: Json, agentId = AGENT, pu
 	const pending = pendingOf(results[0]);
 	expect(pending.state).toBe("permission_pending");
 	const operationId = String(pending.operationId);
-	const request = h.store.createAgentToolRequest({ agentId, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: h.sessionId(),
-		logicalCallId: operationId, sourceToolCallId: operationId, toolKey: toolKey(tool), operation: tool, args, scope: { paths: [label] } });
-	return { operationId, request };
+	// Agent isolation todo 3: the Hub's card is signed for the native tool call and bound to the input of the call's turn.
+	const toolCallId = String(object(object(h.entries("agent_tool_operation").find((entry: Json) => object(entry.data).operationId === operationId)).data).toolCallId);
+	const request = h.store.createAgentToolRequest({ agentId, convId: CONV, originInputSeq: 1, originKind: "user", originClientInputId: `input-${label}`, durableSessionId: h.sessionId(),
+		logicalCallId: operationId, sourceToolCallId: toolCallId, toolKey: toolKey(tool), operation: tool, args, scope: { paths: [label] } });
+	return { operationId, request, toolCallId };
 }
 function allow(request: { decisionId: string; proposalDigest: string }, submissionId: string = crypto.randomUUID()) {
 	const answered = h.store.answerAgentToolDecision(request.decisionId, { expectedRevision: h.store.getDecision(request.decisionId)!.revision,
@@ -83,7 +85,7 @@ afterAll(async () => {
 test("Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers grant nothing, run nothing and do not re-ask", async () => {
 	seed("q01.txt");
 	const grantsBefore = h.store.toolPermissions.grants(AGENT).length;
-	const { operationId, request } = await held("q01.txt", "edit", editArgs("q01.txt"));
+	const { operationId, request, toolCallId } = await held("q01.txt", "edit", editArgs("q01.txt"));
 	expect(runs("q01.txt")).toBe(0);
 	expect(h.store.getDecision(request.decisionId)!.status).toBe("pending");
 	// The engine's own fence refuses the held operation while no grant is applied.
@@ -102,8 +104,8 @@ test("Q01/Q03: an ungranted call does no I/O; deny, cancel and free-text answers
 		mode: "answer", response: { toolGrant: { choice: "deny", proposalDigest: request.proposalDigest } } }, OWNER);
 	expect(denied.result).toMatchObject({ outcome: "denied", grantId: null, invocationId: null });
 	// The same logical call returns the same card instead of asking again.
-	const again = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: h.sessionId(),
-		logicalCallId: operationId, sourceToolCallId: operationId, toolKey: toolKey("edit"), operation: "edit", args: editArgs("q01.txt"), scope: { paths: ["q01.txt"] } });
+	const again = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", originClientInputId: "input-q01.txt", durableSessionId: h.sessionId(),
+		logicalCallId: operationId, sourceToolCallId: toolCallId, toolKey: toolKey("edit"), operation: "edit", args: editArgs("q01.txt"), scope: { paths: ["q01.txt"] } });
 	expect(again.decisionId).toBe(request.decisionId);
 	seed("q03.txt");
 	const second = await held("q03.txt", "edit", editArgs("q03.txt"));

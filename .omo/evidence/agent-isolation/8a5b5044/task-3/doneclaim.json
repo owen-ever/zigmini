@@ -1,0 +1,71 @@
+{
+  "DoneClaim": {
+    "task": "3. 원래 입력과 실행·결과·재개 수락의 단일 연결 (attempt 2: verifier findings 1-4)",
+    "changed_files": [
+      "src/agent/tool-delivery.ts",
+      "src/agent/tool-permissions.ts",
+      "src/hub.ts",
+      "host/omo-bridge/agent-tool-request.ts",
+      "host/omo-bridge/agent-control.ts (2 lines: import + signedToolContext call; todo 4's file, see risks)",
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/fixtures/agent-isolation-t03-held.ts (new todo-3 helper)",
+      "test/unit/agent-isolation-t03.guards.ts",
+      "test/unit/agent-isolation-t03.test.ts",
+      "test/mutation/agent-isolation-t03.test.ts",
+      "test/contract/agent-tool-origin.contract.inproc.ts",
+      "test/contract/agent-tool-resume.contract.test.ts",
+      "test/contract/agent-tool-resume.contract.inproc.ts",
+      "test/contract/agent-tool-races.contract.inproc.ts",
+      "test/contract/agent-tool-aside-hold.contract.test.ts",
+      "test/contract/agent-tool-authority-boundary.contract.inproc.ts",
+      "test/unit/agent-isolation-t02.guards.ts",
+      "test/unit/agent-tool-continuation-action.guards.ts",
+      "test/unit/agent-tool-delivery-recovery.guards.ts",
+      "test/unit/agent-tool-production.test.ts",
+      "test/unit/agent-tool-resume.guards.ts",
+      "test/unit/agent-tool-resume.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/ (attempt-2/, doneclaim.json, doneclaim.attempt-1.json)"
+    ],
+    "tests": [
+      "QA: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts -> exit 0; races 17/0, resume 6/0, origin 8/0 [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/qa-final.log]",
+      "Fail first on the attempt-1 code: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts -> exit 1, 7 pass / 8 fail [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/failfirst-unit.log]; ... bun test test/contract/agent-tool-resume.contract.test.ts -> exit 1, origin 4/4, the cancelled activation's call ran ({\"state\":\"resumed\"}) [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/failfirst-contract.log]",
+      "Fail first on pre-change code (HEAD cf3f5ded production files in an APFS clone, worktree untouched): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test ./test/contract/agent-tool-origin.contract.inproc.ts -t \"cancelled peer activation\" -> exit 1, {\"state\":\"resumed\"} [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/prechange-cancelled-activation.log]",
+      "Unit regression (17 files importing tool-delivery, tool-permissions, agent-tool-request, AgentToolInternalApi or agent-control): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test <17 files> -> exit 0, 348/0 [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/unit-final.log]; after the last guard additions env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts -> exit 0, 15/0 [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/unit-t03-final.log]",
+      "Contract regression batch 1: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-registry.contract.test.ts -> exit 0, 16/0 [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/contract-regression-1-final.log]",
+      "Contract regression batch 2: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test <9 agent-collaboration contracts, agent-research, attachment-engine> -> exit 0, 49/0 incl. F4-1 reply-run owner card [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/contract-regression-2-final.log]",
+      "Typecheck: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bunx tsc --noEmit -> exit 0, no diagnostics [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/tsc-final.log]",
+      "Mutation: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ZGW_MUTATION_EVIDENCE_DIR=<EVIDENCE>/task-3/attempt-2/mutation-runs bun run heavy mutation -- bun run test:mutation agent-isolation-t03 -> exit 0, seed 836423311, 16/16 killed of 139 candidates [.omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/logs/mutation-final-2.log]; full sweep (ZGW_MUTATION_COUNT=500) seed 1121075504 -> 139/139; earlier failing sweeps kept (seed 360729382 134/138, seed 50751662 137/139) and a guard was added for each survivor"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/mutation.md",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (23 attempt-2 task-3 rows, one per T03 crosswalk ID)"
+    ],
+    "mutation": {
+      "new_cases": 23,
+      "sentinels": 13,
+      "seed": 836423311,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/cleanup.md: processes left 0, launchd test labels left 0, owned temp roots left 0 ($TMPDIR/t03-attempt2-kV5zhg moved to the Trash); ~/.zigmini paths caused by tests 0 (13 newer paths are production gateway/bridge writers, heavy-slots and git-guard state; the DB was listed by path only, never opened); about 400 unattributable harness folders in the shared $TMPDIR were left in place and reported"
+    ],
+    "risks": [
+      "Decision (fail closed): deliverGrantedOperation now requires the request's binding (taken from Store.deliveryTarget, so todo 6's races fixture passes it through unchanged), the engine port requires inspect, and the ledger port requires bindOrigin. Every unproven case is the typed outcome {state:'binding_refused', reason} and the execution stays ready. Alternative rejected: keeping a 'cannot inspect' fallback (that was finding 1). A refused execution is retried and refused again on each session open; no auto-cancel or review card was added (owner decision).",
+      "Decision (origin): the Hub's request route makes an owner card only when the signed native input is one of: this conversation's owner input (main.input input_id), a reply activation of a request the conversation started at the root (bound to the owner message its admission recorded in binding.ownerInputRevision), or a continuation. Anything else is 409 tool_request_origin_unknown (new error code). The latest-owner-message fallback is gone. An origin with no native id is origin_unbound. Contract change: the old 'no user message' refusal changed from 400 tool_request_invalid to 409 tool_request_origin_unknown (test/unit/agent-tool-resume.test.ts updated).",
+      "host/omo-bridge/agent-control.ts is todo 4's file. I changed 2 lines (import signedToolContext; line ~249 calls signedToolContext instead of signing 'agent-tool-input:<toolCallId>'), because finding 2 requires the bridge to sign the real input id and that is the only signing point. The logic lives in my file agent-tool-request.ts. The orchestrator must merge this with todo 4's edits.",
+      "Existing tests outside the todo's list were edited, because their fakes or hand-made cards modelled the fail-open contract that finding 1 forbids. They now answer the engine's inspect and bind cards like the Hub does; no assertion was weakened, no test skipped. Unit: agent-isolation-t02.guards.ts, agent-tool-continuation-action.guards.ts, agent-tool-delivery-recovery.guards.ts, agent-tool-production.test.ts, agent-tool-resume.guards.ts, agent-tool-resume.test.ts. Contract: agent-tool-resume.contract.inproc.ts, agent-tool-races.contract.inproc.ts, agent-tool-aside-hold.contract.test.ts, agent-tool-authority-boundary.contract.inproc.ts (todo 2's; its T02-F card used the operation id as the tool call and hung at a barrier). Shared helper: new test/fixtures/agent-isolation-t03-held.ts. The candidate manifest fixture carries the new t03 patched hash (todo 4/6 patches need a merge there).",
+      "pushSessionPolicy's engine parameter is narrowed to Pick<AgentToolEnginePort,'policy'|'activate'|'expose'> (it never inspects or executes), so push-only callers need no inspect.",
+      "Engine patch change: the engine now refuses an execute expectation without a clientInputId (binding_mismatch / agent_tool_origin_mismatch). The t03 patch was regenerated against the t02-patched E1 files; the new agent-session.js hash is 85838328fd12f2c82c8685316bd0d56daa2087c1748f609f2ecb718d027a3c2c. The engine patch itself is not mutated (each mutant needs an engine clone); the origin contract asserts it on a real clone.",
+      "T074/T075/T078 are covered at unit level (production deliverer, real Store, t03-shaped inspection, real catalog keys). The real builtin adapters are not loaded in the --no-extensions engine fixture (todo 6's file). G05/G06/G13: only the T03 part is covered here; peer FIFO, hold scope and flagged-page review stay with todo 23. Each qa-index row names what it does not cover (notCoveredHere).",
+      "Worktree: the F3 collaboration contract rewrote the tracked file .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl (new receipt ids) during my contract regression. Not reverted (no checkout allowed); do not commit it with this todo.",
+      "Pre-existing, out of scope (inferred from code, not proven from my runs): some unit fixtures (for example test/fixtures/agent-collaboration-admission-world.ts) create temp roots their close() does not remove.",
+      "Not run here (dev merge gate, orchestrator): bun run test:all with the security check, and zigmini scan. A grep of every changed and new file found no home path, temp path or user name. CHANGELOG.md and docs/patch-notes-next.md not touched. Nothing committed."
+    ]
+  }
+}

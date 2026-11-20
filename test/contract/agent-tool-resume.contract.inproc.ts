@@ -181,6 +181,7 @@ const ledger = (): AgentToolLedgerPort => {
 	const tools = store!.toolPermissions;
 	return {
 		invocation: (id) => tools.invocation(id),
+		bindOrigin: (id, clientInputId) => tools.bindOrigin(id, clientInputId),
 		policy: (agentId) => { const page = tools.list(agentId, null); return { view: page.policy, grants: page.items }; },
 		policyAck: (revision) => { acks.push(revision); },
 		reserve: (id, gen) => tools.reserve(id, gen),
@@ -191,12 +192,16 @@ const ledger = (): AgentToolLedgerPort => {
 const calls = { execute: 0, resume: 0 };
 const enginePort: AgentToolEnginePort = {
 	policy: async (policy) => object(await ok("zgw.agent_tool_policy", { policy })) as { revision: number },
-	execute: async (operationId) => { calls.execute++; return object(await ok("zgw.agent_tool_execute", { operationId })) as { executed: boolean; state: string; result?: unknown }; },
-	resume: async (operationId, continuationId) => {
+	inspect: async (operationId) => object(await ok("zgw.agent_tool_inspect", { operationId })) as unknown as Awaited<ReturnType<AgentToolEnginePort["inspect"]>>,
+	execute: async (operationId, expectation) => {
+		calls.execute++;
+		return object(await ok("zgw.agent_tool_execute", { operationId, ...(expectation === undefined ? {} : { expect: expectation }) })) as { executed: boolean; state: string; result?: unknown };
+	},
+	resume: async (operationId, continuationId, expectation) => {
 		calls.resume++;
 		const end = waitFor((event) => event.type === "agent_end", "resume:agent_end");
 		try {
-			const data = await ok("zgw.agent_tool_resume", { operationId, continuationId });
+			const data = await ok("zgw.agent_tool_resume", { operationId, continuationId, ...(expectation === undefined ? {} : { expect: expectation }) });
 			if (data.duplicate === true) return { accepted: false, duplicate: true };
 			await end.promise;
 			await Promise.all(current?.handler.pendingPrompts() ?? []);
@@ -205,6 +210,8 @@ const enginePort: AgentToolEnginePort = {
 	},
 };
 
+/** Agent isolation todo 3: each held call's native tool call and the input of its turn, which the Hub's card is signed with and bound to. */
+const heldOrigins = new Map<string, { sourceToolCallId: string; originClientInputId: string }>();
 /** A policy without an edit grant is applied, then the model's next call is held once; returns its operation id. */
 async function heldCall(label: string): Promise<string> {
 	const page = store!.toolPermissions.list(AGENT, null);
@@ -215,14 +222,17 @@ async function heldCall(label: string): Promise<string> {
 	expect(results).toHaveLength(1);
 	const pending = JSON.parse(String(object((object(results[0]).content as unknown[])[0]).text));
 	expect(pending.state).toBe("permission_pending");
-	return String(pending.operationId);
+	const operationId = String(pending.operationId);
+	const entry = entries("agent_tool_operation").find((candidate: Json) => object(candidate.data).operationId === operationId);
+	heldOrigins.set(operationId, { sourceToolCallId: String(object(object(entry).data).toolCallId), originClientInputId: "input-" + label });
+	return operationId;
 }
 /** The engine's held call becomes a gateway request card; the owner answers allow with the server digest. */
 function grantFor(operationId: string, collaboration = false): { invocationId: string; grantId: string; decisionId: string } {
 	const request = store!.createAgentToolRequest({
 		agentId: AGENT, convId: "agent-conv", originInputSeq: 1, originKind: collaboration ? "agent_collaboration" : "user",
 		...(collaboration ? { collaborationRequestId: "collab-1", activationId: "activation-1", originAgentId: "agent-a" } : {}),
-		durableSessionId: String(current!.manager.getSessionId()), logicalCallId: operationId, sourceToolCallId: operationId,
+		durableSessionId: String(current!.manager.getSessionId()), logicalCallId: operationId, ...heldOrigins.get(operationId)!,
 		toolKey: TOOL_KEY, operation: "edit", args: PROBE, scope: { paths: ["counter.txt"] },
 	});
 	const answered = store!.answerAgentToolDecision(request.decisionId, { expectedRevision: store!.getDecision(request.decisionId)!.revision,
@@ -230,7 +240,8 @@ function grantFor(operationId: string, collaboration = false): { invocationId: s
 	return { invocationId: answered.result!.invocationId!, grantId: answered.result!.grantId!, decisionId: request.decisionId };
 }
 const deliver = (invocationId: string, operationId: string, collaboration = false) =>
-	deliverGrantedOperation({ ledger: ledger(), engine: enginePort }, { invocationId, operationId, generation: ++generation, collaboration });
+	deliverGrantedOperation({ ledger: ledger(), engine: enginePort }, { invocationId, operationId, generation: ++generation, collaboration,
+		binding: store!.toolPermissions.deliveryTarget(invocationId)!.binding });
 const revoke = (grantId: string) => {
 	const grant = store!.toolPermissions.grant(grantId)!;
 	return store!.toolPermissions.revokeGrant(AGENT, grantId, { operationId: crypto.randomUUID(), expectedRevision: grant.revision }, OWNER);
@@ -387,7 +398,7 @@ function ownerPath(engineLive: () => boolean) {
 	service.useToolPrincipal(() => OWNER);
 	service.useToolGranted((invocationId) => { deliveries.push(deliverer.deliver(invocationId)); });
 	const request = (operationId: string) => store!.createAgentToolRequest({ agentId: AGENT, convId: "agent-conv", originInputSeq: 1, originKind: "user",
-		durableSessionId: String(current!.manager.getSessionId()), logicalCallId: operationId, sourceToolCallId: operationId,
+		durableSessionId: String(current!.manager.getSessionId()), logicalCallId: operationId, ...heldOrigins.get(operationId)!,
 		toolKey: TOOL_KEY, operation: "edit", args: PROBE, scope: { paths: ["counter.txt"], production: operationId } });
 	const answer = async (decisionId: string, proposalDigest: string) => {
 		const response = await service.handleHttp(new Request("http://127.0.0.1:8700/api/decisions/" + decisionId + "/answer", { method: "POST",

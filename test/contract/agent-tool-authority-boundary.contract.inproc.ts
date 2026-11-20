@@ -207,8 +207,10 @@ test("T02-F ACK lost: an install whose ACK never reaches the Hub, or whose activ
 	const pending = JSON.parse(await write("f-ack.txt"));
 	expect(pending.state).toBe("permission_pending");
 	const args = { path: "f-ack.txt", content: "effect" };
-	const request = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", durableSessionId: h.sessionId(),
-		logicalCallId: pending.operationId, sourceToolCallId: pending.operationId, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "write", registrationDigest: "d".repeat(64) },
+	// Agent isolation todo 3: the Hub's card is signed for the native tool call and bound to the input of the call's turn.
+	const toolCallId = String(object(object(h.entries("agent_tool_operation").find((entry: Json) => object(entry.data).operationId === pending.operationId)).data).toolCallId);
+	const request = h.store.createAgentToolRequest({ agentId: AGENT, convId: CONV, originInputSeq: 1, originKind: "user", originClientInputId: `t02-input-${inputs}`,
+		durableSessionId: h.sessionId(), logicalCallId: pending.operationId, sourceToolCallId: toolCallId, toolKey: { sourceKind: "builtin", ownerId: "engine", originalName: "write", registrationDigest: "d".repeat(64) },
 		operation: "write", args, scope: { paths: ["f-ack.txt"] } });
 	const answered = h.store.answerAgentToolDecision(request.decisionId, { expectedRevision: h.store.getDecision(request.decisionId)!.revision, submissionId: crypto.randomUUID(),
 		mode: "answer", response: { toolGrant: { choice: "allow", proposalDigest: request.proposalDigest } } }, OWNER);

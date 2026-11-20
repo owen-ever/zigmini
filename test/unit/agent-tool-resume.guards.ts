@@ -46,6 +46,10 @@ export const grant = (over: Partial<Grant> = {}): Grant => ({
 	id: "g1", agentId: "agent-b", incarnation: 1, authorityEpoch: 2, toolKey: KEY, operations: ["edit"], state: "active", revision: 1, ...over,
 });
 
+/** Agent isolation todo 3: the card the fakes deliver and the t03 engine's inspection of its held call (bound to the card's native input). */
+const BINDING = { toolCallId: "call_1", toolName: "edit", args: { path: "a.md" }, durableSessionId: "durable-b", originClientInputId: "input-1" };
+const held = (operationId: string) => ({ operationId, toolCallId: "call_1", toolName: "edit", input: { path: "a.md" }, sessionId: "durable-b", onBranch: true, state: "held" as const,
+	origin: { clientInputId: "input-1", userEntryId: "u-1", assistantEntryId: "a-1" } });
 /** In-memory ledger with the item 4 state machine and call counters. */
 export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart?: boolean; engineState?: string; executeThrows?: boolean; ack?: number } = {}) {
 	const calls = { execute: 0, resume: 0, policy: 0, ack: 0, result: 0, start: 0 };
@@ -57,6 +61,7 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 	let blocked = false;
 	const ledger: Resume.AgentToolLedgerPort = {
 		invocation: () => ({ state, agentId: "agent-b", executorGeneration: generation, resultRef }),
+		bindOrigin: () => true,
 		policy: () => ({ view: view({ accessState: blocked ? "blocked" : "open" }), grants: blocked ? [] : [grant()] }),
 		policyAck: () => { calls.ack++; },
 		reserve: (_id, gen) => { if (state === "ready") { state = "reserved"; generation = gen; } },
@@ -74,6 +79,7 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 	};
 	const engine: Resume.AgentToolEnginePort = {
 		policy: async (p) => { calls.policy++; return { revision: options.ack ?? p.revision }; },
+		inspect: async (operationId) => held(operationId),
 		execute: async () => {
 			calls.execute++;
 			if (options.executeThrows) throw new Error("transport_closed");
@@ -83,7 +89,7 @@ export function fakeWorld(initial: State = "ready", options: { revokeBeforeStart
 	};
 	return { ledger, engine, calls, block: () => { blocked = true; }, state: () => state };
 }
-const input = (collaboration = false) => ({ invocationId: "inv-1", operationId: "agent-op:call_1", generation: 7, collaboration });
+const input = (collaboration = false) => ({ invocationId: "inv-1", operationId: "agent-op:call_1", generation: 7, collaboration, binding: BINDING });
 
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "gen-1", sessionRef: "web:abc" } as const;
 /** A real temp Store and DecisionService from the (possibly mutated) src copy. */
@@ -114,7 +120,9 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 	const seen = { ack: [] as unknown[][], startAck: [] as unknown[], ready: 0, continued: [] as string[] };
 	const w = fakeWorld();
 	const led: Resume.DeliveryLedger = {
-		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration },
+		deliveryTarget: (id) => target && { invocationId: id, operationId: `op-${id}`, agentId: "agent-b", convId: "conv-b", durableSessionId: "durable-b", collaboration: target.collaboration,
+			binding: BINDING },
+		bindOrigin: () => true,
 		readyInvocations: () => { seen.ready++; return ready; },
 		invocation: (id) => w.ledger.invocation(id) as Resume.LedgerInvocation,
 		policyGrants: () => ({ view: view(), grants: [grant()] }),
@@ -130,6 +138,7 @@ function deliveryLedger(target: { collaboration: boolean } | null, ready: string
 const engineFor = (calls: string[], hold?: Promise<void>) => async (type: string, params: Record<string, unknown>) => {
 	calls.push(type);
 	if (type === "zgw.agent_tool_policy") return { revision: (params.policy as { revision: number }).revision };
+	if (type === "zgw.agent_tool_inspect") return held(String(params.operationId));
 	if (type === "zgw.agent_tool_execute") { await hold; return { executed: true, state: "succeeded", result: { content: [] } }; }
 	if (type === "zgw.agent_tool_resume") return { accepted: true, duplicate: false };
 	return {};
@@ -285,7 +294,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.toolPermissions.policyGrants("agent-z").grants.length, 0);
 		const collab = t.allow({ originKind: "agent_collaboration", collaborationRequestId: "c-1", activationId: "a-1" });
 		deepStrictEqual(t.store.toolPermissions.deliveryTarget(collab), { invocationId: collab, operationId: "call-54", agentId: "agent-a", convId: "agent-conv",
-			durableSessionId: "durable-1", collaboration: true });
+			durableSessionId: "durable-1", collaboration: true,
+			binding: { toolCallId: "tc-54", toolName: "edit", args: { n: 54 }, durableSessionId: "durable-1", originClientInputId: null } });
 		strictEqual(t.store.toolPermissions.deliveryTarget("missing"), null);
 		const ready = t.store.toolPermissions.readyInvocations("agent-conv");
 		deepStrictEqual(ready, ids.slice(1));

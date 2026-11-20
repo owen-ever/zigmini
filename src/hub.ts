@@ -4516,10 +4516,13 @@ export class AgentToolInternalApi {
 				// card is linked to that request in the same transaction (the request then waits for the owner).
 				if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest({ ...card, originKind: "agent_collaboration", collaborationRequestId, activationId });
 				else {
-					// C3: an owner card's original input comes from the trusted conversation, never from the body: its latest accepted user message.
-					const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
-					if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
-					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originKind: "user", collaborationRequestId: null, activationId: null });
+					// C3/BC10: an owner card's original input is the signed native input of the call's turn (the bridge signs it from the
+					// session tree), never the body or the latest owner message. It must be this conversation's owner input (Hub.prompt sent
+					// it with that id) or one of its continuations; any other input (a peer execution's, a cancelled activation's, none) makes
+					// no card. Delivery checks the same input against the engine's own record before anything starts.
+					const originInputSeq = ledger.inputSeqOf(call.convId, call.inputId);
+					if (originInputSeq === null) throw new AgentToolPermissionError("tool_request_origin_unknown");
+					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originClientInputId: call.inputId, originKind: "user", collaborationRequestId: null, activationId: null });
 				}
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };
