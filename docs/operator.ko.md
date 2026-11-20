@@ -335,6 +335,12 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
    3. 스크립트가 출력한 명령 `bun scripts/release-publish.ts --publish --otp <코드>`를 실행합니다. `npm publish dist/release/zigmini-<버전>.tgz`는 실행하지 않습니다. 이 명령은 로컬 tarball 경로(홈 폴더와 맥 사용자 이름)를 공개 레지스트리 메타데이터 `_resolved`에 남깁니다(버그 222).
       - 스크립트는 tarball이 `pack.json`의 것과 같은지(sha256) 확인하고, 임시 폴더에 풀어 그 폴더를 발행합니다. 폴더 발행은 같은 바이트를 보내고 위치 필드를 보내지 않습니다.
       - 실제 발행 전에 `127.0.0.1`의 로컬 캡처 레지스트리로 한 번 발행하고, npm이 보내는 문서를 검사합니다. `_resolved`, `_from`, `_where`, `_location`이 없어야 하고, 모든 필드에 홈 경로·맥 사용자 이름·개인 문자열이 0건이어야 하고, `latest` 태그와 업로드 바이트가 검사한 tarball과 같아야 합니다. 검사가 실패하면 실제 발행 전에 종료 코드 1로 멈춥니다.
+      - 이어서 같은 tarball로 설치·업데이트 검사를 합니다(개선 393, `scripts/fresh-install-check.ts --release-gate`). 건너뛰는 옵션은 없습니다. 30~60분졀도 걸려서 `--otp`로 준 코드는 만료될 수 있습니다. 계정이 OTP를 요구하지 않으면 `--otp` 없이 실행합니다. 두 검사 모두 임시 홈, 임시 Bun, 포트 18640~18645, launchd 라벨 `com.zigmini.qa-32.<id>.*`를 씁니다. `~/.zigmini`, 포트 8700, 운영 launchd는 건드리지 않고, 성공·실패·중단 모두에서 프로세스·라벨·폴더를 정리합니다.
+        - 새 설치: tarball을 `bun add -g`로 설치하고 `zigmini setup --non-interactive`를 실행합니다. `/api/health`가 `omo: ready`이고 게이트웨이와 `zigmini --version`이 새 버전을 보일 때까지 기다립니다.
+        - 업데이트: npm의 직전 정상 버전을 같은 방식으로 설치하고, tarball을 업데이트 원본으로 주고 `zigmini update <버전>`(세대 교대)을 실행합니다. 결과가 `ok=true`, `rolledBack=false`, 새 버전, `omo: ready`일 때만 통과합니다.
+        - 직전 정상 버전은 npm `latest` 태그부터 내려가며 새 버전보다 낮고 `scripts/release-broken-versions.json`에 없는 가장 높은 발행 버전입니다. 발행한 버전이 고장으로 확인되면 버그 번호와 함께 이 파일에 넣습니다.
+        - 하나라도 실패하면 발행하지 않고 종료 코드 1로 끝납니다. 결과는 `.omo/evidence/release-gate/<버전>/`에 있습니다(요약 1개와 검사별 파일, 실패한 검사는 업데이트 로그와 오류 로그 줄 포함). `publish.json`의 `installGate`에도 적습니다.
+        - tarball 하나에 이 검사만 하려면 `bun scripts/fresh-install-check.ts --release-gate --candidate <tgz>`를 실행합니다.
       - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 읽어(최대 10분) 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.

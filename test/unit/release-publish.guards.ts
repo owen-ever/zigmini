@@ -29,7 +29,7 @@ function rules(problems: readonly Publish.Problem[]): string[] {
 
 type Fake = { root: string; deps: Publish.Deps; calls: string[][]; outs: string[]; errs: string[]; captured: Record<string, unknown>[] };
 
-function fake(options: { captured?: Record<string, unknown>; registry?: unknown; publishCode?: number; statuses?: number[]; packOk?: boolean; tamper?: boolean; noPrivateList?: boolean; untarStderr?: string; captureStderr?: string; noPack?: boolean; noTarball?: boolean } = {}): Fake {
+function fake(options: { captured?: Record<string, unknown>; registry?: unknown; publishCode?: number; statuses?: number[]; packOk?: boolean; tamper?: boolean; noPrivateList?: boolean; untarStderr?: string; captureStderr?: string; noPack?: boolean; noTarball?: boolean; gate?: Publish.GateResult } = {}): Fake {
 	const root = mkdtempSync(join(tmpdir(), "zgw-release-publish-guard-"));
 	writeFileSync(join(root, "package.json"), JSON.stringify({ name: "zigmini", version: VERSION }));
 	mkdirSync(join(root, "dist/release"), { recursive: true });
@@ -54,6 +54,10 @@ function fake(options: { captured?: Record<string, unknown>; registry?: unknown;
 			return { code: options.publishCode ?? 0, stdout: "", stderr: "npm error E403 forbidden" };
 		},
 		capture: () => ({ registry: "http://127.0.0.1:1/", documents: captured, stop: () => calls.push(["capture-stop"]) }),
+		installGate: async (tarball) => {
+			calls.push(["gate", tarball.endsWith(`/dist/release/zigmini-${VERSION}.tgz`) ? "checked-tarball" : tarball]);
+			return options.gate ?? { ok: true, evidence: join(root, `.omo/evidence/release-gate/${VERSION}/g.json`), problems: [] };
+		},
 		fetchVersion: async () => {
 			calls.push(["fetch"]);
 			return { status: statuses.shift() ?? 404, body: options.registry ?? manifest() };
@@ -246,6 +250,7 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		try {
 			strictEqual(await releasePublish(f.deps, { publish: false, otp: null }), 0);
 			deepStrictEqual(f.errs, []);
+			ok(!f.calls.some((c) => c[0] === "gate"), "a check-only run never starts the install gate");
 			const npm = f.calls.filter((c) => c[0] === "npm");
 			strictEqual(npm.length, 1);
 			ok(npm[0]!.includes("--ignore-scripts") && npm[0]!.includes("cwd=package") && npm[0]!.some((c) => c === "env=npm_config_//N.N.N.N:N/:_authToken"));
@@ -318,6 +323,37 @@ export const GUARDS: readonly Guard<typeof Publish>[] = [
 		}
 	},
 }, {
+	// Improvement 393: the install and update check of the same tarball runs after the metadata capture and before npm publish.
+	name: "publish-runs-the-install-gate-on-the-checked-tarball-between-the-capture-and-the-real-publish",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc() });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 0);
+			const order = f.calls.filter((c) => c[0] === "npm" || c[0] === "gate").map((c) => c[0] === "gate" ? c.join(":") : c.includes("http://127.0.0.1:1/") ? "npm-capture" : "npm-publish");
+			deepStrictEqual(order, ["npm-capture", "gate:checked-tarball", "npm-publish"]);
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual(evidence.installGate, { ok: true, evidence: `.omo/evidence/release-gate/${VERSION}/g.json`, problems: [] });
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
+	// Improvement 393: a failed install or update check stops the release; npm publish never runs.
+	name: "a-failed-install-gate-stops-before-npm-publish-and-records-why",
+	run: async ({ releasePublish }) => {
+		const f = fake({ captured: doc(), gate: { ok: false, evidence: "/tmp/zgw-gate/x.json", problems: ["update update-to-candidate: rolledBack"] } });
+		try {
+			strictEqual(await releasePublish(f.deps, { publish: true, otp: null }), 1);
+			strictEqual(f.calls.filter((c) => c[0] === "npm").length, 1);
+			ok(f.errs[0]!.startsWith("release-publish: install_gate_failed"), f.errs.join(" | "));
+			deepStrictEqual(f.errs.slice(1), ["release-publish: update update-to-candidate: rolledBack"]);
+			const evidence = JSON.parse(readFileSync(join(f.root, `.omo/evidence/release/${VERSION}/publish.json`), "utf8"));
+			deepStrictEqual([evidence.installGate.ok, evidence.installGate.problems, evidence.published], [false, ["update update-to-candidate: rolledBack"], undefined]);
+		} finally {
+			rmSync(f.root, { recursive: true, force: true });
+		}
+	},
+}, {
 	name: "publish-runs-in-the-package-directory-with-the-otp-then-checks-the-registry-after-retries",
 	run: async ({ releasePublish }) => {
 		const f = fake({ captured: doc(), statuses: [404, 404, 200] });
@@ -368,7 +404,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/release-publish.ts", anchor: "export function stringLeaves(", lines: 12 },
 	{ file: "scripts/release-publish.ts", anchor: "export function manifestProblems(", lines: 10 },
 	{ file: "scripts/release-publish.ts", anchor: "export function publishDocumentProblems(", lines: 19 },
-	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(", lines: 64 },
+	{ file: "scripts/release-publish.ts", anchor: "export async function releasePublish(", lines: 69 },
 	{ file: "scripts/release-publish.ts", anchor: "export async function defaultExec(", lines: 5 },
 	{ file: "scripts/release-publish.ts", anchor: "export function defaultDeps(" },
 ];
