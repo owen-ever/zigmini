@@ -240,7 +240,8 @@ export class AgentApi {
 			const target = this.knowledge(id, new URL(req.url).searchParams.get("path"));
 			if (target.area === "other") throw new AgentApiError(400, "file_not_readable");
 			this.regularFile(target.file, "not_a_file");
-			return new Response(readFileSync(target.file), {
+			using content = new AgentContentFiles(this.files.root);
+			return new Response(new Uint8Array(content.read([id, "knowledge", ...target.parts])), {
 				headers: { "Content-Type": "application/octet-stream", "Content-Disposition": attachment(target.parts.at(-1) ?? "file") },
 			});
 		}
@@ -265,9 +266,9 @@ export class AgentApi {
 			if (Buffer.byteLength(entry) > 255) throw new AgentApiError(400, "path_too_long");
 			this.conversation(id);
 			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
-			mkdirSync(folder, { recursive: true });
 			while (existsSync(this.path([".file-trash", id, entry]))) entry = agentFileTrashName(target.parts.join("/"), this.timestamp());
-			renameSync(target.file, this.path([".file-trash", id, entry]));
+			using content = new AgentContentFiles(this.files.root);
+			content.move({ from: [id, "knowledge", ...target.parts], to: [".file-trash", id, entry], kind: "file" });
 			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
 			return Response.json({ entry });
 		}
@@ -282,9 +283,9 @@ export class AgentApi {
 			this.conversation(id);
 			if (this.deleting.has(id)) throw new AgentApiError(409, "agent_busy");
 			const parent = target.parts.slice(0, -1);
-			mkdirSync(this.path([id, "knowledge", ...parent]), { recursive: true });
 			const free = this.freePath([id, "knowledge", ...parent], target.parts.at(-1) ?? "");
-			renameSync(archived, free.file);
+			using content = new AgentContentFiles(this.files.root);
+			content.move({ from: [".file-trash", id, entry], to: [id, "knowledge", ...parent, free.name], kind: "file" });
 			this.hub.agentUpdated(this.summary(id, this.files.read(id)));
 			return Response.json({ path: [...parent, free.name].join("/") });
 		}

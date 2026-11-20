@@ -1,0 +1,6 @@
+# Task 4 - cleanup receipt
+
+- Marker: created in my temp folder before the first test run. After the last run, `find ~/.zigmini -newer <marker> -not -path '*/heavy-slots/*'` listed 10 entries: ~/.zigmini/heavy-slots (the slot root itself), ~/.zigmini/logs/gateway.log, ~/.zigmini/logs/bridge.log, ~/.zigmini/data/gateway.sqlite and -wal (listed by find only, never opened), and 5 entries under ~/.zigmini/git-guard/state/denials. Inferred: none come from this todo's tests. All guards and fixtures use isolated temp homes; the log and DB entries belong to the running production gateway; the 4 denial records name no path of this worktree (checked by content, values not copied). Count attributable to this task: 0.
+- Processes left that reference this worktree: 0 (ps). Test launchd labels left: 0 (launchctl list). Gateways, bridges, browsers started by the new guards: 0.
+- Temp folders: my executor temp folder ($TMPDIR/t04-exec-<random>) moved to the macOS Trash with /usr/bin/trash (exit 0, path gone). Leftover zgw-t04-files-*, zgw-agent-control-*, zgw-agent-api-* under $TMPDIR: 0 (fixtures remove their own homes).
+- Kept on purpose: logs under EVIDENCE/task-4/logs and the four .omo/evidence/mutation/*agent-isolation-t04* JSON files (evidence). Home paths in logs are written as ~ and $TMPDIR.
