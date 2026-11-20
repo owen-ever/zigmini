@@ -316,7 +316,13 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 운영 배포(`main` 머지 뒤 npm 발행과 업데이트, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
-1. 다음 미사용 beta 번호를 정합니다(예: `0.8.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
+1. 시멘틱 버저닝으로 새 버전을 정합니다. `-beta.N` 같은 prerelease 번호는 붙이지 않습니다(2026-11-20 운영자 결정).
+   - 출하 묶음의 CHANGELOG 항목에 새 기능이 하나라도 있으면 MINOR를 올립니다(`x.Y.0`).
+   - 버그 수정만 있으면 PATCH를 올립니다(`x.y.Z`).
+   - 공개 계약을 깨는 변경은 MAJOR입니다. MAJOR는 운영자가 정하고, 영향과 이전 방법을 기록합니다.
+   - 지금 버전이 `x.y.z-beta.N`이면 다음 배포는 `x.y.z` 정식입니다(예: `1.1.0-beta.6` 다음은 `1.1.0`). 그 뒤부터 위 기준을 씁니다.
+   - MINOR·PATCH는 배포 작업이 이 기준으로 정하고, 근거(새 기능 항목 또는 버그 수정만)를 보고와 PR 설명에 씁니다.
+   - `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
 2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다. dev→main PR에는 `dev` 전체가 들어가므로 이때는 `## Unreleased` 항목을 모두 옮깁니다.
 3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push한 뒤 `dev` → `main` PR을 엽니다. `dev`에 이번에 내보내지 않을 작업이 있으면 배포할 커밋에서 만든 릴리스 브랜치 → `main` PR을 열고, 그 이유를 PR 설명에 씁니다. 릴리스 커밋은 `dev`에도 머지하고, `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
 4. PR의 GitHub Actions CI가 통과하면 GitHub에서 merge commit으로 PR을 머지합니다. CI가 실패하면 머지·배포하지 않고 원인을 기록합니다. `main`에 로컬 머지하거나 직접 push하지 않습니다.
@@ -330,15 +336,15 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
       - 발행 뒤에는 레지스트리의 `zigmini@<버전>`을 읽어(최대 10분) 같은 필드와 `dist.shasum`을 검사합니다. 결과는 `.omo/evidence/release/<버전>/publish.json`에 씁니다.
       - 발행 없이 검사만 하려면 인자 없이 `bun scripts/release-publish.ts`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
-   5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
+   5. GitHub Release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다. Pre-release로 만들지 않습니다.
 7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고, 설치된 게이트웨이를 새 버전으로 업데이트합니다(6의 발행 뒤, 사용자 허가).
    - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 대상 버전이 무중단 전환(`generationHandoff`, "업데이트 절차" 참고)을 지원하면 게이트웨이만 다시 시작하고 진행 중인 턴은 이어집니다. 연결은 몇 초 끊깁니다. 그렇지 않으면 게이트웨이와 브리지가 다시 시작하고 진행 중인 턴이 끊깁니다. 확인함에 답을 기다리는 질문이 있으면(`pending_questions`, `--force`로도 넘기지 못함) 또는 이전 세대를 아직 정리하는 중이면 업데이트를 거절합니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
 
    `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
 8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
-9. GitHub Pre-release `v<버전>`을 만들고 APK를 첨부합니다. npm에 발행한 릴리스는 6의 `assets/android/zigmini.apk`를, npm 발행 전 릴리스는 `zigmini-debug.apk`를 첨부합니다.
+9. GitHub Release `v<버전>`(Pre-release 아님)을 만들고 APK를 첨부합니다. npm에 발행한 릴리스는 6의 `assets/android/zigmini.apk`를, npm 발행 전 릴리스는 `zigmini-debug.apk`를 첨부합니다.
 
-기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
+이미 배정한 번호, 태그, 릴리스(기존 `-beta.N` 포함)는 다시 쓰거나 고치지 않습니다. npm dist-tag는 그대로 `latest`입니다.
 
 #### 릴리스 서명 키
 
@@ -614,11 +620,12 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 시멘틱 버저닝(`MAJOR.MINOR.PATCH`)을 쓰되, 커밋과 릴리스 버전의 단위를 분리합니다.
 
 - 검증한 작업은 자주 커밋하고 push합니다. 내부 태스크 완료나 문서·테스트 변경마다 버전과 태그를 자동으로 올리지 않습니다.
-- MINOR는 확인함처럼 사용자에게 제공할 기능 묶음의 완성·릴리스를 기준으로 결정합니다. 같은 기능의 서버·웹·Android 태스크를 각각 다른 MINOR로 나누지 않습니다. 1.0 전의 호환성 변경도 별도 MINOR 릴리스로 관리하며 MAJOR는 올리지 않습니다.
-- PATCH는 기존 제공 기능의 버그 수정 릴리스에 사용합니다.
-- 개발 중간 빌드는 대상 기능 버전의 `-beta.N` 번호를 올립니다(예: `0.7.0-beta.1`, `0.7.0-beta.2`). 지금 개발은 `0.8.0-beta.N`으로 이어 갑니다. 이미 공개한 태그(`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`)는 재작성하지 않습니다.
+- MINOR는 출하 묶음의 CHANGELOG 항목에 새 기능이 하나라도 있을 때 올립니다. 같은 기능의 서버·웹·Android 태스크를 각각 다른 MINOR로 나누지 않습니다.
+- PATCH는 출하 묶음이 버그 수정만일 때 올립니다.
+- MAJOR는 공개 계약을 깨는 변경에 씁니다. MAJOR는 운영자가 정합니다.
+- `-beta.N` 같은 prerelease 번호는 더 쓰지 않습니다(2026-11-20 운영자 결정). 지금 버전이 `x.y.z-beta.N`이면 다음 배포는 `x.y.z` 정식입니다. 이미 공개한 beta 태그(`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`, `v1.1.0-beta.N` 등)와 릴리스는 재작성하지 않습니다.
 - 버전이 바뀌는 릴리스 커밋에는 `package.json` 변경을 함께 넣고 `v<버전>` 태그를 붙여 push합니다. 커밋 전에 기존 버전·태그와 릴리스 범위를 확인하고 CI 결과를 검증합니다.
-- 운영 배포마다 다음 beta 번호를 붙입니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
+- 운영 배포마다 위 기준으로 새 버전을 붙이고, GitHub에는 Pre-release가 아닌 정식 Release로 만듭니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
 
 Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리스 버전과 맞추고 `versionCode`를 증가시킵니다. 단위 테스트나 화면 검증만으로 앱 버전을 올리지는 않습니다.
 
