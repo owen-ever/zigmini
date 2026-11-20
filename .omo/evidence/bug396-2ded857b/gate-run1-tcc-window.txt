@@ -1,0 +1,14 @@
+# tccd/sandboxd TCC requests 2026-11-20 15:39:28 .. 2026-11-20 15:40:30 KST (log show)
+Timestamp               Ty Process[PID:TID]
+2026-11-20 15:40:19.158 Df tccd[413:12664a6] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1520, function=TCCAccessRequest, service=kTCCServiceSystemPolicyAllFiles, preflight=yes, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 15:40:19.167 Df tccd[413:12664a6] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=12165.1520, subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun,
+2026-11-20 15:40:19.172 Df tccd[413:12664a6] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=12165.1520, authValue=0, authReason=5, authVersion=1, desired_auth=0, error=(null),
+2026-11-20 15:40:19.173 Df tccd[674:1265933] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1521, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 15:40:19.178 Df tccd[674:1265933] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=12165.1521, subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun,
+2026-11-20 15:40:19.183 Df tccd[674:1265933] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=12165.1521, authValue=2, authReason=2, authVersion=1, desired_auth=0, error=(null),
+2026-11-20 15:40:22.559 Df tccd[413:1268474] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1522, function=TCCAccessRequest, service=kTCCServiceSystemPolicyAllFiles, preflight=yes, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 15:40:22.570 Df tccd[413:1268474] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=12165.1522, subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun,
+2026-11-20 15:40:22.577 Df tccd[413:1268474] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=12165.1522, authValue=0, authReason=5, authVersion=1, desired_auth=0, error=(null),
+2026-11-20 15:40:22.578 Df tccd[674:1268478] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1523, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 15:40:22.583 Df tccd[674:1268478] [com.apple.TCC:access] AUTHREQ_SUBJECT: msgID=12165.1523, subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun,
+2026-11-20 15:40:22.587 Df tccd[674:1268478] [com.apple.TCC:access] AUTHREQ_RESULT: msgID=12165.1523, authValue=2, authReason=2, authVersion=1, desired_auth=0, error=(null),

@@ -1,0 +1,105 @@
+{
+  "task": 32,
+  "id": "20261120063103",
+  "mode": "release-gate-update",
+  "startedAt": "2026-11-20T06:31:28.214Z",
+  "finishedAt": null,
+  "ok": false,
+  "summary": {
+    "ok": true,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "versions": {
+    "candidate": "1.1.1-qa.2ded857b",
+    "baseline": "1.1.0-beta.5"
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": [
+      {
+        "version": "1.1.0-beta.6",
+        "reason": "bug 392: the generation snapshot lacks scripts/secret-rules.ts, so the new generation's bridge dies and every update to this version rolls back"
+      }
+    ]
+  },
+  "isolation": {
+    "root": "/tmp/zigmini-qa-32-20261120063103",
+    "home": "/tmp/zigmini-qa-32-20261120063103/home",
+    "zigminiHome": "/tmp/zigmini-qa-32-20261120063103/home/.zigmini",
+    "bunInstall": "/tmp/zigmini-qa-32-20261120063103/home/.bun",
+    "serviceBun": "~/.zigmini-qa/bun/1.4.5/bin/bun",
+    "agentDir": "/tmp/zigmini-qa-32-20261120063103/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261120063103",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": null,
+  "tarballs": [
+    {
+      "version": "1.1.1-qa.2ded857b",
+      "sha256": "8d068e16c79dd4e418e0e13f0597f5599362b97eb568da8c2ff6bdb939d4b55a",
+      "size": 7918344
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 255,
+      "detail": "홈 /tmp/zigmini-qa-32-20261120063103/home, BUN_INSTALL /tmp/zigmini-qa-32-20261120063103/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261120063103.*"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 53,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 99581), 에이전트 폴더 /tmp/zigmini-qa-32-20261120063103/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 2390,
+      "detail": "Bun을 /tmp/zigmini-qa-32-20261120063103/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 15,
+      "detail": "bun 1.4.5 (/tmp/zigmini-qa-32-20261120063103/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "service-bun",
+      "status": "pass",
+      "ms": 8,
+      "detail": "서비스 Bun ~/.zigmini-qa/bun/1.4.5/bin/bun (bun 1.4.5, 있던 파일을 다시 씀)"
+    },
+    {
+      "name": "install-baseline",
+      "status": "pass",
+      "ms": 454,
+      "detail": "zigmini 1.1.0-beta.5 설치(zigmini@1.1.0-beta.5)"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 16903,
+      "detail": "setup 종료 코드 0, Engine: 5.1.51-zgw.6 installed and smoke-tested., 라벨 com.zigmini.qa-32.20261120063103.bridge, com.zigmini.qa-32.20261120063103.gateway (plist HOME=임시 홈, 프로그램=서비스 Bun)"
+    },
+    {
+      "name": "baseline-ready",
+      "status": "pass",
+      "ms": 49,
+      "detail": "omo=ready, 게이트웨이 1.1.0-beta.5, zigmini --version 1.1.0-beta.5"
+    }
+  ],
+  "cleanup": null
+}
