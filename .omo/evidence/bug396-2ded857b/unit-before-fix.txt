@@ -1,0 +1,9 @@
+# bun test test/unit/fresh-install-check.test.ts on 22fa25b6 + new guards only (script not changed yet), clean env
+(pass) a usage error exits 2 before anything is created [0.16ms]
+(pass) cleanup of a run that left nothing is clean and does nothing [270.42ms]
+(fail) todo 32 guard: service-bun-is-one-fixed-path-per-version-outside-every-run-folder [0.14ms]
+(fail) todo 32 guard: service-bun-installs-once-and-two-runs-get-the-same-file [0.98ms]
+(fail) todo 32 guard: zigmini-commands-run-the-installed-zigmini-with-the-service-bun [0.04ms]
+ 28 pass
+ 3 fail
+Ran 31 tests across 1 file. [300.00ms]

@@ -1,0 +1,21 @@
+Timestamp               Ty Process[PID:TID]
+2026-11-19 23:16:26.531 Df tccd[674:fc9bc0] [com.apple.TCC:access] AUTHREQ_CTX: msgID=69012.2, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 10:18:59.926 Df tccd[674:117cdc9] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.61, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 10:37:42.961 Df tccd[674:1183459] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1342, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 10:51:46.216 Df tccd[674:1189e37] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1348, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 10:51:46.225 Df tccd[674:1189e37] [com.apple.TCC:access] AUTHREQ_PROMPTING: msgID=12165.1348, service=kTCCServiceSystemPolicyNetworkVolumes, subject=Sub:{/private/tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun}Resp:{TCCDProcess: identifier=bun, pid=7326, auid=501, euid=501, responsible_path=/private/tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun, binary_path=/private/tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun},
+2026-11-20 10:51:50.502 Df tccd[674:118ac82] [com.apple.TCC:events] Publishing <TCCDEvent: type=Create, service=kTCCServiceSystemPolicyNetworkVolumes, identifier_type=Path, identifier=/private/tmp/zigmini-qa-32-20261120015053/home/.bun/bin/bun> to 3 subscribers: {
+    480 = "<TCCDEventSubscriber: token=480, state=Passed, csid=com.apple.chronod>";
+    503 = "<TCCDEventSubscriber: token=503, state=Initial, csid=(null)>";
+    482 = "<TCCDEventSubscriber: token=482, state=Passed, csid=com.apple.photolibraryd>";
+}
+2026-11-20 11:26:34.643 Df tccd[674:119e13e] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1354, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 13:26:38.072 Df tccd[674:1218507] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1372, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 13:26:38.081 Df tccd[674:1218507] [com.apple.TCC:access] AUTHREQ_PROMPTING: msgID=12165.1372, service=kTCCServiceSystemPolicyNetworkVolumes, subject=Sub:{/private/tmp/zigmini-qa-32-20261120042546/home/.bun/bin/bun}Resp:{TCCDProcess: identifier=bun, pid=41287, auid=501, euid=501, responsible_path=/private/tmp/zigmini-qa-32-20261120042546/home/.bun/bin/bun, binary_path=/private/tmp/zigmini-qa-32-20261120042546/home/.bun/bin/bun},
+2026-11-20 15:09:59.196 Df tccd[674:1259517] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1443, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=yes, query=1, client_dict=(null), daemon_dict=<private>
+2026-11-20 15:23:51.008 Df tccd[674:125e27f] [com.apple.TCC:events] Publishing <TCCDEvent: type=Create, service=kTCCServiceSystemPolicyNetworkVolumes, identifier_type=Path, identifier=/private/tmp/zigmini-qa-32-20261120042546/home/.bun/bin/bun> to 3 subscribers: {
+    480 = "<TCCDEventSubscriber: token=480, state=Passed, csid=com.apple.chronod>";
+    503 = "<TCCDEventSubscriber: token=503, state=Initial, csid=(null)>";
+    482 = "<TCCDEventSubscriber: token=482, state=Passed, csid=com.apple.photolibraryd>";
+}
+2026-11-20 15:24:44.691 Df tccd[674:125d7d3] [com.apple.TCC:access] AUTHREQ_CTX: msgID=12165.1502, function=TCCAccessRequest, service=kTCCServiceSystemPolicyNetworkVolumes, preflight=no, query=1, client_dict=(null), daemon_dict=<private>

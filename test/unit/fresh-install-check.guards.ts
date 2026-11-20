@@ -1,5 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { CleanupState, Layout, StepResult } from "../../scripts/fresh-install-check.ts";
@@ -18,6 +19,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function redact", "export function outputTail", "export function enrollUrl", "export function usageMessage",
 	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
 	"export function parseReleaseGateArgs", "export function parseBrokenVersions", "export function chooseBaseline", "export function promptAnswer",
+	"export function productionUpdaterPlist", "export function chooseServiceBun", "export function zigminiCommand",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const ID = "20261015141607";
@@ -73,20 +75,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		deepStrictEqual(check.parseArgs(["--cleanup", ID]), { mode: "cleanup", id: ID });
 	} },
-	{ name: "layout-is-under-tmp-with-qa-ports-and-labels", run: ({ check }) => {
-		deepStrictEqual(check.layout(ID), {
+	{ name: "layout-is-under-the-qa-root-with-qa-ports-and-labels", run: ({ check }) => {
+		const Q = "/Users/qa/.zigmini/qa";
+		deepStrictEqual(check.layout(ID, Q), {
 			id: ID,
-			root: `/tmp/zigmini-qa-32-${ID}`,
-			home: `/tmp/zigmini-qa-32-${ID}/home`,
-			zigminiHome: `/tmp/zigmini-qa-32-${ID}/home/.zigmini`,
-			agentDir: `/tmp/zigmini-qa-32-${ID}/home/.omo/agent`,
-			bunInstall: `/tmp/zigmini-qa-32-${ID}/home/.bun`,
-			work: `/tmp/zigmini-qa-32-${ID}/work`,
-			launchAgents: `/tmp/zigmini-qa-32-${ID}/home/Library/LaunchAgents`,
+			root: `${Q}/zigmini-qa-32-${ID}`,
+			home: `${Q}/zigmini-qa-32-${ID}/home`,
+			zigminiHome: `${Q}/zigmini-qa-32-${ID}/home/.zigmini`,
+			agentDir: `${Q}/zigmini-qa-32-${ID}/home/.omo/agent`,
+			bunInstall: `${Q}/zigmini-qa-32-${ID}/home/.bun`,
+			work: `${Q}/zigmini-qa-32-${ID}/work`,
+			launchAgents: `${Q}/zigmini-qa-32-${ID}/home/Library/LaunchAgents`,
 			labelPrefix: `com.zigmini.qa-32.${ID}`,
 			ports: { web: 18640, app: 18641, bridge: 18642, stt: 18643, tts: 18644, model: 18645 },
 		});
-		strictEqual(check.layout(ID, "/private/tmp").root, `/private/tmp/zigmini-qa-32-${ID}`);
+		strictEqual(check.QA_ROOT, join(homedir(), ".zigmini", "qa"));
+		strictEqual(check.layout(ID).root, join(homedir(), ".zigmini", "qa", `zigmini-qa-32-${ID}`));
 	} },
 	{ name: "qa-versions-sort-base-next-broken", run: ({ check }) => {
 		deepStrictEqual(check.qaVersions(ID), { base: `0.0.0-qa.${ID}.1`, next: `0.0.0-qa.${ID}.2`, broken: `0.0.0-qa.${ID}.3` });
@@ -94,13 +98,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "shell-env-is-built-from-nothing", run: ({ check }) => {
 		const l = check.layout(ID);
 		deepStrictEqual(cleanEnv(check, l), {
-			HOME: l.home, USER: "qa", LOGNAME: "qa-login", SHELL: "/bin/zsh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin", TMPDIR: "/var/folders/qa/T/",
+			HOME: l.home, USER: "qa", LOGNAME: "qa-login", SHELL: "/bin/zsh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin", TMPDIR: `${l.root}/tmp/`,
 			LANG: "en_US.UTF-8", TERM: "dumb", ZIGMINI_HOME: l.zigminiHome, ZIGMINI_LAUNCHD_PREFIX: l.labelPrefix,
 			ZGW_PORT: "18640", ZGW_LAN_PORT: "18641", ZGW_OMO_PORT: "18642", ZGW_STT_PORT: "18643", ZGW_TTS_PORT: "18644",
 		});
 		const bare = check.shellEnv(l, { USER: "solo" });
 		strictEqual(bare.LOGNAME, "solo");
-		strictEqual(bare.TMPDIR, "/tmp/");
+		strictEqual(bare.TMPDIR, `${l.root}/tmp/`);
 		strictEqual(check.shellEnv(l, {}).USER, "");
 		strictEqual(check.shellEnv(l, {}).LOGNAME, "");
 		strictEqual("ZGW_HOME" in check.shellEnv(l, { ZGW_HOME: "/Users/x/.zigmini-gateway" }), false);
@@ -119,6 +123,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(problems({ HOME: l.root }), ["home_not_isolated"]);
 		deepStrictEqual(problems({ ZIGMINI_HOME: "/Users/x/.zigmini" }), ["zigmini_home_not_isolated"]);
 		deepStrictEqual(problems({ BUN_INSTALL: "/Users/x/.bun" }), ["bun_install_not_isolated"]);
+		deepStrictEqual(problems({ TMPDIR: "/tmp/" }), ["tmpdir_not_isolated"]);
+		deepStrictEqual(problems({ TMPDIR: `${l.root}tmp/` }), ["tmpdir_not_isolated"]);
 		deepStrictEqual(problems({ ZIGMINI_LAUNCHD_PREFIX: "com.zigmini" }), ["launchd_prefix_not_isolated"]);
 		deepStrictEqual(problems({ ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-32" }), ["launchd_prefix_not_isolated"]);
 		deepStrictEqual(problems({ ZGW_PORT: "8700" }), ["port_not_isolated: ZGW_PORT"]);
@@ -131,6 +137,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(check.isolationProblems(noPrefix, l), ["launchd_prefix_not_isolated"]);
 		const { HOME: _home, ...noHome } = env;
 		deepStrictEqual(check.isolationProblems(noHome, l), ["home_not_isolated"]);
+		const { TMPDIR: _tmp, ...noTmp } = env;
+		deepStrictEqual(check.isolationProblems(noTmp, l), ["tmpdir_not_isolated"]);
 		const { PATH: _path, ...noPath } = env;
 		deepStrictEqual(check.isolationProblems(noPath, l), ["path_not_system_only"]);
 	} },
@@ -241,6 +249,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(String(check.chooseBaseline("1.1.0-beta.5", doc("1.1.0-beta.6", "1.1.0-beta.4"), { "1.1.0-beta.4": "bug" })).startsWith("baseline_missing"));
 		deepStrictEqual(check.chooseBaseline("1.2.0", { versions: { "1.0.0": {} } }, {}), "registry_latest_missing");
 		deepStrictEqual(check.chooseBaseline("1.2.0", null, {}), "registry_latest_missing");
+		// A registry document with `versions: null` has no versions (seed 134782092 found this case unguarded).
+		ok(String(check.chooseBaseline("1.2.0", { "dist-tags": { latest: "1.0.0" }, versions: null }, {})).startsWith("baseline_missing"));
 		deepStrictEqual(check.chooseBaseline("x", doc("1.0.0", "1.0.0"), {}), "candidate_version_invalid: x");
 	} },
 	{ name: "update-prompts-get-the-consent-word-and-y-once-each-time-they-appear", run: ({ check }) => {
@@ -251,6 +261,46 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(check.promptAnswer(`${consent}\n스키마\n계속하려면 y를 입력하세요: `, ["consent"]), { name: "schema", answer: "y" });
 		deepStrictEqual(check.promptAnswer(`${consent}\n${consent}`, ["consent"]), { name: "consent", answer: "동의" });
 		deepStrictEqual(check.promptAnswer("계속하려면 y를 입력하세요: ", ["schema"]), null);
+	} },
+	// Operator decision 2026-11-20: test run folders live under ~/.zigmini/qa, never /tmp, the OS temp folder or a new home folder.
+	{ name: "test-root-is-never-tmp-the-os-temp-folder-or-a-new-home-folder", run: ({ check }) => {
+		const root = check.layout(ID).root;
+		for (const bad of ["/tmp/", "/private/tmp/", `${tmpdir()}/`, "/var/folders/"]) ok(!root.startsWith(bad) && !check.QA_ROOT.startsWith(bad), bad);
+		strictEqual(join(check.QA_ROOT, ".."), join(homedir(), ".zigmini"));
+		ok(root.startsWith(`${check.QA_ROOT}/`), root);
+		const source = readFileSync(join(ROOT, SCRIPT_FILE), "utf8");
+		for (const banned of ["tmpdir(", '"/tmp', "'/tmp", "`/tmp", '"/private/tmp', "mkdtemp"]) strictEqual(source.includes(banned), false, banned);
+	} },
+	// Bug 396: launchd-run test services use the production updater's Bun (already allowed by macOS), never the run folder's Bun.
+	{ name: "service-bun-is-the-production-updater-program-in-every-run", run: ({ check }) => {
+		strictEqual(check.productionUpdaterPlist("/Users/qa"), "/Users/qa/Library/LaunchAgents/com.zigmini.updater.plist");
+		const cellar = "/opt/homebrew/Cellar/bun/1.4.2/bin/bun";
+		const links: Record<string, string> = { "/opt/homebrew/bin/bun": cellar, [cellar]: cellar };
+		const realPath = (path: string) => links[path] ?? null;
+		const versionOf = (bun: string) => bun === cellar ? "1.4.2" : "";
+		deepStrictEqual(check.chooseServiceBun(cellar, realPath, versionOf), { path: cellar, version: "1.4.2" });
+		// A plist that names the Homebrew link gets the resolved file: TCC and process.execPath both use the real path.
+		deepStrictEqual(check.chooseServiceBun("/opt/homebrew/bin/bun", realPath, versionOf), { path: cellar, version: "1.4.2" });
+		for (const id of [ID, "20261120042546"]) {
+			const l = check.layout(id);
+			const chosen = check.chooseServiceBun(cellar, realPath, versionOf);
+			ok(typeof chosen === "object" && chosen.path === cellar && !chosen.path.startsWith(`${l.root}/`) && chosen.path !== join(l.bunInstall, "bin", "bun"), id);
+		}
+	} },
+	{ name: "service-bun-refuses-a-missing-relative-or-old-program", run: ({ check }) => {
+		const real = (path: string) => path.startsWith("/ok/") ? path : null;
+		const version = (map: Record<string, string>) => (bun: string) => map[bun] ?? "";
+		for (const program of [null, ""]) strictEqual(check.chooseServiceBun(program, real, version({})), "service_bun_unknown: the production updater plist has no program");
+		strictEqual(check.chooseServiceBun("bun", real, version({ bun: "1.4.2" })), "service_bun_not_absolute: bun");
+		strictEqual(check.chooseServiceBun("/gone/bun", real, version({ "/gone/bun": "1.4.2" })), "service_bun_missing: /gone/bun");
+		strictEqual(check.chooseServiceBun("/ok/bun", real, version({ "/ok/bun": "1.3.9" })), "service_bun_too_old: /ok/bun 1.3.9");
+		strictEqual(check.chooseServiceBun("/ok/bun", real, version({})), "service_bun_too_old: /ok/bun (no version)");
+		deepStrictEqual(check.chooseServiceBun("/ok/bun", real, version({ "/ok/bun": "1.4.0" })), { path: "/ok/bun", version: "1.4.0" });
+	} },
+	{ name: "zigmini-commands-run-the-installed-zigmini-with-the-service-bun", run: ({ check }) => {
+		strictEqual(check.zigminiCommand("/opt/homebrew/Cellar/bun/1.4.2/bin/bun", "update '1.2.0'"),
+			`PATH='/opt/homebrew/Cellar/bun/1.4.2/bin':"$PATH" zigmini update '1.2.0'`);
+		strictEqual(check.zigminiCommand("/opt/q'a/bin/bun", "--version"), `PATH='/opt/q'\\''a/bin':"$PATH" zigmini --version`);
 	} },
 ];
 

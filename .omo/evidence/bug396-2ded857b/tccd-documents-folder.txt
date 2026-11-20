@@ -1,0 +1,22 @@
+# tccd kTCCServiceSystemPolicyDocumentsFolder requests 2026-11-19..20 (KST), from /usr/bin/log show. auth=authValue/authReason (2/2 allowed by user consent, 0 denied).
+2026-11-20 08:37:16 12165.34 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=/opt/homebrew/Cellar/bun/1.4.2/bin/bun auth=2/2
+2026-11-20 11:36:45 12165.1361 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=/opt/homebrew/Cellar/bun/1.4.2/bin/bun auth=2/2
+2026-11-20 14:03:29 12165.1383 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:04:10 12165.1386 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:04:37 12165.1389 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:06:04 12165.1392 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:06:31 12165.1395 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:07:34 12165.1398 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:08:23 12165.1401 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:09:34 12165.1404 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:11:40 12165.1407 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:12:28 12165.1410 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:13:26 12165.1413 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:14:18 12165.1416 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:15:05 12165.1419 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:16:23 12165.1421 pre=yes subject=/bin/sh responsible=/bin/sh auth=1/0
+2026-11-20 14:17:36 12165.1423 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:18:49 12165.1425 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 14:23:23 12165.1428 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=undefined auth=2/2
+2026-11-20 15:09:43 12165.1441 pre=yes subject=/bin/zsh responsible=undefined auth=1/0
+2026-11-20 15:35:26 12165.1511 pre=no subject=/opt/homebrew/Cellar/bun/1.4.2/bin/bun responsible=/opt/homebrew/Cellar/bun/1.4.2/bin/bun auth=2/2
