@@ -2995,17 +2995,25 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;
+		const visible = conv.agentId ? allowedAgentCommands(commands, await this.appliedSkills(conv.id, sessionId)) : commands;
 		const listed = visible.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
-	/** The agent's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
-	private agentSkills(agentId: string): ReadonlySet<string> {
-		const files = this.options.agents ?? new AgentFileStore();
-		const skills = mergeAgentDefinition(files.read(agentId), files.readDefaults()).fields.skills;
-		return new Set(Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === "string") : []);
+	/**
+	 * T05/H-G02: the skills the agent session applied and can run now (zgw.agent_skills, states ready and missing_resource). A saved
+	 * definition never changes an open session's skills, so the menu follows the session's manifest; a failed or malformed report
+	 * (a missing list or entry throws here) lists none.
+	 */
+	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
+		try {
+			const report = await this.requireOmo().command<{ skills: { name: string; state: string }[] }>("extension_request", { sessionId, name: "zgw.agent_skills" });
+			return new Set(report.skills.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name));
+		} catch (error) {
+			console.error(`agent skills report failed (${convId}): ${errorMessage(error)}`);
+			return new Set();
+		}
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {

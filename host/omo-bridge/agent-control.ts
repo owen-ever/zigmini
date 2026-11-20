@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants as osConstants, homedir, tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -31,7 +31,7 @@ type Context = { readonly cwd: string; readonly sessionManager: { getSessionId()
 } };
 type ToolCall = { readonly toolName: string; readonly toolCallId: string; readonly input: Record<string, unknown> };
 type Block = { readonly block: true; readonly reason: string };
-type Skill = { readonly name: string; readonly filePath: string };
+type Skill = { readonly name: string; readonly filePath: string; readonly baseDir?: string; readonly sourceInfo?: { readonly source?: string; readonly scope?: string } };
 type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { readonly skills?: readonly Skill[] } };
 type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
@@ -44,9 +44,11 @@ interface ExtensionApi {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
 	readonly rpc: { emit(name: string, data: unknown): void; handle(name: string, handler: (data: unknown) => unknown): void };
+	/** The session's extension bus (the engine's built-in extensions and the session listen on it). */
+	readonly events: { emit(channel: string, data: unknown): void };
 	on<K extends keyof Events>(event: K, handler: (event: Events[K], ctx: Context) => unknown, options?: { previewSafe: boolean }): void;
 	setActiveTools(names: string[]): void;
-	getCommands(): readonly { readonly name: string; readonly source: string }[];
+	getCommands(): readonly { readonly name: string; readonly source: string; readonly sourceInfo?: unknown }[];
 	appendEntry(name: string, data: unknown): void;
 	registerTool(tool: HistoryTool): void;
 	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: EngineToolInfo["sourceInfo"] }[];
@@ -77,6 +79,162 @@ export const WRITE_SCOPE_REASON = "agent_write_outside_outputs: Write result fil
  */
 export function writeInstructionsAllowed(granted: { readonly revision: number; readonly names: readonly string[] }): boolean {
 	return granted.revision < 1 || granted.names.includes("write") || granted.names.includes("edit");
+}
+/**
+ * PV-13/D20: the knowledge listing and the MEMORY snapshot show the model knowledge contents, so a managed agent gets them only
+ * while its applied policy exposes read (294 C1). An unmanaged (legacy) session keeps them.
+ */
+export function knowledgeDisclosureAllowed(granted: { readonly names: readonly string[] }, managed: boolean): boolean {
+	return !managed || granted.names.includes("read");
+}
+/** T05/BC8: the most files (body included) and bytes one skill binds; a larger package is not bound. */
+export const SKILL_LIMITS = { files: 256, bytes: 16 * 1024 * 1024 } as const;
+/**
+ * The state of one allowed skill in the applied manifest. ready and missing_resource are usable (missing_resource names the declared
+ * files that did not exist when bound); changed (bytes on disk differ from the bound ones), rebound (the name is now registered to
+ * another file), unavailable (no registration), untrusted (a project/knowledge registration or a body outside its package), over_cap
+ * and pending (no registry with locations yet) are not.
+ */
+export type SkillState = "ready" | "missing_resource" | "changed" | "rebound" | "unavailable" | "untrusted" | "over_cap" | "pending";
+/** A skill registration as the engine reports it (getCommands sourceInfo or before_agent_start systemPromptOptions.skills). */
+export interface SkillRegistration { readonly name: string; readonly filePath: string; readonly baseDir?: string; readonly source?: string; readonly scope?: string }
+/** One declared file of a bound skill: its path in the package, the canonical original, its digest and the read-only snapshot copy. */
+export interface SkillResource { readonly path: string; readonly source: string; readonly digest: string; readonly snapshot: string }
+export interface SkillBinding {
+	readonly name: string; readonly origin: { readonly source: string | null; readonly scope: string | null };
+	readonly filePath: string; readonly packageRoot: string; readonly digest: string; readonly text: string;
+	/** The digest of the engine's mcp.json sidecar next to the body, or null; bound so a changed server declaration is seen. */
+	readonly sidecar: string | null;
+	readonly resources: readonly SkillResource[]; readonly missing: readonly string[]; readonly refused: readonly string[];
+}
+export interface SkillManifest { readonly root: string; readonly bindings: ReadonlyMap<string, SkillBinding>; readonly unbound: ReadonlyMap<string, SkillState>; readonly digest: string }
+const sha256 = (bytes: Buffer | string): string => createHash("sha256").update(bytes).digest("hex");
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+/**
+ * The files a skill text declares: markdown link targets (relative to the file that links them) and code spans that name a path under
+ * one of the package's top folders (relative to the package root), without fragments or queries. URLs and anchors are not files.
+ */
+export function skillReferences(text: string): { readonly target: string; readonly link: boolean }[] {
+	const found: { target: string; link: boolean }[] = [];
+	const add = (raw: string, link: boolean) => {
+		const target = raw.replace(/[#?].*$/, "");
+		if (target !== "" && !SCHEME.test(target)) found.push({ target, link });
+	};
+	for (const match of text.matchAll(/\]\(\s*<?([^)\s>]+)>?/g)) add(match[1] ?? "", true);
+	for (const match of text.matchAll(/`([^`\s]+\/[^`\s]+)`/g)) add(match[1] ?? "", false);
+	return found;
+}
+class SkillOverCap extends Error {}
+const directory = (path: string): boolean => { try { return lstatSync(path).isDirectory(); } catch { return false; } };
+/**
+ * Binds one registration: the canonical body inside its canonical package root, its bytes and digest, and every declared file reached
+ * from the body (transitively through declared markdown files) copied read-only into `into`. A declaration outside the package, through
+ * a link out of it, into another registered skill or not a regular file is refused; one that does not exist is missing.
+ */
+function bindSkill(registration: SkillRegistration, into: string, input: { readonly registrations: readonly SkillRegistration[]; readonly untrusted: readonly string[]; readonly limits: typeof SKILL_LIMITS }): SkillBinding | SkillState {
+	const packageRoot = realpathSync(registration.baseDir ?? dirname(registration.filePath));
+	const filePath = realpathSync(registration.filePath);
+	if (registration.scope === "project" || input.untrusted.some((root) => inside(root, packageRoot)) || filePath === packageRoot ||
+		!inside(packageRoot, filePath) || !statSync(filePath).isFile()) return "untrusted";
+	const body = readFileSync(filePath);
+	const others = input.registrations.filter((other) => other.name !== registration.name).flatMap((other) => {
+		try { return [{ file: realpathSync(other.filePath), root: realpathSync(other.baseDir ?? dirname(other.filePath)) }]; } catch { return []; }
+	});
+	const resources: SkillResource[] = [], absent = new Set<string>(), refused = new Set<string>(), seen = new Set<string>([filePath]);
+	let files = 1, bytes = body.byteLength;
+	const queue: { readonly text: string; readonly dir: string }[] = [{ text: body.toString("utf8"), dir: packageRoot }];
+	for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+		for (const { target, link } of skillReferences(next.text)) {
+			if (!link && !directory(join(packageRoot, target.split("/")[0] ?? ""))) continue;
+			if (isAbsolute(target) || target.startsWith("~")) { refused.add(target); continue; }
+			const lexical = resolve(link ? next.dir : packageRoot, target);
+			if (lexical === packageRoot || !inside(packageRoot, lexical)) { refused.add(target); continue; }
+			if (!lstatSafe(lexical)) { absent.add(relative(packageRoot, lexical).split(sep).join("/")); continue; }
+			let canonical: string;
+			try { canonical = realpathSync(lexical); } catch { refused.add(target); continue; }
+			if (!inside(packageRoot, canonical)) { refused.add(target); continue; }
+			const stat = statSync(canonical);
+			if (stat.isDirectory()) continue;
+			if (!stat.isFile() || others.some((other) => other.file === canonical || (other.root !== packageRoot && inside(other.root, canonical)))) { refused.add(target); continue; }
+			if (seen.has(canonical)) continue;
+			seen.add(canonical);
+			const content = readFileSync(canonical);
+			files++;
+			bytes += content.byteLength;
+			if (files > input.limits.files || bytes > input.limits.bytes) throw new SkillOverCap();
+			const path = relative(packageRoot, canonical).split(sep).join("/");
+			const snapshot = join(into, ...path.split("/"));
+			mkdirSync(dirname(snapshot), { recursive: true, mode: 0o700 });
+			writeFileSync(snapshot, content, { flag: "wx", mode: 0o400 });
+			resources.push({ path, source: canonical, digest: sha256(content), snapshot });
+			if (canonical.endsWith(".md")) queue.push({ text: content.toString("utf8"), dir: dirname(canonical) });
+		}
+	}
+	let sidecar: string | null = null;
+	try { sidecar = sha256(readFileSync(join(packageRoot, "mcp.json"))); } catch (error) { if (!missing(error)) throw error; }
+	return { name: registration.name, origin: { source: registration.source ?? null, scope: registration.scope ?? null }, filePath, packageRoot,
+		digest: sha256(body), text: body.toString("utf8"), sidecar, resources, missing: [...absent].sort(), refused: [...refused].sort() };
+}
+function lstatSafe(path: string): boolean { try { lstatSync(path); return true; } catch { return false; } }
+/**
+ * T05: the manifest of one definition application. Each allowed name is bound to its registration (bindSkill) under `into/<index>`,
+ * or recorded with the state that kept it unbound: a binding that fails (a missing or unreadable file) leaves that skill unavailable
+ * and its partial copy removed, never the session. The digest covers every binding's identity, body, sidecar and files.
+ */
+export function bindSkills(input: { readonly allowed: readonly string[]; readonly registrations: readonly SkillRegistration[]; readonly untrusted: readonly string[];
+	readonly into: string; readonly limits: typeof SKILL_LIMITS }): SkillManifest {
+	const bindings = new Map<string, SkillBinding>(), unbound = new Map<string, SkillState>();
+	input.allowed.forEach((name, index) => {
+		const registration = input.registrations.find((entry) => entry.name === name);
+		if (!registration) { unbound.set(name, "unavailable"); return; }
+		const into = join(input.into, String(index));
+		try {
+			const binding = bindSkill(registration, into, input);
+			if (typeof binding === "string") unbound.set(name, binding);
+			else bindings.set(name, binding);
+		} catch (error) {
+			rmSync(into, { recursive: true, force: true });
+			unbound.set(name, error instanceof SkillOverCap ? "over_cap" : "unavailable");
+		}
+	});
+	const digest = sha256(JSON.stringify([[...bindings.values()].map((binding) => [binding.name, binding.origin, binding.filePath, binding.packageRoot, binding.digest,
+		binding.sidecar, binding.resources.map((resource) => [resource.path, resource.digest]), binding.missing, binding.refused]), [...unbound]]));
+	return { root: input.into, bindings, unbound, digest };
+}
+/**
+ * The current state of a bound skill: `registration` is the engine's current registration of the name (undefined: none; null: the
+ * registry gave no locations, so a rebinding cannot be judged). The body, the sidecar and every bound file are compared with disk.
+ */
+export function skillState(binding: SkillBinding, registration: SkillRegistration | null | undefined): SkillState {
+	if (registration === undefined) return "unavailable";
+	const current = (path: string): string | null => { try { return sha256(readFileSync(path)); } catch (error) { if (missing(error)) return null; throw error; } };
+	if (registration !== null) {
+		let file: string | null;
+		try { file = realpathSync(registration.filePath); } catch { file = null; }
+		if (file !== binding.filePath) return "rebound";
+	}
+	if (current(binding.filePath) !== binding.digest || current(join(binding.packageRoot, "mcp.json")) !== binding.sidecar ||
+		binding.resources.some((resource) => current(resource.source) !== resource.digest)) return "changed";
+	return binding.missing.length > 0 ? "missing_resource" : "ready";
+}
+/**
+ * T05: the engine's channel for the applied skill manifest (omo-5.1.51-agent-isolation-t05.patch, skill-access.js SKILL_BINDING_EVENT).
+ * While a session holds a binding, the engine expands only its bound skills from bytes with the bound digest, and MCP discovery reads
+ * only their bound declarations.
+ */
+export const SKILL_BINDING_EVENT = "zgw.skill_binding";
+/** The binding the engine receives for `sessionId`: each bound skill's canonical body, body digest and mcp.json digest (none: no skill). */
+export function skillBinding(manifest: SkillManifest | null, sessionId: string): { readonly sessionId: string; readonly manifest: string | null;
+	readonly skills: readonly { readonly name: string; readonly filePath: string; readonly digest: string; readonly sidecar: string | null }[] } {
+	return { sessionId, manifest: manifest?.digest ?? null, skills: [...manifest?.bindings.values() ?? []].map((binding) =>
+		({ name: binding.name, filePath: binding.filePath, digest: binding.digest, sidecar: binding.sidecar })) };
+}
+/** The prompt block of one bound skill: its applied bytes, digest, package folder and the files the read tool may open. */
+function skillBlock(binding: SkillBinding): string {
+	const paths = binding.resources.map((resource) => resource.path);
+	const listed = paths.length === 0 ? "(none)" : [...paths.slice(0, 50), ...(paths.length > 50 ? [`and ${paths.length - 50} more`] : [])].join(", ");
+	return `<agent-skill name="${shown(binding.name)}" digest="sha256:${binding.digest}">\nPackage folder: ${shown(binding.packageRoot)}. ` +
+		`Files of this skill the read tool opens (relative to that folder, read-only): ${listed}.\n\n${binding.text}\n</agent-skill>`;
 }
 export const OUTSIDE_KNOWLEDGE_REASON = "agent_path_outside_knowledge";
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
@@ -555,7 +713,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			warn(`agent_tool_request_failed:${error instanceof Error ? error.message : "unknown"}`);
 		}
 	});
-	const skillSnapshots = new Map<string, string>();
+	// T05: the skill manifest of the current definition application (null until bound); session_start and session_shutdown drop it.
+	let skillManifest: SkillManifest | null = null;
+	let fingerprint: string | null = null, lastPrompt: string | null = null;
+	const managedAuthority = pi.sessionContext.zgw_tool_authority === "managed" || typeof pi.sessionContext.zgw_tool_binding === "string";
+	let memoryIndex = -1;
 	let memoryCall: string | undefined;
 	let ui: Context["ui"] | undefined;
 	let startupWarnings: { code: string; message: string }[] = [];
@@ -568,6 +730,16 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let remind: string | undefined;
 	// session_start precedes the gateway's open_session attachment. Read this snapshot after binding the owner.
 	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings, appliedSha }));
+	// T05/H-G02: the applied skill manifest the session uses for its prompt, its invocations and its reads; the Hub's menu reads it.
+	pi.rpc.handle("zgw.agent_skills", () => {
+		if (!ready) return { ready: false, appliedSha, manifest: null, fingerprint: null, prompt: lastPrompt, skills: [] };
+		bindFrom(commandSkills());
+		return { ready: true, appliedSha, manifest: skillManifest?.digest ?? null, fingerprint, prompt: lastPrompt, skills: skills.map((name) => {
+			const binding = skillManifest?.bindings.get(name);
+			return { name, state: skillStatus(name), digest: binding?.digest ?? null, origin: binding?.origin ?? null, resources: binding?.resources.length ?? 0,
+				missing: binding?.missing ?? [], refused: binding?.refused ?? [] };
+		}) };
+	});
 	// The runtime passes the request data; the declared zero-argument shape predates data handlers (292 widens it).
 	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.agent_tool_tools", (data) => {
 		if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 0 || !Array.isArray(data.names) ||
@@ -596,6 +768,52 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.appendEntry("zgw.agent_warning", data);
 		pi.rpc.emit("zgw.agent_warning", data);
 		ui?.notify(message, "warning");
+	};
+	/** The engine's skill registrations with their locations (getCommands sourceInfo); null when the registry names no locations. */
+	const commandSkills = (): SkillRegistration[] | null => {
+		const rows = pi.getCommands().filter((command) => command.source === "skill");
+		const registrations = rows.flatMap((row): SkillRegistration[] => {
+			const info = row.sourceInfo;
+			if (!record(info) || typeof info.path !== "string") return [];
+			return [{ name: row.name.replace(/^skill:/, ""), filePath: info.path, ...(typeof info.baseDir === "string" ? { baseDir: info.baseDir } : {}),
+				...(typeof info.source === "string" ? { source: info.source } : {}), ...(typeof info.scope === "string" ? { scope: info.scope } : {}) }];
+		});
+		return registrations.length > 0 || rows.length === 0 ? registrations : null;
+	};
+	const dropSkills = () => {
+		if (skillManifest?.root) rmSync(skillManifest.root, { recursive: true, force: true });
+		skillManifest = null;
+	};
+	/**
+	 * Binds the allowed skills once per definition application, from the first registry that names locations (session_start's command
+	 * list, else the first turn's skills). Later registry changes never rebind; they are reported by skillStatus.
+	 */
+	const bindFrom = (registrations: readonly SkillRegistration[] | null) => {
+		if (skillManifest !== null || registrations === null) return;
+		const into = skills.length > 0 ? realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-skills-"))) : "";
+		skillManifest = bindSkills({ allowed: skills, registrations, untrusted: [agents], into, limits: SKILL_LIMITS });
+		pi.events.emit(SKILL_BINDING_EVENT, skillBinding(skillManifest, sessionId));
+		for (const [name, state] of skillManifest.unbound) warn(`skill_${state}:${name}`);
+		for (const binding of skillManifest.bindings.values()) {
+			if (binding.missing.length > 0) warn(`skill_missing_resource:${binding.name}`);
+			if (binding.refused.length > 0) warn(`skill_resource_refused:${binding.name}`);
+		}
+	};
+	const skillStatus = (name: string): SkillState => {
+		const registrations = commandSkills();
+		bindFrom(registrations);
+		if (skillManifest === null) return "pending";
+		const binding = skillManifest.bindings.get(name);
+		if (!binding) return skillManifest.unbound.get(name) ?? "unavailable";
+		return skillState(binding, registrations === null ? null : registrations.find((entry) => entry.name === name));
+	};
+	/** The bound file a path names, by its canonical original or its snapshot copy. The body itself is injected, never a readable file. */
+	const skillResource = (path: string): SkillResource | undefined => {
+		for (const binding of skillManifest?.bindings.values() ?? []) {
+			const found = binding.resources.find((resource) => resource.source === path || resource.snapshot === path);
+			if (found) return found;
+		}
+		return undefined;
 	};
 	// scope=false checks a lexical path: the write area is judged on the canonical target, so a link to MEMORY.md still works.
 	const pathDenial = (path: string, write: boolean, scope = true): string | undefined => {
@@ -655,6 +873,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		try {
 			// A copy is read only by the scan tools; nothing writes it.
 			if (scanned(canonicalPath)) return toolName !== undefined && SCAN_TOOLS.includes(toolName) && operation !== "write" ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };
+			// T05: a skill snapshot is read only file by file, and only a file the applied manifest bound.
+			if (skillManifest?.root && inside(skillManifest.root, canonicalPath)) return operation === "read" && skillResource(canonicalPath)?.snapshot === canonicalPath ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };
 			const reason = pathDenial(canonicalPath, operation === "write");
 			return reason ? { allow: false, reason } : { allow: true };
 		} catch { return { allow: false, reason: "agent_path_unavailable" }; }
@@ -670,6 +890,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		remind = undefined;
 		ui = ctx.ui;
 		pi.setActiveTools([]);
+		// T05: each application binds its own manifest; nothing of an earlier application's skills survives a restart or a failed reload.
+		dropSkills();
+		fingerprint = null;
+		lastPrompt = null;
+		// Until this application binds its manifest the engine holds an empty one: no skill expands and no skill MCP server registers.
+		pi.events.emit(SKILL_BINDING_EVENT, skillBinding(null, ctx.sessionManager.getSessionId()));
 		const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 		const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
 		const response = await fetch(new URL(`/internal/agent/${encodeURIComponent(id)}`, base), {
@@ -691,7 +917,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
 		sessionId = ctx.sessionManager.getSessionId();
 		maxBytes = memory.maxBytes;
-		skills = allowedSkills;
+		skills = [...new Set(allowedSkills)];
 		tools = [...BASE_TOOLS, ...COLLABORATION_TOOLS, ...(toolSettings.web === true ? ["web_search", "webfetch"] : [])];
 		const sections: string[] = [];
 		for (const [enabled, path, heading] of [
@@ -704,6 +930,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		sections.push(DAILY_RULES, definition.body);
 		if (toolSettings.web === true) sections.push(RESEARCH_RULES);
 		// D03: MEMORY.md is read through the descriptor core; a link, a hardlink or a swap is reported and never injected.
+		const memoryStart = sections.length;
 		let memoryFile: Buffer | undefined;
 		try {
 			using core = new AgentContentFiles(agents);
@@ -714,12 +941,14 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		}
 		if (memoryFile !== undefined && memoryFile.byteLength > maxBytes) warn("memory_over_cap");
 		else if (memoryFile !== undefined) sections.push(`<agent-memory>\n${memoryFile.toString("utf8")}\n</agent-memory>`);
+		memoryIndex = sections.length > memoryStart ? memoryStart : -1;
 		promptParts = sections;
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
 		else {
 			try { mkdirSync(join(root, "outputs"), { recursive: true }); } catch { warn("outputs_unavailable"); }
 		}
+		bindFrom(commandSkills());
 		ready = true;
 		if (collaboration) {
 			const sdk = await sdkForSession();
@@ -738,7 +967,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			} });
 		}
 		appliedSha = typeof definition.sha === "string" ? definition.sha : null;
-		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint: createHash("sha256").update(JSON.stringify({ prompt, model: ctx.model, thinking: ctx.thinkingLevel, appliedSha })).digest("hex") });
+		// PV-12: the fingerprint of the composed role prompt and the bound skill manifest this application runs with.
+		fingerprint = sha256(JSON.stringify({ prompt: promptParts, skills: skillManifest?.digest ?? null, model: ctx.model, thinking: ctx.thinkingLevel, appliedSha }));
+		collaboration?.applied({ definitionSha: appliedSha ?? "", fingerprint });
 		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", () => {
@@ -746,6 +977,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		collaboration?.revoke();
 		if (root && sessionId) claimLock(root, sessionId, true);
 		ready = false;
+		dropSkills();
 		void aside?.shutdown("session_shutdown");
 		aside = null;
 		asideRegistry = new AsideTargetRegistry();
@@ -759,20 +991,24 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (collaboration?.isPeer()) userInput = false;
 		[profile, agentName] = await Promise.all([readPromptProfile(profile), readAgentPromptName(id, agentName)]);
 		pi.setActiveTools(activeTools());
-		// File tools remain confined to knowledge. Approved skill bodies are loaded here, not through a read exception.
-		for (const skill of event.systemPromptOptions.skills ?? []) {
-			if (skills.includes(skill.name) && !skillSnapshots.has(skill.name)) skillSnapshots.set(skill.name, readFileSync(skill.filePath, "utf8"));
-		}
+		// T05: the applied manifest's bound bodies only (bound here when session_start's registry named no locations). The bound files
+		// are read through their snapshot copies; the knowledge file boundary is not widened.
+		bindFrom((event.systemPromptOptions.skills ?? []).map((skill) => ({ name: skill.name, filePath: skill.filePath,
+			...(skill.baseDir !== undefined ? { baseDir: skill.baseDir } : {}), ...(skill.sourceInfo?.source !== undefined ? { source: skill.sourceInfo.source } : {}),
+			...(skill.sourceInfo?.scope !== undefined ? { scope: skill.sourceInfo.scope } : {}) })));
 		const base = event.systemPrompt.replace(/<available_skills>[\s\S]*?<\/available_skills>/g, "")
 			.replace(/<skill_roots>[\s\S]*?<\/skill_roots>/g, "");
-		const selected = [...skillSnapshots].map(([name, text]) => `<agent-skill name="${name}">\n${text}\n</agent-skill>`).join("\n\n");
+		const selected = [...skillManifest?.bindings.values() ?? []].map(skillBlock).join("\n\n");
+		// PV-13: the knowledge listing and MEMORY are shown only under the read authority (knowledgeDisclosureAllowed).
+		const disclose = knowledgeDisclosureAllowed(grantedTools, managedAuthority);
 		let files = "";
 		// A broken listing must not stop the turn; the warning names the cause and the block is left out.
-		try { files = filesBlock(root, collaboration?.isPeer() ? fileBoundary?.outputRoot() ?? null : root); } catch { warn("knowledge_listing_failed"); }
+		if (disclose) try { files = filesBlock(root, collaboration?.isPeer() ? fileBoundary?.outputRoot() ?? null : root); } catch { warn("knowledge_listing_failed"); }
 		// A reminder raised on an earlier KST day is dropped; it is shown once.
 		// C1: write instructions only when this agent may write (legacy, or a managed agent with write/edit granted).
 		const writes = writeInstructionsAllowed(grantedTools);
-		const prompt = promptParts.filter((part) => writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)).join("\n\n");
+		const prompt = promptParts.filter((part, index) => (writes || (part !== DAILY_RULES && part !== RESEARCH_RULES)) && (disclose || index !== memoryIndex)).join("\n\n");
+		lastPrompt = sha256(JSON.stringify([prompt, selected]));
 		const reminder = writes && remind === kstDate(now()) ? dailyReminder(remind) : "";
 		remind = undefined;
 		// The nickname line is the agent variant: the role instructions in `prompt` may set another form of address (todo 9).
@@ -785,6 +1021,11 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		for (const match of event.text.matchAll(/(?:^|\s)(\/skill:|\$(?:skill:)?)([a-zA-Z][a-zA-Z0-9:_-]*)(?=\s|$)/g)) {
 			const name = match[2] ?? "";
 			if (known.has(name) && !skills.includes(name)) { warn("skill_not_allowed"); return { action: "handled" }; }
+			// T05/C02: the engine expands an invocation from the file on disk, so it runs only while that file is the applied snapshot.
+			if (skills.includes(name)) {
+				const state = skillStatus(name);
+				if (state !== "ready" && state !== "missing_resource") { warn(`skill_${state}:${name}`); return { action: "handled" }; }
+			}
 		}
 		userInput = true;
 		return { action: "continue" };
@@ -830,6 +1071,9 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			const expanded = event.input.path.replace(/^~(?=\/|$)/, homedir());
 			const lexical = resolve(root, expanded);
 			const path = agentPath(lexical);
+			// T05: a file the applied manifest bound is read from its read-only snapshot copy, without widening the knowledge boundary.
+			const resource = write ? undefined : skillResource(lexical) ?? skillResource(path);
+			if (resource) { event.input.path = resource.snapshot; return; }
 			const reason = pathDenial(lexical, write, false) ?? pathDenial(path, write);
 			if (reason) return blocked(reason);
 			if (write && existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
