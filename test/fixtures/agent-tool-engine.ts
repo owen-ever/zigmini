@@ -1,7 +1,8 @@
 /**
  * 294 item 14: a real patched engine for agent tool race contracts.
  *
- * - APFS clone of the installed engine with every manifest patch after the base build's last one applied by the gateway's own applier (buildEngineClone).
+ * - A clone of the E1 engine (the installed revision-8 build, hashes verified first) with only the test-only candidate patches applied by
+ *   the gateway's own applier (buildEngineClone).
  * - A real gateway Store in a temp folder that can be closed and reopened (a gateway crash and restart).
  * - The production deliverer (createAgentToolDeliverer) with controllable barriers around every ledger and engine step.
  * - A local scripted HTTP model: no paid or subscription model is called. The prompt names the tool call to make
@@ -9,47 +10,82 @@
  * Every wait is an exact event (RPC event, barrier arrival, file-system event) with a bounded timeout; no fixed sleep.
  */
 import { EventEmitter } from "node:events";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
-import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
+import { manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { Store } from "../../src/store.ts";
-import { createAgentToolDeliverer, type DeliveryLedger, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
+import { boundEngineCommand, createAgentToolDeliverer, type DeliveryLedger, type EngineBinding, type ProductionDelivery } from "../../src/agent/tool-delivery.ts";
+import type { ManagedPolicyAck } from "../../src/agent/tool-permissions.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
-export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
+export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
 export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
-/** The last manifest patch the installed base build (5.1.51-zgw.4) already carries. */
-export const BASE_LAST_PATCH = "omo-5.1.51-chatgpt-terra.patch";
+/**
+ * E1 (operator decision 2026-11-20): the dev manifest revision 8 that the installed 5.1.51-zgw.8 build already carries. Its
+ * patched hashes are checked on the source before anything is cloned, and its patches are never applied again.
+ */
+export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-baseline.manifest.json");
+/** The test-only candidate patches of the agent isolation plan, applied on top of E1. The shipping manifest belongs to todo 30. */
+export const CANDIDATE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-candidate.manifest.json");
+
+/** A fixture manifest through the gateway's own manifest reader (its path and hash validation); null when it lists no patch. */
+function fixtureManifest(path: string, temp: string, label: string): PatchManifest | null {
+	const raw = JSON.parse(readFileSync(path, "utf8")) as PatchManifest;
+	if (raw.patches.length === 0 && raw.files.length === 0) return null;
+	const dir = join(temp, `manifest-${label}`);
+	mkdirSync(dir);
+	writeFileSync(join(dir, "omo-5.1.51-gateway-port.manifest.json"), JSON.stringify(raw));
+	return manifestOf("5.1.51", dir);
+}
+
+/** The engine a contract ran: E1 source, baseline revision and the candidate manifest digest (for evidence). */
+export function engineDescription(source: string = ENGINE_SOURCE): string {
+	const candidate = readFileSync(CANDIDATE_MANIFEST);
+	const patches = (JSON.parse(candidate.toString("utf8")) as PatchManifest).patches;
+	return `${source.replace(REAL_HOME, "~")} (E1 revision ${(JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest).revision} verified; ` +
+		`candidate ${patches.join(", ") || "none"}; candidate manifest sha256 ${createHash("sha256").update(candidate).digest("hex")})`;
+}
 
 /**
- * The shared candidate engine of the 294 contracts: an APFS clone of the installed base build with every manifest patch after
- * the base's last one applied in manifest order (agent-tool-authority here, plus dev's later patches such as memory-receipts
- * once merged), then every manifest patched hash verified. The installed engine is only read.
+ * The shared candidate engine of the agent tool contracts. Order: the E1 source's baseline patched hashes, then a clone (an APFS
+ * clone on Darwin, a plain copy elsewhere) checked again, then the candidate's original hashes (the E1 file hashes), then only the
+ * candidate patches, then the candidate's patched hashes. A candidate patch the base already carries is refused, never re-applied.
+ * The installed engine is only read.
  */
 export function buildEngineClone(temp: string, source: string = ENGINE_SOURCE, patchDir: string = PATCHES): string {
-	const manifest = manifestOf("5.1.51", patchDir);
-	if (!manifest) throw new Error("manifest_missing");
-	const at = manifest.patches.indexOf(BASE_LAST_PATCH);
-	if (at < 0) throw new Error(`manifest_base_patch_missing:${BASE_LAST_PATCH}`);
-	const root = join(temp, "engine");
-	const copy = Bun.spawnSync(["cp", "-cR", source, root]);
-	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
-	const base = join(root, manifest.patchRoot);
-	for (const patch of manifest.patches.slice(at + 1)) {
-		for (const [path, text] of applyPatch(readFileSync(join(patchDir, patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
-			if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`patch_unlisted:${path}`);
-			writeFileSync(join(base, path), text);
-		}
+	const baseline = fixtureManifest(BASELINE_MANIFEST, temp, "baseline");
+	if (!baseline) throw new Error("baseline_manifest_empty");
+	verifyHashes(source, baseline, "patchedSha256");
+	const candidate = fixtureManifest(CANDIDATE_MANIFEST, temp, "candidate");
+	for (const patch of candidate?.patches ?? []) if (baseline.patches.includes(patch)) throw new Error(`candidate_patch_in_base:${patch}`);
+	for (const file of candidate?.files ?? []) {
+		const base = baseline.files.find((entry) => entry.path === file.path);
+		if (base && base.patchedSha256 !== file.originalSha256) throw new Error(`candidate_base_mismatch:${file.path}`);
 	}
-	verifyHashes(root, manifest, "patchedSha256");
+	const root = join(temp, "engine");
+	const copy = Bun.spawnSync(process.platform === "darwin" ? ["cp", "-cR", source, root] : ["cp", "-R", source, root]);
+	if (copy.exitCode !== 0) throw new Error(`engine_clone_failed:${copy.stderr.toString()}`);
+	verifyHashes(root, baseline, "patchedSha256");
+	if (candidate) {
+		verifyHashes(root, candidate, "originalSha256");
+		const base = join(root, candidate.patchRoot);
+		for (const patch of candidate.patches) {
+			for (const [path, text] of applyPatch(readFileSync(join(patchDir, patch), "utf8"), (path) => readFileSync(join(base, path), "utf8"))) {
+				if (!candidate.files.some((file) => file.path === `${candidate.patchRoot}/${path}`)) throw new Error(`patch_unlisted:${path}`);
+				writeFileSync(join(base, path), text);
+			}
+		}
+		verifyHashes(root, candidate, "patchedSha256");
+	}
 	return root;
 }
 
@@ -68,18 +104,24 @@ export function bounded<T>(promise: Promise<T>, label: string, ms = STEP_TIMEOUT
 
 /** Thrown at a barrier told to crash: the delivering gateway process dies at exactly that point. */
 export class FixtureCrash extends Error {
-	constructor(readonly point: BarrierPoint) { super(`fixture_crash:${point}`); }
+	constructor(readonly point: AnyBarrierPoint) { super(`fixture_crash:${point}`); }
 }
 
 /**
  * Points of one production delivery, in order. "before" points run before the step, "after" points after it committed.
- * policy_acked: the engine applied the policy, before the ledger records the ACK.
+ * policy_acked: the engine applied (a managed session: installed) the policy, before the ledger records the ACK.
  */
 export const BARRIER_POINTS = [
 	"policy_acked", "before_reserve", "before_start", "after_start", "before_execute", "after_execute",
 	"before_result", "after_result", "before_resume", "after_resume",
 ] as const;
 export type BarrierPoint = (typeof BARRIER_POINTS)[number];
+/**
+ * before_activate: a managed session's install ACK is recorded, before the Hub's activate reaches the engine (BC2). Kept out of
+ * BARRIER_POINTS: an unmanaged session applies in one step and never activates.
+ */
+export type ManagedBarrierPoint = "before_activate";
+type AnyBarrierPoint = BarrierPoint | ManagedBarrierPoint;
 
 export interface ArmedBarrier {
 	/** Resolves when the delivery arrives at the point (bounded). */
@@ -89,15 +131,15 @@ export interface ArmedBarrier {
 }
 type Resolvers<T> = { promise: Promise<T>; resolve: (value: T) => void };
 export class Barriers {
-	private readonly armed = new Map<BarrierPoint, { arrived: Resolvers<void>; gate: Resolvers<"release" | "crash"> }>();
-	readonly passed: BarrierPoint[] = [];
-	arm(point: BarrierPoint): ArmedBarrier {
+	private readonly armed = new Map<AnyBarrierPoint, { arrived: Resolvers<void>; gate: Resolvers<"release" | "crash"> }>();
+	readonly passed: AnyBarrierPoint[] = [];
+	arm(point: AnyBarrierPoint): ArmedBarrier {
 		if (this.armed.has(point)) throw new Error(`barrier_already_armed:${point}`);
 		const entry = { arrived: Promise.withResolvers<void>(), gate: Promise.withResolvers<"release" | "crash">() };
 		this.armed.set(point, entry);
 		return { reached: bounded(entry.arrived.promise, `barrier:${point}`), release: () => entry.gate.resolve("release"), crash: () => entry.gate.resolve("crash") };
 	}
-	async pass(point: BarrierPoint): Promise<void> {
+	async pass(point: AnyBarrierPoint): Promise<void> {
 		this.passed.push(point);
 		const entry = this.armed.get(point);
 		if (!entry) return;
@@ -138,8 +180,11 @@ function scripted(body: Json, index: number): Response {
 	return new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 }
 
-/** One engine + Store harness per test file (it owns process cwd, env and fetch until dispose). */
-export async function startAgentToolEngine(prefix: string) {
+/**
+ * One engine + Store harness per test file (it owns process cwd, env and fetch until dispose). `sessionContext` is the trusted
+ * open_session context the host passes at session creation (launch profile), e.g. the Hub's managed `zgw_tool_binding`.
+ */
+export async function startAgentToolEngine(prefix: string, options: { readonly sessionContext?: Readonly<Record<string, string>> } = {}) {
 	const temp = mkdtempSync(join(tmpdir(), prefix));
 	for (const dir of ["home", "agent", "sessions", "work", "store"]) mkdirSync(join(temp, dir));
 	const work = join(temp, "work");
@@ -188,7 +233,7 @@ export async function startAgentToolEngine(prefix: string) {
 		return { promise: result.promise, cancel: () => { clearTimeout(timer); events.off("rpc", onEvent); } };
 	}
 
-	async function open(sessionPath?: string) {
+	async function open(sessionPath?: string, sessionContext: Readonly<Record<string, string>> | null = options.sessionContext ?? null) {
 		const { ModelRuntime } = await import(`${native}/core/model-runtime.js`);
 		const { AuthStorage } = await import(`${native}/core/auth-storage.js`);
 		const { SessionManager } = await import(`${native}/core/session-manager.js`);
@@ -216,7 +261,8 @@ export async function startAgentToolEngine(prefix: string) {
 		const factory = createCliRuntimeFactory({ parsed, cwd: work, agentDir, appMode: "rpc" }, { modelRuntime });
 		const manager = sessionPath ? SessionManager.open(sessionPath) : SessionManager.create(work, join(temp, "sessions"));
 		const runtime = await createAgentSessionRuntime(factory, { cwd: work, agentDir, sessionManager: manager,
-			launchProfile: { cwd: work, promptSurface: "app", autoTitle: false, retryFallback: { modelFallback: false, fallbackChains: {} } } });
+			launchProfile: { cwd: work, promptSurface: "app", autoTitle: false, retryFallback: { modelFallback: false, fallbackChains: {} },
+				...(sessionContext ? { sessionKind: "interactive", sessionContext } : {}) } });
 		const handler = createRpcConnectionHandler(runtime, { writeRaw(chunk: string) {
 			for (const line of chunk.split("\n").filter(Boolean)) events.emit("rpc", object(JSON.parse(line)));
 		}, waitForBackpressure: async () => {} });
@@ -246,12 +292,16 @@ export async function startAgentToolEngine(prefix: string) {
 			await Promise.all(current?.handler.pendingPrompts() ?? []);
 		} finally { end.cancel(); }
 	}
-	/** Engine crash and restart: the session is reopened from its durable transcript; the in-memory policy is gone. */
-	async function restartEngine(): Promise<void> {
+	/**
+	 * Engine crash and restart: the session is reopened from its durable transcript; the in-memory policy is gone. The reopen
+	 * passes the start's session context unless `sessionContext` says otherwise (null: a host that sends none). `fresh` opens a new
+	 * session file instead of the current transcript.
+	 */
+	async function restartEngine(restart: { readonly sessionContext?: Readonly<Record<string, string>> | null; readonly fresh?: boolean } = {}): Promise<void> {
 		const path = current?.manager.getSessionFile();
 		if (typeof path !== "string") throw new Error("native_transcript_missing");
 		await current?.handler.dispose();
-		current = await open(path);
+		current = await open(restart.fresh === true ? undefined : path, restart.sessionContext === undefined ? options.sessionContext ?? null : restart.sessionContext);
 		await ok("set_model", { provider: "openai", modelId: MODEL.id });
 	}
 	/** Gateway crash and restart: the Store connection is closed and the same database is opened again. */
@@ -279,6 +329,10 @@ export async function startAgentToolEngine(prefix: string) {
 			const applied = await ok(type, params);
 			await barriers.pass("policy_acked");
 			return applied;
+		}
+		if (type === "zgw.agent_tool_activate") {
+			await barriers.pass("before_activate");
+			return ok(type, params);
 		}
 		if (type === "zgw.agent_tool_execute") {
 			await barriers.pass("before_execute");
@@ -313,6 +367,8 @@ export async function startAgentToolEngine(prefix: string) {
 			invocation: (id: string) => tools().invocation(id),
 			policyGrants: (agentId: string) => tools().policyGrants(agentId),
 			ackPolicy: (sessionId: string, agentId: string, revision: number) => tools().ackPolicy(sessionId, agentId, revision),
+			installPolicy: (sessionId: string, agentId: string, ack: ManagedPolicyAck) => tools().installPolicy(sessionId, agentId, ack),
+			activatePolicy: (sessionId: string, agentId: string, ack: ManagedPolicyAck) => tools().activatePolicy(sessionId, agentId, ack),
 			reserve: async (id: string, generation: number) => { await barriers.pass("before_reserve"); return tools().reserve(id, generation); },
 			start: async (id: string, generation: number, ack: { durableSessionId: string }) => {
 				await barriers.pass("before_start");
@@ -331,11 +387,15 @@ export async function startAgentToolEngine(prefix: string) {
 		} as unknown as DeliveryLedger;
 	};
 	let generation = 0;
-	/** A gateway process's deliverer: a fresh executor generation each time (a restarted gateway is a new generation). */
-	function deliverer(engineLive: () => boolean = () => true) {
+	/**
+	 * A gateway process's deliverer: a fresh executor generation each time (a restarted gateway is a new generation). With a
+	 * `binding` the engine command is the Hub's bound one (Hub.agentToolEngine of a managed session).
+	 */
+	function deliverer(engineLive: () => boolean = () => true, binding?: EngineBinding) {
 		const own = ++generation;
+		const engineCommand = binding ? boundEngineCommand(command, binding) : command;
 		// Production wiring (src/main.ts): an unprovable outcome becomes the owner's needs_review card.
-		const made = createAgentToolDeliverer({ ledger: ledger(), engine: () => (engineLive() ? command : null), generation: own,
+		const made = createAgentToolDeliverer({ ledger: ledger(), engine: () => (engineLive() ? engineCommand : null), generation: own,
 			review: (invocationId, reason) => { store.reviewAgentToolOutcome(invocationId, reason); } });
 		return { generation: own, deliver: (invocationId: string): Promise<ProductionDelivery> => made.deliver(invocationId), deliverReady: made.deliverReady };
 	}
@@ -358,7 +418,7 @@ export async function startAgentToolEngine(prefix: string) {
 			if (dir && evidence) {
 				mkdirSync(dir, { recursive: true });
 				writeFileSync(join(dir, evidence.file), JSON.stringify({ ...evidence.body,
-					engine: ENGINE_SOURCE.replace(REAL_HOME, "~") + " (APFS clone, agent-tool-authority patch applied)",
+					engine: engineDescription(),
 					model: "local scripted HTTP fixture (no paid or subscription model)" }, null, 2).replaceAll(REAL_HOME, "~") + "\n");
 			}
 			const trash = join(REAL_HOME, ".Trash", basename(temp) + "-" + crypto.randomUUID());
@@ -368,11 +428,12 @@ export async function startAgentToolEngine(prefix: string) {
 	}
 
 	return {
-		temp, work, engineCalls, barriers, modelInputs,
+		temp, work, engine, engineCalls, barriers, modelInputs,
 		get store() { return store; },
 		get manager() { return current!.manager; },
+		get session() { return current!.runtime.session; },
 		sessionId: () => String(current!.manager.getSessionId()),
-		waitFor, rpc, ok, turn, restartEngine, restartGateway, entries, countFor, toolResults, finals, deliverer, dispose,
+		waitFor, rpc, ok, turn, restartEngine, restartGateway, entries, countFor, toolResults, finals, deliverer, dispose, command,
 	};
 }
 export type AgentToolEngine = Awaited<ReturnType<typeof startAgentToolEngine>>;

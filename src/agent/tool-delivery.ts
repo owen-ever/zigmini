@@ -11,6 +11,7 @@
  * - createAgentToolDeliverer: the production trigger over the Store ledger.
  */
 import { createHash } from "node:crypto";
+import type { ManagedCallIdentity } from "./managed-call.ts";
 import type { AgentAccessView } from "./tool-permission-types.ts";
 
 export interface GrantView {
@@ -76,10 +77,13 @@ export function grantedOperations(view: AgentAccessView, grants: readonly GrantV
 	return out;
 }
 
-/** The policy for one agent. Blocked access pushes no grant and refuses instead of holding (C10). */
+/**
+ * The policy for one agent. Blocked access pushes no grant and refuses instead of holding (C10). Its revision is the store's
+ * revision itself, from 0 (no change yet): one store revision is one engine revision, so two contents never share a number (BC2).
+ */
 export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[], mode: "legacy" | "managed" = "managed"): EnginePolicy {
 	const legacy = mode === "legacy" ? { legacy: LEGACY_SESSION_TOOLS } : {};
-	if (view.accessState === "blocked") return { revision: Math.max(view.policyRevision, 1), grants: [], missing: "deny", ...legacy };
+	if (view.accessState === "blocked") return { revision: view.policyRevision, grants: [], missing: "deny", ...legacy };
 	const out: { toolName: string; owner?: string; operation?: string; resources: readonly string[] }[] = [];
 	for (const grant of grants) {
 		if (!usable(view, grant, view.agentId)) continue;
@@ -87,7 +91,7 @@ export function enginePolicy(view: AgentAccessView, grants: readonly GrantView[]
 		if (grant.toolKey.sourceKind === "mcp") for (const operation of grant.operations) out.push({ toolName: grant.toolKey.originalName, owner: grant.toolKey.ownerId, operation, resources });
 		else out.push({ toolName: grant.toolKey.originalName, resources });
 	}
-	return { revision: Math.max(view.policyRevision, 1), grants: out, missing: "hold", ...legacy };
+	return { revision: view.policyRevision, grants: out, missing: "hold", ...legacy };
 }
 
 export interface RecipientToolCall {
@@ -130,14 +134,31 @@ export interface LedgerInvocation {
 export interface AgentToolLedgerPort {
 	invocation(id: string): LedgerInvocation | null | Promise<LedgerInvocation | null>;
 	policy(agentId: string): AgentPolicyRead | Promise<AgentPolicyRead>;
-	policyAck(revision: number): void | Promise<void>;
+	/** The engine's ACK of `revision`: a one-step revision ACK, or (with `ack.phase`) a managed session's install ACK. */
+	policyAck(revision: number, ack?: PolicyAck): void | Promise<void>;
+	/** A managed session's activate ACK of the install recorded by policyAck. */
+	policyActive?(ack: PolicyAck): void | Promise<void>;
 	reserve(id: string, generation: number): unknown;
 	start(id: string, generation: number): { state: "started" } | { state: "cancelled"; reason: string } | Promise<{ state: "started" } | { state: "cancelled"; reason: string }>;
 	result(id: string, generation: number, outcome: { state: "succeeded" | "failed" | "outcome_unknown"; resultRef: string }): { continuationId: string } | Promise<{ continuationId: string }>;
 }
+/**
+ * An engine policy ACK. A managed session answers in two steps (BC2): the install ACK (`phase` "installed", or "active" for an
+ * idempotent re-send) names the content `digest` and the `binding` digest; the activate ACK (`phase` "active") names the same. An
+ * unmanaged session applies at once and answers the revision only.
+ */
+export interface PolicyAck {
+	readonly revision: number;
+	readonly digest?: string;
+	readonly binding?: string;
+	readonly phase?: "installed" | "active";
+	readonly duplicate?: boolean;
+}
 /** The engine's host-only RPC commands (item 3 patch). */
 export interface AgentToolEnginePort {
-	policy(policy: EnginePolicy): Promise<{ revision: number }>;
+	policy(policy: EnginePolicy): Promise<PolicyAck>;
+	/** A managed session's trusted activate of an install ACK the Hub stored (zgw.agent_tool_activate). */
+	activate?(ack: PolicyAck): Promise<PolicyAck>;
 	execute(operationId: string): Promise<{ executed: boolean; state: string; result?: unknown }>;
 	resume(operationId: string, continuationId: string): Promise<{ accepted: boolean; duplicate: boolean }>;
 	/** agent-control exposes the granted schemas only after the ACK (zgw.agent_tool_tools). */
@@ -151,6 +172,24 @@ export type DeliveryOutcome =
 	| { readonly state: "policy_unacknowledged"; readonly revision: number }
 	| { readonly state: "outcome_unknown"; readonly reason: "started_without_result" | "execute_response_lost" | "engine_unknown" }
 	| { readonly state: "not_deliverable"; readonly reason: string };
+
+/**
+ * Applies `policy` and records each ACK before the next step: one revision ACK from an unmanaged session, or a managed session's
+ * install ACK, then the trusted activate of exactly that install, then its activate ACK (BC2). True only when the engine ACKed
+ * this revision (and, managed, activated the same digest and binding) and every record was written.
+ */
+async function applyEnginePolicy(engine: AgentToolEnginePort, policy: EnginePolicy, record: {
+	readonly installed: (ack: PolicyAck) => unknown; readonly active?: (ack: PolicyAck) => unknown }): Promise<boolean> {
+	const ack = await engine.policy(policy);
+	if (ack.revision !== policy.revision) return false;
+	await record.installed(ack);
+	if (ack.phase === undefined) return true;
+	if (!engine.activate || !record.active) return false;
+	const active = await engine.activate(ack);
+	if (active.phase !== "active" || active.revision !== policy.revision || active.digest !== ack.digest || active.binding !== ack.binding) return false;
+	await record.active(active);
+	return true;
+}
 
 export const resultRef = (result: unknown) => `sha256:${createHash("sha256").update(JSON.stringify(result ?? null)).digest("hex")}`;
 
@@ -171,18 +210,19 @@ export async function deliverGrantedOperation(
 	}
 	if (current.state === "started") return { state: "outcome_unknown", reason: "started_without_result" };
 	if (current.state !== "ready" && current.state !== "reserved") return { state: "not_deliverable", reason: current.state };
-	// Grant first, then the engine's ACK of that exact revision, then the start CAS (C4 steps 3-5, C5).
+	// Grant first, then the engine's ACK of that exact revision (managed: install, its record, activate), then the start CAS (C4 steps 3-5, C5).
 	const { view, grants, mode } = await ledger.policy(current.agentId);
 	const policy = enginePolicy(view, grants, mode);
-	const ack = await engine.policy(policy);
-	if (ack.revision !== policy.revision) return { state: "policy_unacknowledged", revision: policy.revision };
+	let applied: boolean;
 	try {
-		await ledger.policyAck(policy.revision);
+		applied = await applyEnginePolicy(engine, policy, { installed: (ack) => ledger.policyAck(policy.revision, ack.phase === undefined ? undefined : ack),
+			...(ledger.policyActive ? { active: (ack: PolicyAck) => ledger.policyActive!(ack) } : {}) });
 	} catch (error) {
 		// A revoke between the engine ACK and its record raised the revision and cancelled the row: the cancelled row wins (C5).
 		if ((await ledger.invocation(input.invocationId))?.state === "cancelled") return { state: "cancelled", reason: "cancelled" };
 		throw error;
 	}
+	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
 	await engine.expose?.(policy.revision, grantedToolNames(policy));
 	await ledger.reserve(input.invocationId, input.generation);
 	const started = await ledger.start(input.invocationId, input.generation);
@@ -223,10 +263,76 @@ export function resumeAnswer(answer: unknown): { accepted: boolean; duplicate: b
 /** Engine port over an RPC command function (OmoClient.command with the session id, or a direct handler). */
 export function engineCommands(command: (type: string, params: Record<string, unknown>) => Promise<unknown>): AgentToolEnginePort {
 	return {
-		policy: async (policy) => command("zgw.agent_tool_policy", { policy: withSessionBaseline(policy) }) as Promise<{ revision: number }>,
+		policy: async (policy) => command("zgw.agent_tool_policy", { policy: withSessionBaseline(policy) }) as Promise<PolicyAck>,
+		activate: async (ack) => command("zgw.agent_tool_activate", { revision: ack.revision, digest: ack.digest }) as Promise<PolicyAck>,
 		execute: async (operationId) => command("zgw.agent_tool_execute", { operationId }) as Promise<{ executed: boolean; state: string; result?: unknown }>,
 		resume: async (operationId, continuationId) => resumeAnswer(await command("zgw.agent_tool_resume", { operationId, continuationId })),
 		expose: async (revision, names) => command("extension_request", { name: "zgw.agent_tool_tools", data: { revision, names } }),
+	};
+}
+
+/**
+ * BC1/BC2: the trusted identity a managed agent session's policy is bound to, from the Hub's bind of this open
+ * (AgentToolBindings.bind). The engine accepts a policy only for its own durable session and this exact binding; a new open
+ * (another incarnation or gateway generation) replaces the binding explicitly, and revisions are never compared across bindings.
+ */
+export type EngineBinding = Pick<ManagedCallIdentity, "role" | "agentId" | "convId" | "convEpoch" | "lifecycleEpoch" | "durableSessionId" |
+	"sessionIncarnation" | "gatewayGeneration">;
+
+/** The binding fields in the engine's canonical order. The session path is a location, not identity, and stays out. */
+export function engineBinding(identity: EngineBinding): EngineBinding {
+	return { role: identity.role, agentId: identity.agentId, convId: identity.convId, convEpoch: identity.convEpoch, lifecycleEpoch: identity.lifecycleEpoch,
+		durableSessionId: identity.durableSessionId, sessionIncarnation: identity.sessionIncarnation, gatewayGeneration: identity.gatewayGeneration };
+}
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** The digest the engine's policy ACK names its binding by (permission-system/dispatch.js agentBindingDigest). */
+export const bindingDigest = (binding: EngineBinding): string => sha256(JSON.stringify(engineBinding(binding)));
+
+/**
+ * The digest the engine's policy ACK names the applied content by (permission-system/dispatch.js agentPolicyDigest): revision,
+ * missing, then each grant's set fields in the order toolName, owner, operation, resources.
+ */
+export function enginePolicyDigest(policy: Pick<EnginePolicy, "revision" | "missing" | "grants">): string {
+	return sha256(JSON.stringify({ revision: policy.revision, missing: policy.missing, grants: policy.grants.map((grant) => ({ toolName: grant.toolName,
+		...(grant.owner === undefined ? {} : { owner: grant.owner }), ...(grant.operation === undefined ? {} : { operation: grant.operation }),
+		...(grant.resources === undefined ? {} : { resources: grant.resources }) })) }));
+}
+
+/** The immutable part of a managed session's binding, which the Hub installs as open_session `context.zgw_tool_binding` before the engine creates it. */
+export const bindingContext = (binding: Pick<EngineBinding, "role" | "agentId" | "convId">): string =>
+	JSON.stringify({ role: binding.role, agentId: binding.agentId, convId: binding.convId });
+
+/** The answer a bound command gives for an ACK that is not this policy's: revisions start at 0, so it never equals a pushed one. */
+const UNACKNOWLEDGED = { revision: -1 } as const;
+
+/**
+ * The engine command of a managed session (Hub.agentToolEngine). A policy install carries the binding (`rebind` and the open's bind
+ * `sequence` only on the first push of the open that issued it); an activate carries the same binding. An ACK counts only when it
+ * is the two-step boundary's ACK of this revision, this content digest and this binding: an engine without the boundary, another
+ * open's binding or other content answers UNACKNOWLEDGED, so nothing is recorded, activated, exposed or started. The tool exposure
+ * carries the same binding so a stale push cannot expose another open's tools.
+ */
+export function boundEngineCommand(command: (type: string, params: Record<string, unknown>) => Promise<unknown>, binding: EngineBinding,
+	options: { readonly rebind?: boolean; readonly sequence?: number } = {}): (type: string, params: Record<string, unknown>) => Promise<unknown> {
+	const bound = engineBinding(binding);
+	const digest = bindingDigest(bound);
+	return async (type, params) => {
+		if (type === "extension_request" && params.name === "zgw.agent_tool_tools") return command(type, { ...params, data: { ...(params.data as object), binding: bound } });
+		if (type === "zgw.agent_tool_policy") {
+			const policy = params.policy as EnginePolicy;
+			const ack = await command(type, { ...params, binding: bound, ...(options.rebind === true ? { rebind: true, bindSequence: options.sequence } : {}) }) as PolicyAck | null;
+			if (ack?.revision !== policy.revision || ack.digest !== enginePolicyDigest(policy) || ack.binding !== digest ||
+				(ack.phase !== "installed" && ack.phase !== "active")) return UNACKNOWLEDGED;
+			return ack;
+		}
+		if (type === "zgw.agent_tool_activate") {
+			const ack = await command(type, { ...params, binding: bound }) as PolicyAck | null;
+			if (ack?.phase !== "active" || ack.revision !== params.revision || ack.digest !== params.digest || ack.binding !== digest) return UNACKNOWLEDGED;
+			return ack;
+		}
+		return command(type, params);
 	};
 }
 
@@ -241,14 +347,22 @@ export type SessionPolicyOutcome =
  * agent's policy also allows its pre-294 tools by name (C9), so only a new tool is held.
  */
 export async function pushSessionPolicy(
-	ports: { ledger: Pick<DeliveryLedger, "policyGrants" | "ackPolicy"> & { mode(agentId: string): "legacy" | "managed" }; engine: AgentToolEnginePort },
+	ports: { ledger: Pick<DeliveryLedger, "policyGrants" | "ackPolicy" | "installPolicy" | "activatePolicy"> & { mode(agentId: string): "legacy" | "managed" }; engine: AgentToolEnginePort },
 	input: { agentId: string; durableSessionId: string },
 ): Promise<SessionPolicyOutcome> {
-	const { view, grants } = ports.ledger.policyGrants(input.agentId);
-	const policy = enginePolicy(view, grants, ports.ledger.mode(input.agentId));
-	const ack = await ports.engine.policy(policy);
-	if (ack.revision !== policy.revision) return { state: "policy_unacknowledged", revision: policy.revision };
-	ports.ledger.ackPolicy(input.durableSessionId, input.agentId, policy.revision);
+	const { ledger } = ports;
+	const { view, grants } = ledger.policyGrants(input.agentId);
+	const policy = enginePolicy(view, grants, ledger.mode(input.agentId));
+	const managed = (ack: PolicyAck) => ({ revision: ack.revision, digest: String(ack.digest), binding: String(ack.binding) });
+	const applied = await applyEnginePolicy(ports.engine, policy, {
+		installed: (ack) => {
+			if (ack.phase === undefined) return ledger.ackPolicy(input.durableSessionId, input.agentId, policy.revision);
+			if (!ledger.installPolicy) throw new Error("agent_tool_policy_install_unrecorded");
+			return ledger.installPolicy(input.durableSessionId, input.agentId, managed(ack));
+		},
+		...(ledger.activatePolicy ? { active: (ack: PolicyAck) => ledger.activatePolicy!(input.durableSessionId, input.agentId, managed(ack)) } : {}),
+	});
+	if (!applied) return { state: "policy_unacknowledged", revision: policy.revision };
 	await ports.engine.expose?.(policy.revision, grantedToolNames(policy));
 	return { state: "applied", revision: policy.revision };
 }
@@ -260,6 +374,12 @@ export interface DeliveryLedger {
 	invocation(id: string): LedgerInvocation | null;
 	policyGrants(agentId: string): AgentPolicyRead;
 	ackPolicy(durableSessionId: string, agentId: string, revision: number): unknown;
+	/**
+	 * A managed session's install ACK (binding, revision, digest), stored before the activate is sent, and the activate ACK of exactly
+	 * that install. A ledger without them records only one-step ACKs: a managed ACK then refuses (nothing is activated or started).
+	 */
+	installPolicy?(durableSessionId: string, agentId: string, ack: { readonly revision: number; readonly digest: string; readonly binding: string }): unknown;
+	activatePolicy?(durableSessionId: string, agentId: string, ack: { readonly revision: number; readonly digest: string; readonly binding: string }): unknown;
 	reserve(id: string, generation: number): unknown;
 	start(id: string, generation: number, ack: { durableSessionId: string }): { state: "started" } | { state: "cancelled"; reason: string };
 	result(id: string, generation: number, outcome: { state: "succeeded" | "failed" | "outcome_unknown"; resultRef: string }): { continuationId: string };
@@ -309,7 +429,13 @@ export function createAgentToolDeliverer(deps: {
 			ledger: {
 				invocation: (id) => ledger.invocation(id),
 				policy: (agentId) => ledger.policyGrants(agentId),
-				policyAck: (revision) => { ledger.ackPolicy(target.durableSessionId, target.agentId, revision); },
+				policyAck: (revision, ack) => {
+					if (ack === undefined) ledger.ackPolicy(target.durableSessionId, target.agentId, revision);
+					else if (ledger.installPolicy) ledger.installPolicy(target.durableSessionId, target.agentId, { revision, digest: String(ack.digest), binding: String(ack.binding) });
+					else throw new Error("agent_tool_policy_install_unrecorded");
+				},
+				...(ledger.activatePolicy ? { policyActive: (ack: PolicyAck) => { ledger.activatePolicy!(target.durableSessionId, target.agentId,
+					{ revision: ack.revision, digest: String(ack.digest), binding: String(ack.binding) }); } } : {}),
 				reserve: (id, generation) => ledger.reserve(id, generation),
 				start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
 				result: (id, generation, outcome) => ledger.result(id, generation, outcome),

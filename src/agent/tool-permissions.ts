@@ -153,6 +153,17 @@ export class AgentToolPermissionError extends Error {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHA256 = /^[0-9a-f]{64}$/;
+
+/** A managed engine session's policy ACK (BC2): the revision, the applied content's digest and the binding's digest. */
+export interface ManagedPolicyAck { readonly revision: number; readonly digest: string; readonly binding: string }
+/** The ledger's view of a session's policy ACK. `unknown`: a row an earlier gateway wrote, which names no applied content. */
+export interface SessionPolicyAck {
+	readonly state: "unknown" | "installed" | "applied";
+	readonly revision: number | null;
+	readonly digest: string | null;
+	readonly binding: string | null;
+}
 const PAGE = 50;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -442,6 +453,14 @@ export class AgentToolPermissionStore {
 				);
 				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_grant ON agent_tool_grant_edits(grant_id, state);
 			`);
+			// Step 6 (agent isolation todo 2, BC2): a session's policy ACK names what the engine applied. ack_kind 'revision' is an
+			// unmanaged session's one-step ACK; 'installed' a managed session's install ACK (installed_revision, policy_digest,
+			// binding_digest); 'active' the activate of exactly that install. A row an earlier gateway wrote has no ack_kind and stays
+			// unknown: it is never read as applied, and the next ACK of the session replaces it.
+			const policyColumns = new Set(this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_session_policy)").all().map((column) => column.name));
+			for (const [name, type] of [["ack_kind", "TEXT"], ["installed_revision", "INTEGER"], ["policy_digest", "TEXT"], ["binding_digest", "TEXT"]] as const) {
+				if (!policyColumns.has(name)) this.db.exec(`ALTER TABLE agent_tool_session_policy ADD COLUMN ${name} ${type}`);
+			}
 			this.normalizeToolUnit();
 		}).immediate();
 	}
@@ -740,6 +759,8 @@ export class AgentToolPermissionStore {
 			if (!row) return false;
 			// answerMigration created the epochs row when it recorded the answer.
 			this.db.query("UPDATE agent_permission_epochs SET mode = 'managed' WHERE agent_id = ?").run(agentId);
+			// The engine policy loses the legacy tools here, so it is a new revision: one revision never names two contents (BC2).
+			this.bumpPolicy(agentId);
 			this.db.query("UPDATE agent_tool_migrations SET state = 'applied', revision = revision + 1, updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
 			return true;
 		}).immediate();
@@ -773,30 +794,90 @@ export class AgentToolPermissionStore {
 		}))();
 	}
 
-	/** The engine revision of the current policy. The engine requires >= 1, so no change yet is revision 1 on both sides. */
+	/**
+	 * The engine revision of the current policy: the store's revision itself, from 0 (no change yet). The engine numbers policies
+	 * from 0 too, so store revisions 0 and 1 are two engine revisions and an ACK of one never counts for the other.
+	 */
 	private currentRevision(agentId: string): number {
-		return Math.max(access(this.db, agentId).policyRevision, 1);
+		return access(this.db, agentId).policyRevision;
+	}
+
+	private writeSessionPolicy(durableSessionId: string, agentId: string, row: { kind: "revision" | "installed" | "active"; revision: number; digest: string | null; binding: string | null }): void {
+		this.db.query(`INSERT INTO agent_tool_session_policy (durable_session_id, agent_id, incarnation, executor_generation, desired_revision, applied_revision, status,
+			ack_kind, installed_revision, policy_digest, binding_digest) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(durable_session_id) DO UPDATE SET
+			agent_id = excluded.agent_id, incarnation = excluded.incarnation, desired_revision = excluded.desired_revision, applied_revision = excluded.applied_revision,
+			status = excluded.status, ack_kind = excluded.ack_kind, installed_revision = excluded.installed_revision, policy_digest = excluded.policy_digest,
+			binding_digest = excluded.binding_digest`).run(durableSessionId, agentId, lifecycleEpoch(this.db, agentId), this.currentRevision(agentId),
+			row.kind === "installed" ? null : row.revision, row.kind === "installed" ? "installed" : "applied", row.kind, row.revision, row.digest, row.binding);
+	}
+
+	private sessionPolicyRow(durableSessionId: string) {
+		return this.db.query<{ agent_id: string; applied_revision: number | null; ack_kind: string | null; installed_revision: number | null;
+			policy_digest: string | null; binding_digest: string | null }, [string]>(
+			"SELECT agent_id, applied_revision, ack_kind, installed_revision, policy_digest, binding_digest FROM agent_tool_session_policy WHERE durable_session_id = ?").get(durableSessionId);
 	}
 
 	/**
-	 * Persists the engine's ACK of the current policy revision for one durable session (agent_tool_session_policy, created by
-	 * migrate). Another revision is policy_conflict: an ACK of an older policy never authorizes a start.
+	 * Persists an unmanaged engine session's one-step ACK of the current policy revision for one durable session
+	 * (agent_tool_session_policy, created by migrate). Another revision is policy_conflict: an ACK of an older policy never authorizes a start.
 	 */
 	ackPolicy(durableSessionId: string, agentId: string, revision: number): { revision: number } {
 		return this.db.transaction(() => {
 			const current = this.currentRevision(agentId);
 			if (!durableSessionId || revision !== current) throw new AgentToolPermissionError("policy_conflict");
-			this.db.query(`INSERT INTO agent_tool_session_policy (durable_session_id, agent_id, incarnation, executor_generation, desired_revision, applied_revision, status)
-				VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,
-				desired_revision = excluded.desired_revision, applied_revision = excluded.applied_revision, status = 'applied'`)
-				.run(durableSessionId, agentId, lifecycleEpoch(this.db, agentId), current, revision);
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "revision", revision, digest: null, binding: null });
 			return { revision };
 		}).immediate();
 	}
 
+	/**
+	 * BC2: a managed session's install ACK of the current revision, stored with its binding and content digests before the Hub sends
+	 * the activate. It applies nothing (appliedRevision stays null). The same install again is idempotent and keeps an activated
+	 * policy applied; the same binding and revision with another digest is policy_conflict.
+	 */
+	installPolicy(durableSessionId: string, agentId: string, ack: ManagedPolicyAck): { revision: number; state: "installed" | "applied" } {
+		return this.db.transaction(() => {
+			if (!durableSessionId || ack.revision !== this.currentRevision(agentId) || !SHA256.test(ack.digest) || !SHA256.test(ack.binding)) {
+				throw new AgentToolPermissionError("policy_conflict");
+			}
+			const row = this.sessionPolicyRow(durableSessionId);
+			if (row && row.agent_id === agentId && (row.ack_kind === "installed" || row.ack_kind === "active") && row.binding_digest === ack.binding &&
+				row.installed_revision === ack.revision) {
+				if (row.policy_digest !== ack.digest) throw new AgentToolPermissionError("policy_conflict");
+				return { revision: ack.revision, state: row.ack_kind === "active" ? "applied" as const : "installed" as const };
+			}
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "installed", revision: ack.revision, digest: ack.digest, binding: ack.binding });
+			return { revision: ack.revision, state: "installed" as const };
+		}).immediate();
+	}
+
+	/** BC2: the activate ACK of exactly the stored install (binding, revision, digest) of the current revision applies it. */
+	activatePolicy(durableSessionId: string, agentId: string, ack: ManagedPolicyAck): { revision: number; state: "applied" } {
+		return this.db.transaction(() => {
+			const row = this.sessionPolicyRow(durableSessionId);
+			if (!row || row.agent_id !== agentId || (row.ack_kind !== "installed" && row.ack_kind !== "active") || row.installed_revision !== ack.revision ||
+				row.policy_digest !== ack.digest || row.binding_digest !== ack.binding || ack.revision !== this.currentRevision(agentId)) {
+				throw new AgentToolPermissionError("policy_conflict");
+			}
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "active", revision: ack.revision, digest: ack.digest, binding: ack.binding });
+			return { revision: ack.revision, state: "applied" as const };
+		}).immediate();
+	}
+
+	/** The revision the session applied: a one-step ACK or an activated install. An install alone or an earlier gateway's row is null. */
 	appliedRevision(durableSessionId: string, agentId: string): number | null {
 		return this.db.query<{ applied_revision: number | null }, [string, string]>(
-			"SELECT applied_revision FROM agent_tool_session_policy WHERE durable_session_id = ? AND agent_id = ?").get(durableSessionId, agentId)?.applied_revision ?? null;
+			"SELECT applied_revision FROM agent_tool_session_policy WHERE durable_session_id = ? AND agent_id = ? AND ack_kind IN ('revision','active')")
+			.get(durableSessionId, agentId)?.applied_revision ?? null;
+	}
+
+	/** BC2/BC12: what the ledger knows of a session's policy ACK: unknown (an earlier gateway's row), installed or applied. */
+	sessionPolicyAck(durableSessionId: string, agentId: string): SessionPolicyAck | null {
+		const row = this.sessionPolicyRow(durableSessionId);
+		if (!row || row.agent_id !== agentId) return null;
+		if (row.ack_kind !== "revision" && row.ack_kind !== "installed" && row.ack_kind !== "active") return { state: "unknown", revision: null, digest: null, binding: null };
+		return { state: row.ack_kind === "installed" ? "installed" : "applied", revision: row.ack_kind === "installed" ? row.installed_revision : row.applied_revision,
+			digest: row.policy_digest, binding: row.binding_digest };
 	}
 
 	/** Where a granted execution is delivered. The operation id is the engine's held operation (the request's logical call). */

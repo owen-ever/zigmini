@@ -10,7 +10,7 @@ import { join } from "node:path";
 import * as execution from "../../host/omo-bridge/agent-execution.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const ENGINE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
+const ENGINE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
 const EVIDENCE = process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR ? join(process.env.ZGW_AGENT_TOOL_EVIDENCE_DIR, "isolation.json") : null;
 const HOME = homedir();
 const tilde = (text: string) => text.replaceAll(HOME, "~");

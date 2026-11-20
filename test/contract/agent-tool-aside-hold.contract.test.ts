@@ -23,7 +23,7 @@ import { startHarness } from "./harness.ts";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
+const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 const AGENT = "aside-agent";
 const CONV = "aside-conv";

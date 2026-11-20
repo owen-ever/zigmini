@@ -143,8 +143,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "blocked access pushes no grant and refuses instead of holding", run: (m) => {
 		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked" }), [grant()]), { revision: 3, grants: [], missing: "deny" });
-		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked", policyRevision: 0 }), []), { revision: 1, grants: [], missing: "deny" });
-		strictEqual(m.enginePolicy(view({ policyRevision: 0 }), []).revision, 1);
+		deepStrictEqual(m.enginePolicy(view({ accessState: "blocked", policyRevision: 0 }), []), { revision: 0, grants: [], missing: "deny" });
+		strictEqual(m.enginePolicy(view({ policyRevision: 0 }), []).revision, 0);
 		strictEqual(m.enginePolicy(view({ policyRevision: 1 }), []).revision, 1);
 	} },
 	{ name: "an MCP grant names its owner and each granted inner operation", run: (m) => {

@@ -15,8 +15,8 @@ import { agentToolGatewayClient, installAgentToolBinding, type AgentToolBindExte
 import { AsideAdapter, asideBin } from "./agent-aside.ts";
 import { AsideTargetRegistry } from "../../src/agent/aside-targets.ts";
 import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
-import { heldToolRequest } from "../../src/agent/tool-catalog.ts";
-import type { ToolSourceKind } from "../../src/agent/tool-permission-types.ts";
+import { authorizeTool, describeTool, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
+import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
 import { registerToolRequest, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
@@ -45,7 +45,7 @@ interface ExtensionApi {
 	getCommands(): readonly { readonly name: string; readonly source: string }[];
 	appendEntry(name: string, data: unknown): void;
 	registerTool(tool: HistoryTool): void;
-	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: { readonly source?: string } }[];
+	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: EngineToolInfo["sourceInfo"] }[];
 	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string }): { allow: true } | { allow: false; reason: string } }): void;
 }
 type HistoryTool = {
@@ -86,6 +86,8 @@ const HISTORY_LIMIT = 50;
 /** Each listed area keeps this many files and this many folder levels; the model reads contents itself. */
 const LIST_LIMIT = 200, LIST_DEPTH = 3;
 const blocked = (reason: string): Block => ({ block: true, reason });
+/** The fields of the Hub's binding of one open (tool-delivery.ts EngineBinding); a tool exposure must name exactly these. */
+const BINDING_KEYS = ["role", "agentId", "convId", "convEpoch", "lifecycleEpoch", "durableSessionId", "sessionIncarnation", "gatewayGeneration"] as const;
 function record(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 function missing(error: unknown): boolean { return error instanceof Error && "code" in error && error.code === "ENOENT"; }
 function inside(root: string, path: string): boolean {
@@ -236,7 +238,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	let tools: string[] = [], skills: string[] = [];
 	// The narrow reader is offered only once the gateway bound this session; it never widens the file policy below.
 	// 294 C5: a tool granted by the owner is exposed only after the engine ACKed that policy revision (zgw.agent_tool_tools).
-	let grantedTools: { revision: number; names: string[] } = { revision: 0, names: [] };
+	// `open` names the Hub's binding the exposure came with (empty for an unmanaged session); revisions are ordered within one open only.
+	let grantedTools: { open: string; revision: number; names: string[]; pushed: readonly string[] } = { open: "", revision: -1, names: [], pushed: [] };
 	// The Hub rotates this session's /internal/agent-tools secret on every open (zgw.agent_tool_bind).
 	const toolBinding = installAgentToolBinding(pi as unknown as AgentToolBindExtension);
 	const gatewayBase = () => process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
@@ -294,10 +297,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			heldRequested.add(operationId);
 			pi.appendEntry("agent_tool_operation", { operationId, requestId: `agent-tool-request:${operationId}`, toolName: ASIDE_TOOL, toolCallId, input, path: "direct" });
 		}
-		const info = pi.getAllTools?.().find((tool) => tool.name === ASIDE_TOOL);
-		const source = info?.sourceInfo?.source;
-		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
-		const { toolKey, operation } = heldToolRequest({ name: ASIDE_TOOL, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, input);
+		const card = cardRequest(ASIDE_TOOL, input);
+		if ("refused" in card) {
+			heldRequested.delete(operationId);
+			return { ok: false, refused: "permission_denied", reason: card.refused };
+		}
+		const { toolKey, operation } = card;
 		try {
 			const card = await gateway("request", toolCallId, { operation, toolKey, args: input, scope: null }) as { requestId?: unknown };
 			return { ok: false, state: "permission_pending", requestId: card.requestId, operationId };
@@ -308,13 +313,59 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	}
 	registerToolRequest(pi as unknown as Parameters<typeof registerToolRequest>[0], {
 		gateway: (route, toolCallId, body) => gateway(route, toolCallId, body),
-		info: (name) => { const tool = pi.getAllTools?.().find((entry) => entry.name === name); return tool ? { parameters: tool.parameters, source: tool.sourceInfo?.source } : undefined; },
+		info: (name) => {
+			const tool = pi.getAllTools?.().find((entry) => entry.name === name);
+			return tool ? { parameters: tool.parameters, source: typeof tool.sourceInfo?.source === "string" ? tool.sourceInfo.source : undefined } : undefined;
+		},
 	});
 	// Every agent session offers the tools it may ask for, so a first call becomes a card instead of an unknown tool: zgw_aside
 	// and the permission tools always, web tools too when the agent authority governs the session. The engine authority holds
 	// a call without a grant, and zgw_aside also checks the operation against the live policy (a legacy session without an
 	// authority holds it there).
 	const requestable = () => [ASIDE_TOOL, ...TOOL_REQUEST_TOOLS, ...(pi.sessionContext.zgw_tool_authority === "managed" ? ["web_search", "webfetch"] : [])];
+	/**
+	 * BC3: a name's winning registration as the engine registry reports it (getAllTools sourceInfo), with the dispatch identity the
+	 * engine gave its authority for the call when there is one. Null when the engine has no registration of that name.
+	 */
+	function registeredAs(name: string, identity?: EngineToolInfo["identity"]): ToolDescriptor | null {
+		const info = pi.getAllTools?.().find((tool) => tool.name === name);
+		if (!info) return null;
+		return describeTool(registrationOf({ name, parameters: info.parameters ?? null, sourceInfo: info.sourceInfo ?? null, ...(identity ? { identity } : {}) }));
+	}
+	/**
+	 * Why an agent may not hold a registration at all, or null. The role is the trusted session role (this extension runs only for
+	 * zgw_role "agent", from the Hub's open_session context, never from the model). With no grant only the access state, the tool's
+	 * class and the role decide, so the epochs below are not compared. A catalogued name must also be won by its catalogued owner:
+	 * another source's tool of the same name never borrows that name's grant.
+	 */
+	const agentRefusal = (descriptor: ToolDescriptor): string | null => {
+		const row = toolContract().find((entry) => entry.name === descriptor.exposedName && entry.sourceKind !== "mcp");
+		const identity = (key: { readonly sourceKind: string; readonly ownerId: string; readonly originalName: string }) => JSON.stringify([key.sourceKind, key.ownerId, key.originalName]);
+		if (row && identity(row) !== identity(descriptor.key)) return "tool_changed";
+		const outcome = authorizeTool({ descriptor, grant: null, operation: descriptor.operations[0]!, role: "agent",
+			access: { agentId: id, lifecycleEpoch: toolBinding.lifecycleEpoch() ?? 0, accessState: "open", authorityEpoch: 0, policyRevision: 0 } });
+		return outcome.decision === "allow" || (outcome.decision === "deny" && outcome.reason === "no_grant") ? null : outcome.reason;
+	};
+	/**
+	 * The card of a held call: the winning registration's key (with the engine's dispatch identity recorded on the held operation),
+	 * and none for a tool the agent role may not hold. Without an engine registration the catalog row of the name stays the key (legacy).
+	 */
+	function cardRequest(toolName: string, input: unknown, identity?: unknown): ReturnType<typeof heldToolRequest> | { refused: string } {
+		const engineIdentity = record(identity) ? { operation: identity.operation } : undefined;
+		const info = pi.getAllTools?.().find((tool) => tool.name === toolName);
+		if (info?.sourceInfo) {
+			const refusal = agentRefusal(registeredAs(toolName, engineIdentity)!);
+			if (refusal !== null) return { refused: refusal };
+			return heldToolRequest({ name: toolName, parameters: info.parameters ?? null, sourceInfo: info.sourceInfo, ...(engineIdentity ? { identity: engineIdentity } : {}) }, input);
+		}
+		return heldToolRequest({ name: toolName, parameters: info?.parameters ?? null }, input);
+	}
+	/** BC2: a tool exposure applies only with the Hub's binding of this open (the same durable session, incarnation, epochs and generation). */
+	function exposeBindingMatches(value: unknown): boolean {
+		const current = toolBinding.context("agent-tool-tools", "agent-tool-tools")?.identity;
+		if (!current || !record(value)) return false;
+		return BINDING_KEYS.every((key) => value[key] === current[key]);
+	}
 	const activeTools = () => [...new Set([...(attachmentRead.bound() ? [...tools, ATTACHMENT_READ_TOOL] : tools), ...grantedTools.names, ...requestable()])];
 	// D2: a call the engine authority held becomes one gateway request card; the stored operation runs after the allow.
 	const requested = new Set<string>();
@@ -324,11 +375,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const entry = ctx.sessionManager.getEntries?.().find((e) => e.type === "custom" && e.customType === "agent_tool_operation" && e.data?.operationId === held.operationId);
 		if (!entry?.data || typeof entry.data.toolName !== "string") return;
 		requested.add(held.operationId);
-		const toolName = entry.data.toolName;
-		const info = pi.getAllTools?.().find((tool) => tool.name === toolName);
-		const source = info?.sourceInfo?.source;
-		const sourceKind = source === "builtin" || source === "extension" || source === "mcp" ? source as ToolSourceKind : undefined;
-		const { toolKey, operation } = heldToolRequest({ name: toolName, parameters: info?.parameters ?? null, ...(sourceKind ? { sourceKind } : {}) }, entry.data.input);
+		const card = cardRequest(entry.data.toolName, entry.data.input, entry.data.identity);
+		if ("refused" in card) {
+			warn(`agent_tool_request_refused:${card.refused}`);
+			return;
+		}
+		const { toolKey, operation } = card;
 		try {
 			await gateway("request", event.toolCallId, { operation, toolKey, args: entry.data.input ?? null, scope: null });
 		} catch (error) {
@@ -351,11 +403,22 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	pi.rpc.handle("zgw.agent_warnings", () => ({ warnings: startupWarnings, appliedSha }));
 	// The runtime passes the request data; the declared zero-argument shape predates data handlers (292 widens it).
 	(pi.rpc as unknown as { handle(name: string, handler: (data: unknown) => unknown): void }).handle("zgw.agent_tool_tools", (data) => {
-		if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 1 || !Array.isArray(data.names) ||
+		if (!record(data) || !Number.isSafeInteger(data.revision) || (data.revision as number) < 0 || !Array.isArray(data.names) ||
 			!data.names.every((name): name is string => typeof name === "string" && name !== "")) throw new Error("agent_tool_tools_invalid");
-		// An older revision never replaces a newer one, so a delayed push cannot re-expose a revoked tool.
-		if ((data.revision as number) < grantedTools.revision) return { revision: grantedTools.revision, applied: false };
-		grantedTools = { revision: data.revision as number, names: [...data.names] };
+		// A managed session (the Hub installed zgw_tool_binding at creation) applies only the push of its current open.
+		const managedSession = typeof pi.sessionContext.zgw_tool_binding === "string";
+		if (managedSession && !exposeBindingMatches(data.binding)) throw new Error("agent_tool_tools_binding_mismatch");
+		const revision = data.revision as number;
+		const open = managedSession ? JSON.stringify(BINDING_KEYS.map((key) => (data.binding as Record<string, unknown>)[key])) : "";
+		// Within one open an older revision never replaces a newer one, so a delayed push cannot re-expose a revoked tool, and the same
+		// revision with other names is a conflict, never a silent replacement. A new open's binding starts its own order (BC2).
+		if (open === grantedTools.open) {
+			if (revision < grantedTools.revision) return { revision: grantedTools.revision, applied: false };
+			if (revision === grantedTools.revision && JSON.stringify(data.names) !== JSON.stringify(grantedTools.pushed)) throw new Error("agent_tool_tools_revision_conflict");
+		}
+		// Only a name whose winning registration the agent role may hold is exposed.
+		const names = data.names.filter((name) => { const descriptor = registeredAs(name); return descriptor !== null && agentRefusal(descriptor) === null; });
+		grantedTools = { open, revision, names, pushed: [...data.names] };
 		if (ready) pi.setActiveTools(activeTools());
 		return { revision: grantedTools.revision, applied: true };
 	});

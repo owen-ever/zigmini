@@ -1,0 +1,37 @@
+{
+  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.51-agent-isolation-tNN.patch) applied on top of the E1 baseline (agent-isolation-baseline.manifest.json). originalSha256 is the E1 file (revision-8 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
+  "schema": 1,
+  "revision": 9,
+  "base": "agent-isolation-baseline.manifest.json",
+  "patchRoot": "node_modules",
+  "patches": [
+    "omo-5.1.51-agent-isolation-t02.patch"
+  ],
+  "files": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+      "originalSha256": "176250a93f22f27b73a068e996fac5de75b885ce7c114e14b23c04c9905985c2",
+      "patchedSha256": "012f90212fffad0ce4e2bd2f39b94f8ebce3f7b89ffc0f49017beb93741d6125"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "originalSha256": "0966ee6a7e3ddaab8242fce7cba75e7a83af64e97a3e08bcd5ab1b8ea4248365",
+      "patchedSha256": "4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+      "originalSha256": "bcd721298ed68439885fdfaef87026694feb836f0c72ec4296796816b55e390f",
+      "patchedSha256": "72b6f995b84dea2d0c4eeca45cc9620a4013890c214216c93f3e2866e768a84b"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+      "originalSha256": "edb28bbd00fa2ce03df8309a1bbb62bf57fd8937be6f558cf7a5dad5393dbde7",
+      "patchedSha256": "8bc2094148258cee9f1b0b1c4a886b17fdef9bbb6f3045c02bdc9c6da3184291"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
+      "originalSha256": "d056cc04eb496186056bb1747bf024a5529a938e4ad49e01c8cb909127dc5752",
+      "patchedSha256": "fc1b674d25a28ab6cbd1e04b097891f77deadfdd0e6a95f61f6a51b59b53552a"
+    }
+  ]
+}

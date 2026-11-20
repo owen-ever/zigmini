@@ -391,6 +391,600 @@
    "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
    "qaCommand": "AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun test test/contract/agent-tool-registry.contract.test.ts",
    "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)"
+  },
+  {
+   "task": 2,
+   "id": "roles-runtime:RR-04",
+   "scenario": "QA-T02/roles-runtime:RR-04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "managed agent session is pending-deny until its own policy; main/work native permission kept; work-only tools never exposed or carded for an agent"
+  },
+  {
+   "task": 2,
+   "id": "roles-runtime:RR-06",
+   "scenario": "QA-T02/roles-runtime:RR-06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "binding (identity) is not a grant: other session/open/agent/role bindings refused; signed /internal/agent-tools call path kept (agent-tool-production unit in regression)"
+  },
+  {
+   "task": 2,
+   "id": "roles-runtime:RR-08",
+   "scenario": "QA-T02/roles-runtime:RR-08/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "reopen of the same file without context stays managed; only an explicit rebind of this agent applies a new open binding"
+  },
+  {
+   "task": 2,
+   "id": "roles-runtime:RR-13",
+   "scenario": "QA-T02/roles-runtime:RR-13/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "regression only: agent-history.test.ts in the 51-file unit regression; zgw_agent_history_search stays a catalogued gateway tool through the registration filter"
+  },
+  {
+   "task": 2,
+   "id": "roles-runtime:RR-15",
+   "scenario": "QA-T02/roles-runtime:RR-15/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "engine pinned: E1 hashes verified before clone, candidate patch only; unsupported engine capability stops the agent open before any effect (Hub gate test)"
+  },
+  {
+   "task": 2,
+   "id": "tools-permissions:B-A14",
+   "scenario": "QA-T02/tools-permissions:B-A14/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "agent role refused for zgw_work_report: no exposure, no card (role_only)"
+  },
+  {
+   "task": 2,
+   "id": "tools-permissions:B-F02",
+   "scenario": "QA-T02/tools-permissions:B-F02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "authority hold -> custom operation -> execution end -> signed request card on the bound session (lost-ACK case and aside-hold/collaboration contracts)"
+  },
+  {
+   "task": 2,
+   "id": "tools-permissions:B-F04",
+   "scenario": "QA-T02/tools-permissions:B-F04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "stored grant -> current policy -> same-revision ACK recorded -> expose -> reserve/start -> one execute (lost-ACK case second half)"
+  },
+  {
+   "task": 2,
+   "id": "tools-permissions:B-F06",
+   "scenario": "QA-T02/tools-permissions:B-F06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "regression: races contract Q06/Q12 (revoke before/after start) passes on the candidate engine"
+  },
+  {
+   "task": 2,
+   "id": "tools-permissions:B-F10",
+   "scenario": "QA-T02/tools-permissions:B-F10/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "legacy tools by name kept (legacy policy unchanged; unbound path unchanged); migration contract passes; provisional ordering keeps the first allow after store revision 0"
+  },
+  {
+   "task": 2,
+   "id": "skills-engine:F06",
+   "scenario": "QA-T02/skills-engine:F06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "catalog presence is not permission: exposure needs the winning registration; one approved tool runs without a new card (lost-ACK redelivery)"
+  },
+  {
+   "task": 2,
+   "id": "runtime-browser:E01",
+   "scenario": "QA-T02/runtime-browser:E01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "regression: agent-control knowledge boundary unchanged (agent-control and agent-session unit suites in regression); managed boundary does not claim OS isolation"
+  },
+  {
+   "task": 2,
+   "id": "runtime-browser:E02",
+   "scenario": "QA-T02/runtime-browser:E02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/cleanup.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "home override and heavy slot used; slot is path selection, not OS isolation; ~/.zigmini untouched by tests"
+  },
+  {
+   "task": 2,
+   "id": "runtime-browser:E12",
+   "scenario": "QA-T02/runtime-browser:E12/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "authentication/binding failure never falls back to unmanaged: unbound policy refused, reopen stays pending"
+  },
+  {
+   "task": 2,
+   "id": "collaboration:G04",
+   "scenario": "QA-T02/collaboration:G04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "public role metadata/context alone grants nothing: the policy must carry the bound session identity; collaboration contracts pass on the managed path"
+  },
+  {
+   "task": 2,
+   "id": "operator-contracts:H-G04",
+   "scenario": "QA-T02/operator-contracts:H-G04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "a stored grant is not an applied ACK: an ACK counts only with this policy digest and binding; mismatched ACK records nothing (gateway guards); UI display stays with todos 25/26"
+  },
+  {
+   "task": 2,
+   "id": "operator-contracts:H-R05",
+   "scenario": "QA-T02/operator-contracts:H-R05/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "regression: migration contract (answer during a running turn ends legacy; managed at idle) passes on the candidate engine"
+  },
+  {
+   "task": 2,
+   "id": "tool-zgw_work_report",
+   "scenario": "QA-T02/tool-zgw_work_report/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff"
+   },
+   "note": "work role keeps its tool; an agent never gets it exposed or carded through a grant (role_only)"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "roles-runtime:RR-04",
+   "scenario": "QA-T02/roles-runtime:RR-04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "a managed agent session refuses every start before its activated policy (pre-policy and install-only write I/O 0); main/work keep native permission (full-access write 1)"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "roles-runtime:RR-06",
+   "scenario": "QA-T02/roles-runtime:RR-06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "a binding is identity, not a grant: other durable session, open, epoch, generation, agent, conversation, role and another open's activate are refused"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "roles-runtime:RR-08",
+   "scenario": "QA-T02/roles-runtime:RR-08/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "a reopen without host context stays managed; an older open's late rebind (no/lower/equal bind sequence, lower epoch, retired binding) is stale; the Hub drops a stale open before its push"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "roles-runtime:RR-13",
+   "scenario": "QA-T02/roles-runtime:RR-13/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "agent-control exposes a granted name only from this open's binding and only when the winning registration may be held by the agent role"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "roles-runtime:RR-15",
+   "scenario": "QA-T02/roles-runtime:RR-15/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "E1 baseline hashes (86 untouched files) and candidate hashes (5 files) verified before every engine assertion; the same E1 source for all engine contracts"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "tools-permissions:B-A14",
+   "scenario": "QA-T02/tools-permissions:B-A14/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "a role-only tool (zgw_work_report) gets no card for an agent (agent_tool_request_refused:role_only)"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "tools-permissions:B-F02",
+   "scenario": "QA-T02/tools-permissions:B-F02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "held call -> card -> owner allow -> install ACK stored -> activate -> one execution and one continuation"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "tools-permissions:B-F04",
+   "scenario": "QA-T02/tools-permissions:B-F04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "store -> current policy -> install ACK (binding, revision, digest) stored -> trusted activate -> activate ACK stored -> expose -> reserve/start; a lost install ACK or activate starts nothing"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "tools-permissions:B-F06",
+   "scenario": "QA-T02/tools-permissions:B-F06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "after a lost ACK the invocation stays ready (started 0); the redelivery starts it once; a further delivery never starts again"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "tools-permissions:B-F10",
+   "scenario": "QA-T02/tools-permissions:B-F10/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "switching a legacy agent to managed at idle is a new policy revision (one revision never names two contents)"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "skills-engine:F06",
+   "scenario": "QA-T02/skills-engine:F06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "the same policy re-sent is one idempotent install and activate (duplicate), no new card or conflict"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "runtime-browser:E01",
+   "scenario": "QA-T02/runtime-browser:E01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "agent sessions run under the agent authority; main/work native permission is not claimed to be agent isolation"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "runtime-browser:E02",
+   "scenario": "QA-T02/runtime-browser:E02/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/H.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "isolated temp homes and the shared heavy slot; the fixture moves its temp root to the Trash; production ~/.zigmini untouched by tests"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "runtime-browser:E12",
+   "scenario": "QA-T02/runtime-browser:E12/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "reconnect keeps session ownership: an open superseded while its bind was in flight pushes nothing and never retires the newer binding"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "collaboration:G04",
+   "scenario": "QA-T02/collaboration:G04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "role metadata or a binding alone gives no authority; collaboration contracts (baseline, tool-permission) pass through the real Hub install/activate path"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "operator-contracts:H-G04",
+   "scenario": "QA-T02/operator-contracts:H-G04/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "an install ACK is stored but not applied (appliedRevision null) until the exact activate; a row an earlier gateway wrote is unknown"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "operator-contracts:H-R05",
+   "scenario": "QA-T02/operator-contracts:H-R05/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/F.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "the migration switch applies at idle as a new revision; nothing widens without an answer"
+  },
+  {
+   "task": 2,
+   "attempt": 2,
+   "id": "T087",
+   "scenario": "QA-T02/tool-zgw_work_report/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-2/attempt-2/A.md",
+   "worktreeHead": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+   "qaCommand": "bun test test/contract/agent-tool-engine.contract.test.ts test/unit/agent-tool-request.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "0cd7d94c3c9c5292a75c89d1281d9586bd38f56231555f6b9d9d8c2082d0aad7",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
+   },
+   "note": "zgw_work_report: work role only; an agent grant never raises the role (no card, no exposure)"
   }
  ]
 }
