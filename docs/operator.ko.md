@@ -613,7 +613,7 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 5. 작업이 끝나면(completed, failed, cancelled) 그 작업의 줄이 지워지고 차례도 풀립니다. 시간이 지났다고 줄을 지우지 않습니다.
 6. main은 `zgw_work_list` 결과의 `merge_queue`로 순서와 대기 상태를 봅니다. 대기열은 게이트웨이 설정 표의 `merge.queue`에 있어 게이트웨이를 다시 띄워도 남습니다.
 
-시험한 트리와 머지할 트리의 차이는 `zigmini merge-check --tested <시험한 커밋> [--branch HEAD] [--target origin/dev] [--repo <폴더>]`로 판정합니다. 이 명령은 `git merge-tree`로 머지할 트리를 만들고 시험한 트리와 비교합니다. 첫 줄은 `MERGE_CHECK_SUMMARY {...}`입니다. 종료 코드는 0 다시 시험 필요 없음(같음, 문서만), 1 코드 바뀜, 2 인자·git 오류, 3 충돌입니다. 문서의 범위는 저장소 최상위 `*.md`, `docs/` 아래 모든 파일, `.omo/` 아래 모든 파일(계획, 노트, 증거), `android/`·`host/` 아래 `*.md`입니다. `src/`, `web/`, `assets/`, `test/`, `scripts/` 아래 파일은 `.md`라도 문서로 보지 않습니다(실행 중 읽거나 시험이 읽기 때문). 문서만 바뀌어도 dev 머지 전 `zigmini scan`은 그대로 합니다.
+시험한 트리와 머지할 트리의 차이는 `zigmini merge-check --tested <시험한 커밋> [--branch HEAD] [--target origin/dev] [--repo <폴더>]`로 판정합니다. 이 명령은 `git merge-tree`로 머지할 트리를 만들고 시험한 트리와 비교합니다. 대상은 `--target origin/<대상>`(예: `--target origin/dev`)으로 씁니다. 작업은 worktree에서 origin으로 push하고, 공유 저장소의 로컬 `dev`는 아무것도 갱신하지 않아 많이 뒤처져 있을 수 있기 때문입니다. 이 명령은 먼저 `git fetch origin <대상>`을 하고 `origin/<대상>`과 비교합니다. `dev`처럼 이름만 주어도 `origin/dev`가 있으면 똑같이 처리합니다. 가져오기에 실패하면 그 사실을 표준 오류에 쓰고 이미 있는 `origin/<대상>`을 씁니다. 머지 차례도 브랜치마다 바뀐 파일과 "문서만" 여부를 같은 방식으로 `origin/<대상>`과 비교해 셉니다. 첫 줄은 `MERGE_CHECK_SUMMARY {...}`입니다. 종료 코드는 0 다시 시험 필요 없음(같음, 문서만), 1 코드 바뀜, 2 인자·git 오류, 3 충돌입니다. 문서의 범위는 저장소 최상위 `*.md`, `docs/` 아래 모든 파일, `.omo/` 아래 모든 파일(계획, 노트, 증거), `android/`·`host/` 아래 `*.md`입니다. `src/`, `web/`, `assets/`, `test/`, `scripts/` 아래 파일은 `.md`라도 문서로 보지 않습니다(실행 중 읽거나 시험이 읽기 때문). 문서만 바뀌어도 dev 머지 전 `zigmini scan`은 그대로 합니다.
 
 ## 버그 원인 확인 절차
 

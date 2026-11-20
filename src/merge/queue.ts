@@ -124,7 +124,7 @@ export function noticeText(notice: MergeNotice, display: (path: string) => strin
 	}
 	if (notice.kind === "merged") {
 		return `${head} ${who} It merged into ${notice.target}${notice.mergedSha ? ` at ${notice.mergedSha}` : ""}. ${files} ` +
-			`Before your merge, run zigmini merge-check --tested <the commit you tested> --target ${notice.target}: exit 0 means no new test run is needed (the security check rule still applies).`;
+			`Before your merge, run zigmini merge-check --tested <the commit you tested> --target ${notice.target.startsWith("origin/") ? "" : "origin/"}${notice.target}: exit 0 means no new test run is needed (the security check rule still applies).`;
 	}
 	return `${head} The merge turn for ${notice.target} of ${display(notice.repo)} changed after work "${notice.from.title}" left it. If you are ready to merge, call zgw_merge action claim again.`;
 }
