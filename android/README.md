@@ -53,6 +53,8 @@ Release 1.1.0-beta.6 (`versionCode` 38) hides the "Formal verification" group in
 
 Release 1.1.1-beta (`versionCode` 39) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.1.1-beta.md](../docs/releases/1.1.1-beta.md).
 
+Release 1.1.2-beta (`versionCode` 40) changes only the text of the "Output check" setting: it says that the agent memory store is not checked (improvement 398). Release notes: [docs/releases/1.1.2-beta.md](../docs/releases/1.1.2-beta.md).
+
 ## Build (only inside Docker)
 
 ```sh

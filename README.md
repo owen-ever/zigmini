@@ -227,6 +227,8 @@ Release 1.1.0-beta.6 (2026-11-20 KST, Android `versionCode` 38) adds the agent m
 
 Release 1.1.1-beta (2026-11-20 KST, Android `versionCode` 39) fixes the update rollback of 1.1.0-beta.6 (bugs 392 and 346), so it is the first update that brings the 1.1.0-beta.6 changes to a Mac that stayed on 1.1.0-beta.5. Releases now pass an install and update check before npm publish (improvement 393). Notes: [docs/releases/1.1.1-beta.md](docs/releases/1.1.1-beta.md).
 
+Release 1.1.2-beta (2026-11-20 KST, Android `versionCode` 40) is a hotfix: the git security guard no longer checks commits and pushes in the engine's own memory store, so agent memory records again (improvement 398). Notes: [docs/releases/1.1.2-beta.md](docs/releases/1.1.2-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.
