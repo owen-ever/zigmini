@@ -164,6 +164,9 @@
 | 370 | [에이전트가 쓴 도식이 형식 밖 인자 때문에 그려지지 않고 JSON 코드 블록으로 보임](#370-에이전트가-쓴-도식이-형식-밖-인자-때문에-그려지지-않고-json-코드-블록으로-보임) | 미착수(수정 예정) | 미정 | 미배정 |
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
+| 392 | [1.1.0-beta.6 업데이트에서 새 세대 브리지가 `scripts/secret-rules.ts`를 찾지 못해 죽고, 업데이트가 실패해 되돌아감](#392-110-beta6-업데이트에서-새-세대-브리지가-scriptssecret-rulests를-찾지-못해-죽고-업데이트가-실패해-되돌아감) | 수정 완료·배포 대기 | 다음 배포(1.1.1-beta 예정) | 작업 c1f330d6 |
+| 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
 | 246 | [release-pack 변이 시험에서 보안 기준 출처 관련 변이 2개가 살아남음](#246-release-pack-변이-시험에서-보안-기준-출처-관련-변이-2개가-살아남음) | 미착수 | 미정 | 미배정 |
@@ -186,7 +189,7 @@
 | 284 | [에이전트 대화창의 말풍선 이름·아바타와 프로필이 그 에이전트가 아니라 지그(main)로 보임](#284-에이전트-대화창의-말풍선-이름아바타와-프로필이-그-에이전트가-아니라-지그main로-보임) | 미착수 | 미정 | 미배정 |
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
 | 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
-| 346 | [설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음](#346-설치된-세대의-zigmini-scan이-scriptssecret-rulests를-찾지-못해-바로-죽음) | 미착수 | 미정 | 미배정 |
+| 346 | [설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음](#346-설치된-세대의-zigmini-scan이-scriptssecret-rulests를-찾지-못해-바로-죽음) | 수정 완료·배포 대기 | 다음 배포(1.1.1-beta 예정) | 작업 c1f330d6 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
@@ -292,6 +295,24 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **판정(2026-11-19):** 보류. 게이트웨이 재시작 뒤 작업을 이어 가기 위한 설계(`src/work.ts` stop 주석, `docs/operator.ko.md`)이고 낭비 근거가 없음(작업 90f218a9 판정).
 - **근거:** 조사 `.omo/evidence/usage-leak-audit-20261118/report.md`(main 체크아웃, 작업 e144109d, 기준 `b0f7f6ba`), 표 번호 15. `src/work.ts:864-871`. (조사 보고서의 main 기준 줄 `:857`은 dev에서 이 위치입니다.) 줄 번호는 dev `ffd751c7` 기준입니다.
+
+### 394. agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-tool-aside.test.ts`가 시드 `383046148`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `host/omo-bridge/agent-aside.ts:413`의 `if (origin === null || isProtectedUrl(tab.url, this.deps.gatewayOrigins)) continue;`에서 `||`를 `&&`로 바꾼 것입니다. 같은 시드로 깨끗한 dev(`3820ca28`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 "주소(origin)는 있지만 보호된 탭(게이트웨이 주소, 로그인 화면)"을 목록에서 빼는지 따로 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 지금 제품 코드는 맞습니다. 다만 이 조건은 보호 탭을 등록 에이전트의 탭 목록에서 빼는 보안 조건이라, 감시가 없으면 나중의 회귀를 놓칠 수 있습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `host/omo-bridge/agent-aside.ts:413`.
+
+### 395. agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함
+
+- **발견:** 2026-11-20 KST, 작업 `c1f330d6`(버그 392)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-web.test.ts`의 첫 시험이 시드 `2070372307`로 24개 중 23개만 잡았습니다. 살아남은 변이는 `web/agents.js:912`의 `lane = { latest: null, handle: null, due: [], inflight: null, last: null, saved: true };`에서 `saved: true`를 `false`로 바꾼 것입니다. 같은 시드로 깨끗한 dev(`3820ca28`)에서도 같은 변이가 살아남습니다.
+- **원인(추정):** 감시 시험이 새로 만든 저장 줄(lane)의 처음 `saved` 값이 화면 표시나 저장 흐름에 주는 차이를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
@@ -545,10 +566,14 @@
   - 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. npm 패키지에는 `scripts/secret-rules.ts`가 들어 있지만(`package.json`의 `files`, tarball 목록 확인), 세대 폴더에는 `scripts/`가 없습니다. 그래서 새 세대 브리지가 시작하자마자 죽습니다.
   - 재현: 태그 `v1.1.0-beta.6`의 `SNAPSHOT_ENTRIES`만 임시 폴더에 복사하고 `src/security/git-guard.ts`를 불러오면 같은 오류로 실패합니다. 같은 폴더에 `scripts/secret-rules.ts`와 규칙 JSON 2개를 넣으면 불러오기가 됩니다.
   - 같은 근본 원인은 버그 346(설치된 세대의 `zigmini scan`)입니다. 346은 영향을 "CLI만(추정)"으로 적었지만, 389 이후 브리지도 같은 모듈을 엽니다.
-  - 시험이 못 잡은 이유(추정): 단위·계약 시험은 저장소 체크아웃에서 브리지를 띄웁니다. 세대 사본에서 브리지를 띄우는 시험이 없습니다.
-- **영향 범위(확인됨):** 1.1.0-beta.6으로의 업데이트는 모두 같은 이유로 실패하고 되돌아갑니다. npm `latest`는 1.1.0-beta.6입니다. 새 설치도 세대 폴더에서 브리지를 띄우면 같은 오류가 납니다(추정, 새 설치는 시험하지 않음). 이 맥 운영은 1.1.0-beta.5로 계속 돕니다.
-- **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 패키지의 규칙 파일(`scripts/secret-rules.ts`, `scripts/secret-scan.rules.json`, `scripts/secret-scan.allow.json`)을 넣거나 규칙 모듈을 `src/` 아래로 옮깁니다. 패키지 `files`와 세대 복사 목록이 어긋나지 않는지 확인하는 시험과, 세대 사본에서 브리지 진입 모듈과 `zigmini scan`을 불러오는 시험을 넣습니다. 고친 뒤 다음 버전으로 다시 배포합니다. 버그 346도 같이 해결됩니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 9b91c515) / 다음 배포 / 미착수.
+  - 시험이 못 잡은 이유(확인됨, 코드 흐름, 작업 c1f330d6): 계약 시험의 브리지는 모두 저장소 체크아웃의 `host/omo-bridge/bridge.ts`를 실행합니다(`test/contract/harness.ts:474`, `:540`, `test/contract/update-restart-continuity.contract.test.ts:194`, `:275`). 세대 교대 계약 시험의 슬롯 기록은 모두 `snapshot: null`이고(`generation-handoff.contract.test.ts:19` 등), 업데이트 핸드오프 단위 시험은 세대 사본을 가짜로 대체합니다(`test/unit/update-handoff.guards.ts:66`). 실제 `createSnapshot`을 부르는 시험(`test/unit/runtime-generations.guards.ts:204-231`)은 사본 안의 코드를 실행하지 않습니다.
+- **영향 범위(확인됨):** 1.1.0-beta.6으로의 업데이트는 모두 같은 이유로 실패하고 되돌아갑니다. npm `latest`는 1.1.0-beta.6입니다. 새 설치는 영향이 없습니다: 등록부(`run/runtime-slots.json`)가 없으면 브리지는 설치된 패키지 폴더에서 뜹니다(`src/cli/launchd.ts:396-397`, `:188-191`). 격리 새 설치 점검(`scripts/fresh-install-check.ts --from-registry 1.1.0-beta.6`, 2026-11-20 10:37 KST)에서 setup·health(`omo=ready`)·doctor가 통과했습니다(`gc` 실패는 버그 297과 같은 증상). 이 맥 운영은 1.1.0-beta.5로 계속 돕니다.
+- **수정(작업 c1f330d6):** 검사 규칙 모듈과 규칙·허용 JSON을 `src/security/`로 옮겼습니다(`src/security/secret-rules.ts`, `src/security/secret-scan.rules.json`, `src/security/secret-scan.allow.json`). 실행 코드(`src/security/repo-scan.ts:21-23`, `src/security/terms.ts:3-6`, `src/security-check.ts:1-3`)와 개발 도구(`scripts/secret-scan.ts:12-13`, `:221-222`, `scripts/security-check-bench.ts:6`)가 같은 파일 한 벌을 씁니다. `package.json` `files`의 `scripts/` 항목 3개는 `src/`에 포함되어 지웠습니다. 복사 목록(`SNAPSHOT_ENTRIES`)은 바꾸지 않았습니다(개발용 `scripts/`를 운영 폴더에 넣지 않음).
+- **Docker 이미지(추정, 실행하지 않음):** `Dockerfile:4-8`은 `package.json`, `bun.lock`, `src/`, `web/`만 복사합니다. 그래서 2026-10-21(`fc6bedf8`, `src/security-check.ts`가 `../scripts/`를 가져오기 시작) 뒤 Docker 이미지 게이트웨이도 같은 오류가 났을 것입니다. 규칙 파일이 `src/` 안으로 옮겨져 이 경로도 함께 해결됩니다.
+- **다른 바깥 import 조사(확인됨):** `src/`, `host/`, `bin/`의 모든 상대 import를 해석해 세대 항목 밖을 가리키는 것을 찾았습니다. 위 3개 파일 말고는 `src/cli/pair.ts:1`, `:142`의 `../../web/vendor/qrcode.js` 하나입니다. 이것은 `zigmini pair` CLI 전용이고, CLI는 패키지 폴더(`web/` 포함)에서만 실행되며 브리지·게이트웨이·git 가드·`zigmini scan`의 import 그래프에 들어 있지 않습니다. 그래서 이번에는 고치지 않았습니다.
+- **재발 방지 시험:** `test/unit/generation-snapshot-load.test.ts`(감시 4개, `test/unit/generation-snapshot-load.guards.ts`). 실제 `createSnapshot`으로 임시 홈에 세대 사본을 만들고, 사본의 `host/omo-bridge/bridge.ts`와 `src/main.ts`를 실제 bun 프로세스로 실행합니다. 동의 기록이 없는 임시 홈이라 두 프로그램은 모든 import를 불러온 뒤 동의 검사에서 종료 코드 0으로 끝납니다. 브리지 확장 4개와 git 가드 훅은 사본 위치에서 import를 모두 해석하고, 사본의 `bin/zigmini scan --help`와 `--version`을 실행합니다. 고치기 전 트리에서 4개 모두 `Cannot find module`·`Could not resolve`로 실패했고, 고친 뒤 통과했습니다. 뮤테이션 감시: `test/mutation/generation-snapshot-load.test.ts`(복사 목록 항목 빼기, 실행 코드 import를 `scripts/`로 돌리기). `test/unit/no-legacy-home.test.ts`는 옮긴 허용 목록 데이터 파일 하나만 제외합니다(추적 중인 증거 파일의 값을 그대로 허용해야 함, 2026-11-20 운영자 결정 de7dbc76). 코드 커밋: `89f1a274`(작업 브랜치 `fix/bug392-snapshot-imports-c1f330d6`). 증거: `.omo/evidence/bug392-c1f330d6/README.md`.
+- **전환 주의(확인됨):** `zigmini scan`은 스캐너 자신에 묶인 허용 목록을 씁니다(`src/security/repo-scan.ts:23`, `:33`). 1.1.0-beta.5 이하 설치본은 허용 목록 값을 옛 경로 `scripts/secret-scan.allow.json`에서만 허용해서, 이 변경이 든 트리를 검사하면 `src/security/secret-scan.allow.json`에서 89건을 보고합니다. 고친 버전의 scan은 0건입니다. 새 허용 목록은 이력의 옛 파일을 위해 두 경로를 모두 적습니다. 고친 버전을 설치하면 사라집니다. 1.1.1-beta 설치 전까지 설치본 scan은 이 파일 89건을 보고합니다(버전 차이). 이번 전환의 dev 머지만 두 증거로 판정합니다(2026-11-20 운영자 답 "증거로 머지"): 이 브랜치 자체 scan 종료 0·total 0, 설치본 scan의 발견이 모두 이 파일 89건. 커밋 뒤에는 같은 파일의 git blob도 세어 178건(중복 제거 89건)입니다(운영자 답 "A. 조건 확인 뒤 머지", 증거 `.omo/evidence/bug392-c1f330d6/scan-dedup-command10.json`).
+- **담당 / 예정 버전 / 상태:** 작업 c1f330d6(발견: 작업 9b91c515) / 다음 배포(1.1.1-beta 예정) / 수정 완료·배포 대기.
 - **근거:** `~/.zigmini/update/update-umwoaj9c0.log`(01:19:02Z restart, 01:20:32Z handoff FAILED, rollback), `~/.zigmini/logs/updater.log`(handoff umwoaj9c0), `~/.zigmini/logs/bridge.log`(Cannot find module 반복), `host/omo-bridge/bridge.ts:17`, `src/security/git-guard.ts:6`, `src/security/repo-scan.ts:21`, `src/runtime/generations.ts:13`, `package.json`의 `files`(태그 `v1.1.0-beta.6` 기준).
 
 ### 346. 설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음
@@ -556,8 +581,8 @@
 - **증상(확인됨, 2026-11-13 KST 작업 782dd8c5):** 설치된 세대 `~/.zigmini/generations/1.1.0-beta.3-*/bin/zigmini scan <저장소>`가 검사 전에 `Cannot find module '../../scripts/secret-rules.ts' from '.../src/security/repo-scan.ts'`로 끝납니다. 종료 코드는 1이라 "발견"과 구분되지 않습니다. 1.1.0-beta.2 세대 폴더에도 `scripts/`가 없습니다.
 - **원인(확인됨, 코드):** 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. `src/security/repo-scan.ts:21`은 `../../scripts/secret-rules.ts`를 가져오고, npm 패키지에는 이 파일이 들어 있습니다(`package.json`의 `files`). 그래서 세대에서만 빠집니다.
 - **영향 범위:** 설치된 게이트웨이의 `zigmini scan`(작업의 dev 머지 전 보안검사, 규칙 10)이 동작하지 않습니다. 대신 저장소 체크아웃의 `./bin/zigmini scan`은 동작합니다. 게이트웨이의 다른 보안검사 경로(결과물 검사 등)가 같은 모듈을 여는지는 확인하지 않았습니다(추정: CLI만 영향). 2026-11-20 갱신: 개선 389 뒤로 브리지도 같은 모듈을 열어 1.1.0-beta.6 업데이트가 실패합니다(버그 392, 확인됨).
-- **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 `scripts`(패키지에 든 규칙 파일)를 넣거나, 규칙 모듈을 `src/` 아래로 옮깁니다. 세대 폴더에서 `zigmini scan`을 실제로 돌리는 시험을 넣습니다.
-- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 782dd8c5) / 미정 / 미착수.
+- **수정(작업 c1f330d6):** 버그 392와 함께 고쳤습니다. 규칙 모듈과 JSON을 `src/security/`로 옮겼습니다. 재발 방지 시험 `test/unit/generation-snapshot-load.test.ts`가 세대 사본의 `bin/zigmini scan --help`를 실행합니다(고치기 전 실패, 고친 뒤 통과).
+- **담당 / 예정 버전 / 상태:** 작업 c1f330d6(발견: 작업 782dd8c5) / 다음 배포(1.1.1-beta 예정) / 수정 완료·배포 대기.
 - **근거:** `src/runtime/generations.ts:13`, `src/security/repo-scan.ts:21`, `package.json`의 `files`, 작업 782dd8c5의 실행 출력(커밋하지 않은 임시 로그).
 
 ### 344. CI에서 bug 118 재시작 계약 시험이 SIGSTOP 대상 프로세스가 없어 ESRCH로 실패함

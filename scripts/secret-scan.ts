@@ -9,8 +9,8 @@ import { join, relative, resolve } from "node:path";
 import { loadPrivateSet, scanPrivateFiles, type PrivateFinding } from "../src/security/repo-scan.ts";
 import { legacyListSource, resolveBaselineSource, type BaselineSource } from "../src/security/baseline.ts";
 
-import { compileRules, scanLine, validateAllow, type AllowEntry, type CompiledRule, type Rule, type Severity } from "./secret-rules.ts";
-export { compileRules, scanLine, validateAllow, entropy, ipv4ToInt, inCidr, isAllowed, type AllowEntry, type Rule, type CompiledRule, type Hit, type Severity } from "./secret-rules.ts";
+import { compileRules, scanLine, validateAllow, type AllowEntry, type CompiledRule, type Rule, type Severity } from "../src/security/secret-rules.ts";
+export { compileRules, scanLine, validateAllow, entropy, ipv4ToInt, inCidr, isAllowed, type AllowEntry, type Rule, type CompiledRule, type Hit, type Severity } from "../src/security/secret-rules.ts";
 export type Source = "history" | "pack" | "apk-sources";
 export type Field = "diff" | "message" | "author" | "file";
 
@@ -218,8 +218,8 @@ export function parseArgs(argv: readonly string[], cwd: string): Options {
 	let pack: string | undefined;
 	let out: string | undefined;
 	let root = cwd;
-	let rules = join(import.meta.dir, "secret-scan.rules.json");
-	let allow = join(import.meta.dir, "secret-scan.allow.json");
+	let rules = join(import.meta.dir, "../src/security/secret-scan.rules.json");
+	let allow = join(import.meta.dir, "../src/security/secret-scan.allow.json");
 	let privateList: string | undefined;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];

@@ -3,7 +3,7 @@
 // Usage: bun scripts/security-check-bench.ts [evidence.json]. Prints JSON; the medians are the evidence of the speed goal.
 import { writeFileSync } from "node:fs";
 import { defaultChecker } from "../src/security-check.ts";
-import ruleConfig from "./secret-scan.rules.json";
+import ruleConfig from "../src/security/secret-scan.rules.json";
 
 const compileStart = performance.now();
 const checker = defaultChecker();

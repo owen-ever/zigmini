@@ -12,8 +12,8 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 export interface Modules { readonly check: typeof SecurityCheckModule }
 
 const ROOT = join(import.meta.dir, "../..");
-export const RULES = JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.rules.json"), "utf8")).rules;
-export const ALLOW = JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.allow.json"), "utf8")).allow;
+export const RULES = JSON.parse(readFileSync(join(ROOT, "src/security/secret-scan.rules.json"), "utf8")).rules;
+export const ALLOW = JSON.parse(readFileSync(join(ROOT, "src/security/secret-scan.allow.json"), "utf8")).allow;
 
 const join2 = (...parts: string[]) => parts.join("");
 export const SAMPLES = {
