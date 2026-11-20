@@ -13,6 +13,8 @@ import { freePort } from "./harness.ts";
 // the git guard card, and the "proceed this time" answer reaches main and lets the same content through once. A clean
 // commit passes. Improvement 398: the same value committed in the engine's memory store (OMO_MEMORY_HOME of the harness)
 // passes without a card, through the bash tool (PreToolUse and hook) and straight from the engine process (hook only).
+// Bug 399: main's approval is bound to main's session file (another session's git does not get it), and git with no
+// session (the engine process itself) reaches main as an inbox card with no main tool call; its approval is engine git's.
 
 const ROOT = join(import.meta.dir, "..", "..");
 const TERM = "zz-guard-e2e-4e1e";
@@ -98,13 +100,37 @@ test("real gateway: a main commit with a baseline value is refused with an inbox
 		await followUp;
 		await delivered;
 		const { hooks, state } = guardDirs(server.harness.home);
-		const hookEnv = { ...process.env, ...gitEnv, ...guardEnv({}, hooks, state, ROOT), ZIGMINI_HOME: server.harness.home, ZGW_HOME: server.harness.home,
+		const hookEnv: NodeJS.ProcessEnv = { ...process.env, ...gitEnv, ...guardEnv({}, hooks, state, ROOT), ZIGMINI_HOME: server.harness.home, ZGW_HOME: server.harness.home,
 			ZGW_SECURITY_BASELINE_FILE: baseline, ZGW_PORT: closedPort };
-		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: hookEnv }).status).toBe(0);
+		delete hookEnv.PI_SESSION_FILE;
+		// The engine's bash tool and eval kernels give their git the calling session's file as PI_SESSION_FILE.
+		const mainFile = join(server.harness.sessionDir, "zgw-main.jsonl");
+		const asSession = (file: string) => ({ ...hookEnv, PI_SESSION_FILE: file });
+		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: asSession(join(temp, "other-session.jsonl")) }).status).not.toBe(0);
+		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "approved"], { env: asSession(mainFile) }).status).toBe(0);
 		writeFileSync(join(leak, "file.txt"), `again ${TERM}\n`);
 		execFileSync("git", ["-C", leak, "add", "file.txt"], { env: { ...process.env, ...gitEnv } });
-		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "second"], { env: hookEnv }).status).not.toBe(0);
-		evidence.proceed = { cardDelivered: true, followUp: true, approvedOnce: true, nextContentRefused: true };
+		expect(spawnSync("git", ["-C", leak, "commit", "-q", "-m", "second"], { env: asSession(mainFile) }).status).not.toBe(0);
+		evidence.proceed = { cardDelivered: true, followUp: true, otherSessionRefused: true, approvedOnceForMain: true, nextContentRefused: true };
+
+		const engine = repo("engine", `engine ${TERM}\n`);
+		const engineCard = socket.wait((e) => {
+			const d = decisionOf(e);
+			return d !== undefined && d.id !== card.id && !d.permission && d.status === "pending" &&
+				String((d.payload as { title?: unknown }).title ?? "").startsWith("Git security check:");
+		}, socket.events.length, 60_000).then((e) => decisionOf(e)!);
+		expect(spawnSync("git", ["-C", engine, "commit", "-q", "-m", "e2e"], { env: hookEnv }).status).not.toBe(0);
+		const second = await engineCard;
+		const secondPayload = second.payload as { title: string; detail: string; options: string[] };
+		expect(secondPayload.title).toBe("Git security check: commit refused");
+		expect(secondPayload.detail).toContain("Repository: engine");
+		expect(JSON.stringify(second)).not.toContain(TERM);
+		const engineDelivered = socket.wait((e) => decisionOf(e)?.id === second.id && decisionOf(e)?.status === "delivered", socket.events.length, 60_000);
+		expect((await answer(second, "Proceed this time")).status).toBe(200);
+		await engineDelivered;
+		expect(spawnSync("git", ["-C", engine, "commit", "-q", "-m", "e2e"], { env: asSession(mainFile) }).status).not.toBe(0);
+		expect(spawnSync("git", ["-C", engine, "commit", "-q", "-m", "e2e"], { env: hookEnv }).status).toBe(0);
+		evidence.engineGit = { mainCardWithoutToolCall: true, delivered: true, mainSessionRefused: true, approvedOnceForEngine: true };
 
 		const doneClean = server.waitRpc("clean turn done", (e) => e.type === "message_end" &&
 			JSON.stringify(e.message ?? "").includes("ZGW_GIT_GUARD_DONE clean ran"), server.rpcEvents.length, 90_000);

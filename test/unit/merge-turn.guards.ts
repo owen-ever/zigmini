@@ -280,7 +280,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(payload.merge_notice, { kind: "upcoming", from_work_id: "A1234567890", from_title: "T", branch: "feat/a", repo: "~/.git",
 			target: "dev", files, docs_only: false, merged_sha: null });
 		const merged = String(m.queue.noticeText({ ...notice, kind: "merged", files: ["docs/a.md"], docsOnly: true, mergedSha: "abc" }));
-		ok(merged.includes("merged into dev at abc") && merged.includes("Documentation only: yes.") && merged.includes("zigmini merge-check --tested <the commit you tested> --target dev: exit 0 means no new test run is needed (the security check rule still applies)."));
+		ok(merged.includes("merged into dev at abc") && merged.includes("Documentation only: yes.") && merged.includes("zigmini merge-check --tested <the commit you tested> --target origin/dev: exit 0 means no new test run is needed (the security check rule still applies)."));
+		const remote = String(m.queue.noticeText({ ...notice, kind: "merged", target: "origin/dev" }));
+		ok(remote.includes("--target origin/dev:") && !remote.includes("origin/origin/"));
 		const free = String(m.queue.noticeText({ ...notice, kind: "turn_free" }));
 		ok(free.includes("call zgw_merge action claim again"));
 		ok(String(m.queue.noticeText({ ...notice, files: [] })).includes("Changed files (0): none."));

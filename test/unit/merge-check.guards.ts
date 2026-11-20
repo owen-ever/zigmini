@@ -7,6 +7,7 @@ import type { Guard } from "../fixtures/mutation.ts";
 export interface Modules {
 	readonly classify: typeof import("../../src/merge/classify.ts");
 	readonly cli: typeof import("../../src/cli/merge-check.ts");
+	readonly queue: typeof import("../../src/merge/queue.ts");
 }
 
 const USAGE = "usage: zigmini merge-check --tested <sha> [--branch HEAD] [--target origin/dev] [--repo <dir>]";
@@ -43,6 +44,45 @@ async function withRepo(run: (repo: string, tested: string) => Promise<void>): P
 		await run(repo, tested);
 	} finally {
 		rmSync(repo, { recursive: true, force: true });
+	}
+}
+
+async function identity(repo: string): Promise<void> {
+	await git(repo, "config", "user.name", "Merge Check");
+	await git(repo, "config", "user.email", "merge-check@example.invalid");
+	await git(repo, "config", "commit.gpgsign", "false");
+}
+
+interface RemoteRig { readonly root: string; readonly other: string; readonly shared: string; readonly wt: string; readonly staleDev: string }
+
+/**
+ * Bug 402 setup: a bare remote, a second clone that pushes code to dev, and the shared repository whose local dev stays
+ * at the first commit while its origin/dev follows the remote. Branch feat is a worktree of the shared repository made
+ * from origin/dev.
+ */
+async function withRemote(run: (rig: RemoteRig) => Promise<void>): Promise<void> {
+	const root = mkdtempSync(join(tmpdir(), "zgw-merge-origin-"));
+	try {
+		const remote = join(root, "remote.git");
+		const other = join(root, "other");
+		const shared = join(root, "shared");
+		const wt = join(root, "wt");
+		await git(root, "init", "-q", "--bare", "-b", "dev", remote);
+		await git(root, "init", "-q", "-b", "dev", other);
+		await identity(other);
+		await git(other, "remote", "add", "origin", remote);
+		await commit(other, { "src/a.ts": "a\n", "README.md": "readme\n", "docs/x.md": "doc\n" }, "base");
+		await git(other, "push", "-q", "origin", "HEAD:dev");
+		await git(root, "clone", "-q", "-b", "dev", remote, shared);
+		await identity(shared);
+		const staleDev = await git(shared, "rev-parse", "refs/heads/dev");
+		await commit(other, { "src/b.ts": "b\n", "src/c.ts": "c\n" }, "other work");
+		await git(other, "push", "-q", "origin", "HEAD:dev");
+		await git(shared, "fetch", "-q", "origin");
+		await git(shared, "worktree", "add", "-q", "-b", "feat", wt, "origin/dev");
+		await run({ root, other, shared, wt, staleDev });
+	} finally {
+		rmSync(root, { recursive: true, force: true });
 	}
 }
 
@@ -120,6 +160,50 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await commit(repo, { "src/b.ts": "b\n", "docs/x.md": "doc 2\n" }, "dev later");
 		expect(await c.branchFiles(repo, "dev", "feat")).toEqual(["src/a.ts"]);
 	}) },
+	{ name: "bug 402: queue changed files and docs_only follow origin/dev, and the stale local dev stays untouched", run: ({ classify: c, queue: q }) => withRemote(async ({ shared, wt, staleDev }) => {
+		await commit(wt, { "README.md": "readme 2\n" }, "docs");
+		const repo = await q.repoIdentity(wt);
+		expect(await c.branchFiles(repo, "dev", "feat")).toEqual(["README.md"]);
+		let stored: string | null = null;
+		const queue = new q.MergeQueue({ load: () => stored, save: (value) => { stored = value; }, now: () => "2026-11-20T00:00:00.000Z",
+			repoOf: q.repoIdentity, branchFiles: c.branchFiles, active: () => true, title: (id) => id });
+		const { entry } = await queue.announce("A", { repo: wt, target: "dev", branch: "feat", phase: "final_test" });
+		expect([entry.target, entry.files, entry.docsOnly]).toEqual(["dev", ["README.md"], true]);
+		const claim = await queue.claim("A", { repo: wt, target: "dev" });
+		expect([claim.reason, claim.entry.files, claim.entry.docsOnly]).toEqual(["docs_only", ["README.md"], true]);
+		expect(await git(shared, "rev-parse", "refs/heads/dev")).toBe(staleDev);
+	}) },
+	{ name: "bug 402: merge-check --target dev fetches and reports a code merge that landed on origin/dev", run: ({ classify: c, cli }) => withRemote(async ({ other, wt }) => {
+		const tested = await commit(wt, { "README.md": "readme 2\n" }, "docs");
+		expect((await c.mergeCheck({ repo: wt, tested, target: "dev" })).verdict).toBe("same");
+		await commit(other, { "src/d.ts": "d\n" }, "code lands");
+		await git(other, "push", "-q", "origin", "HEAD:dev");
+		const result = await c.mergeCheck({ repo: wt, tested, target: "dev" });
+		expect([result.verdict, result.code, result.docs]).toEqual(["code", ["src/d.ts"], []]);
+		const out = capture();
+		expect(await cli.runMergeCheck(["--tested", tested, "--target", "dev", "--repo", wt], out.io)).toBe(1);
+		expect([summaryOf(out.out).code, out.err]).toEqual([["src/d.ts"], []]);
+		expect((await c.mergeCheck({ repo: wt, tested, target: "origin/dev" })).verdict).toBe("code");
+	}) },
+	{ name: "bug 402: a failed fetch logs once and keeps using the existing origin ref", run: ({ classify: c }) => withRemote(async ({ root, shared, wt }) => {
+		await commit(wt, { "README.md": "readme 2\n" }, "docs");
+		await git(shared, "remote", "set-url", "origin", join(root, "gone.git"));
+		const log: string[] = [];
+		expect(await c.branchFiles(wt, "dev", "feat", (line) => log.push(line))).toEqual(["README.md"]);
+		expect(log).toHaveLength(1);
+		expect(log[0]).toContain("git fetch origin dev failed");
+		expect(await c.resolveTarget(wt, "origin/dev", (line) => log.push(line))).toBe("refs/remotes/origin/dev");
+		expect(log).toHaveLength(2);
+		const tested = await git(wt, "rev-parse", "HEAD");
+		expect((await c.mergeCheck({ repo: wt, tested, target: "dev", log: (line) => log.push(line) })).verdict).toBe("same");
+		expect(log).toHaveLength(3);
+	}) },
+	{ name: "bug 402: without an origin remote the local branch is used and nothing is logged", run: ({ classify: c }) => withRepo(async (repo) => {
+		const log: string[] = [];
+		expect(await c.resolveTarget(repo, "dev", (line) => log.push(line))).toBe("dev");
+		expect(await c.branchFiles(repo, "dev", "feat", (line) => log.push(line))).toEqual(["src/a.ts"]);
+		expect(log).toEqual([]);
+	}) },
 	{ name: "parseMergeCheckArgs defaults and errors", run: ({ cli }) => {
 		expect(cli.parseMergeCheckArgs(["--tested", "abc"], "/work")).toEqual({ repo: "/work", tested: "abc", branch: "HEAD", target: "origin/dev" });
 		expect(cli.parseMergeCheckArgs(["--target", "dev", "--tested", "abc", "--branch", "feat", "--repo", "/r"], "/work"))
@@ -167,4 +251,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	classify: await import(`${src}/merge/classify.ts`),
 	cli: await import(`${src}/cli/merge-check.ts`),
+	queue: await import(`${src}/merge/queue.ts`),
 });

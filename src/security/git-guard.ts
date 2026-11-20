@@ -107,12 +107,23 @@ export interface GuardDenial {
 	readonly repoName: string;
 	readonly outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>;
 	readonly at: number;
+	/** The session whose git was refused (its PI_SESSION_FILE), or null for git the engine process runs itself (bug 399). */
+	readonly sessionFile: string | null;
 }
 
 /**
- * Shared guard state of one engine process: passes (by key, PASS_TTL_MS), one-time approvals from the user's card answer,
- * and denials the hook wrote for the extension to show. Every write is a whole-file rename; claiming is a rename too, so
- * one denial is shown by one session.
+ * The session file of the git that runs a hook: the engine's bash tool and eval kernels put the calling session's
+ * PI_SESSION_FILE into their children; the engine process itself has none, so its own git (memory commits) gets null.
+ */
+export function hookSessionFile(env: Readonly<Record<string, string | undefined>>): string | null {
+	return env.PI_SESSION_FILE || null;
+}
+
+/**
+ * Shared guard state of one engine process: passes (by key, PASS_TTL_MS, for any session: a clean scan does not depend on
+ * the session), one-time approvals from the user's card answer, and denials the hook wrote for the extension to show.
+ * Approvals and denials carry the session file they belong to (bug 399). Every write is a whole-file rename; claiming is
+ * a rename too, so one denial is shown by one session.
  */
 export class GuardState {
 	constructor(readonly dir: string, private readonly now: () => number = Date.now) {}
@@ -128,30 +139,56 @@ export class GuardState {
 		try { return this.now() - Number(readFileSync(this.path("pass", key), "utf8").trim()) < PASS_TTL_MS; }
 		catch { return false; }
 	}
-	approve(key: string): void { this.put("approved", key, `${this.now()}\n`); }
-	/** True once per approval: the rename to a unique name is the claim. */
-	consumeApproval(key: string): boolean {
+	/** An approval's file: the content key and the session it belongs to, so sessions never touch each other's approvals. */
+	private approvalName(key: string, sessionFile: string | null): string {
+		return `${key}-${createHash("sha256").update(JSON.stringify(sessionFile)).digest("hex")}`;
+	}
+	approve(key: string, sessionFile: string | null): void { this.put("approved", this.approvalName(key, sessionFile), `${this.now()}\n`); }
+	/**
+	 * True once per approval, only for the same session file (null matches only null: engine git) and within PASS_TTL_MS
+	 * of the answer (bug 399). The rename to a unique name is the claim. An approval file of the old form (named by the key
+	 * alone, no session) is never found, so it is not honored.
+	 */
+	consumeApproval(key: string, sessionFile: string | null): boolean {
 		const claimed = this.path("approved", `.${randomUUID()}.used`);
-		try { renameSync(this.path("approved", key), claimed); }
+		try { renameSync(this.path("approved", this.approvalName(key, sessionFile)), claimed); }
 		catch { return false; }
-		rmSync(claimed, { force: true });
-		return true;
+		try { return this.now() - Number(readFileSync(claimed, "utf8").trim()) < PASS_TTL_MS; }
+		finally { rmSync(claimed, { force: true }); }
 	}
 	recordDenial(denial: GuardDenial): void { this.put("denials", `${denial.at}-${randomUUID()}.json`, JSON.stringify(denial)); }
-	/** Denials written at or after `since`, each returned to exactly one caller. */
-	claimDenials(since: number): GuardDenial[] {
+	/**
+	 * Denials of `sessionFile` (null: engine git, which has no session) written at or after `since`, each returned to
+	 * exactly one caller. A denial of another session stays for that session. A record is written once by a rename, so it
+	 * can be read before it is claimed.
+	 */
+	claimDenials(since: number, sessionFile: string | null): GuardDenial[] {
 		const dir = join(this.dir, "denials");
 		if (!existsSync(dir)) return [];
 		const claimed: GuardDenial[] = [];
 		for (const name of readdirSync(dir).sort()) {
 			if (!name.endsWith(".json") || Number(name.split("-")[0]) < since) continue;
+			let denial: GuardDenial;
+			try { denial = JSON.parse(readFileSync(join(dir, name), "utf8")) as GuardDenial; }
+			catch { continue; }
+			if ((denial.sessionFile ?? null) !== sessionFile) continue;
 			const target = join(dir, `.${randomUUID()}.claimed`);
 			try { renameSync(join(dir, name), target); }
 			catch { continue; }
-			try { claimed.push(JSON.parse(readFileSync(target, "utf8")) as GuardDenial); }
-			finally { rmSync(target, { force: true }); }
+			rmSync(target, { force: true });
+			claimed.push(denial);
 		}
 		return claimed;
+	}
+	/**
+	 * Engine git's (sessionless) denials for main's card, only while they are actionable: written within PASS_TTL_MS, the
+	 * window of the approval the card can give. Older ones (left unclaimed by the code before bug 399, or written while no
+	 * main session ran) are claimed and dropped, so a restart never floods main's inbox with stale cards.
+	 */
+	claimEngineDenials(): { readonly fresh: GuardDenial[]; readonly stale: number } {
+		const all = this.claimDenials(0, null), cutoff = this.now() - PASS_TTL_MS;
+		const fresh = all.filter((denial) => denial.at >= cutoff);
+		return { fresh, stale: all.length - fresh.length };
 	}
 }
 
@@ -575,8 +612,9 @@ export async function runHook(name: string, args: readonly string[], input: stri
 	const plain = withoutGuardEnv(env) as NodeJS.ProcessEnv;
 	const top = git(cwd, ["rev-parse", "--show-toplevel"], plain);
 	if ((name === "pre-commit" || name === "pre-push") && !inMemoryStore(top, env[GUARD_ENV_MEMORY], plain)) {
+		const sessionFile = hookSessionFile(env);
 		const fail = (outcome: Extract<GuardOutcome, { kind: "found" | "unable" }>, key: string, state: GuardState | null) => {
-			const denial: GuardDenial = { key, mode: name === "pre-push" ? "push" : "commit", repoName: basename(top), outcome, at: (deps.now ?? Date.now)() };
+			const denial: GuardDenial = { key, mode: name === "pre-push" ? "push" : "commit", repoName: basename(top), outcome, at: (deps.now ?? Date.now)(), sessionFile };
 			state?.recordDenial(denial);
 			return { code: 1, message: `${guardCard(denial, deps.lang).text}\n` };
 		};
@@ -587,7 +625,7 @@ export async function runHook(name: string, args: readonly string[], input: stri
 		let target: GuardTarget;
 		try { target = name === "pre-push" ? pushTarget(top, remote, updates, plain) : commitTarget(top, false, plain); }
 		catch { return fail({ kind: "unable", reason: "target_failed" }, "", state); }
-		if (target.entries.length > 0 && !state.consumeApproval(target.key) && !state.hasPass(target.key)) {
+		if (target.entries.length > 0 && !state.consumeApproval(target.key, sessionFile) && !state.hasPass(target.key)) {
 			const scopes = name === "pre-push" ? pushScopes(remote, updates) : [["--scope", "staged"]];
 			for (const scope of scopes) {
 				const outcome = await runGuardScan(scanCommand(deps.packageRoot, top, scope), { cwd: top, env: plain, stallMs: deps.stallMs, totalMs: deps.totalMs });

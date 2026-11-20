@@ -4,13 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as DecisionsModule from "../../src/decisions.ts";
 import type * as StoreModule from "../../src/store.ts";
+import type * as WorkModule from "../../src/work.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Bug 127 guard tests: a work's inbox question must stay answerable when its native wait ends without an answer
 // (waitForAnswer false, a generation drain or an owner release), when a recheck turn ends without a replacement, and a
 // recheck report whose details are not an object is refused instead of silently accepted. A permission never resumes.
 
-export interface Modules { readonly decisions: typeof DecisionsModule; readonly store: typeof StoreModule }
+export interface Modules { readonly decisions: typeof DecisionsModule; readonly store: typeof StoreModule; readonly work: typeof WorkModule }
 
 const QUESTIONS = [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }, { label: "No" }] }];
 const ANSWER = { answers: { install: { selected: ["Yes"] } } };
@@ -71,7 +72,117 @@ function resumedToWork(s: ReturnType<typeof setup>, id: string): void {
 		(created[0]!.payload as Record<string, unknown>).response], ["instruct", "answer", ANSWER]);
 }
 
+type Setup = ReturnType<typeof setup>;
+
+/**
+ * Bug 401: a work card answered live in an extension dialog (the git guard card), put into receipt review and rechecked.
+ * `answered: false` leaves it unanswered; `live: false` answers it by a resumed follow-up command instead.
+ */
+function rechecked(s: Setup, over: { method?: "select" | "question"; permission?: boolean; answered?: boolean; live?: boolean } = {}) {
+	const requestId = crypto.randomUUID();
+	const question = over.method === "question";
+	const live = over.live !== false;
+	let decision = s.store.createDecision({
+		ownerConv: "main", scope: s.owner.scope, workId: s.work.id, sourceSessionPath: s.work.sessionPath, sourceRequestId: requestId,
+		sourceCommandSeq: s.work.latestCommandSeq, legacyActionId: null, method: over.method ?? "select", permission: over.permission ?? false,
+		required: true, payload: question ? { title: "Install", questions: QUESTIONS } : { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"] },
+		bindingState: live ? "live" : "expired", deadlineAt: null,
+	});
+	if (over.answered !== false) {
+		decision = s.store.submitDecision(decision.id, {
+			expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: live ? "answer" : "resume",
+			response: question ? ANSWER : { value: "Stop" },
+			...(live ? { liveBinding: { sourceSessionPath: s.work.sessionPath, sourceRequestId: requestId } } : {}),
+		});
+	}
+	decision = s.store.transitionDecision(decision.id, decision.revision, { status: "needs_review", reason: "receipt_unknown" });
+	const claim = s.store.claimDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+	const command = s.store.getWorkCommand(claim.operation!.data.commandId!)!;
+	s.store.setWorkCommandDelivery(s.store.listWorkCommands(s.work.id)[0]!.id, "accepted", { disposition: "guard" });
+	return { decision, command, submissionId: claim.operation!.data.request.submissionId };
+}
+
+function consumedReport(s: Setup, card: ReturnType<typeof rechecked>, kind: "completed" | "progress" = "progress", extra: Record<string, unknown> = {}) {
+	return s.store.recordWorkUpdate(s.work.id, {
+		sourceKey: crypto.randomUUID(), kind, commandSeq: card.command.seq, summary: "The dialog already received the answer",
+		details: { replaces_decision_id: card.decision.id, submission_id: card.submissionId, answer_consumed: true, ...extra },
+	});
+}
+
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "bug-401-a-work-closes-its-answered-dialog-card-with-answer-consumed-and-then-completes", run: (m) => within(m, (s) => {
+		const card = rechecked(s);
+		const update = consumedReport(s, card);
+		const closed = s.store.getDecision(card.decision.id)!;
+		deepStrictEqual([closed.status, closed.bindingState, closed.reason, closed.supersededBy], ["closed", "closed", "dialog_answer_consumed", null]);
+		// The same report key replays to the closed card; a changed report under that key is a source conflict.
+		const replay = (details: unknown) => s.store.replaceDecisionFromReport({ scope: s.owner.scope, sourceSessionPath: s.work.sessionPath,
+			reportId: update.sourceKey, commandId: card.command.id, details });
+		deepStrictEqual([replay(update.details).id, replay(update.details).revision], [closed.id, closed.revision]);
+		throws(() => replay({ ...(update.details as object), note: "changed" }), { code: "source_conflict" });
+		s.store.recordWorkUpdate(s.work.id, { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: card.command.seq, summary: "Done", details: {} });
+		strictEqual(s.store.getWork(s.work.id)!.status, "completed");
+	}) },
+	{ name: "bug-401-answer-consumed-is-refused-for-a-native-question-and-a-permission", run: (m) => within(m, (s) => {
+		for (const over of [{ method: "question" as const }, { permission: true }]) {
+			const card = rechecked(s, over);
+			throws(() => consumedReport(s, card), { code: "invalid_decision" });
+			strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+		}
+	}) },
+	{ name: "bug-401-answer-consumed-is-refused-for-an-unanswered-or-follow-up-answered-card", run: (m) => within(m, (s) => {
+		for (const over of [{ answered: false }, { live: false }]) {
+			const card = rechecked(s, over);
+			throws(() => consumedReport(s, card), { code: "invalid_decision" });
+			strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+		}
+	}) },
+	{ name: "bug-401-answer-consumed-must-be-true-and-alone", run: (m) => within(m, (s) => {
+		const card = rechecked(s);
+		for (const extra of [{ answer_consumed: "yes" }, { replacement: { method: "select", payload: { title: "Again", options: ["A"] } } },
+			{ replacement_decision_id: card.decision.id }]) {
+			throws(() => consumedReport(s, card, "progress", extra), { code: "invalid_decision" });
+		}
+		strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
+	}) },
+	// The guard's receipt can still arrive after the recheck: a card it already delivered (or one already closed) is never
+	// closed again by answer_consumed.
+	{ name: "bug-401-answer-consumed-does-not-close-a-card-already-delivered-or-closed", run: (m) => within(m, (s) => {
+		for (const status of ["delivered", "closed"] as const) {
+			const card = rechecked(s);
+			const current = s.store.getDecision(card.decision.id)!;
+			s.store.transitionDecision(current.id, current.revision, { status, reason: "extension_dialog_receipt" });
+			throws(() => consumedReport(s, card), { code: "decision_conflict" });
+			deepStrictEqual([s.store.getDecision(card.decision.id)!.status, s.store.getDecision(card.decision.id)!.reason], [status, "extension_dialog_receipt"]);
+		}
+	}) },
+	{ name: "bug-401-answer-consumed-is-refused-for-a-main-conversation-card", run: (m) => within(m, (s) => {
+		const mainPath = s.store.getConversation("main")!.threadId!;
+		let decision = s.store.createDecision({
+			ownerConv: "main", scope: "conv:main", sourceSessionPath: mainPath, sourceRequestId: "main-guard", legacyActionId: null,
+			method: "select", required: true, payload: { title: "GIT_GUARD_BLOCKED push", options: ["Proceed", "Stop"] }, bindingState: "live", deadlineAt: null,
+		});
+		decision = s.store.submitDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "answer",
+			response: { value: "Stop" }, liveBinding: { sourceSessionPath: mainPath, sourceRequestId: "main-guard" } });
+		decision = s.store.transitionDecision(decision.id, decision.revision, { status: "needs_review", reason: "receipt_unknown" });
+		const submissionId = crypto.randomUUID();
+		s.store.claimDecision(decision.id, { expectedRevision: decision.revision, submissionId, mode: "recheck" });
+		throws(() => s.store.replaceDecisionFromReport({ scope: "conv:main", sourceSessionPath: mainPath, reportId: "main-report", submissionId,
+			details: { replaces_decision_id: decision.id, submission_id: submissionId, answer_consumed: true } }), { code: "invalid_decision" });
+		strictEqual(s.store.getDecision(decision.id)!.status, "submitted");
+	}) },
+	{ name: "bug-401-a-work-session-forwards-the-git-guard-receipt-with-its-ui-events-only", run: (m) => {
+		const forwarded = (event: Record<string, unknown>) => m.work.workUiEvent({ sessionId: "w", ...event } as never);
+		deepStrictEqual([
+			forwarded({ type: "extension_event", name: "zgw.git_guard_received" }),
+			forwarded({ type: "extension_event", name: "zgw.native_permission_asked" }),
+			forwarded({ type: "extension_event", name: "zgw.native_permission_replied" }),
+			forwarded({ type: "extension_ui_request" }),
+			forwarded({ type: "question_resolved" }),
+			forwarded({ type: "extension_event", name: "zgw.other" }),
+			forwarded({ type: "entry_appended", name: "zgw.git_guard_received" }),
+		], [true, true, true, true, true, false, false]);
+	} },
 	{ name: "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer", run: (m) => within(m, (s) => {
 		const first = s.ask("r1");
 		deepStrictEqual([first.bindingState, s.service.info(first).allowedActions], ["live", ["answer"]]);
@@ -212,10 +323,14 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason", lines: 1 },
 	{ file: "src/store.ts", anchor: "if (cancelled || d.permission || d.bindingState === \"live\") throw", lines: 1 },
 	{ file: "src/store.ts", anchor: "const replacing = object(report.details) && typeof report.details.replaces_decision_id", lines: 6 },
+	{ file: "src/store.ts", anchor: "if (details.answer_consumed !== undefined) {", lines: 18 },
+	{ file: "src/store.ts", anchor: "function consumableDialog(" },
+	{ file: "src/work.ts", anchor: "export function workUiEvent(" },
 ];
 
 /** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
 export const load = async (src: string, _root: string): Promise<Modules> => ({
 	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
 	store: await import(join(src, "store.ts")) as Modules["store"],
+	work: await import(join(src, "work.ts")) as Modules["work"],
 });
