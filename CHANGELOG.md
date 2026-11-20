@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded improvement 398 and bug 399 in `docs/patch-notes-next.md`. Improvement 398: the git security guard (improvement 389) also checks the engine's own commits to the agent memory store, because the bridge puts the session git hooks in the whole engine environment and the memory code runs git with that environment; since the 1.1.1-beta update (16:35 KST) the memory store has had no fact extraction commit, and a refusal card for `notes/facts/2026-11.md` reached a work session. Operator decisions: exempt the engine memory store by default, for both commit and push (risk kept: a future remote could carry values out); fix work 06c35b6c owns it, and a user-set exception location is a separate improvement (record work 6d40885a). Bug 399: the guard attaches a refusal to any bash or eval call that started before it, so the card landed on a work's unrelated wait cell and stopped that work. Record only; no behavior change.
+
 ## 1.1.1-beta - 2026-11-20
 
 Release scope: **1.1.1-beta** (PATCH by semantic versioning: bug fixes and release tooling, no new product feature; operator choice "고치고 1.1.1-beta 배포"), Android versionCode **39**. Engine stays `5.1.51-zgw.8` (manifest revision 8; `src/engine/compat.json` unchanged from 1.1.0-beta.6).
