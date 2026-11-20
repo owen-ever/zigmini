@@ -1,0 +1,99 @@
+{
+  "seed": 14629659,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 13027,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#const kind = COMPACTION_FAILURE_KINDS.find((known) => known === fields.kind) ?? \"provider\";",
+      "file": "src/hub.ts",
+      "line": 2308,
+      "operator": "equality-flip",
+      "before": "\t\tconst kind = COMPACTION_FAILURE_KINDS.find((known) => known === fields.kind) ?? \"provider\";",
+      "after": "\t\tconst kind = COMPACTION_FAILURE_KINDS.find((known) => known !== fields.kind) ?? \"provider\";",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 350
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#2#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" || v.inputId === clientInputId &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 409
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.type !== \"main.input\") continue;",
+      "file": "src/hub.ts",
+      "line": 2317,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (event.type !== \"main.input\") continue;",
+      "after": "\t\t\tif (event.type === \"main.input\") continue;",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 163
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "file": "src/hub.ts",
+      "line": 3211,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "after": "\t\t\t\t\t\tif (event.fallback === undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 1/4",
+      "verdict": "killed",
+      "ms": 5328
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#const fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "file": "src/hub.ts",
+      "line": 2307,
+      "operator": "logical-flip",
+      "before": "\t\tconst fields = typeof fallback === \"object\" && fallback !== null ? fallback as Record<string, unknown> : {};",
+      "after": "\t\tconst fields = typeof fallback === \"object\" || fallback !== null ? fallback as Record<string, unknown> : {};",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 3/4",
+      "verdict": "killed",
+      "ms": 5321
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2319,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true ||",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#return typeof state === \"object\" && state !== null &&",
+      "file": "src/engine/original-input.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn typeof state === \"object\" && state !== null &&",
+      "after": "\treturn typeof state === \"object\" && state === null &&",
+      "killedBy": "accepted body and decision answers retain receipt: typed text with a reference keeps the body apart from the wire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 106
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2319,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq !== messageSeq && data.native_identity === true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 176
+    }
+  ],
+  "survivors": []
+}

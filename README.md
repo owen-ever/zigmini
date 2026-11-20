@@ -357,6 +357,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini migrate` | Copies an old Docker installation (`~/.zigmini-gateway`) to the new layout. The old folder is not changed |
 | `zigmini migrate-run` | Waits until idle, stops the old runtime, backs up, runs migrate and setup, then checks. If this fails, it goes back to the old runtime |
 | `zigmini scan [<repo>] [--scope all\|tracked\|git] [--json] [--out <file>]` | Checks a repository against the security baseline (exit 0 clean, 1 findings, 2 error, 3 baseline unusable) |
+| `zigmini merge-check --tested <commit> [--branch HEAD] [--target origin/dev] [--repo <dir>]` | Tells whether the tree to merge differs from the tested commit (exit 0 no new test run needed, 1 code changed, 2 error, 3 conflict) |
 | `zigmini security import-baseline [--from <file>] [--dry-run]` | Adds the values of a plain-text list to the security baseline through the running gateway. Prints counts only |
 | `zigmini --version` | Prints the installed version |
 | `zigmini --help` | Prints the help |

@@ -15,6 +15,7 @@ import { SecurityRuntimeError, securityDecision, type AllowedValue, type HeldSta
 import { CollaborationStoreError, collaborationDigest, agentRequestTerminal, agentRequestRetryable, AGENT_REQUEST_FINAL_SQL, collaborationNever, collaborationStageDecision, type CollaborationBinding, type AgentCancelReceipt, type CollaborationGate, type CollaborationTarget, type AgentRequestInput, type AgentRequest, type AgentActivation, type AgentReceipt, type AgentDelivery, type AgentResultInput, type AgentResult, type AgentArtifact, type AgentArtifactStage, type AgentStageInput, type ArtifactGrant, type CollaborationPermissionOutcome, type CollaborationIntent } from "./agent/collaboration-types.ts";
 import { findPrivate, normalizeTerm, PUBLIC_ACCOUNT } from "./security/terms.ts";
 import { testCrashPoint } from "./test-crash.ts";
+import { isMergeNotice } from "./merge/notice.ts";
 
 export interface SecurityBaselineTerm {
 	readonly id: string;
@@ -3476,8 +3477,8 @@ export class Store {
 			const commands = this.listWorkCommands(workId);
 			const command = commands.find((c) => c.seq === report.commandSeq);
 			// The watcher's status requests ask about the command before them; they do not make its report stale.
-			// Any later main or user command still does.
-			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || (object(c.payload) && c.payload.watcher === "status_request"));
+			// Merge notices (work 3680071a) are informational and do not either. Any later main or user command still does.
+			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || (object(c.payload) && c.payload.watcher === "status_request") || isMergeNotice(c.payload));
 			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
 				throw new WorkStoreError("invalid_report_command", [workId]);
 			}

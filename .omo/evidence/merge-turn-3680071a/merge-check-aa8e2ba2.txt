@@ -1,0 +1,7 @@
+$ bun src/cli/main.ts merge-check --tested HEAD(c8f47cff) --target origin/dev(aa8e2ba2)
+exit 3
+MERGE_CHECK_SUMMARY {"verdict":"conflict","files":1,"docs":0,"code":[]}
+머지 충돌이 있습니다. 충돌을 풀고 최종 시험을 다시 돌립니다.
+  CHANGELOG.md
+
+CHANGELOG.md conflict resolved by keeping both sides. Files changed from c8f47cff to the merge: {"docs":["CHANGELOG.md","docs/patch-notes-next.md"],"code":[]}

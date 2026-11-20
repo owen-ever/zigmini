@@ -227,6 +227,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.capture.receipts().map((receipt) => receipt?.origin ?? null), ["delegated", null, null]);
 		ok(!("originalInput" in prompts[1]!) && !("originalInput" in prompts[2]!));
 	}) },
+	{ name: "composed history and watcher messages are not new instructions: a merge notice (work 3680071a) carries no receipt", run: (m) => withWork(m, { protection: 1 }, async (t) => {
+		await t.router.dispatch(t.workId);
+		// When: another work's merge notice reaches this work as an informational command.
+		t.store.addWorkCommand(t.workId, { kind: "instruct", requestKey: "merge-notice-1", sourceSessionPath: t.sessionPath,
+			payload: { instructions: "Gateway merge notice (informational, no report needed).", notice: "merge" } });
+		await t.router.dispatch(t.workId);
+		// Then: only the start carried a receipt.
+		const prompts = t.capture.prompts();
+		strictEqual(prompts.length, 2);
+		ok(String(prompts[1]!.message).includes("Gateway merge notice"));
+		deepStrictEqual(t.capture.receipts().map((receipt) => receipt?.origin ?? null), ["delegated", null]);
+		ok(!("originalInput" in prompts[1]!));
+	}) },
 	{ name: "composed history and watcher messages are not new instructions: a work on an older engine gets no receipt", run: (m) => withWork(m, {}, async (t) => {
 		await t.router.dispatch(t.workId);
 		const prompt = t.capture.prompts()[0]!;

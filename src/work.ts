@@ -13,6 +13,10 @@ import { say } from "./server-text.ts";
 import { RECONCILE_CONFIRM_SUMMARIES } from "./work-watch.ts";
 import { classify, retryableRefusal, type ReconcileEvidence, type ReconcileVerdict } from "./housekeeping/reconcile/work.ts";
 import { classifyStall, sessionRecord, stallCandidate, stallDueAt, STALL_MS, type SessionRecord } from "./housekeeping/reconcile/stall.ts";
+import { homedir } from "node:os";
+import { branchFiles } from "./merge/classify.ts";
+import { isMergeNotice } from "./merge/notice.ts";
+import { MERGE_QUEUE_SETTING, MergeQueue, MergeQueueError, noticePayload, repoIdentity, type MergeEntry, type MergeNotice, type QueueDeps, type QueueGroup, type WaitingPhase } from "./merge/queue.ts";
 import { originalInput, originalInputProtected, workCommandReceiptId, type OriginalInputV1 } from "./engine/original-input.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
@@ -38,7 +42,7 @@ type Binding = { sessionId: string; generation: number; questions: Set<string>; 
 /** The last get_state of a bound work session: native isStreaming, when it was read, and which commands it showed. */
 type StateRead = { isStreaming: boolean; stateReadAt: string; matched: ReadonlySet<string> };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment" | "merge";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -78,6 +82,8 @@ export interface WorkRouterOptions {
 	onReconciled?(): void;
 	/** Bug 335 stall time (STALL_MS, 24 hours, in production). Tests may use a shorter one. */
 	stallMs?: number;
+	/** The merge turn's git answers (work 3680071a); production asks git in the repository. */
+	mergeGit?: Pick<QueueDeps, "repoOf" | "branchFiles">;
 }
 class RoutingError extends Error {
 	constructor(readonly code: string, readonly status = 409) { super(code); }
@@ -96,7 +102,7 @@ function errorText(error: unknown): string {
  */
 export function staleTerminalReport(kind: WorkUpdateKind, commandSeq: number | null, commands: readonly WorkCommand[]) {
 	if (commandSeq === null || (kind !== "completed" && kind !== "failed" && kind !== "cancelled")) return null;
-	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request"))) return null;
+	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request") && !isMergeNotice(c.payload))) return null;
 	const latest = Math.max(...commands.map((c) => c.seq));
 	return {
 		work_not_closed: { reason: "stale_command_seq", report_command_seq: commandSeq, latest_command_seq: latest },
@@ -119,11 +125,13 @@ function envelope(command: WorkCommand): string {
 }
 /**
  * Bug 357: a real start or instruct command (a decision answer is an instruct) is a delegated original: its receipt is the
- * exact envelope sent. Watcher status requests and cancels are not, and an engine without the capability gets nothing.
+ * exact envelope sent. Watcher status requests, merge notices (work 3680071a) and cancels are not, and an engine without
+ * the capability gets nothing.
  */
 function delegatedOriginal(command: WorkCommand, message: string, protectedSession: boolean): OriginalInputV1 | null {
 	if (!protectedSession || (command.kind !== "start" && command.kind !== "instruct")) return null;
 	if (record(command.payload) && "watcher" in command.payload) return null;
+	if (isMergeNotice(command.payload)) return null;
 	return originalInput({ inputId: command.id, origin: "delegated", receiptId: workCommandReceiptId(command.id), text: message });
 }
 /** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
@@ -138,6 +146,18 @@ function messageText(content: unknown): string {
 	return content.filter((p) => record(p) && p.type === "text" && typeof p.text === "string").map((p) => p.text).join("\n");
 }
 function queue(state: State): string[] { return [...(state.steering ?? []), ...(state.followUp ?? []), ...(state.ordered ?? []).map((q) => q.text)]; }
+const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
+function homePath(path: string): string {
+	const home = homedir();
+	return home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path;
+}
+function mergeView(entry: MergeEntry) {
+	return { work_id: entry.workId, title: entry.title, branch: entry.branch, phase: entry.phase, tested_sha: entry.testedSha,
+		changed_files: entry.files.length, docs_only: entry.docsOnly, waiting: entry.waiting, phase_at: entry.phaseAt };
+}
+function groupView(group: QueueGroup) {
+	return { repo: homePath(group.repo), target: group.target, holder: group.holder, order: group.order.map(mergeView) };
+}
 
 /** A durable transmission adapter. It never schedules execution or replays an uncertain prompt. */
 /** Usage leak 1, 2, 4, 5 (work 90f218a9): fixed page sizes for main's work tools. */
@@ -175,12 +195,23 @@ export class WorkRouter {
 	private readonly stallTimers = new Map<string, ReturnType<typeof setTimeout>>();
 	private readonly stallKept = new Map<string, string>();
 	private wholeReads: Promise<unknown> = Promise.resolve();
+	private readonly merges: MergeQueue;
 	private generation = 0;
 	private stopped = false;
 	private status: OmoStatus;
 
 	constructor(private readonly store: Store, private readonly omo: Rpc, private readonly options: WorkRouterOptions) {
 		this.status = omo.currentStatus;
+		this.merges = new MergeQueue({
+			load: () => store.getSetting(MERGE_QUEUE_SETTING),
+			save: (value) => store.setSetting(MERGE_QUEUE_SETTING, value),
+			now: () => new Date().toISOString(),
+			repoOf: options.mergeGit?.repoOf ?? repoIdentity,
+			branchFiles: options.mergeGit?.branchFiles ?? branchFiles,
+			active: (workId) => { const work = store.getWork(workId); return work !== null && !TERMINAL_WORK.has(work.status); },
+			title: (workId) => store.getWork(workId)?.title ?? workId,
+			display: homePath,
+		});
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
@@ -227,7 +258,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment", "merge"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -298,6 +329,10 @@ export class WorkRouter {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready || generation !== this.generation) throw new RoutingError("omo_not_ready", 503);
 		const p = request.payload;
+		if (request.operation === "merge") {
+			if (owner.role !== "work") throw new RoutingError("role_forbidden", 403);
+			return this.merge(owner.work, p);
+		}
 		if (request.operation === "report") {
 			if (owner.role === "main") {
 				if (p.work_id !== null || p.owner_conv !== owner.conv || !record(p.report) ||
@@ -382,10 +417,13 @@ export class WorkRouter {
 				return { works: page.map(workRow), total: works.length, next_cursor: more ? page.at(-1)?.id ?? null : null };
 			}
 			const unreported = this.store.unreportedWorkUpdates(owner.conv);
+			const merges = await this.merges.status();
+			this.sendNotices(merges.notices);
 			return {
-				...(filter === "active" ? { works: works.filter((w) => !["completed", "failed", "cancelled"].includes(w.status)).map(workRow) } : {}),
+				...(filter === "active" ? { works: works.filter((w) => !TERMINAL_WORK.has(w.status)).map(workRow) } : {}),
 				unreported: unreported.slice(0, UNREPORTED_PAGE), unreported_remaining: Math.max(0, unreported.length - UNREPORTED_PAGE),
 				...this.actionableDecisions(`conv:${owner.conv}`),
+				merge_queue: merges.groups.map(groupView),
 			};
 		}
 		if (request.operation === "publish") {
@@ -485,6 +523,64 @@ export class WorkRouter {
 		return command;
 	}
 
+	/**
+	 * Work 3680071a: the merge turn of a work session (tool zgw_merge). Notices to the other works of the group go out as
+	 * informational instruct commands through the normal command path.
+	 */
+	private async merge(work: WorkItem, p: RecordValue): Promise<unknown> {
+		const repo = typeof p.repo === "string" && isAbsolute(p.repo) ? p.repo : work.cwd;
+		const target = typeof p.target === "string" && p.target.trim() ? p.target.trim() : "dev";
+		const group = { repo, target };
+		let result: RecordValue;
+		let notices: MergeNotice[];
+		try {
+			if (p.action === "announce") {
+				const out = await this.merges.announce(work.id, { ...group, branch: required(p.branch), phase: p.phase as WaitingPhase,
+					testedSha: typeof p.tested_sha === "string" && p.tested_sha.trim() ? p.tested_sha.trim() : null });
+				result = { entry: mergeView(out.entry) };
+				notices = out.notices;
+			} else if (p.action === "claim") {
+				const out = await this.merges.claim(work.id, group);
+				result = { granted: out.granted, reason: out.reason, position: out.position, entry: mergeView(out.entry),
+					holder: out.holder && out.holder.workId !== work.id ? mergeView(out.holder) : null, ahead: out.ahead.map(mergeView) };
+				notices = out.notices;
+			} else if (p.action === "release") {
+				if (p.outcome !== "merged" && p.outcome !== "aborted") throw new RoutingError("invalid_merge_outcome", 400);
+				const out = await this.merges.release(work.id, { ...group, outcome: p.outcome,
+					mergedSha: typeof p.merged_sha === "string" && p.merged_sha.trim() ? p.merged_sha.trim() : null });
+				result = { released: true, outcome: p.outcome };
+				notices = out.notices;
+			} else if (p.action === "withdraw") {
+				const out = await this.merges.withdraw(work.id, group);
+				result = { removed: out.removed };
+				notices = out.notices;
+			} else if (p.action === "status") {
+				const out = await this.merges.status();
+				result = { merge_queue: out.groups.map(groupView) };
+				notices = out.notices;
+			} else {
+				throw new RoutingError("invalid_merge_action", 400);
+			}
+		} catch (error) {
+			if (error instanceof MergeQueueError) throw new RoutingError(error.code);
+			throw error;
+		}
+		this.sendNotices(notices);
+		return { ...result, notices_sent: notices.map((notice) => ({ to: notice.to, kind: notice.kind })) };
+	}
+
+	private sendNotices(notices: readonly MergeNotice[]): void {
+		for (const notice of notices) {
+			const target = this.store.getWork(notice.to);
+			if (!target || TERMINAL_WORK.has(target.status)) continue;
+			const command = this.store.addWorkCommand(notice.to, {
+				kind: "instruct", requestKey: `merge-notice:${notice.key}`, sourceSessionPath: target.sessionPath, payload: noticePayload(notice, homePath),
+			});
+			if (command.delivery === "pending") this.schedule(notice.to);
+			this.notify(notice.to);
+		}
+	}
+
 	private applySupersede(command: WorkCommand): void {
 		if (!record(command.payload) || typeof command.payload.supersedes_command_id !== "string") return;
 		const old = this.store.getWorkCommand(command.payload.supersedes_command_id);
@@ -562,7 +658,7 @@ export class WorkRouter {
 				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "turn_aborted_cleanup_unconfirmed" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
 				this.notify(workId);
 				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
-					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request")) {
+					if (command.kind === "instruct" && !(record(command.payload) && command.payload.watcher === "status_request") && !isMergeNotice(command.payload)) {
 						this.options.onInstructionQueued?.(binding.owner);
 					}
 					void this.omo.command<State>("get_state", { sessionId: binding.sessionId })
@@ -743,6 +839,9 @@ export class WorkRouter {
 			this.options.onDecisionsChanged?.();
 		}
 		if (!known) this.options.onUpdate?.(this.work(work.id));
+		if (!known && TERMINAL_WORK.has(this.work(work.id).status)) {
+			void this.merges.workEnded().then((notices) => this.sendNotices(notices)).catch((error) => this.fail(error));
+		}
 		return update;
 	}
 

@@ -1,0 +1,99 @@
+{
+  "seed": 230712977,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 7627,
+  "results": [
+    {
+      "id": "src/engine/original-input.ts#logical-flip#3#return v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "file": "src/engine/original-input.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId &&",
+      "after": "\treturn v.version === 1 && typeof v.inputId === \"string\" && v.inputId !== \"\" && v.inputId === clientInputId ||",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 278
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "file": "src/hub.ts",
+      "line": 3211,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\t\tif (event.fallback !== undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "after": "\t\t\t\t\t\tif (event.fallback === undefined) void this.logCompactionFallback(event.fallback, event.reason)",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: log_lines_missing: 1/4",
+      "verdict": "killed",
+      "ms": 5274
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (typeof value !== \"object\" || value === null) return false;",
+      "file": "src/engine/original-input.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof value !== \"object\" || value === null) return false;",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: null is not an object (evaluating 'v.version')",
+      "verdict": "killed",
+      "ms": 240
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (isMergeNotice(command.payload)) return null;",
+      "file": "src/work.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\tif (isMergeNotice(command.payload)) return null;",
+      "after": "",
+      "killedBy": "composed history and watcher messages are not new instructions: a merge notice (work 3680071a) carries no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 205
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#1#Array.isArray(v.textBlocks) && v.textBlocks.length > 0 && v.textBlocks.every((block) => typeof block === \"string\");",
+      "file": "src/engine/original-input.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\t\tArray.isArray(v.textBlocks) && v.textBlocks.length > 0 && v.textBlocks.every((block) => typeof block === \"string\");",
+      "after": "\t\tArray.isArray(v.textBlocks) && v.textBlocks.length > 0 || v.textBlocks.every((block) => typeof block === \"string\");",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 239
+    },
+    {
+      "id": "src/hub.ts#equality-flip#2#if (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "file": "src/hub.ts",
+      "line": 2319,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity === true &&",
+      "after": "\t\t\tif (data.origin === \"user\" && data.input_ref?.message_seq === messageSeq && data.native_identity !== true &&",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#0#return typeof state === \"object\" && state !== null &&",
+      "file": "src/engine/original-input.ts",
+      "line": 21,
+      "operator": "logical-flip",
+      "before": "\treturn typeof state === \"object\" && state !== null &&",
+      "after": "\treturn typeof state === \"object\" || state !== null &&",
+      "killedBy": "composed history and watcher messages are not new instructions: an engine without the capability gets no receipt: {}",
+      "verdict": "killed",
+      "ms": 131
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "file": "src/work.ts",
+      "line": 132,
+      "operator": "statement-deletion",
+      "before": "\tif (!protectedSession || (command.kind !== \"start\" && command.kind !== \"instruct\")) return null;",
+      "after": "",
+      "killedBy": "composed history and watcher messages are not new instructions: watcher status requests and cancels carry no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 204
+    }
+  ],
+  "survivors": []
+}

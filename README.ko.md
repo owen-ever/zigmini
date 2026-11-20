@@ -356,6 +356,7 @@ zigmini update <버전>     # 지정한 버전으로 업데이트
 | `zigmini migrate` | 옛 Docker 설치(`~/.zigmini-gateway`)를 새 구조로 복사합니다. 옛 폴더는 바꾸지 않습니다 |
 | `zigmini migrate-run` | 유휴를 기다리고, 옛 실행을 멈추고, 백업하고, migrate와 setup을 실행한 뒤 확인합니다. 실패하면 옛 실행으로 되돌립니다 |
 | `zigmini scan [<저장소>] [--scope all\|tracked\|git] [--json] [--out <파일>]` | 보안 기준으로 저장소를 검사합니다(종료 코드 0 깨끗함, 1 발견, 2 오류, 3 기준 사용 불가) |
+| `zigmini merge-check --tested <커밋> [--branch HEAD] [--target origin/dev] [--repo <폴더>]` | 시험한 커밋과 머지할 트리의 차이를 판정합니다(종료 코드 0 다시 시험 필요 없음, 1 코드 바뀜, 2 오류, 3 충돌) |
 | `zigmini security import-baseline [--from <파일>] [--dry-run]` | 평문 목록의 값을 켜진 게이트웨이를 통해 보안 기준에 더합니다. 건수만 출력합니다 |
 | `zigmini --version` | 설치된 버전을 출력합니다 |
 | `zigmini --help` | 도움말을 출력합니다 |

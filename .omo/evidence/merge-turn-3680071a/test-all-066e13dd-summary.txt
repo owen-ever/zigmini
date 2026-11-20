@@ -1,0 +1,58 @@
+# Result lines only (the raw log held test fixture values that look like secrets, so it is not committed)
+# tree 066e13ddc39e6bb2b1c7dafab9be2f75949daf6d started 2026-11-19T23:52:10.703Z
+$ bun host/heavy-slot.ts run test -- bun run test:all
+$ tsc --noEmit && bun scripts/test-split.ts unit && bun scripts/test-split.ts contract
+ 5408 pass
+ 0 fail
+Ran 5408 tests across 327 files. [300.77s]
+TEST_SPLIT shared files=327 exit=0
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.79s]
+TEST_SPLIT alone file=test/unit/android-build-lock.test.ts exit=0
+ 9 pass
+ 0 fail
+Ran 9 tests across 1 file. [655.00ms]
+TEST_SPLIT alone file=test/unit/decision-reconcile.test.ts exit=0
+ 28 pass
+ 0 fail
+Ran 28 tests across 1 file. [133.54s]
+TEST_SPLIT alone file=test/unit/private-strings.test.ts exit=0
+ 21 pass
+ 0 fail
+Ran 21 tests across 1 file. [51.92s]
+TEST_SPLIT alone file=test/unit/voice-host.test.ts exit=0
+TEST_SPLIT result shared=327 alone=4 failed=none
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [4.82s]
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [4.70s]
+ 17 pass
+ 0 fail
+Ran 17 tests across 1 file. [5.88s]
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [4.87s]
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+1 tests skipped:
+(skip) packaged beta7 live-old/schema10 update preserves real registered state and completes
+ 300 pass
+ 1 skip
+ 0 fail
+Ran 301 tests across 95 files. [983.31s]
+TEST_SPLIT shared files=95 exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [14.63s]
+TEST_SPLIT alone file=test/contract/reopened-rotation.contract.test.ts exit=0
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [15.74s]
+TEST_SPLIT alone file=test/contract/update-restart-continuity.contract.test.ts exit=0
+ 13 pass
+ 0 fail
+Ran 13 tests across 1 file. [45.40s]
+TEST_SPLIT alone file=test/contract/work-routing.contract.test.ts exit=0
+TEST_SPLIT result shared=95 alone=3 failed=none
