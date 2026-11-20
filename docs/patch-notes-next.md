@@ -12,7 +12,8 @@
 
 - 발행할 버전은 `1.1.0-beta.6`(2026-11-20 운영자 지시 "그 작업 끝나면 배포해라"), Android `versionCode`는 38입니다. 엔진은 `5.1.51-zgw.6`에서 `5.1.51-zgw.8`(manifest revision 8)로 바뀝니다.
 - 이번 버전에 들어가는 항목: 사용량 결함 수정(버그 319, 359, 360, 363, 365, 368), 에이전트 모델 선택(개선 348, 버그 347), 슬래시 한글 입력(버그 298), git commit·push 전 보안검사(개선 389), 대화 요약 원문 보존(개선 357, 버그 385, 버그 383 방향 1), thinking 레벨 분리(버그 369), 머지 차례(개선 388), 형식 검증 설정 숨김(버그 377), 시험 도구 수정(버그 339, 367), 공통 규칙 19·20과 매 요청 규칙 문단. 내용은 CHANGELOG의 1.1.0-beta.6 절에 있습니다. 출하한 항목은 이 문서에서 지웠습니다. 개선 357은 "후속: GPT 실제 시험" 절만, 버그 383은 방향 2~4만 남깁니다.
-- 알려진 문제로 남는 항목: 개선 357의 GPT 실제 시험 미확인, 버그 322, 327, 328, 331, 332, 333, 334, 336, 338, 340, 341, 342, 343, 344, 346, 350, 352, 353, 354, 361, 362, 364, 366, 370, 374, 378~381, 383(방향 2~4), 384, 386, 387, 390, 개선 294의 살아남은 변이, 버그 278~281, 320, 325, 329와 아래의 미착수 항목.
+- 발행 결과(2026-11-20): PR #33 머지(main `a6349904`), 태그 `v1.1.0-beta.6`, Pre-release, npm 발행은 끝났습니다. 이 맥 게이트웨이 업데이트는 버그 392로 실패해 1.1.0-beta.5로 되돌아갔습니다.
+- 알려진 문제로 남는 항목: 버그 392(1.1.0-beta.6 업데이트 실패), 개선 357의 GPT 실제 시험 미확인, 버그 322, 327, 328, 331, 332, 333, 334, 336, 338, 340, 341, 342, 343, 344, 346, 350, 352, 353, 354, 361, 362, 364, 366, 370, 374, 378~381, 383(방향 2~4), 384, 386, 387, 390, 개선 294의 살아남은 변이, 버그 278~281, 320, 325, 329와 아래의 미착수 항목.
 
 ## 1.1.0-beta.5 발행 완료 (2026-11-14)
 
@@ -536,11 +537,25 @@
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 8a608d9c) / 미정 / 미착수.
 - **근거:** 작업 8a608d9c의 test:all 뒤 `git status --short`(위 두 경로), 위 코드 위치.
 
+### 392. 1.1.0-beta.6 업데이트에서 새 세대 브리지가 `scripts/secret-rules.ts`를 찾지 못해 죽고, 업데이트가 실패해 되돌아감
+
+- **증상(확인됨, 2026-11-20 10:18~10:20 KST, 작업 9b91c515):** 이 맥에서 `zigmini update 1.1.0-beta.6`을 실행했습니다. 설치와 엔진 설치(`5.1.51-zgw.8`)는 끝났습니다. 세대 교대(generationHandoff)에서 "새 세대(슬롯 a) 확인 실패: 90초 안에 엔진이 뜨지 않았습니다"로 실패했습니다. 업데이트는 설치를 1.1.0-beta.5로 되돌렸고, 실행 중인 게이트웨이와 브리지(슬롯 b)는 그대로 돌았습니다(`ok=false rolledBack=true`, health `omo: ready`). 슬롯 a 브리지 로그에는 `Cannot find module '../../scripts/secret-rules.ts' from '~/.zigmini/generations/1.1.0-beta.6-19cd6f1a9cb3/src/security/repo-scan.ts'`가 반복해서 남았습니다.
+- **원인(확인됨, 코드와 재현):**
+  - 개선 389(git 보안검사)로 브리지 진입 파일이 git 가드를 가져옵니다(`host/omo-bridge/bridge.ts:17` → `src/security/git-guard.ts:6` → `src/security/repo-scan.ts:21`의 `../../scripts/secret-rules.ts`).
+  - 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. npm 패키지에는 `scripts/secret-rules.ts`가 들어 있지만(`package.json`의 `files`, tarball 목록 확인), 세대 폴더에는 `scripts/`가 없습니다. 그래서 새 세대 브리지가 시작하자마자 죽습니다.
+  - 재현: 태그 `v1.1.0-beta.6`의 `SNAPSHOT_ENTRIES`만 임시 폴더에 복사하고 `src/security/git-guard.ts`를 불러오면 같은 오류로 실패합니다. 같은 폴더에 `scripts/secret-rules.ts`와 규칙 JSON 2개를 넣으면 불러오기가 됩니다.
+  - 같은 근본 원인은 버그 346(설치된 세대의 `zigmini scan`)입니다. 346은 영향을 "CLI만(추정)"으로 적었지만, 389 이후 브리지도 같은 모듈을 엽니다.
+  - 시험이 못 잡은 이유(추정): 단위·계약 시험은 저장소 체크아웃에서 브리지를 띄웁니다. 세대 사본에서 브리지를 띄우는 시험이 없습니다.
+- **영향 범위(확인됨):** 1.1.0-beta.6으로의 업데이트는 모두 같은 이유로 실패하고 되돌아갑니다. npm `latest`는 1.1.0-beta.6입니다. 새 설치도 세대 폴더에서 브리지를 띄우면 같은 오류가 납니다(추정, 새 설치는 시험하지 않음). 이 맥 운영은 1.1.0-beta.5로 계속 돕니다.
+- **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 패키지의 규칙 파일(`scripts/secret-rules.ts`, `scripts/secret-scan.rules.json`, `scripts/secret-scan.allow.json`)을 넣거나 규칙 모듈을 `src/` 아래로 옮깁니다. 패키지 `files`와 세대 복사 목록이 어긋나지 않는지 확인하는 시험과, 세대 사본에서 브리지 진입 모듈과 `zigmini scan`을 불러오는 시험을 넣습니다. 고친 뒤 다음 버전으로 다시 배포합니다. 버그 346도 같이 해결됩니다.
+- **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 9b91c515) / 다음 배포 / 미착수.
+- **근거:** `~/.zigmini/update/update-umwoaj9c0.log`(01:19:02Z restart, 01:20:32Z handoff FAILED, rollback), `~/.zigmini/logs/updater.log`(handoff umwoaj9c0), `~/.zigmini/logs/bridge.log`(Cannot find module 반복), `host/omo-bridge/bridge.ts:17`, `src/security/git-guard.ts:6`, `src/security/repo-scan.ts:21`, `src/runtime/generations.ts:13`, `package.json`의 `files`(태그 `v1.1.0-beta.6` 기준).
+
 ### 346. 설치된 세대의 `zigmini scan`이 `scripts/secret-rules.ts`를 찾지 못해 바로 죽음
 
 - **증상(확인됨, 2026-11-13 KST 작업 782dd8c5):** 설치된 세대 `~/.zigmini/generations/1.1.0-beta.3-*/bin/zigmini scan <저장소>`가 검사 전에 `Cannot find module '../../scripts/secret-rules.ts' from '.../src/security/repo-scan.ts'`로 끝납니다. 종료 코드는 1이라 "발견"과 구분되지 않습니다. 1.1.0-beta.2 세대 폴더에도 `scripts/`가 없습니다.
 - **원인(확인됨, 코드):** 세대 폴더는 `src/runtime/generations.ts:13`의 `SNAPSHOT_ENTRIES`(`package.json`, `bin`, `src`, `host`, `assets`)만 복사합니다. `src/security/repo-scan.ts:21`은 `../../scripts/secret-rules.ts`를 가져오고, npm 패키지에는 이 파일이 들어 있습니다(`package.json`의 `files`). 그래서 세대에서만 빠집니다.
-- **영향 범위:** 설치된 게이트웨이의 `zigmini scan`(작업의 dev 머지 전 보안검사, 규칙 10)이 동작하지 않습니다. 대신 저장소 체크아웃의 `./bin/zigmini scan`은 동작합니다. 게이트웨이의 다른 보안검사 경로(결과물 검사 등)가 같은 모듈을 여는지는 확인하지 않았습니다(추정: CLI만 영향).
+- **영향 범위:** 설치된 게이트웨이의 `zigmini scan`(작업의 dev 머지 전 보안검사, 규칙 10)이 동작하지 않습니다. 대신 저장소 체크아웃의 `./bin/zigmini scan`은 동작합니다. 게이트웨이의 다른 보안검사 경로(결과물 검사 등)가 같은 모듈을 여는지는 확인하지 않았습니다(추정: CLI만 영향). 2026-11-20 갱신: 개선 389 뒤로 브리지도 같은 모듈을 열어 1.1.0-beta.6 업데이트가 실패합니다(버그 392, 확인됨).
 - **고치는 방향(제안):** `SNAPSHOT_ENTRIES`에 `scripts`(패키지에 든 규칙 파일)를 넣거나, 규칙 모듈을 `src/` 아래로 옮깁니다. 세대 폴더에서 `zigmini scan`을 실제로 돌리는 시험을 넣습니다.
 - **담당 / 예정 버전 / 상태:** 미배정(발견: 작업 782dd8c5) / 미정 / 미착수.
 - **근거:** `src/runtime/generations.ts:13`, `src/security/repo-scan.ts:21`, `package.json`의 `files`, 작업 782dd8c5의 실행 출력(커밋하지 않은 임시 로그).
