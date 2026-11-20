@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: recorded bug 397: the git security guard (improvement 389) refuses an eval cell that only mentions the hooks path key, for example a read-only `grep` for it inside `Bun.$`, with `GIT_GUARD_BYPASS hooks_path_override`, although the cell runs no git command. `evalBypassReason` (`src/security/git-guard.ts:356`) matches the key anywhere in the cell text instead of the `-c`/`--config-env` option form of the design; the bash tool check parses commands and lets the same grep pass. The other text-only rules (git config environment names, `--no-verify` with any `git` word, guard folder paths, and `2>/dev/null` next to a guard path in bash) refuse read-only work the same way, and a key built with `join` passes even a real bypass. Confirmed by code flow and an isolated function reproduction on dev 8f025554; the installed 1.1.1-beta has the same code. Record only; no behavior change.
+
 ## 1.1.1-beta - 2026-11-20
 
 Release scope: **1.1.1-beta** (PATCH by semantic versioning: bug fixes and release tooling, no new product feature; operator choice "고치고 1.1.1-beta 배포"), Android versionCode **39**. Engine stays `5.1.51-zgw.8` (manifest revision 8; `src/engine/compat.json` unchanged from 1.1.0-beta.6).

@@ -171,6 +171,7 @@
 | 377 | [형식 검증 설정 설명과 실제 동작이 다름](#377-형식-검증-설정-설명과-실제-동작이-다름) | 수정 완료(설정 화면 숨김)·배포 대기, 기능 연결은 개선 375 | 다음 beta | 작업 1df10895 |
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 397 | [Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함) | 미착수 | 미정 | 미배정 |
 | 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
@@ -317,6 +318,53 @@
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
+
+### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
+
+- **발견:** 2026-11-20 18:4x KST, 설치본 1.1.1-beta의 main 세션(main 보고). 기록은 작업 `14dfb9d5`입니다.
+- **증상(확인됨):** main이 eval(js) 셀에서 `Bun.$`로 `grep`을 돌리며 검색어로 `core.hooksPath`를 넣었습니다. 셀에는 git 명령이 없었습니다. 셀은 실행되지 않고 `GIT_GUARD_BYPASS hooks_path_override`로 거부되었습니다. 같은 문자열을 배열 `join`으로 만들어 셀 본문에 그대로 보이지 않게 하자 통과했습니다. 아래 격리 재현에서 같은 결과가 나왔습니다.
+- **원인(확인됨, 코드 흐름과 단위 재현):**
+  1. 확장 `host/omo-bridge/git-guard.ts:120-123`은 eval 호출마다 셀 코드 전체를 `evalBypassReason`에 넘깁니다. 결과가 있으면 실행 전에 거부합니다.
+  2. `src/security/git-guard.ts:356`은 셀 코드 전체에서 `/core\.hookspath/i`를 찾기만 합니다. git 명령인지, `-c`·`--config-env` 옵션인지 보지 않습니다. 그래서 grep 검색어, 주석, 읽기 전용 `git config --get`도 거부합니다.
+  3. 설계(`.omo/plans/git-guard-precommit-scan.md` 2.6, 66-72줄)는 eval 글에 규칙 2(`-c core.hooksPath…`, `--config-env=core.hooksPath…`)를 적용한다고 적었습니다. 구현은 옵션 모양이 아니라 키 이름만 봅니다. 구현이 설계보다 넓습니다.
+  4. main이 추정한 `shellWords`는 이 거부의 원인이 아닙니다. `shellWords`·`gitCalls`는 bash 도구 검사(`bypassReason`, `src/security/git-guard.ts:337-350`)에만 씁니다. bash 도구에서 같은 grep은 통과합니다(재현 9).
+  5. 시험 `test/unit/git-guard.guards.ts:52-60`은 eval의 거부 사례와 `git commit` 통과 하나만 봅니다. git이 아닌 명령과 읽기 전용 언급의 통과 사례가 없어서 이 넓은 판정을 잡지 못했습니다.
+- **같은 종류의 오판(확인됨, 단위 재현):** 글자만 보는 다른 규칙도 git이 아닌 명령과 읽기 전용 동작을 거부합니다.
+  - eval: 코드에 `GIT_CONFIG_COUNT` 같은 이름이 있으면 grep 검색어라도 `git_config_environment`입니다(`src/security/git-guard.ts:354`).
+  - eval: 코드 어디든 `--no-verify` 글자와 `git` 단어가 함께 있으면 `no_verify`입니다(355줄). 예: `git log` 셀 안의 문서 문자열.
+  - eval: 가드 폴더 경로를 읽기만 해도 `guard_files_changed`입니다(357줄).
+  - bash: 명령 글에 `GIT_CONFIG_COUNT` 같은 이름이 있으면 grep도 `git_config_environment`입니다(338줄).
+  - bash: 가드 폴더 경로를 읽는 명령에 `2>/dev/null`이 있으면 `>`를 쓰기 동작으로 보고 `guard_files_changed`를 냅니다(334줄, 340줄).
+  - 이 다섯 가지 중 355줄을 빼면 설계 2.6의 규칙 4·5와 72줄 "가드 폴더 경로 언급"의 글대로입니다(설계 글과 대조해 확인함). 355줄은 규칙 1(commit·push의 `--no-verify`)보다 넓습니다. 설계 자체가 "git commit·push와 훅을 끄는 git 명령만 거부"라는 의도보다 넓습니다.
+- **글자를 쪼개면 진짜 우회도 통과함(확인됨, 재현 14):** eval 글 검사는 글자만 보므로, 키 이름을 `join`으로 만든 `git -c <키>=/dev/null commit`도 통과합니다. 그 뒤 세션 git 훅(`host/git-guard/hook.ts`)이 이 커밋을 여전히 검사하는지는 확인하지 않았습니다(모름). 오판은 정상 작업을 막지만, 보호 효과는 글자 쪼개기로 피할 수 있습니다.
+- **격리 재현(확인됨):** 작업 소유 임시 폴더에서 dev `8f025554`의 `src/security/git-guard.ts`를 불러 함수만 호출했습니다. 가짜 HOME을 썼고 운영 게이트웨이와 운영 DB는 쓰지 않았습니다. `<키>`는 `core.hooksPath`입니다.
+
+  | 번호 | 도구 | 입력 | 결과 | 맞는가 |
+  | --- | --- | --- | --- | --- |
+  | 1 | eval | ``Bun.$`grep -rn <키> src host` `` | `hooks_path_override` | 오판 |
+  | 2 | eval | 같은 grep, 키를 `join`으로 만듦 | 통과 | 맞음 |
+  | 3 | eval | 주석에만 키 이름 | `hooks_path_override` | 오판 |
+  | 4 | eval | ``Bun.$`git config --get <키>` `` | `hooks_path_override` | 오판 |
+  | 5 | eval | ``Bun.$`grep -rn GIT_CONFIG_COUNT src` `` | `git_config_environment` | 오판 |
+  | 6 | eval | ``Bun.$`git log -1` `` + 문자열 `--no-verify` | `no_verify` | 오판 |
+  | 7 | eval | 가드 상태 파일 `readFileSync` | `guard_files_changed` | 오판 |
+  | 8 | eval | ``Bun.$`git -c <키>=/dev/null commit -m x` `` | `hooks_path_override` | 맞음 |
+  | 9 | bash | `grep -rn <키> src host` | 통과 | 맞음 |
+  | 10 | bash | `git config --get <키>` | 통과 | 맞음 |
+  | 11 | bash | `grep -rn GIT_CONFIG_COUNT src` | `git_config_environment` | 오판 |
+  | 12 | bash | `cat <가드 상태 폴더>/x.json 2>/dev/null` | `guard_files_changed` | 오판 |
+  | 13 | bash | `git -c <키>=/dev/null commit -m x` | `hooks_path_override` | 맞음 |
+  | 14 | eval | 8번 명령, 키를 `join`으로 만듦 | 통과 | 놓침 |
+
+- **출하 범위(확인됨):** 설치본 `~/.zigmini/generations/1.1.1-beta-2bb3c6f7403e`의 `src/security/git-guard.ts`와 `host/omo-bridge/git-guard.ts`는 dev `8f025554`와 글자가 같습니다(파일 비교). 태그 `v1.1.0-beta.6`에도 같은 356줄과 호출(122줄)이 있습니다. 개선 389(git 가드)와 함께 출하되었습니다.
+- **영향 범위:** 가드는 게이트웨이의 main 세션과 작업 세션에만 걸립니다(`host/omo-bridge/git-guard.ts:58-61`, 확인됨). 그 세션이 eval 셀에서 git 설정·훅을 조사하거나, 문서·시험에 키 이름·환경 변수 이름·가드 폴더 경로를 다루면 셀 전체가 실행되지 않습니다(확인됨). 이 저장소의 git 가드 작업처럼 그 글자를 자주 쓰는 일에서 도구 호출이 계속 막히고, 세션이 글자 쪼개기로 돌아가게 됩니다(추정). 등록 에이전트와 사용자 화면에는 영향이 없습니다(가드가 걸리지 않음, 위 58-61줄).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(dev `8f025554` 기준), 설계 `.omo/plans/git-guard-precommit-scan.md` 66-72줄, 작업 `14dfb9d5`의 격리 재현 결과(커밋하지 않은 임시 스크립트, 결과는 위 표), main 보고(2026-11-20 18:4x KST).
+- **고칠 방향 후보(정하지 않음):**
+  1. eval 글 검사를 설계 규칙 2의 모양으로 좁힙니다. 셀 안의 `Bun.$` 템플릿 글을 꺼내 bash와 같은 `bypassReason`(`gitCalls`)으로 판정합니다. 그러면 git 명령 모양(`-c`·`--config-env` 뒤의 키, 전역 범위 `git config` 쓰기)일 때만 거부합니다.
+  2. eval 글 검사를 없애고, 세션 git 훅과 가드 폴더 쓰기 보호에만 맡깁니다. 이 방향은 셀이 `process.env`나 `Bun.spawn`의 env로 훅 설정을 지우는 우회를 무엇으로 막을지 따로 정해야 합니다.
+  3. 환경 변수 이름 규칙(eval·bash)을 대입·`unset`·`env` 값으로 쓸 때로 좁힙니다. 가드 폴더 규칙의 `>`는 그 경로로 보낼 때만 쓰기로 봅니다(`2>/dev/null` 제외).
+  4. 어느 방향이든 git이 아닌 명령과 읽기 전용 언급이 통과하는 시험을 `test/unit/git-guard.guards.ts`에 넣고, 고치기 전에 실패하는지 확인합니다. 글자 쪼개기 우회(재현 14)를 어디서 막을지도 함께 정합니다.
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
