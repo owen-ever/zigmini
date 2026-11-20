@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: added the 1.1.0-beta.6 record of the local checks that replaced the failed release PR CI (`.omo/evidence/release/1.1.0-beta.6/local-ci-1dca7b1b.md`; operator permission for this release only, no new CI failure kind compared with 1.1.0-beta.5). Record only; no behavior change.
+
 ## 1.1.0-beta.6 - 2026-11-20
 
 Release scope: **1.1.0-beta.6** (sixth candidate of target 1.1.0, operator instruction), Android versionCode **38**. Engine changes from `5.1.51-zgw.6` to `5.1.51-zgw.8` (manifest revision 8; revision 7 added the thinking scope patch, revision 8 the compaction original patches).
