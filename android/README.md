@@ -49,6 +49,8 @@ Release 1.1.0-beta.4 (`versionCode` 36) draws question cards with chat Markdown 
 
 Release 1.1.0-beta.5 (`versionCode` 37) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.1.0-beta.5.md](../docs/releases/1.1.0-beta.5.md).
 
+Release 1.1.0-beta.6 (`versionCode` 38) hides the "Formal verification" group in the app settings (bug 377). Release notes: [docs/releases/1.1.0-beta.6.md](../docs/releases/1.1.0-beta.6.md).
+
 ## Build (only inside Docker)
 
 ```sh
