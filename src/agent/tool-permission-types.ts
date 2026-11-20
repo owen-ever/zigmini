@@ -11,7 +11,9 @@ export interface AgentAccessView {
 
 export type ToolEffect = "read" | "local_write" | "external_write" | "execution" | "control";
 export type ToolSourceKind = "builtin" | "extension" | "mcp" | "gateway";
-export type ToolAvailability = "registered" | "mcp_dynamic" | "gateway_agent" | "gateway_work" | "internal_provider" | "planned" | "unknown";
+/** `conditional`: registered only when its extension's own condition holds (x_search). `provider_native`: a provider request transform, not a tool. */
+export type ToolAvailability = "registered" | "mcp_dynamic" | "gateway_agent" | "gateway_work" | "internal_provider" | "conditional" | "provider_native"
+	| "planned" | "unknown";
 export type ToolKind =
 	| "file_read" | "file_write" | "exec" | "exec_control" | "web" | "media" | "display" | "lsp" | "mcp_docs" | "mcp_ast"
 	| "mcp_resource" | "mcp_proxy" | "browser" | "subtask" | "session" | "self_state" | "memory" | "relocation"
@@ -36,6 +38,12 @@ export interface RegisteredToolMeta {
 	readonly ownerId: string;
 	readonly originalName: string;
 	readonly parameters: unknown;
+	/**
+	 * The stable execution origin inside the owner when one owner ships several (the harness: `builtin:read`,
+	 * `<builtin:tool-search>`, `plugin/extensions/omo.js`). Part of the registration digest when set; never a
+	 * process id, temporary path or session id.
+	 */
+	readonly origin?: string;
 }
 
 export interface ToolDescriptor {
@@ -52,6 +60,8 @@ export interface ToolDescriptor {
 	readonly bootstrap: boolean;
 	readonly grantable: boolean;
 	readonly roleOnly: "work" | null;
+	/** An enforcing adapter exists for this tool's class. Separate from discovery, activation and grant. */
+	readonly adapterReady: boolean;
 }
 
 export type GrantState = "active" | "revoked" | "suspended";
@@ -71,7 +81,7 @@ export interface ToolGrant {
 export type DenyReason =
 	| "agent_access_blocked" | "lifecycle_epoch_mismatch" | "authority_epoch_mismatch" | "not_grantable" | "role_only"
 	| "unknown_operation" | "no_grant" | "grant_agent_mismatch" | "grant_not_active" | "grant_tool_mismatch"
-	| "operation_not_granted" | "proxy_target_unresolved";
+	| "operation_not_granted" | "proxy_target_unresolved" | "adapter_not_ready";
 
 export type AuthorizationOutcome =
 	| { readonly decision: "allow" }

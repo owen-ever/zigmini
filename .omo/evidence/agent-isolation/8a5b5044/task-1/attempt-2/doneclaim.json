@@ -1,0 +1,48 @@
+{
+ "DoneClaim": {
+  "task": "1. 실제 등록 identity와 93개 도구 계약 연결 (attempt 2)",
+  "changed_files": [
+   "src/agent/tool-catalog.ts",
+   "src/agent/tool-permission-types.ts",
+   "host/omo-bridge/agent-tool-adapters.ts",
+   "test/unit/agent-tool-catalog.test.ts",
+   "test/unit/agent-tool-adapters.test.ts",
+   "test/unit/agent-tool-adapters.guards.ts",
+   "test/unit/agent-isolation-t01.guards.ts",
+   "test/unit/agent-isolation-t01.registry.json",
+   "test/contract/agent-tool-registry.contract.test.ts",
+   "test/mutation/agent-isolation-t01.test.ts"
+  ],
+  "tests": [
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts -> exit 0, 85 pass / 0 fail (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/qa.log); failing-first on pre-fix production code: exit 1, 80 pass / 5 fail (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/failfirst-qa.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-registry.contract.test.ts -> exit 0, 1 pass / 0 fail; 82 real E1 registrations (6 MCP incl. bundled _ast_grep) all non-opaque with exactly one catalog route (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/contract.log); failing-first on pre-fix production code: exit 1, mcp_grep_app_searchGitHub opaque with 0 rows (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/failfirst-contract.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bunx tsc --noEmit -> exit 0 (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/tsc.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy test -- bun test <17 catalog-consumer unit files of attempt 1> -> exit 0, 318 pass / 0 fail (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/regression.log)",
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 bun run heavy mutation -- bun run test:mutation agent-isolation-t01 -> exit 0, seed 2087764694, 20/20 killed, 132 candidates (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/mutation.log); full sweep ZGW_MUTATION_COUNT=500 seed 694078146 -> 132/132 (.omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/logs/mutation-sweep-2.log)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md"
+  ],
+  "mutation": {
+   "new_cases": 18,
+   "sentinels": 12,
+   "seed": 2087764694,
+   "mutants": 20,
+   "survivors": 0
+  },
+  "cleanup": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/cleanup.md: processes left 0, launchd test labels left 0, temp folders left 0 (moved to ~/.Trash); find ~/.zigmini -newer marker (excluding heavy-slots/*) -> 3 paths, all production gateway/bridge writers or the heavy-slot folder, 0 caused by this attempt"
+  ],
+  "risks": [
+   "Out of scope (todos 2/3/8): no production caller passes the engine's sourceInfo or dispatch identity into registrationOf/heldToolRequest yet (agent-control.ts, agent-tool-request.ts and tool-delivery.ts still use the legacy name path). The in-engine caller must add identity = getDispatchIdentity(parameters, args), the same value the engine hands the authority call as `identity` (agent-session.js _agentToolSource). Without it an MCP server tool stays opaque/default-deny (fails closed).",
+   "Finding for todo 8: the catalog row `mcp` (mcp_proxy) has no E1 registration with that name. E1's proxies are `mcp_<server>` (mcp/expose/proxy.js). Their dispatch identity resolves per call input to the inner tool, so with identity a proxy call classifies as the inner tool. Without identity it is opaque (fail closed). The proxy row and its route need re-deciding against the real proxy shape.",
+   "Audit correction, not applied (drafts are out of scope): tool-inventory.md T084-T086 give the owner as mcp/ast_grep. The engine's server is _ast_grep (omo-ai registerMcpServer(\"_ast_grep\"); E1 dispatch operation [\"_ast_grep\",...]). The catalog and AUDITED_93 now use mcp/_ast_grep.",
+   "test/contract/agent-tool-registry.contract.test.ts compares the live registry with test/unit/agent-isolation-t01.registry.json exactly, so an engine change that alters registrations fails it by design: regenerate the fixture from the dump. Under test:contract without AGENT_TOOL_ENGINE_SOURCE it uses the engine of ZGW_OMO_BIN (the built contract engine); this path was not run in this attempt.",
+   "11 of the 93 audited tools are not registered by E1 in an isolated session: the 7 gateway tools, mcp_list_resources, mcp_read_resource, mcp, and web_search_exa (not a registration at all; it is the Exa provider's remote tool name). They are tested with constructed registrations in their registrar's real shape. H.md states the split.",
+   "Kept from attempt 1: authorizeTool allows a roleOnly tool for its own role without a grant (crosswalk T087). It has no live caller, and todo 2 must pass a trusted role (BC1). Stable origin for omo-ai is plugin/extensions/omo.js (package-root basename); only harness-scoped registrations get an origin, so no cross-owner collision is possible (inferred).",
+   "Attempt-1 untracked mutation runner JSONs remain under .omo/evidence/mutation/ (not created by attempt 2)."
+  ]
+ }
+}

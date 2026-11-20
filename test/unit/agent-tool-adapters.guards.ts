@@ -22,7 +22,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: FILE, anchor: "\tresources(ctx: AdapterContext" },
 	{ file: FILE, anchor: "\tauthorize(ctx: AdapterContext" },
 	{ file: FILE, anchor: "\tprivate attachment(" },
-	{ file: FILE, anchor: "\tprivate ticket(" },
 	{ file: FILE, anchor: "\tasync run<T>(" },
 ];
 
@@ -35,7 +34,6 @@ export interface Setup {
 	readonly memoryRoot: string;
 	readonly adapters: Adapters.AgentToolAdapters;
 	readonly view: AgentAccessView;
-	readonly tickets: Set<string>;
 	readonly io: { reads: number };
 	grant(tool: RegisteredToolMeta, operations: readonly string[], resources: readonly string[], extra?: Partial<Adapters.ScopedGrant>): Adapters.ScopedGrant;
 	ctx(grants: readonly Adapters.ScopedGrant[], extra?: Partial<Adapters.AdapterContext>): Adapters.AdapterContext;
@@ -61,12 +59,11 @@ export function setup(m: Modules): Setup {
 	writeFileSync(join(protectedRoot, "gateway.sqlite"), "ledger");
 	symlinkSync(join(protectedRoot, "gateway.sqlite"), join(root, "notes", "link.md"));
 	const view: AgentAccessView = { agentId: "ag-1", lifecycleEpoch: 3, accessState: "open", authorityEpoch: 7, policyRevision: 11 };
-	const tickets = new Set<string>();
 	const io = { reads: 0 };
 	const adapters = new m.adapters.AgentToolAdapters({ gatewayOrigins: ["http://gw.example:8700"], protectedRoots: [protectedRoot] });
 	let n = 0;
 	const s: Setup = {
-		root, protectedRoot, memoryRoot, adapters, view, tickets, io,
+		root, protectedRoot, memoryRoot, adapters, view, io,
 		grant: (tool, operations, resources, extra = {}) => ({
 			id: `g${++n}`, agentId: view.agentId, incarnation: view.lifecycleEpoch, authorityEpoch: view.authorityEpoch,
 			toolKey: { sourceKind: tool.sourceKind, ownerId: tool.ownerId, originalName: tool.originalName, registrationDigest: m.catalog.registrationDigest(tool) },
@@ -76,7 +73,6 @@ export function setup(m: Modules): Setup {
 			view, role: "agent", grants, ceiling: null, root, memoryRoot, sessionId: "sess-1",
 			owned: { children: ["child-1"], sessions: ["thr-1"], execs: ["bash-1"] }, attachments: [],
 			resolveProxy: () => null,
-			consumeTicket: (agentId, digest) => tickets.delete(`${agentId}:${digest}`),
 			...extra,
 		}),
 		read: (ctx, path, tool = "read") => adapters.run(ctx, { tool: meta(tool), operation: "read", args: { path } }, async (args, guard) => {
@@ -163,16 +159,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(reason(s.adapters.authorize(ctx, { tool: meta("lsp_rename"), operation: "write", args: { filePath: "notes/a.md" } })), "allow");
 		strictEqual(reason(s.adapters.authorize(ctx, { tool: meta("lsp_rename"), operation: "write", args: { filePath: "other/b.md" } })), "scope_not_granted");
 	} },
-	{ name: "generate_image needs the one-shot ticket for its exact arguments on top of the grant", run: (m) => {
+	{ name: "generate_image runs on its tool grant and provider scope alone; another provider scope denies (BC4: no action ticket)", run: (m) => {
 		const s = setup(m);
 		const ctx = s.ctx([s.grant(meta("generate_image"), ["generate"], ["provider:engine/generate_image"])]);
-		const args = { prompt: "a cat" };
 		const call = (a: Record<string, unknown>) => reason(s.adapters.authorize(ctx, { tool: meta("generate_image"), operation: "generate", args: a }));
-		strictEqual(call(args), "action_ticket_required");
-		s.tickets.add(`${s.view.agentId}:${m.adapters.argsDigest(args)}`);
-		strictEqual(call({ prompt: "a dog" }), "action_ticket_required");
-		strictEqual(call(args), "allow");
-		strictEqual(call(args), "action_ticket_required");
+		strictEqual(call({ prompt: "a cat" }), "allow");
+		strictEqual(call({ prompt: "a cat" }), "allow");
+		strictEqual(call({ prompt: "a dog", output: join(s.root, "other", "c.png") }), "scope_not_granted");
+		const other = s.ctx([s.grant(meta("generate_image"), ["generate"], ["provider:engine/look_at"])]);
+		strictEqual(reason(s.adapters.authorize(other, { tool: meta("generate_image"), operation: "generate", args: { prompt: "a cat" } })), "scope_not_granted");
 	} },
 	{ name: "memory writes stay in the agent's own memory folder", run: (m) => {
 		const s = setup(m);
@@ -308,8 +303,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("tool_search"), ["search_metadata"], [])]), { tool: meta("tool_search"), operation: "search_metadata", args: { query: "x" } })), "allow");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(history, ["search"], [])]), { tool: history, operation: "search", args: { query: "x" } })), "allow");
 		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("todo"), ["self"], ["self:sess-1"])]), { tool: meta("todo"), operation: "self", args: {} })), "allow");
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("relocate_session"), ["relocate"], [])]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "not_grantable");
-		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("computer"), ["observe"], [])]), { tool: meta("computer"), operation: "observe", args: {} })), "adapter_elsewhere");
+		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("relocate_session"), ["relocate"], [])]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "adapter_not_ready");
+		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("computer"), ["observe"], [])]), { tool: meta("computer"), operation: "observe", args: {} })), "adapter_not_ready");
+		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: meta("relocate_session"), operation: "relocate", args: {} })), "adapter_not_ready");
+		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: meta("zgw_aside", "gateway", "gateway"), operation: "read", args: {} })), "adapter_elsewhere");
+		strictEqual(reason(s.adapters.authorize(s.ctx([s.grant(meta("web_search_exa"), ["search"], [])]), { tool: meta("web_search_exa"), operation: "search", args: { query: "x" } })), "not_grantable");
 	} },
 	{ name: "web targets: bad schemes and missing queries are invalid, MCP resources need a named granted server", run: (m) => {
 		const s = setup(m);
@@ -375,7 +373,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const tool = meta("mystery", "extension", "ext-1");
 		const args = { a: 1 };
 		const opaque = s.ctx([s.grant(tool, ["invoke_exact"], [`args:${m.adapters.argsDigest(args)}`])]);
-		s.tickets.add(`ag-1:${m.adapters.argsDigest({ a: 2 })}`);
 		strictEqual(reason(s.adapters.authorize(opaque, { tool, operation: "invoke_exact", args: { a: 2 } })), "scope_not_granted");
 	} },
 	{ name: "covers keeps kinds apart and paths by folder boundary", run: (m) => {

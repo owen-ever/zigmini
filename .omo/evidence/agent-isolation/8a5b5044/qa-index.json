@@ -1,0 +1,396 @@
+{
+ "plan": "agent-isolation-review-20261114",
+ "runId": "8a5b5044",
+ "entries": [
+  {
+   "task": 1,
+   "id": "roles-runtime:RR-03",
+   "scenario": "QA-T01/roles-runtime:RR-03/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A13",
+   "scenario": "QA-T01/tools-permissions:B-A13/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A14",
+   "scenario": "QA-T01/tools-permissions:B-A14/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A19",
+   "scenario": "QA-T01/tools-permissions:B-A19/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A20",
+   "scenario": "QA-T01/tools-permissions:B-A20/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-F01",
+   "scenario": "QA-T01/tools-permissions:B-F01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "collaboration:G01",
+   "scenario": "QA-T01/collaboration:G01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "operator-contracts:H-R06",
+   "scenario": "QA-T01/operator-contracts:H-R06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T074 request_user_input",
+   "scenario": "QA-T01/tool-request_user_input/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T075 tool_search",
+   "scenario": "QA-T01/tool-tool_search/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T078 ask_user_question",
+   "scenario": "QA-T01/tool-ask_user_question/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T079 web_search_exa",
+   "scenario": "QA-T01/tool-web_search_exa/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T087 zgw_work_report",
+   "scenario": "QA-T01/tool-zgw_work_report/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T091 zgw_tool_catalog",
+   "scenario": "QA-T01/tool-zgw_tool_catalog/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T092 zgw_tool_request",
+   "scenario": "QA-T01/tool-zgw_tool_request/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T093 zgw_tool_status",
+   "scenario": "QA-T01/tool-zgw_tool_status/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "T001-T093 (93 declarations)",
+   "scenario": "QA-T01-H/93-declarations",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "X01 x_search; P01-P10",
+   "scenario": "QA-T01-H/conditional-and-provider",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "QA-T01-F",
+   "scenario": "QA-T01-F/same-name-other-owner",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "QA-T01-A",
+   "scenario": "QA-T01-A/mcp-readonly,wildcard,alias,lazy-activation,execution",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": null
+  },
+  {
+   "task": 1,
+   "id": "roles-runtime:RR-03",
+   "scenario": "QA-T01/roles-runtime:RR-03/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A13",
+   "scenario": "QA-T01/tools-permissions:B-A13/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A14",
+   "scenario": "QA-T01/tools-permissions:B-A14/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A19",
+   "scenario": "QA-T01/tools-permissions:B-A19/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-A20",
+   "scenario": "QA-T01/tools-permissions:B-A20/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "tools-permissions:B-F01",
+   "scenario": "QA-T01/tools-permissions:B-F01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "collaboration:G01",
+   "scenario": "QA-T01/collaboration:G01/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "operator-contracts:H-R06",
+   "scenario": "QA-T01/operator-contracts:H-R06/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T074 request_user_input",
+   "scenario": "QA-T01/tool-request_user_input/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T075 tool_search",
+   "scenario": "QA-T01/tool-tool_search/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T078 ask_user_question",
+   "scenario": "QA-T01/tool-ask_user_question/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T079 web_search_exa",
+   "scenario": "QA-T01/tool-web_search_exa/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T087 zgw_work_report",
+   "scenario": "QA-T01/tool-zgw_work_report/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T091 zgw_tool_catalog",
+   "scenario": "QA-T01/tool-zgw_tool_catalog/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T092 zgw_tool_request",
+   "scenario": "QA-T01/tool-zgw_tool_request/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T093 zgw_tool_status",
+   "scenario": "QA-T01/tool-zgw_tool_status/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "T001-T093 (93 declarations)",
+   "scenario": "QA-T01-H/93-declarations",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "X01 x_search; P01-P10",
+   "scenario": "QA-T01-H/conditional-and-provider",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "QA-T01-F",
+   "scenario": "QA-T01-F/same-name-other-owner",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/F.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "id": "QA-T01-A",
+   "scenario": "QA-T01-A/mcp-readonly,wildcard,alias,lazy-activation,execution",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/A.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)",
+   "attempt": 2
+  },
+  {
+   "task": 1,
+   "attempt": 2,
+   "id": "real-registry:E1",
+   "scenario": "QA-T01-H real registry (82 registrations, 6 MCP)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/attempt-2/H.md",
+   "worktreeHead": "8f0255543a7f4eacc8f621e2ed6c4bfc209486e3",
+   "qaCommand": "AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun test test/contract/agent-tool-registry.contract.test.ts",
+   "candidateEngine": "~/.zigmini/omo/5.1.51-zgw.8 (manifest revision 8)"
+  }
+ ]
+}

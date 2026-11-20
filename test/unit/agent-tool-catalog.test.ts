@@ -1,8 +1,14 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import * as adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
+import { GUARDS as T01_GUARDS, gatewayTool, harness, inRegistry, mcpTool, real } from "./agent-isolation-t01.guards.ts";
 import { GUARDS } from "./agent-tool-catalog.guards.ts";
+import { disposeSetups } from "./agent-tool-adapters.guards.ts";
+
+afterAll(disposeSetups);
 
 for (const guard of GUARDS) test(`agent tool catalog guard: ${guard.name}`, () => guard.run(catalog));
+for (const guard of T01_GUARDS) test(`agent isolation guard: ${guard.name}`, () => guard.run({ adapters, catalog }));
 
 const CATALOG_83 = [
 	"read", "grep", "find", "glob", "ls", "edit", "write", "apply_patch", "bash", "powershell", "eval",
@@ -80,6 +86,162 @@ test("a grant for an older schema stays held after restart until reconfirmed, ac
 	const access = { agentId: "a", lifecycleEpoch: 1, accessState: "open" as const, authorityEpoch: 1, policyRevision: 1 };
 	expect(catalog.authorizeTool({ descriptor: now, grant, access, operation: "write", role: "agent" })).toEqual({ decision: "hold", reason: "tool_changed" });
 	expect(catalog.authorizeTool({ descriptor: catalog.describeTool(meta({ v: 1 })), grant, access, operation: "write", role: "agent" })).toEqual({ decision: "allow" });
+});
+
+// tool-inventory.md T001-T093 of the audit (dev cec84975): name, owner, kind, restriction adapter and operations.
+const AUDITED_93: readonly [string, string, string, string, readonly string[]][] = [
+	["read", "builtin/engine", "file_read", "path_scope", ["read", "list"]],
+	["grep", "builtin/engine", "file_read", "path_scope", ["read", "list"]],
+	["find", "builtin/engine", "file_read", "path_scope", ["read", "list"]],
+	["glob", "builtin/engine", "file_read", "path_scope", ["read", "list"]],
+	["ls", "builtin/engine", "file_read", "path_scope", ["read", "list"]],
+	["edit", "builtin/engine", "file_write", "path_scope", ["write"]],
+	["write", "builtin/engine", "file_write", "path_scope", ["write"]],
+	["apply_patch", "builtin/engine", "file_write", "path_scope", ["write"]],
+	["bash", "builtin/engine", "exec", "restricted_exec", ["execute"]],
+	["powershell", "builtin/engine", "exec", "restricted_exec", ["execute"]],
+	["eval", "builtin/engine", "exec", "restricted_exec", ["execute"]],
+	["monitor", "builtin/engine", "exec", "restricted_exec", ["execute"]],
+	["bash_output", "builtin/engine", "exec_control", "owned_exec_handle", ["control_owned"]],
+	["bash_input", "builtin/engine", "exec_control", "owned_exec_handle", ["control_owned"]],
+	["bash_resize", "builtin/engine", "exec_control", "owned_exec_handle", ["control_owned"]],
+	["kill_bash", "builtin/engine", "exec_control", "owned_exec_handle", ["control_owned"]],
+	["web_search", "builtin/engine", "web", "web_origin", ["search"]],
+	["$web_search", "builtin/engine", "web", "web_origin", ["search"]],
+	["webfetch", "builtin/engine", "web", "web_origin", ["fetch"]],
+	["generate_image", "builtin/engine", "media", "media_io", ["generate"]],
+	["read_video", "builtin/engine", "media", "media_io", ["inspect"]],
+	["look_at", "builtin/engine", "media", "media_io", ["inspect"]],
+	["show_html_page", "builtin/engine", "display", "display_surface", ["display"]],
+	["lsp_diagnostics", "builtin/engine", "lsp", "path_scope", ["read"]],
+	["lsp_goto_definition", "builtin/engine", "lsp", "path_scope", ["read"]],
+	["lsp_find_references", "builtin/engine", "lsp", "path_scope", ["read"]],
+	["lsp_symbols", "builtin/engine", "lsp", "path_scope", ["read"]],
+	["lsp_prepare_rename", "builtin/engine", "lsp", "path_scope", ["read"]],
+	["lsp_rename", "builtin/engine", "lsp", "path_scope", ["write"]],
+	["computer", "builtin/engine", "browser", "browser_target", ["observe", "act"]],
+	["omo_browser_bridge", "builtin/engine", "browser", "browser_target", ["observe", "act"]],
+	["omo_desktop_toolkit", "builtin/engine", "browser", "browser_target", ["observe", "act"]],
+	["task", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_send", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_cancel", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_output", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["workflow", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["workpool", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["team_create", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["team_delete", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_create", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_get", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_list", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["task_update", "builtin/engine", "subtask", "owned_child", ["control_owned"]],
+	["thread_create", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_list", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_read", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_send", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_interrupt", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_handoff", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_rename", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_set_model", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_set_reasoning", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_bind", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_unbind", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_rebind", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_bindings", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_report", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_outbox", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_outbox_ack", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["thread_answer", "builtin/engine", "session", "owned_session", ["control_owned"]],
+	["todo", "builtin/engine", "self_state", "self_state", ["self"]],
+	["create_goal", "builtin/engine", "self_state", "self_state", ["self"]],
+	["update_goal", "builtin/engine", "self_state", "self_state", ["self"]],
+	["get_goal", "builtin/engine", "self_state", "self_state", ["self"]],
+	["schedule_wakeup", "builtin/engine", "self_state", "self_state", ["self"]],
+	["schedule_prompt", "builtin/engine", "self_state", "self_state", ["self"]],
+	["onboarding_session_history", "builtin/engine", "memory", "self_identity", ["read_self"]],
+	["onboarding_understand", "builtin/engine", "memory", "self_identity", ["read_self"]],
+	["onboarding_memory_apply", "builtin/engine", "memory", "self_identity", ["write_self"]],
+	["memory", "builtin/engine", "memory", "self_identity", ["write_self"]],
+	["list_relocation_targets", "builtin/engine", "relocation", "relocation_target", ["relocate"]],
+	["relocate_session", "builtin/engine", "relocation", "relocation_target", ["relocate"]],
+	["request_user_input", "builtin/engine", "communication", "metadata_only", ["ask"]],
+	["tool_search", "builtin/engine", "discovery", "metadata_only", ["search_metadata"]],
+	["mcp_list_resources", "builtin/engine", "mcp_resource", "mcp_resource", ["read"]],
+	["mcp_read_resource", "builtin/engine", "mcp_resource", "mcp_resource", ["read"]],
+	["ask_user_question", "builtin/engine", "communication", "metadata_only", ["ask"]],
+	["web_search_exa", "builtin/engine", "web", "not_grantable", ["search"]],
+	["mcp", "builtin/engine", "mcp_proxy", "mcp_proxy", ["invoke"]],
+	["mcp_context7_query-docs", "mcp/context7", "mcp_docs", "web_origin", ["query"]],
+	["mcp_context7_resolve-library-id", "mcp/context7", "mcp_docs", "web_origin", ["query"]],
+	["mcp_grep_app_searchGitHub", "mcp/grep_app", "mcp_docs", "web_origin", ["query"]],
+	["mcp__ast_grep_scan", "mcp/_ast_grep", "mcp_ast", "path_scope", ["read"]],
+	["mcp__ast_grep_search", "mcp/_ast_grep", "mcp_ast", "path_scope", ["read"]],
+	["mcp__ast_grep_rewrite", "mcp/_ast_grep", "mcp_ast", "path_scope", ["write"]],
+	["zgw_work_report", "gateway/gateway", "work_role", "role_only", ["report"]],
+	["zgw_agent_history_search", "gateway/gateway", "agent_history", "own_history", ["search"]],
+	["zgw_attachment_read", "gateway/gateway", "attachment", "attachment_selection", ["read"]],
+	["zgw_aside", "gateway/gateway", "browser", "browser_target", ["read", "view", "list", "open_owned", "navigate", "click", "fill", "close"]],
+	["zgw_tool_catalog", "gateway/gateway", "bootstrap", "metadata_only", ["list_metadata"]],
+	["zgw_tool_request", "gateway/gateway", "bootstrap", "metadata_only", ["request"]],
+	["zgw_tool_status", "gateway/gateway", "bootstrap", "metadata_only", ["status_self"]],
+];
+
+/**
+ * The registration each audited tool has: the real E1 registration (agent-isolation-t01.registry.json, checked against a live
+ * engine by test/contract/agent-tool-registry.contract.test.ts) for the 82 names E1 registers; for the 11 it does not, the
+ * shape their registrar gives them (gateway bridge files with -e; the MCP extension's resource and proxy tools; the
+ * websearch extension's internal Exa provider name).
+ */
+const registered = (name: string, owner: string) => {
+	if (inRegistry(name)) return real(name);
+	if (owner === "gateway/gateway") return gatewayTool({ adapters, catalog }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
+	if (owner.startsWith("mcp/")) {
+		const row = catalog.CATALOG.find((entry) => entry.exposedName === name)!;
+		return mcpTool(row.ownerId, row.originalName);
+	}
+	return harness(name, { type: "object" }, name === "web_search_exa" ? "<builtin:websearch>" : "<builtin:mcp>");
+};
+
+/** The audited names E1 does not register in an isolated session (the rest of the 93 come from its real registry). */
+const NOT_IN_E1 = ["mcp_list_resources", "mcp_read_resource", "web_search_exa", "mcp", "zgw_work_report", "zgw_agent_history_search", "zgw_attachment_read",
+	"zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
+
+test("T01-H: all 93 audited declarations registered from their real origins match the audit's name, owner, class, adapter and operations", () => {
+	expect(AUDITED_93.length).toBe(93);
+	expect(AUDITED_93.filter(([name]) => !inRegistry(name)).map(([name]) => name)).toEqual(NOT_IN_E1);
+	const seen = new Set<string>();
+	for (const [name, owner, kind, adapter, operations] of AUDITED_93) {
+		const info = registered(name, owner);
+		const d = catalog.describeTool(catalog.registrationOf(info));
+		expect({ name, owner: `${d.key.sourceKind}/${d.key.ownerId}`, kind: d.kind as string, adapter: d.restrictionAdapter as string, operations: d.operations, opaque: d.opaque })
+			.toEqual({ name, owner, kind, adapter, operations, opaque: false });
+		seen.add(name);
+	}
+	const contract = catalog.toolContract();
+	expect(contract.filter((row) => !seen.has(row.name)).map((row) => [row.name, row.route])).toEqual([["zgw_merge", "role_only"]]);
+	for (const row of contract) expect(["adapter", "proxy", "role_only", "not_grantable"]).toContain(row.route);
+});
+
+test("T01-H: conditional x_search and provider-native transforms are separate capabilities, never one of the 93", () => {
+	const x = catalog.describeTool(catalog.registrationOf(harness("x_search", { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string)));
+	expect([x.kind, x.effect, x.restrictionAdapter, x.availability, x.opaque, x.adapterReady]).toEqual(["web", "read", "web_origin", "conditional", false, true]);
+	expect(catalog.authorizeTool({ descriptor: x, grant: null, access: { agentId: "a", lifecycleEpoch: 1, accessState: "open", authorityEpoch: 1, policyRevision: 1 }, operation: "search", role: "agent" }))
+		.toEqual({ decision: "deny", reason: "no_grant" });
+	expect(catalog.toolContract().map((row) => row.name)).not.toContain("x_search");
+	const provider = catalog.PROVIDER_CAPABILITIES;
+	expect(provider.map((row) => row.id)).toEqual(["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10"]);
+	const names = new Set(catalog.CATALOG.filter((row) => row.sourceKind === "builtin").map((row) => row.exposedName));
+	for (const row of provider) {
+		expect(names.has(row.logicalTool)).toBe(true);
+		expect([row.availability, row.adapterReady]).toEqual(["provider_native", false]);
+	}
+	expect(provider.find((row) => row.id === "P05")!.logicalTool).toBe("$web_search");
+	expect(provider.find((row) => row.id === "P08")!.logicalTool).toBe("generate_image");
+	expect(provider.find((row) => row.id === "P09")!.logicalTool).toBe("bash");
+});
+
+test("T01: the internal provider registered by the harness is classified and never grantable", () => {
+	const d = catalog.describeTool(catalog.registrationOf(harness("web_search_exa", {}, "<builtin:websearch>")));
+	expect([d.grantable, d.availability, d.restrictionAdapter, d.adapterReady]).toEqual([false, "internal_provider", "not_grantable", false]);
 });
 
 test("a grant for a different agent is never used", () => {
