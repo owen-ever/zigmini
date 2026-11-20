@@ -42,7 +42,9 @@
 ## 7. 전체 시험 (heavy test 슬롯, 깨끗한 환경)
 
 - 1차(합친 트리 `7ec26f6f`): 함께 실행 5411 통과·1 실패(`test/unit/no-legacy-home.test.ts`, 옮긴 허용 목록의 옛 홈 이름 값), 혼자 실행 4개 통과. 운영자 결정 de7dbc76로 이 데이터 파일 한 개만 시험에서 제외했습니다(`16e51b25`).
-- 최종 결과는 8절에 적습니다.
+- 최종(트리 `e3190cc1`, origin/dev `e6872504` 합침): 단위 shared=328 alone=4 failed=none, 계약 shared=95 alone=3 failed=none, 종료 0.
+- 그 뒤 origin/dev가 `d08cbb84`(문서만)로 움직여 합쳤습니다(`2f28045a`). `zigmini merge-check --tested e3190cc1 --target origin/dev`: 종료 0, verdict `docs_only`(파일 2개 모두 문서). 다시 시험하지 않았습니다.
+- 참고: 계약 시험이 추적 중인 `.omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl`을 다시 씁니다(기존 버그 350). 이 변경은 커밋하지 않았습니다.
 
 ## 8. 전체 뮤테이션 (heavy mutation 슬롯, 새 무작위 시드)
 
