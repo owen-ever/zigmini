@@ -985,6 +985,585 @@
     "patchSha256": "d5aae0f9730257c43b52ad241fb9f4c14a0d854f349680e7c918cb1727428d66"
    },
    "note": "zgw_work_report: work role only; an agent grant never raises the role (no card, no exposure)"
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "roles-runtime:RR-01",
+   "scenario": "QA-T03/roles-runtime:RR-01/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#rr-01",
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#new-durable-session"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-H",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (lost answer)",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A new durable session",
+    "test/unit/agent-isolation-t03.guards.ts T03 redelivery"
+   ],
+   "covers": "Only the admitted continuation of the owner input counts as received (admittedInputs 1); a retired/new session cannot take the card (session_mismatch) and the engine refuses a resume for another session (agent_tool_session_mismatch)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "roles-runtime:RR-06",
+   "scenario": "QA-T03/roles-runtime:RR-06/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#route",
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 route",
+    "test/unit/agent-isolation-t03.guards.ts T03 bridge",
+    "test/unit/agent-isolation-t03.test.ts T03 held request"
+   ],
+   "covers": "The signed identity names the native input of the call's turn (bridge); the Hub makes an owner card only for this conversation's owner input, a root reply run or a continuation, else 409 tool_request_origin_unknown. The signature is identity only: delivery still needs the owner allow and the engine's own record.",
+   "notCoveredHere": "Byte/route/nonce tampering and foreign manager refusals are todo 2 (QA-T02/RR-06)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "roles-runtime:RR-07",
+   "scenario": "QA-T03/roles-runtime:RR-07/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (lost answer)",
+    "test/unit/agent-isolation-t03.guards.ts T03 continuation: only an admission of this exact continuation id counts",
+    "test/contract/agent-tool-races.contract.inproc.ts Q05/Q07/Q08 crash points"
+   ],
+   "covers": "A lost resume answer is redelivered as a duplicate of the same admitted continuation id; an answer naming another id is refused; an unknown outcome is reviewed, never re-run.",
+   "notCoveredHere": "Command-level late ACK for work commands: todo 18."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "roles-runtime:RR-14",
+   "scenario": "QA-T03/roles-runtime:RR-14/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A cancelled peer activation",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A U2 arrival",
+    "test/unit/agent-isolation-t03.guards.ts T03 route",
+    "test/unit/agent-isolation-t03.guards.ts T03 store: bindOrigin",
+    "test/unit/agent-isolation-t03.guards.ts T03 binding: the engine-recorded input",
+    "test/unit/agent-isolation-t03.guards.ts T03 fail closed"
+   ],
+   "covers": "A tool request is bound to the native input of its turn: unmappable inputs make no card, an unbound legacy card is never run on the latest owner message, a cancelled peer activation's call starts nothing (pre-change code ran it)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-A13",
+   "scenario": "QA-T03/tools-permissions:B-A13/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.test.ts T03 tool rows T074/T075/T078"
+   ],
+   "covers": "ask_user_question is bootstrap (no card/resume path); request_user_input and tool_search are not bootstrap: they are held, carded, run once and continued once.",
+   "notCoveredHere": "Bootstrap registration itself: todo 1."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-F02",
+   "scenario": "QA-T03/tools-permissions:B-F02/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-aside-hold.contract.test.ts hold -> card -> allow (real bridge, signed native input)",
+    "test/unit/agent-isolation-t03.guards.ts T03 route",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-H"
+   ],
+   "covers": "Authority hold -> agent_tool_operation entry -> execution-end -> request signed with the turn's native input -> owner card bound to that input."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-F03",
+   "scenario": "QA-T03/tools-permissions:B-F03/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#same-call-other-args"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A same call id other args",
+    "test/unit/agent-isolation-t03.guards.ts T03 store: one logical call",
+    "test/contract/agent-tool-races.contract.inproc.ts Q04"
+   ],
+   "covers": "Same logical call + same args = same request; other args = args_conflict; the engine refuses a reused call id with other args; a resent answer reuses its receipt."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-F05",
+   "scenario": "QA-T03/tools-permissions:B-F05/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 deny/cancel",
+    "test/contract/agent-tool-races.contract.inproc.ts Q01/Q03"
+   ],
+   "covers": "Deny/cancel store the owner outcome only: 0 invocations, 0 grants, 0 continuations.",
+   "notCoveredHere": "Collaboration outcome semantics: todo 23."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-F07",
+   "scenario": "QA-T03/tools-permissions:B-F07/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (intent before admission)",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (lost answer)",
+    "test/unit/agent-isolation-t03.guards.ts T03 store: deliveryTarget ... continued"
+   ],
+   "covers": "Execution (invocation), result (result_known) and continuation (queued -> continued with admitted_input_id) are separate durable rows; redelivery never re-runs."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "tools-permissions:B-F08",
+   "scenario": "QA-T03/tools-permissions:B-F08/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-races.contract.inproc.ts Q05/Q07/Q08 crash at after_start/before_execute/after_execute",
+    "test/contract/agent-tool-resume.contract.inproc.ts Q08"
+   ],
+   "covers": "Started without result / lost execute answer = outcome_unknown, reviewed, never re-run.",
+   "notCoveredHere": "Review UI: todo 18."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "runtime-browser:E11",
+   "scenario": "QA-T03/runtime-browser:E11/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-races.contract.inproc.ts Q06",
+    "test/contract/agent-tool-races.contract.inproc.ts Q06/Q12"
+   ],
+   "covers": "A revoke before start gives zero I/O; a call already started is not cut and its result and resume are handled once.",
+   "notCoveredHere": "Browser-specific teardown: todo 18."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "collaboration:G05",
+   "scenario": "QA-T03/collaboration:G05/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md#g05"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 continuation: accepted:false with duplicate:false",
+    "test/unit/agent-isolation-t03.guards.ts T03 continuation: only an admission of this exact continuation id counts",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (lost answer)"
+   ],
+   "covers": "T03 part: an ACK or a bare accepted:false is not consumption; only the engine's admission of the exact continuation id moves the continuation to continued.",
+   "notCoveredHere": "Owner-first priority and peer FIFO claim (idle, native pending 0, ownedInFlight 0) are todo 23 (QA-T23/G05)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "collaboration:G06",
+   "scenario": "QA-T03/collaboration:G06/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#g06"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 redelivery",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A new durable session",
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-A cancelled peer activation",
+    "test/contract/agent-collaboration-tool-permission.contract.test.ts F4-1 (reply run owner card)"
+   ],
+   "covers": "T03 part: an answer resumes only the original execution: the stored result continues in the request's durable session and bound input; another session or a cancelled activation's call is refused.",
+   "notCoveredHere": "Holding only the asking execution while independent work runs is todo 23 (QA-T23/G06)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "collaboration:G07",
+   "scenario": "QA-T03/collaboration:G07/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#g07"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 continuation: ... collaboration request only stores the owner outcome",
+    "test/contract/agent-tool-resume.contract.inproc.ts 292 N6"
+   ],
+   "covers": "A collaboration request's delivery returns stored and never prompts a continuation (292 dispatcher owns it)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "collaboration:G13",
+   "scenario": "QA-T03/collaboration:G13/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/F.md#g13"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-origin.contract.inproc.ts QA-T03-F (lost answer): repeated result returns the same continuation, repeated execute returns the stored result"
+   ],
+   "covers": "T03 part: after settle the same stored representation (same resultRef) is re-delivered once; nothing re-runs.",
+   "notCoveredHere": "Flagged text/page review before release is todo 23 (QA-T23/G13)."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "operator-contracts:H-R02",
+   "scenario": "QA-T03/operator-contracts:H-R02/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/contract/agent-tool-races.contract.inproc.ts Q01/Q03 (free text and generic confirm refused)"
+   ],
+   "covers": "Only an owner answer with the proposal digest creates a grant; free text and generic confirm are refused (tool_grant_response_required).",
+   "notCoveredHere": "WS action surfaces: todo 25."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "operator-contracts:H-R04",
+   "scenario": "QA-T03/operator-contracts:H-R04/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#deny-cancel"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 deny/cancel",
+    "test/contract/agent-tool-races.contract.inproc.ts Q06/Q12"
+   ],
+   "covers": "Deny/cancel create no execution or grant; a revoke after start does not undo the started call.",
+   "notCoveredHere": "Operator revoke UI: todo 26."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T074",
+   "scenario": "QA-T03/tool-request_user_input/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.test.ts T03 tool rows T074/T075/T078"
+   ],
+   "covers": "request_user_input with its catalog key: held card bound to the owner input, run once, continued once; other args = binding_refused args_mismatch, 0 execute.",
+   "notCoveredHere": "Unit level (production deliverer + real Store + t03-shaped inspection). The real builtin adapter is not loaded in the --no-extensions engine fixture; registration is todo 1."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T075",
+   "scenario": "QA-T03/tool-tool_search/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.test.ts T03 tool rows T074/T075/T078"
+   ],
+   "covers": "tool_search with its catalog key: same as T074.",
+   "notCoveredHere": "Unit level; real adapter not loaded in the engine fixture; registration is todo 1."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T078",
+   "scenario": "QA-T03/tool-ask_user_question/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md#tool-rows"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.test.ts T03 tool rows T074/T075/T078"
+   ],
+   "covers": "ask_user_question is bootstrap: no card, delivery or continuation path exists for it (asserted on the catalog contract).",
+   "notCoveredHere": "Registration and its own answer flow: todo 1."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T091",
+   "scenario": "QA-T03/tool-zgw_tool_catalog/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 bridge"
+   ],
+   "covers": "The catalog tool reads policy through the bridge signer, which now signs the native input of the call's turn.",
+   "notCoveredHere": "Catalog content: todo 1."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T092",
+   "scenario": "QA-T03/tool-zgw_tool_request/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/A.md#bridge"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.test.ts T03 held request",
+    "test/unit/agent-isolation-t03.guards.ts T03 binding: a held call matches only its own card input; a zgw_tool_request card matches only its own held status call",
+    "test/unit/agent-isolation-t03.guards.ts T03 bridge"
+   ],
+   "covers": "A zgw_tool_request card names the winning registration key, is signed with the native input, and delivery runs only its own held zgw_tool_status call."
+  },
+  {
+   "task": 3,
+   "attempt": 2,
+   "id": "T093",
+   "scenario": "QA-T03/tool-zgw_tool_status/{H,F,A}",
+   "evidence": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-3/attempt-2/H.md"
+   ],
+   "worktreeHead": "cf3f5deda30ac8087d808d38b8e93baca61b6599",
+   "qaCommand": "bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts",
+   "unitCommand": "bun test test/unit/agent-isolation-t03.test.ts",
+   "candidateEngine": {
+    "source": "~/.zigmini/omo/5.1.51-zgw.8",
+    "baselineManifestSha256": "19911ca33b9c6aa3c749b5ebf8bf30a81e165ca3b321d779c2adeaf642b81eb0",
+    "candidateManifestSha256": "7645e6615282859b2b6d8d372c84797fdefd5baaa5a71d48c67e23804c5f9c63",
+    "patch": "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+    "patchSha256": "f7f7d7f3c8b2dabf51698eca5f261e746bd7fcec62647ec85ffd79720dd98bae"
+   },
+   "tests": [
+    "test/unit/agent-isolation-t03.guards.ts T03 binding: ... zgw_tool_request card matches only its own held status call"
+   ],
+   "covers": "The held zgw_tool_status call of a zgw_tool_request card is the only call that card can run.",
+   "notCoveredHere": "Status content: todo 1."
   }
  ]
 }

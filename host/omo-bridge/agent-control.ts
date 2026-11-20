@@ -18,7 +18,7 @@ import { agentToolOperationId } from "../../src/agent/tool-delivery.ts";
 import { authorizeTool, describeTool, heldToolRequest, registrationOf, toolContract, type EngineToolInfo } from "../../src/agent/tool-catalog.ts";
 import type { ToolDescriptor } from "../../src/agent/tool-permission-types.ts";
 import { ASIDE_DESCRIPTION, ASIDE_PARAMETERS, ASIDE_TOOL, asideAccount, asideCallDecision, asideGrantedOperations, asidePermits, heldOperation } from "./agent-aside-tool.ts";
-import { registerToolRequest, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
+import { registerToolRequest, signedToolContext, TOOL_REQUEST_RULES, TOOL_REQUEST_TOOLS } from "./agent-tool-request.ts";
 import { agentNamePrompt, agentNicknamePrompt, readAgentPromptName, readPromptProfile, type PromptProfile } from "../../src/profile-prompt.ts";
 
 type Entry = { readonly type: string; readonly customType?: string; readonly data?: Record<string, unknown> };
@@ -246,7 +246,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 	// Signed /internal/agent-tools call for one tool call; the identity comes from the Hub bind, never from the model.
 	const gateway = (route: AgentToolRoute, toolCallId: string, body: unknown): Promise<unknown> => {
 		const peer = route === "request" ? collaborationToolCard(collaboration) : null;
-		const context = toolBinding.context(toolCallId, `agent-tool-input:${toolCallId}`, peer?.activationId ?? null);
+		const context = signedToolContext(toolBinding, toolCallId, peer?.activationId ?? null);
 		if (!context) throw new Error("agent_tool_unbound");
 		return agentToolGatewayClient({ context: () => context, base: gatewayBase(),
 			token: () => readFileSync(runtimePaths().omoTokenFile, "utf8").trim() })

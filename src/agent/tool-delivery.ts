@@ -3,8 +3,9 @@
  * process, so it lives under src/ (the Docker image and the packaged gateway ship src/ without host/).
  *
  * - enginePolicy: the exact policy the engine applies (zgw.agent_tool_policy). Blocked access or no grant never allows.
- * - deliverGrantedOperation: policy ACK -> reserve -> start CAS -> one engine execute -> stored result -> one resume.
- *   A start without a result, a lost execute response and outcome_unknown are never executed again (C5).
+ * - deliverGrantedOperation: binding check -> policy ACK -> reserve -> start CAS -> one engine execute -> stored result -> one resume.
+ *   A start without a result, a lost execute response and outcome_unknown are never executed again (C5). The held call must be the
+ *   card's call in the card's durable session and on the active branch, and the input that turn consumed is bound first (BC10).
  *   A collaboration request only stores the owner outcome; the 292 dispatcher owns that continuation (292 N6).
  * - authorizeRecipientTool: the recipient check 292 calls at start/dispatch/helper start and final release.
  *   Sender grants never transfer: only the recipient's own active grant of the current epoch counts.
@@ -133,6 +134,11 @@ export interface LedgerInvocation {
 /** The gateway ledger, in process (Store) or over the signed internal routes. */
 export interface AgentToolLedgerPort {
 	invocation(id: string): LedgerInvocation | null | Promise<LedgerInvocation | null>;
+	/**
+	 * BC10: binds an unbound request to the native input the engine recorded for the held call (Store.bindOrigin). False when this
+	 * conversation cannot map that input to an owner message or continuation, or the request is bound to another input; nothing starts then.
+	 */
+	bindOrigin(invocationId: string, clientInputId: string): boolean | Promise<boolean>;
 	policy(agentId: string): AgentPolicyRead | Promise<AgentPolicyRead>;
 	/** The engine's ACK of `revision`: a one-step revision ACK, or (with `ack.phase`) a managed session's install ACK. */
 	policyAck(revision: number, ack?: PolicyAck): void | Promise<void>;
@@ -154,13 +160,58 @@ export interface PolicyAck {
 	readonly phase?: "installed" | "active";
 	readonly duplicate?: boolean;
 }
+/**
+ * Agent isolation todo 3: the engine's record of one held call (zgw.agent_tool_inspect). `origin` is the user input the turn that made
+ * the call consumed (walked from the held entry on the session tree), `onBranch` whether the held entry is on the active branch.
+ * A session that holds no such call answers its own `sessionId` with state "unknown" and nothing else.
+ */
+export interface HeldOperation {
+	readonly operationId: string;
+	readonly toolCallId: string;
+	readonly toolName: string;
+	readonly input: unknown;
+	readonly sessionId: string;
+	readonly onBranch: boolean;
+	readonly origin: { readonly clientInputId?: string; readonly userEntryId: string; readonly assistantEntryId: string } | null;
+	readonly state: "held" | "started" | "result_known" | "unknown";
+	readonly continuationId?: string;
+}
+/** What the engine re-checks at the execution point before it runs the held call (zgw.agent_tool_execute `expect`). */
+export interface OperationExpectation { readonly toolCallId: string; readonly input: unknown; readonly clientInputId: string }
+/** The request a delivery stays bound to (Store.deliveryTarget `binding`). */
+export interface DeliveryBinding {
+	/** The native tool call the card was signed for (the request's source tool call). */
+	readonly toolCallId: string;
+	/** The card's tool (its ToolKey originalName). */
+	readonly toolName: string;
+	readonly args: unknown;
+	readonly durableSessionId: string;
+	/** The native input the request is bound to; null only for a card an earlier gateway wrote, which delivery must bind first. */
+	readonly originClientInputId: string | null;
+}
+/** What the production deliverer delivers: the execution's operation, conversation and session, and the request it stays bound to. */
+export interface DeliveryTarget {
+	readonly invocationId: string;
+	readonly operationId: string;
+	readonly agentId: string;
+	readonly convId: string;
+	readonly durableSessionId: string;
+	readonly collaboration: boolean;
+	readonly binding: DeliveryBinding;
+}
+/** Why delivery refused to start or continue a held call: the engine's record is not the card's call from the card's input (BC10). */
+export type BindingRefusal = "inspection_invalid" | "session_mismatch" | "operation_unknown" | "tool_call_mismatch" | "branch_mismatch" | "args_mismatch"
+	| "origin_unknown" | "origin_unbound" | "origin_mismatch";
+
 /** The engine's host-only RPC commands (item 3 patch). */
 export interface AgentToolEnginePort {
 	policy(policy: EnginePolicy): Promise<PolicyAck>;
 	/** A managed session's trusted activate of an install ACK the Hub stored (zgw.agent_tool_activate). */
 	activate?(ack: PolicyAck): Promise<PolicyAck>;
-	execute(operationId: string): Promise<{ executed: boolean; state: string; result?: unknown }>;
-	resume(operationId: string, continuationId: string): Promise<{ accepted: boolean; duplicate: boolean }>;
+	inspect(operationId: string): Promise<HeldOperation>;
+	execute(operationId: string, expectation?: OperationExpectation): Promise<{ executed: boolean; state: string; result?: unknown }>;
+	/** With `expectation`, the engine refuses a continuation in any other durable session (a fork that copied the entries included). */
+	resume(operationId: string, continuationId: string, expectation?: { readonly sessionId: string }): Promise<{ accepted: boolean; duplicate: boolean }>;
 	/** agent-control exposes the granted schemas only after the ACK (zgw.agent_tool_tools). */
 	expose?(revision: number, names: readonly string[]): Promise<unknown>;
 }
@@ -168,6 +219,10 @@ export interface AgentToolEnginePort {
 export type DeliveryOutcome =
 	| { readonly state: "resumed" | "duplicate"; readonly continuationId: string }
 	| { readonly state: "stored"; readonly continuationId: string }
+	/** The engine answered neither an admission nor a duplicate of it: the continuation stays pending (never a duplicate success). */
+	| { readonly state: "continuation_refused"; readonly continuationId: string }
+	/** Nothing started: the engine's held call is not proven to be the card's call from the card's input. The execution stays ready. */
+	| { readonly state: "binding_refused"; readonly reason: BindingRefusal }
 	| { readonly state: "cancelled"; readonly reason: string }
 	| { readonly state: "policy_unacknowledged"; readonly revision: number }
 	| { readonly state: "outcome_unknown"; readonly reason: "started_without_result" | "execute_response_lost" | "engine_unknown" }
@@ -178,7 +233,7 @@ export type DeliveryOutcome =
  * install ACK, then the trusted activate of exactly that install, then its activate ACK (BC2). True only when the engine ACKed
  * this revision (and, managed, activated the same digest and binding) and every record was written.
  */
-async function applyEnginePolicy(engine: AgentToolEnginePort, policy: EnginePolicy, record: {
+async function applyEnginePolicy(engine: Pick<AgentToolEnginePort, "policy" | "activate">, policy: EnginePolicy, record: {
 	readonly installed: (ack: PolicyAck) => unknown; readonly active?: (ack: PolicyAck) => unknown }): Promise<boolean> {
 	const ack = await engine.policy(policy);
 	if (ack.revision !== policy.revision) return false;
@@ -193,13 +248,57 @@ async function applyEnginePolicy(engine: AgentToolEnginePort, policy: EnginePoli
 
 export const resultRef = (result: unknown) => `sha256:${createHash("sha256").update(JSON.stringify(result ?? null)).digest("hex")}`;
 
+const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical)
+	: value !== null && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical((value as Record<string, unknown>)[key])]))
+		: value;
+const sameJson = (left: unknown, right: unknown) => JSON.stringify(canonical(left ?? null)) === JSON.stringify(canonical(right ?? null));
+/** host/omo-bridge/agent-tool-request.ts records a zgw_tool_request call as a held call of this tool with input `{ tool }`. */
+const REQUEST_STATUS_TOOL = "zgw_tool_status";
+
+/**
+ * BC10: the held call is the call the card approved: the same input, or (a zgw_tool_request card) its own held status call `{ tool }`
+ * for the requested tool. Anything else is another call, whatever its id.
+ */
+export function heldInputMatches(held: Pick<HeldOperation, "toolName" | "input">, card: { readonly toolName: string; readonly args: unknown }): boolean {
+	if (sameJson(held.input, card.args)) return true;
+	const tool = (card.args as { tool?: unknown } | null)?.tool;
+	return held.toolName === REQUEST_STATUS_TOOL && typeof tool === "string" && tool === card.toolName && sameJson(held.input, { tool });
+}
+
+type Refusal = { readonly state: "binding_refused"; readonly reason: BindingRefusal };
+const HELD_STATES: readonly unknown[] = ["held", "started", "result_known", "unknown"];
+/**
+ * BC10, before anything starts or continues, and fail closed: the engine's held call must be the card's operation and tool call in the
+ * card's durable session, on the active branch, with the approved input, made in a turn whose input carried a native id. That id must
+ * be the one the card is bound to, or (a card an earlier gateway wrote) one the ledger binds now; an id this conversation cannot map
+ * is refused. An answer that is not an inspection is refused too. Returns what the engine re-checks at execution, or the refusal.
+ */
+async function bindHeldOperation(engine: AgentToolEnginePort, ledger: AgentToolLedgerPort,
+	input: { readonly invocationId: string; readonly operationId: string; readonly binding: DeliveryBinding }): Promise<OperationExpectation | Refusal> {
+	const { binding } = input;
+	const refuse = (reason: BindingRefusal): Refusal => ({ state: "binding_refused", reason });
+	const held: Partial<HeldOperation> | null = await engine.inspect(input.operationId);
+	if (typeof held?.sessionId !== "string" || !HELD_STATES.includes(held.state) || typeof held.onBranch !== "boolean") return refuse("inspection_invalid");
+	if (held.sessionId !== binding.durableSessionId) return refuse("session_mismatch");
+	if (held.state === "unknown") return refuse("operation_unknown");
+	if (typeof held.operationId !== "string" || typeof held.toolCallId !== "string" || typeof held.toolName !== "string") return refuse("inspection_invalid");
+	if (held.operationId !== input.operationId || held.toolCallId !== binding.toolCallId) return refuse("tool_call_mismatch");
+	if (!held.onBranch) return refuse("branch_mismatch");
+	if (!heldInputMatches({ toolName: held.toolName, input: held.input }, binding)) return refuse("args_mismatch");
+	if (held.origin === null || typeof held.origin !== "object") return refuse("origin_unknown");
+	const clientInputId = held.origin.clientInputId;
+	if (typeof clientInputId !== "string") return refuse("origin_unbound");
+	if (binding.originClientInputId !== null ? binding.originClientInputId !== clientInputId : !(await ledger.bindOrigin(input.invocationId, clientInputId))) return refuse("origin_mismatch");
+	return { toolCallId: held.toolCallId, input: held.input, clientInputId };
+}
+
 /**
  * Runs one granted operation at most once and continues the original work at most once. Calling it again after a
  * success only re-delivers the stored continuation (the engine deduplicates by continuation id); nothing re-runs.
  */
 export async function deliverGrantedOperation(
 	ports: { ledger: AgentToolLedgerPort; engine: AgentToolEnginePort },
-	input: { invocationId: string; operationId: string; generation: number; collaboration: boolean },
+	input: { invocationId: string; operationId: string; generation: number; collaboration: boolean; binding: DeliveryBinding },
 ): Promise<DeliveryOutcome> {
 	const { ledger, engine } = ports;
 	const current = await ledger.invocation(input.invocationId);
@@ -210,6 +309,8 @@ export async function deliverGrantedOperation(
 	}
 	if (current.state === "started") return { state: "outcome_unknown", reason: "started_without_result" };
 	if (current.state !== "ready" && current.state !== "reserved") return { state: "not_deliverable", reason: current.state };
+	const expectation = await bindHeldOperation(engine, ledger, input);
+	if ("state" in expectation) return expectation;
 	// Grant first, then the engine's ACK of that exact revision (managed: install, its record, activate), then the start CAS (C4 steps 3-5, C5).
 	const { view, grants, mode } = await ledger.policy(current.agentId);
 	const policy = enginePolicy(view, grants, mode);
@@ -229,31 +330,41 @@ export async function deliverGrantedOperation(
 	if (started.state === "cancelled") return { state: "cancelled", reason: started.reason };
 	let executed: Awaited<ReturnType<AgentToolEnginePort["execute"]>>;
 	try {
-		executed = await engine.execute(input.operationId);
+		executed = await engine.execute(input.operationId, expectation);
 	} catch {
 		// The request may have run. A lost answer is never a reason to run again; the row stays started for review.
 		return { state: "outcome_unknown", reason: "execute_response_lost" };
 	}
-	const state = executed.state === "succeeded" ? "succeeded" : executed.state === "failed" || executed.state === "not_granted" ? "failed" : "outcome_unknown";
+	// not_granted and binding_mismatch: the engine refused before running anything, so the stored result is that refusal.
+	const state = executed.state === "succeeded" ? "succeeded"
+		: executed.state === "failed" || executed.state === "not_granted" || executed.state === "binding_mismatch" ? "failed" : "outcome_unknown";
 	const { continuationId } = await ledger.result(input.invocationId, input.generation, { state, resultRef: resultRef(executed.result ?? executed.state) });
 	if (state === "outcome_unknown") return { state: "outcome_unknown", reason: "engine_unknown" };
 	return continueOnce(engine, input, continuationId);
 }
 
-async function continueOnce(engine: AgentToolEnginePort, input: { operationId: string; collaboration: boolean }, continuationId: string): Promise<DeliveryOutcome> {
+async function continueOnce(engine: AgentToolEnginePort, input: { operationId: string; collaboration: boolean; binding: DeliveryBinding }, continuationId: string): Promise<DeliveryOutcome> {
 	// 292 N6: the collaboration continuation belongs to the 292 dispatcher alone; 294 does not prompt.
 	if (input.collaboration) return { state: "stored", continuationId };
-	const resumed = await engine.resume(input.operationId, continuationId);
-	return { state: resumed.accepted ? "resumed" : "duplicate", continuationId };
+	// BC10: a stored result continues only in the durable session that holds the request, never in a new or forked one.
+	const resumed = await engine.resume(input.operationId, continuationId, { sessionId: input.binding.durableSessionId });
+	// BC10: only an admission (or the engine's repeat of the same admitted continuation) continues the work; a bare refusal is no duplicate.
+	if (resumed.duplicate) return { state: "duplicate", continuationId };
+	if (resumed.accepted) return { state: "resumed", continuationId };
+	return { state: "continuation_refused", continuationId };
 }
 
 /**
  * The engine answers an accepted continuation through its prompt admission (`{disposition, clientInputId, admission?}`,
- * connection-handler.js zgw.agent_tool_resume -> handleClientInput), not with `accepted`; only a repeat of the same
- * continuation answers `{accepted:false, duplicate:true}`. Anything else is not an answer the delivery can classify.
+ * connection-handler.js zgw.agent_tool_resume -> handleClientInput), not with `accepted`; a repeat of a continuation the durable
+ * client admissions already hold answers `{accepted:false, duplicate:true, admission}`. With `continuationId`, an answer that names
+ * another admitted input (admission.clientMessageId or clientInputId) is refused: it is not this continuation's admission.
+ * Anything else is not an answer the delivery can classify.
  */
-export function resumeAnswer(answer: unknown): { accepted: boolean; duplicate: boolean } {
-	const value = answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown } | null | undefined;
+export function resumeAnswer(answer: unknown, continuationId?: string): { accepted: boolean; duplicate: boolean } {
+	const value = answer as { accepted?: unknown; duplicate?: unknown; disposition?: unknown; clientInputId?: unknown; admission?: { clientMessageId?: unknown } | null } | null | undefined;
+	const named = typeof value?.admission?.clientMessageId === "string" ? value.admission.clientMessageId : typeof value?.clientInputId === "string" ? value.clientInputId : undefined;
+	if (continuationId !== undefined && named !== undefined && named !== continuationId) throw new Error("agent_tool_resume_admission_mismatch");
 	if (value?.duplicate === true) return { accepted: false, duplicate: true };
 	if (value?.accepted === false) return { accepted: false, duplicate: false };
 	if (value?.accepted === true || typeof value?.disposition === "string") return { accepted: true, duplicate: false };
@@ -265,8 +376,11 @@ export function engineCommands(command: (type: string, params: Record<string, un
 	return {
 		policy: async (policy) => command("zgw.agent_tool_policy", { policy: withSessionBaseline(policy) }) as Promise<PolicyAck>,
 		activate: async (ack) => command("zgw.agent_tool_activate", { revision: ack.revision, digest: ack.digest }) as Promise<PolicyAck>,
-		execute: async (operationId) => command("zgw.agent_tool_execute", { operationId }) as Promise<{ executed: boolean; state: string; result?: unknown }>,
-		resume: async (operationId, continuationId) => resumeAnswer(await command("zgw.agent_tool_resume", { operationId, continuationId })),
+		inspect: async (operationId) => command("zgw.agent_tool_inspect", { operationId }) as Promise<HeldOperation>,
+		execute: async (operationId, expectation) => command("zgw.agent_tool_execute", { operationId, ...(expectation === undefined ? {} : { expect: expectation }) }) as
+			Promise<{ executed: boolean; state: string; result?: unknown }>,
+		resume: async (operationId, continuationId, expectation) =>
+			resumeAnswer(await command("zgw.agent_tool_resume", { operationId, continuationId, ...(expectation === undefined ? {} : { expect: expectation }) }), continuationId),
 		expose: async (revision, names) => command("extension_request", { name: "zgw.agent_tool_tools", data: { revision, names } }),
 	};
 }
@@ -347,7 +461,8 @@ export type SessionPolicyOutcome =
  * agent's policy also allows its pre-294 tools by name (C9), so only a new tool is held.
  */
 export async function pushSessionPolicy(
-	ports: { ledger: Pick<DeliveryLedger, "policyGrants" | "ackPolicy" | "installPolicy" | "activatePolicy"> & { mode(agentId: string): "legacy" | "managed" }; engine: AgentToolEnginePort },
+	ports: { ledger: Pick<DeliveryLedger, "policyGrants" | "ackPolicy" | "installPolicy" | "activatePolicy"> & { mode(agentId: string): "legacy" | "managed" };
+		engine: Pick<AgentToolEnginePort, "policy" | "activate" | "expose"> },
 	input: { agentId: string; durableSessionId: string },
 ): Promise<SessionPolicyOutcome> {
 	const { ledger } = ports;
@@ -369,7 +484,9 @@ export async function pushSessionPolicy(
 
 /** The ledger calls the production deliverer uses (src/agent/tool-permissions.ts AgentToolPermissionStore). */
 export interface DeliveryLedger {
-	deliveryTarget(invocationId: string): { invocationId: string; operationId: string; agentId: string; convId: string; durableSessionId: string; collaboration: boolean } | null;
+	/** The execution's operation, conversation and session, and (BC10) the request it is bound to: its tool call, card and native input. */
+	deliveryTarget(invocationId: string): DeliveryTarget | null;
+	bindOrigin(invocationId: string, clientInputId: string): boolean;
 	readyInvocations(convId: string): string[];
 	invocation(id: string): LedgerInvocation | null;
 	policyGrants(agentId: string): AgentPolicyRead;
@@ -413,7 +530,8 @@ export function createAgentToolDeliverer(deps: {
 		flying.add(invocationId);
 		try {
 			const outcome = await deliverOnce(invocationId, target, command);
-			// C4: the accepted (or already held) continuation is persisted, so a restart never delivers it again.
+			// C4/BC10: the admitted continuation (or the engine's repeat of that admission) is persisted with its exact id, so a restart
+			// never delivers it again; a refused one stays pending.
 			if (outcome.state === "resumed" || outcome.state === "duplicate") deps.ledger.continued(outcome.continuationId);
 			if (outcome.state === "outcome_unknown") deps.review?.(invocationId, outcome.reason);
 			return outcome;
@@ -428,6 +546,7 @@ export function createAgentToolDeliverer(deps: {
 			engine: engineCommands(command),
 			ledger: {
 				invocation: (id) => ledger.invocation(id),
+				bindOrigin: (id, clientInputId) => ledger.bindOrigin(id, clientInputId),
 				policy: (agentId) => ledger.policyGrants(agentId),
 				policyAck: (revision, ack) => {
 					if (ack === undefined) ledger.ackPolicy(target.durableSessionId, target.agentId, revision);
@@ -440,7 +559,7 @@ export function createAgentToolDeliverer(deps: {
 				start: (id, generation) => ledger.start(id, generation, { durableSessionId: target.durableSessionId }),
 				result: (id, generation, outcome) => ledger.result(id, generation, outcome),
 			},
-		}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false });
+		}, { invocationId, operationId: target.operationId, generation: deps.generation, collaboration: false, binding: target.binding });
 	};
 	/**
 	 * When the conversation's session opens: every execution still owed a delivery (ready, a dead reservation, a stored

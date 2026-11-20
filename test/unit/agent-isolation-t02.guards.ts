@@ -327,8 +327,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				policyActive: (ack: { phase?: string }) => { calls.push(["active", ack.phase]); },
 				reserve: () => { calls.push("reserve"); }, start: () => { calls.push("start"); return { state: "cancelled" as const, reason: "fixture_stop" }; },
 				result: () => { calls.push("result"); return { continuationId: "c" }; } };
-			const out = await m.delivery.deliverGrantedOperation({ ledger, engine: m.delivery.engineCommands(m.delivery.boundEngineCommand(command, BINDING)) },
-				{ invocationId: "i", operationId: "agent-op:t", generation: 1, collaboration: false });
+			// Agent isolation todo 3: the held call is the card's call from the card's input (the t03 engine's inspection), so the policy steps run.
+			const held = { operationId: "agent-op:t", toolCallId: "t", toolName: "edit", input: null, sessionId: "session-a", onBranch: true, state: "held",
+				origin: { clientInputId: "input-t", userEntryId: "u", assistantEntryId: "a" } };
+			const inspected = async (type: string, params: Record<string, unknown>) => type === "zgw.agent_tool_inspect" ? held : command(type, params);
+			const out = await m.delivery.deliverGrantedOperation({ ledger: { ...ledger, bindOrigin: () => true }, engine: m.delivery.engineCommands(m.delivery.boundEngineCommand(inspected, BINDING)) },
+				{ invocationId: "i", operationId: "agent-op:t", generation: 1, collaboration: false,
+					binding: { toolCallId: "t", toolName: "edit", args: null, durableSessionId: "session-a", originClientInputId: "input-t" } });
 			return { out, calls };
 		};
 		const other = engine(m, { install: (s) => ({ revision: 3, digest: m.delivery.enginePolicyDigest(s.params.policy as never), binding: sha("gen-old"), phase: "installed" }) });

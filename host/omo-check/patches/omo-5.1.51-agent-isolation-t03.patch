@@ -1,0 +1,212 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -1395,6 +1395,12 @@
+         // Held: record the exact call once and end this tool call with one pending result.
+         // The native toolCall is not kept open; the host continues the logical work later.
+         let pending = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
++        // zigmini agent isolation todo 3: a call that reuses this provider call id with other input, or from another assistant
++        // message, is another call; it never takes the held call's request (and so never its approval).
++        if (pending !== undefined && (!isDeepStrictEqual(pending.data.input, args) ||
++            this._agentToolOrigin(this.sessionManager.getLeafId(), toolCall.id)?.assistantEntryId !== this._agentToolOrigin(pending.parentId, toolCall.id)?.assistantEntryId)) {
++            return { block: true, reason: "agent_tool_denied: agent_tool_call_reused" };
++        }
+         if (pending === undefined) {
+             const { requestId } = requestExternalToolStart(this.sessionManager, call);
+             const data = { operationId, requestId, toolName: toolCall.name, toolCallId: toolCall.id, input: args, path: call.path, ...(call.identity === undefined ? {} : { identity: call.identity }) };
+@@ -1410,6 +1416,73 @@
+         return this.sessionManager
+             .getEntries()
+             .find((entry) => entry.type === "custom" && entry.customType === customType && entry.data?.[field] === key);
++    }
++    /**
++     * zigmini agent isolation todo 3: where a call came from. Walks from `startId` toward the root to the assistant message that
++     * made `toolCallId`, then on to the user input that turn consumed. Undefined when the call is not on that path.
++     */
++    _agentToolOrigin(startId, toolCallId) {
++        let assistantEntryId;
++        const seen = new Set();
++        let id = startId ?? null;
++        while (id !== null && !seen.has(id)) {
++            seen.add(id);
++            const entry = this.sessionManager.getEntry(id);
++            if (entry === undefined)
++                return undefined;
++            const message = entry.type === "message" ? entry.message : undefined;
++            if (assistantEntryId === undefined) {
++                if (message?.role === "assistant" && Array.isArray(message.content) &&
++                    message.content.some((part) => part?.type === "toolCall" && part.id === toolCallId))
++                    assistantEntryId = entry.id;
++                else if (message?.role === "user")
++                    return undefined;
++            }
++            else if (message?.role === "user") {
++                return { assistantEntryId, userEntryId: entry.id, ...(typeof message.clientInputId === "string" ? { clientInputId: message.clientInputId } : {}) };
++            }
++            id = entry.parentId ?? null;
++        }
++        return undefined;
++    }
++    /** A held operation's binding: its native call, the input its turn consumed, this session and whether it is on the active branch. */
++    _agentToolBinding(operation) {
++        return {
++            toolCallId: operation.data.toolCallId,
++            origin: this._agentToolOrigin(operation.parentId, operation.data.toolCallId) ?? null,
++            sessionId: this.sessionManager.getSessionId(),
++            onBranch: this.sessionManager.getBranch().some((entry) => entry.id === operation.id),
++        };
++    }
++    /** Why `expect` (the host's approved call) is not this held operation, or undefined when it is. */
++    _agentToolBindingMismatch(operation, binding, expect) {
++        if (expect === undefined || expect === null)
++            return undefined;
++        if (expect.toolCallId !== operation.data.toolCallId)
++            return "agent_tool_call_mismatch";
++        if (!isDeepStrictEqual(expect.input, operation.data.input))
++            return "agent_tool_input_mismatch";
++        if (typeof expect.clientInputId !== "string" || expect.clientInputId !== binding.origin?.clientInputId)
++            return "agent_tool_origin_mismatch";
++        if (!binding.onBranch)
++            return "agent_tool_branch_mismatch";
++        return undefined;
++    }
++    /**
++     * The host's read of one held operation: its call, recorded input, binding and progress. Nothing is run or written. A session
++     * that holds no such operation answers only its own id, so the host can tell another session from a missing call.
++     */
++    inspectAgentToolOperation(operationId) {
++        const operation = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
++        if (operation === undefined)
++            return { operationId, sessionId: this.sessionManager.getSessionId(), onBranch: false, origin: null, state: "unknown" };
++        const resume = this._findAgentToolEntry(AGENT_TOOL_RESUME_ENTRY, operationId);
++        const state = this._findAgentToolEntry(AGENT_TOOL_RESULT_ENTRY, operationId) !== undefined ? "result_known"
++            : this._agentToolRunning?.has(operationId) || this._findAgentToolEntry(AGENT_TOOL_STARTED_ENTRY, operationId) !== undefined ? "started" : "held";
++        return {
++            operationId, toolName: operation.data.toolName, input: operation.data.input, ...this._agentToolBinding(operation), state,
++            ...(resume === undefined ? {} : { continuationId: resume.data.continuationId }),
++        };
+     }
+     /**
+      * Run a held operation exactly once through the common tool pipeline (preflight included).
+@@ -1418,6 +1491,14 @@
+      */
+     async executeAgentToolOperation(operationId, options = {}) {
+         const stored = this._findAgentToolEntry(AGENT_TOOL_RESULT_ENTRY, operationId);
++        // zigmini agent isolation todo 3: the host's approved call (`expect`) must be this held call, its input and origin, on this branch.
++        const held = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
++        if (held !== undefined) {
++            const binding = this._agentToolBinding(held);
++            const mismatch = this._agentToolBindingMismatch(held, binding, options.expect);
++            if (mismatch !== undefined)
++                return { operationId, executed: false, state: "binding_mismatch", reason: mismatch, ...binding };
++        }
+         if (stored !== undefined)
+             return { operationId, executed: false, state: stored.data.isError ? "failed" : "succeeded", result: stored.data.result };
+         const operation = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
+@@ -1457,31 +1538,38 @@
+         }
+     }
+     /**
+-     * Accept one managed continuation for a stored result. The same continuation id returns
+-     * the first acceptance; the caller submits `message` only when `accepted` is true.
++     * Accept one managed continuation for a stored result: record its intent once and return the message the caller admits under
++     * the continuation id. Another continuation of the same operation, an operation off the active branch, or a session other than the
++     * host's expected one (a fork that copied the entries) is refused.
+      */
+-    acceptAgentToolContinuation(operationId, continuationId) {
++    acceptAgentToolContinuation(operationId, continuationId, expect) {
+         if (typeof continuationId !== "string" || continuationId.length === 0 || continuationId.length > 128)
+             throw new Error("agent_tool_continuation_invalid");
++        if (expect?.sessionId !== undefined && expect.sessionId !== this.sessionManager.getSessionId())
++            throw new Error("agent_tool_session_mismatch");
+         const previous = this._findAgentToolEntry(AGENT_TOOL_RESUME_ENTRY, continuationId, "continuationId");
+-        if (previous !== undefined) {
+-            if (previous.data.operationId !== operationId)
+-                throw new Error("agent_tool_continuation_conflict");
+-            return { operationId, continuationId, accepted: false, duplicate: true };
+-        }
+-        if (this._findAgentToolEntry(AGENT_TOOL_RESUME_ENTRY, operationId) !== undefined)
+-            return { operationId, continuationId, accepted: false, duplicate: true };
++        if (previous !== undefined && previous.data.operationId !== operationId)
++            throw new Error("agent_tool_continuation_conflict");
++        const intent = this._findAgentToolEntry(AGENT_TOOL_RESUME_ENTRY, operationId);
++        if (intent !== undefined && intent.data.continuationId !== continuationId)
++            throw new Error("agent_tool_continuation_conflict");
+         const stored = this._findAgentToolEntry(AGENT_TOOL_RESULT_ENTRY, operationId);
+         if (stored === undefined)
+             throw new Error("agent_tool_result_missing");
+         const operation = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
+-        this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_RESUME_ENTRY, { operationId, continuationId }));
++        if (operation !== undefined && !this._agentToolBinding(operation).onBranch)
++            throw new Error("agent_tool_branch_mismatch");
++        // zigmini agent isolation todo 3: the intent is written once. The caller admits `message` under `continuationId` through the
++        // durable client admissions, which answer a repeat of an admitted id without a second input. An intent left without an
++        // admission (a crash in between) is admitted again with the same message: only the continuation is recovered, never the effect.
++        if (previous === undefined)
++            this._emitEntryAppended(this.sessionManager.appendCustomEntry(AGENT_TOOL_RESUME_ENTRY, { operationId, continuationId }));
+         const text = (stored.data.result.content ?? []).filter((block) => block.type === "text").map((block) => block.text).join("\n");
+         const message = `[agent_tool_permission] ${JSON.stringify({
+             origin: "agent_tool_permission", operationId, continuationId, requestId: operation?.data.requestId,
+             toolName: operation?.data.toolName, state: stored.data.isError ? "failed" : "succeeded", result: text,
+         })}`;
+-        return { operationId, continuationId, accepted: true, duplicate: false, message };
++        return { operationId, continuationId, accepted: true, duplicate: false, ...(previous === undefined ? {} : { recovered: true }), message };
+     }
+     async _emitAfterToolCallHooks(toolCall, args, result, isError, parentToolCallId) {
+         const runner = this._extensionRunner;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -1363,11 +1363,22 @@
+                     return error(id, command.type, err instanceof Error ? err.message : String(err));
+                 }
+             }
++            // zigmini agent isolation todo 3: the host reads a held call's binding (its call, input, origin, session, branch) before it starts it.
++            case "zgw.agent_tool_inspect": {
++                if (typeof command.operationId !== "string" || command.operationId.length === 0)
++                    return error(id, command.type, "agent_tool_operation_invalid");
++                try {
++                    return success(id, command.type, session.inspectAgentToolOperation(command.operationId));
++                }
++                catch (err) {
++                    return error(id, command.type, err instanceof Error ? err.message : String(err));
++                }
++            }
+             case "zgw.agent_tool_execute": {
+                 if (typeof command.operationId !== "string" || command.operationId.length === 0)
+                     return error(id, command.type, "agent_tool_operation_invalid");
+                 try {
+-                    return success(id, command.type, await session.executeAgentToolOperation(command.operationId));
++                    return success(id, command.type, await session.executeAgentToolOperation(command.operationId, command.expect === undefined ? {} : { expect: command.expect }));
+                 }
+                 catch (err) {
+                     return error(id, command.type, err instanceof Error ? err.message : String(err));
+@@ -1376,16 +1387,26 @@
+             case "zgw.agent_tool_resume": {
+                 let accepted;
+                 try {
+-                    accepted = session.acceptAgentToolContinuation(command.operationId, command.continuationId);
++                    accepted = session.acceptAgentToolContinuation(command.operationId, command.continuationId, command.expect);
+                 }
+                 catch (err) {
+                     return error(id, command.type, err instanceof Error ? err.message : String(err));
+                 }
+-                if (!accepted.accepted)
+-                    return success(id, command.type, accepted);
++                // zigmini agent isolation todo 3: the durable client admission of the continuation id is the acceptance. A repeat of an
++                // admitted id answers that admission (no second input); otherwise the answer is the admission itself, under this command.
++                const admitted = ClientAdmissions.forSession(session).record(accepted.continuationId);
++                if (admitted !== undefined) {
++                    return success(id, command.type, { operationId: accepted.operationId, continuationId: accepted.continuationId, accepted: false, duplicate: true,
++                        admission: { clientMessageId: admitted.clientMessageId, state: admitted.state, disposition: admitted.disposition,
++                            ...(admitted.outcome === undefined ? {} : { outcome: admitted.outcome }) } });
++                }
+                 turnRequested = true;
++                const answer = (frame) => output(frame?.type === "response" && frame.id === id
++                    ? { ...frame, command: command.type, ...(frame.success === true ? { data: { ...frame.data, operationId: accepted.operationId,
++                            continuationId: accepted.continuationId, accepted: true, duplicate: false, ...(accepted.recovered ? { recovered: true } : {}) } } : {}) }
++                    : frame);
+                 const admission = handleClientInput(session, { id, type: "prompt", message: accepted.message,
+-                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output, promptCalls });
++                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output: answer, promptCalls });
+                 promptCalls.add(admission);
+                 void admission.finally(() => promptCalls.delete(admission));
+                 return undefined;

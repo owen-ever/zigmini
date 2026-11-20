@@ -5,13 +5,14 @@
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
-    "omo-5.1.51-agent-isolation-t02.patch"
+    "omo-5.1.51-agent-isolation-t02.patch",
+    "omo-5.1.51-agent-isolation-t03.patch"
   ],
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
       "originalSha256": "176250a93f22f27b73a068e996fac5de75b885ce7c114e14b23c04c9905985c2",
-      "patchedSha256": "012f90212fffad0ce4e2bd2f39b94f8ebce3f7b89ffc0f49017beb93741d6125"
+      "patchedSha256": "85838328fd12f2c82c8685316bd0d56daa2087c1748f609f2ecb718d027a3c2c"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
@@ -21,7 +22,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "bcd721298ed68439885fdfaef87026694feb836f0c72ec4296796816b55e390f",
-      "patchedSha256": "72b6f995b84dea2d0c4eeca45cc9620a4013890c214216c93f3e2866e768a84b"
+      "patchedSha256": "8be903abcafd402c974412e9c00ecff47f2068a2d755a782df0056dda3d515fb"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
