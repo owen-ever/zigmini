@@ -1,0 +1,31 @@
+{
+  "improvement": 393,
+  "id": "20261120015052",
+  "startedAt": "2026-11-20T01:50:52.422Z",
+  "candidate": {
+    "version": "1.1.0-beta.6",
+    "file": "zigmini-1.1.0-beta.6.tgz",
+    "sha256": "87a7dd86c134ee0db06e49f24a3f8462ea4590a6c8cd11b374ea263f2a013105",
+    "size": 17161605
+  },
+  "baseline": {
+    "version": "1.1.0-beta.5",
+    "latest": "1.1.0-beta.6",
+    "skipped": []
+  },
+  "scenarios": {
+    "fresh": {
+      "ok": true,
+      "result": "20261120015052-fresh.json"
+    },
+    "update": {
+      "ok": false,
+      "result": "20261120015052-update.json"
+    }
+  },
+  "finishedAt": "2026-11-20T01:53:29.975Z",
+  "ok": false,
+  "problems": [
+    "update update-to-candidate: zigmini update 1.1.0-beta.6: 종료 코드 1, 답한 질문 없음, 결과 {\"ok\":false,\"rolledBack\":true,\"omo\":\"ready\",\"message\":\"Update failed: Check of the new generation (slot b) failed: The engine did not start within 90 seconds. The running gateway and bridge were not restarted, and the installation was rolled back to 1.1.0-beta.5.\",\"from\":\"1.1.0-beta.5\",\"to\":\"1.1.0-beta.6\",\"logPath\":\"/tmp/zigmini-qa-32-20261120015053/home/.zigmini/update/update-umwobpj7z.log\",\"finishedAt\":\"2026-11-20T01:53:22.735Z\"}"
+  ]
+}

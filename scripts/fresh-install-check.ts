@@ -6,14 +6,19 @@
 // Isolation: temp HOME, ZIGMINI_HOME and BUN_INSTALL under /tmp/zigmini-qa-32-<id>, ports 18640-18645, launchd labels
 // com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
 // Every step prints one line and lands in the result JSON. `--cleanup <id>` removes what a killed run left behind.
+// Improvement 393: `--release-gate --candidate <tgz>` is the pre-publish check that scripts/release-publish.ts runs before
+// `npm publish`. It installs the candidate tarball in a clean isolated account (setup, health omo ready, same version),
+// then installs the previous good npm version the same way and updates it to the candidate with `zigmini update` (the
+// generation handoff); the update passes only when the new version comes up with omo ready and nothing rolled back.
 // Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
-import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
-import { parseVersion } from "../src/update/check.ts";
+import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
+import { compareVersions, parseVersion, registryUrl } from "../src/update/check.ts";
+import { tarEntry } from "../src/update/target.ts";
 import { DOCUMENT_ASSET_DIR, findDocumentPackViolations, findEnginePackViolations, findPackViolations, probeDocumentDir, readEnginePackageFiles } from "./package-shape.ts";
 import { tildeHome } from "../src/security/terms.ts";
 import { gradleVersion } from "./release-pack.ts";
@@ -37,6 +42,7 @@ export const EXIT_USAGE = 2;
 export const USAGE = `사용법:
   bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
   bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --release-gate --candidate <tgz> [--out <결과 JSON>]
   bun scripts/fresh-install-check.ts --schema-update --baseline-package <tgz> --candidate-package <tgz> --baseline-engine <dir> --candidate-engine <dir> --out <JSON>
   bun scripts/fresh-install-check.ts --cleanup <id>`;
 
@@ -45,7 +51,89 @@ const MINUTE = 60_000;
 export type Options =
 	| { readonly mode: "run"; readonly withVoice: boolean; readonly apk: string | null; readonly fromRegistry: string | null; readonly out: string | null }
 	| SchemaUpdateOptions
+	| ReleaseGateOptions
 	| { readonly mode: "cleanup"; readonly id: string };
+
+export interface ReleaseGateOptions { readonly mode: "release-gate"; readonly candidate: string; readonly out: string | null }
+
+/** Improvement 393: published versions known to be broken, each with its bug; the update check never starts from them. */
+export const BROKEN_VERSIONS_FILE = "scripts/release-broken-versions.json";
+export const GATE_EVIDENCE_DIR = ".omo/evidence/release-gate";
+/** What the old `zigmini update` prints before it reads an answer (src/update/cli.ts): the consent word and the schema `y`. */
+export const UPDATE_PROMPTS: readonly { readonly name: string; readonly match: string; readonly answer: string }[] = [
+	{ name: "consent", match: CONSENT_QUESTION, answer: CONSENT_WORD },
+	{ name: "schema", match: "계속하려면 y를 입력하세요", answer: "y" },
+];
+
+export function parseReleaseGateArgs(argv: readonly string[]): ReleaseGateOptions | string {
+	let candidate: string | null = null;
+	let out: string | null = null;
+	for (let i = 1; i < argv.length; i += 2) {
+		const name = argv[i];
+		const value = argv[i + 1];
+		if (name !== "--candidate" && name !== "--out") return `알 수 없는 옵션: ${String(name)}`;
+		if (value === undefined || value === "" || value.startsWith("--")) return `${name} 에 값이 필요합니다`;
+		if (name === "--candidate") candidate = value;
+		else out = value;
+	}
+	if (candidate === null) return "--release-gate 에는 --candidate <tgz> 가 필요합니다";
+	return { mode: "release-gate", candidate, out };
+}
+
+/** `{ "<version>": "<bug and reason>" }`; a string is the reason the file is not valid. */
+export function parseBrokenVersions(text: string): Readonly<Record<string, string>> | string {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch {
+		return "broken_versions_not_json";
+	}
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return "broken_versions_not_object";
+	for (const [version, reason] of Object.entries(parsed)) {
+		if (parseVersion(version) === null) return `broken_versions_bad_version: ${version}`;
+		if (typeof reason !== "string" || reason.trim() === "") return `broken_versions_no_reason: ${version}`;
+	}
+	return parsed as Record<string, string>;
+}
+
+export interface BaselineChoice {
+	readonly version: string;
+	readonly latest: string;
+	readonly skipped: readonly { readonly version: string; readonly reason: string }[];
+}
+
+/**
+ * The previous good version the update check starts from (improvement 393): walk the published versions down from the
+ * `latest` dist-tag, keep only versions lower than the candidate, and take the first one not in the broken list.
+ * A string is the reason no baseline exists.
+ */
+export function chooseBaseline(candidate: string, doc: unknown, broken: Readonly<Record<string, string>>): BaselineChoice | string {
+	if (parseVersion(candidate) === null) return `candidate_version_invalid: ${candidate}`;
+	const record = typeof doc === "object" && doc !== null ? doc as { "dist-tags"?: { latest?: unknown }; versions?: unknown } : {};
+	const latest = record["dist-tags"]?.latest;
+	if (typeof latest !== "string" || parseVersion(latest) === null) return "registry_latest_missing";
+	const published = typeof record.versions === "object" && record.versions !== null ? Object.keys(record.versions) : [];
+	const below = published
+		.filter((version) => compareVersions(version, latest) !== null && compareVersions(version, latest)! <= 0 && compareVersions(version, candidate) === -1)
+		.sort((a, b) => compareVersions(b, a)!);
+	const skipped: { version: string; reason: string }[] = [];
+	for (const version of below) {
+		const reason = broken[version];
+		if (reason === undefined) return { version, latest, skipped };
+		skipped.push({ version, reason });
+	}
+	return `baseline_missing: latest ${latest}, 후보 ${below.length}개가 모두 고장 목록에 있거나 검사할 버전 ${candidate}보다 낮은 버전이 없습니다`;
+}
+
+/** The answer for a prompt the update output shows more often than it was answered, or null. */
+export function promptAnswer(output: string, answered: readonly string[]): { readonly name: string; readonly answer: string } | null {
+	for (const prompt of UPDATE_PROMPTS) {
+		const seen = output.split(prompt.match).length - 1;
+		const done = answered.filter((name) => name === prompt.name).length;
+		if (seen > done) return { name: prompt.name, answer: prompt.answer };
+	}
+	return null;
+}
 
 export interface SchemaUpdateOptions {
 	readonly mode: "schema-update";
@@ -118,6 +206,7 @@ export function makeRunId(now: Date): string {
 
 export function parseArgs(argv: readonly string[]): Options | string {
 	if (argv[0] === "--schema-update") return parseSchemaUpdateArgs(argv);
+	if (argv[0] === "--release-gate") return parseReleaseGateArgs(argv);
 	if (argv[0] === "--cleanup") {
 		if (argv.length !== 2) return "--cleanup 에는 실행 id 하나만 줍니다";
 		const id = argv[1]!;
@@ -404,6 +493,9 @@ export async function cleanupRun(l: Layout, log: (line: string) => void): Promis
 
 interface Tarball { readonly version: string; readonly file: string; readonly sha256: string; readonly size: number }
 
+/** Improvement 393: one of the two pre-publish scenarios, with the candidate tarball and (for the update) its baseline. */
+interface GateScenario { readonly scenario: "fresh" | "update"; readonly candidate: Tarball; readonly baseline: BaselineChoice | null }
+
 interface RunState {
 	readonly options: Extract<Options, { mode: "run" }>;
 	readonly l: Layout;
@@ -415,6 +507,8 @@ interface RunState {
 	tarballs: Tarball[];
 	fakeModel: ReturnType<typeof Bun.spawn> | null;
 	cleanup: { ok: boolean; actions: string[]; problems: string[] } | null;
+	gate?: GateScenario;
+	diagnostics?: Record<string, string>;
 }
 
 function writeResult(state: RunState, finished: boolean): void {
@@ -422,12 +516,14 @@ function writeResult(state: RunState, finished: boolean): void {
 	const result = {
 		task: TODO,
 		id: state.l.id,
-		mode: state.options.fromRegistry === null ? "tarball" : "registry",
+		mode: state.gate !== undefined ? `release-gate-${state.gate.scenario}` : state.options.fromRegistry === null ? "tarball" : "registry",
 		startedAt: state.startedAt,
 		finishedAt: finished ? new Date().toISOString() : null,
 		ok: finished && summary.ok && state.cleanup?.ok === true,
 		summary,
-		versions: state.options.fromRegistry === null ? state.versions : { base: state.options.fromRegistry },
+		versions: state.gate !== undefined ? { candidate: state.gate.candidate.version, baseline: state.gate.baseline?.version ?? null }
+			: state.options.fromRegistry === null ? state.versions : { base: state.options.fromRegistry },
+		baseline: state.gate?.baseline ?? undefined,
 		isolation: {
 			root: state.l.root, home: state.l.home, zigminiHome: state.l.zigminiHome, bunInstall: state.l.bunInstall,
 			agentDir: state.l.agentDir, launchdPrefix: state.l.labelPrefix, ports: state.l.ports,
@@ -436,6 +532,7 @@ function writeResult(state: RunState, finished: boolean): void {
 		apk: state.apk,
 		tarballs: state.tarballs.map(({ version, sha256: hash, size }) => ({ version, sha256: hash, size })),
 		steps: state.steps,
+		diagnostics: state.diagnostics,
 		cleanup: state.cleanup,
 	};
 	mkdirSync(dirname(state.outFile), { recursive: true });
@@ -859,9 +956,27 @@ async function uninstallStep(state: RunState): Promise<string> {
 	return "라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제";
 }
 
+/** Update logs and the error lines of the service logs, kept in the result before cleanup removes the run folder. */
+function gateDiagnostics(l: Layout): Record<string, string> {
+	const found: Record<string, string> = {};
+	const sources: readonly [string, (text: string) => string[]][] = [
+		[join(l.zigminiHome, "update"), (text) => text.split("\n").slice(-40)],
+		[join(l.zigminiHome, "logs"), (text) => text.split("\n").filter((line) => /Cannot find module|error|FAILED|rollback|handoff/i.test(line)).slice(-20)],
+	];
+	for (const [dir, pick] of sources) {
+		if (!existsSync(dir)) continue;
+		for (const name of readdirSync(dir).filter((file) => file.endsWith(".log")).sort()) {
+			const lines = pick(readFileSync(join(dir, name), "utf8")).filter((line) => line.trim() !== "");
+			if (lines.length > 0) found[`${basename(dir)}/${name}`] = redact(lines.join("\n"));
+		}
+	}
+	return found;
+}
+
 async function finalCleanup(state: RunState): Promise<void> {
 	const started = performance.now();
 	console.log("STEP cleanup start");
+	if (state.gate !== undefined && state.steps.some((item) => item.status === "fail")) state.diagnostics = gateDiagnostics(state.l);
 	if (state.fakeModel !== null) {
 		state.fakeModel.kill("SIGTERM");
 		await state.fakeModel.exited;
@@ -874,6 +989,182 @@ async function finalCleanup(state: RunState): Promise<void> {
 	console.log(`STEP cleanup ${status} ${ms}ms ${detail}`);
 }
 
+async function preflightStep(l: Layout): Promise<string> {
+	const env = shellEnv(l, process.env);
+	const problems = isolationProblems(env, l);
+	const busy = busyPorts(allPorts(l));
+	const labels = launchdLabels(LABEL_ROOT);
+	if (problems.length > 0 || busy.length > 0 || labels.length > 0 || existsSync(l.root) || existsSync(l.bunInstall)) {
+		fail(`격리 조건 실패: ${[...problems, ...busy.map((p) => `port_in_use: ${p}`), ...labels.map((x) => `label_exists: ${x}`)].join(", ") || "run folder exists"}`);
+	}
+	mkdirSync(l.work, { recursive: true });
+	return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 5}, 라벨 ${l.labelPrefix}.*`;
+}
+
+/** Improvement 393: `bun add -g <spec>` in the isolated account, then the installed command and its version. */
+async function gateInstallStep(state: RunState, spec: string, expected: string): Promise<string> {
+	const out = await zsh(state, `bun add -g ${quote(spec)}`, { timeoutMs: 10 * MINUTE });
+	expectCode(out, 0, `bun add -g ${spec}`);
+	const where = await zsh(state, "command -v zigmini", { timeoutMs: MINUTE });
+	expectCode(where, 0, "command -v zigmini");
+	if (where.stdout.trim() !== join(state.l.bunInstall, "bin", "zigmini")) fail(`zigmini가 격리 Bun 폴더에 없습니다: ${where.stdout.trim()}`);
+	const version = await installedVersion(state);
+	if (version !== expected) fail(`zigmini --version ${version} (기대 ${expected})`);
+	return `zigmini ${version} 설치(${spec.startsWith("/") ? basename(spec) : spec})`;
+}
+
+/** The running gateway, its engine and the installed command all report the expected version. */
+async function readyVersionStep(state: RunState, expected: string): Promise<string> {
+	const health = await waitHealth(state, (body) => body.omo === "ready", 3 * MINUTE);
+	const current = await updateStatusVersion(state);
+	const version = await installedVersion(state);
+	if (health?.omo !== "ready" || current !== expected || version !== expected) {
+		fail(`health omo=${String(health?.omo)}, 게이트웨이 ${String(current)}, zigmini --version ${version} (기대 ready, ${expected})`);
+	}
+	return `omo=ready, 게이트웨이 ${expected}, zigmini --version ${version}`;
+}
+
+/** `zigmini update <version>` in a new terminal, answering the consent and schema prompts the way the operator would. */
+async function answeredUpdate(state: RunState, version: string): Promise<Output & { readonly answered: readonly string[] }> {
+	const env = shellEnv(state.l, process.env);
+	const problems = isolationProblems(env, state.l);
+	if (problems.length > 0) fail(`격리 환경이 아닙니다: ${problems.join(", ")}`);
+	const proc = Bun.spawn(["/bin/zsh", "-ic", `zigmini update ${quote(version)}`], { cwd: state.l.home, env, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		proc.kill("SIGKILL");
+	}, 20 * MINUTE);
+	const answered: string[] = [];
+	let stdout = "";
+	const readOut = (async () => {
+		const decoder = new TextDecoder();
+		for await (const chunk of proc.stdout) {
+			stdout += decoder.decode(chunk, { stream: true });
+			for (let next = promptAnswer(stdout, answered); next !== null; next = promptAnswer(stdout, answered)) {
+				answered.push(next.name);
+				proc.stdin.write(`${next.answer}\n`);
+				proc.stdin.flush();
+			}
+		}
+	})();
+	const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited, readOut]);
+	clearTimeout(timer);
+	proc.stdin.end();
+	return { code, stdout, stderr, timedOut, answered };
+}
+
+/** Improvement 393 (b): the baseline's own `zigmini update` moves to the candidate tarball through the generation handoff. */
+async function gateUpdateStep(state: RunState): Promise<string> {
+	const candidate = state.gate!.candidate;
+	await useUpdateSource(state, candidate.file);
+	const out = await answeredUpdate(state, candidate.version);
+	await waitHealth(state, () => true, 2 * MINUTE);
+	const result = ((await http(web(state, "/api/update/state")).catch(() => null))?.body as { result?: { ok?: unknown; rolledBack?: unknown; to?: unknown; message?: unknown } | null } | null)?.result ?? null;
+	const seen = `답한 질문 ${out.answered.join(",") || "없음"}, 결과 ${JSON.stringify(result)}`;
+	if (out.timedOut || out.code !== 0) fail(`zigmini update ${candidate.version}: ${out.timedOut ? "시간 초과" : `종료 코드 ${out.code}`}, ${seen}\n${outputTail(out.stdout + out.stderr, 15)}`);
+	if (result?.ok !== true || result.rolledBack !== false || result.to !== candidate.version) fail(`업데이트 결과가 성공이 아닙니다: ${seen}`);
+	return `${state.gate!.baseline?.version} → ${candidate.version}, ${seen}, ${await readyVersionStep(state, candidate.version)}`;
+}
+
+async function runGateScenario(gate: GateScenario, id: string, outFile: string): Promise<{ readonly ok: boolean; readonly failed: readonly string[] }> {
+	const l = layout(id);
+	const options = { mode: "run", withVoice: false, apk: null, fromRegistry: null, out: outFile } as const;
+	const state: RunState = { options, l, versions: qaVersions(id), startedAt: new Date().toISOString(), outFile, steps: [], apk: null, tarballs: [gate.candidate], fakeModel: null, cleanup: null, gate };
+	console.log(`GATE ${gate.scenario} RUN_ID ${id} RESULT ${outFile}`);
+	console.log(`정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup ${id}`);
+	try {
+		await step(state, "preflight", [], () => preflightStep(l));
+		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
+		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
+		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
+		if (gate.scenario === "fresh") {
+			await step(state, "install-candidate", ["readme-2-new-terminal"], () => gateInstallStep(state, gate.candidate.file, gate.candidate.version));
+			await step(state, "readme-4-setup", ["install-candidate", "fake-model"], () => setupStep(state));
+			await step(state, "candidate-ready", ["readme-4-setup"], () => readyVersionStep(state, gate.candidate.version));
+		} else {
+			const base = gate.baseline!.version;
+			await step(state, "install-baseline", ["readme-2-new-terminal"], () => gateInstallStep(state, `zigmini@${base}`, base));
+			await step(state, "readme-4-setup", ["install-baseline", "fake-model"], () => setupStep(state));
+			await step(state, "baseline-ready", ["readme-4-setup"], () => readyVersionStep(state, base));
+			await step(state, "update-to-candidate", ["baseline-ready"], () => gateUpdateStep(state));
+		}
+	} finally {
+		await finalCleanup(state);
+		writeResult(state, true);
+	}
+	const summary = summarize(state.steps);
+	console.log(`GATE ${gate.scenario} RESULT_OK ${summary.ok && state.cleanup?.ok === true} passed=${summary.passed} failed=${summary.failed}`);
+	return {
+		ok: summary.ok && state.cleanup?.ok === true,
+		failed: state.steps.filter((item) => item.status === "fail").map((item) => `${item.name}: ${item.detail.split("\n")[0]}`),
+	};
+}
+
+export interface GateOutcome { readonly ok: boolean; readonly evidence: string; readonly problems: readonly string[] }
+
+/**
+ * Improvement 393: the pre-publish install and update check of one candidate tarball. Both scenarios always run (so one
+ * run shows every failure), each in its own isolated account that is cleaned up whatever happens. The summary JSON lists
+ * the candidate, the baseline rule's choice and each scenario's result file.
+ */
+export async function runReleaseGate(options: ReleaseGateOptions, now: Date = new Date()): Promise<GateOutcome> {
+	const id = makeRunId(now);
+	const problems: string[] = [];
+	const pkgText = existsSync(options.candidate) ? tarEntry(options.candidate, "package/package.json") : null;
+	let version: unknown = null;
+	try {
+		version = pkgText === null ? null : (JSON.parse(pkgText) as { version?: unknown }).version;
+	} catch {
+		version = null;
+	}
+	const evidence = resolve(options.out ?? join(REPO, GATE_EVIDENCE_DIR, typeof version === "string" ? version : "unknown", `${id}.json`));
+	const summary: Record<string, unknown> = { improvement: 393, id, startedAt: now.toISOString() };
+	const finish = (ok: boolean): GateOutcome => {
+		Object.assign(summary, { finishedAt: new Date().toISOString(), ok, problems });
+		mkdirSync(dirname(evidence), { recursive: true });
+		writeFileSync(evidence, tildeHome(`${JSON.stringify(summary, null, 2)}\n`));
+		return { ok, evidence, problems };
+	};
+	if (typeof version !== "string" || parseVersion(version) === null) {
+		problems.push(`candidate_unreadable: ${basename(options.candidate)}의 package.json 버전을 읽지 못했습니다`);
+		return finish(false);
+	}
+	const bytes = readFileSync(options.candidate);
+	const candidate: Tarball = { version, file: resolve(options.candidate), sha256: sha256(bytes), size: bytes.length };
+	summary.candidate = { version, file: basename(candidate.file), sha256: candidate.sha256, size: candidate.size };
+	const broken = parseBrokenVersions(readFileSync(join(REPO, BROKEN_VERSIONS_FILE), "utf8"));
+	if (typeof broken === "string") {
+		problems.push(`${BROKEN_VERSIONS_FILE}: ${broken}`);
+		return finish(false);
+	}
+	let doc: unknown = null;
+	try {
+		const res = await fetch(registryUrl(process.env), { signal: AbortSignal.timeout(30_000) });
+		if (res.ok) doc = await res.json();
+		else problems.push(`registry_http: ${res.status}`);
+	} catch (error) {
+		problems.push(`registry_unreachable: ${error instanceof Error ? error.message : String(error)}`);
+	}
+	if (problems.length > 0) return finish(false);
+	const baseline = chooseBaseline(version, doc, broken);
+	if (typeof baseline === "string") {
+		problems.push(baseline);
+		return finish(false);
+	}
+	summary.baseline = baseline;
+	console.log(`RELEASE_GATE candidate ${version} sha256 ${candidate.sha256.slice(0, 12)}, baseline ${baseline.version} (latest ${baseline.latest}, 건너뜀 ${baseline.skipped.map((item) => item.version).join(",") || "없음"})`);
+	const stem = evidence.replace(/\.json$/, "");
+	const fresh = await runGateScenario({ scenario: "fresh", candidate, baseline: null }, id, `${stem}-fresh.json`);
+	const update = await runGateScenario({ scenario: "update", candidate, baseline }, makeRunId(new Date(now.getTime() + 1000)), `${stem}-update.json`);
+	summary.scenarios = {
+		fresh: { ok: fresh.ok, result: relative(dirname(evidence), `${stem}-fresh.json`) },
+		update: { ok: update.ok, result: relative(dirname(evidence), `${stem}-update.json`) },
+	};
+	problems.push(...fresh.failed.map((line) => `fresh ${line}`), ...update.failed.map((line) => `update ${line}`));
+	return finish(fresh.ok && update.ok);
+}
+
 export async function runCheck(options: Extract<Options, { mode: "run" }>, now: Date = new Date()): Promise<number> {
 	const id = makeRunId(now);
 	const l = layout(id);
@@ -884,17 +1175,7 @@ export async function runCheck(options: Extract<Options, { mode: "run" }>, now: 
 	console.log(`RESULT ${outFile}`);
 	console.log(`정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup ${id}`);
 	try {
-		await step(state, "preflight", [], async () => {
-			const env = shellEnv(l, process.env);
-			const problems = isolationProblems(env, l);
-			const busy = busyPorts(allPorts(l));
-			const labels = launchdLabels(LABEL_ROOT);
-			if (problems.length > 0 || busy.length > 0 || labels.length > 0 || existsSync(l.root) || existsSync(l.bunInstall)) {
-				fail(`격리 조건 실패: ${[...problems, ...busy.map((p) => `port_in_use: ${p}`), ...labels.map((x) => `label_exists: ${x}`)].join(", ") || "run folder exists"}`);
-			}
-			mkdirSync(l.work, { recursive: true });
-			return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 5}, 라벨 ${l.labelPrefix}.*`;
-		});
+		await step(state, "preflight", [], () => preflightStep(l));
 		await step(state, "pack", ["preflight"], () => packStep(state));
 		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
 		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
@@ -927,6 +1208,12 @@ export async function main(argv: readonly string[]): Promise<number> {
 	if (typeof options === "string") {
 		console.error(`${options}\n\n${USAGE}`);
 		return EXIT_USAGE;
+	}
+	if (options.mode === "release-gate") {
+		const outcome = await runReleaseGate(options);
+		for (const problem of outcome.problems) console.log(`RELEASE_GATE_PROBLEM ${redact(problem)}`);
+		console.log(`RELEASE_GATE ok=${outcome.ok} ${tildeHome(outcome.evidence)}`);
+		return outcome.ok ? EXIT_OK : EXIT_FAILED;
 	}
 	if (options.mode === "cleanup") {
 		const result = await cleanupRun(layout(options.id), (line) => console.log(line));

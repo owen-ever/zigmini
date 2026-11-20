@@ -17,6 +17,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function qaVersions", "export function shellEnv", "export function isolationProblems", "export function labelsWithPrefix",
 	"export function redact", "export function outputTail", "export function enrollUrl", "export function usageMessage",
 	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
+	"export function parseReleaseGateArgs", "export function parseBrokenVersions", "export function chooseBaseline", "export function promptAnswer",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 const ID = "20261015141607";
@@ -200,6 +201,56 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(JSON.parse(files["settings.json"]!), { defaultProvider: "fake", defaultModel: "fake-1", disabledBuiltinExtensions: ["mcp"] });
 		deepStrictEqual(JSON.parse(files["auth.json"]!), { fake: { type: "api_key", key: "fake" } });
 		for (const text of Object.values(files)) ok(text.endsWith("}\n") && text.includes("\n  \""), "pretty JSON with a final newline");
+	} },
+	// Improvement 393: the pre-publish install and update check.
+	{ name: "release-gate-needs-a-candidate-and-takes-an-optional-out", run: ({ check }) => {
+		deepStrictEqual(check.parseArgs(["--release-gate", "--candidate", "z.tgz"]), { mode: "release-gate", candidate: "z.tgz", out: null });
+		deepStrictEqual(check.parseArgs(["--release-gate", "--out", "r.json", "--candidate", "z.tgz"]), { mode: "release-gate", candidate: "z.tgz", out: "r.json" });
+		for (const argv of [["--release-gate"], ["--release-gate", "--candidate"], ["--release-gate", "--candidate", "--out"],
+			["--release-gate", "--candidate", "z.tgz", "--skip", "x"], ["--release-gate", "--out", "r.json"]]) {
+			strictEqual(typeof check.parseArgs(argv), "string", argv.join(" "));
+		}
+	} },
+	{ name: "broken-versions-need-a-version-key-and-a-reason", run: ({ check }) => {
+		deepStrictEqual(check.parseBrokenVersions('{"1.1.0-beta.6":"bug 392"}'), { "1.1.0-beta.6": "bug 392" });
+		deepStrictEqual(check.parseBrokenVersions("{}"), {});
+		deepStrictEqual(check.parseBrokenVersions("nope"), "broken_versions_not_json");
+		deepStrictEqual(check.parseBrokenVersions("[]"), "broken_versions_not_object");
+		deepStrictEqual(check.parseBrokenVersions("null"), "broken_versions_not_object");
+		deepStrictEqual(check.parseBrokenVersions('{"latest":"bug 1"}'), "broken_versions_bad_version: latest");
+		deepStrictEqual(check.parseBrokenVersions('{"1.0.0":" "}'), "broken_versions_no_reason: 1.0.0");
+		deepStrictEqual(check.parseBrokenVersions('{"1.0.0":3}'), "broken_versions_no_reason: 1.0.0");
+	} },
+	{ name: "the-shipped-broken-list-parses-and-names-bug-392", run: ({ check }) => {
+		const list = check.parseBrokenVersions(readFileSync(join(ROOT, check.BROKEN_VERSIONS_FILE), "utf8"));
+		ok(typeof list === "object" && list["1.1.0-beta.6"]?.startsWith("bug 392"), JSON.stringify(list));
+	} },
+	{ name: "baseline-walks-down-from-latest-below-the-candidate-past-broken-versions", run: ({ check }) => {
+		const doc = (latest: string, ...versions: string[]) => ({ "dist-tags": { latest }, versions: Object.fromEntries(versions.map((v) => [v, {}])) });
+		const all = ["0.0.0-stage", "1.1.0-beta.4", "1.1.0-beta.5", "1.1.0-beta.6"];
+		deepStrictEqual(check.chooseBaseline("1.2.0-beta", doc("1.1.0-beta.6", ...all), {}), { version: "1.1.0-beta.6", latest: "1.1.0-beta.6", skipped: [] });
+		deepStrictEqual(check.chooseBaseline("1.2.0-beta", doc("1.1.0-beta.6", ...all), { "1.1.0-beta.6": "bug 392" }),
+			{ version: "1.1.0-beta.5", latest: "1.1.0-beta.6", skipped: [{ version: "1.1.0-beta.6", reason: "bug 392" }] });
+		// The candidate itself and anything above it never count, even when latest already points at the candidate.
+		deepStrictEqual(check.chooseBaseline("1.1.0-beta.6", doc("1.1.0-beta.6", ...all), { "1.1.0-beta.6": "bug 392" }),
+			{ version: "1.1.0-beta.5", latest: "1.1.0-beta.6", skipped: [] });
+		// Versions above latest (a prerelease published without the latest tag) are not a baseline.
+		deepStrictEqual(check.chooseBaseline("2.0.0", doc("1.1.0-beta.5", ...all, "1.9.0", "not-a-version"), {}), { version: "1.1.0-beta.5", latest: "1.1.0-beta.5", skipped: [] });
+		deepStrictEqual(check.chooseBaseline("1.1.0-beta.5", doc("1.1.0-beta.6", ...all), {}), { version: "1.1.0-beta.4", latest: "1.1.0-beta.6", skipped: [] });
+		ok(String(check.chooseBaseline("0.0.0-stage", doc("1.1.0-beta.6", ...all), {})).startsWith("baseline_missing"));
+		ok(String(check.chooseBaseline("1.1.0-beta.5", doc("1.1.0-beta.6", "1.1.0-beta.4"), { "1.1.0-beta.4": "bug" })).startsWith("baseline_missing"));
+		deepStrictEqual(check.chooseBaseline("1.2.0", { versions: { "1.0.0": {} } }, {}), "registry_latest_missing");
+		deepStrictEqual(check.chooseBaseline("1.2.0", null, {}), "registry_latest_missing");
+		deepStrictEqual(check.chooseBaseline("x", doc("1.0.0", "1.0.0"), {}), "candidate_version_invalid: x");
+	} },
+	{ name: "update-prompts-get-the-consent-word-and-y-once-each-time-they-appear", run: ({ check }) => {
+		const consent = check.UPDATE_PROMPTS.find((p) => p.name === "consent")!.match;
+		deepStrictEqual(check.promptAnswer("업데이트 시작", []), null);
+		deepStrictEqual(check.promptAnswer(`안내\n${consent}`, []), { name: "consent", answer: "동의" });
+		deepStrictEqual(check.promptAnswer(`안내\n${consent}`, ["consent"]), null);
+		deepStrictEqual(check.promptAnswer(`${consent}\n스키마\n계속하려면 y를 입력하세요: `, ["consent"]), { name: "schema", answer: "y" });
+		deepStrictEqual(check.promptAnswer(`${consent}\n${consent}`, ["consent"]), { name: "consent", answer: "동의" });
+		deepStrictEqual(check.promptAnswer("계속하려면 y를 입력하세요: ", ["schema"]), null);
 	} },
 ];
 
