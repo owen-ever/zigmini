@@ -267,10 +267,10 @@ Code goes up in three stages. `main` changes only by merging a dev→main PR on 
       - A new suite exports `load(src, root)` and the guard test array from its guard module, and calls `runMutant(mutant, { module: <감시 모듈 경로> })` (guard module path). A suite that makes its own temporary tree uses `runGuardsInChild(SPEC, dir)`.
    3. Merge the unit branch into `dev` with `--no-ff`.
    4. Push `dev` to origin.
-2. CI on a `dev` push: CI does not run on a `dev` push (user decision of 2026-10-13, "dev push CI 끄기" (turn off CI on dev push): so that usage above the GitHub Actions free 2,000 minutes per month is not billed). So the local checks of stage 1 are the only check of `dev`. CI runs only on the dev→main PR of stage 3 (required) and on manual runs (`workflow_dispatch`). Manual runs also use free minutes, so use them only when really necessary.
-3. `dev` → `main`: passing CI is required.
+2. CI on a `dev` push: CI does not run on a `dev` push (user decision of 2026-10-13, "dev push CI 끄기" (turn off CI on dev push): so that usage above the GitHub Actions free 2,000 minutes per month is not billed). So the local checks of stage 1 are the only check of `dev`. CI runs only on the dev→main PR of stage 3 and on manual runs (`workflow_dispatch`). The PR CI result isn't a deployment condition (see stage 3). Manual runs also use free minutes, so use them only when really necessary.
+3. `dev` → `main`: GitHub CI is not part of the deployment procedure (operator decision, 2026-11-20).
    1. Create a PR with `gh pr create --base main --head dev`. The PR contains all undeployed changes of `dev`. Write that list in the PR description. Only when `dev` has work that you will not ship this time, use a release branch → `main` PR from step 3 of "Version numbers for production deployments".
-   2. The CI jobs `unit`, `contract` and `android` of the PR must all pass. If one fails, fix it in `dev` and push again.
+   2. Don't wait for or check the PR CI result. If CI fails, don't ask for a local replacement permission, and don't write a local-ci evidence file. The local full tests of stage 1 and the pre-publish install and update checks cover the deployment. Keep the CI files (`.github/workflows/ci.yml` and others) as they are.
    3. When there is permission for the production deployment, merge on GitHub with a merge commit (`gh pr merge <번호> --merge`, `<번호>`: number). Do not use squash or rebase.
    4. In the main checkout (the gateway repository checkout on the `main` branch), run `git pull --ff-only origin main`.
 
@@ -284,7 +284,7 @@ These rules are enforced by working rules and a local hook, not by GitHub settin
 
 #### Production update
 
-1. Merge the dev→main PR after CI passes, with the "Rules for changing main" above (user permission). Update the main checkout with `git pull --ff-only origin main`.
+1. Merge the dev→main PR with the "Rules for changing main" above (user permission). Update the main checkout with `git pull --ff-only origin main`.
 2. Publish to npm with step 6 of "Version numbers for production deployments" below (user permission).
 3. Update the installed gateway (user permission). Push "업데이트" (Update) in the web settings or run `zigmini update`.
 4. Check that `curl -s http://127.0.0.1:8700/api/health` shows `"omo":"ready"` and the new version.
@@ -306,7 +306,7 @@ Each production deployment (npm publication and update after the `main` merge, o
    - The number must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
 2. Create a release unit branch from `dev` and make the version commit. Change `version` in `package.json`, and `versionName` (the same number) and `versionCode` (+1) in `android/app/build.gradle.kts`. Move the deployed items of `## Unreleased` in `CHANGELOG.md` to a `## <버전> - <날짜>` section (version - date) and write the user-visible changes, compatibility, verification results and known problems. A dev→main PR contains all of `dev`, so in that case move all `## Unreleased` items.
 3. Merge the release unit branch into `dev` with stage 1 of "Rules for changing main", push, then open the `dev` → `main` PR. If `dev` has work that you will not ship this time, open a release branch → `main` PR made from the commit to deploy, and write the reason in the PR description. Also merge the release commit into `dev`, and keep the undeployed items of `dev` in `## Unreleased`.
-4. When the GitHub Actions CI of the PR passes, merge the PR on GitHub with a merge commit. If CI fails, do not merge or deploy, and record the cause. Do not merge into `main` locally or push to it directly.
+4. When there is permission for the production deployment, merge the PR on GitHub with a merge commit. Don't wait for or check the GitHub Actions CI result of the PR (stage 3 of "Rules for changing main"). Do not merge into `main` locally or push to it directly.
 5. Put a `v<버전>` tag (v-version) on the merge commit of `main` and push it (`git push origin v<버전>`, no force push).
 6. Build and publish the npm package. The user does this step on the release Mac.
    1. In a clean checkout of the tag commit, set the release signing variables (the 4 `ZIGMINI_ANDROID_*` variables) and run `bun scripts/release-pack.ts`. This script checks the working tree, the `v<버전>` tag, the permission notice and the Android `versionName`, scans for secret values, builds `assets/android/zigmini.apk` and `zigmini.apk.json` with `./android/build.sh release`, and builds `dist/release/zigmini-<버전>.tgz` with `npm pack`. It checks the tarball again (0 secret values, the file list, 60 MB or less, the APK sha256) and writes the result to `.omo/evidence/release/<버전>/pack.json`. If any check fails, it deletes the tarball and ends with exit code 1. It does not publish.
@@ -322,7 +322,7 @@ Each production deployment (npm publication and update after the `main` merge, o
    - In "업데이트" (Update) in the web settings, push "지금 확인" (Check now), and when the new version appears, push "업데이트" (Update). In a terminal, run `zigmini update` (latest when the version is empty). Both ways back up the DB → install the new version → restart → check the state, and go back to the previous version if this fails. If the target version supports the zero-downtime switch (`generationHandoff`, see "Update procedure"), only the gateway restarts and the turns in progress continue; the connection is cut for a few seconds. Otherwise the gateway and the bridge restart and the turns in progress are cut. The update is refused while an inbox question waits for an answer (`pending_questions`; `--force` does not override it) and while the previous generation is still being drained. When the web connects again, it shows again "지금 버전" (Current version) and the result line in the settings.
 
    Check the version and the build commit in `/api/health` and in the chat command `/version`. Build the APK with `./android/build.sh apk` from the same commit and install it.
-8. Check the CI result of the `main` push of the merge commit. If it fails, do not bypass it; record the cause.
+8. Don't check the CI result of the `main` push of the merge commit. It isn't a release completion condition.
 9. Create the GitHub Pre-release `v<버전>` and attach the APK. For a release published to npm, attach `assets/android/zigmini.apk` from step 6. For a release before npm publication, attach `zigmini-debug.apk`.
 
 Do not reuse or change numbers, tags or releases that are already assigned, including the old `-beta.N` ones. The npm dist-tag stays `latest`.
@@ -605,7 +605,7 @@ The project uses semantic versioning (`MAJOR.MINOR.PATCH`), but keeps the unit o
 - Raise PATCH when the shipped bundle has only bug fixes.
 - MAJOR is for changes that break the public contract. The operator decides MAJOR.
 - Production deployment versions get a plain `-beta` with no number (for example `1.2.0-beta`). A number after beta (`-beta.N`) is no longer used (operator decision, 2026-11-20). The operator decides when to move to a final version (no `-beta`). Already published beta tags (`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`, `v1.1.0-beta.N` and others) and their releases are not rewritten.
-- A release commit that changes the version includes the `package.json` change, gets a `v<버전>` tag and is pushed. Before the commit, check the existing versions and tags and the release scope, and verify the CI result.
+- A release commit that changes the version includes the `package.json` change, gets a `v<버전>` tag and is pushed. Before the commit, check the existing versions and tags and the release scope. Don't check the CI result (stage 3 of "Rules for changing main").
 - Each production deployment gets a new version by the rules above, and GitHub still gets a Pre-release. The procedure is "Version numbers for production deployments" in "Update procedure".
 
 When you deploy a new Android APK, match `versionName` of that build to the release version and increase `versionCode`. Do not raise the app version only for unit tests or screen checks.
