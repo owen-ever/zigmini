@@ -145,6 +145,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}
 		strictEqual(s.store.getDecision(card.decision.id)!.status, "submitted");
 	}) },
+	// The guard's receipt can still arrive after the recheck: a card it already delivered (or one already closed) is never
+	// closed again by answer_consumed.
+	{ name: "bug-401-answer-consumed-does-not-close-a-card-already-delivered-or-closed", run: (m) => within(m, (s) => {
+		for (const status of ["delivered", "closed"] as const) {
+			const card = rechecked(s);
+			const current = s.store.getDecision(card.decision.id)!;
+			s.store.transitionDecision(current.id, current.revision, { status, reason: "extension_dialog_receipt" });
+			throws(() => consumedReport(s, card), { code: "decision_conflict" });
+			deepStrictEqual([s.store.getDecision(card.decision.id)!.status, s.store.getDecision(card.decision.id)!.reason], [status, "extension_dialog_receipt"]);
+		}
+	}) },
 	{ name: "bug-401-answer-consumed-is-refused-for-a-main-conversation-card", run: (m) => within(m, (s) => {
 		const mainPath = s.store.getConversation("main")!.threadId!;
 		let decision = s.store.createDecision({
