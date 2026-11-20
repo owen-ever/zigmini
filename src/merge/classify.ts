@@ -43,8 +43,9 @@ export function verdictExit(verdict: MergeVerdict): number {
 	}
 }
 
-async function git(repo: string, args: readonly string[]): Promise<{ code: number; lines: string[]; stderr: string }> {
-	const child = Bun.spawn(["git", "-C", repo, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+async function git(repo: string, args: readonly string[], timeout?: number): Promise<{ code: number; lines: string[]; stderr: string }> {
+	const child = Bun.spawn(["git", "-C", repo, ...args], { stdin: "ignore", stdout: "pipe", stderr: "pipe", timeout,
+		env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
 	const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
 	return { code, lines: stdout.split("\n").map((line) => line.trim()).filter((line) => line !== ""), stderr: stderr.trim() };
 }
@@ -59,14 +60,37 @@ export async function gitLines(repo: string, args: readonly string[]): Promise<s
 	return result.lines;
 }
 
-/** Files the branch changes since its merge base with the target. */
-export async function branchFiles(repo: string, target: string, branch: string): Promise<string[]> {
-	return await gitLines(repo, ["diff", "--name-only", `${target}...${branch}`]);
+export const FETCH_TIMEOUT_MS = 30_000;
+export type MergeLog = (line: string) => void;
+const stderrLog: MergeLog = (line) => console.error(line);
+
+/**
+ * Bug 402: the ref that stands for target branch `target` ("dev" or "origin/dev"). Works push to origin from their
+ * worktrees and nothing moves the shared repository's local branch, so the comparison base is the remote-tracking ref
+ * refs/remotes/origin/<name>, fetched first. A failed fetch is logged and the existing remote-tracking ref is used; the
+ * target is returned unchanged only when that ref does not exist (no remote, or not a remote branch).
+ */
+export async function resolveTarget(repo: string, target: string, log: MergeLog = stderrLog): Promise<string> {
+	const name = target.startsWith("origin/") ? target.slice("origin/".length) : target;
+	const remote = `refs/remotes/origin/${name}`;
+	const hasOrigin = await git(repo, ["config", "--get", "remote.origin.url"]);
+	if (hasOrigin.code === 0) {
+		const fetched = await git(repo, ["fetch", "--quiet", "--no-tags", "origin", `+refs/heads/${name}:${remote}`], FETCH_TIMEOUT_MS);
+		if (fetched.code !== 0) log(`merge: git fetch origin ${name} failed with exit ${fetched.code}: ${fetched.stderr}; using the existing ${remote} if present`);
+	}
+	const known = await git(repo, ["rev-parse", "--verify", "--quiet", `${remote}^{commit}`]);
+	return known.code === 0 ? remote : target;
 }
 
-export async function mergeCheck(options: { repo: string; tested: string; branch?: string; target?: string }): Promise<MergeCheckResult> {
+/** Files the branch changes since its merge base with the target (resolved to its remote-tracking ref, bug 402). */
+export async function branchFiles(repo: string, target: string, branch: string, log?: MergeLog): Promise<string[]> {
+	const base = await resolveTarget(repo, target, log);
+	return await gitLines(repo, ["diff", "--name-only", `${base}...${branch}`]);
+}
+
+export async function mergeCheck(options: { repo: string; tested: string; branch?: string; target?: string; log?: MergeLog }): Promise<MergeCheckResult> {
 	const branch = options.branch ?? "HEAD";
-	const target = options.target ?? "origin/dev";
+	const target = await resolveTarget(options.repo, options.target ?? "origin/dev", options.log);
 	const args = ["merge-tree", "--write-tree", "--name-only", "--no-messages", branch, target];
 	const merged = await git(options.repo, args);
 	// git also exits 1 with no output for an unknown ref; a real conflict always prints the merged tree first.

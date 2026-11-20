@@ -15,7 +15,7 @@ test("merge-check guards kill seeded source mutants of the classifier and CLI", 
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 32);
 	const budgetMs = 240_000;
 	const regions = [
-		...["isDocPath", "splitPaths", "verdictExit", "gitLines", "branchFiles", "mergeCheck", "summaryLine"].map((name) => ({
+		...["isDocPath", "splitPaths", "verdictExit", "gitLines", "resolveTarget", "branchFiles", "mergeCheck", "summaryLine"].map((name) => ({
 			file: "src/merge/classify.ts", anchor: `function ${name}(`,
 		})),
 		{ file: "src/merge/classify.ts", anchor: "async function git(" },
