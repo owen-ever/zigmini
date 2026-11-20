@@ -1,9 +1,12 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { homedir } from "node:os";
+import { constants as osConstants, homedir, tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { registerAgentCollaboration, COLLABORATION_TOOLS, CollaborationExtensionError } from "./agent-collaboration.ts";
 import { CollaborationSnapshots, type NativeFileSdk } from "./agent-collaboration-files.ts";
+import type { CollaborationTool } from "./agent-collaboration.ts";
+import { AgentContentError, AgentContentFiles, type ContentEntry, type ContentVersion } from "../../src/agent/file-core.ts";
+import { MEDIA_MAX_BYTES, sniffImage } from "../../src/media.ts";
 import { INSTALL_RULES_FILE, INSTALL_RULES_HEADING, packageRulesDrop, PACKAGE_RULES_FILE, PACKAGE_RULES_HEADING, readRulesFile } from "../../src/agent-rules.ts";
 import { applyRequestRules, loadRequestRules, type ProviderRequestEvent } from "../../src/agent-request-rules.ts";
 import { loadEngineSdk } from "../../src/engine/index.ts";
@@ -32,7 +35,8 @@ type Skill = { readonly name: string; readonly filePath: string };
 type Start = { readonly systemPrompt: string; readonly systemPromptOptions: { readonly skills?: readonly Skill[] } };
 type Events = {
 	session_start: unknown; session_shutdown: unknown; before_agent_start: Start;
-	before_provider_request: ProviderRequestEvent; tool_call: ToolCall; tool_result: { readonly toolCallId: string; readonly isError: boolean };
+	before_provider_request: ProviderRequestEvent; tool_call: ToolCall;
+	tool_result: { readonly toolCallId: string; readonly isError: boolean; readonly toolName?: string; readonly content?: unknown; readonly details?: unknown };
 	input: { readonly text: string; readonly inputId?: string }; agent_end: unknown; agent_settled: unknown; session_abort: unknown;
 	tool_execution_end: { readonly toolCallId: string; readonly toolName: string; readonly result: unknown; readonly isError: boolean };
 };
@@ -46,7 +50,7 @@ interface ExtensionApi {
 	appendEntry(name: string, data: unknown): void;
 	registerTool(tool: HistoryTool): void;
 	getAllTools?(): readonly { readonly name: string; readonly parameters?: unknown; readonly sourceInfo?: EngineToolInfo["sourceInfo"] }[];
-	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string }): { allow: true } | { allow: false; reason: string } }): void;
+	registerFilesystemPolicy(policy: { check(request: { operation: string; canonicalPath: string; toolName?: string }): { allow: true } | { allow: false; reason: string } }): void;
 }
 type HistoryTool = {
 	name: string; label: string; description: string; parameters: unknown;
@@ -76,6 +80,169 @@ export function writeInstructionsAllowed(granted: { readonly revision: number; r
 }
 export const OUTSIDE_KNOWLEDGE_REASON = "agent_path_outside_knowledge";
 export const WRITE_DOTDOT_REASON = "agent_path_dotdot: A write path must not contain a .. segment; name the file under outputs/ or notes/ directly.";
+export const MEMORY_PATCH_REASON = "agent_memory_patch_unsupported: Change MEMORY.md with edit or write, which keep its size cap.";
+export const PATCH_LINK_REASON = "agent_patch_link_target: A patch target must not go through a link; name the real file under outputs/ or notes/.";
+const PATCH_HEADERS = ["*** Add File: ", "*** Delete File: ", "*** Update File: ", "*** Move to: "];
+/**
+ * Every path an apply_patch input names. The engine's parser reads a file header after trim() and a move target after trimEnd();
+ * both readings of every line are taken, so no line the parser would write through is missed. Null without an envelope or target.
+ */
+export function patchTargets(input: unknown): string[] | null {
+	const text = typeof input === "string" ? input : record(input) && typeof input.input === "string" ? input.input : null;
+	if (text === null || !text.includes("*** Begin Patch")) return null;
+	const targets = new Set<string>();
+	for (const line of text.split(/\r\n|\r|\n/)) {
+		for (const reading of [line.trim(), line.trimEnd()]) {
+			const marker = PATCH_HEADERS.find((header) => reading.startsWith(header));
+			if (marker !== undefined) targets.add(reading.slice(marker.length));
+		}
+	}
+	return targets.size > 0 ? [...targets] : null;
+}
+/**
+ * BC5/D02: the SDK the ordinary knowledge read, write and edit tools are built from. A definition made without its own operations
+ * gets fresh operations per call over the descriptor core rooted at the agents folder: a path maps to its components under this
+ * agent's knowledge, every component opens without following a link, a file must be a single-link regular file, the bytes the
+ * tool sees are the bytes of the descriptor checked, an edit writes back only over the descriptor it read, and `beforeWrite`
+ * re-checks the final path and bytes at the effect. Definitions given their own operations (the collaboration paths) are unchanged.
+ */
+export function knowledgeFiles(sdk: AgentSdk, input: { readonly agents: string; readonly knowledge: string; readonly beforeWrite: (path: string, bytes: Buffer) => void }): AgentSdk {
+	const parts = (path: string): string[] => {
+		if (!inside(input.knowledge, path)) throw new Error(OUTSIDE_KNOWLEDGE_REASON);
+		return relative(input.agents, path).split(sep);
+	};
+	const operations = () => {
+		const loaded = new Map<string, { readonly bytes: Buffer; readonly identity: ContentVersion }>();
+		const read = (path: string) => {
+			using core = new AgentContentFiles(input.agents);
+			try {
+				return core.readWithIdentity(parts(path));
+			} catch (error) {
+				// The native tools report a missing file by its ENOENT code; the core reports it as errno 2.
+				if (error instanceof AgentContentError && error.errno === 2) throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+				throw error;
+			}
+		};
+		// One descriptor per path and call: access, the image sniff, the bytes and the edit's write-back all use it.
+		const load = (path: string) => {
+			if (!loaded.has(path)) loaded.set(path, read(path));
+			return loaded.get(path)!;
+		};
+		return {
+			access: async (path: string) => { load(path); },
+			readFile: async (path: string) => load(path).bytes,
+			detectImageMimeType: async (path: string) => sniffImage(load(path).bytes)?.type,
+			// The core creates a missing folder inside its own write fence; here the folder is only admitted.
+			mkdir: async (path: string) => { parts(path); },
+			writeFile: async (path: string, content: string) => {
+				const bytes = Buffer.from(content, "utf8"), expected = loaded.get(path)?.identity;
+				using core = new AgentContentFiles(input.agents);
+				core.write({ segments: parts(path), bytes, ...(expected ? { expectedIdentity: expected } : {}), beforeMutation: () => input.beforeWrite(path, bytes) });
+				loaded.delete(path);
+			},
+		};
+	};
+	type Options = { readonly operations?: unknown } | undefined;
+	const perCall = (base: CollaborationTool, make: (ops: ReturnType<typeof operations>) => CollaborationTool): CollaborationTool =>
+		({ ...base, execute: (id, params, signal, update, ctx) => make(operations()).execute(id, params, signal, update, ctx) });
+	const own = (options: Options) => options?.operations !== undefined;
+	return {
+		...sdk,
+		createReadToolDefinition: (cwd, options) => own(options) ? sdk.createReadToolDefinition(cwd, options)
+			: perCall(sdk.createReadToolDefinition(cwd, options), (ops) => sdk.createReadToolDefinition(cwd, { ...options, operations: ops })),
+		createWriteToolDefinition: (cwd, options) => own(options) ? sdk.createWriteToolDefinition(cwd, options)
+			: perCall(sdk.createWriteToolDefinition(cwd, options), (ops) => sdk.createWriteToolDefinition(cwd, { ...options, operations: ops })),
+		createEditToolDefinition: (cwd, options) => own(options) ? sdk.createEditToolDefinition(cwd, options)
+			: perCall(sdk.createEditToolDefinition(cwd, options), (ops) => sdk.createEditToolDefinition(cwd, { ...options, operations: ops })),
+		createReadOnlyTools: (cwd, options) => own(options?.read) ? sdk.createReadOnlyTools(cwd, options)
+			: sdk.createReadOnlyTools(cwd, options).map((tool) => tool.name !== "read" ? tool : perCall(tool, (ops) => {
+				const read = sdk.createReadOnlyTools(cwd, { ...options, read: { ...options?.read, operations: ops } }).find((entry) => entry.name === "read");
+				if (!read) throw new Error("native_read_definition_missing");
+				return read;
+			})),
+	};
+}
+/** D09: the ordinary search and listing tools. Each call reads a descriptor copy of the paths it names, never the knowledge folder. */
+export const SCAN_TOOLS: readonly string[] = ["grep", "find", "glob", "ls"];
+/** The most one scan call copies; a larger scope is refused, so a call never fills the disk. */
+export const SCAN_LIMITS = { bytes: 64 * 1024 * 1024, entries: 20_000 } as const;
+export const SCAN_TOO_LARGE_REASON = "agent_scan_too_large: Name a narrower path to search or list.";
+export const SCAN_SKIPPED_NOTE = "agent_scan_skipped";
+/** The native tools keep their ignore rules, so these files keep their bytes in every copy. */
+const IGNORE_FILES = new Set([".gitignore", ".ignore", ".rgignore", ".fdignore"]);
+/** The engine's tool path resolution turns these into plain spaces (utils/paths.js UNICODE_SPACES). */
+const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
+/**
+ * BC5/D09: the copy an ordinary grep, find, glob or ls call reads instead of the knowledge folder. The descriptor core lists and
+ * reads every component from the agents root without following a link. Each named path is copied: a folder with every entry below
+ * it, a file when it is a single-link regular file within the core's size cap. A file's bytes are the bytes of the descriptor checked;
+ * with `bytes: false` a file is an empty stand-in, except the ignore files, which are copied with their bytes, also from every folder
+ * above a named path. Inside a folder a link, a hardlinked, special or oversized file is left out and counted in `skipped`; naming one
+ * directly is refused. A named path that does not exist is left out, so the native tool reports it missing. `into` becomes the copy
+ * of the knowledge folder; past `limits` the copy stops with SCAN_TOO_LARGE_REASON.
+ */
+export function scanCopy(input: { readonly agents: string; readonly knowledge: string; readonly into: string; readonly paths: readonly string[];
+	readonly bytes: boolean; readonly limits: { readonly bytes: number; readonly entries: number } }): { readonly skipped: number } {
+	using core = new AgentContentFiles(input.agents);
+	const base = relative(input.agents, input.knowledge).split(sep);
+	const done = new Set<string>();
+	let bytes = 0, entries = 0, skipped = 0;
+	const seen = (parts: readonly string[]): boolean => {
+		const key = parts.join("/");
+		if (done.has(key)) return true;
+		done.add(key);
+		return false;
+	};
+	const take = (size: number) => {
+		bytes += size;
+		entries++;
+		if (bytes > input.limits.bytes || entries > input.limits.entries) throw new Error(SCAN_TOO_LARGE_REASON);
+	};
+	const regular = (entry: ContentEntry): boolean => entry.kind === "file" && entry.nlink === 1n && entry.size <= BigInt(MEDIA_MAX_BYTES);
+	const file = (parts: readonly string[], keep: boolean) => {
+		if (seen(parts)) return;
+		const content = keep ? core.read([...base, ...parts]) : Buffer.alloc(0);
+		take(content.byteLength);
+		writeFileSync(join(input.into, ...parts), content, { flag: "wx", mode: 0o600 });
+	};
+	const folder = (parts: readonly string[]) => {
+		if (seen(parts)) return;
+		take(0);
+		mkdirSync(join(input.into, ...parts), { recursive: true, mode: 0o700 });
+		for (const entry of core.list([...base, ...parts])) {
+			const next = [...parts, entry.name];
+			if (entry.kind === "directory") folder(next);
+			else if (regular(entry)) file(next, input.bytes || IGNORE_FILES.has(entry.name));
+			else skipped++;
+		}
+	};
+	for (const path of input.paths) {
+		if (!inside(input.knowledge, path)) throw new AgentContentError("invalid_path");
+		const parts = relative(input.knowledge, path).split(sep).filter(Boolean);
+		let listing: ContentEntry[] = [], absent = false;
+		for (let depth = 0; depth < parts.length; depth++) {
+			const above = parts.slice(0, depth);
+			listing = core.list([...base, ...above]);
+			mkdirSync(join(input.into, ...above), { recursive: true, mode: 0o700 });
+			for (const entry of listing) if (IGNORE_FILES.has(entry.name) && regular(entry)) file([...above, entry.name], true);
+			if (depth === parts.length - 1) break;
+			// A folder on the way is judged by its listed entry: a link is refused, anything but a folder makes the path missing.
+			const next = listing.find((candidate) => candidate.name === parts[depth]);
+			if (next?.kind === "link") throw new AgentContentError("unsafe_path", 400, osConstants.errno.ELOOP);
+			if (next?.kind !== "directory") { absent = true; break; }
+		}
+		if (absent) continue;
+		if (parts.length === 0) { folder(parts); continue; }
+		const entry = listing.find((candidate) => candidate.name === parts.at(-1));
+		if (entry === undefined) continue;
+		if (entry.kind === "directory") folder(parts);
+		else if (entry.kind === "link") throw new AgentContentError("unsafe_path", 400, osConstants.errno.ELOOP);
+		else if (entry.kind !== "file" || entry.nlink !== 1n) throw new AgentContentError("not_single_regular_file");
+		else if (!regular(entry)) throw new AgentContentError("too_large", 413);
+		else file(parts, input.bytes || IGNORE_FILES.has(entry.name));
+	}
+	return { skipped };
+}
 /** The KST calendar date (YYYY-MM-DD) of a time; daily notes are named by it. */
 export function kstDate(ms: number): string { return new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 10); }
 export function dailyReminder(date: string): string {
@@ -231,7 +398,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
 		},
 	});
-	let root = "", sessionId = "", ready = false, agentName = "";
+	let root = "", agents = "", sessionId = "", ready = false, agentName = "";
 	// The role prompt sections of this session; the write-instruction sections are filtered per turn (C1).
 	let promptParts: string[] = [];
 	let maxBytes = 0;
@@ -441,8 +608,53 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (!claimLock(root, sessionId)) return "agent_knowledge_locked";
 		return undefined;
 	};
-	pi.registerFilesystemPolicy({ check: ({ operation, canonicalPath }) => {
+	// D09: the descriptor copies of the scan calls in flight, by tool call id, with the input each call was given.
+	const scans = new Map<string, { readonly copy: string; readonly into: string; readonly input: Record<string, unknown>; readonly given: unknown; readonly had: boolean; readonly skipped: number }>();
+	const scanned = (canonicalPath: string) => [...scans.values()].some((scan) => inside(scan.into, canonicalPath));
+	/** A scan call reads a descriptor copy of the paths it names: the native tool gets the copy's paths and searches only them. */
+	const startScan = (event: ToolCall): Block | undefined => {
+		const grep = event.toolName === "grep", given = event.input.path, had = "path" in event.input;
+		const raw = given === undefined || (!grep && given === "") ? ["."] : typeof given === "string" && given !== "" ? [given]
+			: grep && Array.isArray(given) && given.length > 0 && given.every((path): path is string => typeof path === "string" && path !== "") ? given : null;
+		if (!raw) return blocked("agent_path_required");
+		const lexical: string[] = [], named: string[] = [];
+		for (const value of raw) {
+			const path = resolve(root, value.replace(UNICODE_SPACES, " ").replace(/^@/, "").replace(/^~(?=\/|$)/, homedir()));
+			const reason = pathDenial(path, false);
+			if (reason) return blocked(reason);
+			lexical.push(path);
+			named.push(path);
+			// grep reads `file:L<a>-L<b>` as a line range of `file` when no entry has the whole name, so the file is copied too.
+			const selector = grep ? /^(.*):L\d+-L?\d+$/.exec(path) : null;
+			if (selector?.[1] && inside(root, selector[1])) named.push(selector[1]);
+		}
+		const copy = realpathSync(mkdtempSync(join(tmpdir(), "zgw-agent-scan-"))), into = join(copy, "knowledge");
 		try {
+			const { skipped } = scanCopy({ agents, knowledge: root, into, paths: named, bytes: grep, limits: SCAN_LIMITS });
+			const mapped = lexical.map((path) => join(into, relative(root, path)));
+			scans.set(event.toolCallId, { copy, into, input: event.input, given, had, skipped });
+			event.input.path = Array.isArray(given) ? mapped : mapped[0];
+		} catch (error) {
+			rmSync(copy, { recursive: true, force: true });
+			throw error;
+		}
+		return undefined;
+	};
+	/** Ends a scan call: its input names the model's paths again and its copy is removed. */
+	const endScan = (toolCallId: string) => {
+		const scan = scans.get(toolCallId);
+		if (!scan) return undefined;
+		scans.delete(toolCallId);
+		if (scan.had) scan.input.path = scan.given;
+		else delete scan.input.path;
+		rmSync(scan.copy, { recursive: true, force: true });
+		return scan;
+	};
+	const endScans = () => { for (const toolCallId of [...scans.keys()]) endScan(toolCallId); };
+	pi.registerFilesystemPolicy({ check: ({ operation, canonicalPath, toolName }) => {
+		try {
+			// A copy is read only by the scan tools; nothing writes it.
+			if (scanned(canonicalPath)) return toolName !== undefined && SCAN_TOOLS.includes(toolName) && operation !== "write" ? { allow: true } : { allow: false, reason: OUTSIDE_KNOWLEDGE_REASON };
 			const reason = pathDenial(canonicalPath, operation === "write");
 			return reason ? { allow: false, reason } : { allow: true };
 		} catch { return { allow: false, reason: "agent_path_unavailable" }; }
@@ -472,7 +684,8 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		const { memory, rules, tools: toolSettings, skills: allowedSkills } = definition.fields;
 		if (!record(memory) || typeof memory.maxBytes !== "number" || !record(rules) || !record(toolSettings) ||
 			!Array.isArray(allowedSkills) || !allowedSkills.every((s): s is string => typeof s === "string")) throw new Error("agent_definition_unmerged");
-		const expected = join(realpathSync(join(runtimeHome(), "agents")), id, "knowledge");
+		agents = realpathSync(join(runtimeHome(), "agents"));
+		const expected = join(agents, id, "knowledge");
 		root = realpathSync(expected);
 		if (root !== expected) throw new Error("agent_knowledge_symlink");
 		if (realpathSync(ctx.cwd) !== root) throw new Error("agent_cwd_mismatch");
@@ -490,16 +703,17 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		// body already includes defaultsBody. Put the package daily rule first so defaults can override it.
 		sections.push(DAILY_RULES, definition.body);
 		if (toolSettings.web === true) sections.push(RESEARCH_RULES);
-		const memoryPath = agentPath(join(root, "MEMORY.md"));
-		if (!inside(root, memoryPath)) throw new Error("agent_memory_outside_knowledge");
-		if (existsSync(memoryPath)) {
-			if (statSync(memoryPath).size > maxBytes) warn("memory_over_cap");
-			else {
-				const snapshot = readFileSync(memoryPath);
-				if (snapshot.byteLength > maxBytes) warn("memory_over_cap");
-				else sections.push(`<agent-memory>\n${snapshot.toString("utf8")}\n</agent-memory>`);
-			}
+		// D03: MEMORY.md is read through the descriptor core; a link, a hardlink or a swap is reported and never injected.
+		let memoryFile: Buffer | undefined;
+		try {
+			using core = new AgentContentFiles(agents);
+			memoryFile = core.read([id, "knowledge", "MEMORY.md"]);
+		} catch (error) {
+			if (!(error instanceof AgentContentError)) throw error;
+			if (error.errno !== 2) warn(error.code === "too_large" ? "memory_over_cap" : "memory_unsafe");
 		}
+		if (memoryFile !== undefined && memoryFile.byteLength > maxBytes) warn("memory_over_cap");
+		else if (memoryFile !== undefined) sections.push(`<agent-memory>\n${memoryFile.toString("utf8")}\n</agent-memory>`);
 		promptParts = sections;
 		if (!claimLock(root, sessionId)) warn("knowledge_locked");
 		// Agents made before outputs/ existed get the folder from the lock owner.
@@ -513,7 +727,12 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				queue: sdk.withFileMutationQueue, assertKnowledgeLock() {
 					if (!ready || collaboration.capture().binding.agentId !== id || !claimLock(root, sessionId)) throw new CollaborationExtensionError("agent_knowledge_locked");
 				} });
-			fileBoundary.install(pi, { sdk, cwd: root, policy: async ({ operation, canonicalPath }) => {
+			const files = knowledgeFiles(sdk, { agents, knowledge: root, beforeWrite: (path, bytes) => {
+				const reason = pathDenial(path, true);
+				if (reason) throw new Error(reason);
+				if (path === join(root, "MEMORY.md") && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);
+			} });
+			fileBoundary.install(pi, { sdk: files, cwd: root, policy: async ({ operation, canonicalPath }) => {
 				const reason = pathDenial(canonicalPath, operation === "write");
 				return reason ? { allow: false, reason } : { allow: true };
 			} });
@@ -523,6 +742,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		pi.setActiveTools(activeTools());
 	});
 	pi.on("session_shutdown", () => {
+		endScans();
 		collaboration?.revoke();
 		if (root && sessionId) claimLock(root, sessionId, true);
 		ready = false;
@@ -576,6 +796,30 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 			if (!COLLABORATION_TOOLS.includes(event.toolName)) collaboration?.assertGeneralTool();
 		}
 		catch (error) { if (error instanceof CollaborationExtensionError) return blocked(error.code); throw error; }
+		if (SCAN_TOOLS.includes(event.toolName)) {
+			try { return startScan(event); } catch (error) { return blocked(error instanceof Error ? error.message : "agent_path_unavailable"); }
+		}
+		if (event.toolName === "apply_patch") {
+			// The engine's apply_patch writes every target itself by path: each one, both ends of a move included, is admitted here.
+			if (collaboration?.isPeer()) return blocked("agent_patch_peer_unsupported");
+			const targets = patchTargets(event.input);
+			if (!targets) return blocked("agent_patch_invalid");
+			try {
+				for (const target of targets) {
+					// No target is empty: trimming removes the space that ends every marker, so a bare marker never matches.
+					if (target.includes("\0")) return blocked("agent_patch_invalid");
+					if (target.split(/[\\/]/).includes("..")) return blocked(WRITE_DOTDOT_REASON);
+					const lexical = resolve(root, target);
+					const path = agentPath(lexical);
+					const reason = pathDenial(lexical, true, false) ?? pathDenial(path, true);
+					if (reason) return blocked(reason);
+					if (path !== lexical) return blocked(PATCH_LINK_REASON);
+					if (existsSync(path) && lstatSync(path).nlink > 1) return blocked("agent_linked_file_read_only");
+					if (path === join(root, "MEMORY.md")) return blocked(MEMORY_PATCH_REASON);
+				}
+			} catch (error) { return blocked(error instanceof Error ? error.message : "agent_path_unavailable"); }
+			return;
+		}
 		if (!["read", "write", "edit"].includes(event.toolName)) return;
 		if (collaboration?.isPeer()) return;
 		try {
@@ -607,7 +851,7 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 				const sdk = await sdkForSession();
 				let result: string | undefined;
 				await sdk.createEditTool(root, { operations: {
-					readFile: async () => readFileSync(path), access: async () => {},
+					readFile: async () => { using core = new AgentContentFiles(agents); return core.read(relative(agents, path).split(sep)); }, access: async () => {},
 					writeFile: async (_path, content) => { result = content; },
 				} }).execute(event.toolCallId, { path, edits });
 				if (result === undefined) throw new Error("agent_edit_result_missing");
@@ -625,9 +869,20 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		dailyCalls.delete(event.toolCallId);
 		// Only a write the tool reports as done counts as today's note; a failed write keeps the reminder.
 		if (date !== undefined && event.isError === false) { dailyWritten.add(date); remind = undefined; }
+		const scan = endScan(event.toolCallId);
+		if (!scan) return undefined;
+		// The result names knowledge paths: grep shows paths relative to knowledge/, errors and details the copy's absolute paths.
+		const under = `${relative(root, scan.into)}${sep}`;
+		const shown = (value: unknown): unknown => typeof value === "string" ? value.replaceAll(under, "").replaceAll(scan.into, root)
+			: Array.isArray(value) ? value.map(shown) : record(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shown(item)])) : value;
+		const content = shown(event.content ?? []) as unknown[];
+		return { content: scan.skipped > 0 ? [...content, { type: "text", text: `[${SCAN_SKIPPED_NOTE}: ${scan.skipped} linked, special or oversized file(s) were not searched]` }] : content,
+			details: shown(event.details) };
 	});
 	// A later hook/permission can refuse a call without a tool_result. Its turn end also releases the reservation.
 	pi.on("agent_end", () => {
+		// A scan call refused after admission has no tool_result either; its copy goes with the turn.
+		endScans();
 		memoryCall = undefined;
 		// A call refused after admission has no tool_result; it never counts, also not by a late result.
 		dailyCalls.clear();
@@ -636,5 +891,5 @@ export default function agentControl(pi: ExtensionApi, loadSdk: () => Promise<Ag
 		if (userInput && !dailyWritten.has(today)) remind = today;
 		userInput = false;
 	});
-	pi.on("session_abort", () => { collaboration?.revoke(); memoryCall = undefined; });
+	pi.on("session_abort", () => { endScans(); collaboration?.revoke(); memoryCall = undefined; });
 }
