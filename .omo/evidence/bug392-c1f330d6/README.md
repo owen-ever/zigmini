@@ -38,3 +38,23 @@
 
 - 브랜치 자체 scan(`<worktree>/bin/zigmini scan <worktree>`): 처음에는 177건(이력의 옛 경로 `scripts/secret-scan.allow.json` blob). 허용 항목에 옛 경로를 다시 넣은 뒤 종료 0, total 0.
 - 설치본 `~/.bun/bin/zigmini`(1.1.0-beta.5) scan: 종료 1, total 89. 89건 모두 `src/security/secret-scan.allow.json`. 원인은 스캐너에 묶인 허용 목록(`src/security/repo-scan.ts:23`, `:33`)의 옛 경로입니다.
+
+## 7. 전체 시험 (heavy test 슬롯, 깨끗한 환경)
+
+- 1차(합친 트리 `7ec26f6f`): 함께 실행 5411 통과·1 실패(`test/unit/no-legacy-home.test.ts`, 옮긴 허용 목록의 옛 홈 이름 값), 혼자 실행 4개 통과. 운영자 결정 de7dbc76로 이 데이터 파일 한 개만 시험에서 제외했습니다(`16e51b25`).
+- 최종 결과는 8절에 적습니다.
+
+## 8. 전체 뮤테이션 (heavy mutation 슬롯, 새 무작위 시드)
+
+- 범위 판단: 전체. 근거는 뮤테이션 도구 자체가 옮긴 모듈을 쓰는 것입니다(`test/fixtures/mutation.ts:4`가 `src/security/terms.ts`를 import). quick 하위 작업은 제공자 사용량 한도로 멈춰 취소했고, 판단은 이 작업이 직접 했습니다.
+- 결과(트리 `7ec26f6f`, 2026-11-20 11:13~11:51 KST): 265개 파일 중 261 통과, 4 실패, 시간 초과 0, 미실행 0. 버그 392 감시(`generation-snapshot-load`)는 통과.
+- 실패 4개는 깨끗한 dev(`3820ca28`)에서 같은 시드로 다시 돌려 같게 실패했습니다.
+
+| 파일 | 시드 | 작업 트리 | 깨끗한 dev | 판정 |
+| --- | --- | --- | --- | --- |
+| agent-android | 1820321815 | 실패(빌드 도구 이미지 없음) | 같은 실패 | 기존(버그 245) |
+| agent-tool-aside | 383046148 | 19/20, `host/omo-bridge/agent-aside.ts:413` `\|\|`→`&&` 생존 | 같은 변이 생존 | 기존, 새로 기록(버그 394) |
+| agent-tool-resume | 120511768 | 19/20, `src/agent/tool-delivery.ts:297` 생존 | 같은 변이 생존 | 기존(버그 374) |
+| agent-web | 2070372307 | 첫 시험 23/24, `web/agents.js:912` `saved: true`→`false` 생존 | 같은 변이 생존 | 기존, 새로 기록(버그 395) |
+
+- agent-web의 두 번째 묶음(model-select)은 작업 트리에서 시드 258487256으로 12/12였습니다. 대조 실행은 `ZGW_MUTATION_SEED`가 두 묶음에 같은 시드를 줘서 비교 대상이 아닙니다.
