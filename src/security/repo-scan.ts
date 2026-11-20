@@ -18,9 +18,9 @@ import { findPrivate, HASH_SALT, machineTerms, normalizeTerm, PUBLIC_ACCOUNT, ca
 import type { PrivateHit as TermHit, PrivateSet } from "./terms.ts";
 import { readBaseline, type BaselineAllow, type BaselineSource } from "./baseline.ts";
 import { canonicalSecurityValue } from "../security-allow.ts";
-import { compileRules, entropy, isAllowed, validateAllow, type Rule } from "../../scripts/secret-rules.ts";
-import ruleConfig from "../../scripts/secret-scan.rules.json";
-import allowConfig from "../../scripts/secret-scan.allow.json";
+import { compileRules, entropy, isAllowed, validateAllow, type Rule } from "./secret-rules.ts";
+import ruleConfig from "./secret-scan.rules.json";
+import allowConfig from "./secret-scan.allow.json";
 export {
 	HASH_SALT, PATTERNS, HOME_PATH, NON_PERSONAL_HOMES, homePaths, tildeHome, normalizeTerm, hashTerm,
 	candidates, PUBLIC_ACCOUNT, findPrivate, machineTerms,

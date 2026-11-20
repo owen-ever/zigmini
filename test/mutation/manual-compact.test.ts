@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/manual-compact.guards.ts";
 
-// The failure log line redacts through the security check, whose rules live in scripts/ (as in compaction-failure-log.test.ts).
+// The failure log line redacts through the security check, whose rules live in src/security/ (as in compaction-failure-log.test.ts).
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/manual-compact.guards.ts"),
-	copy: ["src", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"] };
+	copy: ["src"] };
 
 const EQUIVALENT: Record<string, string> = {};
 

@@ -44,7 +44,7 @@ async function read(stream: ReadableStream<Uint8Array>, ready: (text: string) =>
 beforeAll(async () => {
 	root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-apk-gateway-")));
 	const pkg = join(root, "pkg");
-	for (const part of ["src", "web", "assets", "package.json", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) cpSync(join(ROOT, part), join(pkg, part), { recursive: true });
+	for (const part of ["src", "web", "assets", "package.json", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"]) cpSync(join(ROOT, part), join(pkg, part), { recursive: true });
 	symlinkSync(join(ROOT, "node_modules"), join(pkg, "node_modules"));
 	mkdirSync(join(pkg, "assets/android"), { recursive: true });
 	writeFileSync(join(pkg, "assets/android/zigmini.apk"), APK_BYTES);

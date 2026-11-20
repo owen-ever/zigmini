@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { compileRules, scanLine, validateAllow } from "../../scripts/secret-rules.ts";
-import ruleConfig from "../../scripts/secret-scan.rules.json";
-import allowConfig from "../../scripts/secret-scan.allow.json";
-import type { Rule } from "../../scripts/secret-rules.ts";
+import { compileRules, scanLine, validateAllow } from "./secret-rules.ts";
+import ruleConfig from "./secret-scan.rules.json";
+import allowConfig from "./secret-scan.allow.json";
+import type { Rule } from "./secret-rules.ts";
 
 const EXPOSURE_RULES = compileRules(ruleConfig.rules as readonly Rule[]).filter((rule) => rule.id !== "user-home-path");
 const EXPOSURE_ALLOW = validateAllow(allowConfig.allow);

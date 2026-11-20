@@ -44,8 +44,6 @@ export async function runMutation(label: string, rules: readonly Rule[]): Promis
 			mkdirSync(destination);
 			cpSync(join(root, "src"), join(destination, "src"), { recursive: true });
 			cpSync(join(root, "host"), join(destination, "host"), { recursive: true });
-			mkdirSync(join(destination, "scripts"));
-			for (const file of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) cpSync(join(root, "scripts", file), join(destination, "scripts", file));
 			const target = join(destination, mutant.file), lines = readFileSync(target, "utf8").split("\n");
 			assert.equal(lines[mutant.line - 1], mutant.before);
 			lines[mutant.line - 1] = mutant.after;
