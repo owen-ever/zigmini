@@ -51,6 +51,8 @@ Release 1.1.0-beta.5 (`versionCode` 37) is a gateway release. The app has no beh
 
 Release 1.1.0-beta.6 (`versionCode` 38) hides the "Formal verification" group in the app settings (bug 377). Release notes: [docs/releases/1.1.0-beta.6.md](../docs/releases/1.1.0-beta.6.md).
 
+Release 1.1.1-beta (`versionCode` 39) is a gateway release. The app has no behavior change. Release notes: [docs/releases/1.1.1-beta.md](../docs/releases/1.1.1-beta.md).
+
 ## Build (only inside Docker)
 
 ```sh

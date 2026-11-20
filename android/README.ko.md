@@ -51,6 +51,8 @@
 
 1.1.0-beta.6(`versionCode` 38)은 앱 설정의 "형식 검증" 묶음을 숨깁니다(버그 377). 릴리스 노트: [docs/releases/1.1.0-beta.6.ko.md](../docs/releases/1.1.0-beta.6.ko.md).
 
+1.1.1-beta(`versionCode` 39)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.1.1-beta.ko.md](../docs/releases/1.1.1-beta.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh
