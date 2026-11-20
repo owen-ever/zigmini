@@ -1,0 +1,2 @@
+FINDINGS 178 {'src/security/secret-scan.allow.json': 89, 'blob src/security/secret-scan.allow.json e01d5f90cde863dbfe1bccab9fbfc03e5061880a': 89}
+SUMMARY {"type": "summary", "status": "complete", "didScan": true, "source": "baseline", "revision": 6, "freshness": "verified", "counts": {"total": 178, "byRule": {"ipv4": 120, "ipv6-internal": 30, "internal-host": 22, "email": 6}}, "allowedRepo": 0, "hashes": 16}

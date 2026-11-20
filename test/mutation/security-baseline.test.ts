@@ -10,7 +10,7 @@ import { MUTATION_REGIONS, ROOT } from "../unit/security-baseline.guards.ts";
 const SPEC: GuardSpec = {
 	module: join(ROOT, "test/unit/security-baseline.guards.ts"),
 	guards: ["GUARDS", "STORE_GUARDS", "EXPORT_GUARDS"],
-	copy: ["src", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"],
+	copy: ["src"],
 };
 
 /** Every exclusion must explain why the mutation preserves observable behavior. */

@@ -33,7 +33,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		for (const helper of ["src/security/repo-scan.ts", "src/security/dex-strings.ts", "src/security/terms.ts", "src/security/baseline.ts",
-			"src/runtime/paths.ts", "src/security-allow.ts", "scripts/secret-rules.ts", "scripts/secret-scan.rules.json", "scripts/secret-scan.allow.json"]) {
+			"src/runtime/paths.ts", "src/security-allow.ts", "src/security/secret-rules.ts", "src/security/secret-scan.rules.json", "src/security/secret-scan.allow.json"]) {
 			mkdirSync(join(dir, helper, ".."), { recursive: true });
 			copyFileSync(join(ROOT, helper), join(dir, helper));
 		}

@@ -1,0 +1,167 @@
+{
+  "target": "bug 392 generation snapshot load",
+  "seed": 113289572,
+  "candidates": 17,
+  "excluded": {},
+  "ms": 5119,
+  "results": [
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#0#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 580
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#1#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"src\", \"host\", \"assets\"] as const;",
+      "killedBy": "zigmini-scan-loads-from-a-generation-snapshot: ENOENT: no such file or directory, posix_spawn '$TMPDIR/zgw-mutant-tmp-lR5NkS/zgw-gen-load-05o93Q/generations/0.0.0-guard-367a7a162fd7/bin/zigmini'",
+      "verdict": "killed",
+      "ms": 490
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#2#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"host\", \"assets\"] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../src/maintenance.ts' from '$TMPDIR/zgw-mutant-tmp-EpaDtY/zgw-gen-load-GO4b3O/generations/0.0.0-guard-1ed4d9e6234f/host/omo-bridge/bridge.ts'",
+      "verdict": "killed",
+      "ms": 137
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#3#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"assets\"] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: snapshot misses host/omo-bridge/bridge.ts",
+      "verdict": "killed",
+      "ms": 130
+    },
+    {
+      "id": "src/runtime/generations.ts#snapshot-entry-drop#4#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "file": "src/runtime/generations.ts",
+      "line": 13,
+      "operator": "snapshot-entry-drop",
+      "before": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+      "after": "export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", ] as const;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot:     code: \"ENOENT\"",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/security/repo-scan.ts#outside-import#0#import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"./secret-rules.ts\";",
+      "file": "src/security/repo-scan.ts",
+      "line": 21,
+      "operator": "outside-import",
+      "before": "import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"./secret-rules.ts\";",
+      "after": "import { compileRules, entropy, isAllowed, validateAllow, type Rule } from \"../../scripts/secret-scan.ts\";",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../scripts/secret-scan.ts' from '$TMPDIR/zgw-mutant-tmp-qzB1aE/zgw-gen-load-GbgjOH/generations/0.0.0-guard-4dda264cea9a/src/security/repo-scan.ts'",
+      "verdict": "killed",
+      "ms": 195
+    },
+    {
+      "id": "src/security/terms.ts#outside-import#0#import { compileRules, scanLine, validateAllow } from \"./secret-rules.ts\";",
+      "file": "src/security/terms.ts",
+      "line": 3,
+      "operator": "outside-import",
+      "before": "import { compileRules, scanLine, validateAllow } from \"./secret-rules.ts\";",
+      "after": "import { compileRules, scanLine, validateAllow } from \"../../scripts/secret-scan.ts\";",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: host/omo-bridge/bridge.ts from the snapshot: error: Cannot find module '../../scripts/secret-scan.ts' from '$TMPDIR/zgw-mutant-tmp-34HSA6/zgw-gen-load-gEIAiO/generations/0.0.0-guard-9b309237f7cb/src/security/terms.ts'",
+      "verdict": "killed",
+      "ms": 198
+    },
+    {
+      "id": "src/security-check.ts#outside-import#0#import { entropy, isAllowed, type AllowEntry, type Rule } from \"./security/secret-rules.ts\";",
+      "file": "src/security-check.ts",
+      "line": 1,
+      "operator": "outside-import",
+      "before": "import { entropy, isAllowed, type AllowEntry, type Rule } from \"./security/secret-rules.ts\";",
+      "after": "import { entropy, isAllowed, type AllowEntry, type Rule } from \"../scripts/secret-scan.ts\";",
+      "killedBy": "the-gateway-entry-loads-from-a-generation-snapshot: src/main.ts from the snapshot: error: Cannot find module '../scripts/secret-scan.ts' from '$TMPDIR/zgw-mutant-tmp-3wzwXW/zgw-gen-load-YlcLuI/generations/0.0.0-guard-e490bac7d9f9/src/security-check.ts'",
+      "verdict": "killed",
+      "ms": 330
+    },
+    {
+      "id": "src/runtime/generations.ts#equality-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part !== \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: ENOENT: no such file or directory, open '$TMPDIR/zgw-mutant-tmp-nIJuLe/zgw-gen-load-k0WRFH/generations/.0.0.0-guard-ef537d0c293f-bdfee596-5e32-4caa-a8c9-d272fc39c632/.complete'",
+      "verdict": "killed",
+      "ms": 115
+    },
+    {
+      "id": "src/runtime/generations.ts#negation-removal#0#if (!existsSync(from)) continue;",
+      "file": "src/runtime/generations.ts",
+      "line": 61,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!existsSync(from)) continue;",
+      "after": "\t\t\tif (existsSync(from)) continue;",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: ENOENT: no such file or directory, open '$TMPDIR/zgw-mutant-tmp-8Jg3tr/zgw-gen-load-VHIiBV/generations/.0.0.0-guard-052aec7f33ab-cbacebb0-79ba-4435-a042-2f18ee2c9a73/.complete'",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/runtime/generations.ts#negation-removal#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "negation-removal",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: ENOENT: no such file or directory, open '$TMPDIR/zgw-mutant-tmp-omJiio/zgw-gen-load-BVwN43/generations/.0.0.0-guard-6b50e86a3881-4da4b44e-89c4-46ab-b78c-3af0bdc72972/.complete'",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/runtime/generations.ts#logical-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "logical-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" && part === \"__pycache__\") });",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 568
+    },
+    {
+      "id": "src/runtime/generations.ts#statement-deletion#0#return { name, dir };",
+      "file": "src/runtime/generations.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\treturn { name, dir };",
+      "after": "",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: Cannot destructure property 'dir' from null or undefined value",
+      "verdict": "killed",
+      "ms": 170
+    },
+    {
+      "id": "src/runtime/generations.ts#boolean-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: false, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "the-bridge-entry-loads-from-a-generation-snapshot: Path is a directory: cp returned EISDIR ($TMPDIR/zgw-mutant-AXTJjo/bin is a directory (not copied)) $TMPDIR/zgw-mutant-AXTJjo/bin",
+      "verdict": "killed",
+      "ms": 110
+    }
+  ],
+  "survivors": [
+    "src/runtime/generations.ts#snapshot-entry-drop#0#export const SNAPSHOT_ENTRIES = [\"package.json\", \"bin\", \"src\", \"host\", \"assets\"] as const;",
+    "src/runtime/generations.ts#logical-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });"
+  ]
+}
