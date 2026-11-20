@@ -46,3 +46,21 @@ error: script "heavy" exited with code 1
 - work-question-handoff: seed 442605723, 16/16 killed.
 - git-guard: seed 247659423 10/10 (node), seed 1343425411 146/146 (node, all candidates), seed 622686188 10/10, seed 2074457634 147/147 (all candidates, after ae2e7513).
 - merge-check: seed 1306583318, 32/32. merge-turn: seed 215476284, 40/40.
+
+## Full test:mutation on dbaa2f4c (fresh random seeds, heavy mutation slot)
+
+MUTATION_RUN files=265 passed=261 failed=4 timedOut=0 notRun=0 seconds=2676
+
+| File | Seed | Result | Same seed on clean origin/dev 367a1562 | Cause |
+| --- | --- | --- | --- | --- |
+| work-question-handoff | 1892952735 | 14/16 (src/store.ts answer_consumed delivered/closed check: logical flip, deletion) | not applicable (new code of this work) | this work: missing guard; fixed by 6b9f78e1, replay 16/16, all candidates seed 1198730859 97/97 |
+| agent-api | 182126570 | 15/16 (src/agent/api.ts:376 startManaged deletion) | same, 15/16 | pre-existing, recorded as bug 408 |
+| agent-tool-web | 2027461601 | 23/24 (web/decisions.js:906 logical flip) | same, 23/24 | pre-existing, same mutant as bug 390 |
+| release-publish | 1799106881 | 19/20 (scripts/release-publish.ts:242 return deletion) | same, 19/20 | pre-existing, recorded as bug 409 |
+
+The changed areas of this work passed in the full run: git-guard, merge-check, merge-turn.
+
+## test:all on dbaa2f4c
+
+TEST_SPLIT result shared=329 alone=4 failed=none (unit); TEST_SPLIT result shared=96 alone=3 failed=none (contract); exit 0.
+zigmini scan on dbaa2f4c: exit 0, SECURITY_SCAN_SUMMARY didScan true, total 0, revision 6.
