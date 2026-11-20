@@ -37,3 +37,9 @@
 - 결과: unit 5407 pass 1 fail, 따로 실행한 4개 파일 통과. 실패: `test/unit/formal-verification.test.ts` "the package rules mark the whole repository security check duty". 로그: `test-all-cadd9fcf.txt`.
 - 원인(확인됨): 공통 규칙 20번이 `zigmini scan`을 `<!--repo-security-check-->` 구역 밖에서 언급했습니다. "결과물 검사"를 끄면 그 구역만 빠지므로, 꺼도 검사 의무가 남게 됩니다.
 - 수정: 규칙 20번은 "보안검사 규칙(10번)"을 가리키게 바꿨습니다. 머지 예고 문구도 "the security check rule still applies"로 바꿨습니다. merge-turn 뮤테이션 후보 전체 다시 실행: 시드 391608228, `mutation-run-7.txt`.
+
+## 최종 test:all (트리 066e13dd = 수정 c8f47cff + 문서만 바뀐 dev aa8e2ba2)
+
+- dev aa8e2ba2(12f3217c, 문서만)를 합쳤습니다. `merge-check`는 CHANGELOG.md 충돌로 verdict `conflict`(종료 코드 3)를 냈습니다. 충돌을 양쪽 유지로 푼 뒤 c8f47cff 대비 바뀐 파일은 `CHANGELOG.md`, `docs/patch-notes-next.md`(문서만)입니다. 파일: `merge-check-aa8e2ba2.txt`.
+- `env -u ZIGMINI_HOME -u ZGW_HOME bun run heavy test -- bun run test:all` 종료 코드 0: unit 공유 327파일 5408 pass 0 fail, 따로 4파일 통과, contract 공유 95파일 300 pass 1 skip 0 fail, 따로 3파일 통과. 결과 줄: `test-all-066e13dd-summary.txt`(원본 로그에는 시험 픽스처의 비밀값 모양 문자열이 있어 커밋하지 않았습니다).
+- 시험 전후 ~/.zigmini에 새 파일 없음(data, logs, heavy-slots 제외).
