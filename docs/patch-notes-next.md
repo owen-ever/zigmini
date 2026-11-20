@@ -632,10 +632,33 @@
   - 알림은 차례가 끝날 때마다 시간 조건 없이 바로 나옵니다. 흐름: `agent_settled` 이벤트(`src/work.ts:812`) → `reconcile()`가 `get_state`를 읽어 `lastState`에 넣음(`:706`, `:716`) → `schedule()` → `dispatch()`의 `.finally`(`:443`) → `reconcileAfterDispatch()`(`:961`) → `classify()`. `classify()`는 현재 시각을 보지 않습니다(`src/housekeeping/reconcile/work.ts` 머리 설명). 그래서 명령을 받은 차례가 보고 없이 백그라운드 대기로 끝나면 약 1초 안에 A2가 나옵니다. 세 건의 상태 읽기→알림 간격은 0.5-0.8초입니다.
   - 보류 조건 중 하위 작업 수(`children`)는 senpi-task 작업만 셉니다. eval 셀·bash·monitor 대기는 세지 않아 0입니다.
 - **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/watch-false-stop-4e8fb1c9/repro.ts`):** dev 53756da8의 `classify()`에 세 작업의 근거 값(accepted, `reported: false`, `isStreaming: false`, children 0, 위 `stateReadAt`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `acceptedAt`은 세션 기록의 수락 시각 부근 값을 넣었습니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
+- **추가 사례(확인됨, 2026-11-20 KST, 작업 72047b00 조사, 줄 번호는 dev e6872504 기준):** 작업 세 개에서 같은 알림이 다시 나왔습니다. main은 앞의 두 작업의 백그라운드 프로세스가 살아 있음을 ps로 확인했습니다(이 작업에서는 다시 확인하지 않음).
+
+  | 작업 | 명령 | 차례 끝(assistant, stop) | 명령 수락 기록 `completed` 와 `waiting_background` | 상태 읽기(`stateReadAt`) | A2 알림 | 그때 실행 중이던 것 |
+  |---|---|---|---|---|---|---|
+  | c1f330d6 | 6(instruct) | 11:40:03.592 | 11:40:05.668 | 11:40:05.704 | 11:40:05.946 | 전체 뮤테이션(bash_23)과 그 대기 명령(bash_24) |
+  | 4c643438 | 3(instruct) | 12:01:13.226 | 12:01:15.254-15.255 | 12:01:15.402 | 12:01:16.234 | `zigmini scan` 분리 eval 셀 |
+  | b072ff6e | 4(instruct, main이 "정보(보고 불필요)"로 보냄) | 12:04:36.798 | 12:04:38.874-38.875 | 12:04:38.959 | 12:04:39.155 | 터미널 monitor(origin/dev 감시) |
+
+  - 세 알림 모두 `reconcile_confirm_no_report`, 행 A2, 전달 accepted, `isStreaming: false`, `lifecycle: null`입니다(`housekeeping.jsonl` 36-38행).
+  - b072ff6e는 명령 문구대로 보고를 보내지 않고 차례를 끝냈습니다. 그래도 알림이 나왔습니다.
+  - c1f330d6은 10분 뒤 11:50:06에 명령 7을 받아 진행 보고를 올렸고, 11:51:09에 bash_23이 종료 코드 0으로 끝났습니다. 4c643438은 scan 셀 결과를 기다리던 중이었습니다.
+  - 세션 기록에서는 같은 밀리초에 `rpc_client_message_admission`이 `state: completed`(`outcome.kind: completed`)가 되고 `session-lifecycle`이 `waiting_background`가 됩니다. 엔진은 차례가 끝나면 명령 처리를 completed로 적지만, 작업은 백그라운드 결과를 기다리는 중입니다.
+- **원인(확인됨, 코드, dev e6872504 기준):** 이전 사례의 원인과 같습니다. 현재 줄 번호와 판정에 쓰는 값은 다음과 같습니다.
+  - 상태 변경: `src/work.ts:913-919`는 `get_state`의 `isStreaming`이 false이고 작업이 running(또는 submitted와 마지막 명령 전달 sending·accepted·unknown)이면 작업을 unknown(runtime_not_running)으로 기록합니다. 백그라운드 대기를 따로 보지 않습니다.
+  - 알림 흐름: `agent_settled`(`src/work.ts:986`) → `reconcile()` → `schedule()` → `dispatch()`의 `.finally`(`:610`) → `reconcileAfterDispatch()`(`:1135`) → `classify()`(`:1145`) → `applyVerdict()`(`:1216`) → `recordWatchAlert()`(`:1238`). 문구는 `RECONCILE_CONFIRM_SUMMARIES.reconcile_confirm_no_report`(`src/work-watch.ts:137-140`)입니다. `recordWatchAlert()`(`src/store.ts:3323-3331`)는 kind를 늘 failed로 저장합니다. 저장된 작업 상태는 바꾸지 않습니다.
+  - A2 조건: `src/housekeeping/reconcile/work.ts:102`(`idle`: `isStreaming` false이고 상태를 수락 뒤에 읽음), `:117-118`(accepted, cancel 아님, idle, 보고 없음). 보류 조건(`:65-73`)의 하위 작업 수는 senpi-task 작업만 셉니다.
+  - `lifecycle: null`인 이유: `collect()`(`src/work.ts:1105`)는 `lifecycle`을 `this.lifecycle`에서 읽습니다(`:1127`). 이 값은 `session_closed` 이벤트 때만 채웁니다(`:980`). 세션 기록의 `session-lifecycle` 항목(`waiting_background`)은 읽지 않습니다. 그래서 세션이 열려 있으면 늘 null입니다.
+  - 보고가 필요 없는 명령도 A2 대상입니다: `collect()`는 마지막 명령을 `commands.at(-1)`로 고릅니다(`:1109`). 머지 알림(`payload.notice === "merge"`, `src/merge/notice.ts:9`)도 빼지 않습니다. 반면 감시자 `judge()`는 머지 알림을 빼고 마지막 명령을 고릅니다(`src/work-watch.ts:208`). `ReconcileCommand`(`src/housekeeping/reconcile/work.ts:18`)에는 payload가 없어 `classify()`는 명령 내용을 볼 수 없습니다. main의 "정보(보고 불필요)" 명령은 보통 instruct이고 이를 나타내는 값이 없습니다(b072ff6e 세션 기록의 명령 4 payload는 `instructions`뿐).
+  - 판정에 쓰지 않는 값: 게이트웨이 `src/`에는 `rpc_client_message_admission`을 읽는 코드가 없습니다. `session-lifecycle`은 24시간 정체 검사(`src/housekeeping/reconcile/stall.ts`, `src/engine/session-record.ts:5-8`)에서만 읽습니다. 명령의 disposition(`started`·`queued` 등)은 `src/work.ts`가 전달 기록에 저장하지만 `classify()`는 `delivery === "accepted"`만 봅니다.
+- **재현(확인됨, 격리 스크래치, 커밋하지 않음, `~/Documents/zigmini-output/tmp/bug343-72047b00/repro.ts`):** dev e6872504의 `classify()`에 세 사례의 근거 값(instruct, accepted, `reported: false`, `isStreaming: false`, 위 `stateReadAt`, children 0, `lifecycle: null`)을 넣으면 세 건 모두 `confirm` / A2 / `reconcile_confirm_no_report`가 나옵니다. 같은 실행에서 `LIFECYCLE_ACTIVE.has("waiting_background")`는 true입니다. `createdAt`·`acceptedAt`은 세션 기록의 명령 도착 시각 부근 값입니다(정확한 저장값은 운영 DB에 있어 읽지 않음).
+- **영향 범위(추가):** main은 이 failed 알림을 받으면 멀쩡한 작업이 멈춘 것으로 운영자에게 잘못 알릴 수 있습니다. 알림 문구가 취소나 새 지시를 물으라고 하므로, 불필요한 취소·재지시로 이어질 수 있습니다. 작업 카드도 시험이 도는 동안 unknown(runtime_not_running)으로 보입니다.
 - **고칠 방향 후보(미결정):**
   - 작업 정리의 근거에 세션 기록의 마지막 lifecycle을 넣고, `LIFECYCLE_ACTIVE`이면 A2를 keep(`background_active` 등)으로 둡니다. 정체 검사의 `sessionRecord()` 읽기를 재사용합니다.
   - `work.ts:712-716`의 runtime_not_running 기록과 감시자 `judge()`의 `stopped_without_report`(`src/work-watch.ts:287-295`)도 같은 기준으로 맞춥니다. 백그라운드 대기는 "대기 중(백그라운드 n개)"으로 보여 줍니다.
   - 백그라운드 대기가 끝난 뒤에도 보고가 없을 때만 A2를 냅니다.
+  - 보고가 필요 없는 명령을 A2에서 뺍니다. 머지 알림은 `judge()`와 같이 `isMergeNotice()`로 뺍니다. main의 정보 명령에는 머지 알림처럼 기계가 읽는 표시(예: payload의 보고 불필요 표시)를 두는 방안을 검토합니다.
+  - 근거로 세션 기록 대신 엔진의 실시간 lifecycle 값(예: `get_state`에 `waiting_background` 상태와 백그라운드 수)을 받을 수 있는지 확인합니다. 받을 수 있으면 `src/work.ts:913-919`와 A2가 같은 값을 씁니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl` 3행(2026-11-13T00:41:55Z)과 4행(2026-11-13T01:16:38Z), `src/housekeeping/reconcile/work.ts:60-118`, `src/work.ts:704-710`, `:900-919`, `src/work-watch.ts:126-138`. 관련: 버그 282(작업 정리 도입). 추가(2026-11-19, dev cbb0f5e5 기준): `housekeeping.jsonl` 18행(2026-11-19T06:16:06Z, 작업 95285872)과 19행(2026-11-19T08:19:20Z, 작업 1df10895), 작업 1df10895 세션 기록의 `session-lifecycle` seq 5(2026-11-19T08:19:17.408Z), `src/housekeeping/reconcile/work.ts:27-42`, `:102`, `:117-118`, `src/housekeeping/reconcile/stall.ts:102`, `src/engine/session-record.ts`의 `LIFECYCLE_ACTIVE`, `src/work.ts:709-717`, `:902-928`. 추가(2026-11-19 23시, dev 53756da8 기준): `housekeeping.jsonl`의 2026-11-19T14:03:25.285Z(작업 849797d1), 14:05:49.111Z(작업 9bce158b), 14:25:20.885Z(작업 9bc68e45) 줄, 세 작업 세션 기록의 `session-lifecycle`(849797d1 seq 3, 9bce158b seq 75, 9bc68e45 seq 4), `src/work.ts:443`, `:706`, `:716`, `:812`, `:961`, `src/housekeeping/reconcile/work.ts:102`, `:118`.
 
