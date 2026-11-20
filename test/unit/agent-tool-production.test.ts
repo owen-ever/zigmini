@@ -17,6 +17,7 @@ import { OmoClient } from "../../src/omo/client.ts";
 import { AgentFileStore } from "../../src/agent/files.ts";
 import { startSessionRpc } from "../fixtures/agent-session.ts";
 import { OWNER, TOOL_KEY, world } from "./agent-tool-permissions.guards.ts";
+import { T03_INPUT, withHeldInspection } from "../fixtures/agent-isolation-t03-held.ts";
 
 // 294 item 5 production wiring: owner answer -> delivery trigger, Hub session bind, persisted policy ACK, full policy read.
 const modules = { store, decisions, tools };
@@ -113,7 +114,8 @@ test("the delivery target names the operation, conversation and session, and rea
 	const answered = t.store.answerAgentToolDecision(req.decisionId, JSON.parse(answerBody(t, req.decisionId, req.proposalDigest)), OWNER);
 	const id = answered.result!.invocationId!;
 	expect(t.store.toolPermissions.deliveryTarget(id)).toEqual({ invocationId: id, operationId: "call-1", agentId: "agent-a", convId: "agent-conv",
-		durableSessionId: "durable-1", collaboration: false });
+		durableSessionId: "durable-1", collaboration: false,
+		binding: { toolCallId: "tc-1", toolName: TOOL_KEY.originalName, args: { path: "notes/a.md" }, durableSessionId: "durable-1", originClientInputId: null } });
 	expect(t.store.toolPermissions.readyInvocations("agent-conv")).toEqual([id]);
 	expect(t.store.toolPermissions.readyInvocations("other")).toEqual([]);
 });
@@ -128,8 +130,9 @@ test("the production deliverer runs a granted call through the engine, persists 
 		if (type === "zgw.agent_tool_resume") return { accepted: true, duplicate: false };
 		return {};
 	};
-	const deliverer = resume.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => command, generation: 5 });
-	const req = t.request();
+	// Agent isolation todo 3: the engine's held call is the card's call from the card's native input (t03 inspection).
+	const deliverer = resume.createAgentToolDeliverer({ ledger: t.store.toolPermissions, engine: () => withHeldInspection(command, () => t.store), generation: 5 });
+	const req = t.request({ originClientInputId: T03_INPUT });
 	const id = t.store.answerAgentToolDecision(req.decisionId, JSON.parse(answerBody(t, req.decisionId, req.proposalDigest)), OWNER).result!.invocationId!;
 	expect((await deliverer.deliver(id)).state).toBe("resumed");
 	expect(engineCalls.filter((type) => type === "zgw.agent_tool_execute")).toHaveLength(1);

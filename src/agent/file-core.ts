@@ -1,6 +1,7 @@
-import { dlopen, read as nativeRead } from "bun:ffi";
+import { CString, dlopen, read as nativeRead, toArrayBuffer, type Pointer } from "bun:ffi";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, constants, fchmodSync, fstatSync, fsyncSync, ftruncateSync, readSync, writeFileSync, type BigIntStats } from "node:fs";
+import { constants as os } from "node:os";
 import { MEDIA_MAX_BYTES } from "../media.ts";
 
 export class AgentContentError extends Error {
@@ -12,19 +13,24 @@ const native = (() => {
 	const common = {
 		openat: { args: ["i32", "buffer", "i32", "i32"], returns: "i32" },
 		mkdirat: { args: ["i32", "buffer", "i32"], returns: "i32" },
+		fdopendir: { args: ["i32"], returns: "ptr" },
+		readdir: { args: ["ptr"], returns: "ptr" },
+		closedir: { args: ["ptr"], returns: "i32" },
 	} as const;
 	const rename = { args: ["i32", "buffer", "i32", "buffer", "u32"], returns: "i32" } as const;
 	const error = { args: [], returns: "ptr" } as const;
 	switch (process.platform) {
 		case "darwin": {
 			const symbols = dlopen("/usr/lib/libSystem.B.dylib", { ...common, renameatx_np: rename, __error: error }).symbols;
-			// Darwin sys/fcntl.h and sys/stdio.h: AT_FDCWD and RENAME_EXCL.
-			return { ...symbols, renameExclusive: symbols.renameatx_np, errorLocation: symbols.__error, cwd: -2, exclusive: 0x00000004 };
+			// Darwin sys/fcntl.h and sys/stdio.h: AT_FDCWD and RENAME_EXCL. sys/dirent.h (64-bit inodes): d_namlen at 18, d_name at 21.
+			return { ...symbols, renameExclusive: symbols.renameatx_np, errorLocation: symbols.__error, cwd: -2, exclusive: 0x00000004,
+				entryName: (entry: Pointer) => Buffer.from(toArrayBuffer(entry, 21, nativeRead.u16(entry, 18))).toString("utf8") };
 		}
 		case "linux": {
 			const symbols = dlopen("libc.so.6", { ...common, renameat2: rename, __errno_location: error }).symbols;
-			// Linux uapi/linux/{fcntl,fs}.h: AT_FDCWD and RENAME_NOREPLACE.
-			return { ...symbols, renameExclusive: symbols.renameat2, errorLocation: symbols.__errno_location, cwd: -100, exclusive: 1 };
+			// Linux uapi/linux/{fcntl,fs}.h: AT_FDCWD and RENAME_NOREPLACE. glibc bits/dirent.h: d_name at 19, NUL-terminated.
+			return { ...symbols, renameExclusive: symbols.renameat2, errorLocation: symbols.__errno_location, cwd: -100, exclusive: 1,
+				entryName: (entry: Pointer) => new CString(entry, 19).toString() };
 		}
 		default: throw new AgentContentError("unsupported_filesystem_platform", 503);
 	}
@@ -35,6 +41,13 @@ function errno(): number {
 	const pointer = native.errorLocation();
 	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
 	return nativeRead.i32(pointer);
+}
+
+/** readdir reports its end and its failure both as null; only errno set to 0 beforehand tells them apart. */
+function clearErrno(): void {
+	const pointer = native.errorLocation();
+	if (pointer === null) throw new AgentContentError("filesystem_errno_unavailable", 503);
+	new Int32Array(toArrayBuffer(pointer, 0, 4))[0] = 0;
 }
 
 function openRoot(root: string): number {
@@ -94,6 +107,14 @@ export interface ContentVersion {
 
 function fileStamp(a: Omit<ContentVersion, "ancestry">, b: BigIntStats): boolean {
 	return a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs && b.nlink === 1n;
+}
+
+/** One entry of a folder, described by its own descriptor; a link is never followed. */
+export interface ContentEntry {
+	readonly name: string;
+	readonly kind: "file" | "directory" | "link" | "other";
+	readonly nlink: bigint;
+	readonly size: bigint;
 }
 
 export interface ContentPublication {
@@ -309,6 +330,94 @@ export class AgentContentFiles implements Disposable {
 			}
 			throw new AgentContentError("file_exists", 409);
 		});
+	}
+
+	/**
+	 * The entries of one folder under the root, sorted by name. The names come from a fresh descriptor of the folder opened through
+	 * its checked ancestry, never from a path. Each entry is then opened without following a link and described by that descriptor:
+	 * a link is reported as a link, a name the core cannot open (such as one with a backslash, or a socket) as other, and an entry
+	 * removed meanwhile is left out.
+	 */
+	list(parts: readonly string[]): ContentEntry[] {
+		return this.directory(parts, false, parent => {
+			const fresh = native.openat(parent, Buffer.from(".\0"), DIRECTORY, 0);
+			if (fresh < 0) throw new AgentContentError("unsafe_path", 400, errno());
+			const stream = native.fdopendir(fresh);
+			if (stream === null) {
+				const code = errno();
+				closeSync(fresh);
+				throw new AgentContentError("list_failed", 503, code);
+			}
+			const names: string[] = [];
+			// closedir closes `fresh` with the stream.
+			try {
+				for (;;) {
+					clearErrno();
+					const entry = native.readdir(stream);
+					if (entry === null) {
+						const code = errno();
+						if (code !== 0) throw new AgentContentError("list_failed", 503, code);
+						break;
+					}
+					// bun:ffi types a returned pointer as Pointer | bigint; on these 64-bit platforms it is always a Pointer.
+					const name = native.entryName(entry as Pointer);
+					if (name !== "." && name !== "..") names.push(name);
+				}
+			} finally { native.closedir(stream); }
+			const entries: ContentEntry[] = [];
+			for (const name of names.sort()) {
+				let fd: number;
+				try { fd = this.open(parent, name, constants.O_RDONLY | constants.O_NONBLOCK); }
+				catch (error) {
+					if (!(error instanceof AgentContentError)) throw error;
+					if (error.errno === os.errno.ENOENT) continue;
+					entries.push({ name, kind: error.errno === os.errno.ELOOP ? "link" : "other", nlink: 0n, size: 0n });
+					continue;
+				}
+				try {
+					const stat = fstatSync(fd, { bigint: true });
+					entries.push({ name, kind: stat.isDirectory() ? "directory" : stat.isFile() ? "file" : "other", nlink: stat.nlink, size: stat.size });
+				} finally { closeSync(fd); }
+			}
+			return entries;
+		});
+	}
+
+	/** Creates the missing folders of `parts` under the root, opening every existing component without following a link. */
+	mkdir(parts: readonly string[]): void {
+		this.directory(parts, true, () => undefined);
+	}
+
+	/**
+	 * Moves one entry between two folders under the root without replacing the destination. Both parents are opened from the
+	 * root without links and re-checked around the rename; a file must be a single-link regular file and a folder a real folder.
+	 * The entry at the destination must be the one checked at the source, else file_changed (the rename never follows a link,
+	 * so a substituted entry moves no bytes from outside).
+	 */
+	move(input: { readonly from: readonly string[]; readonly to: readonly string[]; readonly kind: "file" | "directory" }): void {
+		// An empty name fails component() as invalid_path before anything is opened.
+		const from = input.from.at(-1) ?? "", to = input.to.at(-1) ?? "";
+		const flags = input.kind === "directory" ? DIRECTORY : constants.O_RDONLY | constants.O_NONBLOCK;
+		this.directory(input.from.slice(0, -1), false, (source, checkSource) =>
+			this.directory(input.to.slice(0, -1), true, (target, checkTarget) => {
+				const fd = this.open(source, from, flags);
+				let before: BigIntStats;
+				try { before = fstatSync(fd, { bigint: true }); } finally { closeSync(fd); }
+				// A folder was opened with O_DIRECTORY, so only a file needs its type checked.
+				if (input.kind === "file" && (!before.isFile() || before.nlink !== 1n)) throw new AgentContentError("not_single_regular_file");
+				checkSource();
+				checkTarget();
+				if (native.renameExclusive(source, component(from), target, component(to), native.exclusive) < 0) {
+					const code = errno();
+					throw code === 17 ? new AgentContentError("file_exists", 409, code) : new AgentContentError("move_failed", 503, code);
+				}
+				const moved = this.open(target, to, flags);
+				try {
+					if (!identity(before, fstatSync(moved, { bigint: true }))) throw new AgentContentError("file_changed", 409);
+				} finally { closeSync(moved); }
+				fsyncSync(source);
+				fsyncSync(target);
+			}));
 	}
 
 	/** Called only after the Store's protected explicit deletion has recorded its tombstone. */

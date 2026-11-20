@@ -1,0 +1,144 @@
+{
+  "target": "agent isolation todo 4: host/omo-bridge/agent-control.ts knowledge file I/O, apply_patch targets and MEMORY bootstrap; src/agent/file-core.ts move; src/agent/files.ts read, save and clone copy; src/agent/api.ts download",
+  "seed": 1935071275,
+  "candidates": 72,
+  "excluded": {
+    "host/omo-bridge/agent-control.ts#statement-deletion#0#if (!read) throw new Error(\"native_read_definition_missing\");": "createReadOnlyTools of the native SDK always returns its read tool (the negation mutant of this line is killed because read is found), so the branch only names an impossible state; without it the same call still rejects, with a TypeError instead."
+  },
+  "ms": 7229,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-control.ts#negation-removal#0#if (!(error instanceof AgentContentError)) throw error;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 585,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!(error instanceof AgentContentError)) throw error;",
+      "after": "\t\t\tif ((error instanceof AgentContentError)) throw error;",
+      "killedBy": "T04 F: a hardlinked MEMORY.md is not injected at session start and is reported: not_single_regular_file",
+      "verdict": "killed",
+      "ms": 570
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#boolean-flip#2#const reason = pathDenial(lexical, true, false) ?? pathDenial(path, true);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 683,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tconst reason = pathDenial(lexical, true, false) ?? pathDenial(path, true);",
+      "after": "\t\t\t\t\tconst reason = pathDenial(lexical, true, false) ?? pathDenial(path, false);",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 503
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (path === join(root, \"MEMORY.md\")) return blocked(MEMORY_PATCH_REASON);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 687,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (path === join(root, \"MEMORY.md\")) return blocked(MEMORY_PATCH_REASON);",
+      "after": "",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 486
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#if (collaboration?.isPeer()) return blocked(\"agent_patch_peer_unsupported\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 673,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (collaboration?.isPeer()) return blocked(\"agent_patch_peer_unsupported\");",
+      "after": "",
+      "killedBy": "T04 A: a collaboration peer's apply_patch is refused instead of writing the agent's public outputs: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 534
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#logical-flip#0#if (path === join(root, \"MEMORY.md\") && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 606,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (path === join(root, \"MEMORY.md\") && bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);",
+      "after": "\t\t\t\tif (path === join(root, \"MEMORY.md\") || bytes.byteLength > maxBytes) throw new Error(MEMORY_CAP_MESSAGE);",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: false == true",
+      "verdict": "killed",
+      "ms": 469
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#else if (memoryFile !== undefined) sections.push(`<agent-memory>\\n${memoryFile.toString(\"utf8\")}\\n</agent-memory>`);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 589,
+      "operator": "equality-flip",
+      "before": "\t\telse if (memoryFile !== undefined) sections.push(`<agent-memory>\\n${memoryFile.toString(\"utf8\")}\\n</agent-memory>`);",
+      "after": "\t\telse if (memoryFile === undefined) sections.push(`<agent-memory>\\n${memoryFile.toString(\"utf8\")}\\n</agent-memory>`);",
+      "killedBy": "T04 F: a hardlinked MEMORY.md is not injected at session start and is reported: undefined is not an object (evaluating 'memoryFile.toString')",
+      "verdict": "killed",
+      "ms": 536
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (memoryFile !== undefined && memoryFile.byteLength > maxBytes) warn(\"memory_over_cap\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 588,
+      "operator": "equality-flip",
+      "before": "\t\tif (memoryFile !== undefined && memoryFile.byteLength > maxBytes) warn(\"memory_over_cap\");",
+      "after": "\t\tif (memoryFile === undefined && memoryFile.byteLength > maxBytes) warn(\"memory_over_cap\");",
+      "killedBy": "T04 F: a hardlinked MEMORY.md is not injected at session start and is reported: undefined is not an object (evaluating 'memoryFile.byteLength')",
+      "verdict": "killed",
+      "ms": 534
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#1#if (error.errno !== 2) warn(error.code === \"too_large\" ? \"memory_over_cap\" : \"memory_unsafe\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 586,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (error.errno !== 2) warn(error.code === \"too_large\" ? \"memory_over_cap\" : \"memory_unsafe\");",
+      "after": "\t\t\tif (error.errno !== 2) warn(error.code !== \"too_large\" ? \"memory_over_cap\" : \"memory_unsafe\");",
+      "killedBy": "T04 F: a hardlinked MEMORY.md is not injected at session start and is reported: false == true",
+      "verdict": "killed",
+      "ms": 532
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#statement-deletion#0#return core.readWithIdentity(parts(path));",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn core.readWithIdentity(parts(path));",
+      "after": "",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 438
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const own = (options: Options) => options?.operations !== undefined;",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 147,
+      "operator": "equality-flip",
+      "before": "\tconst own = (options: Options) => options?.operations !== undefined;",
+      "after": "\tconst own = (options: Options) => options?.operations === undefined;",
+      "killedBy": "T04 F: a write leaf swapped to an outside symlink after the policy check changes no outside bytes: false == true",
+      "verdict": "killed",
+      "ms": 459
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#const read = sdk.createReadOnlyTools(cwd, { ...options, read: { ...options?.read, operations: ops } }).find((entry) => entry.name === \"read\");",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst read = sdk.createReadOnlyTools(cwd, { ...options, read: { ...options?.read, operations: ops } }).find((entry) => entry.name === \"read\");",
+      "after": "\t\t\t\tconst read = sdk.createReadOnlyTools(cwd, { ...options, read: { ...options?.read, operations: ops } }).find((entry) => entry.name !== \"read\");",
+      "killedBy": "T04 H: the registered native tools read source and write outputs, notes and MEMORY through the real admission: undefined == true",
+      "verdict": "killed",
+      "ms": 445
+    },
+    {
+      "id": "host/omo-bridge/agent-control.ts#equality-flip#0#if (path !== lexical) return blocked(PATCH_LINK_REASON);",
+      "file": "host/omo-bridge/agent-control.ts",
+      "line": 685,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (path !== lexical) return blocked(PATCH_LINK_REASON);",
+      "after": "\t\t\t\t\tif (path === lexical) return blocked(PATCH_LINK_REASON);",
+      "killedBy": "T04 A: a granted apply_patch is admitted only when every target, both ends of a move included, may be written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 520
+    }
+  ],
+  "survivors": []
+}

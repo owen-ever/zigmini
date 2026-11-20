@@ -7,8 +7,9 @@
  * grant must cover every one of them. `run` executes the real tool only after the check and hands it a guard that
  * re-checks redirects, resolved paths and nested tool calls with the same grants.
  *
- * Order (C10): access state -> lifecycle/authority epoch -> exact permission source and resources -> external action
- * ticket -> fence at execution. No source overrides an earlier deny. Protected targets (gateway origins, loopback,
+ * Order (C10): access state -> lifecycle/authority epoch -> exact permission source and resources -> fence at execution.
+ * No source overrides an earlier deny. A granted tool runs every allowed operation on the same grant (BC4): there is no
+ * per-action ticket, and arguments outside an exact opaque scope deny instead of asking again. Protected targets (gateway origins, loopback,
  * the permission ledger and runtime/settings roots) are refused before any grant is looked at.
  *
  * Indirect execution (exec tool proxy, MCP proxy, child, scheduled run) uses `ceiling`: the effective grants are the
@@ -59,8 +60,6 @@ export interface AdapterContext {
 	readonly attachments: readonly SelectedAttachment[];
 	/** Resolves the inner tool and arguments of an MCP proxy call. null when it cannot be resolved. */
 	readonly resolveProxy: (args: Record<string, unknown>) => { tool: RegisteredToolMeta; args: Record<string, unknown> } | null;
-	/** Consumes the one-shot external action ticket for this exact argument digest (C8). */
-	readonly consumeTicket: (agentId: string, argsDigest: string) => boolean;
 }
 
 export interface AdapterDeps {
@@ -77,7 +76,7 @@ export interface ToolCall {
 }
 
 export type AdapterDeny = DenyReason | "scope_not_granted" | "protected_path" | "protected_origin" | "invalid_target" | "not_owned"
-	| "full_access_child" | "action_ticket_required" | "user_answer_proxy" | "adapter_elsewhere" | "nesting_too_deep";
+	| "full_access_child" | "user_answer_proxy" | "adapter_elsewhere" | "nesting_too_deep";
 
 export type AdapterOutcome =
 	| { readonly decision: "allow"; readonly grantId: string | null; readonly resources: readonly string[]; readonly descriptor: ToolDescriptor }
@@ -288,7 +287,10 @@ export class AgentToolAdapters {
 			case "role_only":
 				return { resources: [] };
 			case "browser_target":
-				return { deny: "adapter_elsewhere" };
+				// zgw_aside has its own C7 adapter (host/omo-bridge/agent-control.ts); the other browser tools have none yet.
+				return { deny: d.adapterReady ? "adapter_elsewhere" : "adapter_not_ready" };
+			case "relocation_target":
+				return { deny: "adapter_not_ready" };
 			default:
 				return { deny: "not_grantable" };
 		}
@@ -315,7 +317,7 @@ export class AgentToolAdapters {
 		if (candidates.length === 0) {
 			const base = authorizeTool({ descriptor, grant: null, access: view, operation: call.operation, role: ctx.role });
 			if (base.decision !== "allow") return base;
-			return this.ticket(ctx, call, { decision: "allow", grantId: null, resources: resolved.resources, descriptor });
+			return { decision: "allow", grantId: null, resources: resolved.resources, descriptor };
 		}
 		for (const grant of candidates) {
 			const base = authorizeTool({ descriptor, grant, access: view, operation: call.operation, role: ctx.role });
@@ -327,7 +329,7 @@ export class AgentToolAdapters {
 				last = { decision: "deny", reason: "scope_not_granted" };
 				continue;
 			}
-			return this.ticket(ctx, call, { decision: "allow", grantId: grant.id, resources: resolved.resources, descriptor });
+			return { decision: "allow", grantId: grant.id, resources: resolved.resources, descriptor };
 		}
 		return last;
 	}
@@ -343,12 +345,6 @@ export class AgentToolAdapters {
 		if (id === null) return { decision: "deny", reason: "invalid_target" };
 		const ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);
 		return ok ? { decision: "allow", grantId: null, resources: [`attachment:${id}`], descriptor } : { decision: "deny", reason: "no_grant" };
-	}
-
-	/** External effects need the one-shot ticket for the exact arguments, on top of the tool grant (C8). */
-	private ticket(ctx: AdapterContext, call: ToolCall, allow: AdapterOutcome & { decision: "allow" }): AdapterOutcome {
-		if (allow.descriptor.effect !== "external_write") return allow;
-		return ctx.consumeTicket(ctx.view.agentId, argsDigest(call.args)) ? allow : { decision: "deny", reason: "action_ticket_required" };
 	}
 
 	/**

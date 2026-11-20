@@ -1,0 +1,41 @@
+{
+  "head": "e41b12c3e20e893d1c1b18602f8f5f784962f3b4",
+  "diffSha256": "243b2fc70389f5e90c8aadc2f9d736e6f9e62644fcdca0b3353f21bbaf18034d",
+  "untracked": [
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/A.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/F.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/H.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/cleanup.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/doneclaim.json",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/mutation-runs/2026-11-20T092525.317Z-agent-isolation-t02-seed1693696484.json",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/mutation-runs/2026-11-20T092545.197Z-agent-isolation-t02-seed1014104733.json",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/mutation-runs/2026-11-20T092659.028Z-agent-isolation-t02-seed1731093220.json",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/mutation-runs/2026-11-20T092957.557Z-agent-isolation-t02-seed1386277020.json",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/mutation.md",
+    ".omo/evidence/agent-isolation/8a5b5044/task-2/verify-attempt-1.json",
+    "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch",
+    "test/contract/agent-tool-authority-boundary.contract.inproc.ts",
+    "test/fixtures/agent-isolation-baseline.manifest.json",
+    "test/fixtures/agent-isolation-candidate.manifest.json",
+    "test/mutation/agent-isolation-t02.test.ts",
+    "test/unit/agent-isolation-t02.guards.ts"
+  ],
+  "note": "scratch clone of the worktree taken before the attempt-2 production edits (attempt-1 production code); the final attempt-2 test files were copied in before the failing-first runs",
+  "productionSha256": {
+    "src/hub.ts": "d30240979ed337a77f15f8415194d342c94528fa3ef11fd154e4435f79a88851",
+    "src/agent/tool-delivery.ts": "6aba6185f54414e99721809f049b54101bafa91141ccac9c451af93333066656",
+    "src/agent/tool-permissions.ts": "0b6286014069540fe4fe5540239f10a2a593107d6af85ae1ceb4679af39f22cf",
+    "host/omo-bridge/agent-control.ts": "4474652e5c12a5ec4896f6163a6db3364c29098ebb6f86a86990ddc87756841d",
+    "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch": "7772e63f2eb9ea716eb565432fbf19c5836bab2e55f7136eeb0eaf2eca213aff",
+    "test/fixtures/agent-isolation-candidate.manifest.json": "1aefb916752f33ec6c1055878c8934c4ca0e4e3fa86b5dfa8513a716be611328"
+  },
+  "testFilesCopied": [
+    "test/unit/agent-isolation-t02.guards.ts",
+    "test/unit/agent-tool-request.test.ts",
+    "test/unit/agent-tool-resume.guards.ts",
+    "test/contract/agent-tool-authority-boundary.contract.inproc.ts",
+    "test/fixtures/agent-tool-engine.ts",
+    "test/fixtures/agent-session.ts",
+    "test/mutation/agent-isolation-t02.test.ts"
+  ]
+}

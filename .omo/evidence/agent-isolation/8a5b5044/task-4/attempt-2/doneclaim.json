@@ -1,0 +1,48 @@
+{
+ "DoneClaim": {
+  "task": "4. 파일 신원과 지식·산출물 I/O 통일",
+  "changed_files": [
+   "src/agent/file-core.ts",
+   "src/agent/files.ts",
+   "src/agent/api.ts",
+   "host/omo-bridge/agent-control.ts",
+   "test/unit/agent-isolation-t04.guards.ts (new)",
+   "test/unit/agent-isolation-t04.test.ts (new)",
+   "test/mutation/agent-isolation-t04.test.ts (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/{H,F,A,mutation,cleanup}.md, doneclaim.json, logs/, mutation/",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/doneclaim.json (attempt 2; attempt 1 kept as doneclaim-attempt-1.json)",
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json (task-4 rows; T002-T005, files-data:D08/D09 updated for attempt 2)"
+  ],
+  "tests": [
+   "env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8 bun run heavy test -- bun test test/unit/agent-isolation-t04.test.ts -> before the attempt-2 fix exit 1, 21 pass / 7 fail (attempt-2/logs/failing-first.log: grep returned a hardlinked outside file's bytes, a barrier swap leaked through grep, ls listed another agent's names); after exit 0, 28 pass / 0 fail (attempt-2/logs/green-final.log); against HEAD production files in a scratch copy exit 1, 2 pass / 26 fail (attempt-2/logs/head-t04-guards.log)",
+   "same env bun run heavy test -- bun test test/unit/agent-files.test.ts test/contract/agent-api.contract.test.ts test/contract/agent-control-native.contract.test.ts (plan QA command) -> exit 1, 26 pass / 8 fail (attempt-2/logs/qa-plan.log); HEAD production files: exit 1, 26 pass / 8 fail with the identical test-name set and 8x 'Expected: 200 Received: 503' in each (attempt-2/logs/head-qa-plan.log); pre-existing, see risks",
+   "same env bun run heavy test -- bun test test/unit/agent- test/unit/gc test/unit/housekeeping test/unit/misc-text + 30 test/contract/agent-collaboration*/agent-tool* files (gaps-restart excluded) -> exit 0, 1514 pass / 0 fail plus in-process files all pass (attempt-2/logs/related.log)",
+   "same env bun run heavy test -- bunx tsc --noEmit -> exit 0 (attempt-2/logs/tsc.log)",
+   "same env bun run heavy mutation -- bun run test:mutation agent-isolation-t04 -> exit 0: full sweep seed 1312960407 in ZGW_MUTATION_SLICE 1/3, 2/3, 3/3 = 157/157 killed; samples seed 2121996591 12/12 and seed 375651691 12/12 (attempt-2/mutation.md)"
+  ],
+  "manual_qa": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-4/attempt-2/A.md"
+  ],
+  "mutation": {
+   "new_cases": 28,
+   "sentinels": 28,
+   "seed": 375651691,
+   "mutants": 12,
+   "survivors": 0
+  },
+  "cleanup": [
+   "~/.zigmini entries newer than the marker attributable to this task: 0 (8 listed: production gateway logs/DB/transcript, heavy-slots root, another session's git-guard denial; see attempt-2/cleanup.md)",
+   "processes left 0, test launchd labels left 0, own temp folders left 0 (temp root with the HEAD scratch clone moved to the macOS Trash; zgw-agent-scan-* 0)"
+  ],
+  "risks": [
+   "Pre-existing, not caused by todo 4 and not masked: the plan QA command fails 8 tests of test/contract/agent-api.contract.test.ts with HTTP 503 (agent_authority_unsupported from src/hub.ts, added by cf3f5ded todo 2) before any agent file I/O; proven identical on HEAD production files (same names, same 8x 503). QA-T04-H through that trusted HTTP lifecycle is therefore exercised by the unit guards (owner upload/download/delete/restore through AgentApi) rather than by that contract test until todo 2/3 make the session open succeed there.",
+   "Design decision: grep/find/glob/ls keep their built-in engine registrations; the gateway extension makes them read a descriptor copy through tool_call/tool_result and the registered filesystem policy. Rejected: a same-name extension override (the winning registration would become gateway/gateway/<name> and todo 1's catalog would refuse the grant as tool_changed) and an engine patch (grep has no operations hook and runs ripgrep by path).",
+   "Behavior changes of the scan tools: the copy has a budget of 64 MiB / 20000 entries (agent_scan_too_large asks for a narrower path); files over MEDIA_MAX_BYTES, links, hardlinked and special files inside a searched folder are left out with an [agent_scan_skipped: N ...] note, and naming one directly is refused; find/glob honor ignore files of the copied folders and their ancestors only; the tool_call hook rewrites the call input to the copy and tool_result restores it (a tool_result that never arrives is cleaned at agent_end/session_shutdown/session_abort).",
+   "Open from attempt 1 (unchanged, needs an orchestrator scope call): apply_patch targets are admitted at tool_call only; the engine then writes them by path, so the effect-point re-check of BC5 for apply_patch is not closed (todo 10 may own it). A collaboration peer's apply_patch is refused (agent_patch_peer_unsupported) instead of being routed to its private outputs.",
+   "Out-of-scope anchor (unchanged): test/fixtures/attachments/runtime/mutation-run.ts rule ux-source-trash anchors the removed renameSync line of src/agent/api.ts; that standalone script stops with mutation_anchor_missing (not part of test:all or test:mutation).",
+   "Out-of-scope file: .omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl is rewritten by the existing agent-collaboration-read-engine contract test on every run."
+  ]
+ }
+}

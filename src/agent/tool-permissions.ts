@@ -3,7 +3,8 @@
  *
  * The ledger lives in the existing Store connection. Grant (request -> granted|denied|cancelled), execution
  * (ready -> reserved -> started -> succeeded|failed|outcome_unknown, ready/reserved -> cancelled) and resume
- * (queued -> received -> continued) are separate rows with separate states. Only an owner answer that carries the
+ * (queued: the stored intent -> continued: the engine's input admission of exactly that continuation id, kept in
+ * admitted_input_id; BC10) are separate rows with separate states. Only an owner answer that carries the
  * server's proposal digest and a verified OwnerPrincipal creates a grant; the answer, the grant, the policy revision
  * and the execution/resume intent are written by one Store transaction (Store.answerAgentToolDecision).
  */
@@ -13,7 +14,7 @@ import type { DeviceRecord } from "../store.ts";
 import type { AgentAccessView, ToolKey } from "./tool-permission-types.ts";
 import type { LegacyScopeItem } from "./definition.ts";
 import { AGENT_TOOLS, agentToolKey, toolOperations } from "./tool-catalog.ts";
-import { grantedOperations } from "./tool-delivery.ts";
+import { grantedOperations, type DeliveryTarget } from "./tool-delivery.ts";
 
 export type { AgentAccessView } from "./tool-permission-types.ts";
 
@@ -82,6 +83,8 @@ export interface AgentToolRequestInput {
 	readonly durableSessionId: string;
 	readonly logicalCallId: string;
 	readonly sourceToolCallId: string;
+	/** BC10: the native input id `originInputSeq` was proven from; absent while that message is only provisional (bound at delivery). */
+	readonly originClientInputId?: string | null;
 	readonly toolKey: ToolKey;
 	readonly operation: string;
 	readonly args: unknown;
@@ -135,13 +138,14 @@ export interface AgentToolGrantRow {
 export type ToolPermissionErrorCode =
 	| "tool_request_invalid" | "tool_request_not_found" | "tool_request_conflict" | "args_conflict" | "proposal_digest_mismatch"
 	| "lifecycle_epoch_mismatch" | "authority_epoch_mismatch" | "agent_access_blocked" | "grant_not_found" | "grant_conflict"
-	| "policy_conflict" | "invocation_not_found" | "invocation_conflict" | "operation_conflict" | "cursor_invalid" | "cursor_stale" | "tool_not_found";
+	| "policy_conflict" | "invocation_not_found" | "invocation_conflict" | "operation_conflict" | "cursor_invalid" | "cursor_stale" | "tool_not_found"
+	| "tool_request_origin_unknown";
 
 const STATUS: Record<ToolPermissionErrorCode, number> = {
 	tool_request_invalid: 400, cursor_invalid: 400, tool_request_not_found: 404, grant_not_found: 404, invocation_not_found: 404, tool_not_found: 404,
 	tool_request_conflict: 409, args_conflict: 409, proposal_digest_mismatch: 409, lifecycle_epoch_mismatch: 409,
 	authority_epoch_mismatch: 409, grant_conflict: 409, policy_conflict: 409, invocation_conflict: 409, operation_conflict: 409,
-	cursor_stale: 409, agent_access_blocked: 403,
+	cursor_stale: 409, agent_access_blocked: 403, tool_request_origin_unknown: 409,
 };
 
 export class AgentToolPermissionError extends Error {
@@ -153,6 +157,17 @@ export class AgentToolPermissionError extends Error {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SHA256 = /^[0-9a-f]{64}$/;
+
+/** A managed engine session's policy ACK (BC2): the revision, the applied content's digest and the binding's digest. */
+export interface ManagedPolicyAck { readonly revision: number; readonly digest: string; readonly binding: string }
+/** The ledger's view of a session's policy ACK. `unknown`: a row an earlier gateway wrote, which names no applied content. */
+export interface SessionPolicyAck {
+	readonly state: "unknown" | "installed" | "applied";
+	readonly revision: number | null;
+	readonly digest: string | null;
+	readonly binding: string | null;
+}
 const PAGE = 50;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -302,7 +317,7 @@ type RequestRow = {
 	id: string; agent_id: string; incarnation: number; conv_id: string; origin_input_seq: number; origin_kind: string;
 	collaboration_request_id: string | null; activation_id: string | null; durable_session_id: string; tool_key_json: string;
 	operation: string; args_json: string; args_digest: string; scope_json: string; proposal_digest: string; decision_id: string;
-	state: AgentToolRequestRecord["state"]; revision: number;
+	state: AgentToolRequestRecord["state"]; revision: number; logical_call_id: string; source_tool_call_id: string; origin_client_input_id: string | null;
 };
 type InvocationRow = {
 	id: string; request_id: string | null; agent_id: string; incarnation: number; grant_id: string | null; grant_revision: number | null;
@@ -442,6 +457,20 @@ export class AgentToolPermissionStore {
 				);
 				CREATE INDEX IF NOT EXISTS agent_tool_grant_edits_grant ON agent_tool_grant_edits(grant_id, state);
 			`);
+			// Step 6 (agent isolation todo 2, BC2): a session's policy ACK names what the engine applied. ack_kind 'revision' is an
+			// unmanaged session's one-step ACK; 'installed' a managed session's install ACK (installed_revision, policy_digest,
+			// binding_digest); 'active' the activate of exactly that install. A row an earlier gateway wrote has no ack_kind and stays
+			// unknown: it is never read as applied, and the next ACK of the session replaces it.
+			const policyColumns = new Set(this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_session_policy)").all().map((column) => column.name));
+			for (const [name, type] of [["ack_kind", "TEXT"], ["installed_revision", "INTEGER"], ["policy_digest", "TEXT"], ["binding_digest", "TEXT"]] as const) {
+				if (!policyColumns.has(name)) this.db.exec(`ALTER TABLE agent_tool_session_policy ADD COLUMN ${name} ${type}`);
+			}
+			// Step 7 (agent isolation todo 3, BC10): the native input a request is bound to (origin_client_input_id) and the input id the
+			// engine's admission accepted for a continuation (admitted_input_id). Rows an earlier gateway wrote stay NULL: unbound, unproven.
+			const requestColumns = new Set(this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_requests)").all().map((column) => column.name));
+			if (!requestColumns.has("origin_client_input_id")) this.db.exec("ALTER TABLE agent_tool_requests ADD COLUMN origin_client_input_id TEXT");
+			const continuationColumns = new Set(this.db.query<{ name: string }, []>("PRAGMA table_info(agent_tool_continuations)").all().map((column) => column.name));
+			if (!continuationColumns.has("admitted_input_id")) this.db.exec("ALTER TABLE agent_tool_continuations ADD COLUMN admitted_input_id TEXT");
 			this.normalizeToolUnit();
 		}).immediate();
 	}
@@ -514,11 +543,14 @@ export class AgentToolPermissionStore {
 		return row ? requestRecord(row) : null;
 	}
 
-	/** The existing request for the same logical call, or null. Same call with other args or tool is a conflict (409). */
+	/**
+	 * The existing request for the same logical call, or null. Same call with other args or tool is a conflict (409). BC10: a logical call
+	 * is one engine operation of one durable session, so a newer owner message (another provisional origin) never makes a second card.
+	 */
 	existingRequest(input: AgentToolRequestInput): AgentToolRequestRecord | null {
 		const incarnation = lifecycleEpoch(this.db, input.agentId);
-		const row = this.requestRow("agent_id = ? AND incarnation = ? AND conv_id = ? AND origin_input_seq = ? AND logical_call_id = ?",
-			input.agentId, incarnation, input.convId, input.originInputSeq, input.logicalCallId);
+		const row = this.requestRow("agent_id = ? AND incarnation = ? AND conv_id = ? AND durable_session_id = ? AND logical_call_id = ? ORDER BY rowid LIMIT 1",
+			input.agentId, incarnation, input.convId, input.durableSessionId, input.logicalCallId);
 		if (!row) return null;
 		if (row.args_digest !== sha256(canonicalJson(input.args)) || row.tool_key_json !== canonicalJson(input.toolKey) ||
 			row.operation !== input.operation || row.scope_json !== canonicalJson(input.scope)) throw new AgentToolPermissionError("args_conflict");
@@ -557,12 +589,12 @@ export class AgentToolPermissionStore {
 		this.db.query("UPDATE decisions SET reason = 'agent_tool_permission' WHERE id = ?").run(decisionId);
 		this.db.query(`INSERT INTO agent_tool_requests (id, agent_id, incarnation, conv_id, origin_input_seq, origin_kind, origin_agent_id,
 			collaboration_request_id, activation_id, durable_session_id, logical_call_id, source_tool_call_id, tool_key_json, operation,
-			args_json, args_digest, scope_json, proposal_digest, decision_id, state, revision)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1)`).run(
+			args_json, args_digest, scope_json, proposal_digest, decision_id, state, revision, origin_client_input_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?)`).run(
 			proposal.requestId, input.agentId, proposal.incarnation, input.convId, input.originInputSeq, input.originKind,
 			input.originAgentId ?? null, input.collaborationRequestId ?? null, input.activationId ?? null, input.durableSessionId,
 			input.logicalCallId, input.sourceToolCallId, canonicalJson(input.toolKey), input.operation, canonicalJson(input.args),
-			proposal.argsDigest, canonicalJson(input.scope), proposal.proposalDigest, decisionId);
+			proposal.argsDigest, canonicalJson(input.scope), proposal.proposalDigest, decisionId, input.originClientInputId ?? null);
 		return requestRecord(this.requestRow("id = ?", proposal.requestId)!);
 	}
 
@@ -740,6 +772,8 @@ export class AgentToolPermissionStore {
 			if (!row) return false;
 			// answerMigration created the epochs row when it recorded the answer.
 			this.db.query("UPDATE agent_permission_epochs SET mode = 'managed' WHERE agent_id = ?").run(agentId);
+			// The engine policy loses the legacy tools here, so it is a new revision: one revision never names two contents (BC2).
+			this.bumpPolicy(agentId);
 			this.db.query("UPDATE agent_tool_migrations SET state = 'applied', revision = revision + 1, updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
 			return true;
 		}).immediate();
@@ -773,39 +807,106 @@ export class AgentToolPermissionStore {
 		}))();
 	}
 
-	/** The engine revision of the current policy. The engine requires >= 1, so no change yet is revision 1 on both sides. */
+	/**
+	 * The engine revision of the current policy: the store's revision itself, from 0 (no change yet). The engine numbers policies
+	 * from 0 too, so store revisions 0 and 1 are two engine revisions and an ACK of one never counts for the other.
+	 */
 	private currentRevision(agentId: string): number {
-		return Math.max(access(this.db, agentId).policyRevision, 1);
+		return access(this.db, agentId).policyRevision;
+	}
+
+	private writeSessionPolicy(durableSessionId: string, agentId: string, row: { kind: "revision" | "installed" | "active"; revision: number; digest: string | null; binding: string | null }): void {
+		this.db.query(`INSERT INTO agent_tool_session_policy (durable_session_id, agent_id, incarnation, executor_generation, desired_revision, applied_revision, status,
+			ack_kind, installed_revision, policy_digest, binding_digest) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(durable_session_id) DO UPDATE SET
+			agent_id = excluded.agent_id, incarnation = excluded.incarnation, desired_revision = excluded.desired_revision, applied_revision = excluded.applied_revision,
+			status = excluded.status, ack_kind = excluded.ack_kind, installed_revision = excluded.installed_revision, policy_digest = excluded.policy_digest,
+			binding_digest = excluded.binding_digest`).run(durableSessionId, agentId, lifecycleEpoch(this.db, agentId), this.currentRevision(agentId),
+			row.kind === "installed" ? null : row.revision, row.kind === "installed" ? "installed" : "applied", row.kind, row.revision, row.digest, row.binding);
+	}
+
+	private sessionPolicyRow(durableSessionId: string) {
+		return this.db.query<{ agent_id: string; applied_revision: number | null; ack_kind: string | null; installed_revision: number | null;
+			policy_digest: string | null; binding_digest: string | null }, [string]>(
+			"SELECT agent_id, applied_revision, ack_kind, installed_revision, policy_digest, binding_digest FROM agent_tool_session_policy WHERE durable_session_id = ?").get(durableSessionId);
 	}
 
 	/**
-	 * Persists the engine's ACK of the current policy revision for one durable session (agent_tool_session_policy, created by
-	 * migrate). Another revision is policy_conflict: an ACK of an older policy never authorizes a start.
+	 * Persists an unmanaged engine session's one-step ACK of the current policy revision for one durable session
+	 * (agent_tool_session_policy, created by migrate). Another revision is policy_conflict: an ACK of an older policy never authorizes a start.
 	 */
 	ackPolicy(durableSessionId: string, agentId: string, revision: number): { revision: number } {
 		return this.db.transaction(() => {
 			const current = this.currentRevision(agentId);
 			if (!durableSessionId || revision !== current) throw new AgentToolPermissionError("policy_conflict");
-			this.db.query(`INSERT INTO agent_tool_session_policy (durable_session_id, agent_id, incarnation, executor_generation, desired_revision, applied_revision, status)
-				VALUES (?, ?, ?, 0, ?, ?, 'applied') ON CONFLICT(durable_session_id) DO UPDATE SET agent_id = excluded.agent_id, incarnation = excluded.incarnation,
-				desired_revision = excluded.desired_revision, applied_revision = excluded.applied_revision, status = 'applied'`)
-				.run(durableSessionId, agentId, lifecycleEpoch(this.db, agentId), current, revision);
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "revision", revision, digest: null, binding: null });
 			return { revision };
 		}).immediate();
 	}
 
-	appliedRevision(durableSessionId: string, agentId: string): number | null {
-		return this.db.query<{ applied_revision: number | null }, [string, string]>(
-			"SELECT applied_revision FROM agent_tool_session_policy WHERE durable_session_id = ? AND agent_id = ?").get(durableSessionId, agentId)?.applied_revision ?? null;
+	/**
+	 * BC2: a managed session's install ACK of the current revision, stored with its binding and content digests before the Hub sends
+	 * the activate. It applies nothing (appliedRevision stays null). The same install again is idempotent and keeps an activated
+	 * policy applied; the same binding and revision with another digest is policy_conflict.
+	 */
+	installPolicy(durableSessionId: string, agentId: string, ack: ManagedPolicyAck): { revision: number; state: "installed" | "applied" } {
+		return this.db.transaction(() => {
+			if (!durableSessionId || ack.revision !== this.currentRevision(agentId) || !SHA256.test(ack.digest) || !SHA256.test(ack.binding)) {
+				throw new AgentToolPermissionError("policy_conflict");
+			}
+			const row = this.sessionPolicyRow(durableSessionId);
+			if (row && row.agent_id === agentId && (row.ack_kind === "installed" || row.ack_kind === "active") && row.binding_digest === ack.binding &&
+				row.installed_revision === ack.revision) {
+				if (row.policy_digest !== ack.digest) throw new AgentToolPermissionError("policy_conflict");
+				return { revision: ack.revision, state: row.ack_kind === "active" ? "applied" as const : "installed" as const };
+			}
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "installed", revision: ack.revision, digest: ack.digest, binding: ack.binding });
+			return { revision: ack.revision, state: "installed" as const };
+		}).immediate();
 	}
 
-	/** Where a granted execution is delivered. The operation id is the engine's held operation (the request's logical call). */
-	deliveryTarget(invocationId: string): { invocationId: string; operationId: string; agentId: string; convId: string; durableSessionId: string; collaboration: boolean } | null {
-		const row = this.db.query<{ logical_call_id: string; agent_id: string; conv_id: string; durable_session_id: string; collaboration_request_id: string | null }, [string]>(
-			`SELECT r.logical_call_id, r.agent_id, r.conv_id, r.durable_session_id, r.collaboration_request_id
-			FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?`).get(invocationId);
+	/** BC2: the activate ACK of exactly the stored install (binding, revision, digest) of the current revision applies it. */
+	activatePolicy(durableSessionId: string, agentId: string, ack: ManagedPolicyAck): { revision: number; state: "applied" } {
+		return this.db.transaction(() => {
+			const row = this.sessionPolicyRow(durableSessionId);
+			if (!row || row.agent_id !== agentId || (row.ack_kind !== "installed" && row.ack_kind !== "active") || row.installed_revision !== ack.revision ||
+				row.policy_digest !== ack.digest || row.binding_digest !== ack.binding || ack.revision !== this.currentRevision(agentId)) {
+				throw new AgentToolPermissionError("policy_conflict");
+			}
+			this.writeSessionPolicy(durableSessionId, agentId, { kind: "active", revision: ack.revision, digest: ack.digest, binding: ack.binding });
+			return { revision: ack.revision, state: "applied" as const };
+		}).immediate();
+	}
+
+	/** The revision the session applied: a one-step ACK or an activated install. An install alone or an earlier gateway's row is null. */
+	appliedRevision(durableSessionId: string, agentId: string): number | null {
+		return this.db.query<{ applied_revision: number | null }, [string, string]>(
+			"SELECT applied_revision FROM agent_tool_session_policy WHERE durable_session_id = ? AND agent_id = ? AND ack_kind IN ('revision','active')")
+			.get(durableSessionId, agentId)?.applied_revision ?? null;
+	}
+
+	/** BC2/BC12: what the ledger knows of a session's policy ACK: unknown (an earlier gateway's row), installed or applied. */
+	sessionPolicyAck(durableSessionId: string, agentId: string): SessionPolicyAck | null {
+		const row = this.sessionPolicyRow(durableSessionId);
+		if (!row || row.agent_id !== agentId) return null;
+		if (row.ack_kind !== "revision" && row.ack_kind !== "installed" && row.ack_kind !== "active") return { state: "unknown", revision: null, digest: null, binding: null };
+		return { state: row.ack_kind === "installed" ? "installed" : "applied", revision: row.ack_kind === "installed" ? row.installed_revision : row.applied_revision,
+			digest: row.policy_digest, binding: row.binding_digest };
+	}
+
+	/**
+	 * Where a granted execution is delivered. The operation id is the engine's held operation (the request's logical call). BC10: the
+	 * binding is the request's tool call, the card's tool and args, the durable session and the native input it is bound to, which
+	 * delivery checks against the engine's held call before anything starts or continues.
+	 */
+	deliveryTarget(invocationId: string): DeliveryTarget | null {
+		const row = this.db.query<Pick<RequestRow, "logical_call_id" | "agent_id" | "conv_id" | "durable_session_id" | "collaboration_request_id" | "source_tool_call_id"
+			| "tool_key_json" | "args_json" | "origin_client_input_id">, [string]>(
+			`SELECT r.logical_call_id, r.agent_id, r.conv_id, r.durable_session_id, r.collaboration_request_id, r.source_tool_call_id, r.tool_key_json, r.args_json,
+			r.origin_client_input_id FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?`).get(invocationId);
 		return row ? { invocationId, operationId: row.logical_call_id, agentId: row.agent_id, convId: row.conv_id,
-			durableSessionId: row.durable_session_id, collaboration: row.collaboration_request_id !== null } : null;
+			durableSessionId: row.durable_session_id, collaboration: row.collaboration_request_id !== null,
+			binding: { toolCallId: row.source_tool_call_id, toolName: (JSON.parse(row.tool_key_json) as ToolKey).originalName, args: JSON.parse(row.args_json) as unknown,
+				durableSessionId: row.durable_session_id, originClientInputId: row.origin_client_input_id } } : null;
 	}
 
 	/**
@@ -830,9 +931,64 @@ export class AgentToolPermissionStore {
 			.filter((row) => !this.liveGenerations.has(row.executor_generation)).map((row) => row.id);
 	}
 
-	/** C4 queued -> continued: the engine accepted the continuation (or already had it). Persisted, so a restart never re-delivers it. */
+	/**
+	 * BC10: the owner message a native input id of this conversation stands for: the Hub's owner input sent with that id (main.input
+	 * input_id); a reply delivered to this conversation for a request it started at the root (that reply run executes no request, so
+	 * its tool calls are owner cards), whose admission recorded the owner message it continues (binding.ownerInputRevision, written by
+	 * Store.admitAgentInput while no owner input was pending); or a continuation of this conversation, which carries on the work of its
+	 * own origin. Null for any other id: a peer execution's input, an input this gateway never admitted.
+	 */
+	inputSeqOf(convId: string, clientInputId: string): number | null {
+		const positive = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+		const owner = this.db.query<{ message_seq: unknown }, [string, string]>(
+			`SELECT json_extract(data, '$.input_ref.message_seq') AS message_seq FROM events WHERE conv = ? AND type = 'main.input'
+			AND json_extract(data, '$.origin') = 'user' AND json_extract(data, '$.input_id') = ? ORDER BY seq DESC LIMIT 1`).get(convId, clientInputId);
+		if (positive(owner?.message_seq)) return owner.message_seq;
+		const reply = this.db.query<{ revision: unknown }, [string, string]>(
+			`SELECT json_extract(a.data, '$.binding.ownerInputRevision') AS revision FROM agent_activations a JOIN agent_requests r ON r.id = a.request_id
+			WHERE a.input_id = ? AND a.target_conv = ? AND a.direction = 'reply' AND r.parent_id IS NULL AND r.requester_conv = a.target_conv`).get(clientInputId, convId);
+		if (positive(reply?.revision)) return reply.revision;
+		return this.db.query<{ origin_input_seq: number }, [string, string]>("SELECT origin_input_seq FROM agent_tool_continuations WHERE conv_id = ? AND id = ?")
+			.get(convId, clientInputId)?.origin_input_seq ?? null;
+	}
+
+	/**
+	 * BC10: binds the request of `invocationId` to the native input the engine recorded for its held call, once. A request already bound
+	 * answers whether it is the same input. An unbound one (a card an earlier gateway wrote on the latest owner message) takes that input
+	 * and its owner message only when this conversation maps the id (inputSeqOf); an id it cannot map (a peer execution's input, an
+	 * input this gateway never sent) is refused and the card stays unbound, so it never runs on the provisional message.
+	 */
+	bindOrigin(invocationId: string, clientInputId: string): boolean {
+		return this.db.transaction(() => {
+			const row = this.db.query<{ id: string; conv_id: string; origin_client_input_id: string | null }, [string]>(
+				`SELECT r.id, r.conv_id, r.origin_client_input_id FROM agent_tool_invocations i JOIN agent_tool_requests r ON r.id = i.request_id WHERE i.id = ?`).get(invocationId);
+			if (!row) return false;
+			if (row.origin_client_input_id !== null) return row.origin_client_input_id === clientInputId;
+			const seq = this.inputSeqOf(row.conv_id, clientInputId);
+			if (seq === null) return false;
+			// Another request of the same call id (another durable session) already holds that message under the unique request key.
+			if (this.db.query<{ id: string }, [string, number]>(
+				`SELECT o.id FROM agent_tool_requests o JOIN agent_tool_requests r ON r.id = ? WHERE o.id != r.id AND o.agent_id = r.agent_id
+				AND o.incarnation = r.incarnation AND o.conv_id = r.conv_id AND o.logical_call_id = r.logical_call_id AND o.origin_input_seq = ?`).get(row.id, seq)) return false;
+			this.db.query("UPDATE agent_tool_requests SET origin_client_input_id = ?, origin_input_seq = ? WHERE id = ?").run(clientInputId, seq, row.id);
+			return true;
+		}).immediate();
+	}
+
+	/** BC10: a continuation's intent and admission: queued (pending) or continued (accepted) with the exact admitted input id. */
+	continuation(invocationId: string): { id: string; state: string; originInputSeq: number; admittedInputId: string | null } | null {
+		const row = this.db.query<{ id: string; state: string; origin_input_seq: number; admitted_input_id: string | null }, [string]>(
+			"SELECT id, state, origin_input_seq, admitted_input_id FROM agent_tool_continuations WHERE invocation_id = ?").get(invocationId);
+		return row ? { id: row.id, state: row.state, originInputSeq: row.origin_input_seq, admittedInputId: row.admitted_input_id } : null;
+	}
+
+	/**
+	 * C4/BC10 queued -> continued: the engine's input admission accepted exactly this continuation id (it admits the continuation under
+	 * that id, and the deliverer refuses an answer naming another), or answered a repeat of that admission. The admitted id is recorded,
+	 * so a restart never re-delivers it.
+	 */
 	continued(continuationId: string): boolean {
-		return this.db.query("UPDATE agent_tool_continuations SET state = 'continued', revision = revision + 1 WHERE id = ? AND state = 'queued'")
+		return this.db.query("UPDATE agent_tool_continuations SET state = 'continued', admitted_input_id = id, revision = revision + 1 WHERE id = ? AND state = 'queued'")
 			.run(continuationId).changes === 1;
 	}
 

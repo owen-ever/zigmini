@@ -48,7 +48,8 @@ export function startSessionRpc() {
 				let data: unknown = {};
 				const session = sessions.get(String(frame.sessionId));
 				switch (frame.type) {
-					case "get_protocol_info": data = { mode: "multi" }; break;
+					// The managed agent session boundary (agent isolation todo 2): without it the Hub opens no agent session.
+					case "get_protocol_info": data = { mode: "multi", capabilities: ["agent_tool_authority_binding"] }; break;
 					case "zgw_transport_info": data = { previousFailure: null }; break;
 					case "open_session": {
 						if (failOpen) {

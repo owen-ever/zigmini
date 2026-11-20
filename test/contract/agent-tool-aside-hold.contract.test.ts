@@ -23,7 +23,7 @@ import { startHarness } from "./harness.ts";
 import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
-const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.4");
+const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
 const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 const AGENT = "aside-agent";
 const CONV = "aside-conv";
@@ -59,7 +59,7 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 		// Given: a new (managed, zero-grant) agent whose conversation has one accepted user message.
 		store.createConversation(CONV, "agent", AGENT);
 		store.toolPermissions.startManaged(AGENT);
-		store.appendEvent(CONV, "message.user", { text: "ASIDE_PROBE" });
+		ownerInput(store, "ASIDE_PROBE", "input-aside-probe");
 		const knowledge = join(h.home, "agents", AGENT, "knowledge");
 		mkdirSync(join(knowledge, "source"), { recursive: true });
 		const sessionPath = join(h.sessionDir, "aside-hold.jsonl");
@@ -78,7 +78,7 @@ for (const preset of ["full-access", "read-only"] as const) test(`D1/D2 (${prese
 		// And: the model calls zgw_aside without any grant.
 		const firstTurn = h.events.length;
 		const settled = since(firstTurn, "held turn settled", (e) => e.type === "agent_settled");
-		await command("prompt", { message: "ASIDE_PROBE open example.com" });
+		await command("prompt", { message: "ASIDE_PROBE open example.com", clientInputId: "input-aside-probe" });
 		await settled;
 		const log = () => h.fakeModelRequests() as unknown as { kind: string; tools: string[]; last: string }[];
 		// Then (a): the session offered zgw_aside to the model.
@@ -269,6 +269,15 @@ function allowAsideCard(store: Store, operation: string): void {
 		response: { toolGrant: { choice: "allow", proposalDigest: req.proposalDigest } } }, OWNER);
 }
 
+/**
+ * An owner message as Hub.prompt records it before the RPC write (message.user, then main.input with its native input id). Agent
+ * isolation todo 3: the bridge signs a card with the native input of the call's turn, and the Hub makes a card only for an owner input.
+ */
+function ownerInput(store: Store, text: string, inputId: string): void {
+	const seq = store.appendEvent(CONV, "message.user", { text }).seq;
+	store.appendEvent(CONV, "main.input", { origin: "user", input_ref: { message_seq: seq }, input_id: inputId, wire_message: text, native_identity: true });
+}
+
 const requestRows = (store: Store) => (store as unknown as { db: import("bun:sqlite").Database }).db
 	.query<{ decision_id: string; operation: string; logical_call_id: string }, []>("SELECT decision_id, operation, logical_call_id FROM agent_tool_requests ORDER BY rowid").all();
 
@@ -296,7 +305,7 @@ test("tool unit: with the Aside permission from one allowed card, open, read and
 
 test("tool unit: an agent without the permission gets one card for its first Aside call; after the allow its next operation runs without a second card", async () => {
 	await asideWorld("grow", {}, async (w) => {
-		w.store.appendEvent(CONV, "message.user", { text: "ASIDE_GROW" });
+		ownerInput(w.store, "ASIDE_GROW", "input-aside-grow");
 		const deliverer = createAgentToolDeliverer({ ledger: w.store.toolPermissions, engine: () => w.command, generation: 21,
 			review: (id, reason) => { w.store.reviewAgentToolOutcome(id, reason); } });
 		const service = new DecisionService(w.store, { liveBinding: () => undefined, sendLive: () => true, dispatchWork: async () => {}, dispatchMain: async () => {},
@@ -307,7 +316,7 @@ test("tool unit: an agent without the permission gets one card for its first Asi
 		try {
 			const first = w.events().length;
 			const held = w.since(first, "grow turn settled", (e) => e.type === "agent_settled");
-			await w.command("prompt", { message: "ASIDE_GROW open a work tab and read it" });
+			await w.command("prompt", { message: "ASIDE_GROW open a work tab and read it", clientInputId: "input-aside-grow" });
 			await held;
 			expect(requestRows(w.store).map((row) => [row.operation, row.logical_call_id])).toEqual([["open_owned", "agent-op:call_grow_1"]]);
 			const decisionId = requestRows(w.store)[0]!.decision_id;

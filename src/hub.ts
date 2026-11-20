@@ -36,7 +36,7 @@ import { createSecretKey, randomBytes, randomUUID, type KeyObject } from "node:c
 import { ManagedCallError, verifyManagedCall, type ManagedCallBinding, type ManagedCallBindingResolver, type ManagedCallIdentity, type VerifiedManagedCall } from "./agent/managed-call.ts";
 import type { ManagedSession } from "./attachments/managed-binding.ts";
 import { AgentToolPermissionError, type AgentAccessView, type AgentToolGrantRow, type AgentToolRequestInput, type AgentToolRequestRecord } from "./agent/tool-permissions.ts";
-import { agentToolOperationId, engineCommands, grantedOperations, pushSessionPolicy } from "./agent/tool-delivery.ts";
+import { agentToolOperationId, bindingContext, boundEngineCommand, engineBinding, engineCommands, grantedOperations, pushSessionPolicy, type EngineBinding } from "./agent/tool-delivery.ts";
 import { maintenanceAuth } from "./maintenance.ts";
 import { messageReceiptId, originalInput, originalInputProtected } from "./engine/original-input.ts";
 import { testCrashPoint } from "./test-crash.ts";
@@ -255,6 +255,8 @@ function describeBlockers(blockers: readonly RotationBlocker[]): string {
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
+/** The engine capability of the managed session boundary: creation-time pending-deny, binding-fenced install and activate (agent isolation todo 2). */
+const AGENT_AUTHORITY_CAPABILITY = "agent_tool_authority_binding";
 /** ensureSession/prompt refusals that mean "the session is not ready now", not a dispatch failure. */
 const DISPATCH_NOT_READY = new Set(["omo_not_ready", "stale_open_session", "session_rotating", "omo_owner_not_ready", "agent_busy"]);
 const COMPACTION_REQUIRED_MESSAGE: Text = {
@@ -401,6 +403,8 @@ interface ConvRuntime {
 	atomicQueuedResume: boolean;
 	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
 	durableId: string | null;
+	/** BC1/BC2: the Hub's binding of this agent session's current open; its engine policy commands carry it (null until bound). */
+	toolBinding?: EngineBinding | null;
 	/** Current attachment-read binding of this native session. */
 	documentIncarnation?: string;
 	/** The host advertises document input and this session's gateway extension registered the resolver. */
@@ -2991,17 +2995,25 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		const visible = conv.agentId ? allowedAgentCommands(commands, this.agentSkills(conv.agentId)) : commands;
+		const visible = conv.agentId ? allowedAgentCommands(commands, await this.appliedSkills(conv.id, sessionId)) : commands;
 		const listed = visible.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : []), COMPACT_COMMAND];
 		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
-	/** The agent's skills allowlist (D4.2, merged definition `skills`); the extension limits the session to the same set. */
-	private agentSkills(agentId: string): ReadonlySet<string> {
-		const files = this.options.agents ?? new AgentFileStore();
-		const skills = mergeAgentDefinition(files.read(agentId), files.readDefaults()).fields.skills;
-		return new Set(Array.isArray(skills) ? skills.filter((skill): skill is string => typeof skill === "string") : []);
+	/**
+	 * T05/H-G02: the skills the agent session applied and can run now (zgw.agent_skills, states ready and missing_resource). A saved
+	 * definition never changes an open session's skills, so the menu follows the session's manifest; a failed or malformed report
+	 * (a missing list or entry throws here) lists none.
+	 */
+	private async appliedSkills(convId: string, sessionId: string): Promise<ReadonlySet<string>> {
+		try {
+			const report = await this.requireOmo().command<{ skills: { name: string; state: string }[] }>("extension_request", { sessionId, name: "zgw.agent_skills" });
+			return new Set(report.skills.filter((entry) => entry.state === "ready" || entry.state === "missing_resource").map((entry) => entry.name));
+		} catch (error) {
+			console.error(`agent skills report failed (${convId}): ${errorMessage(error)}`);
+			return new Set();
+		}
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {
@@ -3891,6 +3903,17 @@ export class Hub {
 		// Bug 369: a new session file starts at the conversation's carried level (the level of the session it replaced).
 		const carried = !resumed && typeof agent?.fields.thinking !== "string" ? this.store.getSessionMeta(conv.id).thinkingLevel : null;
 		const agentMode = conv.agentId ? this.store.toolPermissions.mode(conv.agentId) : null;
+		// BC1: a session the Hub governs with policies is created managed: the engine installs a pending-deny authority from
+		// context.zgw_tool_binding before the session exists, so nothing runs until a policy of this agent's binding is applied.
+		const managed = conv.agentId !== null && conv.agentId !== undefined && this.options.agentTools !== undefined;
+		if (managed) {
+			const protocol = this.requireOmo().protocolInfo as { capabilities?: unknown } | null;
+			// Only an engine that reports the boundary can hold a managed session closed; missing or malformed capabilities are not it.
+			if (!Array.isArray(protocol?.capabilities) || !protocol.capabilities.includes(AGENT_AUTHORITY_CAPABILITY)) {
+				this.emit(conv.id, "error", { kind: "agent-authority", message: "agent_authority_unsupported" });
+				throw new Error("agent_authority_unsupported");
+			}
+		}
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
@@ -3908,7 +3931,8 @@ export class Hub {
 			promptSurface: "app",
 			context: conv.agentId
 				// C6: the session's adapter learns that the agent authority (not a native preset) governs it.
-				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}) }
+				? { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: conv.agentId, ...(agentMode === "managed" ? { zgw_tool_authority: "managed" } : {}),
+					...(managed ? { zgw_tool_binding: bindingContext({ role: "agent", agentId: conv.agentId, convId: conv.id }) } : {}) }
 				: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened, agent, resumed };
@@ -4105,9 +4129,12 @@ export class Hub {
 
 	/** 294: host-only engine commands for the conversation's current session; null while it has none. */
 	agentToolEngine(convId: string): ((type: string, params: Record<string, unknown>) => Promise<unknown>) | null {
-		const sessionId = this.runtime.get(convId)?.sessionId;
+		const rt = this.runtime.get(convId);
+		const sessionId = rt?.sessionId;
 		if (!sessionId || this.omoStatus !== "ready") return null;
-		return (type, params) => this.requireOmo().command(type, { ...params, sessionId });
+		const command = (type: string, params: Record<string, unknown>) => this.requireOmo().command(type, { ...params, sessionId });
+		// A bound agent session's policy commands carry this open's binding, and only an ACK of that binding counts (BC2).
+		return rt.toolBinding ? boundEngineCommand(command, rt.toolBinding) : command;
 	}
 
 	/**
@@ -4153,14 +4180,13 @@ export class Hub {
 	 */
 	async refreshAgentToolPolicy(agentId: string): Promise<void> {
 		if (this.omoStatus !== "ready") return;
-		const omo = this.requireOmo();
 		for (const conv of this.store.listConversations(true)) {
 			if (conv.agentId !== agentId) continue;
 			const rt = this.runtime.get(conv.id);
-			const sessionId = rt?.sessionId;
-			if (!sessionId || !rt.durableId) continue;
+			const command = this.agentToolEngine(conv.id);
+			if (!command || !rt?.durableId) continue;
 			try {
-				const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+				const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands(command) },
 					{ agentId, durableSessionId: rt.durableId });
 				if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
 			} catch (error) {
@@ -4179,6 +4205,7 @@ export class Hub {
 			}
 		}
 		const agentTools = this.options.agentTools;
+		rt.toolBinding = null;
 		if (!agentTools || !conv.agentId || !rt.durableId) return;
 		const issued = agentTools.bindings.bind({
 			role: "agent", agentId: conv.agentId, convId: conv.id, convEpoch: 1, lifecycleEpoch: this.store.toolPermissions.policyGrants(conv.agentId).view.lifecycleEpoch,
@@ -4187,14 +4214,22 @@ export class Hub {
 		try {
 			await this.requireOmo().command("extension_request", { sessionId, name: "zgw.agent_tool_bind", data: { secret: issued.secret, identity: issued.identity } });
 		} catch (error) {
-			agentTools.bindings.retire(conv.id);
+			if (agentTools.bindings.isCurrent(conv.id, issued.identity.sessionIncarnation)) agentTools.bindings.retire(conv.id);
 			console.error(`agent tool bind failed (${conv.id}): ${errorMessage(error)}`);
 			return;
 		}
-		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused.
+		// BC1/BC2: a newer open (another bind, connection generation or session handle) superseded this one while its bind was in
+		// flight: it pushes nothing and leaves the newer open's binding in place.
+		if (!agentTools.bindings.isLive(conv.id, issued.identity.sessionIncarnation)) return;
+		// D2: the authority is in place before the first turn, so an ungranted call is held for consent, not refused. BC2: this open's
+		// binding replaces the previous open's (a rebind ordered by this gateway's bind sequence); later pushes of this open carry the
+		// same binding and never rebind.
+		const binding = engineBinding(issued.identity);
+		rt.toolBinding = binding;
 		try {
 			const omo = this.requireOmo();
-			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands((type, params) => omo.command(type, { ...params, sessionId })) },
+			const bound = boundEngineCommand((type, params) => omo.command(type, { ...params, sessionId }), binding, { rebind: true, sequence: issued.sequence });
+			const pushed = await pushSessionPolicy({ ledger: this.store.toolPermissions, engine: engineCommands(bound) },
 				{ agentId: conv.agentId, durableSessionId: rt.durableId });
 			if (pushed.state === "policy_unacknowledged") console.error(`agent tool policy not acknowledged (${conv.id}): revision ${pushed.revision}`);
 		} catch (error) {
@@ -4368,11 +4403,20 @@ interface AgentToolLive { readonly session: ManagedSession; readonly incarnation
 export class AgentToolBindings {
 	readonly generation = randomUUID();
 	private readonly byConv = new Map<string, AgentToolLive>();
-	bind(session: ManagedSession, live: () => boolean): { secret: string; identity: Omit<ManagedCallIdentity, "inputId" | "toolCallId" | "logicalCallId" | "activationId"> } {
+	private sequence = 0;
+	/**
+	 * `sequence` rises with every bind of this gateway generation: the engine accepts another open's binding of a session only from a
+	 * larger sequence of the same generation (BC2), so an older open's late push can never replace a newer one.
+	 */
+	bind(session: ManagedSession, live: () => boolean): { secret: string; sequence: number; identity: Omit<ManagedCallIdentity, "inputId" | "toolCallId" | "logicalCallId" | "activationId"> } {
 		const raw = randomBytes(32), incarnation = randomUUID();
 		this.byConv.set(session.convId, { session, incarnation, secret: createSecretKey(raw), live, nonces: new Set() });
-		return { secret: raw.toString("hex"), identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };
+		return { secret: raw.toString("hex"), sequence: ++this.sequence, identity: { ...session, sessionIncarnation: incarnation, gatewayGeneration: this.generation } };
 	}
+	/** True while `incarnation` is the conversation's latest bind. */
+	isCurrent(convId: string, incarnation: string): boolean { return this.byConv.get(convId)?.incarnation === incarnation; }
+	/** True while `incarnation` is the latest bind and its open is still live (the same connection generation and session handle). */
+	isLive(convId: string, incarnation: string): boolean { return this.isCurrent(convId, incarnation) && this.byConv.get(convId)!.live(); }
 	retire(convId: string): void { this.byConv.delete(convId); }
 	readonly resolver: ManagedCallBindingResolver = (identity): ManagedCallBinding | null => {
 		const record = this.byConv.get(identity.convId);
@@ -4455,8 +4499,8 @@ export class AgentToolInternalApi {
 
 	private policyOf(agentId: string): { revision: number; policy: unknown } {
 		const { view, grants, mode } = this.d.store.toolPermissions.policyGrants(agentId);
-		// The engine requires revision >= 1, so an agent with no permission change yet is revision 1 on both sides.
-		return { revision: Math.max(view.policyRevision, 1), policy: this.d.policy(view, grants, mode) };
+		// The store's revision is the engine's revision, from 0 (no change yet), on both sides.
+		return { revision: view.policyRevision, policy: this.d.policy(view, grants, mode) };
 	}
 
 	private run(route: string, call: VerifiedManagedCall, agentId: string, input: Record<string, unknown>): unknown {
@@ -4480,10 +4524,13 @@ export class AgentToolInternalApi {
 				// card is linked to that request in the same transaction (the request then waits for the owner).
 				if (activationId !== null && agentToolText(collaborationRequestId)) request = this.d.store.createCollaborationToolRequest({ ...card, originKind: "agent_collaboration", collaborationRequestId, activationId });
 				else {
-					// C3: an owner card's original input comes from the trusted conversation, never from the body: its latest accepted user message.
-					const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
-					if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
-					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originKind: "user", collaborationRequestId: null, activationId: null });
+					// C3/BC10: an owner card's original input is the signed native input of the call's turn (the bridge signs it from the
+					// session tree), never the body or the latest owner message. It must be this conversation's owner input (Hub.prompt sent
+					// it with that id) or one of its continuations; any other input (a peer execution's, a cancelled activation's, none) makes
+					// no card. Delivery checks the same input against the engine's own record before anything starts.
+					const originInputSeq = ledger.inputSeqOf(call.convId, call.inputId);
+					if (originInputSeq === null) throw new AgentToolPermissionError("tool_request_origin_unknown");
+					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originClientInputId: call.inputId, originKind: "user", collaborationRequestId: null, activationId: null });
 				}
 				this.d.changed();
 				return { state: "permission_pending", requestId: request.id, decisionId: request.decisionId };

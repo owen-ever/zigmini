@@ -1,0 +1,56 @@
+{
+  "DoneClaim": {
+    "task": "3. 원래 입력과 실행·결과·재개 수락의 단일 연결",
+    "changed_files": [
+      "src/agent/tool-delivery.ts",
+      "src/agent/tool-permissions.ts",
+      "src/hub.ts",
+      "host/omo-bridge/agent-tool-request.ts",
+      "host/omo-check/patches/omo-5.1.51-agent-isolation-t03.patch",
+      "test/fixtures/agent-isolation-candidate.manifest.json",
+      "test/contract/agent-tool-resume.contract.test.ts",
+      "test/contract/agent-tool-origin.contract.inproc.ts",
+      "test/unit/agent-isolation-t03.guards.ts",
+      "test/unit/agent-isolation-t03.test.ts",
+      "test/mutation/agent-isolation-t03.test.ts",
+      ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/"
+    ],
+    "tests": [
+      "QA: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-resume.contract.test.ts test/contract/agent-tool-races.contract.test.ts -> exit 0; resume 6/0, origin (new, run by agent-tool-resume.contract.test.ts) 8/0, races 17/0 [task-3/logs/qa-final.log]; baseline on unchanged code exit 0, 2 files 23/0 [task-3/logs/baseline-qa.log]",
+      "Failing first, unchanged production code: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts -> exit 1, 0/11 [task-3/logs/failfirst-unit.log] (one of them, deny/cancel, failed on my own wrong cancel shape, fixed in the test); QA command with the new contract -> exit 1, origin 1/7 (inspect missing; engine answered a reused call id with the old pending request; an old-session card started and became outcome_unknown) [task-3/logs/failfirst-qa.log]; held-request key test on a scratch clone with the pre-change agent-tool-request.ts -> exit 1, 11/1 [task-3/logs/failfirst-held-request.log]",
+      "Unit: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/unit/agent-isolation-t03.test.ts -> exit 0, 12/0 [task-3/logs/unit-final.log]",
+      "Unit regression (13 files that import tool-delivery/tool-permissions/agent-tool-request/AgentToolInternalApi): env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test <13 files> -> exit 0, 279/0 [task-3/logs/regression-unit-final.log]",
+      "Contract regression: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bun test test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-isolation.contract.test.ts test/contract/agent-tool-registry.contract.test.ts -> exit 0 [task-3/logs/regression-contract-final.log]",
+      "Typecheck: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 AGENT_TOOL_ENGINE_SOURCE=\"$HOME/.zigmini/omo/5.1.51-zgw.8\" bun run heavy test -- bunx tsc --noEmit -> exit 0 [task-3/logs/tsc-final-3.log]",
+      "Mutation: env -i HOME=\"$HOME\" PATH=\"$PATH\" USER=\"$USER\" LOGNAME=\"$LOGNAME\" SHELL=\"$SHELL\" TMPDIR=\"$TMPDIR\" LANG=en_US.UTF-8 ZGW_MUTATION_EVIDENCE_DIR=<EVIDENCE>/task-3/mutation-runs bun run heavy mutation -- bun run test:mutation agent-isolation-t03 -> exit 0, seed 1991828270, 16/16 killed of 113 candidates [task-3/logs/mutation-final.log]; full sweep ZGW_MUTATION_COUNT=500 seed 1811764395 -> 113/113 [task-3/logs/mutation-sweep-2.log]; earlier failing runs kept (seed 255856031 15/16, seed 1463788073 103/113), and guards were added for each survivor"
+    ],
+    "manual_qa": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/H.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/F.md",
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/A.md"
+    ],
+    "mutation": {
+      "new_cases": 20,
+      "sentinels": 11,
+      "seed": 1991828270,
+      "mutants": 16,
+      "survivors": 0
+    },
+    "cleanup": [
+      ".omo/evidence/agent-isolation/8a5b5044/task-3/cleanup.md: processes left 0, launchd test labels left 0, temp folders left 0 (fixture roots and my scratch folder moved to ~/.Trash); find ~/.zigmini -newer marker (excluding heavy-slots/*) -> 8 paths, all production gateway/bridge writers, the heavy-slot folder or other sessions' memory-repo commit denials, 0 caused by this task"
+    ],
+    "risks": [
+      "Decision: the engine records the held call's origin (the user input its turn consumed, found by walking the session tree from the held entry) and inspects it on request (zgw.agent_tool_inspect). The gateway binds the request to that input before policy/reserve/start; the engine re-checks call, input, origin and branch at execute (expect) and the durable session at resume (expect.sessionId). Rejected: trusting the bridge-signed inputId or the request body. host/omo-bridge/agent-control.ts (todo 4's file) still signs inputId = 'agent-tool-input:<toolCallId>', so the card keeps the provisional latest owner message until delivery binds the engine-recorded input. Follow-up for todo 4 or the orchestrator: sign the real native input id there; the route already binds it when it maps to an owner input of the conversation.",
+      "Continuation states: the existing table keeps queued (pending intent) -> continued (accepted, with new column admitted_input_id = the exact admitted id). A resume answer counts only when its admission names this continuation id. The engine answers a duplicate only when ClientAdmissions holds that id, so a stored intent without an admission is admitted again (only the continuation is recovered, never the effect). 'consumed' beyond the admission receipt is not tracked separately; the engine admission state is passed through in the answer.",
+      "Same provider call id reused by another assistant message or with other input: the engine now refuses it (agent_tool_denied: agent_tool_call_reused) instead of minting a second operation id. A provider that repeats call ids across turns will see that second call refused (fail closed), not held for a card.",
+      "Compatibility fallbacks, kept on purpose: (1) an inspection answer without sessionId/state, which is what the existing unit fakes in agent-tool-production.test.ts, agent-tool-continuation-action.guards.ts and agent-tool-delivery-recovery.guards.ts return for unknown commands, is treated as a port that cannot inspect, so delivery runs without the binding check. A real engine without the t03 patch answers an RPC error instead, so delivery throws and nothing starts. (2) A turn whose input had no native client id proves the user entry but has no id to bind, so the request keeps its provisional message (the aside-hold contract prompts this way). (3) bindOrigin of an engine input this gateway never sent records that id but keeps the provisional message. Todo 6/30 may update the fakes to answer inspect and then remove fallback (1).",
+      "test/fixtures/agent-tool-engine.ts (todo 6's file) has no deliveryBinding/bindOrigin in its ledger wrapper, so the races contract runs without the binding check (as before). My contract uses Store.toolPermissions directly (production wiring).",
+      "Edited outside the strict file list, because the prescribed mechanism needed it: test/fixtures/agent-isolation-candidate.manifest.json (adds the t03 patch and the new patched hashes of agent-session.js and connection-handler.js; todo 4/6 patches will need a merge here), and one line in test/contract/agent-tool-resume.contract.test.ts so the QA command runs the new origin contract.",
+      "Mutation does not mutate the engine patch (agent-session.js, connection-handler.js); each mutant would need a full engine clone. The origin contract asserts it on a real clone.",
+      "hub.ts auto-continue replay (lastUser by message_seq, ~3678) was traced and left unchanged. It replays the gateway's own main.input only when the original prompt's receipt is unknown, reusing the same input id; ClientAdmissions deduplicates that id, and continuation turns are not main.input, so they never replay an owner message.",
+      "Plan items not done by todo 3: collaboration FIFO/owner review semantics (G05/G06/G13) stay with todo 23; QA rows for T074/T075/T078 use the generic engine-held path, not a tool-specific run.",
+      "CHANGELOG.md and docs/patch-notes-next.md not touched (orchestrator). Nothing committed."
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.51-agent-isolation-tNN.patch) applied on top of the E1 baseline (agent-isolation-baseline.manifest.json). originalSha256 is the E1 file (revision-8 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
+  "schema": 1,
+  "revision": 9,
+  "base": "agent-isolation-baseline.manifest.json",
+  "patchRoot": "node_modules",
+  "patches": [
+    "omo-5.1.51-agent-isolation-t02.patch",
+    "omo-5.1.51-agent-isolation-t03.patch",
+    "omo-5.1.51-agent-isolation-t05.patch"
+  ],
+  "files": [
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
+      "originalSha256": "176250a93f22f27b73a068e996fac5de75b885ce7c114e14b23c04c9905985c2",
+      "patchedSha256": "f54d89521a1f74f665135aaf59c5331b442b4f1b8da44e7601b34b473a1d06bf"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
+      "originalSha256": "0966ee6a7e3ddaab8242fce7cba75e7a83af64e97a3e08bcd5ab1b8ea4248365",
+      "patchedSha256": "4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
+      "originalSha256": "bcd721298ed68439885fdfaef87026694feb836f0c72ec4296796816b55e390f",
+      "patchedSha256": "8be903abcafd402c974412e9c00ecff47f2068a2d755a782df0056dda3d515fb"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+      "originalSha256": "edb28bbd00fa2ce03df8309a1bbb62bf57fd8937be6f558cf7a5dad5393dbde7",
+      "patchedSha256": "8bc2094148258cee9f1b0b1c4a886b17fdef9bbb6f3045c02bdc9c6da3184291"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
+      "originalSha256": "d056cc04eb496186056bb1747bf024a5529a938e4ad49e01c8cb909127dc5752",
+      "patchedSha256": "fc1b674d25a28ab6cbd1e04b097891f77deadfdd0e6a95f61f6a51b59b53552a"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/skill-access.js",
+      "originalSha256": "21f1ab089e97c2128f14c3cba9cff07c8f6737a144923263789e04827b6d3e4b",
+      "patchedSha256": "b9e208e806ba4975fcfb389160718e95231a9e99d16d3b93054d9c58cebe7403"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skills.js",
+      "originalSha256": "d2f652c9032a71efbfcb3986c5947225dde262510c24378d52ec0c6bd9a2e034",
+      "patchedSha256": "efc6541c1d4e1573a17bf479192d63c0da131d18e36eb0771a7c8e2f889c4509"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
+      "originalSha256": "26a8dc24d602b74bac72f089471c71f8145091ac18ced3b8a089b31da33f3e06",
+      "patchedSha256": "7712cebef55b593cc575056b4f258f47b0fb017f5b97a4ecfa1d7492a5a6d630"
+    }
+  ]
+}

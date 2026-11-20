@@ -23,8 +23,10 @@ function world(role: "agent" | "main" = "agent") {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-resume-"));
 	const store = new Store(dir);
 	store.createConversation("agent-conv", "agent");
-	// The request route takes the original input from the conversation's latest accepted user message (C3).
+	// The request route takes the original input from the signed native input of the call's turn, which Hub.prompt recorded as this
+	// conversation's owner input (C3; agent isolation todo 3: message.user, then main.input with that input id).
 	const userSeq = store.appendEvent("agent-conv", "message.user", { text: "run it" }).seq;
+	store.appendEvent("agent-conv", "main.input", { origin: "user", input_ref: { message_seq: userSeq }, input_id: "input-1", wire_message: "run it", native_identity: true });
 	let live = true;
 	const bindings = new AgentToolBindings();
 	const issued = bindings.bind({ role, agentId: role === "agent" ? "agent-b" : null, convId: "agent-conv", convEpoch: 1, lifecycleEpoch: 1,
@@ -72,7 +74,7 @@ test("D2: the request route stores the engine operation of the held call and the
 	expect(w.store.toolPermissions.deliveryTarget(answered.result!.invocationId!)?.operationId).toBe("agent-op:call_held");
 });
 
-test("D2: a conversation without an accepted user message has no original input and the request is refused", async () => {
+test("D2: a conversation without an accepted owner input has no original input and the request is refused", async () => {
 	const w = world();
 	const dir = mkdtempSync(join(tmpdir(), "zgw-agent-tool-noinput-"));
 	const store = new Store(dir);
@@ -88,8 +90,8 @@ test("D2: a conversation without an accepted user message has no original input 
 		{ method: "POST", route: resume.AGENT_TOOL_ROUTES.request, operation: "agent_tool.request", body: bytes }, content);
 	const response = await api.handle(new Request(`http://127.0.0.1:8700${resume.AGENT_TOOL_ROUTES.request}`, { method: "POST", body: bytes, headers: {
 		authorization: `Bearer ${TOKEN}`, "x-zigmini-managed-call": Buffer.from(JSON.stringify({ version: 1, identity, ...content, mac })).toString("base64") } }), true);
-	expect(response.status).toBe(400);
-	expect(await response.json()).toEqual({ error: "tool_request_invalid" });
+	expect(response.status).toBe(409);
+	expect(await response.json()).toEqual({ error: "tool_request_origin_unknown" });
 });
 
 test("D1: the policy read names each granted tool's operations so zgw_aside can refuse an operation the grant does not name", async () => {
