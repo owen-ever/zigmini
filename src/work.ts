@@ -119,7 +119,17 @@ const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask 
 	"(waitForAnswer true for a required confirmation, which then needs no kind=question report; " +
 	"waitForAnswer false only if the work may continue without the answer and you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
 const INVALID_REPLACEMENT_DETAILS = "This report answers a recheck, so details must be a JSON object, not a string: " +
-	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id}. Send the report again with details as an object.";
+	"{replaces_decision_id, submission_id, and replacement:{method,payload,required} or replacement_decision_id, " +
+	"or answer_consumed:true when the recheck allows it}. Send the report again with details as an object.";
+/**
+ * The work session events Hub owns: UI requests, question resolutions and the native receipts of the extensions. Bug 401:
+ * the git guard's dialog receipt (`zgw.git_guard_received`) is one of them, or a work's answered guard card is never delivered.
+ */
+export function workUiEvent(event: OmoEvent): boolean {
+	return event.type === "extension_ui_request" || event.type === "question_resolved" ||
+		(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied" ||
+			event.name === "zgw.git_guard_received"));
+}
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
@@ -924,8 +934,7 @@ export class WorkRouter {
 
 	onEvent(event: OmoEvent): boolean {
 		if (!this.ready) return false;
-		const ui = event.type === "extension_ui_request" || event.type === "question_resolved" ||
-			(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied"));
+		const ui = workUiEvent(event);
 		const found = [...this.bindings].find(([, binding]) => binding.sessionId === event.sessionId);
 		if (!found) {
 			// Retain replay frames only during an acknowledged-open attempt. A frame cannot bind

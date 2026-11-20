@@ -862,6 +862,52 @@ test("a worker replacement report publishes one canonical chat card and replay s
 		(event.data as { decisionId?: string }).decisionId === replacementId)).toHaveLength(1);
 });
 
+test("a work session's git guard receipt reaches Hub and delivers its answered dialog card (bug 401)", async () => {
+	// Given: the gateway wiring of src/main.ts, where native evidence goes to Hub before UI requests.
+	let hub: Hub | null = null;
+	const h = setup(30_000, true, true, undefined, {
+		onUiEvent: (owner, event) => {
+			if (hub?.handleScopedNativeEvidence(owner, event)) return;
+			if (event.type === "question_resolved") hub?.handleScopedQuestionResolution(owner, event);
+			else hub?.handleScopedUiRequest(owner, event);
+		},
+	});
+	hub = h.hub;
+	await h.mainReady;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = h.bound.at(-1)?.owner.sessionId;
+	if (!sid) throw new Error("missing_work_binding");
+	const created = h.store.createDecision({
+		ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath, sourceRequestId: "guard-card",
+		sourceCommandSeq: command.seq, method: "select", payload: { title: "GIT_GUARD_BLOCKED commit", options: ["Proceed", "Stop"] }, bindingState: "live",
+	});
+	const card = h.store.submitDecision(created.id, { expectedRevision: created.revision, submissionId: crypto.randomUUID(), mode: "answer",
+		response: { value: "Stop" }, liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: "guard-card" } });
+	expect(card).toMatchObject({ status: "submitted", answerRoute: "live_response" });
+	// When: the git guard extension of the work session reports that its dialog received the answer.
+	expect(h.router.onEvent({ type: "extension_event", sessionId: sid, name: "zgw.git_guard_received", data: { title: "GIT_GUARD_BLOCKED commit" } })).toBe(true);
+	// Then: the card is delivered instead of falling to receipt_unknown.
+	expect(h.store.getDecision(card.id)).toMatchObject({ status: "delivered", reason: "extension_dialog_receipt" });
+});
+
+test("a git guard receipt that arrives while the work session opens is replayed to Hub after the open (bug 401)", async () => {
+	const h = setup();
+	const gate = Promise.withResolvers<void>();
+	h.omo.openGate = gate.promise;
+	const frame: OmoEvent = { type: "extension_event", sessionId: "worker-1", name: "zgw.git_guard_received", data: { title: "GIT_GUARD_BLOCKED push" } };
+	const opened = h.omo.wait("open_session");
+	const { work } = await h.start();
+	const dispatch = h.router.dispatch(work.id);
+	await opened;
+	expect(h.router.onEvent(frame)).toBe(false);
+	expect(h.ui).toEqual([]);
+	gate.resolve();
+	await dispatch;
+	expect(h.ui.map((item) => item.event)).toEqual([frame]);
+	expect(h.ui[0]?.owner).toBe(h.bound[0]?.owner);
+});
+
 test("stale reports and stale runtime events do not complete a newer instruction", async () => {
 	const h = setup();
 	const { work, command } = await h.start(); await h.router.dispatch(work.id);
