@@ -99,7 +99,7 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
     - 결과가 여전히 `zsh: command not found: zigmini`이면 설치를 멈춥니다. `ls "$(bun pm bin -g)"`를 실행합니다. 결과에 `zigmini`가 없으면 8번의 `bun add -g zigmini` 출력에서 `error:`로 시작하는 줄을 확인합니다.
 15. 에이전트 엔진 `omo-ai`를 전역 설치합니다. 필수 단계입니다. `omo-ai` 설치와 모델 계정 로그인이 없으면 게이트웨이가 동작하지 않습니다. 15~18번을 건너뛰면 `zigmini setup`이 전역 `omo`를 직접 설치하고 로그인 단계에서 기다리지만, 로그인은 직접 해야 합니다. 그래도 여기의 단계를 먼저 합니다. 버전은 게이트웨이가 고정한 stock 버전에 맞춥니다(`src/engine/compat.json`의 `omo`, 0.9.0-beta.3은 5.1.48이며 설치된 릴리스는 자체 고정값을 유지합니다).
     ```sh
-    bun add -g omo-ai@5.1.51
+    bun add -g omo-ai@5.1.79
     ```
 16. 셸이 `omo` 명령을 찾는지 확인합니다. 결과는 버전 한 줄이어야 합니다.
     ```sh
@@ -120,7 +120,7 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
 1. 언어를 묻습니다: `Language / 언어 [1] English [2] 한국어`. 그 뒤의 안내는 모두 고른 언어로 나옵니다. 고른 언어는 `~/.zigmini/language`에 저장되고 `zigmini setup --access`, `zigmini pair`, `zigmini start`·`restart`의 준비 대기도 이 언어를 씁니다. `--lang en|ko`로 묻지 않고 정할 수 있습니다. 묻지 않는 설치(`--non-interactive`)는 저장된 언어, 없으면 시스템 언어(`LANG`이 `ko…`이면 한국어), 그것도 없으면 영어를 씁니다.
 2. 권한 안내를 보여 주고 동의를 받습니다.
 3. 홈 폴더 `~/.zigmini`를 만듭니다. 이 설치의 규칙 파일(`~/.zigmini/rules.md`)이 없으면 빈 파일을 만듭니다. 아래 "에이전트 규칙"을 보세요.
-4. 에이전트 엔진(omo-ai)의 고정 버전을 내려받아 해시를 확인하고 패치합니다. 버전은 패키지가 정합니다(`src/engine/compat.json`, 이 문서를 쓸 때 엔진 5.1.51). 엔진 라이선스 요약을 보여 주고 동의(`y`)를 받습니다.
+4. 에이전트 엔진(omo-ai)의 고정 버전을 내려받아 해시를 확인하고 패치합니다. 버전은 패키지가 정합니다(`src/engine/compat.json`, 이 문서를 쓸 때 엔진 5.1.79). 엔진 라이선스 요약을 보여 주고 동의(`y`)를 받습니다.
 5. 전역 `omo` 명령을 `bun add -g omo-ai@<버전>`으로 설치합니다. 버전은 고정 엔진과 같은 stock 버전입니다. 전역 `omo`가 이미 그 버전이면 설치를 건너뜁니다. 다른 버전이면 `<버전>으로 덮어쓸까요? (y/N)`를 묻습니다. 묻지 않는 설치는 있는 버전을 유지합니다. 설치에 실패하면 고정 엔진의 긴 명령을 로그인 명령으로 보여 줍니다.
 6. 에이전트 폴더와 모델 계정 로그인 상태를 확인합니다. 기본 에이전트 폴더는 `~/.omo/agent`이고, 같은 폴더를 쓰는 다른 OMO와 로그인 정보를 같이 씁니다. 로그인하지 않았으면 아래 상자를 보이고 기다립니다.
    ```text
@@ -230,6 +230,8 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 1.1.2-beta(2026-11-20 KST, Android `versionCode` 40)는 핫픽스입니다. git 보안검사가 엔진 기억 저장소의 commit·push를 검사하지 않아, 에이전트 기억이 다시 기록됩니다(개선 398). 노트: [docs/releases/1.1.2-beta.ko.md](docs/releases/1.1.2-beta.ko.md).
 
 1.1.3-beta(2026-11-21 KST, Android `versionCode` 41)는 git 보안검사와 머지 차례의 핫픽스입니다. 거부 카드는 git을 실행한 세션에만 붙고(버그 399), 작업 세션의 카드는 답하면 닫힙니다(버그 401). 머지 차례와 `zigmini merge-check`는 `origin/<대상>`과 비교합니다(버그 402). 노트: [docs/releases/1.1.3-beta.ko.md](docs/releases/1.1.3-beta.ko.md).
+
+1.2.0-beta(2026-11-21 KST, Android `versionCode` 42)는 엔진을 OMO 5.1.79(`5.1.79-zgw`)로 올립니다. ChatGPT 구독에 GPT-6.2 Sol과 GPT-6.2 Astra가 생깁니다(개선 413). 첫 시작 때 예전 방식으로 로그인한 Claude 구독 계정은 Claude Code CLI로 다시 로그인해야 하고, 공유 저장소는 형식 14로 바뀌며 되돌릴 수 없습니다. 노트: [docs/releases/1.2.0-beta.ko.md](docs/releases/1.2.0-beta.ko.md).
 
 - **이 Mac의 파일:** 게이트웨이 Mac의 파일을 대화에 첨부합니다(개선 293).
 - **도구 권한:** 등록 에이전트는 도구 권한 없이 시작하고, 확인함에서 허가합니다(개선 294).

@@ -1,4 +1,4 @@
-// 357 work 3 (E1b): the summary path of omo-5.1.51-compaction-original.patch run as patched engine code. A scripted model
+// 357 work 3 (E1b): the summary path of omo-<pin>-compaction-original.patch run as patched engine code. A scripted model
 // runtime answers the summary request (no network, no paid model) and records every prompt the engine built.
 import type { OriginalInputV1, ProtectedOriginalV1, TaskIntentModule } from "./types.ts";
 import { loadLab } from "./lab.ts";
@@ -127,7 +127,10 @@ export function summaryContext(script: readonly Scripted[], session = `e1b-sessi
 	const context = {
 		model, getCompactionModel: () => model, getCompactionSettings: () => ({ ...SETTINGS, model: "auto" }),
 		sessionManager: { getSessionFile: () => session, getSessionId: () => session },
-		modelRegistry: { modelRuntime: { prepareRequest: async (requested: object) => ({ model: requested, options: {} }), stream } },
+		// sessionSlotAuth: the summary request asks for the session's credential slot first (5.1.79 ModelRuntime); a
+		// provider without a credential pool has none, which the real runtime reports as undefined.
+		modelRegistry: { modelRuntime: { sessionSlotAuth: async () => undefined,
+			prepareRequest: async (requested: object) => ({ model: requested, options: {} }), stream } },
 	};
 	return { context, prompts, calls: () => calls };
 }

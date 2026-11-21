@@ -1,0 +1,14 @@
+{
+  "patch": "omo-5.1.51-compaction-recovery.patch",
+  "output": "omo-5.1.79-compaction-recovery.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "CONFLICT(6 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts": "clean(merged)"
+  }
+}

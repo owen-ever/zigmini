@@ -1,0 +1,48 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { enumerateMutants, runControl, runMutant, sampleMutants, type GuardSpec, type MutantResult } from "../fixtures/mutation.ts";
+import { FIXTURE, MANIFEST, MUTATION_OPERATORS, MUTATION_REGIONS } from "../unit/engine-5179-failover.guards.ts";
+
+const SPEC: GuardSpec = {
+	module: join(import.meta.dir, "../unit/engine-5179-failover.guards.ts"),
+	guards: ["BEHAVIOR_GUARDS"],
+	// The guards replay every manifest patch, so the whole patch folder is copied; the mutated patch line is written after it.
+	copy: ["src/engine/apply-patch.ts", "src/engine/compat.json", FIXTURE, MANIFEST, "host/omo-check/patches"],
+};
+
+const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
+const candidates = enumerateMutants(MUTATION_REGIONS, MUTATION_OPERATORS);
+// One seeded mutant per patched region: every region gets its own sentinel test.
+const sample = MUTATION_REGIONS.map((region, index) => sampleMutants(
+	candidates.filter((mutant) => mutant.file === region.file && mutant.before.includes(region.anchor)), seed + index, 1)[0]);
+const results: Omit<MutantResult, "before" | "after">[] = [];
+
+beforeAll(async () => {
+	const first = sample[0];
+	if (!first || sample.some((mutant) => mutant === undefined)) throw new Error("engine_5179_mutation_sample_incomplete");
+	await runControl(first, SPEC);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
+}, 60_000);
+
+afterAll(() => {
+	const survivors = results.filter((result) => result.killedBy === null);
+	const directory = process.env.ZGW_MUTATION_EVIDENCE_DIR;
+	if (directory) {
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(join(directory, `engine-5179-failover-seed${seed}.json`), `${JSON.stringify({ seed, results, survivors }, null, 2)}\n`);
+	}
+	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length}`);
+});
+
+MUTATION_REGIONS.forEach((region, index) => {
+	const at = region.file.split("/").at(-1);
+	test(`5179 failover sentinel ${index + 1}/${MUTATION_REGIONS.length} kills a seeded mutant of ${at}`, async () => {
+		const mutant = sample[index];
+		if (!mutant) throw new Error(`engine_5179_mutation_region_empty:${region.anchor}`);
+		const { before: _before, after: _after, ...result } = await runMutant(mutant, SPEC);
+		results.push(result);
+		console.log(`MUTANT ${JSON.stringify(result)}`);
+		expect(result.killedBy).not.toBeNull();
+	}, 60_000);
+});

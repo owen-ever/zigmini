@@ -1,0 +1,8 @@
+{
+  "patch": "omo-5.1.51-compaction-long-context.patch",
+  "output": "omo-5.1.79-compaction-long-context.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js": "clean(merged)"
+  }
+}

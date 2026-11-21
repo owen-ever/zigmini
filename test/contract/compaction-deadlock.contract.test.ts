@@ -12,7 +12,7 @@ import { startHarness, within } from "./harness.ts";
 
 type Request = { readonly summary: boolean; readonly messages: readonly { readonly role: string; readonly content?: unknown }[] };
 type Call = { readonly type: string; readonly params: Record<string, unknown>; error?: unknown };
-const REFUSAL = "Context remains above the compaction threshold because compaction did not complete";
+const REFUSAL = "Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.";
 
 async function rig() {
 	let hub: Hub | undefined;

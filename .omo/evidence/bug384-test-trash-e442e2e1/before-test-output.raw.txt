@@ -1,0 +1,33 @@
+$ bun host/heavy-slot.ts run test -- env "PATH=$TMPDIR/zgw-bug384-fake-7IyLiC:~/.zigmini/omo/5.1.51-zgw.8/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.8/node_modules/.bin:~/.zigmini/omo/5.1.51-zgw.8/node_modules/omo-ai/node_modules/.bin:~/.hermes/node/bin:~/.omo/agent/bin:~/.local/lib/node_modules/omo-ai/node_modules/.bin:~/.antigravity/antigravity/bin:~/.local/bin:~/.nvm/versions/node/v25.5.0/bin:/opt/homebrew/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:~/.cargo/bin:/Applications/iTerm.app/Contents/Resources/utilities:~/.lmstudio/bin" "ZGW_FAKE_OSASCRIPT_LOG=~/Developer/zigmini-gateway-wt/bug384-test-trash-e442e2e1/.omo/evidence/bug384-test-trash-e442e2e1/before-fake-osascript.log" bun test test/contract/agent-collaboration-fixture.contract.test.ts
+bun test v1.4.2 (744846f84)
+
+test/contract/agent-collaboration-fixture.contract.test.ts:
+T1_FRAMES {"ready":{"v":1,"id":"emwqb1qfo2","ts":"2026-11-21T11:08:42.132Z","conv":"*","type":"omo.status","data":{"status":"ready","detail":null}},"create":{"status":201,"id":"8f6b5d68","convId":"cmwqb1qfs4","definitionSha":"187520b8239286d819b5ef2551e8d381bd04755eceb3fe8834d34e9b8f07547a"},"open":{"id":"gecfca5c1-2953-438d-9383-219d79c9a38c:6","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","cwd":"<isolated>","permissionPreset":"full-access","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmwqb1qfs4","zgw_role":"agent","zgw_agent":"8f6b5d68","zgw_tool_authority":"managed"}},"applied":{"v":1,"id":"emwqb1qgn9","ts":"2026-11-21T11:08:42.167Z","conv":"cmwqb1qfs4","type":"agent.applied","data":{"sha":"187520b8239286d819b5ef2551e8d381bd04755eceb3fe8834d34e9b8f07547a","model":{"provider":"fake","modelId":"fake-1"},"thinking":null,"at":"2026-11-21T11:08:42.167Z","notify":false},"seq":2},"registeredExecute":{"content":[{"type":"text","text":"[{\"id\":\"8f6b5d68\",\"name\":\"Collaboration fixture\",\"description\":\"T1 isolated agent\",\"convId\":\"cmwqb1qfs4\",\"link\":\"/#conv=cmwqb1qfs4\"}]"}],"details":[{"id":"8f6b5d68","name":"Collaboration fixture","description":"T1 isolated agent","convId":"cmwqb1qfs4","link":"/#conv=cmwqb1qfs4"}]}}
+T1_OWNED_ROOT_TO_TRASH $TMPDIR/zgw-contract-collaboration-O57r0Q
+25 | 		});
+26 | 		console.log("T1_FRAMES", JSON.stringify({ ready: rig.ready, create: { status: 201, ...agent },
+27 | 			open: rig.rpc.calls.find(call => call.type === "open_session"), applied: await applied, registeredExecute: result }, rig.redact));
+28 | 	} finally { await rig.stop(); }
+29 | 	expect(rig.cleanup).toMatchObject({ gatewayExited: true, toolProcessesExited: true, socketsClosed: true, listenersClosed: true, rootTrashed: true });
+30 | 	expect(existsSync(rig.home)).toBe(false);
+                                   ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (~/Developer/zigmini-gateway-wt/bug384-test-trash-e442e2e1/test/contract/agent-collaboration-fixture.contract.test.ts:30:31)
+(fail) T1 happy: hello ready, create201 and real registered list execute drain on shutdown [663.94ms]
+T1_REJECT {"rotated":{"v":1,"id":"emwqb1qxtc","ts":"2026-11-21T11:08:42.785Z","conv":"cmwqb1qxi4","type":"session.rotated","data":{"reason":"manual","from":"$TMPDIR/zgw-contract-collaboration-zCHmJL/sessions/zgw-cmwqb1qxi4.jsonl","to":"$TMPDIR/zgw-contract-collaboration-zCHmJL/sessions/zgw-cmwqb1qxi4-20261121T110842Z-0c2316f7.jsonl"},"seq":4},"error":{"v":1,"id":"smwqb1qxu","ts":"2026-11-21T11:08:42.786Z","conv":"cmwqb1qxi4","type":"error","data":{"message":"agent_open_failed"}},"openAttempts":[{"id":"g96a41cb4-4bc4-4925-ba66-7439b5bee216:6","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","cwd":"<isolated>","permissionPreset":"full-access","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmwqb1qxi4","zgw_role":"agent","zgw_agent":"18972ed7","zgw_tool_authority":"managed"}},{"id":"g96a41cb4-4bc4-4925-ba66-7439b5bee216:16","type":"open_session","sessionPath":"<isolated>","provider":"fake","modelId":"fake-1","thinkingLevel":"medium","cwd":"<isolated>","permissionPreset":"full-access","retain_on_disconnect":true,"kind":"interactive","promptSurface":"app","context":{"zgw_conv":"cmwqb1qxi4","zgw_role":"agent","zgw_agent":"18972ed7","zgw_tool_authority":"managed"}}]}
+T1_OWNED_ROOT_TO_TRASH $TMPDIR/zgw-contract-collaboration-zCHmJL
+T1_CLEANUP {"home":"$TMPDIR/zgw-contract-collaboration-zCHmJL","gatewayPid":3483,"gatewayExited":true,"toolPids":[],"toolProcessesExited":true,"ports":[56652,56653,56654],"ownedProcessScan":{"root":"$TMPDIR/zgw-contract-collaboration-zCHmJL","remaining":[],"stopped":[]},"socketsClosed":true,"listenersClosed":true,"rootTrashed":true}
+(pass) T1 rejection: explicit open refusal reaches the gateway error and all resources stop [316.76ms]
+T1_OWNED_ROOT_TO_TRASH $TMPDIR/zgw-contract-collaboration-RvMG4B
+T1_CLEANUP_REJECTION {"home":"$TMPDIR/zgw-contract-collaboration-RvMG4B","gatewayPid":3508,"gatewayExited":true,"toolPids":[],"toolProcessesExited":true,"ports":[56666,56667,56668],"ownedProcessScan":{"root":"$TMPDIR/zgw-contract-collaboration-RvMG4B","remaining":[],"stopped":[]},"socketsClosed":true,"listenersClosed":true,"rootTrashed":true}
+(pass) T1 cleanup: a socket cleanup error still drains the gateway and rejects teardown [307.85ms]
+
+ 2 pass
+ 1 fail
+ 12 expect() calls
+Ran 3 tests across 1 file. [1315.00ms]
+error: script "heavy" exited with code 1

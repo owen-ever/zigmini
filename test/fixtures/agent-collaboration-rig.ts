@@ -7,6 +7,7 @@ import { connectSocket, freePort, startQuestionGateway, stopQuestionGateway, wit
 	type GatewayProcess, type SocketClient } from "../contract/question-notifications.harness.ts";
 import { DependencyNotReady, requireBaseline, VERIFIED_UX_SHA } from "./agent-collaboration-fixture-baseline.ts";
 import { startSessionRpc } from "./agent-session.ts";
+import { moveOwnedTempToTrash } from "./owned-trash.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const definition = "---\nname: Collaboration fixture\ndescription: T1 isolated agent\nmodel: { provider: fake, modelId: fake-1 }\nrules: { gateway: false, install: false }\n---\nROLE_292\n";
@@ -43,13 +44,10 @@ async function closedPort(port: number): Promise<void> {
 		throw error;
 	}
 }
-async function trash(root: string): Promise<void> {
+function trash(root: string): void {
 	// Every root passed here is created by this fixture, never supplied by a caller.
 	console.log("T1_OWNED_ROOT_TO_TRASH", root);
-	const child = Bun.spawn(["osascript", "-e", `tell application "Finder" to delete POSIX file ${JSON.stringify(root)}`],
-		{ stdout: "pipe", stderr: "pipe" });
-	const [exit, error] = await Promise.all([within(child.exited, "fixture Trash", 10_000), new Response(child.stderr).text()]);
-	if (exit !== 0) throw new TypeError(`fixture_trash_failed:${error}`);
+	moveOwnedTempToTrash(root);
 }
 
 /** Real HTTP/WS gateway plus the existing controllable engine wire double; no collaboration product is simulated. */
@@ -108,7 +106,7 @@ export async function startCollaborationRig(manifest: unknown) {
 				listenersClosed = true;
 			} catch (error) { errors.push(error); }
 			if (gatewayExited && toolProcessesExited && socketsClosed && listenersClosed && ownedProcessScan !== undefined) {
-				try { await trash(home); rootTrashed = true; } catch (error) { errors.push(error); }
+				try { trash(home); rootTrashed = true; } catch (error) { errors.push(error); }
 			}
 			cleanup = { home, gatewayPid: gateway?.process.pid ?? null, gatewayExited, toolPids: tools.map(child => child.pid),
 				toolProcessesExited, ports: [port, appPort, rpcPort], ownedProcessScan, socketsClosed, listenersClosed, rootTrashed };

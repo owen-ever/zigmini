@@ -7,7 +7,7 @@ import {
 import { decodeRegion, receipt, unicodeOriginal, userEntry } from "../fixtures/engine/compaction-original/transcript.ts";
 import type { ProtectedOriginalV1 } from "../fixtures/engine/compaction-original/types.ts";
 
-// 357 work 3 (E1b, bug 385): the summary contract of omo-5.1.51-compaction-original.patch, run as patched engine code
+// 357 work 3 (E1b, bug 385): the summary contract of omo-<pin>-compaction-original.patch, run as patched engine code
 // (the patch applied to the revision 7 chain). The model writes only the progress summary; code puts the protected
 // region in front and keeps the record in details.protectedOriginal. Every guard here is a mutation sentinel.
 export { MANIFEST, PATCH };

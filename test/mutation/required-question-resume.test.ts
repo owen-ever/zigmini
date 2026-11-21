@@ -20,8 +20,10 @@ const REGIONS: readonly { file: "resume.js" | "tool.js"; from: string; to: strin
 	{ file: "tool.js", from: "        // zgw bug 32: a resumed question has no tool result", to: "                status: response.status," },
 ];
 const EQUIVALENT: Record<string, string> = {
-	"resume.js#boolean-flip#0#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion only writes (timedOut on a timeout) and never reads",
-	"resume.js#boolean-flip#1#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion never reads; unavailable is read only by the tool's own state",
+	// OMO 5.1.79 adds escapeResidue to this object; startQuestion (tool.js) never reads it either: only the tool's execute reads
+	// state.escapeResidue, state.unavailable and state.timedOut, on the tool's own state from createAskUserTool.
+	"resume.js#boolean-flip#0#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false, escapeResidue: freshEscapeResidueRetry() }, dangling.variant, {": "the resume path passes a new state object that startQuestion only writes (timedOut on a timeout) and never reads",
+	"resume.js#boolean-flip#1#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false, escapeResidue: freshEscapeResidueRetry() }, dangling.variant, {": "the resume path passes a new state object that startQuestion never reads; unavailable is read only by the tool's own state",
 };
 const OPERATORS: readonly { name: string; pattern: RegExp; replace: (match: string) => string }[] = [
 	{ name: "equality-flip", pattern: /[!=]==/g, replace: (m) => m === "===" ? "!==" : "===" },

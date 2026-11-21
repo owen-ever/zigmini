@@ -99,7 +99,7 @@ Registered agents (the role conversations you create on the web) are the excepti
     - If the result is still `zsh: command not found: zigmini`, stop the installation. Run `ls "$(bun pm bin -g)"`. If the result does not contain `zigmini`, look for lines that start with `error:` in the output of `bun add -g zigmini` in step 8.
 15. Install the agent engine `omo-ai` globally. This step is required: without the `omo-ai` installation and the model account login, the gateway does not work. If you skip steps 15 to 18, `zigmini setup` installs the global `omo` itself and stops at the login step, but you must still log in. Do the steps here anyway. Use the stock version that the gateway pins (`omo` in `src/engine/compat.json`; 5.1.48 in 0.9.0-beta.3; installed releases keep their own pin).
     ```sh
-    bun add -g omo-ai@5.1.51
+    bun add -g omo-ai@5.1.79
     ```
 16. Check that the shell finds the `omo` command. The result must be one version line.
     ```sh
@@ -120,7 +120,7 @@ Registered agents (the role conversations you create on the web) are the excepti
 1. It asks for the language: `Language / 언어 [1] English [2] 한국어`. All later messages use this language. The choice is saved in `~/.zigmini/language` and used by `zigmini setup --access`, `zigmini pair` and the ready wait of `zigmini start` and `restart`. `--lang en|ko` picks it without the question. Without a question (`--non-interactive`) the saved language is used, else the system language (`LANG`, `ko…` means Korean), else English.
 2. It shows the permission notice and asks for your consent.
 3. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
-4. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.51 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
+4. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.79 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
 5. It installs the global `omo` command with `bun add -g omo-ai@<version>`, the same stock version as the pinned engine. If the global `omo` already has this version, it skips the installation. If it has another version, it asks `Replace it with <version>? (y/N)`; without a question it keeps the installed one. If the installation fails, it shows the long command of the pinned engine for the login instead.
 6. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it shows this box and waits:
    ```text
@@ -230,6 +230,8 @@ Release 1.1.1-beta (2026-11-20 KST, Android `versionCode` 39) fixes the update r
 Release 1.1.2-beta (2026-11-20 KST, Android `versionCode` 40) is a hotfix: the git security guard no longer checks commits and pushes in the engine's own memory store, so agent memory records again (improvement 398). Notes: [docs/releases/1.1.2-beta.md](docs/releases/1.1.2-beta.md).
 
 Release 1.1.3-beta (2026-11-21 KST, Android `versionCode` 41) is a hotfix for the git security guard and merge turns: a guard card goes only to the session whose git caused it (bug 399), a work session's guard card closes when answered (bug 401), and merge turns and `zigmini merge-check` compare with `origin/<target>` (bug 402). Notes: [docs/releases/1.1.3-beta.md](docs/releases/1.1.3-beta.md).
+
+Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine to OMO 5.1.79 (`5.1.79-zgw`), which adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions (improvement 413). At the first start, Claude subscription accounts from the old sign-in must sign in again through the Claude Code CLI, and the shared thread store moves to schema 14 for good. Notes: [docs/releases/1.2.0-beta.md](docs/releases/1.2.0-beta.md).
 
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).

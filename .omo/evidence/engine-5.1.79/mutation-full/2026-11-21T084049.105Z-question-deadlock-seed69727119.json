@@ -1,0 +1,143 @@
+{
+  "target": "bug 45/46 decision code",
+  "seed": 69727119,
+  "count": 12,
+  "candidates": 51,
+  "excluded": {},
+  "ms": 1501,
+  "results": [
+    {
+      "id": "src/store.ts#literal-swap#1#status: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "file": "src/store.ts",
+      "line": 4399,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "after": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"pending\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return decision.workId === null && blockedQuestion(decision);",
+      "file": "src/store.ts",
+      "line": 415,
+      "operator": "statement-deletion",
+      "before": "\treturn decision.workId === null && blockedQuestion(decision);",
+      "after": "",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#2#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 297,
+      "operator": "literal-swap",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"live\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 298,
+      "operator": "literal-swap",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"unknown\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#decision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "file": "src/store.ts",
+      "line": 390,
+      "operator": "literal-swap",
+      "before": "\t\tdecision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "after": "\t\tdecision.bindingState === \"unknown\" && decision.deadlineAt === null;",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 4400,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" || d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a live binding keeps the review of a committed answer or a changed context, and only a live binding ends it: status",
+      "verdict": "killed",
+      "ms": 125
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#return decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 389,
+      "operator": "negation-removal",
+      "before": "\treturn decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.method === \"question\" && decision.permission &&",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return decision.workId === null && blockedQuestion(decision);",
+      "file": "src/store.ts",
+      "line": 415,
+      "operator": "equality-flip",
+      "before": "\treturn decision.workId === null && blockedQuestion(decision);",
+      "after": "\treturn decision.workId !== null && blockedQuestion(decision);",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (terminalWork(work.status)) return `work_${work.status}`;",
+      "file": "src/store.ts",
+      "line": 3786,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (terminalWork(work.status)) return `work_${work.status}`;",
+      "after": "",
+      "killedBy": "owner and ended-work checks still win over the blocked work question exemption: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 4400,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status !== \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status",
+      "verdict": "killed",
+      "ms": 120
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 297,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState !== \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status",
+      "verdict": "killed",
+      "ms": 78
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 3788,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (blockedQuestion(decision) || releasedWorkQuestion(decision)) return null;",
+      "after": "",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    }
+  ],
+  "survivors": []
+}

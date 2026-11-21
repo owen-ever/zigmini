@@ -1,0 +1,31 @@
+{
+  "patch": "omo-5.1.51-compaction-original.patch",
+  "output": "omo-5.1.79-compaction-original.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "CONFLICT(13 hunks)",
+    "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/log.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.d.ts": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/resume-slice.js": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/lifecycle-delivery.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/session-manager.d.ts": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/session-manager.js": "CONFLICT(4 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-admission-record.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-admissions.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js": "CONFLICT(1 hunks)"
+  }
+}
