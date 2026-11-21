@@ -231,6 +231,8 @@ Release 1.1.2-beta (2026-11-20 KST, Android `versionCode` 40) is a hotfix: the g
 
 Release 1.1.3-beta (2026-11-21 KST, Android `versionCode` 41) is a hotfix for the git security guard and merge turns: a guard card goes only to the session whose git caused it (bug 399), a work session's guard card closes when answered (bug 401), and merge turns and `zigmini merge-check` compare with `origin/<target>` (bug 402). Notes: [docs/releases/1.1.3-beta.md](docs/releases/1.1.3-beta.md).
 
+Release 1.2.0-beta (2026-11-21 KST, Android `versionCode` 42) moves the engine to OMO 5.1.79 (`5.1.79-zgw`), which adds GPT-6.2 Sol and GPT-6.2 Astra for ChatGPT subscriptions (improvement 413). At the first start, Claude subscription accounts from the old sign-in must sign in again through the Claude Code CLI, and the shared thread store moves to schema 14 for good. Notes: [docs/releases/1.2.0-beta.md](docs/releases/1.2.0-beta.md).
+
 - **Files on this Mac:** attach files from the gateway Mac to a conversation (improvement 293).
 - **Tool permissions:** registered agents start with no tool access; the owner allows it in the inbox (improvement 294).
 - **Agent collaboration:** main and agents can ask permitted agents for work and receive result files.

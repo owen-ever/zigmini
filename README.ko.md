@@ -231,6 +231,8 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 1.1.3-beta(2026-11-21 KST, Android `versionCode` 41)는 git 보안검사와 머지 차례의 핫픽스입니다. 거부 카드는 git을 실행한 세션에만 붙고(버그 399), 작업 세션의 카드는 답하면 닫힙니다(버그 401). 머지 차례와 `zigmini merge-check`는 `origin/<대상>`과 비교합니다(버그 402). 노트: [docs/releases/1.1.3-beta.ko.md](docs/releases/1.1.3-beta.ko.md).
 
+1.2.0-beta(2026-11-21 KST, Android `versionCode` 42)는 엔진을 OMO 5.1.79(`5.1.79-zgw`)로 올립니다. ChatGPT 구독에 GPT-6.2 Sol과 GPT-6.2 Astra가 생깁니다(개선 413). 첫 시작 때 예전 방식으로 로그인한 Claude 구독 계정은 Claude Code CLI로 다시 로그인해야 하고, 공유 저장소는 형식 14로 바뀌며 되돌릴 수 없습니다. 노트: [docs/releases/1.2.0-beta.ko.md](docs/releases/1.2.0-beta.ko.md).
+
 - **이 Mac의 파일:** 게이트웨이 Mac의 파일을 대화에 첨부합니다(개선 293).
 - **도구 권한:** 등록 에이전트는 도구 권한 없이 시작하고, 확인함에서 허가합니다(개선 294).
 - **에이전트 협업:** main과 에이전트가 허용된 에이전트에게 요청하고 결과 파일을 받습니다.

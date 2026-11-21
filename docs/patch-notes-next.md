@@ -8,10 +8,19 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.3-beta 발행 준비 (2026-11-21)
+## 1.2.0-beta 발행 준비 (2026-11-21)
+
+- 발행할 버전은 `1.2.0-beta`(2026-11-21 운영자 지시 "그거 남은 검사 패스하고 된다고 가정하고 배포 준비해."), Android `versionCode`는 42입니다. 개선 413(엔진 업데이트, GPT-6.2 추가)이 새 기능이라 MINOR를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)에서 `5.1.79-zgw`(manifest revision 1)로 바뀝니다.
+- 이번 버전에 들어가는 변경은 개선 413(엔진 OMO 5.1.79, 버그 224 거부 문구 인식 포함)과 버그 384·296(시험 픽스처의 휴지통 이동)입니다. 나머지는 기록(버그 414~419)입니다. 내용은 CHANGELOG의 1.2.0-beta 절에 있습니다. 출하한 항목(413, 384, 296)은 이 문서에서 지웠습니다.
+- GPT-6.2 실제 호출 확인은 운영자 결정으로 생략했습니다. 모델 목록 포함(`gpt-6.2-sol`, `gpt-6.2-astra`)은 코드로 확인했습니다(`test/unit/engine-5179-terra.guards.ts:60-61`).
+- 버그 384의 남은 일(결정 후보): 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있습니다. macOS 14 이하 설치에서는 같은 암호 창이 뜰 수 있습니다(추정). 따로 항목을 만들지는 main이 정합니다.
+- 남는 운영 변화: 첫 5.1.79 시작 때 예전 방식 Claude 구독 계정이 로그아웃됩니다(Claude Code CLI로 다시 로그인). 공유 저장소가 형식 10에서 14로 바뀌면 되돌릴 수 없습니다. 자세한 내용은 CHANGELOG의 1.2.0-beta 절과 `docs/releases/1.2.0-beta.ko.md`입니다.
+
+## 1.1.3-beta 발행 완료 (2026-11-21)
 
 - 발행할 버전은 `1.1.3-beta`(2026-11-21 운영자 핫픽스 지시 "지금 진행중인 작업들 있는데 적당한 타이밍에 핫픽스 배포 진행했으면 하는데"), Android `versionCode`는 41입니다. 새 제품 기능 없이 버그 수정만 있어 PATCH를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)로 1.1.2-beta와 같습니다.
 - 이번 버전에 들어가는 코드 변경은 버그 399(거부 카드와 허가를 git을 실행한 세션에 묶음), 401(작업 세션 카드의 수신 확인), 402(머지 차례와 `merge-check`가 `origin/<대상>`과 비교, 공통 규칙 20번 문구)입니다. 나머지는 기록(버그 406~409, 412, 버그 390 시드 추가)입니다. 내용은 CHANGELOG의 1.1.3-beta 절에 있습니다. 출하한 항목(399, 401, 402)은 이 문서에서 지웠습니다.
+- 발행 결과(2026-11-21): PR #36 머지(main `cb0ff0db`), 태그 `v1.1.3-beta`, Pre-release, npm 발행(`latest`)은 끝났습니다. 이 맥 게이트웨이는 15:32 KST에 1.1.3-beta로 업데이트했습니다(`~/.zigmini/logs/updater.log`).
 
 ## 1.1.2-beta 발행 완료 (2026-11-20)
 
@@ -776,55 +785,6 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `~/.zigmini/logs/housekeeping.jsonl`의 2026-11-16T14:36:15Z, 15:07:11Z, 2026-11-19T05:42:28Z, 13:24:45Z 줄(작업 2db2011d, 행 A3), `~/.zigmini/logs/gateway.log`의 `decision_conflict` 스택(46077행 부근), `src/work.ts:567`, `:730`, `:883`, `:914`, `:1023`, `src/housekeeping/reconcile/work.ts:112`(dev 53756da8). 관련: 버그 282(작업 정리 도입), 버그 343(같은 정리의 A2 오판).
 
-### 384. 협업 계약 시험 픽스처가 Finder AppleScript로 휴지통 이동을 하다가 임시 폴더를 남기고, 늦게 실행된 이동이 운영자에게 암호 창을 띄움
-
-- **발견:** 2026-11-19 KST. 운영자가 `zgw-contract-collaboration-*` 폴더의 휴지통 이동에 암호를 요구받았다고 지적했습니다. 운영자는 같은 문제를 전에도 지적했습니다. 그때의 기록은 노트와 기억에 없습니다. 조사: 작업 e2e9d6b7.
-- **재발(2026-11-21 KST, 확인됨):** 운영자가 `zgw-contract-collaboration-kfGFze`의 휴지통 이동에 암호를 요구받았다고 다시 지적했습니다. 운영자 원문: "휴지통으로 삭제하는데 왜 자꾸 암호입력 뜨냐? 저번에도 이런거 뜨던데", "왜 자꾸 암호입력 떳다 안떳다 … 일관성이 없냐". 11-19의 기록 뒤 고치지 않아서 같은 일이 생겼습니다. 수정: 작업 e442e2e1. 시스템 기록(`/usr/bin/log show`)의 순서는 다음과 같습니다.
-  1. 14:47:26: Finder가 휴지통 비우기를 시작했습니다(`Trash being emptied = yes`).
-  2. 15:00:31, 15:00:42, 15:00:52: `osascript` 세 번이 10초 간격으로 시작했습니다. 픽스처가 10초 뒤 실패로 끝나고 다음 시험이 이어진 간격과 맞습니다. 같은 시각에 엔진 업데이트 작업(383c012a)이 "협업 픽스처 T1 실패 3개, 휴지통 비우는 중 Finder 지연"을 알려진 예외로 적었습니다.
-  3. 15:18:28.809: 휴지통 비우기가 끝났습니다(31분). 0.05초 안에 Finder가 쌓아 둔 이동 세 건(이름 33자, 끝 글자 J·c·e, `e`는 kfGFze)을 `needsAuthentication: false`로 실행했고, 세 건 모두 `resultingPath`가 비어 있습니다.
-  4. 15:18:28.857~.862: Finder가 권한 `com.apple.desktopservices.scripted`를 세 번 요청했고, 15:18:29에 SecurityAgent 암호 창이 떴습니다. 덮개를 닫은 상태라 Touch ID는 쓸 수 없었습니다.
-  5. 20:02:06, 20:02:47, 20:02:50: 운영자가 암호를 입력해 세 요청이 승인되었습니다. 다시 시도한 이동(`needsAuthentication: true`)도 `resultingPath`가 비어 있습니다. 암호 창은 4시간 넘게 화면에 남아 있었습니다.
-- **증상(확인됨):**
-  - `$TMPDIR`에 `zgw-contract-collaboration-ufOhDQ`(22:22), `-zukOTF`(22:23), `-9hSkcR`(22:23) 세 폴더가 남았습니다. 시각은 KST입니다.
-  - 22:26:15~22:27:47에 macOS 암호 창(SecurityAgent)이 세 번 떴습니다. 권한 이름은 `com.apple.desktopservices.scripted`입니다(스크립트가 요청한 Finder 파일 작업). 세 번 모두 암호 입력으로 승인되었습니다(22:26:24, 22:26:27, 22:27:47).
-  - 승인 뒤에도 세 폴더는 그대로 남아 있습니다.
-- **원인:**
-  - **확인됨(폴더를 만드는 곳):** `test/fixtures/agent-collaboration-rig.ts:65`가 `mkdtempSync(join(tmpdir(), "zgw-contract-collaboration-"))`로 격리 홈을 만듭니다. 이 픽스처를 쓰는 시험은 `test/contract/agent-collaboration-fixture.contract.test.ts`의 세 시험입니다(`:28`, `:50`, `:61`). 시험 하나가 폴더 하나를 만들므로 남은 폴더 세 개와 수가 맞습니다.
-  - **확인됨(정리 방법):** 정리 함수 `trash()`(`agent-collaboration-rig.ts:46-53`)는 `osascript -e 'tell application "Finder" to delete POSIX file …'`로 Finder에게 이동을 맡깁니다. 10초 안에 끝나지 않으면 오류를 던집니다(`within(..., 10_000)`, `:51`). `within()`은 시간 초과 때 거절만 하고 `osascript`를 끝내지 않습니다(`test/contract/question-notifications.harness.ts:40-46`). 그러면 `rootTrashed`가 false로 남고 `fixture_teardown_incomplete`로 실패합니다(`:111`, `:115`). 폴더는 지우지 않고 남깁니다.
-  - **확인됨(시스템 로그, `log show` 22:20~22:45):**
-    1. 22:22:27~28: `osascript` 세 번이 각각 0.2초 안에 끝났습니다.
-    2. 22:22:32.858: Finder가 휴지통 비우기를 시작했습니다(`Trash being emptied = yes`). 누가 비우기를 시작했는지는 모릅니다.
-    3. 22:22:51, 22:23:01, 22:23:12: `osascript` 세 번이 시작했습니다. 각각 정확히 120초 뒤(22:24:51, 22:25:02, 22:25:12)에 끝났습니다. 120초는 AppleEvent의 기본 응답 대기 시간입니다. Finder가 휴지통을 비우는 동안 삭제 요청에 답하지 않았습니다. 픽스처는 10초에서 이미 실패로 끝났습니다.
-    4. 22:26:15.889: 휴지통 비우기가 끝났습니다(`Trash being emptied = no`). 바로 뒤 Finder가 쌓아 둔 이동 세 건(대상 이름 33자, 끝 글자 Q·F·R = ufOhDQ·zukOTF·9hSkcR)을 실행했습니다. 첫 시도는 `needsAuthentication: false`로 끝났고, Finder가 곧 위 권한을 요청해 암호 창이 떴습니다. 승인 뒤 다시 시도한 이동도 `resultingPath`가 비어 있고, 폴더는 남았습니다.
-  - **추정(암호를 요구한 이유):** 요청을 보낸 `osascript`는 120초 시간 초과로 이미 끝났습니다. Finder는 보낸 쪽이 사라진 스크립트 작업을 나중에 실행했습니다. 그래서 권한 없는 첫 시도가 실패하고 관리자 인증으로 다시 시도한 것으로 봅니다. 같은 폴더 종류를 휴지통 비우기 전(1번)에 옮길 때는 암호 창이 없었습니다.
-  - **확인됨(폴더 자체는 원인이 아님):** 세 폴더의 메타데이터를 `ls -laOR`, `ls -le`, `xattr`(이름만)로 보았습니다. 모든 항목의 주인은 현재 사용자입니다. 잠금 플래그(`uchg`, `schg`), ACL, 소켓, 링크, 쓰기 금지 파일이 없습니다. 확장 속성은 `com.apple.provenance`뿐입니다. 상위 `$TMPDIR` 폴더에는 `sunlnk` 플래그와 `com.apple.rootless`가 있지만, 이 플래그는 그 폴더 자체의 삭제만 막습니다. 1번의 이동은 같은 위치에서 성공했습니다.
-  - **모름:** 7487d263 작업의 시험 출력에서 이번 실패 줄(`fixture Trash did not complete within 10000ms`)은 찾지 못했습니다. 폴더 시각, 시험 수, 로그 시각이 맞으므로 이 실행으로 봅니다(추정). 휴지통 비우기를 시작한 주체도 모릅니다.
-- **같은 방식을 쓰는 곳(확인됨):** `test/fixtures/agent-ux-qa.ts:46`, `test/fixtures/agent-draft295-qa.ts:35`도 Finder AppleScript로 옮깁니다. 제품의 정리 기능은 `/usr/bin/trash`를 먼저 쓰고, 그 명령이 없을 때만 Finder를 씁니다(`src/housekeeping/trash.ts:6`, `:36-42`). 다른 계약 시험 대부분은 `/usr/bin/trash`나 `~/.Trash`로의 `renameSync`를 씁니다(예: `test/contract/agent-collaboration-flow.contract.test.ts:37`, `test/fixtures/attachments/api/world.ts:26`).
-- **확인됨(암호 창이 떴다 안 떴다 한 이유):** 두 번(11-19, 11-21) 모두 같은 순서입니다. 시험의 Finder 삭제 요청이 Finder의 휴지통 비우기와 겹치면, 요청이 비우기가 끝날 때까지 밀리고, 끝난 직후 밀린 이동이 실패한 뒤 암호 창이 뜹니다. Finder가 한가할 때는 같은 요청이 0.2초 안에 끝나고 창이 뜨지 않습니다(11-19 기록 1번). 그래서 창은 시험 시각과 휴지통 비우기 시각이 겹친 때만 뜹니다. 밀린 이동이 왜 실패하고 권한을 요구하는지는 추정입니다(위 "암호를 요구한 이유").
-- **확인됨(쓰기 권한 없는 항목은 원인이 아님, 11-21 재현):** 고치기 전 트리(dev `1562eb52`)에서 PATH 앞에 가짜 `osascript`를 두고 협업 픽스처 시험을 돌렸습니다. 가짜는 받은 인자와 대상 폴더의 쓰기 금지 항목 수만 기록하고 Finder를 부르지 않습니다. 세 시험이 모두 `tell application "Finder" to delete POSIX file …`을 불렀고, 세 폴더의 쓰기 금지 항목은 0개였습니다(항목 116·110·100개). `src/agent/file-core.ts:287`의 0400 파일은 이 시험이 만들지 않습니다. "쓰기 권한 없는 항목이 있을 때만 암호 창"이라는 처음 추정은 두 사례와 맞지 않아 원인에서 뺐습니다.
-- **영향 범위:** 시험 환경과 운영자 화면입니다. 제품 동작은 바뀌지 않습니다.
-  - Finder가 바쁜 때(휴지통 비우기 등) 협업 계약 시험이 정리 실패로 떨어지고, 임시 폴더(격리 DB, 시험용 토큰 파일 포함)가 남습니다.
-  - 시험이 끝난 뒤 몇 분이 지나 운영자 화면에 시험이 원인인 암호 창이 뜹니다. 운영자는 무엇을 승인하는지 알 수 없습니다.
-- **관련 항목:** 버그 296(`agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절함)과 같은 픽스처 무리입니다. 원인은 다릅니다. 296은 경로 검사, 이 항목은 Finder AppleScript 경로입니다.
-- **고친 내용(작업 e442e2e1):**
-  - 새 공용 함수 `moveOwnedTempToTrash`(`test/fixtures/owned-trash.ts`)가 시험이 만든 임시 폴더를 `rename(2)` 한 번으로 `~/.Trash/<이름>-<UUID>`에 옮깁니다. Finder, `osascript`, 자식 프로세스를 쓰지 않으므로 창이 뜨지 않고, 밀린 요청도 남지 않습니다(고칠 방향 1, 2).
-  - 옮기기 전에 확인합니다: 절대 경로, `..` 없음, 심볼릭 링크 아님, 폴더임, 현재 사용자 소유, 이름이 `zgw-`로 시작, 실제 경로가 임시 폴더(`os.tmpdir()` 또는 `/private/tmp`) 바로 아래, 휴지통이 실제 폴더, 휴지통 안 같은 이름 없음(끊긴 링크 포함). 폴더 자체에 쓰기 권한이 없으면 그 폴더에만 u+w를 되돌립니다(디렉터리를 다른 폴더로 옮기려면 그 디렉터리의 쓰기 권한이 필요함, 0500 폴더에서 `EACCES` 확인). 거절하면 이유와 경로를 오류에 남깁니다(고칠 방향 4).
-  - Finder를 쓰던 세 곳을 이 함수로 바꿨습니다: `test/fixtures/agent-collaboration-rig.ts`의 `trash()`, `test/fixtures/agent-ux-qa.ts`의 `trash()`, `test/fixtures/agent-draft295-qa.ts`의 `trash()`.
-  - 감시 시험 `test/unit/no-finder-trash.test.ts`: 추적하는 코드 파일에서 `tell application "Finder"`와 `osascript`를 찾습니다. 예외는 아래 제품 대체 경로와 그 인자를 고정하는 시험 두 개뿐이고, 예외마다 이유를 적었습니다. 쓰지 않게 된 예외도 실패로 잡습니다(고칠 방향 3).
-  - 동작 시험 `test/unit/owned-trash.test.ts`(guards 8개, 모두 뮤테이션 감시): 0400 파일과 0500 폴더가 든 폴더를 격리한 가짜 홈의 휴지통으로 옮기는지, 심볼릭 링크·`..`·상대 경로·이름 충돌·임시 폴더 밖·다른 이름·다른 소유자·파일·잘못된 휴지통을 거절하는지 확인합니다. 실제 `~/.Trash`는 쓰지 않습니다.
-- **검증(작업 e442e2e1):** 고치기 전: 감시 시험이 dev `1562eb52`에서 세 픽스처를 잡아 실패, 협업 픽스처 시험은 가짜 `osascript` 호출 3번. 고친 뒤: 감시 시험 통과, 협업 픽스처 시험 3개 통과, 가짜 `osascript` 호출 0번, 남은 임시 폴더 없음. 뮤테이션(`test/mutation/owned-trash.test.ts`) 시드 2179902897에서 후보 24개 전부 죽음. 증거: `.omo/evidence/bug384-test-trash-e442e2e1/`.
-- **남은 일(main 결정 후보):** 제품의 정리 기능(`src/housekeeping/trash.ts:36-42`)은 `/usr/bin/trash`가 없을 때만 Finder AppleScript를 씁니다. `/usr/bin/trash`는 macOS 15부터 있으므로 이 맥에서는 Finder를 부르지 않습니다(확인됨, 파일 있음). macOS 14 이하 설치에서는 같은 암호 창이 뜰 수 있습니다(추정). 제품 동작 변경이므로 이번에 고치지 않았습니다.
-- **관찰(원인 미확인):** 11-21의 휴지통 비우기는 31분, 11-19는 4분 걸렸습니다. 많은 시험이 임시 폴더를 `~/.Trash`로 옮기므로 휴지통이 커서 오래 걸린 것으로 봅니다(추정). 이번 수정 뒤에는 비우기가 길어도 시험이 Finder를 기다리지 않습니다.
-- **담당 / 예정 버전 / 상태:** 작업 e442e2e1 / 미정 / 수정 완료·배포 대기.
-- **고칠 방향 후보:**
-  1. 시험 픽스처의 휴지통 이동에 Finder AppleScript를 쓰지 않습니다. `/usr/bin/trash`(macOS 15부터 있음, Finder를 거치지 않음)나 `~/.Trash`로의 `renameSync`를 씁니다. 세 픽스처(`agent-collaboration-rig.ts`, `agent-ux-qa.ts`, `agent-draft295-qa.ts`)를 한 공용 함수로 모읍니다.
-  2. 정리 명령이 시간 초과되면 그 자식 프로세스를 끝냅니다. 쌓인 요청이 나중에 실행되지 않게 합니다.
-  3. 시험에서 `osascript`로 Finder를 부르는 코드를 막는 검사를 둡니다(예: `test/fixtures`, `test/contract`에서 `tell application "Finder"` 금지).
-  4. 정리에 실패하면 남은 폴더 경로를 시험 출력에 남깁니다.
-- **남은 세 폴더:** 11-19 작업은 지우거나 옮기지 않았습니다. 2026-11-21에 `$TMPDIR`에 `zgw-contract-collaboration-*` 폴더는 없습니다. 누가 옮겼는지는 기록에 없습니다.
-- **근거:** 위 파일:줄(dev `dfb10d44` 기준), `log show --start '2026-11-19 22:21:30' --end '2026-11-19 22:45:00'`의 `osascript`·`Finder`·`authd`·`SecurityAgent` 줄, 세 폴더의 `ls -laOR` 메타데이터(파일 내용은 읽지 않음), `man 8 trash`. 11-21: `/usr/bin/log show --start '2026-11-21 14:30' --end '2026-11-21 20:04'`의 `Finder`(`Trash being emptied`, `TDSHelperCopyMoveOperation::Move`)·`osascript`·`authd`·`SecurityAgent` 줄, 고치기 전 재현 기록 `.omo/evidence/bug384-test-trash-e442e2e1/before-fake-osascript.log`.
-
 ### 354. 계정 한도 회복 뒤에도 기존 "계속 진행"이 오래된 공급자 차단에 막힘
 
 - **우선순위: 최상위**
@@ -1111,16 +1071,6 @@
 - **영향 범위:** 새 설치 점검과 실제 설치의 정리(housekeeping) API. 개선 293에서 생긴 결함은 아닙니다. 기준 실행의 로그에서도 같은 실패가 나옵니다. 다만 그 기준 실행은 설치 문구 검사를 고친 임시 커밋에서 돌렸고, 다시 실행하지는 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** `.omo/evidence/attachments-293/takeover/verification/reverify-t10.json`의 `open_items.a_fresh_install_gc`, `src/main.ts:1080,1082`.
-
-### 296. 끝에서 끝 시험 픽스처가 TMPDIR이 없으면 임시 폴더를 정리하지 못함
-
-- **증상:** `test/fixtures/agent-ux-qa.ts`의 `trash()`가 `/private/tmp` 경로를 거절합니다. `TMPDIR`이 없으면 `os.tmpdir()`이 그 경로를 돌려주므로, 시험이 만든 임시 폴더(`zgw-inbox-server-*`)가 남습니다.
-- **원인(확인됨):** 경로 검사와 `os.tmpdir()`의 기본값이 맞지 않습니다. 2026-11-05 작업 중 한 번 재현했고, 남은 폴더는 사람이 휴지통으로 옮겼습니다.
-- **영향 범위:** 시험 실행 환경만. 제품 동작에는 영향이 없습니다. `TMPDIR`을 정하고 실행하면 정리가 정상 동작합니다.
-- **고치는 방향(제안):** `trash()`가 `/private/tmp`와 `/tmp`도 받아들이게 하거나, 픽스처가 임시 뿌리를 만들 때 `TMPDIR` 기본값을 정합니다.
-- **버그 384 수정과의 관계(확인됨):** 작업 e442e2e1이 `agent-ux-qa.ts`의 `trash()`를 공용 함수 `moveOwnedTempToTrash`로 바꿨습니다. 이 함수는 실제 경로가 `os.tmpdir()` 또는 `/private/tmp` 바로 아래인 폴더를 받아들입니다. 시험 `test/unit/owned-trash.test.ts`의 "by default a folder right below /private/tmp or the os temp folder is accepted (bug 296)"가 이를 확인합니다. 실제 `agent-ux-qa.ts`를 `TMPDIR` 없이 다시 돌려 보지는 않았습니다(Aside 화면 시험).
-- **담당 / 예정 버전 / 상태:** 작업 e442e2e1(버그 384와 함께) / 미정 / 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/agent-ux-ae654616/F3fix-qa.txt`의 정리 기록, `test/fixtures/agent-ux-qa.ts`.
 
 ### CI 수정 논의 (2026-11-04)
 
@@ -1895,7 +1845,6 @@
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
-| 413 | [엔진을 OMO 5.1.79로 올림(GPT-6.2, zgw 패치 14개)](#413-엔진을-omo-5179로-올림gpt-62-zgw-패치-14개) | 수정 완료·배포 대기 | 다음 MINOR | 작업 383c012a |
 
 ### 400. Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가
 
@@ -2501,13 +2450,3 @@
 - **원인:** 추정. macOS 로컬 네트워크 권한(미확인).
 - **현재 우회:** `android/README.md`의 별도 포트 adb 서버 절차(`adb -P 5038`)를 씁니다. 쓴 5038 서버는 작업 뒤 끕니다.
 - **근거:** 배포 작업 837b46be, 릴리스 작업 2eb14a0d, 앱 설치 작업 9368a061 보고.
-
-### 413. 엔진을 OMO 5.1.79로 올림(GPT-6.2, zgw 패치 14개)
-
-- **요청(2026-11-21, 운영자 원문):** "그거 다 끝나서 dev 머지 정상적으로 끝나면 다음에 엔진 버전 최신으로 업데이트 작업 진행해라."
-- **내용(확인됨):** 엔진 고정값을 OMO 5.1.51 / senpi 2026.10.27-1(저장 형식 10)에서 OMO 5.1.79 / senpi 2026.11.18-3(저장 형식 14)으로 올립니다. manifest `omo-5.1.79-gateway-port.manifest.json` revision 1, 빌드 `5.1.79-zgw`, 패치 14개·파일 91개입니다. 5.1.51 패치 13개 중 12개를 이식했고 chatgpt-terra는 upstream에 흡수됐습니다. 새 패치 2개: settle-order(RPC agent_settled를 확장 handler 뒤로), restart-contract(재시작 뒤 엔진 자동 복원 끔, 운영자 결정 "지금 동작 유지").
-- **게이트웨이 수정(확인됨):** 버그 224 거부 문구 인식(`src/hub.ts`, 엔진 문구 변경으로 생긴 회귀), 시험 고정값과 시험 도구.
-- **운영 동작 변화(배포 때 알림):** 예전 방식 Claude 구독 계정은 첫 시작 때 로그아웃되어 Claude Code CLI로 다시 로그인해야 함, 공유 저장소 형식 10→14(5.1.51 엔진과 전역 OMO 5.1.55는 읽지 못함), 기본 모델·Claude fallback 순서·요약 실패 재시도 변경. 목록: `.omo/evidence/engine-5.1.79/changelog-review.md`의 Operator notice.
-- **확인하지 못한 것:** GPT-6.2 실제 호출 확인(ChatGPT 계정 사용 한도 중). 버그 412의 엔진 원인(메시지 없는 세션의 모델 복원)은 5.1.79 `sdk.js`에도 같습니다(코드 읽기, 추정 아님·실행 재현 안 함).
-- **근거:** `host/omo-check/patches/README.md` OMO 5.1.79 revision 1 절, `.omo/evidence/engine-5.1.79/`(contract-runs.md, session-carryover.md, port/, diagnosis/).
-- **담당 / 예정 버전 / 상태:** 작업 383c012a / 다음 MINOR / 수정 완료·배포 대기.
