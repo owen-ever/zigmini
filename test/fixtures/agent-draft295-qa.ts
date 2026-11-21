@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { startInboxServer, type InboxServer } from "./inbox-server.ts";
+import { moveOwnedTempToTrash } from "./owned-trash.ts";
 
 /**
  * T18-B7 / F4-B1 / IS-6 / IS-26: real UI, tab-local rejected PUT, real draft storage.
@@ -30,12 +31,9 @@ function artifact(name: string, kind: string, description: string, data: string 
 }
 
 async function trash(root: string) {
-	if (!/^\/private\/var\/|^\/var\/|^\/tmp\//.test(root) || !/^zgw-/.test(basename(root))) throw new Error("non_owned_temporary_root");
 	console.log(`CLEANUP_ROOT ${clean(root)}`);
-	const proc = Bun.spawn(["osascript", "-e", `tell application "Finder" to delete POSIX file ${JSON.stringify(root)}`], { stdout: "pipe", stderr: "pipe" });
-	const [exit, stdout, stderr] = await Promise.all([proc.exited, new Response(proc.stdout).text(), new Response(proc.stderr).text()]);
-	if (exit !== 0 || existsSync(root)) throw new Error(`trash_failed:${clean(stderr)}`);
-	cleanup.push(`Trash ${clean(root)}; exit=${exit}`);
+	const target = moveOwnedTempToTrash(root);
+	cleanup.push(`Trash ${clean(root)} -> ${clean(target)}`);
 }
 
 // HTTP-shaped setup and storage verification retain curl -i headers, payload and exact argv.

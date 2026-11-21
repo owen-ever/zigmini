@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { startInboxServer, connectInboxSocket } from "./inbox-server.ts";
+import { moveOwnedTempToTrash } from "./owned-trash.ts";
 
 /**
  * E2E-1: Given an isolated gateway and HTTP fake, create/drop/send/read/write/download/apply through the real web UI.
@@ -41,12 +42,8 @@ function productionSnapshot(home = join(process.env.HOME ?? "", ".zigmini")) {
 	return { paths: paths.sort(), agents, agentMtimes };
 }
 async function trash(root: string) {
-	if (!root.startsWith("/private/var/") && !root.startsWith("/var/") && !root.startsWith("/tmp/")) throw new Error("non_temporary_cleanup_root");
 	console.log(`CLEANUP_ROOT ${clean(root)}`);
-	const proc = Bun.spawn(["osascript", "-e", `tell application "Finder" to delete POSIX file ${JSON.stringify(root)}`],
-		{ stdout: "pipe", stderr: "pipe" });
-	const [exit, error] = await Promise.all([proc.exited, new Response(proc.stderr).text()]);
-	if (exit !== 0 || existsSync(root)) throw new Error(`trash_failed:${clean(error)}`);
+	moveOwnedTempToTrash(root);
 	cleanup.push(`Moved owned stopped root to Trash: ${clean(root)}`);
 }
 

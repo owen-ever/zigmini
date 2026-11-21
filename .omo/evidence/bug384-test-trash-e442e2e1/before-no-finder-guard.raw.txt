@@ -1,0 +1,30 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/no-finder-trash.test.ts:
+27 | 	expect(files.length).toBeGreaterThan(100);
+28 | 	const found = files.filter((path) => !(path in ALLOWED)).filter((path) => {
+29 | 		const text = readFileSync(join(ROOT, path), "utf8");
+30 | 		return FINDER.test(text) || OSASCRIPT.test(text);
+31 | 	});
+32 | 	expect(found).toEqual([]);
+                    ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "test/fixtures/agent-collaboration-rig.ts",
++   "test/fixtures/agent-draft295-qa.ts",
++   "test/fixtures/agent-ux-qa.ts",
++ ]
+
+- Expected  - 1
++ Received  + 5
+
+      at <anonymous> ($TMPDIR/zgw-bug384-before-1795259548099/test/unit/no-finder-trash.test.ts:32:16)
+(fail) no tracked code calls Finder or osascript outside the listed exceptions [58.10ms]
+
+ 0 pass
+ 2 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [76.00ms]
