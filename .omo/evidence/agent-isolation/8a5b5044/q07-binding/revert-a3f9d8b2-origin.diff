@@ -1,0 +1,8 @@
+4538,4540c4538,4540
+< 					const originInputSeq = ledger.inputSeqOf(call.convId, call.inputId);
+< 					if (originInputSeq === null) throw new AgentToolPermissionError("tool_request_origin_unknown");
+< 					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originClientInputId: call.inputId, originKind: "user", collaborationRequestId: null, activationId: null });
+---
+> 					const originInputSeq = this.d.store.lastSeq(call.convId, "message.user");
+> 					if (!agentToolInt(originInputSeq)) throw new AgentToolPermissionError("tool_request_invalid");
+> 					request = this.d.store.createAgentToolRequest({ ...card, originInputSeq, originKind: "user", collaborationRequestId: null, activationId: null });
