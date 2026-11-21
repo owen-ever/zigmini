@@ -1,7 +1,7 @@
 /**
  * 294 item 14: a real patched engine for agent tool race contracts.
  *
- * - A clone of the E1 engine (the installed revision-8 build, hashes verified first) with only the test-only candidate patches applied by
+ * - A clone of the E2 engine (the 5.1.79 revision-1 build, hashes verified first) with only the test-only candidate patches applied by
  *   the gateway's own applier (buildEngineClone).
  * - A real gateway Store in a temp folder that can be closed and reopened (a gateway crash and restart).
  * - The production deliverer (createAgentToolDeliverer) with controllable barriers around every ledger and engine step.
@@ -29,6 +29,7 @@ import { CString, dlopen, FFIType, ptr } from "bun:ffi";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { runtimeHome } from "../../src/runtime/paths.ts";
+import { contractEngineRoot } from "./contract-engine.ts";
 import { Store } from "../../src/store.ts";
 import { bindingContext, boundEngineCommand, createAgentToolDeliverer, engineBinding, engineCommands, enginePolicy, pushSessionPolicy, type DeliveryLedger,
 	type EngineBinding, type ProductionDelivery, type SessionPolicyOutcome } from "../../src/agent/tool-delivery.ts";
@@ -37,7 +38,7 @@ import type { AgentToolBindings } from "../../src/hub.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const PATCHES = join(REPO, "host/omo-check/patches");
-export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
+export const ENGINE_SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
 export const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
@@ -45,12 +46,14 @@ export const STEP_TIMEOUT = 30_000;
 export const OWNER = { ownerRef: "owner", client: "web", credentialRevision: "fixture", sessionRef: "web:fixture" } as const;
 
 /**
- * E1 (operator decision 2026-11-20): the dev manifest revision 8 that the installed 5.1.51-zgw.8 build already carries. Its
+ * E2 (main decision 2026-11-21, plan line 107): the shipped 5.1.79 manifest revision 1 that the 5.1.79-zgw build already carries. Its
  * patched hashes are checked on the source before anything is cloned, and its patches are never applied again.
  */
 export const BASELINE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-baseline.manifest.json");
-/** The test-only candidate patches of the agent isolation plan, applied on top of E1. The shipping manifest belongs to todo 30. */
+/** The test-only candidate patches of the agent isolation plan, applied on top of E2. The shipping manifest belongs to todo 30. */
 export const CANDIDATE_MANIFEST = join(REPO, "test/fixtures/agent-isolation-candidate.manifest.json");
+/** The engine version of the baseline (its upstream omo): the manifest name and version the gateway's manifest reader checks. */
+const BASE_VERSION = (JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as { upstream: { omo: string } }).upstream.omo;
 
 /** A fixture manifest through the gateway's own manifest reader (its path and hash validation); null when it lists no patch. */
 function fixtureManifest(path: string, temp: string, label: string): PatchManifest | null {
@@ -58,21 +61,21 @@ function fixtureManifest(path: string, temp: string, label: string): PatchManife
 	if (raw.patches.length === 0 && raw.files.length === 0) return null;
 	const dir = join(temp, `manifest-${label}`);
 	mkdirSync(dir);
-	writeFileSync(join(dir, "omo-5.1.51-gateway-port.manifest.json"), JSON.stringify(raw));
-	return manifestOf("5.1.51", dir);
+	writeFileSync(join(dir, `omo-${BASE_VERSION}-gateway-port.manifest.json`), JSON.stringify(raw));
+	return manifestOf(BASE_VERSION, dir);
 }
 
-/** The engine a contract ran: E1 source, baseline revision and the candidate manifest digest (for evidence). */
+/** The engine a contract ran: E2 source, baseline revision and the candidate manifest digest (for evidence). */
 export function engineDescription(source: string = ENGINE_SOURCE, candidatePath: string = CANDIDATE_MANIFEST): string {
 	const candidate = readFileSync(candidatePath);
 	const patches = (JSON.parse(candidate.toString("utf8")) as PatchManifest).patches;
-	return `${source.replace(REAL_HOME, "~")} (E1 revision ${(JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest).revision} verified; ` +
+	return `${source.replace(REAL_HOME, "~")} (E2 ${BASE_VERSION} revision ${(JSON.parse(readFileSync(BASELINE_MANIFEST, "utf8")) as PatchManifest).revision} verified; ` +
 		`candidate ${patches.join(", ") || "none"}; candidate manifest sha256 ${createHash("sha256").update(candidate).digest("hex")})`;
 }
 
 /**
- * The shared candidate engine of the agent tool contracts. Order: the E1 source's baseline patched hashes, then a clone (an APFS
- * clone on Darwin, a plain copy elsewhere) checked again, then the candidate's original hashes (the E1 file hashes), then only the
+ * The shared candidate engine of the agent tool contracts. Order: the E2 source's baseline patched hashes, then a clone (an APFS
+ * clone on Darwin, a plain copy elsewhere) checked again, then the candidate's original hashes (the E2 file hashes), then only the
  * candidate patches, then the candidate's patched hashes. A candidate patch the base already carries, or one missing from the patch
  * folder, is refused before anything is copied. The installed engine is only read.
  */
@@ -384,7 +387,7 @@ function scripted(body: Json, index: number): Response {
  * One engine + Store harness per test file (it owns process cwd, env and fetch until dispose). `sessionContext` is the trusted
  * open_session context the host passes at session creation (launch profile), e.g. the Hub's managed `zgw_tool_binding`.
  * `registered` launches the registered path (see the header); an agent session (context role "agent") then runs in that agent's
- * knowledge folder with the real agent-control. `source`, `patchDir` and `candidateManifest` replace the E1 inputs of the clone.
+ * knowledge folder with the real agent-control. `source`, `patchDir` and `candidateManifest` replace the E2 inputs of the clone.
  */
 export interface AgentToolEngineOptions {
 	readonly sessionContext?: Readonly<Record<string, string>>;

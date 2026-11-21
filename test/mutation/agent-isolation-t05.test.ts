@@ -7,7 +7,7 @@ import { ENGINE_MUTATION_REGIONS, MUTATION_REGIONS } from "../unit/agent-isolati
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Two suites, each with its own guards, control and budget. gateway: GUARDS drive the hooks and RPC handlers agentControl registers
 // and the Hub's command menu against a mutated copy of src/ and host/omo-bridge/. engine: an engine mutant changes one '+' line of
-// host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch; ENGINE_GUARDS clone the E1 engine (AGENT_TOOL_ENGINE_SOURCE, read
+// host/omo-check/patches/omo-5.1.79-agent-isolation-t05.patch; ENGINE_GUARDS clone the E2 engine (AGENT_TOOL_ENGINE_SOURCE, read
 // only), apply the candidate patches from the mutated tree and drive the real MCP extension and real sessions. A surviving mutant
 // fails the run.
 
@@ -49,7 +49,7 @@ for (const suite of SUITES) {
 		const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-isolation-t05-${suite.name}-seed${seed}.json`);
 		writeFileSync(file, `${JSON.stringify({ target: suite.name === "gateway"
 			? "agent isolation todo 5: host/omo-bridge/agent-control.ts skill references, binding, manifest, state, engine binding, knowledge disclosure, snapshot reads and invocation check; src/hub.ts applied-skill menu"
-			: "agent isolation todo 5: omo-5.1.51-agent-isolation-t05.patch binding intake (skill-access.js), bound MCP discovery (mcp/skills.js, mcp/index.js) and bound invocation expansion (agent-session.js)",
+			: "agent isolation todo 5: omo-5.1.79-agent-isolation-t05.patch binding intake (skill-access.js), bound MCP discovery (mcp/skills.js, mcp/skill-reveal.js, mcp/index.js) and bound invocation expansion (agent-session.js)",
 		seed, suite: suite.name, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 		console.log(`MUTATION_EVIDENCE ${file}`);
 		expect(survivors.map((survivor) => survivor.id)).toEqual([]);

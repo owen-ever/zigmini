@@ -1,39 +1,39 @@
 {
-  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.51-agent-isolation-tNN.patch) applied on top of the E1 baseline (agent-isolation-baseline.manifest.json). originalSha256 is the E1 file (revision-8 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
+  "about": "Test-only candidate manifest of the agent isolation plan: the extra engine patches (omo-5.1.79-agent-isolation-tNN.patch) applied on top of the E2 baseline (agent-isolation-baseline.manifest.json, shipped 5.1.79 manifest revision 1). originalSha256 is the E2 file (revision-1 patched) hash. The shipping manifest, compat.json and install probe stay with todo 30.",
   "schema": 1,
-  "revision": 9,
+  "revision": 2,
   "base": "agent-isolation-baseline.manifest.json",
   "patchRoot": "node_modules",
   "patches": [
-    "omo-5.1.51-agent-isolation-t02.patch",
-    "omo-5.1.51-agent-isolation-t03.patch",
-    "omo-5.1.51-agent-isolation-t05.patch"
+    "omo-5.1.79-agent-isolation-t02.patch",
+    "omo-5.1.79-agent-isolation-t03.patch",
+    "omo-5.1.79-agent-isolation-t05.patch"
   ],
   "files": [
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/agent-session.js",
-      "originalSha256": "176250a93f22f27b73a068e996fac5de75b885ce7c114e14b23c04c9905985c2",
-      "patchedSha256": "f54d89521a1f74f665135aaf59c5331b442b4f1b8da44e7601b34b473a1d06bf"
+      "originalSha256": "49848b4b0857ba5e9f602ac659981620c0589a3cc84c0052f52e5baf4645258d",
+      "patchedSha256": "cac0f955ee409ce78d52200e6621129517f715c382c8a9fac32e14592dc158c6"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js",
-      "originalSha256": "0966ee6a7e3ddaab8242fce7cba75e7a83af64e97a3e08bcd5ab1b8ea4248365",
-      "patchedSha256": "4ef003dc526cee7d0d5232c5f785a24e90e36d7643f5ed9d3426c165b4248c71"
+      "originalSha256": "7dc2455df0af34259049419e7f2840926341699ab6575552f5fb609bbc8b6c07",
+      "patchedSha256": "45a8cdbafeba52351a3af22cce8652e80fa11d923536e4864877fe83021a9a36"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
-      "originalSha256": "bcd721298ed68439885fdfaef87026694feb836f0c72ec4296796816b55e390f",
-      "patchedSha256": "8be903abcafd402c974412e9c00ecff47f2068a2d755a782df0056dda3d515fb"
+      "originalSha256": "b1cae32b5fa7c3a5f2875a2f779b469ab71062b34b1dd552aa77d761b4e72125",
+      "patchedSha256": "8112860f55554929692b2e07222b6eb9b7b45166dd1a9a7b5e94e27d6f8089d9"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
-      "originalSha256": "edb28bbd00fa2ce03df8309a1bbb62bf57fd8937be6f558cf7a5dad5393dbde7",
-      "patchedSha256": "8bc2094148258cee9f1b0b1c4a886b17fdef9bbb6f3045c02bdc9c6da3184291"
+      "originalSha256": "439d17914c2c24fca9a4f7dcb8f8561255a3226bcdad61e1954fd57c00d7ace3",
+      "patchedSha256": "11b1663a87010d5d7cdb936944b1684c70f0f8a4d39ec7b378e39afe83f1fcb5"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/main.js",
-      "originalSha256": "d056cc04eb496186056bb1747bf024a5529a938e4ad49e01c8cb909127dc5752",
-      "patchedSha256": "fc1b674d25a28ab6cbd1e04b097891f77deadfdd0e6a95f61f6a51b59b53552a"
+      "originalSha256": "89e80f802d14150aa59120a60c76fca71df09dd4cfa87e86368ab95372087bda",
+      "patchedSha256": "a5a21e731828dc55fa89c215ee821fcea0d12eed4c7b21b075257c8ba45851b8"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/skill-access.js",
@@ -47,8 +47,13 @@
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/index.js",
-      "originalSha256": "26a8dc24d602b74bac72f089471c71f8145091ac18ced3b8a089b31da33f3e06",
-      "patchedSha256": "7712cebef55b593cc575056b4f258f47b0fb017f5b97a4ecfa1d7492a5a6d630"
+      "originalSha256": "564c9f78d01ec1a5dedc83429019ef0def8d026910779f8e5b8198ef24dc23b7",
+      "patchedSha256": "cb3e3cdd33bc516b4b6bbc52eb5c570491c4e44489247618de42cb114c463da5"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/mcp/skill-reveal.js",
+      "originalSha256": "c028ed00f5758f196ee32df37afb0dc6d0688fd108993b5ca7cba004b116f377",
+      "patchedSha256": "ae8e1a3edb850d4d91a1147757ad0ead347e359eb89a76f77b0e5b2d62fffea8"
     }
   ]
 }
