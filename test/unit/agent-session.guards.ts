@@ -906,7 +906,7 @@ export const LEGACY_GUARDS: readonly Guard<Modules>[] = [
 			await t.hub.sendText(conv.id, "INPUT_FIXTURE", source, "owner");
 			// Then the actual RPC frame carries the merged configuration and its applied SHA.
 			const opened = t.rpc.calls.find(call => call.type === "open_session");
-			deepStrictEqual(opened?.context, { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: id });
+			deepStrictEqual(opened?.context, { zgw_conv: conv.id, zgw_role: "agent", zgw_agent: id, zgw_memory_root: join(t.files.root, id, "memory") });
 			strictEqual(opened?.cwd, join(t.files.root, id, "knowledge"));
 			strictEqual(opened?.provider, "fake");
 			strictEqual(opened?.modelId, "fake-2");
