@@ -229,6 +229,8 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 1.1.2-beta(2026-11-20 KST, Android `versionCode` 40)는 핫픽스입니다. git 보안검사가 엔진 기억 저장소의 commit·push를 검사하지 않아, 에이전트 기억이 다시 기록됩니다(개선 398). 노트: [docs/releases/1.1.2-beta.ko.md](docs/releases/1.1.2-beta.ko.md).
 
+1.1.3-beta(2026-11-21 KST, Android `versionCode` 41)는 git 보안검사와 머지 차례의 핫픽스입니다. 거부 카드는 git을 실행한 세션에만 붙고(버그 399), 작업 세션의 카드는 답하면 닫힙니다(버그 401). 머지 차례와 `zigmini merge-check`는 `origin/<대상>`과 비교합니다(버그 402). 노트: [docs/releases/1.1.3-beta.ko.md](docs/releases/1.1.3-beta.ko.md).
+
 - **이 Mac의 파일:** 게이트웨이 Mac의 파일을 대화에 첨부합니다(개선 293).
 - **도구 권한:** 등록 에이전트는 도구 권한 없이 시작하고, 확인함에서 허가합니다(개선 294).
 - **에이전트 협업:** main과 에이전트가 허용된 에이전트에게 요청하고 결과 파일을 받습니다.

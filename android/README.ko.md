@@ -55,6 +55,8 @@
 
 1.1.2-beta(`versionCode` 40)는 "결과물 검사" 설정의 설명만 바꿉니다. 에이전트 기억 저장소는 검사하지 않는다고 알립니다(개선 398). 릴리스 노트: [docs/releases/1.1.2-beta.ko.md](../docs/releases/1.1.2-beta.ko.md).
 
+1.1.3-beta(`versionCode` 41)는 게이트웨이 릴리스입니다. 앱 동작은 바뀌지 않습니다. 릴리스 노트: [docs/releases/1.1.3-beta.ko.md](../docs/releases/1.1.3-beta.ko.md).
+
 ## 빌드 (도커 안에서만)
 
 ```sh
