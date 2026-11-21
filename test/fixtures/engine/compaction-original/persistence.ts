@@ -1,5 +1,5 @@
 // 357 work 3 (E1b): a real AgentSession with the builtin compaction extension on the patched engine files
-// (agent-session.js, session-manager.js and the compaction folder of omo-5.1.51-compaction-original.patch). A local
+// (agent-session.js, session-manager.js and the compaction folder of omo-<pin>-compaction-original.patch). A local
 // scripted provider answers normal turns and summary requests separately. No network, no paid model.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

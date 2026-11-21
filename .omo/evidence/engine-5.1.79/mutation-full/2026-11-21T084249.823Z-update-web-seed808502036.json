@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 22 web/update.js",
+  "seed": 808502036,
+  "count": 16,
+  "candidates": 113,
+  "excluded": {},
+  "ms": 682,
+  "results": [
+    {
+      "id": "web/update.js#return-change#0#if (data === null || typeof data !== \"object\") return null;",
+      "file": "web/update.js",
+      "line": 106,
+      "operator": "return-change",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "\tif (data === null || typeof data !== \"object\") return \"context_changed\";",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#number-shift#0#return n > 0 ? t(\"update.questionsPending\", { count: n }) : null;",
+      "file": "web/update.js",
+      "line": 71,
+      "operator": "number-shift",
+      "before": "\treturn n > 0 ? t(\"update.questionsPending\", { count: n }) : null;",
+      "after": "\treturn n > 1 ? t(\"update.questionsPending\", { count: n }) : null;",
+      "killedBy": "waiting-questions-in-the-inbox-counters-hold-the-update-button-and-name-their-count: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (data === null || typeof data !== \"object\") return null;",
+      "file": "web/update.js",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "\tif (data === null && typeof data !== \"object\") return null;",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: null is not an object (evaluating 'data.result')",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current !== \"\" || latest === \"\") return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#return-change#0#if (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "file": "web/update.js",
+      "line": 95,
+      "operator": "return-change",
+      "before": "\tif (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return null;",
+      "after": "\tif (result === null || typeof result !== \"object\" || typeof result.ok !== \"boolean\") return \"context_changed\";",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: null",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return resultLine(data.result);",
+      "file": "web/update.js",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\t\treturn resultLine(data.result);",
+      "after": "",
+      "killedBy": "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (b.code === \"consent_required\" && notice !== null && typeof notice === \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "file": "web/update.js",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\tif (b.code === \"consent_required\" && notice !== null && typeof notice === \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "after": "\tif (b.code === \"consent_required\" && notice !== null && typeof notice !== \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/update.js#return-change#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 28,
+      "operator": "return-change",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available === false) return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#return-change#0#if (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "file": "web/update.js",
+      "line": 108,
+      "operator": "return-change",
+      "before": "\t\tif (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;",
+      "after": "\t\tif (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return \"context_changed\";",
+      "killedBy": "a-reload-on-the-new-version-hides-the-stored-ok-result-that-ended-at-that-version: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return { current: t(\"update.currentUnknown\"), latest: t(\"update.notChecked\"), note: null, changelogUrl: null, error: null, warning: null };",
+      "file": "web/update.js",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { current: t(\"update.currentUnknown\"), latest: t(\"update.notChecked\"), note: null, changelogUrl: null, error: null, warning: null };",
+      "after": "",
+      "killedBy": "the-settings-area-without-a-gateway-answer-shows-unknown: null is not an object (evaluating 'status.current')",
+      "verdict": "killed",
+      "ms": 29
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (available === false) return null;",
+      "after": "",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "web/update.js#equality-flip#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available !== false) return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return { kind: \"consent\", message, notice: { version: notice.version, text: notice.text } };",
+      "file": "web/update.js",
+      "line": 85,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { kind: \"consent\", message, notice: { version: notice.version, text: notice.text } };",
+      "after": "",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (data === null || typeof data !== \"object\") return null;",
+      "file": "web/update.js",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "",
+      "killedBy": "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version: null is not an object (evaluating 'data.result')",
+      "verdict": "killed",
+      "ms": 28
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (b.code === \"consent_required\" && notice !== null && typeof notice === \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "file": "web/update.js",
+      "line": 84,
+      "operator": "logical-flip",
+      "before": "\tif (b.code === \"consent_required\" && notice !== null && typeof notice === \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "after": "\tif (b.code === \"consent_required\" || notice !== null && typeof notice === \"object\" && Number.isInteger(notice.version) && typeof notice.text === \"string\") {",
+      "killedBy": "updateStep-maps-a-start-each-question-refusal-and-anything-else: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/update.js#return-change#0#if (notice === null) return null;",
+      "file": "web/update.js",
+      "line": 34,
+      "operator": "return-change",
+      "before": "\tif (notice === null) return null;",
+      "after": "\tif (notice === null) return \"context_changed\";",
+      "killedBy": "the-header-line-names-both-versions-and-is-hidden-without-a-notice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 30
+    }
+  ],
+  "survivors": []
+}

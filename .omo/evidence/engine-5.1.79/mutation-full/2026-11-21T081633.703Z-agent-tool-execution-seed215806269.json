@@ -1,0 +1,231 @@
+{
+  "target": "agent tool execution (host/omo-bridge/agent-execution.ts)",
+  "seed": 215806269,
+  "count": 20,
+  "candidates": 23,
+  "excluded": {},
+  "ms": 1587,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-execution.ts#boolean-flip#0#mkdirSync(dirname(destination), { recursive: true });",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 71,
+      "operator": "boolean-flip",
+      "before": "\t\tmkdirSync(dirname(destination), { recursive: true });",
+      "after": "\t\tmkdirSync(dirname(destination), { recursive: false });",
+      "killedBy": "only granted files are copied into the work root: ENOENT: no such file or directory, mkdir '/private/tmp/zgw-mutant-run-suVeXu/zgw-agent-exec-guard-yIjFuq/zgw-agent-exec-yDc68z/in/deep'",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#timeoutSeconds: timeout > 0 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 34,
+      "operator": "number-shift",
+      "before": "\t\ttimeoutSeconds: timeout > 0 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "after": "\t\ttimeoutSeconds: timeout > 1 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "killedBy": "eval sandbox is always on and never exceeds 64 MiB or 300 s: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#return { HOME: root, TMPDIR: root, PATH: \"/usr/bin:/bin\", LANG: \"en_US.UTF-8\" };",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 79,
+      "operator": "number-shift",
+      "before": "\treturn { HOME: root, TMPDIR: root, PATH: \"/usr/bin:/bin\", LANG: \"en_US.UTF-8\" };",
+      "after": "\treturn { HOME: root, TMPDIR: root, PATH: \"/usr/bin:/bin\", LANG: \"en_US.UTF-9\" };",
+      "killedBy": "the subprocess environment holds only the allowed constants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#relational-flip#0#timeoutSeconds: timeout > 0 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 34,
+      "operator": "relational-flip",
+      "before": "\t\ttimeoutSeconds: timeout > 0 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "after": "\t\ttimeoutSeconds: timeout >= 0 ? Math.min(timeout, EVAL_TIMEOUT_SECONDS) : EVAL_TIMEOUT_SECONDS,",
+      "killedBy": "eval sandbox is always on and never exceeds 64 MiB or 300 s: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#1#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 0 || target.includes(\"\\0\") && isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#0#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 0 && target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#3#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" && target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#negation-removal#0#if (!input.powershellPath) throw new Error(\"agent_exec_powershell_missing\");",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 92,
+      "operator": "negation-removal",
+      "before": "\t\tif (!input.powershellPath) throw new Error(\"agent_exec_powershell_missing\");",
+      "after": "\t\tif (input.powershellPath) throw new Error(\"agent_exec_powershell_missing\");",
+      "killedBy": "sandbox-exec argv binds the profile, root and interpreter: agent_exec_powershell_missing",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return { HOME: root, TMPDIR: root, PATH: \"/usr/bin:/bin\", LANG: \"en_US.UTF-8\" };",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\treturn { HOME: root, TMPDIR: root, PATH: \"/usr/bin:/bin\", LANG: \"en_US.UTF-8\" };",
+      "after": "",
+      "killedBy": "the subprocess environment holds only the allowed constants: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#memoryMb: memory > 0 ? Math.min(memory, EVAL_MEMORY_MB) : EVAL_MEMORY_MB,",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 33,
+      "operator": "number-shift",
+      "before": "\t\tmemoryMb: memory > 0 ? Math.min(memory, EVAL_MEMORY_MB) : EVAL_MEMORY_MB,",
+      "after": "\t\tmemoryMb: memory > 1 ? Math.min(memory, EVAL_MEMORY_MB) : EVAL_MEMORY_MB,",
+      "killedBy": "eval sandbox is always on and never exceeds 64 MiB or 300 s: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return clean;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn clean;",
+      "after": "",
+      "killedBy": "copy targets stay relative to the work root: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#number-shift#0#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 1 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "a failed copy leaves no work root behind: The input did not match the regular expression /agent_tool_denied/. Input:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#if (input.shell === \"powershell\") {",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\tif (input.shell === \"powershell\") {",
+      "after": "\tif (input.shell !== \"powershell\") {",
+      "killedBy": "sandbox-exec argv binds the profile, root and interpreter: agent_exec_powershell_missing",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#equality-flip#1#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean !== \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: agent_exec_copy_target",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#return root;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn root;",
+      "after": "",
+      "killedBy": "only granted files are copied into the work root: The \"paths[0]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (!input.powershellPath) throw new Error(\"agent_exec_powershell_missing\");",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!input.powershellPath) throw new Error(\"agent_exec_powershell_missing\");",
+      "after": "",
+      "killedBy": "sandbox-exec argv binds the profile, root and interpreter: The input did not match the regular expression /agent_exec_powershell_missing/. Input:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#statement-deletion#0#if (error) throw error;",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error) throw error;",
+      "after": "",
+      "killedBy": "a denied proxy call never reaches the tool: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#equality-flip#0#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length !== 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: agent_exec_copy_target",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#logical-flip#2#if (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 54,
+      "operator": "logical-flip",
+      "before": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) || clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "after": "\tif (target.length === 0 || target.includes(\"\\0\") || isAbsolute(target) && clean === \".\" || target.split(\"/\").includes(\"..\"))",
+      "killedBy": "copy targets stay relative to the work root: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-execution.ts#boolean-flip#0#enabled: true,",
+      "file": "host/omo-bridge/agent-execution.ts",
+      "line": 32,
+      "operator": "boolean-flip",
+      "before": "\t\tenabled: true,",
+      "after": "\t\tenabled: false,",
+      "killedBy": "eval sandbox is always on and never exceeds 64 MiB or 300 s: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

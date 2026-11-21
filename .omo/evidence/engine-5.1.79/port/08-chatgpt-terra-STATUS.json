@@ -1,0 +1,9 @@
+{
+  "patch": "omo-5.1.51-chatgpt-terra.patch",
+  "output": "omo-5.1.79-chatgpt-terra.patch",
+  "status": {
+    "@earendil-works/pi-ai/dist/providers/data/chatgpt-subscription.json": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/bundle/chunks/chunk-ZAS4NBVK.js": "missing_in_5.1.79",
+    "@code-yeongyu/senpi/dist/bundle/chunks/session-worker.js": "CONFLICT(1 hunks)"
+  }
+}

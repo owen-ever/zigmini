@@ -1,0 +1,187 @@
+{
+  "target": "bug 270 scripts/test-split.ts",
+  "seed": 1340740931,
+  "count": 16,
+  "candidates": 53,
+  "excluded": {},
+  "ms": 833,
+  "results": [
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#if (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "file": "scripts/test-split.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof reason !== \"string\" || reason.trim() === \"\") throw new Error(`timing_list_invalid:${index}:reason`);",
+      "after": "",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#if (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "file": "scripts/test-split.ts",
+      "line": 47,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "after": "\t\tif (typeof file === \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:file",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#2#if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "file": "scripts/test-split.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "after": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) || bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#log(`TEST_SPLIT result shared=${work.shared.length} alone=${work.alone.length} failed=${failed.length === 0 ? \"none\" : failed.join(\",\")}`);",
+      "file": "scripts/test-split.ts",
+      "line": 75,
+      "operator": "equality-flip",
+      "before": "\tlog(`TEST_SPLIT result shared=${work.shared.length} alone=${work.alone.length} failed=${failed.length === 0 ? \"none\" : failed.join(\",\")}`);",
+      "after": "\tlog(`TEST_SPLIT result shared=${work.shared.length} alone=${work.alone.length} failed=${failed.length !== 0 ? \"none\" : failed.join(\",\")}`);",
+      "killedBy": "the shared run goes first once, then every listed file runs alone once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#0#if (typeof item !== \"object\" || item === null) throw new Error(`timing_list_invalid:${index}`);",
+      "file": "scripts/test-split.ts",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof item !== \"object\" || item === null) throw new Error(`timing_list_invalid:${index}`);",
+      "after": "\t\tif (typeof item !== \"object\" && item === null) throw new Error(`timing_list_invalid:${index}`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#boolean-flip#0#const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, \"en\"));",
+      "file": "scripts/test-split.ts",
+      "line": 29,
+      "operator": "boolean-flip",
+      "before": "\t\tconst entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, \"en\"));",
+      "after": "\t\tconst entries = readdirSync(dir, { withFileTypes: false }).sort((a, b) => a.name.localeCompare(b.name, \"en\"));",
+      "killedBy": "suite files are the bun test file names under the suite in a stable order: undefined is not an object (evaluating 'a.name.localeCompare')",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#2#return failed.length === 0 ? 0 : 1;",
+      "file": "scripts/test-split.ts",
+      "line": 76,
+      "operator": "number-shift",
+      "before": "\treturn failed.length === 0 ? 0 : 1;",
+      "after": "\treturn failed.length === 0 ? 0 : 2;",
+      "killedBy": "any failing run fails the whole command without a retry: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#logical-flip#1#if (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "file": "scripts/test-split.ts",
+      "line": 47,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) || !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "after": "\t\tif (typeof file !== \"string\" || !/^test\\/(?:unit|contract)\\/[^\\s]+$/.test(file) && !TEST_FILE.test(file)) throw new Error(`timing_list_invalid:${index}:file`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#1#if (typeof item !== \"object\" || item === null) throw new Error(`timing_list_invalid:${index}`);",
+      "file": "scripts/test-split.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof item !== \"object\" || item === null) throw new Error(`timing_list_invalid:${index}`);",
+      "after": "\t\tif (typeof item !== \"object\" || item !== null) throw new Error(`timing_list_invalid:${index}`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#1#if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "file": "scripts/test-split.ts",
+      "line": 49,
+      "operator": "number-shift",
+      "before": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "after": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 1)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:bugs",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#if (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "file": "scripts/test-split.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\tif (!Array.isArray(bugs) || bugs.length === 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "after": "\t\tif (!Array.isArray(bugs) || bugs.length !== 0 || !bugs.every((bug) => Number.isInteger(bug) && bug > 0)) throw new Error(`timing_list_invalid:${index}:bugs`);",
+      "killedBy": "the timing list keeps valid entries and rejects every malformed field: timing_list_invalid:0:bugs",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "scripts/test-split.ts#statement-deletion#0#return files;",
+      "file": "scripts/test-split.ts",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn files;",
+      "after": "",
+      "killedBy": "suite files are the bun test file names under the suite in a stable order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#if (code !== 0) failed.push(\"shared\");",
+      "file": "scripts/test-split.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\t\tif (code !== 0) failed.push(\"shared\");",
+      "after": "\t\tif (code === 0) failed.push(\"shared\");",
+      "killedBy": "the shared run goes first once, then every listed file runs alone once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#0#if (work.shared.length > 0) {",
+      "file": "scripts/test-split.ts",
+      "line": 65,
+      "operator": "number-shift",
+      "before": "\tif (work.shared.length > 0) {",
+      "after": "\tif (work.shared.length > 1) {",
+      "killedBy": "any failing run fails the whole command without a retry: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "scripts/test-split.ts#equality-flip#0#return value === \"unit\" || value === \"contract\";",
+      "file": "scripts/test-split.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"unit\" || value === \"contract\";",
+      "after": "\treturn value !== \"unit\" || value === \"contract\";",
+      "killedBy": "only unit and contract are suites: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 33
+    },
+    {
+      "id": "scripts/test-split.ts#number-shift#0#if (code !== 0) failed.push(\"shared\");",
+      "file": "scripts/test-split.ts",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\t\tif (code !== 0) failed.push(\"shared\");",
+      "after": "\t\tif (code !== 1) failed.push(\"shared\");",
+      "killedBy": "the shared run goes first once, then every listed file runs alone once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    }
+  ],
+  "survivors": []
+}

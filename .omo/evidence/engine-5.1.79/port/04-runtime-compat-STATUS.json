@@ -1,0 +1,8 @@
+{
+  "patch": "omo-5.1.51-runtime-compat.patch",
+  "output": "omo-5.1.79-runtime-compat.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js": "CONFLICT(2 hunks)"
+  }
+}

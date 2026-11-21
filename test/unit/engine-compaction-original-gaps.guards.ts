@@ -14,7 +14,7 @@ import { bounded } from "../fixtures/engine/compaction-original/state.ts";
 import { checkpoint, compactionEntry, decodeRegion, receipt, unicodeOriginal, userEntry } from "../fixtures/engine/compaction-original/transcript.ts";
 import type { OriginalInputV1, ProtectedOriginalV1 } from "../fixtures/engine/compaction-original/types.ts";
 
-// 357 work E1c: the three stage-A gaps of omo-5.1.51-compaction-original.patch, run as patched engine code. GUARDS
+// 357 work E1c: the three stage-A gaps of omo-<pin>-compaction-original.patch, run as patched engine code. GUARDS
 // (mutation sentinels) call the patched resume-slice, task-intent, session-manager and RPC modules; BEHAVIOR_GUARDS
 // drive a real AgentSession (restore admission, reopen after injected damage, held inputs released later).
 export { MANIFEST, PATCH };
@@ -261,7 +261,7 @@ export const GUARDS: readonly Guard<GapModules>[] = [
 				strictEqual(validation.rpcCommandPayloadError({ type: "append_session_entry", entry: entry(fields) }) !== undefined, rejected, JSON.stringify(fields));
 			const manager = sessions.SessionManager.inMemory();
 			const frozen = Object.freeze({ ...held, textBlocks: Object.freeze([...held.textBlocks]) }) as OriginalInputV1;
-			const stored = manager.getEntry(manager.appendCustomMessageEntry("held-input", "held", true, undefined, [frozen]))!;
+			const stored = manager.getEntry(manager.appendCustomMessageEntry("held-input", "held", true, undefined, { originalInputs: [frozen] }))!;
 			deepStrictEqual(stored.originalInputs, [held]);
 			const copy = (stored.originalInputs as unknown as Json[])[0]!;
 			notStrictEqual(copy, frozen);
@@ -438,5 +438,5 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+    if (entry.type !== \"custom_message\" || !HELD_DELIVERY_TYPES.has(entry.customType) || entry.originalInputs === undefined)" },
 	{ file: PATCH, anchor: "+    return Array.isArray(entry.originalInputs) && entry.originalInputs.length > 0 ? entry.originalInputs : undefined;" },
 	{ file: PATCH, anchor: "+        (value.entry.originalInput !== undefined || value.entry.originalInputs !== undefined ||", lines: 2 },
-	{ file: PATCH, anchor: "+            ...(originalInputs === undefined ? {} : { originalInputs: originalInputs.map((input) => ({ ...input, textBlocks: [...input.textBlocks] })) })," },
+	{ file: PATCH, anchor: "+            ...(options?.originalInputs === undefined ? {} : { originalInputs: options.originalInputs.map((input) => ({ ...input, textBlocks: [...input.textBlocks] })) })," },
 ];

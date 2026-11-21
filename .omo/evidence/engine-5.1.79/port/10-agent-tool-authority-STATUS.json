@@ -1,0 +1,12 @@
+{
+  "patch": "omo-5.1.51-agent-tool-authority.patch",
+  "output": "omo-5.1.79-agent-tool-authority.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/cursor-exec-bridge.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi-codemode/src/tool/eval-tool.ts": "clean(merged)"
+  }
+}

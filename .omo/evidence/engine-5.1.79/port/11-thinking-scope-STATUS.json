@@ -1,0 +1,9 @@
+{
+  "patch": "omo-5.1.51-thinking-scope.patch",
+  "output": "omo-5.1.79-thinking-scope.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/sdk.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/settings-manager.js": "clean(merged)"
+  }
+}

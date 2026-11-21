@@ -1,6 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type * as GuardModule from "../../src/security/git-guard.ts";
@@ -160,38 +160,101 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		try {
 			let now = 1_000;
 			const state = new guard.GuardState(dir, () => now);
-			deepStrictEqual(state.claimDenials(0), []);
+			deepStrictEqual(state.claimDenials(0, null), []);
 			ok(!state.hasPass("missing"));
-			ok(!state.consumeApproval("k"));
-			state.approve("k");
-			ok(state.consumeApproval("k"));
-			ok(!state.consumeApproval("k"));
+			ok(!state.consumeApproval("k", null));
+			state.approve("k", null);
+			ok(state.consumeApproval("k", null));
+			ok(!state.consumeApproval("k", null));
 			state.recordPass("p");
 			ok(state.hasPass("p"));
 			now += 10 * 60_000;
 			ok(!state.hasPass("p"));
-			const denial = { key: "d", mode: "push" as const, repoName: "r", outcome: { kind: "unable" as const, reason: "stalled" }, at: now };
+			const denial = { key: "d", mode: "push" as const, repoName: "r", outcome: { kind: "unable" as const, reason: "stalled" }, at: now, sessionFile: "/s/a.jsonl" };
 			state.recordDenial(denial);
-			deepStrictEqual(state.claimDenials(now + 1), []);
-			deepStrictEqual(state.claimDenials(now), [denial]);
-			deepStrictEqual(state.claimDenials(0), []);
+			deepStrictEqual(state.claimDenials(now + 1, "/s/a.jsonl"), []);
+			deepStrictEqual(state.claimDenials(now, "/s/a.jsonl"), [denial]);
+			deepStrictEqual(state.claimDenials(0, "/s/a.jsonl"), []);
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
+	// Bug 399: a denial belongs to the session whose git made it (PI_SESSION_FILE of the hook), or to none (engine git).
+	{ name: "denials-are-claimed-only-by-the-session-that-made-them", run: ({ guard }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-git-guard-owner-"));
+		try {
+			const state = new guard.GuardState(dir, () => 5_000);
+			const outcome = { kind: "unable" as const, reason: "stalled" };
+			const ofB = { key: "b", mode: "commit" as const, repoName: "r", outcome, at: 5_000, sessionFile: "/s/b.jsonl" };
+			const engine = { key: "e", mode: "commit" as const, repoName: "repo", outcome, at: 5_000, sessionFile: null };
+			state.recordDenial(ofB);
+			state.recordDenial(engine);
+			deepStrictEqual(state.claimDenials(1_000, "/s/a.jsonl"), [], "session A started first and must not take B's denial");
+			deepStrictEqual(state.claimDenials(6_000, "/s/b.jsonl"), [], "a denial written before the call started is not B's call");
+			deepStrictEqual(state.claimDenials(4_000, "/s/b.jsonl"), [ofB]);
+			deepStrictEqual(state.claimDenials(4_000, "/s/b.jsonl"), []);
+			deepStrictEqual(state.claimDenials(0, null), [engine], "only the sessionless claimer takes engine git denials");
+			deepStrictEqual(state.claimDenials(0, null), []);
+			strictEqual(guard.hookSessionFile({ PI_SESSION_FILE: "/s/a.jsonl" }), "/s/a.jsonl");
+			strictEqual(guard.hookSessionFile({ PI_SESSION_FILE: "" }), null);
+			strictEqual(guard.hookSessionFile({}), null);
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
+	// Bug 399: main cards engine git's denials only while they are actionable (the 10-minute approval window); older ones,
+	// such as denials the old code left unclaimed, are claimed and dropped. A session's denial is never main's.
+	{ name: "engine-denials-are-carded-only-while-actionable", run: ({ guard }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-git-guard-engine-"));
+		try {
+			const now = 20 * 60_000;
+			const state = new guard.GuardState(dir, () => now);
+			const outcome = { kind: "unable" as const, reason: "stalled" };
+			const edge = { key: "edge", mode: "commit" as const, repoName: "r", outcome, at: now - 10 * 60_000, sessionFile: null };
+			const stale = { key: "stale", mode: "commit" as const, repoName: "r", outcome, at: now - 10 * 60_000 - 1, sessionFile: null };
+			const work = { key: "w", mode: "commit" as const, repoName: "r", outcome, at: now - 20 * 60_000, sessionFile: "/s/a.jsonl" };
+			for (const denial of [edge, stale, work]) state.recordDenial(denial);
+			deepStrictEqual(state.claimEngineDenials(), { fresh: [edge], stale: 1 });
+			deepStrictEqual(state.claimEngineDenials(), { fresh: [], stale: 0 });
+			deepStrictEqual(state.claimDenials(0, "/s/a.jsonl"), [work], "a session's denial is never dropped by main");
+		} finally { rmSync(dir, { recursive: true, force: true }); }
+	} },
+	{ name: "approval-is-bound-to-its-session-and-ten-minutes", run: ({ guard }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-git-guard-approval-"));
+		try {
+			let now = 1_000;
+			const state = new guard.GuardState(dir, () => now);
+			state.approve("k", "/s/a.jsonl");
+			ok(!state.consumeApproval("k", "/s/b.jsonl"), "another session");
+			ok(!state.consumeApproval("k", null), "engine git");
+			ok(!state.consumeApproval("other", "/s/a.jsonl"), "other content");
+			now += 10 * 60_000 - 1;
+			ok(state.consumeApproval("k", "/s/a.jsonl"), "same session within ten minutes");
+			ok(!state.consumeApproval("k", "/s/a.jsonl"), "once");
+			state.approve("k", "/s/a.jsonl");
+			now += 10 * 60_000;
+			ok(!state.consumeApproval("k", "/s/a.jsonl"), "older than ten minutes");
+			state.approve("n", null);
+			ok(!state.consumeApproval("n", "/s/a.jsonl"), "a sessionless approval is not a session's");
+			ok(state.consumeApproval("n", null));
+			ok(!state.consumeApproval("n", null));
+			mkdirSync(join(dir, "approved"), { recursive: true });
+			writeFileSync(join(dir, "approved", "old"), `${now}\n`);
+			ok(!state.consumeApproval("old", null), "the old format (a plain time, no session) is not honored");
+			ok(!state.consumeApproval("old", "/s/a.jsonl"));
 		} finally { rmSync(dir, { recursive: true, force: true }); }
 	} },
 	{ name: "card-shows-rules-locations-and-choices", run: ({ guard }) => {
 		const found = { kind: "found" as const, total: 12, byRule: { "private-term": 12 },
 			locations: Array.from({ length: 12 }, (_, i) => ({ rule: "private-term", file: `f${i}.txt`, line: i + 1 })) };
-		const ko = guard.guardCard({ key: "k", mode: "commit", repoName: "repo", outcome: found, at: 0 }, "ko");
+		const ko = guard.guardCard({ key: "k", mode: "commit", repoName: "repo", outcome: found, at: 0, sessionFile: null }, "ko");
 		strictEqual(ko.title.split("\n")[0], "Git 보안검사: 커밋 거부");
 		deepStrictEqual(ko.options, ["고친 뒤 다시 시도", "이번만 그대로 진행"]);
 		ok(ko.title.includes("private-term 12 (12)") && ko.title.includes("f9.txt:10") && !ko.title.includes("f10.txt"));
 		ok(ko.title.endsWith("- ... 2건 더"));
-		ok(guard.guardCard({ key: "k", mode: "commit", repoName: "repo", outcome: found, at: 0 }, "en").title.endsWith("- ... 2 more"));
+		ok(guard.guardCard({ key: "k", mode: "commit", repoName: "repo", outcome: found, at: 0, sessionFile: null }, "en").title.endsWith("- ... 2 more"));
 		strictEqual(guard.proceedLabel("ko"), ko.options[1]);
-		const en = guard.guardCard({ key: "k", mode: "push", repoName: "repo", outcome: { kind: "unable", reason: "stalled" }, at: 0 }, "en");
+		const en = guard.guardCard({ key: "k", mode: "push", repoName: "repo", outcome: { kind: "unable", reason: "stalled" }, at: 0, sessionFile: null }, "en");
 		strictEqual(en.title.split("\n")[0], "Git security check: check failed");
 		deepStrictEqual(en.options, ["Try again", "Proceed this time"]);
 		ok(en.title.includes("Reason: stalled"));
-		strictEqual(guard.guardCard({ key: "k", mode: "push", repoName: "r", outcome: found, at: 0 }, "en").title.split("\n")[0], "Git security check: push refused");
+		strictEqual(guard.guardCard({ key: "k", mode: "push", repoName: "r", outcome: found, at: 0, sessionFile: null }, "en").title.split("\n")[0], "Git security check: push refused");
 	} },
 	{ name: "scan-guard-scopes-parse", run: ({ scan }) => {
 		const ok1 = scan.parseScanArgs(["--scope", "range", "--tip", "abc", "--remote", "origin", "--progress"], "/r");
@@ -221,8 +284,12 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/security/git-guard.ts", anchor: "export function parsePushInput(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function pushScopes(" },
 	{ file: "src/security/git-guard.ts", anchor: "\thasPass(key: string): boolean {" },
-	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string): boolean {" },
-	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number): GuardDenial[] {" },
+	{ file: "src/security/git-guard.ts", anchor: "\tprivate approvalName(" },
+	{ file: "src/security/git-guard.ts", anchor: "\tapprove(key: string, sessionFile: string | null): void {", lines: 1 },
+	{ file: "src/security/git-guard.ts", anchor: "\tconsumeApproval(key: string, sessionFile: string | null): boolean {" },
+	{ file: "src/security/git-guard.ts", anchor: "\tclaimDenials(since: number, sessionFile: string | null): GuardDenial[] {" },
+	{ file: "src/security/git-guard.ts", anchor: "\tclaimEngineDenials(): " },
+	{ file: "src/security/git-guard.ts", anchor: "export function hookSessionFile(" },
 	{ file: "src/security/git-guard.ts", anchor: "export function guardCard(" },
 	{ file: "src/cli/scan.ts", anchor: "if (scope === \"range\" ? tip === undefined", lines: 3 },
 	{ file: "src/cli/scan.ts", anchor: "if (guardScope && (values.has", lines: 1 },

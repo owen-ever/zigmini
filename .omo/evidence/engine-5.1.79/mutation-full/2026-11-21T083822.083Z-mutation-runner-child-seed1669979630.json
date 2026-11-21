@@ -1,0 +1,66 @@
+{
+  "target": "bug 121 mutation runner (child)",
+  "seed": 1669979630,
+  "count": 4,
+  "candidates": 13,
+  "excluded": {
+    "scripts/mutation-run.ts#boolean-flip#1#rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#1#if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#0#ownsLock = false;": "the flag only stops a second release; the second release reads the pid file, which no longer names this process once the lock was removed, so it removes nothing",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && (await ancestors()).has(owner)) {": "owner 0 (no pid file) is never in the ancestor set: the ancestor walk stops at a parent pid of 0",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && !alive(owner)) {": "owner 0 reaches alive(0), and kill(0, 0) signals this process group, so 0 always counts as alive and is never reclaimed",
+    "scripts/mutation-run.ts#number-shift#0#if (owner > 0 && !alive(owner)) {": "owner 1 never reaches this line: pid 1 is an ancestor of every process, so the line before reuses the lock"
+  },
+  "ms": 26758,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#1#return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms };",
+      "file": "test/fixtures/mutation.ts",
+      "line": 243,
+      "operator": "equality-flip",
+      "before": "\t\treturn { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms };",
+      "after": "\t\treturn { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy !== null ? \"survived\" : \"killed\", ms };",
+      "killedBy": "killed-and-survived-verdicts-name-the-guard: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1685
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\t\treturn await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);",
+      "after": "\t\treturn await verdictWithTemp(input, temp, limitMs, temp !== null ? owned : [...owned, temp]);",
+      "killedBy": "bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs: temp dirs left after the parent died: zgw-mutant-tmp-w9Q3m9",
+      "verdict": "killed",
+      "ms": 15667
+    },
+    {
+      "id": "test/fixtures/mutation.ts#number-shift#0#const last = (await stderr).trim().split(\"\\n\").at(-1) ?? \"\";",
+      "file": "test/fixtures/mutation.ts",
+      "line": 246,
+      "operator": "number-shift",
+      "before": "\tconst last = (await stderr).trim().split(\"\\n\").at(-1) ?? \"\";",
+      "after": "\tconst last = (await stderr).trim().split(\"\\n\").at(-2) ?? \"\";",
+      "killedBy": "child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1938
+    },
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms };",
+      "file": "test/fixtures/mutation.ts",
+      "line": 243,
+      "operator": "equality-flip",
+      "before": "\t\treturn { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms };",
+      "after": "\t\treturn { killedBy: killedBy !== null ? null : tildeHome(killedBy), verdict: killedBy === null ? \"survived\" : \"killed\", ms };",
+      "killedBy": "killed-and-survived-verdicts-name-the-guard: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 1713
+    }
+  ],
+  "survivors": []
+}

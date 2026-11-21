@@ -1,0 +1,22 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -2440,7 +2440,10 @@
+             // the handlers still run inside the deferral window, under the host budget that reports their stalls.
+             const settleYield = Promise.withResolvers();
+             this._settledHandlersYield = settleYield;
+-            this._emit({ type: "agent_settled" });
++            // zigmini settle-order: clients hear agent_settled after the extension handlers below (the 5.1.51 order).
++            // The gateway binds the next input on this edge, and the bridge extension retires the settled run's
++            // collaboration and task bindings in its agent_settled handler; the reverse order (omo#11419) let that
++            // late handler retire the next input's binding.
+             const handlers = this._extensionRunner.emit({
+                 type: "agent_settled",
+                 ...(fallbackExhausted === undefined ? {} : { fallbackExhausted }),
+@@ -2456,6 +2459,7 @@
+                     error: error instanceof Error ? error.message : String(error),
+                 }));
+             }
++            this._emit({ type: "agent_settled" });
+             if (this._abortProvenance.takeLateUserJoin())
+                 await this._emitSessionAbort();
+             ({ actions: deferredActions, turnClaims: deferredTurnClaims } = this._agentSettledDelivery.finish(this._userAbortGeneration));

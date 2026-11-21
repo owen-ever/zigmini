@@ -1,0 +1,145 @@
+{
+  "target": "UI language setting (src/ui-language.ts, web/i18n.js)",
+  "seed": 305812346,
+  "count": 12,
+  "candidates": 27,
+  "excluded": {
+    "web/i18n.js#relational-flip#0#if (at <= 0) continue;": "an empty attribute name is skipped by the name && key check"
+  },
+  "ms": 980,
+  "results": [
+    {
+      "id": "web/i18n.js#boolean-flip#0#if (!isUiLanguage(lang)) return false;",
+      "file": "web/i18n.js",
+      "line": 52,
+      "operator": "boolean-flip",
+      "before": "\tif (!isUiLanguage(lang)) return false;",
+      "after": "\tif (!isUiLanguage(lang)) return true;",
+      "killedBy": "set-language-accepts-only-en-and-ko-sets-html-lang-and-notifies-until-unsubscribed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/ui-language.ts#equality-flip#0#if (req.method === \"GET\") return json({ language: readUiLanguage(home) });",
+      "file": "src/ui-language.ts",
+      "line": 24,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") return json({ language: readUiLanguage(home) });",
+      "after": "\tif (req.method !== \"GET\") return json({ language: readUiLanguage(home) });",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/ui-language.ts#statement-deletion#0#return json({ language });",
+      "file": "src/ui-language.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\treturn json({ language });",
+      "after": "",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/ui-language.ts#statement-deletion#0#if (!isLanguage(language)) return json({ error: \"unknown_language\" }, 400);",
+      "file": "src/ui-language.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\tif (!isLanguage(language)) return json({ error: \"unknown_language\" }, 400);",
+      "after": "",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#return UI_LANGUAGES.includes(value);",
+      "file": "web/i18n.js",
+      "line": 11,
+      "operator": "statement-deletion",
+      "before": "\treturn UI_LANGUAGES.includes(value);",
+      "after": "",
+      "killedBy": "t-falls-back-to-english-then-the-key-and-fills-only-given-placeholders: false == true",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/i18n.js#statement-deletion#0#if (!isUiLanguage(lang)) return false;",
+      "file": "web/i18n.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\tif (!isUiLanguage(lang)) return false;",
+      "after": "",
+      "killedBy": "set-language-accepts-only-en-and-ko-sets-html-lang-and-notifies-until-unsubscribed: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/ui-language.ts#number-shift#0#const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { \"Cache-Control\": \"no-store\" } });",
+      "file": "src/ui-language.ts",
+      "line": 23,
+      "operator": "number-shift",
+      "before": "\tconst json = (value: unknown, status = 200) => Response.json(value, { status, headers: { \"Cache-Control\": \"no-store\" } });",
+      "after": "\tconst json = (value: unknown, status = 201) => Response.json(value, { status, headers: { \"Cache-Control\": \"no-store\" } });",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/ui-language.ts#statement-deletion#0#if (req.method === \"GET\") return json({ language: readUiLanguage(home) });",
+      "file": "src/ui-language.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method === \"GET\") return json({ language: readUiLanguage(home) });",
+      "after": "",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/i18n.js#number-shift#0#const name = pair.slice(0, at).trim();",
+      "file": "web/i18n.js",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\t\tconst name = pair.slice(0, at).trim();",
+      "after": "\t\tconst name = pair.slice(1, at).trim();",
+      "killedBy": "apply-i18n-sets-text-tooltip-and-attributes-on-the-root-and-descendants: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "web/i18n.js#number-shift#0#const key = pair.slice(at + 1).trim();",
+      "file": "web/i18n.js",
+      "line": 38,
+      "operator": "number-shift",
+      "before": "\t\tconst key = pair.slice(at + 1).trim();",
+      "after": "\t\tconst key = pair.slice(at + 2).trim();",
+      "killedBy": "apply-i18n-sets-text-tooltip-and-attributes-on-the-root-and-descendants: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/ui-language.ts#equality-flip#0#if (language !== before) publish(language);",
+      "file": "src/ui-language.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tif (language !== before) publish(language);",
+      "after": "\tif (language === before) publish(language);",
+      "killedBy": "the-api-reads-saves-refuses-unknown-languages-and-publishes-only-a-change: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/i18n.js#logical-flip#0#if (name && key) el.setAttribute(name, t(key));",
+      "file": "web/i18n.js",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\t\tif (name && key) el.setAttribute(name, t(key));",
+      "after": "\t\tif (name || key) el.setAttribute(name, t(key));",
+      "killedBy": "apply-i18n-sets-text-tooltip-and-attributes-on-the-root-and-descendants: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

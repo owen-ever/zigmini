@@ -8,10 +8,16 @@
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 1.1.2-beta 발행 준비 (2026-11-20)
+## 1.1.3-beta 발행 준비 (2026-11-21)
+
+- 발행할 버전은 `1.1.3-beta`(2026-11-21 운영자 핫픽스 지시 "지금 진행중인 작업들 있는데 적당한 타이밍에 핫픽스 배포 진행했으면 하는데"), Android `versionCode`는 41입니다. 새 제품 기능 없이 버그 수정만 있어 PATCH를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)로 1.1.2-beta와 같습니다.
+- 이번 버전에 들어가는 코드 변경은 버그 399(거부 카드와 허가를 git을 실행한 세션에 묶음), 401(작업 세션 카드의 수신 확인), 402(머지 차례와 `merge-check`가 `origin/<대상>`과 비교, 공통 규칙 20번 문구)입니다. 나머지는 기록(버그 406~409, 412, 버그 390 시드 추가)입니다. 내용은 CHANGELOG의 1.1.3-beta 절에 있습니다. 출하한 항목(399, 401, 402)은 이 문서에서 지웠습니다.
+
+## 1.1.2-beta 발행 완료 (2026-11-20)
 
 - 발행할 버전은 `1.1.2-beta`(2026-11-20 운영자 지시 "그거 메모리 보안검사 얘외처리만 핫픽스 배포 진행해라"), Android `versionCode`는 40입니다. 새 제품 기능 없이 결함 수정 하나만 있어 PATCH를 올렸습니다. 엔진은 `5.1.51-zgw.8`(manifest revision 8)로 1.1.1-beta와 같습니다.
 - 이번 버전에 들어가는 코드 변경은 개선 398(엔진 기억 저장소의 git commit·push를 Git 보안검사에서 뺌)뿐입니다. 나머지는 기록(버그 397, 399, 401~405, 개선 400)입니다. 내용은 CHANGELOG의 1.1.2-beta 절에 있습니다. 출하한 항목(398)은 이 문서에서 지웠습니다.
+- 발행 결과(2026-11-20): PR #35 머지(main `2737b59e`), 태그 `v1.1.2-beta`, Pre-release, npm 발행(`latest`)은 끝났습니다. 이 맥 게이트웨이는 2026-11-21 00:05 KST에 1.1.2-beta로 업데이트했습니다(`~/.zigmini/logs/updater.log`).
 
 ## 1.1.1-beta 발행 완료 (2026-11-20)
 
@@ -178,7 +184,6 @@
 | 389 | [게이트웨이 세션의 git commit·push 전 보안검사(git 가드)](#389-게이트웨이-세션의-git-commitpush-전-보안검사git-가드) | 수정 완료·배포 대기 | 다음 beta | 작업 4e1eada5 |
 | 394 | [agent-tool-aside 변이 시험이 시드 383046148에서 agent-aside.ts:413 보호 탭 조건 변이를 잡지 못함](#394-agent-tool-aside-변이-시험이-시드-383046148에서-agent-asidets413-보호-탭-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 397 | [Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함) | 미착수 | 미정 | 미배정 |
-| 402 | [머지 차례가 오래된 로컬 `dev`로 변경 파일을 세어 모든 브랜치가 983개·"문서만 아님"으로 나오고, 같은 원인으로 `merge-check --target dev`가 코드 변경을 놓침](#402-머지-차례가-오래된-로컬-dev로-변경-파일을-세어-모든-브랜치가-983개문서만-아님으로-나오고-같은-원인으로-merge-check---target-dev가-코드-변경을-놓침) | 미착수 | 미정 | 미배정 |
 | 395 | [agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함](#395-agent-web-변이-시험이-시드-2070372307에서-webagentsjs912-저장-상태-초기값-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 236 | [작업이 필수 질문을 기다리는 동안 main의 지시가 큐에만 쌓이고 질문이 닫힐 때까지 전달되지 않음](#236-작업이-필수-질문을-기다리는-동안-main의-지시가-큐에만-쌓이고-질문이-닫힐-때까지-전달되지-않음) | 미착수 | 미정 | 미배정 |
 | 245 | [agent-android 변이 시험이 Android 빌드 도구 이미지가 없는 맥에서 대조 실행 전에 실패함](#245-agent-android-변이-시험이-android-빌드-도구-이미지가-없는-맥에서-대조-실행-전에-실패함) | 미착수 | 미정 | 미배정 |
@@ -203,11 +208,19 @@
 | 285 | [에이전트에 지식 파일만 올리고 저장해도 "새 세션부터 적용" 안내가 떠서 새 세션이 필요한지 알 수 없음](#285-에이전트에-지식-파일만-올리고-저장해도-새-세션부터-적용-안내가-떠서-새-세션이-필요한지-알-수-없음) | 미착수 | 미정 | 미배정 |
 | 289 | [Android 빌드 잠금 시험이 부하에서 SIGKILL 뒤 임시 폴더 삭제를 15초 안에 보지 못해 실패함](#289-android-빌드-잠금-시험이-부하에서-sigkill-뒤-임시-폴더-삭제를-15초-안에-보지-못해-실패함) | 분리 실행 적용 | 미정 | 작업 62835a89 |
 | 290 | [dev 93a3530e부터 session-controls 재시작 계약 시험이 가짜 모델 요청 2건 때문에 실패함](#290-dev-93a3530e부터-session-controls-재시작-계약-시험이-가짜-모델-요청-2건-때문에-실패함) | 수정 완료·배포 대기 | 미정 | 작업 504c8b0e |
-| 399 | [Git 보안검사의 거부 카드가 커밋하지 않은 관계없는 도구 호출에 붙고, 다른 경로의 거부도 가져감](#399-git-보안검사의-거부-카드가-커밋하지-않은-관계없는-도구-호출에-붙고-다른-경로의-거부도-가져감) | 미착수 | 미정 | 미배정 |
-| 401 | [작업 세션의 Git 보안검사 카드는 답해도 수신 확인이 안 되어 다시 확인만 남고, 다시 확인하면 풀 방법이 없음](#401-작업-세션의-git-보안검사-카드는-답해도-수신-확인이-안-되어-다시-확인만-남고-다시-확인하면-풀-방법이-없음) | 미착수 | 미정 | 미배정 |
 | 403 | [scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함](#403-scan-cli-변이-시험이-시드-1492598641에서-srccliscants286-해시-동기화-파일-검사-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 404 | [agent-model-web 변이 시험(command21 header)이 시드 175138787에서 web/app.js:2131 자리표시 조건 변이를 잡지 못함](#404-agent-model-web-변이-시험command21-header이-시드-175138787에서-webappjs2131-자리표시-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 405 | [agent-collaboration-read-engine 계약 시험이 저장소에 커밋된 증거 파일 f3-receipts.jsonl을 실행마다 덮어씀](#405-agent-collaboration-read-engine-계약-시험이-저장소에-커밋된-증거-파일-f3-receiptsjsonl을-실행마다-덮어씀) | 미착수 | 미정 | 미배정 |
+| 406 | [main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함](#406-main이-이번만-그대로-진행-뒤-같은-커밋을-bash-도구로-다시-실행하면-확장의-사전-검사가-허가를-보지-않고-다시-거부함) | 미착수 | 미정 | 미배정 |
+| 407 | [정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침](#407-정리-기능의-worktree-후보가-오래된-로컬-dev로-머지-여부를-판정해-머지된-worktree를-후보에서-놓침) | 미착수 | 미정 | 미배정 |
+| 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 409 | [release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함](#409-release-publish-변이-시험이-시드-1799106881에서-scriptsrelease-publishts242-릴리스-게이트-반환-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 412 | [main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜](#412-main-세션이-첫-메시지-전에-다시-열리면-모델이-엔진-기본값gpt-6-astra으로-바뀜) | 미착수 | 미정 | 미배정 |
+| 414 | [agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함](#414-agent-web-변이-시험의-모델-묶음이-시드-831032803에서-webagentsjs756-모델-목록-조회-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 415 | [work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함](#415-work-bounds-변이-시험이-시드-898326720에서-srcworkts431-머지-예고-전송-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 416 | [agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함](#416-agent-collaboration-extension-변이-시험의-원본-대조-실행이-한도-1000ms-근처9791032ms라-맥-부하에-따라-실패함) | 미착수 | 미정 | 미배정 |
+| 417 | [check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤](#417-check-omo가-npm-경고를-엔진-버전으로-읽어-engineversioninvalid로-멈춤) | 미착수 | 미정 | 미배정 |
+| 418 | [check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함](#418-check-omo에서-357-압축-package-시험-8개가-계약-시험-엔진-경로만-받아-늘-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -313,69 +326,6 @@
 - **판정(2026-11-19):** 보류. 게이트웨이 재시작 뒤 작업을 이어 가기 위한 설계(`src/work.ts` stop 주석, `docs/operator.ko.md`)이고 낭비 근거가 없음(작업 90f218a9 판정).
 - **근거:** 조사 `.omo/evidence/usage-leak-audit-20261118/report.md`(main 체크아웃, 작업 e144109d, 기준 `b0f7f6ba`), 표 번호 15. `src/work.ts:864-871`. (조사 보고서의 main 기준 줄 `:857`은 dev에서 이 위치입니다.) 줄 번호는 dev `ffd751c7` 기준입니다.
 
-### 399. Git 보안검사의 거부 카드가 커밋하지 않은 관계없는 도구 호출에 붙고, 다른 경로의 거부도 가져감
-
-- **발견:** 2026-11-20 KST, 작업 `3d11e3c8`의 조사(개선 398, 1.1.2-beta로 출하해 CHANGELOG 1.1.2-beta 절로 옮김).
-- **증상(확인됨, 세션 기록):** 격리 작업 `8a5b5044`의 eval 셀은 17:56:44 KST에 시작해 하위 실행 결과를 기다리기만 했습니다. 셀에는 git 명령이 없었습니다. 셀이 18:07:44 KST에 끝날 때 결과에 `GIT_GUARD_BLOCKED commit` 카드가 붙었습니다. 카드의 저장소는 기억 저장소(`repo`)이고 위치는 모두 `notes/facts/2026-11.md`입니다. 그 작업은 바로 다음 답에서 자기는 그 저장소에 커밋하지 않았다고 썼습니다(18:08:03 KST).
-- **원인(확인됨, 코드 흐름):**
-  1. 가드 상태 폴더는 게이트웨이 홈의 폴더 하나입니다(`src/security/git-guard.ts:462` `guardDirs`, `host/omo-bridge/git-guard.ts:63-65`). 한 엔진 프로세스의 모든 세션이 이 폴더를 함께 씁니다(`src/security/git-guard.ts:111-115` 주석).
-  2. 세션 git 훅은 거부할 때 기록을 이 폴더에 씁니다(`src/security/git-guard.ts:544`). 기록에는 키, 모드, 저장소 이름, 결과, 시각만 있고 세션이나 도구 호출 표시는 없습니다(`:103-109` `GuardDenial`).
-  3. 확장은 bash·eval 호출의 시작 시각을 기억합니다(`host/omo-bridge/git-guard.ts:121`, `:126`). 결과가 나오면 그 시각 뒤에 생긴 거부 기록 하나를 가져가 카드를 띄웁니다(`:147-156`, `src/security/git-guard.ts:141` `claimDenials`). 그 호출이 commit·push를 했는지, 같은 세션이 만든 거부인지 보지 않습니다.
-  4. 그래서 오래 도는 셀·명령이 있으면, 그동안 엔진의 다른 경로(예: 자동 사실 추출의 기억 커밋, 개선 398)나 다른 세션이 만든 거부가 그 호출에 붙습니다.
-- **영향 범위:**
-  - 카드가 작업 세션의 호출에 붙으면 그 작업은 관계없는 카드의 답을 기다리며 멈춥니다(`host/omo-bridge/git-guard.ts:101-104`, 확인됨).
-  - 거부 기록은 한 번만 가져갈 수 있습니다(`src/security/git-guard.ts:139-153`, 이름 바꾸기로 차지함, 확인됨). 다른 호출이 먼저 가져가면 거부를 실제로 만든 세션은 카드를 보지 못합니다(추정).
-  - 실행 중인 bash·eval 호출이 없을 때 생긴 거부는 아무도 가져가지 않고 폴더에 남습니다(추정, 코드상 시작 시각보다 늦은 기록만 가져감).
-- **고칠 방향 후보(정하지 않음):**
-  1. 확장이 가져갈 거부를 그 호출의 대상과 맞춥니다. 예: bash 명령의 `gitCalls`에 commit·push가 있고 저장소가 거부 기록의 저장소와 같을 때만 붙입니다. eval 셀은 글로 판별하기 어려우므로 방법을 따로 정합니다.
-  2. 거부 기록에 만든 쪽을 남깁니다. 엔진 하나의 환경은 모든 세션이 같으므로 훅만으로 세션을 가르기는 어렵다고 봅니다(추정). 엔진 쪽 식별 방법을 조사해야 합니다.
-  3. 엔진 자신의 기억 커밋처럼 도구 호출이 아닌 거부는 카드 대신 main 알림으로 보내는 방법도 후보입니다.
-  4. 개선 398로 기억 저장소를 검사에서 빼면 이번 사례는 생기지 않지만, 다른 세션·다른 저장소 사이의 오귀속은 남습니다.
-- **덧붙임(2026-11-20 KST, 작업 `4354c0e1`):**
-  - **사례 2(확인됨, 세션 기록):** 기록 작업 `14dfb9d5`의 eval 셀은 `zigmini scan`만 실행했고 git 명령이 없었습니다. 셀은 18:43:42 KST에 시작해 30초 뒤 분리되었습니다. 그 결과(18:44:12 KST)에 카드 `dc8ec3ef`(`GIT_GUARD_BLOCKED commit key=0a2260d10e91`)가 붙었습니다. 저장소는 `repo`, 위치는 모두 `notes/facts/2026-11.md`, 규칙별 건수는 internal-host 1, private-list 3, ipv4 1입니다. 사용자는 "이번만 그대로 진행"으로 답했습니다(18:44:52 KST 셀 결과).
-  - **세션 git 훅이 남기는 정보(확인됨, 코드):** 거부 기록은 게이트웨이 홈의 `git-guard/state/denials/<시각>-<무작위 ID>.json` 파일 하나입니다(`src/security/git-guard.ts:139`, `:462-463`). 내용은 키, 모드, 저장소 이름(폴더 이름만), 결과, 시각뿐입니다(`:103-109`, `:543-544`). 프로세스 ID, 세션, 작업 폴더, 저장소 전체 경로는 없습니다. 훅 환경은 브리지가 엔진을 띄울 때 한 번 정합니다(`host/omo-bridge/bridge.ts:63-66`, `:99`). 그래서 한 엔진 안의 모든 세션과 엔진 자신의 git이 같은 훅 환경과 같은 상태 폴더를 씁니다(확인됨). 도구 호출마다 세션을 가르는 환경 값이 붙는지는 확인하지 않았습니다(모름).
-  - **격리 재현(확인됨, 단위 호출):** 작업 소유 임시 폴더에서 dev `4e8b9c98`의 `GuardState`만 불렀습니다. 운영 게이트웨이와 운영 DB는 쓰지 않았습니다.
-    1. 세션 A의 호출이 시작하고, 5초 뒤 세션 B의 호출이 시작하고, 그 뒤 다른 프로세스(훅)가 거부를 기록합니다. A가 먼저 `claimDenials(시작 시각)`을 부르면 A가 1건을 가져가고 B는 0건을 받습니다. A는 git을 실행하지 않았습니다. 위 "영향 범위"의 첫 추정(실제로 만든 쪽은 카드를 보지 못함)은 이 순서에서 맞습니다.
-    2. 가져간 기록의 필드는 `key`, `mode`, `repoName`, `outcome`, `at` 다섯 개뿐입니다.
-    3. 거부 뒤에 시작한 호출은 그 거부를 가져가지 않습니다(0건). 위 "영향 범위"의 둘째 추정(실행 중인 호출이 없으면 아무도 가져가지 않음)도 맞습니다.
-    4. 카드의 "이번만 그대로 진행" 허가(`state.approve`, `host/omo-bridge/git-guard.ts:103`)에는 유효 기간이 없습니다. 시계를 하루 뒤로 옮겨도 훅의 `consumeApproval`이 참을 돌려줍니다(`src/security/git-guard.ts:130-138`).
-  - **출처 프로세스:** 기억 저장소에서 `notes/facts/2026-11.md`를 바꾼 커밋은 모두 엔진의 자동 사실 추출 커밋(`chore(facts): extract N facts`)입니다(기억 저장소 git 기록, 확인됨). 마지막 성공 커밋은 16:19:38 KST이고, 그 뒤 기억 저장소 커밋은 없습니다(확인됨). 거부된 커밋도 자동 사실 추출로 봅니다(추정). 어느 세션의 추출인지는 모릅니다. 거부 기록에 출처 정보가 없고, `gateway.log`·`bridge.log`·`bridge-b.log`에도 git 가드 기록이 없습니다(확인됨).
-  - **답의 효과(추정):** 사례 2의 "이번만 그대로 진행"은 사례 2의 작업이 아니라 기억 저장소 커밋을 허가했습니다. 16:19 KST 뒤 기억 저장소 커밋이 없으므로, 이 허가는 아직 쓰이지 않고 남아 있을 수 있습니다. 같은 키(같은 내용)의 커밋이 나중에 오면 검사 없이 한 번 통과합니다. 가드 상태 폴더는 eval로 읽으면 우회 시도로 거부되므로(버그 397) 직접 확인하지 않았습니다.
-  - **관련 증상:** 사례 2의 카드는 답을 받은 뒤에도 확인함에 "다시 확인"으로 남았고, 다시 확인 뒤 작업이 멈췄습니다. 이 증상은 원인이 다르므로 [버그 401](#401-작업-세션의-git-보안검사-카드는-답해도-수신-확인이-안-되어-다시-확인만-남고-다시-확인하면-풀-방법이-없음)에 따로 적습니다. Git 보안검사 오판(eval 글자 검사)은 [버그 397](#397-git-보안검사git-가드가-eval-코드의-글자만-보고-git이-아닌-명령을-우회-시도로-거부함)입니다.
-  - **근거:** 위 파일:줄(dev `4e8b9c98`), 작업 `14dfb9d5` 세션 기록(eval 호출 2026-11-20 09:43:42Z, 카드 생성 09:44:12Z, 결과 09:44:52Z), 기억 저장소 git 기록(마지막 커밋 07:19:38Z), 작업 `4354c0e1`의 격리 재현(커밋하지 않은 임시 스크립트, 결과는 위 1-4).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 위 파일:줄(dev `8f025554`), 작업 `8a5b5044` 세션 기록(eval 호출 2026-11-20 08:56:44Z, 결과 09:07:44Z, 다음 답 09:08:03Z), 작업 `3d11e3c8`의 조사(세션 기록·코드 읽기만, 커밋하지 않음).
-
-### 401. 작업 세션의 Git 보안검사 카드는 답해도 수신 확인이 안 되어 다시 확인만 남고, 다시 확인하면 풀 방법이 없음
-
-- **발견:** 2026-11-20 KST, 기록 작업 `14dfb9d5`의 카드 `dc8ec3ef`(main 확인). 기록은 작업 `4354c0e1`입니다.
-- **증상(확인됨, 세션 기록과 게이트웨이 로그):**
-  1. 18:44:12 KST에 작업 세션의 Git 보안검사 카드가 생겼습니다(필수, 답 경로 `live_response`).
-  2. 사용자가 "이번만 그대로 진행"으로 답했습니다. 확장은 답을 받았습니다. 셀 결과(18:44:52 KST)에 "사용자 답: 이번만 그대로 진행"이 있습니다.
-  3. 그런데 카드는 확인함에서 끝나지 않았습니다. 18:45:55 KST에 다시 확인(recheck) 명령(`decision_revision` 3)이 작업에 왔습니다.
-  4. 작업은 대체 질문을 만들 수 없어 `replaces_decision_id`만 넣고 `replacement`를 비운 보고를 보냈습니다. 보고는 `invalid_decision`(400)으로 거부되었습니다(18:46:46 KST).
-  5. 작업의 완료 보고는 `required_decisions_pending`으로 거부되었고, 작업은 답 대기 상태로 멈췄습니다(18:48:22 KST).
-  6. 18:48:57 KST에 카드가 `user_dismissed`로 닫혔습니다(`gateway.log`의 `decision_conflict` 기록에 있는 카드 상태).
-- **원인(확인됨, 코드 흐름):**
-  1. Git 보안검사 카드는 확장의 대화상자(`ctx.ui.select`)입니다. 엔진은 이 답의 수신 기록을 남기지 않습니다. 그래서 확장은 답을 받으면 `zgw.git_guard_received`(카드 제목 첫 줄)를 보냅니다(`host/omo-bridge/git-guard.ts:95-99`). 게이트웨이는 이 신호를 받으면 그 세션의 같은 제목 카드를 "전달됨"으로 바꿉니다(`src/hub.ts:3276-3280`, `src/decisions.ts:533-546`). 저장된 카드 제목도 첫 줄이므로(`src/hub.ts:3036`) 제목은 맞습니다.
-  2. main 세션의 엔진 이벤트는 허브가 바로 받아 이 처리로 보냅니다(`src/hub.ts:3037-3043`).
-  3. 작업 세션의 엔진 이벤트는 작업 서비스가 먼저 거릅니다. `src/work.ts:927-928`은 `extension_ui_request`, `question_resolved`, `zgw.native_permission_asked`, `zgw.native_permission_replied`만 허브로 넘깁니다(`:964` → `src/main.ts:435-436`). `zgw.git_guard_received`는 이 목록에 없어서 버려집니다.
-  4. 그래서 작업 세션의 카드는 답을 받아도 "제출됨"에 머뭅니다. 수신 대기 시간이 지나거나 그 작업의 차례가 끝나면 "검토 필요(receipt_unknown)"가 됩니다(`src/decisions.ts:658-667`). 답이 있는 카드에는 "다시 확인"만 허용됩니다(`src/decisions.ts:237-239`).
-  5. "다시 확인"을 누르면 게이트웨이가 작업에 recheck 명령을 보냅니다. 작업은 대체 질문(`replacement`) 또는 이미 만든 새 질문(`replacement_decision_id`)으로 답해야 합니다(`src/store.ts:4056-4078`). 그러나 Git 보안검사 카드는 확장이 답을 받고 이미 끝난 대화상자입니다. 작업이 새로 만든 질문의 답은 가드 허가(`state.approve`, `host/omo-bridge/git-guard.ts:103`)로 이어지지 않습니다. 그래서 작업이 줄 수 있는 맞는 대체가 없습니다. 이 사례의 보고는 둘 다 비워서 `invalid_decision`이 되었습니다(`src/store.ts:4073-4077`).
-  6. 다시 확인 뒤 카드는 풀리지 않은 필수 질문으로 남아 작업 완료를 막습니다(`src/store.ts:3520-3527`).
-- **시험(확인됨):** `test/`에는 `zgw.git_guard_received`나 `extensionDialogReceived`를 쓰는 시험이 없습니다(git grep, dev `b677d149`). 작업 세션 경로의 수신 확인을 보는 시험이 없어서 이 누락을 잡지 못했습니다.
-- **버그 399와의 관계:** 원인이 다릅니다. 버그 399는 카드가 엉뚱한 호출에 붙는 문제입니다. 버그 401은 작업 세션 카드의 수신 확인이 빠지는 문제입니다. 카드가 제 호출에 붙어도 작업 세션이면 버그 401이 생깁니다(코드 흐름, 확인됨). 사례 2는 두 버그가 함께 나타난 경우입니다.
-- **영향 범위:**
-  - 작업 세션의 모든 Git 보안검사 카드가 대상입니다(코드 흐름, 확인됨). main 세션의 카드는 2번 경로로 수신 확인이 되므로 대상이 아닙니다(코드 흐름, 확인됨).
-  - 답한 카드가 확인함에 "다시 확인"으로 남습니다. 누르면 작업이 `required_decisions_pending`으로 멈춥니다(사례 2, 확인됨).
-  - 사용자가 카드를 지우면 작업이 다시 완료할 수 있다고 봅니다(추정, 사례 2에서 18:48:57 KST에 카드가 닫힘까지만 확인함).
-- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 위 파일:줄(dev `b677d149`), 작업 `14dfb9d5` 세션 기록(결과 2026-11-20 09:44:52Z, recheck 명령 09:45:55Z, 대체 보고 거부 09:46:46Z, 완료 보고 거부 09:48:22Z), `gateway.log`의 `decision_conflict` 기록(카드 `dc8ec3ef`, revision 6, `closed`/`user_dismissed`, 갱신 09:48:57Z), 설치본 1.1.1-beta에 같은 코드가 있음(`src/hub.ts:3277-3278`, `src/decisions.ts:538`, `host/omo-bridge/git-guard.ts:98`).
-- **고칠 방향 후보(정하지 않음):**
-  1. `src/work.ts:927-928`의 넘길 이벤트 목록에 `zgw.git_guard_received`를 넣습니다. 고치기 전에 실패하는 작업 세션 경로 시험을 먼저 넣습니다.
-  2. 답을 이미 받은 확장 대화상자 카드에는 "다시 확인"을 허용하지 않거나, recheck 명령에 "이미 답을 받아 소비함"으로 닫는 보고 형식을 둡니다.
-  3. 1번만 고쳐도 새 카드는 막을 수 있습니다. 이미 "검토 필요"로 남은 카드를 어떻게 닫을지는 따로 정합니다.
-
 ### 403. scan CLI 변이 시험이 시드 1492598641에서 src/cli/scan.ts:286 해시 동기화 파일 검사 삭제 변이를 잡지 못함
 
 - **발견:** 2026-11-20 KST, 작업 `06c35b6c`(개선 398)의 dev 머지 전 전체 `bun run test:mutation`.
@@ -429,6 +379,7 @@
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 지금 제품 코드는 맞습니다. 다만 이 조건은 보호 탭을 등록 에이전트의 탭 목록에서 빼는 보안 조건이라, 감시가 없으면 나중의 회귀를 놓칠 수 있습니다. 작업 `c1f330d6`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `host/omo-bridge/agent-aside.ts:413`.
+- **재발(2026-11-21, 작업 `383c012a`):** 시드 `831032803`에서 같은 변이(`web/agents.js:912` `saved: true`)가 살아남았습니다. 깨끗한 origin/dev(`2ae64e81`)에서도 같습니다. 같은 시드의 모델 묶음 실패는 버그 414입니다.
 
 ### 395. agent-web 변이 시험이 시드 2070372307에서 web/agents.js:912 저장 상태 초기값 변이를 잡지 못함
 
@@ -439,6 +390,58 @@
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **추가 재현(2026-11-20 KST, 작업 `06c35b6c`):** 시드 `1177436319`에서도 같은 변이가 살아남습니다. 깨끗한 origin/dev(`1021f6fd`)에서도 같습니다(작업 `06c35b6c` 증거 `09-mutation-failures-on-clean-dev.txt`).
 - **근거:** 작업 `c1f330d6`의 전체 뮤테이션 로그와 깨끗한 dev 대조 로그(커밋하지 않은 임시 로그, 요약은 `.omo/evidence/bug392-c1f330d6/README.md`), `web/agents.js:912`.
+
+### 414. agent-web 변이 시험의 모델 묶음이 시드 831032803에서 web/agents.js:756 모델 목록 조회 조건 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`(엔진 5.1.79)의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-web.test.ts`의 모델 묶음(model-select)이 시드 `831032803`으로 12개 중 11개만 잡았습니다. 살아남은 변이는 `web/agents.js:756` `const listed = provider !== null && modelId !== null ? …`의 `&&`를 `||`로 바꾼 것입니다. 같은 시드에서 첫 묶음도 버그 395의 변이로 24개 중 23개였습니다.
+- **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=831032803 bun test test/mutation/agent-web.test.ts`가 둘 다 같은 변이로 실패합니다. 작업 브랜치는 이 파일을 바꾸지 않았습니다.
+- **원인(추정):** 감시 시험이 공급자나 모델 id 중 하나만 null인 값을 넣지 않아, 조건이 `||`여도 결과가 같습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 415. work-bounds 변이 시험이 시드 898326720에서 src/work.ts:431 머지 예고 전송 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/work-bounds.test.ts`가 시드 `898326720`으로 20개 중 19개만 잡았습니다. 살아남은 변이는 `src/work.ts:431` `this.sendNotices(merges.notices);` 줄 삭제입니다.
+- **재현(확인됨):** 깨끗한 origin/dev(`2ae64e81`)와 작업 브랜치에서 `ZGW_MUTATION_SEED=898326720`으로 같은 변이가 살아남습니다. 작업 브랜치는 `src/work.ts`를 바꾸지 않았습니다.
+- **원인(추정):** 이 줄은 머지 차례(개선, 작업 3680071a)가 더한 머지 예고 전송입니다. work-bounds 감시 시험은 작업 목록·조회 경계를 보며, 머지 예고 전송을 확인하는 시험이 이 묶음에 없습니다.
+- **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 없습니다(시험 범위 문제).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 416. agent-collaboration-extension 변이 시험의 원본 대조 실행이 한도 1000ms 근처(979~1032ms)라 맥 부하에 따라 실패함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-collaboration-extension.test.ts`가 `mutation_control_slow: 1032 ms is over a tenth of the 10000 ms mutant limit`으로 실패했습니다(`test/fixtures/mutation.ts:333`).
+- **재현(확인됨):** 혼자 다시 돌린 결과입니다. 작업 브랜치 1026ms(실패). 깨끗한 origin/dev(`2ae64e81`) 979ms(통과), 1003ms(실패). 대상 파일 `host/omo-bridge/agent-collaboration.ts`는 작업 브랜치가 바꾸지 않았습니다.
+- **원인(추정):** 원본 대조 실행 자체가 한도(변이 한도의 10분의 1, 1000ms)에 거의 닿아 있어, 작은 부하 차이로 통과와 실패가 갈립니다. 대조 실행이 왜 1초 가까이 걸리는지는 확인하지 않았습니다.
+- **영향 범위:** dev 머지 전 뮤테이션 검사가 맥 부하에 따라 실패합니다. 제품 동작 영향은 없습니다.
+- **고칠 방향:** 한도를 늘리지 말고, 대조 실행이 오래 걸리는 원인(감시 시험 준비 비용)을 찾아 줄입니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/mutation-final.md`.
+
+### 417. check-omo가 npm 경고를 엔진 버전으로 읽어 engine_version_invalid로 멈춤
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`가 격리 홈에서 `./check-omo.sh 5.1.79`를 실행했을 때.
+- **증상(확인됨):** 설치를 시작하기 전에 `engine_version_invalid`로 끝났습니다. 로그의 시작 줄에 버전 자리 대신 `npm warn Unknown user config "allow-scripts" …`가 찍혔습니다.
+- **원인(확인됨, 코드):** `host/omo-check/check.ts:186`의 `run()`이 `stdout` 뒤에 `stderr`를 붙여 돌려줍니다. `resolveVersion`(`:207-208`)은 `npm view omo-ai@<버전> version` 출력의 마지막 줄을 버전으로 씁니다. npm이 경고를 `stderr`에 쓰면 마지막 줄이 경고가 되고, `src/engine/install.ts:64`의 버전 형식 검사에서 실패합니다. 이 맥의 사용자 npm 설정에 npm이 모르는 키가 있어 경고가 납니다.
+- **영향 범위:** npm이 경고를 내는 맥에서 check-omo(수동 점검과 예약 점검)가 시작하지 못합니다. 게이트웨이의 설치·업데이트(`compat.json`의 고정 버전 사용)는 이 함수를 쓰지 않습니다.
+- **같은 실행의 우회(시험용):** 격리 홈 실행에 빈 npm 사용자 설정(`NPM_CONFIG_USERCONFIG`)을 주면 경고가 나지 않고 진행합니다. 원인 수정은 아닙니다.
+- **고칠 방향:** `resolveVersion`이 `stdout`만 읽게 합니다(또는 `--json`).
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 작업 `383c012a`의 check-omo 실행 로그(임시, 요약은 `.omo/evidence/engine-5.1.79/mutation-final.md`).
+
+### 418. check-omo에서 357 압축 package 시험 8개가 계약 시험 엔진 경로만 받아 늘 실패함
+
+- **발견:** 2026-11-21 KST, 작업 `383c012a`가 격리 홈에서 `./check-omo.sh 5.1.79`(`--accept` 없음)를 돌렸을 때.
+- **증상(확인됨):** 단위 테스트 5503개 중 8개가 실패했습니다. 8개 모두 `test/unit/engine-compaction-original-package.test.ts`이고 오류는 `compaction_original_lab_needs_contract_engine`입니다. 연동 테스트 29개는 모두 통과했습니다. 그래서 check-omo 결과가 `passed: false`(기능 실패)가 됩니다.
+- **원인(확인됨, 코드):** `test/fixtures/engine/compaction-original/lab.ts`의 `engineRoots()`는 시험 엔진 경로에 `zgw-contract-engine`이 들어 있지 않으면 오류를 던집니다(이 검사는 origin/dev `2ae64e81`에도 같습니다). check-omo는 시험 엔진으로 `$ZGW_HOME/omo/<버전>-zgw`를 넘깁니다(`ZGW_OMO_BIN`). 그래서 엔진 버전과 관계없이 이 8개는 check-omo 안에서 늘 실패합니다.
+- **영향 범위:** check-omo(수동 점검과 예약 점검)가 패치 엔진을 "기능 실패"로 판정합니다. `--accept`와 예약 적용이 막힙니다. 게이트웨이의 설치·업데이트는 영향이 없습니다.
+- **고칠 방향:** `engineRoots()`가 check-omo의 설치 배치(`omo/<버전>`와 `omo/<버전>-zgw`가 나란히 있음)도 받게 하거나, check-omo가 이 시험에 계약 시험 엔진을 넘기게 합니다. 시험을 빼서 통과시키지 않습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** `.omo/evidence/engine-5.1.79/check-omo.md`.
 
 ### 397. Git 보안검사(git 가드)가 eval 코드의 글자만 보고 git이 아닌 명령을 우회 시도로 거부함
 
@@ -487,51 +490,84 @@
   3. 환경 변수 이름 규칙(eval·bash)을 대입·`unset`·`env` 값으로 쓸 때로 좁힙니다. 가드 폴더 규칙의 `>`는 그 경로로 보낼 때만 쓰기로 봅니다(`2>/dev/null` 제외).
   4. 어느 방향이든 git이 아닌 명령과 읽기 전용 언급이 통과하는 시험을 `test/unit/git-guard.guards.ts`에 넣고, 고치기 전에 실패하는지 확인합니다. 글자 쪼개기 우회(재현 14)를 어디서 막을지도 함께 정합니다.
 
-### 402. 머지 차례가 오래된 로컬 `dev`로 변경 파일을 세어 모든 브랜치가 983개·"문서만 아님"으로 나오고, 같은 원인으로 `merge-check --target dev`가 코드 변경을 놓침
+### 406. main이 "이번만 그대로 진행" 뒤 같은 커밋을 bash 도구로 다시 실행하면 확장의 사전 검사가 허가를 보지 않고 다시 거부함
 
-- **발견:** 2026-11-20 18:4x~18:5x KST, 격리 작업 `8a5b5044`의 보고와 main의 `zgw_work_list` 확인. 원인 조사와 기록은 작업 `1b3c382a`입니다.
-- **증상(확인됨):** 머지 차례(개선 388, 도구 `zgw_merge`) 대기열에서 서로 다른 브랜치가 모두 `changed_files 983`, `docs_only false`로 보였습니다. 문서만 바꾼 `docs/git-guard-eval-false-positive-14dfb9d5`(바뀐 파일 2개), 막 만든 `fix/git-guard-memory-exempt-06c35b6c`, origin/dev와 같은 커밋이던 `feat/agent-isolation-8a5b5044-w1`도 같았습니다. 이 작업의 문서 브랜치도 `announce`(preparing)에서 `changed_files 983`, `docs_only false`를 받았습니다(2026-11-20 18:53 KST).
-- **원인(확인됨, 코드 흐름과 재현):**
-  1. 도구 입력에 target이 없거나 `dev`이면 게이트웨이는 대상을 글자 그대로 `dev`로 둡니다(`src/work.ts:532`).
-  2. 저장소는 `git rev-parse --git-common-dir`로 정합니다(`src/merge/queue.ts:64-68`). 그래서 계산은 worktree가 아니라 공용 저장소에서 돕니다.
-  3. `announce`(`src/merge/queue.ts:206`)와 `claim`(`src/merge/queue.ts:236`)은 `branchFiles`를 부릅니다. `branchFiles`는 `git diff --name-only dev...<브랜치>`입니다(`src/merge/classify.ts:63-65`). `dev`는 원격 추적 브랜치 `origin/dev`가 아니라 공용 저장소의 로컬 브랜치 `refs/heads/dev`입니다.
-  4. 로컬 `dev`는 `ffd751c7`(2026-11-16 00:10 KST, reflog의 마지막 갱신)에 멈춰 있습니다. 그 뒤 dev 머지는 원격 `dev`만 움직였고, origin/dev는 162커밋 앞섰습니다. `git diff --name-only dev...origin/dev`는 983개입니다.
-  5. 최근 origin/dev에서 만든 브랜치는 merge-base가 로컬 `dev`(`ffd751c7`)입니다. 그래서 브랜치 자기 변경에 origin/dev가 그동안 바꾼 983개가 더해집니다. `docs_only`는 이 목록 전체로 정하므로(`src/merge/queue.ts:215`, `:237`) `false`입니다. 대기열 표시는 이 목록의 길이입니다(`src/work.ts:156`).
-  - 공용 저장소의 브랜치별 대조(2026-11-20 18:5x KST):
-
-  | 브랜치 | 로컬 `dev` 기준(게이트웨이 계산) | origin/dev 기준 |
-  | --- | --- | --- |
-  | `docs/git-guard-eval-false-positive-14dfb9d5` | 983 | 0 (이미 dev에 머지됨) |
-  | `docs/memory-guard-exempt-3d11e3c8` | 983 | 2 |
-  | `docs/guard-exempt-locations-6d40885a` | 983 | 0 |
-  | `fix/git-guard-memory-exempt-06c35b6c` | 983 | 0 |
-  | `feat/agent-isolation-8a5b5044-w1`(지금 `e41b12c3`) | 1016 | 34 |
-
-  - 격리 작업이 983과 맞는 기준을 못 찾은 이유: origin/dev, origin/main, 로컬 main과 비교했고, 로컬 `dev`와는 비교하지 않았습니다.
-- **같은 원인의 두 번째 결함(확인됨, 임시 저장소 재현): `merge-check`가 코드 변경을 놓침.** `zigmini merge-check` 자체는 기본 대상이 `origin/dev`입니다(`src/cli/merge-check.ts:7`). 그러나 머지 예고 글은 `--target ${notice.target}`, 곧 `--target dev`를 쓰라고 안내합니다(`src/merge/queue.ts:127`). 공통 규칙 20번도 `--target <대상>`이라고 씁니다(`assets/agent/gateway-rules.md:63`). `--target dev`이면 `git merge-tree`(`src/merge/classify.ts:70`)가 오래된 로컬 `dev`와 합칩니다. 로컬 `dev`가 브랜치의 조상이면 머지 결과는 브랜치 트리 그대로입니다. 그래서 origin/dev에 코드 머지가 들어와도 "same"(종료 0, 다시 시험 필요 없음)이 나옵니다. 983 표시와 달리 이 결함은 필요한 다시 시험을 건너뛰게 합니다.
-- **재현(확인됨):** 작업 소유 임시 폴더의 git 저장소(bare 원격, 클론 2개, worktree 1개)에서 설치본 `1.1.1-beta-2bb3c6f7403e`의 `src/merge/classify.ts`·`queue.ts` 함수만 불렀습니다. 운영 게이트웨이와 운영 DB는 쓰지 않았습니다.
-
-  | 번호 | 상황 | 호출 | 결과 | 맞는 값 |
-  | --- | --- | --- | --- | --- |
-  | 1 | 다른 클론이 origin/dev에 코드 파일 5개를 올림. 로컬 `dev`는 그대로. origin/dev에서 만든 문서 브랜치가 `docs/n.md` 1개를 바꿈 | `branchFiles(공용 저장소, "dev", 브랜치)` | 6개, `docs_only false` | 1개, 문서만 |
-  | 2 | 1과 같음 | `branchFiles(공용 저장소, "origin/dev", 브랜치)` | 1개, `docs_only true` | 맞음 |
-  | 3 | 1의 브랜치 HEAD를 시험한 뒤 origin/dev에 코드 파일 `src/g.ts`가 들어옴 | `mergeCheck({ tested, target: "dev" })` | `same`(종료 0) | `code`(종료 1) |
-  | 4 | 3과 같음 | `mergeCheck({ tested, target: "origin/dev" })` | `code`, `src/g.ts` | 맞음 |
-
-- **출하 범위(확인됨):** 설치본 `~/.zigmini/generations/1.1.1-beta-2bb3c6f7403e`의 `src/merge/classify.ts:64`와 `src/merge/queue.ts:127`은 dev와 같은 글입니다. 개선 388(머지 차례, 1.1.0-beta.6)과 함께 출하되었습니다.
-- **원인(추정):** 로컬 `dev`가 멈춘 이유. 작업들은 worktree에서 머지한 결과를 원격 `dev`로 push하고, 공용 저장소의 로컬 `dev`는 갱신하지 않는 것으로 보입니다. 머지 절차 어디에도 로컬 `dev`를 맞추는 단계가 없습니다. 각 작업의 정확한 push 명령은 확인하지 않았습니다.
-- **모름:** 실제 작업이 `merge-check --target dev`로 다시 시험을 건너뛴 일이 있었는지는 확인하지 않았습니다. 정리 기능의 `src/housekeeping/collectors/worktree.ts:16`(`MERGE_TARGET = "dev"`)이 같은 영향을 받는지도 확인하지 않았습니다.
-- **영향 범위:**
-  - 대기열과 머지 예고(확인됨): 문서만 바꾼 머지도 "문서만: 아니오"로 예고됩니다. 다른 작업이 예고만 보고 최종 시험을 다시 돌릴 수 있습니다(추정). `claim`에서 문서만 머지의 바로 통과(`src/merge/queue.ts:100`)가 동작하지 않습니다. 문서 작업도 코드 작업 뒤에서 기다립니다(확인됨, 코드 흐름). 공통 규칙 20번의 목적과 어긋납니다.
-  - `merge-check --target dev`(확인됨, 재현): 대상 브랜치에 코드가 들어와도 "다시 시험 필요 없음"이 나옵니다. 시험하지 않은 트리가 dev에 머지될 수 있습니다.
-  - 로컬 `dev`가 최신이면 두 결함 모두 나타나지 않습니다. 증상은 로컬 `dev`가 얼마나 뒤졌는지에 따라 달라집니다.
+- **발견:** 2026-11-21 KST, 작업 `2ccd3e47`(버그 399 수정 중 하위 작업 보고, 코드 확인).
+- **원인(확인됨, 코드 흐름):**
+  1. 확장은 bash 도구 호출의 `git commit`을 실행 전에 직접 검사합니다(`host/omo-bridge/git-guard.ts`의 `tool_call` 처리). 이 검사는 같은 내용의 통과 기록(`hasPass`)만 보고, "이번만 그대로 진행" 허가는 보지 않습니다. 허가는 세션 git 훅(`runHook`의 `consumeApproval`)만 씁니다.
+  2. 작업 세션은 이 사전 검사에서 카드 답을 기다립니다. 답이 "이번만 그대로 진행"이면 git이 실행되고 훅이 허가를 씁니다. 그래서 작업은 영향이 없습니다.
+  3. main은 카드 답을 기다리지 않고 바로 거부됩니다. 답이 오면 "같은 명령을 다시 실행하세요" 안내를 받습니다. main이 같은 커밋을 bash 도구로 다시 실행하면 사전 검사가 다시 찾고, 새 카드를 띄우고 거부합니다. 허가는 쓰이지 않고 남습니다(10분 뒤 무효).
+- **영향 범위:** main이 bash 도구로 직접 한 커밋에서 "이번만 그대로 진행"이 듣지 않고 카드가 반복됩니다(코드 흐름, 확인됨). 실제로 일어난 기록은 확인하지 않았습니다. eval 안의 `tool.bash`도 같은 사전 검사를 거칩니다(확인됨: 끝에서 끝 시험에서 작업의 `tool.bash` 커밋이 거부 기록 없이 사전 검사 카드로 멈춤). 버그 399 수정 전에도 같았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
-- **근거:** 위 파일:줄(dev `4e8b9c98` 기준), 공용 저장소의 `git rev-parse dev`·`git reflog show dev`·`git diff --name-only` 결과(위 표), 작업 `1b3c382a`의 임시 저장소 재현(커밋하지 않은 임시 스크립트, 결과는 위 표), 이 작업의 `zgw_merge announce` 응답, 작업 `8a5b5044` 보고.
-- **고칠 방향 후보(정하지 않음):**
-  1. 게이트웨이가 변경 파일을 셀 때 대상을 원격 추적 브랜치(`origin/<대상>`)로 풉니다. 없을 때만 로컬 브랜치를 씁니다. 계산 전 `git fetch`를 할지는 따로 정합니다(네트워크와 시간 비용).
-  2. 머지 예고 글(`src/merge/queue.ts:127`)과 공통 규칙 20번(`assets/agent/gateway-rules.md:63`)의 `merge-check` 안내를 `--target origin/<대상>`(또는 인자 없이 기본값)으로 바꿉니다. `merge-check`가 로컬 브랜치를 받으면 원격 추적 브랜치보다 뒤졌을 때 오류를 내는 방법도 있습니다.
-  3. 대기열 기록에 계산 기준 커밋을 함께 남겨, 표시만 보고도 기준을 알 수 있게 합니다.
-  4. 어느 방향이든 "로컬 대상 브랜치가 원격보다 뒤진 저장소" 시험을 `branchFiles`와 `mergeCheck`에 넣고, 고치기 전에 실패하는지 확인합니다.
+- **근거:** `host/omo-bridge/git-guard.ts`의 `tool_call` 처리(`state.hasPass`만 확인), `src/security/git-guard.ts`의 `runHook`(`consumeApproval`), 작업 `2ccd3e47` 브랜치 `fix/git-guard-card-399-401-2ccd3e47`.
+
+### 407. 정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침
+
+- **발견:** 2026-11-21 KST, 작업 `2ccd3e47`(버그 402 조사 항목).
+- **원인(확인됨, 코드 읽기):** `src/housekeeping/collectors/worktree.ts:16`은 `MERGE_TARGET = "dev"`이고, `:88`은 `git merge-base --is-ancestor <브랜치 끝> dev`로 머지 여부를 봅니다. 이 `dev`는 공용 저장소의 로컬 `dev`입니다. 로컬 `dev`는 2026-11-16부터 갱신되지 않았습니다(버그 402).
+- **영향 범위(추정):** 그 뒤 origin/dev에 머지된 브랜치의 worktree는 "머지됨"으로 보이지 않습니다. 그래서 정리 후보에서 빠집니다. 머지되지 않은 worktree를 지우는 방향의 오판은 아닙니다. 버그 402 수정은 이 기능을 고치지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 위 파일:줄(작업 `2ccd3e47` 브랜치, origin/dev `367a1562` 기준).
+
+
+### 408. agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `2ccd3e47`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/agent-api.test.ts`가 시드 `182126570`로 16개 중 15개만 잡았습니다. 살아남은 변이는 `src/agent/api.ts:376`의 `this.store.toolPermissions.startManaged(id);` 문장 삭제입니다.
+- **원인(추정):** 감시 시험이 이 호출의 효과(관리 시작 기록)를 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인하지 않았습니다. 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=182126570`으로 같은 결과(15/16, 같은 변이)를 재현했습니다(확인됨, 작업 `2ccd3e47`).
+
+### 409. release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함
+
+- **발견:** 2026-11-21 KST, 작업 `2ccd3e47`의 dev 머지 전 전체 `bun run test:mutation`.
+- **증상(확인됨):** `test/mutation/release-publish.test.ts`가 시드 `1799106881`로 20개 중 19개만 잡았습니다. 살아남은 변이는 `scripts/release-publish.ts:242`의 `return await runReleaseGate({ mode: "release-gate", candidate: tarball, out: null });` 문장 삭제입니다.
+- **원인(추정):** 감시 시험이 이 분기의 반환값(릴리스 게이트 결과)을 확인하지 않는 것으로 보입니다. 코드로 확인하지 않았습니다.
+- **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=1799106881`로 같은 결과(19/20, 같은 변이)를 재현했습니다(확인됨, 작업 `2ccd3e47`).
+
+### 412. main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜
+
+- **발견:** 2026-11-21 12:10 KST. 운영자가 main에 메시지를 보내자 "Error: You have hit your ChatGPT usage limit (prolite plan) ... Try again in ~976 min." 오류가 떴습니다. 운영자 원문: "이거 왜 또 뜨냐? 지피티 모델 선택해둔것도 없는데?" / "아니 메인세션에서 내가 메시지 보낼때 뜨던거다" / "모델이 어느순간 바뀐거지". 조사 작업 `a9c691d0`.
+- **증상(확인됨, 세션 기록):** 세션 `zgw-main-20261120T214557Z-90211724.jsonl`(id `01a1faec-…`)의 순서입니다. 시각은 UTC입니다.
+  - 2줄 `2026-11-20T21:45:57.958Z`: 세션 생성. `model_change` anthropic-subscription/claude-opus-5-5. 1~5줄에 메시지는 없습니다.
+  - 6줄 `2026-11-21T03:10:43.408Z`: `model_change` chatgpt-subscription/gpt-6-astra. `source`·`actor` 필드가 없습니다(엔진이 직접 쓴 줄). 같은 시각 8줄 `pi-rules.scan` reason `resume`.
+  - 18줄 `03:10:45Z`: 운영자 메시지에 대한 응답을 gpt-6-astra로 시도했고 ChatGPT 한도 오류로 실패했습니다(`stopReason: error`).
+  - 23줄 `03:13:09Z` gpt-6.1-terra, 24줄 `03:13:13Z` claude-opus-5-5. 두 줄 모두 `source: extension`, `actor`는 게이트웨이의 `host/omo-bridge/model-control.ts`입니다.
+- **원인 1(확인됨, 코드와 재현): 엔진은 메시지가 없는 세션 파일을 다시 열 때 파일의 모델을 복원하지 않고 기본 설정 모델을 씁니다.**
+  - 엔진 `@code-yeongyu/senpi/dist/core/sdk.js`(5.1.51-zgw.8)의 `createAgentSession`입니다.
+  - `:123-124`: `hasExistingSession = existingSession.messages.length > 0`. `model_change` 줄만 있는 파일은 "기존 세션 아님"이 됩니다.
+  - `:145-156`: 파일의 모델 복원은 `hasExistingSession`이 참일 때만 합니다.
+  - `:157-166`: 아니면 `findInitialModel`이 설정 기본값(`settingsManager.getDefaultProvider()`/`getDefaultModel()`)을 고릅니다. 지금 `~/.omo/agent/settings.json`은 `defaultProvider: chatgpt-subscription`, `defaultModel: gpt-6-astra`입니다(파일 수정 2026-11-06).
+  - `:488-493`: 새 세션으로 보고 `model_change`(기본값)와 `thinking_level_change`를 덧붙입니다. 운영 6·7줄과 모양이 같습니다.
+  - 엔진 `dist/modes/rpc/session-registry-opening.js:14-32`: 파일이 있으면 재개(`resume`)로 열고, `open_session` 요청의 생성 모델(`creationModel`)을 버립니다. 그래서 게이트웨이가 넘기는 저장 모델도 쓰이지 않습니다.
+  - `omo.jsonc`의 `model_profile`은 이 경로의 원인이 아닙니다. `omo-ai/plugin/extensions/omo.js`의 model-profile 확장은 `session_start` reason이 `startup`·`new`일 때만 동작하고 `resume`에서는 돌지 않습니다. 6줄에 확장 `actor`가 없는 것과도 맞습니다.
+- **원인 2(확인됨, 코드): 게이트웨이는 main 세션을 다시 연 뒤 저장된 모델을 다시 적용하지 않습니다.**
+  - `src/hub.ts:3869`(dev `f542e03d`): `openSession`은 저장 모델(`conversationModel ?? savedModel`)을 `open_session`의 생성 기본값으로만 넘깁니다. `:3900` 주석대로 파일이 있으면 엔진이 이 값을 무시합니다.
+  - `src/hub.ts:4063-4072`: 연 뒤 `zgw.set_model`로 맞추는 조건은 "여는 동안 저장 모델이 바뀜", "다시 연 대화별 선택", "전역 따르기 1회"뿐입니다. main(`agent` 없음)은 `reopened`가 거짓이라 다시 열려도 저장 모델을 적용하지 않습니다.
+- **재현(확인됨, 2026-11-21 KST):** 계약 시험 harness(격리 홈, 가짜 모델 서버, 격리 브리지)와 운영과 같은 엔진 `5.1.51-zgw.8`로 실행했습니다. 실제 모델 호출은 없습니다. 설정 기본값은 `fake/fake-1`, 게이트웨이처럼 `open_session`에 생성 모델 `fake/fake-2`를 넘겼습니다.
+  - 메시지 0개 세션: 생성 직후 `fake-2` → `close_session` → 같은 파일을 같은 요청으로 다시 열기 → `fake-1`. 파일에 `model_change fake/fake-1`이 덧붙었습니다.
+  - 메시지 2개 세션(같은 순서): 다시 열어도 `fake-2`를 유지했고 `model_change`가 늘지 않았습니다.
+  - 엔진 함수만 부른 별도 확인(`createAgentSession`에 메시지 0개·2개 파일)도 같은 결과였습니다. 재현 스크립트는 임시 폴더에서 돌리고 커밋하지 않았습니다.
+- **이번 일이 생긴 흐름:**
+  - 확인됨: 이 세션은 "6시간을 넘겨 쉬는 중" 사유의 회전으로 생겼습니다(15줄의 게이트웨이 알림). 이전 세션 파일의 마지막 기록(`21:45:56.978Z`) 약 0.5초 뒤에 새 파일이 생겼고, 그 뒤 5시간 25분 동안 메시지가 없었습니다. 어느 코드가 회전 직후 새 세션을 열었는지는 확인하지 않았습니다.
+  - 추정: 쉬는 동안 엔진이 세션 실행을 내렸고, 운영자 메시지 때 같은 파일을 다시 열었습니다. 근거는 main 세션을 맡는 엔진 호스트 프로세스(`host-lifecycle.js`, `cli-main.js --multi-session`)의 시작 시각이 `2026-11-21 12:10:43 KST`(`03:10:43Z`)로 6줄과 같은 초라는 것뿐입니다(`ps` 시작 시각, 한 번의 시각 일치). 브리지는 `2026-11-21 00:05:46 KST`부터 그대로였습니다.
+  - 03:13의 두 변경 주체: 세션 기록의 `actor`가 게이트웨이 `model-control.ts`의 `zgw.set_model`입니다(확인됨). main 세션에 이 요청을 보내는 곳은 `PUT /api/model` → `hub.setModel`(`src/main.ts:1077-1086`, `src/hub.ts:1295-1320`)뿐이고, 연 직후 동기화(`src/hub.ts:4065`)는 그 시각에 세션을 새로 열지 않아 해당하지 않습니다. 그래서 앱·웹의 모델 선택 화면 조작으로 추정합니다. 게이트웨이 로그에는 요청 시각 기록이 없어 누가 눌렀는지는 확인하지 못했습니다.
+- **영향 범위:**
+  - 확인됨: main. 회전 뒤 첫 메시지 전에 엔진이 세션을 다시 열면, 화면의 모델 선택(저장 모델)과 관계없이 엔진 기본값(지금 GPT-6 Astra)으로 응답합니다. 그 모델의 한도가 차 있으면 첫 메시지가 실패합니다. "쉬는 중" 회전은 사유상 새 세션도 오래 쉬기 쉬워 다시 생길 가능성이 큽니다.
+  - 추정(코드 읽기): 지정 모델이 있는 등록 에이전트 대화도 같습니다(`src/hub.ts:4065`가 지정 모델은 다시 적용하지 않음). 작업 세션도 첫 지시 전에 다시 열리면 같습니다(305번: `src/work.ts`가 모델을 첫 생성에만 적용). 작업은 생성과 동시에 지시를 받으므로 드뭅니다.
+  - 메시지가 한 번이라도 오간 세션은 해당하지 않습니다(재현 확인).
+- **관련 항목과의 차이:** 325번(하위 작업 재개 때 범주 대체 체인이 유료 모델을 고름), 56번(작업 세션이 생성 때 모델을 계속 씀), 305번(작업 세션 모델이 생성 때만 정해짐)과 원인이 다릅니다. 56번 "관련 잔여 사항"의 `settings.json` `defaultModel` 값(claude-opus-5-5)은 지금 gpt-6-astra입니다.
+- **고칠 방향 후보(미결정):**
+  1. 게이트웨이: main과 전역 모델을 따르는 대화는 다시 연 뒤에도 현재 모델과 저장 모델을 비교하고, 다르면 `zgw.set_model`로 맞춥니다(`src/hub.ts:4063-4072` 조건 확장). 엔진을 바꾸지 않고 막을 수 있습니다. 지정 모델 에이전트도 같은 방식으로 지정 모델을 다시 적용합니다.
+  2. 엔진 패치(`host/omo-check/patches`): `sdk.js`가 메시지가 없어도 파일에 `model_change`가 있으면 그 모델을 복원하게 합니다. 상류(senpi)에 보고할 후보입니다.
+  3. 회전 때 새 세션을 첫 메시지 전까지 열지 않습니다. 회전 흐름 전체에 영향이 커서 검토가 필요합니다.
+  4. 설정 정리: `~/.omo/agent/settings.json`의 기본값과 `~/.omo/omo.jsonc`의 `model_profile`을 운영 의도에 맞춥니다. 운영자 결정 사항이고, 기본값이 바뀔 뿐 원인 수정은 아닙니다.
+  - 엔진 `5.1.79`(작업 `383c012a`)에서 같은 동작인지는 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261120T214557Z-90211724.jsonl` 2·6·8·18·23·24줄. 엔진 `~/.zigmini/omo/5.1.51-zgw.8`의 `@code-yeongyu/senpi/dist/core/sdk.js:123-166,488-493`, `dist/modes/rpc/session-registry-opening.js:14-32`, `omo-ai/plugin/extensions/omo.js`의 model-profile 확장(`session_start` reason 조건). 게이트웨이 `src/hub.ts:1295-1320,3869,3900,4063-4072`, `src/main.ts:1077-1086`, `host/omo-bridge/model-control.ts:25`(dev `f542e03d`, 운영 1.1.2-beta와 같은 줄). 엔진 호스트 프로세스 시작 시각(`ps`, 2026-11-21 12:15 KST 무렵 확인). 재현은 작업 `a9c691d0`.
 
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
@@ -541,6 +577,7 @@
 - **영향 범위:** 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 제품 동작 영향은 확인되지 않았습니다. 이 작업은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`(agent-tool-web 실패 구간), `test-mutation-rerun.txt`.
+- **재발(2026-11-21 KST, 작업 `2ccd3e47`):** 전체 `bun run test:mutation`에서 같은 변이(`web/decisions.js:906`의 두 번째 `||`를 `&&`로 바꿈)가 시드 `2027461601`로 살아남았습니다(23/24). 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=2027461601`로 같은 결과를 재현했습니다(확인됨). 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
 
 ### 374. agent-tool-resume 변이 시험이 시드 1400948704에서 tool-delivery.ts:297 변이를 잡지 못함
 
@@ -551,6 +588,7 @@
 - **근거:** 작업 90f218a9가 2026-11-19 깨끗한 origin/dev(7b1660c5)에서 `ZGW_MUTATION_SEED=1400948704`로 같은 결과를 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/resume-dev/`.
 - **재발(2026-11-19, 작업 90f218a9):** 시드 `224150800`에서 같은 파일의 `src/agent/tool-delivery.ts:298`(`outcome.state === "outcome_unknown"`을 `!==`로) 변이도 살아남았습니다. 깨끗한 origin/dev(88268720)에서 같은 시드로 재현했습니다(확인됨). 기록 `.omo/evidence/usage-leak-90f218a9/clean-dev-repro/`.
 - **재발(2026-11-20, 작업 d554746c):** 전체 `bun run test:mutation`에서 시드 `1362735011`로 20개 중 19개만 잡았습니다. 살아남은 변이는 같은 `src/agent/tool-delivery.ts`의 `outcome.state === "outcome_unknown"` 비교 반전입니다. 이 작업은 이 파일을 바꾸지 않았습니다. 새 시드 `221035147`로 다시 돌리면 20/20입니다. 증거: 작업 `d554746c` worktree `.omo/evidence/compaction-intent357/test-mutation.txt`, `test-mutation-rerun.txt`.
+- **재발(2026-11-21, 작업 383c012a):** 시드 `1199813002`로 20개 중 19개. 살아남은 변이는 `src/agent/tool-delivery.ts`의 `outcome.state === "resumed" || …` 비교 반전(equality-flip#1)입니다. 깨끗한 origin/dev(`2ae64e81`)에서도 같은 시드로 같은 결과입니다.
 - **확인할 사항(운영자 지시, 2026-11-19):** dev 머지 전 전체 뮤테이션에서 이 실패가 나오면 알려진 실패로 보고 머지합니다(작업 90f218a9 dev 머지에서 운영자가 허용). 고칠 때까지 머지 보고에 시드와 살아남은 변이를 적습니다.
 
 - **알려진 예외(운영자 결정, 2026-11-19):** `test/contract/agent-collaboration-fixture.contract.test.ts`의 T1 시험 3개는 정리 단계에서 Finder에 폴더 삭제를 시키고 10초를 기다립니다(`test/fixtures/agent-collaboration-rig.ts:47-52`). 운영자가 휴지통을 비우는 동안에는 Finder가 삭제 요청을 미뤄 시간 초과로 실패합니다(확인됨, 2026-11-19 22:22-22:23 KST 시스템 기록 'Trash being emptied', 'com.apple.finder.empty_trash'). 이 실패는 예외로 보고 머지합니다. 개선 예정: 휴지통 비우기가 도는 동안에는 시험을 실패로 처리하지 않게 합니다.
@@ -1808,6 +1846,7 @@
 | 373 | [작업 ID(예: 1df10895)를 작업 상태 카드에서 확인 가능하게 표시](#373-작업-id예-1df10895를-작업-상태-카드에서-확인-가능하게-표시) | 미착수 | 미정 | 미배정 |
 | 375 | [동시성 테스트 기능 작업 때 형식 검증 적용](#375-동시성-테스트-기능-작업-때-형식-검증-적용) | 미착수(운영자가 동시성 테스트 작업을 이어서 하자고 할 때 시작) | 미정 | 미배정 |
 | 400 | [Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가](#400-git-보안검사에서-사용자가-예외-위치를-정하는-설정-추가) | 미착수 | 미정 | 미배정 |
+| 413 | [엔진을 OMO 5.1.79로 올림(GPT-6.2, zgw 패치 14개)](#413-엔진을-omo-5179로-올림gpt-62-zgw-패치-14개) | 수정 완료·배포 대기 | 다음 MINOR | 작업 383c012a |
 
 ### 400. Git 보안검사에서 사용자가 예외 위치를 정하는 설정 추가
 
@@ -2413,3 +2452,13 @@
 - **원인:** 추정. macOS 로컬 네트워크 권한(미확인).
 - **현재 우회:** `android/README.md`의 별도 포트 adb 서버 절차(`adb -P 5038`)를 씁니다. 쓴 5038 서버는 작업 뒤 끕니다.
 - **근거:** 배포 작업 837b46be, 릴리스 작업 2eb14a0d, 앱 설치 작업 9368a061 보고.
+
+### 413. 엔진을 OMO 5.1.79로 올림(GPT-6.2, zgw 패치 14개)
+
+- **요청(2026-11-21, 운영자 원문):** "그거 다 끝나서 dev 머지 정상적으로 끝나면 다음에 엔진 버전 최신으로 업데이트 작업 진행해라."
+- **내용(확인됨):** 엔진 고정값을 OMO 5.1.51 / senpi 2026.10.27-1(저장 형식 10)에서 OMO 5.1.79 / senpi 2026.11.18-3(저장 형식 14)으로 올립니다. manifest `omo-5.1.79-gateway-port.manifest.json` revision 1, 빌드 `5.1.79-zgw`, 패치 14개·파일 91개입니다. 5.1.51 패치 13개 중 12개를 이식했고 chatgpt-terra는 upstream에 흡수됐습니다. 새 패치 2개: settle-order(RPC agent_settled를 확장 handler 뒤로), restart-contract(재시작 뒤 엔진 자동 복원 끔, 운영자 결정 "지금 동작 유지").
+- **게이트웨이 수정(확인됨):** 버그 224 거부 문구 인식(`src/hub.ts`, 엔진 문구 변경으로 생긴 회귀), 시험 고정값과 시험 도구.
+- **운영 동작 변화(배포 때 알림):** 예전 방식 Claude 구독 계정은 첫 시작 때 로그아웃되어 Claude Code CLI로 다시 로그인해야 함, 공유 저장소 형식 10→14(5.1.51 엔진과 전역 OMO 5.1.55는 읽지 못함), 기본 모델·Claude fallback 순서·요약 실패 재시도 변경. 목록: `.omo/evidence/engine-5.1.79/changelog-review.md`의 Operator notice.
+- **확인하지 못한 것:** GPT-6.2 실제 호출 확인(ChatGPT 계정 사용 한도 중). 버그 412의 엔진 원인(메시지 없는 세션의 모델 복원)은 5.1.79 `sdk.js`에도 같습니다(코드 읽기, 추정 아님·실행 재현 안 함).
+- **근거:** `host/omo-check/patches/README.md` OMO 5.1.79 revision 1 절, `.omo/evidence/engine-5.1.79/`(contract-runs.md, session-carryover.md, port/, diagnosis/).
+- **담당 / 예정 버전 / 상태:** 작업 383c012a / 다음 MINOR / 수정 완료·배포 대기.

@@ -1,5 +1,5 @@
 // 357 work 5 (E2): the Claude SDK lane of the patched engine (stream.js and session-stream.js of
-// omo-5.1.51-compaction-original-payload.patch). The real adapter, prompt builder, ultrawork dedupe, continuity decision,
+// omo-<pin>-compaction-original-payload.patch). The real adapter, prompt builder, ultrawork dedupe, continuity decision,
 // resident registry and turn pump run unchanged; only the SDK query is a local fake that records every prompt it receives
 // as-is and answers each turn with a scripted success result. No Claude Code process, no network, no paid model.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
