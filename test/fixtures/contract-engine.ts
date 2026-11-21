@@ -3,7 +3,7 @@
 // has a manifest. The tree lives in a cache outside the repository, keyed by the version and the manifest hash.
 import { readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { buildPatched, candidateExecutable, installStock, manifestOf, verifyHashes, type PatchManifest } from "../../src/engine/install.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
 
@@ -46,6 +46,16 @@ export function contractEngineOmo(env: Readonly<Record<string, string | undefine
 /** The omo the tests run on in this process (see contractEngineOmo). */
 export function omoUnderTest(): string {
 	return contractEngineOmo(process.env, tmpdir(), contractEngineInputs(repository));
+}
+
+/**
+ * Agent isolation plan, engine baseline E2: the engine root the agent isolation tests use when AGENT_TOOL_ENGINE_SOURCE is unset,
+ * i.e. the root of ZGW_OMO_BIN, else of the built contract engine of the pin (scripts/test-split.ts and scripts/mutation-run.ts build
+ * it and set ZGW_OMO_BIN). Not checked for existence here, so importing a test module never fails; the clone's hash check refuses a
+ * missing or other engine.
+ */
+export function contractEngineRoot(env: Readonly<Record<string, string | undefined>> = process.env): string {
+	return dirname(dirname(dirname(contractEngineOmo(env, tmpdir(), contractEngineInputs(repository), () => true))));
 }
 
 /**

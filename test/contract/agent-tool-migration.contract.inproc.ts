@@ -14,9 +14,9 @@ import { Store } from "../../src/store.ts";
 import { legacyToolScopes } from "../../src/agent/definition.ts";
 import { agentToolHttp, type AgentToolClients } from "../../src/agent/tool-permissions.ts";
 import { enginePolicy } from "../../src/agent/tool-delivery.ts";
-import { buildEngineClone } from "../fixtures/agent-tool-engine.ts";
+import { buildEngineClone, ENGINE_SOURCE } from "../fixtures/agent-tool-engine.ts";
 
-const SOURCE = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
+const SOURCE = ENGINE_SOURCE;
 const REAL_HOME = homedir();
 const MODEL = { id: "fixture-tools", provider: "openai", api: "openai-responses", input: ["text"],
 	contextWindow: 200000, maxTokens: 1024, reasoning: false, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };

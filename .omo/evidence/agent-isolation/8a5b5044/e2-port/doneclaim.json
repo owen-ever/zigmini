@@ -1,0 +1,216 @@
+{
+ "DoneClaim": {
+  "task": "8a5b5044 E1->E2 port of todos 2, 3, 5: steps 3-6 (verification, mutation, scan, evidence)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port",
+  "branch": "feat/agent-isolation-8a5b5044-e2port",
+  "head": "5968833b",
+  "committed": false,
+  "engine": {
+   "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+   "manifestSha256": "6ba5b04bd562aab08cf1b82c4634cbcfe5ebf446b976a5519df348a06d1e3435",
+   "revision": 1,
+   "files": 91,
+   "hashMismatches": 0
+  },
+  "changed_files_steps_3_6": [
+   "test/contract/agent-tool-engine.contract.inproc.ts (Cursor bridge options getExecutionScope/openBatchStore as in core/cursor-exec-bridge-session.js)",
+   "test/unit/agent-isolation-t06.guards.ts (in-base refusal names omo-5.1.79-rpc-port.patch)",
+   "test/unit/agent-isolation-t05.guards.ts (MCP harness keeps one sessionManager per session; E2 reveal state is keyed by it)",
+   ".omo/evidence/agent-isolation/8a5b5044/e2-port/ (verify.md, mutation.md, runs.json, logs/, mutation-runs/, cleanup.md, progress.json, doneclaim.json)"
+  ],
+  "tests": [
+   "qa-t01 exit 0 85/0; qa-t02-r2 exit 0 40/0 (inproc 22/0, boundary 9/0); qa-t03 exit 0 (races 17/0, resume 6/0, origin 8/0); qa-t04 exit 1 26/8 (agent-api 503, pre-existing); qa-t05 exit 0 44/0; qa-t06-r2 exit 0 5/0; isolation units t03/t04/t05 exit 0 68/0",
+   "bunx tsc --noEmit exit 0",
+   "bun run test:all (test-all-r2): tsc ok, unit 5604 pass / 2 fail (Q07-T8, Q07-T11 known) + alone 66/0; contract half run separately: bun scripts/test-split.ts contract exit 1, 284 pass / 20 fail + alone 17/0",
+   "Before the fixes: qa-t02/qa-t06 inproc 20/2 (T06 guards, Q10/Q12), isolation units 67/1 (QA-T05-A); all three caused by the port, fixed at the harness (logs/qa-t02.log, qa-t06.log, isolation-units.log)"
+  ],
+  "failures_classified": {
+   "pre_existing_agent_authority_unsupported": {
+    "count": 19,
+    "files": {
+     "agent-api": 8,
+     "agent-collaboration-gaps-restart": 4,
+     "agent-maintenance": 1,
+     "agent-session-resume": 1,
+     "attachment-flow": 5
+    },
+    "E1_6f449242": "same 19 fail (logs/cmp-e1-6f449242-contract6.log)",
+    "dev_1562eb52": "27 pass / 0 fail (logs/cmp-dev-1562eb52-contract6.log)"
+   },
+   "known_Q07": {
+    "count": 2,
+    "tests": [
+     "Q07-T8",
+     "Q07-T11"
+    ],
+    "note": "fixed separately on the integration branch (10d8cfe6)"
+   },
+   "needs_plan_owner": {
+    "count": 1,
+    "test": "agent-tool-registry.contract.test.ts every tool the real engine E1 registers ...",
+    "cause": "t01.registry.json records E1; E2 ToolInfo keys add renderCall, renderResult; later assertions not reached",
+    "E1_6f449242": "pass",
+    "dev_1562eb52": "file absent"
+   }
+  },
+  "mutation": {
+   "t02": {
+    "seed": 600027919,
+    "killed": "32/32",
+    "survivors": 0
+   },
+   "t03": {
+    "seed": 601535088,
+    "killed": "16/16",
+    "survivors": 0
+   },
+   "t05_gateway": {
+    "seed": 1509845358,
+    "killed": "12/12",
+    "survivors": 0
+   },
+   "t05_engine": {
+    "seed": 214261136,
+    "killed": "8/8",
+    "survivors": 0
+   },
+   "newEquivalent": 0
+  },
+  "scan": {
+   "command": "GIT_INDEX_FILE=$TMPDIR/zgw-e2verify-scan-index git -C <wt> read-tree HEAD; GIT_INDEX_FILE=<same> git -C <wt> add -A; GIT_INDEX_FILE=<same> ~/.bun/bin/zigmini scan <wt>",
+   "line": "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}",
+   "total": 0,
+   "realIndexUnchanged": true
+  },
+  "cleanup": {
+   "trashed": "2 comparison trees, 1 cache-symlink dir, 21 raw logs, node_modules, 2 test side-effect paths, scan index",
+   "leftTemp": 0,
+   "processesLeft": 0,
+   "queuedLeft": 0,
+   "kept": "E2 engine folder"
+  },
+  "risks": [
+   "The full contract suite stays red on this integration base until the shipping manifest carries the binding capability (todo 30); identical on E1.",
+   "Registry contract on E2 open (plan-owner decision)."
+  ]
+ },
+ "RegistryReRecordE2": {
+  "task": "8a5b5044 todo 1 registry re-record on E2 (diff and decision)",
+  "date": "2026-11-21",
+  "head": "5968833b",
+  "committed": false,
+  "e2Hashes": {
+   "files": 91,
+   "revision": 1,
+   "mismatches": 0
+  },
+  "recording": {
+   "runner": "bun run heavy test (scratch copy of the registry contract test)",
+   "result": "1 pass",
+   "dumps": [
+    {
+     "why": "session_start",
+     "count": 76
+    },
+    {
+     "why": "mcp_inventory",
+     "count": 82
+    }
+   ],
+   "registered": 81,
+   "processesLeft": 0
+  },
+  "diff": {
+   "file": ".omo/evidence/agent-isolation/8a5b5044/e2-port/registry-diff.md",
+   "e1Tools": 82,
+   "e2Tools": 81,
+   "removed": [
+    "thread_bind",
+    "thread_unbind",
+    "thread_rebind",
+    "thread_bindings"
+   ],
+   "added": [
+    "js_kernel_guard",
+    "thread_close",
+    "thread_archive"
+   ],
+   "exposureChanged": [
+    "generate_image:search->eval",
+    "bash_input:direct->search",
+    "bash_resize:direct->search",
+    "get_goal:direct->search",
+    "show_html_page:direct->search",
+    "lsp_diagnostics:direct->search",
+    "lsp_goto_definition:direct->search",
+    "lsp_find_references:direct->search",
+    "lsp_symbols:direct->search",
+    "lsp_prepare_rename:direct->search",
+    "lsp_rename:direct->search",
+    "task_cancel:direct->search",
+    "workpool:direct->search",
+    "thread_create:search->eval",
+    "thread_list:search->eval",
+    "thread_read:search->eval",
+    "thread_send:search->eval",
+    "thread_interrupt:search->eval",
+    "thread_handoff:search->eval",
+    "thread_rename:search->eval",
+    "thread_set_model:search->eval",
+    "thread_set_reasoning:search->eval",
+    "thread_report:search->eval",
+    "thread_outbox:search->eval",
+    "thread_outbox_ack:search->eval",
+    "thread_answer:search->eval"
+   ],
+   "labelChanged": 0,
+   "sourceChanged": 0,
+   "identityChanged": 0,
+   "routeChangedCommon": 0,
+   "commonTools": 78,
+   "opaqueInE2": [
+    "js_kernel_guard",
+    "thread_close",
+    "thread_archive"
+   ],
+   "newToolInfoKeys": [
+    "renderCall",
+    "renderResult",
+    "evalOnly"
+   ],
+   "gatewayReadersOfNewKeys": 0
+  },
+  "decision": "STOP: tools added/removed and exposures changed; fixture, catalog and tests unchanged; main decides on the 93-tool contract",
+  "notRun": [
+   "fail-first (fixture unchanged)",
+   "broken-route check (fixture unchanged)",
+   "mutation (no registry/catalog change)"
+  ],
+  "changedFiles": [
+   ".omo/evidence/agent-isolation/8a5b5044/e2-port/registry-diff.md (new)",
+   ".omo/evidence/agent-isolation/8a5b5044/e2-port/verify.md (section appended)",
+   ".omo/evidence/agent-isolation/8a5b5044/e2-port/doneclaim.json (this key)"
+  ],
+  "cleanup": {
+   "created": 4,
+   "movedToTrash": 4,
+   "left": 0,
+   "items": [
+    "scratch recorder test file",
+    "scratch output directory under $TMPDIR",
+    "temporary scan index (first run)",
+    "temporary scan index (re-run)"
+   ],
+   "engineCloneTemp": "moved to Trash by the test's own finally"
+  },
+  "scan": {
+   "command": "GIT_INDEX_FILE=<temp> zigmini scan <wt> (HEAD + all changed/untracked paths)",
+   "paths": 32,
+   "exit": 0,
+   "total": 0,
+   "revision": 6,
+   "realIndexUnchanged": true,
+   "rerunAfterFinalWrites": "same result"
+  }
+ }
+}

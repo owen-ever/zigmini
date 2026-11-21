@@ -186,8 +186,12 @@ describe("registered path: the shared candidate engine with the production bridg
 		// Cursor exec bridge: wired preflight blocks; a missing preflight fails closed.
 		const { createCursorExecBridge } = await import(`${native()}/core/cursor-exec-bridge.js`);
 		const run = new AbortController();
+		// E2 (5.1.79): the bridge runs the call on the session's prepared host, so it takes the same execution scope and batch store
+		// options the engine's own wiring passes (core/cursor-exec-bridge-session.js).
 		const bridgeOptions = { getAbortSignal: () => run.signal, emitEvent: async () => {},
-			getTool: (name: string) => live.agent.state.tools.find((tool: { name: string }) => tool.name === name) };
+			getTool: (name: string) => live.agent.state.tools.find((tool: { name: string }) => tool.name === name),
+			getExecutionScope: () => live.agent.getExecutionScope?.() ?? live.agent.executionScope,
+			openBatchStore: () => live.agent.batchStoreFactory() };
 		const wired = createCursorExecBridge({ ...bridgeOptions, preflightToolCall: (event: Json) =>
 			live.preflightToolCall({ id: event.toolCallId, name: event.toolName }, event.input, { waitForEventQueue: false }) });
 		expect(JSON.stringify(await wired.piEdit({ toolCallId: "cursor-1", args: PROBE }))).toContain("agent_tool_denied");
@@ -543,7 +547,7 @@ describe("T06-F: a bad candidate engine is refused before any session and leaves
 	test("T06-F missing patch: a candidate patch absent from the patch folder is refused before the clone; no temp root is left", async () => {
 		const patchDir = join(scratch, "no-patches");
 		mkdirSync(patchDir);
-		expect(await refused("patch", { patchDir })).toEqual({ outcome: "candidate_patch_missing:omo-5.1.51-agent-isolation-t02.patch", left: 0, restored: true });
+		expect(await refused("patch", { patchDir })).toEqual({ outcome: "candidate_patch_missing:omo-5.1.79-agent-isolation-t02.patch", left: 0, restored: true });
 		evidence.push({ id: "QA-T06-F/missing-patch", refused: "candidate_patch_missing", tempLeft: 0 });
 	}, 120_000);
 

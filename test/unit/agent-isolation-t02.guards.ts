@@ -1,7 +1,7 @@
 import { deepStrictEqual, notStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
@@ -17,12 +17,13 @@ import type * as Files from "../../src/agent/files.ts";
 import type * as ApplyPatch from "../../src/engine/apply-patch.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { FakeExtension, fakeSdk, withAgent } from "../fixtures/agent-control.ts";
+import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { OWNER, withWorld } from "./agent-tool-permissions.guards.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 2 (managed session pending-deny and the policy receiving boundary).
 // The modules are parameters so the mutation run loads mutated copies of src/, host/omo-bridge/ and the t02 engine patch.
 // Agent-control guards go through its real registration (the rpc handlers and hooks agentControl installs); Hub guards go through
-// a real Hub with a scripted engine connection; engine guards import the E1 dispatch.js with the t02 patch applied by the
+// a real Hub with a scripted engine connection; engine guards import the E2 dispatch.js with the t02 patch applied by the
 // gateway's own applier. No guard copies a helper.
 export interface Modules {
 	readonly delivery: typeof Delivery;
@@ -34,7 +35,7 @@ export interface Modules {
 	readonly definition: typeof Definition;
 	/** Loaded on first use: the Hub module graph is only needed by HUB_GUARDS. */
 	readonly hub: () => Promise<{ readonly hub: typeof HubModule; readonly approvals: typeof Approvals; readonly files: typeof Files }>;
-	/** Loaded on first use: E1 permission-system/dispatch.js with this tree's t02 patch applied (ENGINE_GUARDS). */
+	/** Loaded on first use: E2 permission-system/dispatch.js with this tree's t02 patch applied (ENGINE_GUARDS). */
 	readonly engine: () => Promise<EngineDispatch>;
 }
 
@@ -42,7 +43,7 @@ const DELIVERY = "src/agent/tool-delivery.ts";
 const CONTROL = "host/omo-bridge/agent-control.ts";
 const PERMISSIONS = "src/agent/tool-permissions.ts";
 const HUB = "src/hub.ts";
-const PATCH = "host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch";
+const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch";
 const DISPATCH = "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch.js";
 
 /** Gateway regions killed by GUARDS: the policy boundary in tool-delivery, the ledger ACK in tool-permissions, agent-control's exposure. */
@@ -84,8 +85,8 @@ export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+export function managedAgentAuthority(sessionContext, entries) {" },
 ];
 
-/** The E1 engine source (installed revision-8 build, read only). */
-export const engineSource = () => process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
+/** The E2 engine source (the 5.1.79 revision-1 build, read only). */
+export const engineSource = () => process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
 
 export interface EngineDispatch {
 	createPolicyPermissionAuthority(policy: unknown): { describe(): Record<string, unknown> };
@@ -99,14 +100,14 @@ export interface EngineDispatch {
 	managedAgentAuthority(context: unknown, entries: unknown): unknown;
 }
 
-/** E1 dispatch.js with `root`'s t02 patch applied by `root`'s applier, after the E1 file hash matches the candidate's original hash. */
+/** E2 dispatch.js with `root`'s t02 patch applied by `root`'s applier, after the E2 file hash matches the candidate's original hash. */
 async function loadEngine(root: string, applier: typeof ApplyPatch): Promise<EngineDispatch> {
 	const source = engineSource();
 	const candidate = JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-candidate.manifest.json"), "utf8")) as
 		{ files: { path: string; originalSha256: string }[] };
 	const dir = join(source, "node_modules", DISPATCH, "..");
 	const base = readFileSync(join(source, "node_modules", DISPATCH));
-	strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${DISPATCH}`)?.originalSha256, "E1 dispatch.js");
+	strictEqual(createHash("sha256").update(base).digest("hex"), candidate.files.find((file) => file.path === `node_modules/${DISPATCH}`)?.originalSha256, "E2 dispatch.js");
 	const patched = applier.applyPatch(readFileSync(join(root, PATCH), "utf8"), (path) => readFileSync(join(source, "node_modules", path), "utf8")).get(DISPATCH);
 	if (patched === undefined) throw new Error("t02_patch_dispatch_missing");
 	const temp = mkdtempSync(join(tmpdir(), "zgw-t02-engine-"));

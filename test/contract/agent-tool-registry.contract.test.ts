@@ -77,7 +77,7 @@ test("every tool the real engine E1 registers maps to exactly one catalog route 
 		const engine = join(temp, "engine");
 		const copy = Bun.spawnSync(["cp", "-cR", source, engine]);
 		expect(copy.exitCode).toBe(0);
-		const manifest = manifestOf("5.1.51", join(REPO, "host/omo-check/patches"))!;
+		const manifest = manifestOf((JSON.parse(readFileSync(join(REPO, "src/engine/compat.json"), "utf8")) as { omo: string }).omo, join(REPO, "host/omo-check/patches"))!;
 		verifyHashes(engine, manifest, "patchedSha256");
 		const real = realpathSync(engine);
 		const dispatchModule = join(real, "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/dispatch-metadata.js");

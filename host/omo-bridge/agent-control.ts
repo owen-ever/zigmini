@@ -218,7 +218,7 @@ export function skillState(binding: SkillBinding, registration: SkillRegistratio
 	return binding.missing.length > 0 ? "missing_resource" : "ready";
 }
 /**
- * T05: the engine's channel for the applied skill manifest (omo-5.1.51-agent-isolation-t05.patch, skill-access.js SKILL_BINDING_EVENT).
+ * T05: the engine's channel for the applied skill manifest (omo-5.1.79-agent-isolation-t05.patch, skill-access.js SKILL_BINDING_EVENT).
  * While a session holds a binding, the engine expands only its bound skills from bytes with the bound digest, and MCP discovery reads
  * only their bound declarations.
  */

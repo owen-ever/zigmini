@@ -1,12 +1,13 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import type { ServerWebSocket } from "bun";
 import type * as Control from "../../host/omo-bridge/agent-control.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { definition, FakeExtension, fakeSdk, isBlocked, promptOf, withAgent } from "../fixtures/agent-control.ts";
+import { contractEngineRoot } from "../fixtures/contract-engine.ts";
 import { within } from "../contract/question-notifications.harness.ts";
 
 // Guards for plan agent-isolation-review-20261114 todo 5 (the allowed-skill manifest bound to the applied snapshot).
@@ -82,19 +83,21 @@ type EngineSession = { bindExtensions(bindings: Record<string, unknown>): Promis
 
 const DIST = "node_modules/@code-yeongyu/senpi/dist";
 /**
- * The E1 engine (installed revision-8 build, read only) cloned into `temp` with the candidate manifest's patches from `root` applied by
+ * The E2 engine (the 5.1.79 revision-1 build, read only) cloned into `temp` with the candidate manifest's patches from `root` applied by
  * `src`'s applier. The baseline patched hashes and the candidate's original hashes are checked; the patched hashes are not, so a mutated
  * t05 patch is judged by behavior (the candidate's patched hashes are checked by the unit test through buildEngineClone).
  */
 async function buildEngine(src: string, root: string, temp: string): Promise<Engine> {
 	const { manifestOf, verifyHashes } = await import(join(src, "engine/install.ts")) as typeof import("../../src/engine/install.ts");
 	const { applyPatch } = await import(join(src, "engine/apply-patch.ts")) as typeof import("../../src/engine/apply-patch.ts");
-	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? join(homedir(), ".zigmini/omo/5.1.51-zgw.8");
+	const source = process.env.AGENT_TOOL_ENGINE_SOURCE ?? contractEngineRoot();
+	// The baseline's engine version names the manifest the gateway's manifest reader checks.
+	const version = (JSON.parse(readFileSync(join(root, "test/fixtures/agent-isolation-baseline.manifest.json"), "utf8")) as { upstream: { omo: string } }).upstream.omo;
 	const manifest = (name: string) => {
 		const dir = join(temp, `manifest-${name}`);
 		mkdirSync(dir);
-		writeFileSync(join(dir, "omo-5.1.51-gateway-port.manifest.json"), readFileSync(join(root, `test/fixtures/agent-isolation-${name}.manifest.json`)));
-		const read = manifestOf("5.1.51", dir);
+		writeFileSync(join(dir, `omo-${version}-gateway-port.manifest.json`), readFileSync(join(root, `test/fixtures/agent-isolation-${name}.manifest.json`)));
+		const read = manifestOf(version, dir);
 		if (!read) throw new Error(`t05_manifest_empty:${name}`);
 		return read;
 	};
@@ -599,8 +602,12 @@ function mcpExtension(e: Engine, bus: ReturnType<Engine["bus"]["createEventBus"]
 	const handlers = new Map<string, ((event: unknown, ctx: unknown) => unknown)[]>();
 	e.mcp.createMcpExtension(service, true)({ events: bus, registerCommand: noop, registerEntryRenderer: noop,
 		on: (event: string, handler: (event: unknown, ctx: unknown) => unknown) => { handlers.set(event, [...handlers.get(event) ?? [], handler]); } });
+	// E2 (5.1.79): the extension keeps its skill reveal state per execution scope, keyed by the session's own sessionManager object
+	// (mcp/index.js contextKey), so each session keeps one sessionManager across its events as the engine does.
+	const managers = new Map<string, { getSessionId(): string }>();
+	const managerOf = (sessionId: string) => managers.get(sessionId) ?? managers.set(sessionId, { getSessionId: () => sessionId }).get(sessionId)!;
 	const emit = async (event: string, data: unknown, sessionId: string) => {
-		for (const handler of handlers.get(event) ?? []) await handler(data, { hasUI: false, ui: undefined, sessionManager: { getSessionId: () => sessionId } });
+		for (const handler of handlers.get(event) ?? []) await handler(data, { hasUI: false, ui: undefined, sessionManager: managerOf(sessionId) });
 	};
 	return {
 		attached, revealed,
@@ -644,7 +651,7 @@ async function engineSession(m: Modules, f: { readonly home: string; readonly kn
 }
 
 /** Engine regions killed by ENGINE_GUARDS: the '+' lines of the t05 patch (binding intake, MCP discovery, invocation expansion). */
-const PATCH = "host/omo-check/patches/omo-5.1.51-agent-isolation-t05.patch";
+const PATCH = "host/omo-check/patches/omo-5.1.79-agent-isolation-t05.patch";
 export const ENGINE_MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: "+export function skillBindingOf(value) {" },
 	{ file: PATCH, anchor: "+export function boundSkill(binding, skill) {" },

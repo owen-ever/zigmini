@@ -19,7 +19,7 @@ export async function load(_srcDir: string, rootDir: string): Promise<Modules> {
 
 const FIXTURE = "test/fixtures/agent-tool-engine.ts";
 const REAPER = "test/fixtures/agent-tool-engine-reaper.ts";
-const T02_PATCH = "omo-5.1.51-agent-isolation-t02.patch";
+const T02_PATCH = "omo-5.1.79-agent-isolation-t02.patch";
 
 /**
  * Fixture regions killed by GUARDS: the clone's missing-patch and copy refusals, the capability check, the network guard, the
@@ -63,9 +63,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "t06 clone: a candidate patch the baseline already carries is refused before any copy", run: ({ fixture }) => scratch("in-base", (dir) => {
 		const manifest = join(dir, "candidate.json");
-		writeFileSync(manifest, JSON.stringify({ schema: 1, revision: 9, patchRoot: "node_modules", patches: ["omo-5.1.51-rpc-port.patch"],
+		writeFileSync(manifest, JSON.stringify({ schema: 1, revision: 9, patchRoot: "node_modules", patches: ["omo-5.1.79-rpc-port.patch"],
 			files: [{ path: "node_modules/@code-yeongyu/senpi/dist/main.js", originalSha256: "0".repeat(64), patchedSha256: "1".repeat(64) }] }));
-		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.51-rpc-port.patch" });
+		throws(() => fixture.buildEngineClone(dir, fixture.ENGINE_SOURCE, undefined, manifest), { message: "candidate_patch_in_base:omo-5.1.79-rpc-port.patch" });
 		strictEqual(existsSync(join(dir, "engine")), false);
 	}) },
 	{ name: "t06 capability: an engine without the managed binding capability is refused by name", run: ({ fixture }) => {

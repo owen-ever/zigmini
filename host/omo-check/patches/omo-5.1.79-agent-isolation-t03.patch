@@ -1,6 +1,6 @@
 --- a/@code-yeongyu/senpi/dist/core/agent-session.js
 +++ b/@code-yeongyu/senpi/dist/core/agent-session.js
-@@ -1395,6 +1395,12 @@
+@@ -1543,6 +1543,12 @@
          // Held: record the exact call once and end this tool call with one pending result.
          // The native toolCall is not kept open; the host continues the logical work later.
          let pending = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
@@ -13,7 +13,7 @@
          if (pending === undefined) {
              const { requestId } = requestExternalToolStart(this.sessionManager, call);
              const data = { operationId, requestId, toolName: toolCall.name, toolCallId: toolCall.id, input: args, path: call.path, ...(call.identity === undefined ? {} : { identity: call.identity }) };
-@@ -1410,6 +1416,73 @@
+@@ -1558,6 +1564,73 @@
          return this.sessionManager
              .getEntries()
              .find((entry) => entry.type === "custom" && entry.customType === customType && entry.data?.[field] === key);
@@ -87,7 +87,7 @@
      }
      /**
       * Run a held operation exactly once through the common tool pipeline (preflight included).
-@@ -1418,6 +1491,14 @@
+@@ -1566,6 +1639,14 @@
       */
      async executeAgentToolOperation(operationId, options = {}) {
          const stored = this._findAgentToolEntry(AGENT_TOOL_RESULT_ENTRY, operationId);
@@ -102,7 +102,7 @@
          if (stored !== undefined)
              return { operationId, executed: false, state: stored.data.isError ? "failed" : "succeeded", result: stored.data.result };
          const operation = this._findAgentToolEntry(AGENT_TOOL_OPERATION_ENTRY, operationId);
-@@ -1457,31 +1538,38 @@
+@@ -1605,31 +1686,38 @@
          }
      }
      /**
@@ -155,7 +155,7 @@
          const runner = this._extensionRunner;
 --- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
 +++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
-@@ -1363,11 +1363,22 @@
+@@ -1551,11 +1551,22 @@
                      return error(id, command.type, err instanceof Error ? err.message : String(err));
                  }
              }
@@ -179,7 +179,7 @@
                  }
                  catch (err) {
                      return error(id, command.type, err instanceof Error ? err.message : String(err));
-@@ -1376,16 +1387,26 @@
+@@ -1564,16 +1575,26 @@
              case "zgw.agent_tool_resume": {
                  let accepted;
                  try {
@@ -205,8 +205,8 @@
 +                            continuationId: accepted.continuationId, accepted: true, duplicate: false, ...(accepted.recovered ? { recovered: true } : {}) } } : {}) }
 +                    : frame);
                  const admission = handleClientInput(session, { id, type: "prompt", message: accepted.message,
--                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output, promptCalls });
-+                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output: answer, promptCalls });
+-                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output, promptCalls }, { interactiveUser: false, connectionOrigin: turnOrigin() });
++                    clientInputId: accepted.continuationId, streamingBehavior: "followUp" }, { output: answer, promptCalls }, { interactiveUser: false, connectionOrigin: turnOrigin() });
                  promptCalls.add(admission);
                  void admission.finally(() => promptCalls.delete(admission));
                  return undefined;

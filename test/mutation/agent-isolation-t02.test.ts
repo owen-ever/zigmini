@@ -6,8 +6,8 @@ import { ENGINE_MUTATION_REGIONS, HUB_MUTATION_REGIONS, MUTATION_REGIONS } from 
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Three suites, each with its own guards and control: the gateway policy boundary, the Hub gate and stale-open re-check, and the
-// t02 engine patch. An engine mutant changes one '+' line of host/omo-check/patches/omo-5.1.51-agent-isolation-t02.patch; the
-// engine guards apply that patch to the E1 dispatch.js (AGENT_TOOL_ENGINE_SOURCE, read only) with the gateway's applier.
+// t02 engine patch. An engine mutant changes one '+' line of host/omo-check/patches/omo-5.1.79-agent-isolation-t02.patch; the
+// engine guards apply that patch to the E2 dispatch.js (AGENT_TOOL_ENGINE_SOURCE, read only) with the gateway's applier.
 
 const MODULE = join(import.meta.dir, "../unit/agent-isolation-t02.guards.ts");
 const SUITES: readonly { readonly name: string; readonly regions: readonly MutationRegion[]; readonly spec: GuardSpec; readonly count: number }[] = [
@@ -46,7 +46,7 @@ test("agent isolation todo 2 guards kill a seeded sample of code mutants of the 
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-isolation-t02-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 2: src/agent/tool-delivery.ts, src/agent/tool-permissions.ts, host/omo-bridge/agent-control.ts (GUARDS); src/hub.ts gate, bind sequence and stale-open re-check (HUB_GUARDS); omo-5.1.51-agent-isolation-t02.patch dispatch.js decisions (ENGINE_GUARDS)",
+	writeFileSync(file, `${JSON.stringify({ target: "agent isolation todo 2: src/agent/tool-delivery.ts, src/agent/tool-permissions.ts, host/omo-bridge/agent-control.ts (GUARDS); src/hub.ts gate, bind sequence and stale-open re-check (HUB_GUARDS); omo-5.1.79-agent-isolation-t02.patch dispatch.js decisions (ENGINE_GUARDS)",
 		seed, counts, excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
