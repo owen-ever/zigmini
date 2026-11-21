@@ -212,6 +212,7 @@
 | 407 | [정리 기능의 worktree 후보가 오래된 로컬 `dev`로 머지 여부를 판정해, 머지된 worktree를 후보에서 놓침](#407-정리-기능의-worktree-후보가-오래된-로컬-dev로-머지-여부를-판정해-머지된-worktree를-후보에서-놓침) | 미착수 | 미정 | 미배정 |
 | 408 | [agent-api 변이 시험이 시드 182126570에서 src/agent/api.ts:376 `startManaged` 호출 삭제 변이를 잡지 못함](#408-agent-api-변이-시험이-시드-182126570에서-srcagentapits376-startmanaged-호출-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 409 | [release-publish 변이 시험이 시드 1799106881에서 scripts/release-publish.ts:242 릴리스 게이트 반환 삭제 변이를 잡지 못함](#409-release-publish-변이-시험이-시드-1799106881에서-scriptsrelease-publishts242-릴리스-게이트-반환-삭제-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 412 | [main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜](#412-main-세션이-첫-메시지-전에-다시-열리면-모델이-엔진-기본값gpt-6-astra으로-바뀜) | 미착수 | 미정 | 미배정 |
 
 ### 278. CI의 hash-only 보안 기준 설정을 보안검사 코드가 읽지 않아 시험 15건이 실패함
 
@@ -571,6 +572,48 @@
 - **영향 범위:** 시험 도구만입니다. 시드에 따라 dev 머지 전 뮤테이션 검사가 실패합니다. 작업 `2ccd3e47`은 이 파일을 바꾸지 않았습니다.
 - **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
 - **근거:** 깨끗한 origin/dev `367a1562`에서 `ZGW_MUTATION_SEED=1799106881`로 같은 결과(19/20, 같은 변이)를 재현했습니다(확인됨, 작업 `2ccd3e47`).
+
+### 412. main 세션이 첫 메시지 전에 다시 열리면 모델이 엔진 기본값(GPT-6 Astra)으로 바뀜
+
+- **발견:** 2026-11-21 12:10 KST. 운영자가 main에 메시지를 보내자 "Error: You have hit your ChatGPT usage limit (prolite plan) ... Try again in ~976 min." 오류가 떴습니다. 운영자 원문: "이거 왜 또 뜨냐? 지피티 모델 선택해둔것도 없는데?" / "아니 메인세션에서 내가 메시지 보낼때 뜨던거다" / "모델이 어느순간 바뀐거지". 조사 작업 `a9c691d0`.
+- **증상(확인됨, 세션 기록):** 세션 `zgw-main-20261120T214557Z-90211724.jsonl`(id `01a1faec-…`)의 순서입니다. 시각은 UTC입니다.
+  - 2줄 `2026-11-20T21:45:57.958Z`: 세션 생성. `model_change` anthropic-subscription/claude-opus-5-5. 1~5줄에 메시지는 없습니다.
+  - 6줄 `2026-11-21T03:10:43.408Z`: `model_change` chatgpt-subscription/gpt-6-astra. `source`·`actor` 필드가 없습니다(엔진이 직접 쓴 줄). 같은 시각 8줄 `pi-rules.scan` reason `resume`.
+  - 18줄 `03:10:45Z`: 운영자 메시지에 대한 응답을 gpt-6-astra로 시도했고 ChatGPT 한도 오류로 실패했습니다(`stopReason: error`).
+  - 23줄 `03:13:09Z` gpt-6.1-terra, 24줄 `03:13:13Z` claude-opus-5-5. 두 줄 모두 `source: extension`, `actor`는 게이트웨이의 `host/omo-bridge/model-control.ts`입니다.
+- **원인 1(확인됨, 코드와 재현): 엔진은 메시지가 없는 세션 파일을 다시 열 때 파일의 모델을 복원하지 않고 기본 설정 모델을 씁니다.**
+  - 엔진 `@code-yeongyu/senpi/dist/core/sdk.js`(5.1.51-zgw.8)의 `createAgentSession`입니다.
+  - `:123-124`: `hasExistingSession = existingSession.messages.length > 0`. `model_change` 줄만 있는 파일은 "기존 세션 아님"이 됩니다.
+  - `:145-156`: 파일의 모델 복원은 `hasExistingSession`이 참일 때만 합니다.
+  - `:157-166`: 아니면 `findInitialModel`이 설정 기본값(`settingsManager.getDefaultProvider()`/`getDefaultModel()`)을 고릅니다. 지금 `~/.omo/agent/settings.json`은 `defaultProvider: chatgpt-subscription`, `defaultModel: gpt-6-astra`입니다(파일 수정 2026-11-06).
+  - `:488-493`: 새 세션으로 보고 `model_change`(기본값)와 `thinking_level_change`를 덧붙입니다. 운영 6·7줄과 모양이 같습니다.
+  - 엔진 `dist/modes/rpc/session-registry-opening.js:14-32`: 파일이 있으면 재개(`resume`)로 열고, `open_session` 요청의 생성 모델(`creationModel`)을 버립니다. 그래서 게이트웨이가 넘기는 저장 모델도 쓰이지 않습니다.
+  - `omo.jsonc`의 `model_profile`은 이 경로의 원인이 아닙니다. `omo-ai/plugin/extensions/omo.js`의 model-profile 확장은 `session_start` reason이 `startup`·`new`일 때만 동작하고 `resume`에서는 돌지 않습니다. 6줄에 확장 `actor`가 없는 것과도 맞습니다.
+- **원인 2(확인됨, 코드): 게이트웨이는 main 세션을 다시 연 뒤 저장된 모델을 다시 적용하지 않습니다.**
+  - `src/hub.ts:3869`(dev `f542e03d`): `openSession`은 저장 모델(`conversationModel ?? savedModel`)을 `open_session`의 생성 기본값으로만 넘깁니다. `:3900` 주석대로 파일이 있으면 엔진이 이 값을 무시합니다.
+  - `src/hub.ts:4063-4072`: 연 뒤 `zgw.set_model`로 맞추는 조건은 "여는 동안 저장 모델이 바뀜", "다시 연 대화별 선택", "전역 따르기 1회"뿐입니다. main(`agent` 없음)은 `reopened`가 거짓이라 다시 열려도 저장 모델을 적용하지 않습니다.
+- **재현(확인됨, 2026-11-21 KST):** 계약 시험 harness(격리 홈, 가짜 모델 서버, 격리 브리지)와 운영과 같은 엔진 `5.1.51-zgw.8`로 실행했습니다. 실제 모델 호출은 없습니다. 설정 기본값은 `fake/fake-1`, 게이트웨이처럼 `open_session`에 생성 모델 `fake/fake-2`를 넘겼습니다.
+  - 메시지 0개 세션: 생성 직후 `fake-2` → `close_session` → 같은 파일을 같은 요청으로 다시 열기 → `fake-1`. 파일에 `model_change fake/fake-1`이 덧붙었습니다.
+  - 메시지 2개 세션(같은 순서): 다시 열어도 `fake-2`를 유지했고 `model_change`가 늘지 않았습니다.
+  - 엔진 함수만 부른 별도 확인(`createAgentSession`에 메시지 0개·2개 파일)도 같은 결과였습니다. 재현 스크립트는 임시 폴더에서 돌리고 커밋하지 않았습니다.
+- **이번 일이 생긴 흐름:**
+  - 확인됨: 이 세션은 "6시간을 넘겨 쉬는 중" 사유의 회전으로 생겼습니다(15줄의 게이트웨이 알림). 이전 세션 파일의 마지막 기록(`21:45:56.978Z`) 약 0.5초 뒤에 새 파일이 생겼고, 그 뒤 5시간 25분 동안 메시지가 없었습니다. 어느 코드가 회전 직후 새 세션을 열었는지는 확인하지 않았습니다.
+  - 추정: 쉬는 동안 엔진이 세션 실행을 내렸고, 운영자 메시지 때 같은 파일을 다시 열었습니다. 근거는 main 세션을 맡는 엔진 호스트 프로세스(`host-lifecycle.js`, `cli-main.js --multi-session`)의 시작 시각이 `2026-11-21 12:10:43 KST`(`03:10:43Z`)로 6줄과 같은 초라는 것뿐입니다(`ps` 시작 시각, 한 번의 시각 일치). 브리지는 `2026-11-21 00:05:46 KST`부터 그대로였습니다.
+  - 03:13의 두 변경 주체: 세션 기록의 `actor`가 게이트웨이 `model-control.ts`의 `zgw.set_model`입니다(확인됨). main 세션에 이 요청을 보내는 곳은 `PUT /api/model` → `hub.setModel`(`src/main.ts:1077-1086`, `src/hub.ts:1295-1320`)뿐이고, 연 직후 동기화(`src/hub.ts:4065`)는 그 시각에 세션을 새로 열지 않아 해당하지 않습니다. 그래서 앱·웹의 모델 선택 화면 조작으로 추정합니다. 게이트웨이 로그에는 요청 시각 기록이 없어 누가 눌렀는지는 확인하지 못했습니다.
+- **영향 범위:**
+  - 확인됨: main. 회전 뒤 첫 메시지 전에 엔진이 세션을 다시 열면, 화면의 모델 선택(저장 모델)과 관계없이 엔진 기본값(지금 GPT-6 Astra)으로 응답합니다. 그 모델의 한도가 차 있으면 첫 메시지가 실패합니다. "쉬는 중" 회전은 사유상 새 세션도 오래 쉬기 쉬워 다시 생길 가능성이 큽니다.
+  - 추정(코드 읽기): 지정 모델이 있는 등록 에이전트 대화도 같습니다(`src/hub.ts:4065`가 지정 모델은 다시 적용하지 않음). 작업 세션도 첫 지시 전에 다시 열리면 같습니다(305번: `src/work.ts`가 모델을 첫 생성에만 적용). 작업은 생성과 동시에 지시를 받으므로 드뭅니다.
+  - 메시지가 한 번이라도 오간 세션은 해당하지 않습니다(재현 확인).
+- **관련 항목과의 차이:** 325번(하위 작업 재개 때 범주 대체 체인이 유료 모델을 고름), 56번(작업 세션이 생성 때 모델을 계속 씀), 305번(작업 세션 모델이 생성 때만 정해짐)과 원인이 다릅니다. 56번 "관련 잔여 사항"의 `settings.json` `defaultModel` 값(claude-opus-5-5)은 지금 gpt-6-astra입니다.
+- **고칠 방향 후보(미결정):**
+  1. 게이트웨이: main과 전역 모델을 따르는 대화는 다시 연 뒤에도 현재 모델과 저장 모델을 비교하고, 다르면 `zgw.set_model`로 맞춥니다(`src/hub.ts:4063-4072` 조건 확장). 엔진을 바꾸지 않고 막을 수 있습니다. 지정 모델 에이전트도 같은 방식으로 지정 모델을 다시 적용합니다.
+  2. 엔진 패치(`host/omo-check/patches`): `sdk.js`가 메시지가 없어도 파일에 `model_change`가 있으면 그 모델을 복원하게 합니다. 상류(senpi)에 보고할 후보입니다.
+  3. 회전 때 새 세션을 첫 메시지 전까지 열지 않습니다. 회전 흐름 전체에 영향이 커서 검토가 필요합니다.
+  4. 설정 정리: `~/.omo/agent/settings.json`의 기본값과 `~/.omo/omo.jsonc`의 `model_profile`을 운영 의도에 맞춥니다. 운영자 결정 사항이고, 기본값이 바뀔 뿐 원인 수정은 아닙니다.
+  - 엔진 `5.1.79`(작업 `383c012a`)에서 같은 동작인지는 확인하지 않았습니다.
+- **담당 / 예정 버전 / 상태:** 미배정 / 미정 / 미착수.
+- **근거:** 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-main-20261120T214557Z-90211724.jsonl` 2·6·8·18·23·24줄. 엔진 `~/.zigmini/omo/5.1.51-zgw.8`의 `@code-yeongyu/senpi/dist/core/sdk.js:123-166,488-493`, `dist/modes/rpc/session-registry-opening.js:14-32`, `omo-ai/plugin/extensions/omo.js`의 model-profile 확장(`session_start` reason 조건). 게이트웨이 `src/hub.ts:1295-1320,3869,3900,4063-4072`, `src/main.ts:1077-1086`, `host/omo-bridge/model-control.ts:25`(dev `f542e03d`, 운영 1.1.2-beta와 같은 줄). 엔진 호스트 프로세스 시작 시각(`ps`, 2026-11-21 12:15 KST 무렵 확인). 재현은 작업 `a9c691d0`.
+
 ### 390. agent-tool-web 변이 시험이 시드 809269868에서 web/decisions.js 조건 변이를 잡지 못함
 
 - **발견:** 2026-11-20 KST, 작업 `d554746c`(개선 357)의 dev 머지 전 전체 `bun run test:mutation`.
