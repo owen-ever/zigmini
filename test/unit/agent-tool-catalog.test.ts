@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import * as adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import * as catalog from "../../src/agent/tool-catalog.ts";
+import * as delivery from "../../src/agent/tool-delivery.ts";
 import { GUARDS as T01_GUARDS, gatewayTool, harness, inRegistry, mcpTool, real } from "./agent-isolation-t01.guards.ts";
 import { GUARDS } from "./agent-tool-catalog.guards.ts";
 import { disposeSetups } from "./agent-tool-adapters.guards.ts";
@@ -8,7 +9,7 @@ import { disposeSetups } from "./agent-tool-adapters.guards.ts";
 afterAll(disposeSetups);
 
 for (const guard of GUARDS) test(`agent tool catalog guard: ${guard.name}`, () => guard.run(catalog));
-for (const guard of T01_GUARDS) test(`agent isolation guard: ${guard.name}`, () => guard.run({ adapters, catalog }));
+for (const guard of T01_GUARDS) test(`agent isolation guard: ${guard.name}`, () => guard.run({ adapters, catalog, delivery }));
 
 const CATALOG_83 = [
 	"read", "grep", "find", "glob", "ls", "edit", "write", "apply_patch", "bash", "powershell", "eval",
@@ -186,14 +187,16 @@ const AUDITED_93: readonly [string, string, string, string, readonly string[]][]
 ];
 
 /**
- * The registration each audited tool has: the real E1 registration (agent-isolation-t01.registry.json, checked against a live
- * engine by test/contract/agent-tool-registry.contract.test.ts) for the 82 names E1 registers; for the 11 it does not, the
- * shape their registrar gives them (gateway bridge files with -e; the MCP extension's resource and proxy tools; the
- * websearch extension's internal Exa provider name).
+ * The registration each audited tool has: the real E2 registration (agent-isolation-t01.registry.json, checked against a live
+ * engine by test/contract/agent-tool-registry.contract.test.ts) for the 78 names E2 registers; for the 11 the engine registry never
+ * lists, the shape their registrar gives them (gateway bridge files with -e; the MCP extension's resource and proxy tools; the
+ * websearch extension's internal Exa provider name); for the 4 that 5.1.79 no longer registers, the omo-ai plugin registration
+ * they had on E1.
  */
 const registered = (name: string, owner: string) => {
 	if (inRegistry(name)) return real(name);
-	if (owner === "gateway/gateway") return gatewayTool({ adapters, catalog }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
+	if (NOT_PROVIDED_5179.includes(name)) return harness(name, { type: "object" }, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string);
+	if (owner === "gateway/gateway") return gatewayTool({ adapters, catalog, delivery }, name, { type: "object" }, name === "zgw_work_report" ? "task-control.ts" : "agent-control.ts");
 	if (owner.startsWith("mcp/")) {
 		const row = catalog.CATALOG.find((entry) => entry.exposedName === name)!;
 		return mcpTool(row.ownerId, row.originalName);
@@ -201,24 +204,60 @@ const registered = (name: string, owner: string) => {
 	return harness(name, { type: "object" }, name === "web_search_exa" ? "<builtin:websearch>" : "<builtin:mcp>");
 };
 
-/** The audited names E1 does not register in an isolated session (the rest of the 93 come from its real registry). */
-const NOT_IN_E1 = ["mcp_list_resources", "mcp_read_resource", "web_search_exa", "mcp", "zgw_work_report", "zgw_agent_history_search", "zgw_attachment_read",
+/** The audited names the engine registry does not list in an isolated session, on E1 and E2 alike (the gateway, MCP and websearch registrars). */
+const NOT_IN_ENGINE_REGISTRY = ["mcp_list_resources", "mcp_read_resource", "web_search_exa", "mcp", "zgw_work_report", "zgw_agent_history_search", "zgw_attachment_read",
 	"zgw_aside", "zgw_tool_catalog", "zgw_tool_request", "zgw_tool_status"];
+/** T054-T057: audited, registered by E1, not provided by 5.1.79 (operator decision 2026-11-21, command_seq 64). */
+const NOT_PROVIDED_5179 = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
 
 test("T01-H: all 93 audited declarations registered from their real origins match the audit's name, owner, class, adapter and operations", () => {
 	expect(AUDITED_93.length).toBe(93);
-	expect(AUDITED_93.filter(([name]) => !inRegistry(name)).map(([name]) => name)).toEqual(NOT_IN_E1);
+	expect(AUDITED_93.filter(([name]) => !inRegistry(name)).map(([name]) => name)).toEqual([...NOT_PROVIDED_5179, ...NOT_IN_ENGINE_REGISTRY]);
+	expect(catalog.NOT_PROVIDED_TOOLS).toEqual(NOT_PROVIDED_5179);
 	const seen = new Set<string>();
 	for (const [name, owner, kind, adapter, operations] of AUDITED_93) {
 		const info = registered(name, owner);
 		const d = catalog.describeTool(catalog.registrationOf(info));
 		expect({ name, owner: `${d.key.sourceKind}/${d.key.ownerId}`, kind: d.kind as string, adapter: d.restrictionAdapter as string, operations: d.operations, opaque: d.opaque })
 			.toEqual({ name, owner, kind, adapter, operations, opaque: false });
+		expect(d.availability === "not_provided").toBe(NOT_PROVIDED_5179.includes(name));
 		seen.add(name);
 	}
 	const contract = catalog.toolContract();
-	expect(contract.filter((row) => !seen.has(row.name)).map((row) => [row.name, row.route])).toEqual([["zgw_merge", "role_only"]]);
+	expect(contract.filter((row) => !seen.has(row.name)).map((row) => [row.name, row.route]))
+		.toEqual([["thread_close", "adapter"], ["thread_archive", "adapter"], ["js_kernel_guard", "role_only"], ["zgw_merge", "role_only"]]);
 	for (const row of contract) expect(["adapter", "proxy", "role_only", "not_grantable"]).toContain(row.route);
+});
+
+// T094-T096 of the crosswalk: the tools OMO 5.1.79 adds (operator decision 2026-11-21, command_seq 64), with their audit-style class.
+const NEW_IN_5179: readonly [string, string, string, string, string, readonly string[]][] = [
+	["T094", "thread_close", "builtin/engine", "session", "owned_thread", ["control_owned"]],
+	["T095", "thread_archive", "builtin/engine", "session", "owned_thread", ["control_owned"]],
+	["T096", "js_kernel_guard", "builtin/engine", "exec", "role_only", ["execute"]],
+];
+
+test("T01-H 5.1.79: each of the 96 rows (93 audited + 3 new) is one route, an intended role or provider prohibition, or not provided by 5.1.79", () => {
+	const contract = catalog.toolContract();
+	const outcome: Record<string, string> = {};
+	for (const [, name, owner, kind, adapter, operations] of NEW_IN_5179) {
+		const d = catalog.describeTool(catalog.registrationOf(real(name)));
+		expect({ name, owner: `${d.key.sourceKind}/${d.key.ownerId}`, kind: d.kind as string, adapter: d.restrictionAdapter as string, operations: d.operations, opaque: d.opaque,
+			availability: d.availability }).toEqual({ name, owner, kind, adapter, operations, opaque: false, availability: "registered" });
+	}
+	for (const name of [...AUDITED_93.map(([audited]) => audited), ...NEW_IN_5179.map(([, added]) => added)]) {
+		const rows = contract.filter((row) => row.name === name);
+		expect(rows.length).toBe(1);
+		const row = rows[0]!;
+		outcome[name] = row.availability === "not_provided" ? "not_provided" : row.route === "role_only" || row.route === "not_grantable" ? "prohibited" : "route";
+	}
+	expect(Object.keys(outcome).length).toBe(96);
+	const by = (value: string) => Object.entries(outcome).filter(([, kind]) => kind === value).map(([name]) => name);
+	expect(by("not_provided")).toEqual(NOT_PROVIDED_5179);
+	expect(by("prohibited")).toEqual(["web_search_exa", "zgw_work_report", "js_kernel_guard"]);
+	expect(by("route").length).toBe(89);
+	// The new session tools are grantable through their adapter route, which is not ready until todo 16; the role tool is never requestable.
+	expect(contract.filter((row) => ["thread_close", "thread_archive", "js_kernel_guard"].includes(row.name)).map((row) => [row.name, row.route, row.adapterReady, row.requestable]))
+		.toEqual([["thread_close", "adapter", false, false], ["thread_archive", "adapter", false, false], ["js_kernel_guard", "role_only", true, false]]);
 });
 
 test("T01-H: conditional x_search and provider-native transforms are separate capabilities, never one of the 93", () => {

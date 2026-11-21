@@ -2,6 +2,7 @@ import { deepStrictEqual, notStrictEqual, ok, rejects, strictEqual } from "node:
 import { join } from "node:path";
 import type * as Adapters from "../../host/omo-bridge/agent-tool-adapters.ts";
 import type * as Catalog from "../../src/agent/tool-catalog.ts";
+import type * as Delivery from "../../src/agent/tool-delivery.ts";
 import type { AgentAccessView, ToolGrant } from "../../src/agent/tool-permission-types.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { setup } from "./agent-tool-adapters.guards.ts";
@@ -10,12 +11,13 @@ import REGISTRY from "./agent-isolation-t01.registry.json";
 // Mutation guards for plan agent-isolation-review-20261114 todo 1 (real registration identity and the 93-tool contract).
 // Both modules are parameters so the mutation run can load mutated copies of src/ and host/omo-bridge/. Every guard
 // builds its registrations the way the engine registry reports them and goes through registrationOf, never a hand-made
-// key. The shapes come from agent-isolation-t01.registry.json: a real AgentSession.getAllTools() dump of engine E1
-// (5.1.51-zgw.8), which test/contract/agent-tool-registry.contract.test.ts checks against a live engine.
-export interface Modules { readonly adapters: typeof Adapters; readonly catalog: typeof Catalog }
+// key. The shapes come from agent-isolation-t01.registry.json: a real AgentSession.getAllTools() dump of engine E2
+// (OMO 5.1.79-zgw), which test/contract/agent-tool-registry.contract.test.ts checks against a live engine.
+export interface Modules { readonly adapters: typeof Adapters; readonly catalog: typeof Catalog; readonly delivery: typeof Delivery }
 
 const CATALOG = "src/agent/tool-catalog.ts";
 const ADAPTERS = "host/omo-bridge/agent-tool-adapters.ts";
+const DELIVERY = "src/agent/tool-delivery.ts";
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CATALOG, anchor: "export function registrationOf(" },
 	{ file: CATALOG, anchor: "function mcpOperation(" },
@@ -29,20 +31,27 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: CATALOG, anchor: "export function toolContract(" },
 	// Its signature opens and closes a brace on the first line, so the span is explicit.
 	{ file: CATALOG, anchor: "export function heldToolRequest(", lines: 11 },
+	// Operator decision 2026-11-21 (command_seq 64): the not-provided rows, the adapter readiness of owned_thread and their adapter case.
+	{ file: CATALOG, anchor: "\t\tnames.map((name) => NOT_PROVIDED_TOOLS.includes(name)", lines: 3 },
+	{ file: CATALOG, anchor: "const adapterReadyOf = ", lines: 2 },
 	{ file: ADAPTERS, anchor: "\t\t\tcase \"browser_target\":", lines: 3 },
+	{ file: ADAPTERS, anchor: "\t\t\tcase \"relocation_target\":", lines: 4 },
+	// Attempt 2: the gate the engine honours (which grants reach the engine policy).
+	{ file: CATALOG, anchor: "export function policyExclusion(" },
+	{ file: DELIVERY, anchor: "const usable = (view: AgentAccessView, grant: GrantView, agentId: string) =>", lines: 3 },
 ];
 
 /** A registration as the engine reports it: every getAllTools key plus, when the engine has one, the dispatch identity. */
 export type Info = Catalog.EngineToolInfo & Readonly<Record<string, unknown>>;
 type SourceInfo = NonNullable<Catalog.EngineToolInfo["sourceInfo"]>;
 interface RegistryRow { readonly name: string; readonly label: string; readonly exposure: string; readonly sourceInfo: Readonly<Record<string, string | undefined>>;
-	readonly identity?: { readonly operation: string } }
+	readonly identity?: { readonly operation: string }; readonly displayKeys?: readonly string[] }
 const ROWS: readonly RegistryRow[] = REGISTRY.tools;
 const OBJECT = { type: "object", properties: { path: { type: "string" } } };
 /** Where the guards install the engine (the dump's `<engine>`); another root is a reinstall of the same engine. */
-export const ENGINE_ROOT = "/opt/e/5.1.51-zgw.8";
+export const ENGINE_ROOT = "/opt/e/5.1.79-zgw";
 
-/** A ToolInfo with exactly the keys AgentSession.getAllTools reports (core/agent-session.js getAllTools in E1). */
+/** A ToolInfo with exactly the keys every tool of AgentSession.getAllTools has (core/agent-session.js getAllTools; display-only keys left out). */
 const toolInfo = (name: string, parameters: unknown, sourceInfo: SourceInfo, label: string, exposure: string, identity?: { operation: string }): Info => {
 	const info: Record<string, unknown> = { name, label, description: `${label} tool`, parameters, promptGuidelines: undefined, kernelPrelude: undefined,
 		permissionParser: undefined, sourceInfo, exposure, searchText: name, searchKeywords: [], searchGroup: undefined, allowLazyActivation: false };
@@ -52,12 +61,12 @@ const toolInfo = (name: string, parameters: unknown, sourceInfo: SourceInfo, lab
 const rooted = (sourceInfo: RegistryRow["sourceInfo"], root: string): SourceInfo =>
 	Object.fromEntries(Object.entries(sourceInfo).flatMap(([key, value]) => (value === undefined ? [] : [[key, value.replace("<engine>", root)]])));
 
-/** True when the E1 registry registered this name (the rest of the catalog is registered by the gateway or only under conditions). */
+/** True when the E2 registry registered this name (the rest of the catalog is registered by the gateway, only under conditions, or no longer). */
 export const inRegistry = (name: string) => ROWS.some((row) => row.name === name);
-/** The real E1 registration of a name, installed at `root`, with its dispatch identity when the engine has one. */
+/** The real E2 registration of a name, installed at `root`, with its dispatch identity when the engine has one. */
 export const real = (name: string, parameters: unknown = OBJECT, root = ENGINE_ROOT): Info => {
 	const row = ROWS.find((entry) => entry.name === name);
-	if (!row) throw new Error(`not_in_e1_registry:${name}`);
+	if (!row) throw new Error(`not_in_e2_registry:${name}`);
 	return toolInfo(name, parameters, rooted(row.sourceInfo, root), row.label, row.exposure, row.identity);
 };
 /**
@@ -97,8 +106,13 @@ const grantOf = (m: Modules, info: Info, operations: readonly string[], extra: P
 const reason = (outcome: Adapters.AdapterOutcome) => (outcome.decision === "allow" ? "allow" : outcome.reason);
 const denied = (r: string) => (error: unknown) => (error as { reason?: string }).reason === r;
 
-/** Tools whose class has no enforcing adapter yet: they deny with adapter_not_ready instead of looking banned or granted. */
-export const NOT_READY = ["computer", "omo_browser_bridge", "omo_desktop_toolkit", "list_relocation_targets", "relocate_session"];
+/**
+ * Tools whose class has no enforcing adapter yet: they deny with adapter_not_ready instead of looking banned or granted.
+ * thread_close and thread_archive are grantable, but stay here until todo 16 adds the owned-thread check.
+ */
+export const NOT_READY = ["computer", "omo_browser_bridge", "omo_desktop_toolkit", "list_relocation_targets", "relocate_session", "thread_close", "thread_archive"];
+/** The registration the omo-ai plugin gave a tool on E1, for a name E2 no longer registers (the plugin's real path and root). */
+const formerPlugin = (name: string): Info => harness(name, OBJECT, real("task").sourceInfo!.path as string, real("task").sourceInfo!.baseDir as string);
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "T01 identity: the winning registration's source decides the key; a name never borrows another owner's identity", run: (m) => {
@@ -312,14 +326,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(runs, 5);
 		ok(!("consumeTicket" in s.ctx([])));
 	} },
-	{ name: "T01 routes: every audited tool and zgw_merge maps to exactly one route; unready classes deny with zero effect", run: async (m) => {
+	{ name: "T01 routes: every audited tool, the 5.1.79 additions and zgw_merge map to exactly one route; unready classes deny with zero effect", run: async (m) => {
 		const c = m.catalog;
 		const contract = c.toolContract();
-		strictEqual(contract.length, 94);
-		strictEqual(new Set(contract.map((row) => row.name)).size, 94);
+		strictEqual(contract.length, 97);
+		strictEqual(new Set(contract.map((row) => row.name)).size, 97);
 		const routes = Object.fromEntries(contract.map((row) => [row.name, row.route]));
-		deepStrictEqual([routes.zgw_work_report, routes.zgw_merge, routes.web_search_exa, routes.mcp, routes.read, routes.computer],
-			["role_only", "role_only", "not_grantable", "proxy", "adapter", "adapter"]);
+		deepStrictEqual([routes.zgw_work_report, routes.zgw_merge, routes.web_search_exa, routes.mcp, routes.read, routes.computer, routes.thread_close, routes.thread_archive,
+			routes.js_kernel_guard, routes.thread_bind], ["role_only", "role_only", "not_grantable", "proxy", "adapter", "adapter", "adapter", "adapter", "role_only", "not_grantable"]);
 		deepStrictEqual(contract.filter((row) => row.route === "adapter" && !row.adapterReady).map((row) => row.name).sort(), [...NOT_READY].sort());
 		deepStrictEqual(contract.filter((row) => row.requestable).map((row) => row.name).sort(), c.AGENT_TOOLS.map((row) => row.name).sort());
 		const s = setup(m);
@@ -331,6 +345,120 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await rejects(s.adapters.run(ctx, { tool: c.registrationOf(info), operation: d.operations[0]!, args: { target: "x" } }, async () => { runs++; }), denied("adapter_not_ready"), name);
 		}
 		strictEqual(reason(s.adapters.authorize(s.ctx([]), { tool: c.registrationOf(gatewayTool(m, "zgw_aside", c.ASIDE_PARAMETERS)), operation: "read", args: {} })), "adapter_elsewhere");
+		strictEqual(runs, 0);
+	} },
+	{ name: "T01 5.1.79 absent: thread_bind, thread_unbind, thread_rebind and thread_bindings are not provided, never grantable and run nothing", run: async (m) => {
+		const c = m.catalog;
+		const absent = ["thread_bind", "thread_unbind", "thread_rebind", "thread_bindings"];
+		deepStrictEqual(c.NOT_PROVIDED_TOOLS, absent);
+		deepStrictEqual(absent.filter(inRegistry), []);
+		const contract = c.toolContract();
+		deepStrictEqual(contract.filter((row) => row.availability === "not_provided").map((row) => [row.name, row.route, row.adapterReady, row.requestable]),
+			absent.map((name) => [name, "not_grantable", false, false]));
+		const s = setup(m);
+		let runs = 0;
+		for (const name of absent) {
+			// The same identity registered again (the omo-ai plugin, as on E1) keeps its audited class but is never granted or run.
+			const info = formerPlugin(name);
+			const d = c.describeTool(c.registrationOf(info));
+			deepStrictEqual([d.key.sourceKind, d.key.ownerId, d.kind, d.restrictionAdapter, d.availability, d.grantable, d.adapterReady, d.opaque],
+				["builtin", "engine", "session", "owned_session", "not_provided", false, false, false], name);
+			const g = grantOf(m, info, ["control_owned"]);
+			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: g, access: open, operation: "control_owned", role: "agent" }), { decision: "deny", reason: "not_grantable" }, name);
+			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: null, access: open, operation: "control_owned", role: "work" }), { decision: "deny", reason: "not_grantable" }, name);
+			deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
+				{ discovered: true, active: true, granted: false, adapterReady: false, runnable: false }, name);
+			const ctx = s.ctx([{ ...g, resources: ["session:thr-1", `session:${name}`] }], { owned: { children: [], sessions: ["thr-1"], execs: [] } });
+			await rejects(s.adapters.run(ctx, { tool: c.registrationOf(info), operation: "control_owned", args: { thread_id: "thr-1" } }, async () => { runs++; }), denied("not_grantable"), name);
+		}
+		strictEqual(runs, 0);
+		// A registered thread tool next to them is untouched: still granted and run through its owned_session adapter.
+		const list = c.describeTool(c.registrationOf(real("thread_list")));
+		deepStrictEqual([list.availability, list.grantable, list.adapterReady], ["registered", true, true]);
+	} },
+	{ name: "T01 5.1.79 new: thread_close and thread_archive bind to their real registration and are grantable, but a grant runs them zero times", run: async (m) => {
+		const c = m.catalog;
+		const s = setup(m);
+		let runs = 0;
+		for (const name of ["thread_close", "thread_archive"]) {
+			const info = real(name);
+			const key = c.registrationOf(info);
+			deepStrictEqual([key.sourceKind, key.ownerId, key.originalName, key.origin], ["builtin", "engine", name, "plugin/extensions/omo.js"], name);
+			const d = c.describeTool(key);
+			deepStrictEqual([d.kind, d.effect, d.operations, d.restrictionAdapter, d.availability, d.grantable, d.roleOnly, d.adapterReady, d.opaque, d.bootstrap],
+				["session", "control", ["control_owned"], "owned_thread", "registered", true, null, false, false, false], name);
+			// The grant route is open (a held call becomes a card), and a grant is recorded as granted, but nothing is runnable.
+			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: null, access: open, operation: "control_owned", role: "agent" }), { decision: "deny", reason: "no_grant" }, name);
+			const g = grantOf(m, info, ["control_owned"]);
+			deepStrictEqual(c.authorizeTool({ descriptor: d, grant: g, access: open, operation: "control_owned", role: "agent" }), { decision: "deny", reason: "adapter_not_ready" }, name);
+			deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
+				{ discovered: true, active: true, granted: true, adapterReady: false, runnable: false }, name);
+			deepStrictEqual(c.heldToolRequest({ name, parameters: info.parameters, sourceInfo: info.sourceInfo }, { thread: "self" }), { toolKey: d.key, operation: "control_owned" }, name);
+			// Even with the grant and the agent's own thread as the target, the call never reaches the tool.
+			const ctx = s.ctx([{ ...g, resources: ["session:thr-1", "session:self"] }], { owned: { children: [], sessions: ["thr-1", "self"], execs: [] } });
+			for (const args of [{ thread: "self" }, { thread: "thr-1" }, { thread_id: "thr-1" }, {}])
+				await rejects(s.adapters.run(ctx, { tool: key, operation: "control_owned", args }, async () => { runs++; }), denied("adapter_not_ready"), name);
+			// Another source's tool of the same name stays opaque and never borrows the catalog row.
+			const fake = c.describeTool(c.registrationOf(foreign(name)));
+			deepStrictEqual([fake.key.sourceKind, fake.opaque, fake.restrictionAdapter], ["extension", true, "exact_args"], name);
+			deepStrictEqual(c.reconcileGrant(g, fake), { state: "unrelated" }, name);
+		}
+		strictEqual(runs, 0);
+	} },
+	{ name: "T01 policy gate: the catalog names exactly the tools whose grants must not run, by key and by engine name", run: (m) => {
+		const c = m.catalog;
+		const reasons = Object.fromEntries(c.toolContract().flatMap((row) => { const r = c.policyExclusion(row); return r === null ? [] : [[row.name, r]]; }));
+		deepStrictEqual(reasons, { thread_bind: "not_provided", thread_unbind: "not_provided", thread_rebind: "not_provided", thread_bindings: "not_provided",
+			thread_close: "adapter_pending", thread_archive: "adapter_pending", web_search_exa: "not_grantable", mcp: "not_grantable", js_kernel_guard: "role_only",
+			zgw_work_report: "role_only", zgw_merge: "role_only" });
+		// Classes without an enforcing adapter that a grant runs today keep running: the gate is not adapterReady.
+		for (const name of ["computer", "omo_browser_bridge", "omo_desktop_toolkit", "list_relocation_targets", "relocate_session", "thread_list", "read", "zgw_aside"])
+			strictEqual(c.policyExclusion(c.describeTool(c.registrationOf(name === "zgw_aside" ? gatewayTool(m, name) : harness(name))).key), null, name);
+		strictEqual(c.policyExclusion(c.describeTool(c.registrationOf(foreign("runner", { type: "object", properties: { command: { type: "string" } } }))).key), null);
+		// The engine matches the name, so another source's key with a blocked engine name is blocked too; an MCP key is never matched by name.
+		deepStrictEqual(["thread_close", "js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report"].map((name) => c.policyExclusion(c.registrationOf(foreign(name)))),
+			["adapter_pending", "role_only", "not_provided", "not_grantable", "role_only"]);
+		deepStrictEqual([c.policyExclusion({ sourceKind: "mcp", ownerId: "x", originalName: "thread_close" }), c.policyExclusion(c.registrationOf(foreign("read"))),
+			c.policyExclusion(c.registrationOf(foreign("mystery")))], [null, null, null]);
+	} },
+	{ name: "T01 policy gate: grants of tools that must not run never reach the engine policy, the granted operations or a recipient check", run: (m) => {
+		const c = m.catalog, d = m.delivery;
+		const grant = (info: Info, operations: readonly string[], extra: Partial<ToolGrant> = {}) => ({ ...grantOf(m, info, operations, extra), resources: [] as string[] });
+		const delivered = [grant(harness("read"), ["read", "list"], { id: "g-read" }), grant(harness("computer"), ["observe", "act"]), grant(harness("list_relocation_targets"), ["relocate"]),
+			grant(real("mcp_context7_query-docs"), ["query"]), grant(foreign("mystery"), ["invoke_exact"]), grant(real("thread_list"), ["control_owned"])];
+		const held = [grant(real("thread_close"), ["control_owned"], { id: "g-close" }), grant(real("thread_archive"), ["control_owned"]), grant(real("js_kernel_guard"), ["execute"]),
+			grant(formerPlugin("thread_bind"), ["control_owned"]), grant(harness("web_search_exa", OBJECT, "<builtin:websearch>"), ["search"]),
+			grant(gatewayTool(m, "zgw_work_report", OBJECT, "task-control.ts"), ["report"]), grant(foreign("thread_close"), ["invoke_exact"])];
+		const policy = d.enginePolicy(open, [...held, ...delivered], "managed");
+		deepStrictEqual(policy.grants.map((entry) => [entry.toolName, entry.owner ?? null, entry.operation ?? null]),
+			[["read", null, null], ["computer", null, null], ["list_relocation_targets", null, null], ["query-docs", "context7", "query"], ["mystery", null, null], ["thread_list", null, null]]);
+		deepStrictEqual(Object.keys(d.grantedOperations(open, [...held, ...delivered])).sort(), ["computer", "list_relocation_targets", "mystery", "query-docs", "read", "thread_list"]);
+		const names = d.grantedToolNames(d.withSessionBaseline(policy));
+		for (const name of ["thread_close", "thread_archive", "js_kernel_guard", "thread_bind", "web_search_exa", "zgw_work_report"]) ok(!names.includes(name), name);
+		const recipient = (g: (typeof held)[number]) => d.authorizeRecipientTool(open, [...held, ...delivered], { recipientAgentId: open.agentId, toolKey: g.toolKey, operation: g.operations[0]!,
+			authorityEpoch: open.authorityEpoch }).decision;
+		deepStrictEqual([recipient(held[0]!), recipient(held[2]!), recipient(delivered[0]!)], ["deny", "deny", "allow"]);
+		// The gate does not widen anything else: a blocked agent still gets no grant, a stale epoch still drops the read grant.
+		deepStrictEqual(d.enginePolicy({ ...open, accessState: "blocked" }, delivered, "managed").grants, []);
+		deepStrictEqual(d.enginePolicy(open, [{ ...delivered[0]!, authorityEpoch: 6 }], "managed").grants, []);
+	} },
+	{ name: "T01 5.1.79 role: js_kernel_guard is prohibited for registered agents by role; no grant lets an agent call it", run: async (m) => {
+		const c = m.catalog;
+		const info = real("js_kernel_guard");
+		const key = c.registrationOf(info);
+		deepStrictEqual([key.sourceKind, key.ownerId, key.originalName, key.origin], ["builtin", "engine", "js_kernel_guard", "plugin/extensions/omo.js"]);
+		const d = c.describeTool(key);
+		deepStrictEqual([d.kind, d.effect, d.operations, d.restrictionAdapter, d.roleOnly, d.bootstrap, d.opaque], ["exec", "execution", ["execute"], "role_only", "work", false, false]);
+		deepStrictEqual(c.toolContract().find((row) => row.name === "js_kernel_guard")!.route, "role_only");
+		const g = grantOf(m, info, ["execute"]);
+		for (const grant of [null, g])
+			deepStrictEqual(c.authorizeTool({ descriptor: d, grant, access: open, operation: "execute", role: "agent" }), { decision: "deny", reason: "role_only" });
+		deepStrictEqual(c.toolStatus(d, { active: true, grant: g, access: open, role: "agent" }),
+			{ discovered: true, active: true, granted: false, adapterReady: true, runnable: false });
+		const s = setup(m);
+		let runs = 0;
+		for (const grants of [[], [{ ...g, resources: [] }]])
+			await rejects(s.adapters.run(s.ctx(grants), { tool: key, operation: "execute", args: {} }, async () => { runs++; }), denied("role_only"));
 		strictEqual(runs, 0);
 	} },
 	{ name: "T01 held call: with the engine's source info the card key is the winning registration, not the catalog row of the name", run: (m) => {
@@ -386,5 +514,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export async function load(_src: string, root: string): Promise<Modules> {
-	return { adapters: await import(join(root, ADAPTERS)), catalog: await import(join(root, CATALOG)) };
+	return { adapters: await import(join(root, ADAPTERS)), catalog: await import(join(root, CATALOG)), delivery: await import(join(root, DELIVERY)) };
 }

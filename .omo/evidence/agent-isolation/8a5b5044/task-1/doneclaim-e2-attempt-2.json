@@ -1,0 +1,335 @@
+{
+ "DoneClaim": {
+  "task": "1. 실제 등록 identity와 93개 도구 계약 연결 - E2 attempt 2 (verifier findings F1-F4 of task-1/e2/verify.json)",
+  "worktree": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2",
+  "branch": "feat/agent-isolation-8a5b5044-t01e2",
+  "head": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+  "committed": false,
+  "engine": {
+   "source": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+   "manifestRevision": 1,
+   "hashesVerified": "per clone in every engine run"
+  },
+  "attempt1Kept": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/doneclaim-e2.json",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/*.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/verify.json"
+  ],
+  "rootCause": "enginePolicy pushed every usable grant by name; the 5.1.79 policy authority allows by name (dispatch.js:92-94); AgentToolAdapters has no production caller; the request route stored any key.",
+  "rule": {
+   "name": "policyExclusion (src/agent/tool-catalog.ts)",
+   "excludes": {
+    "not_provided": [
+     "thread_bind",
+     "thread_unbind",
+     "thread_rebind",
+     "thread_bindings"
+    ],
+    "not_grantable": [
+     "web_search_exa",
+     "mcp"
+    ],
+    "role_only": [
+     "js_kernel_guard",
+     "zgw_work_report",
+     "zgw_merge"
+    ],
+    "adapter_pending": [
+     "thread_close",
+     "thread_archive"
+    ]
+   },
+   "whyNotAdapterReady": "adapterReady is false for computer, omo_browser_bridge, omo_desktop_toolkit, list_relocation_targets, relocate_session and unclassified execution tools, which are grantable via held-call cards (agentRefusal no_grant) and run today when granted; filtering by adapterReady would stop them.",
+   "mainWork": "unchanged (no agent policy for main/work sessions)"
+  },
+  "fixes": {
+   "F1": "usable() in tool-delivery.ts excludes policyExclusion grants: enginePolicy, grantedOperations, authorizeRecipientTool",
+   "F2": "hub request route refuses not_provided/not_grantable/role_only keys (403 tool_not_grantable); old rows stay out of the policy via F1",
+   "F3": "list() shows such active rows as suspended; rows unchanged; not delivered (F1)",
+   "F4": "test/contract/agent-tool-policy-gate.contract.test.ts on a production-started E2 clone"
+  },
+  "changed_files": [
+   ".omo/evidence/agent-isolation/8a5b5044/qa-index.json",
+   "host/omo-bridge/agent-tool-adapters.ts",
+   "src/agent/tool-catalog.ts",
+   "src/agent/tool-delivery.ts",
+   "src/agent/tool-permission-types.ts",
+   "src/agent/tool-permissions.ts",
+   "src/hub.ts",
+   "test/contract/agent-tool-registry.contract.test.ts",
+   "test/mutation/agent-isolation-t01.test.ts",
+   "test/unit/agent-isolation-t01.guards.ts",
+   "test/unit/agent-isolation-t01.registry.json",
+   "test/unit/agent-tool-adapters.guards.ts",
+   "test/unit/agent-tool-catalog.test.ts",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/doneclaim-e2.json",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/",
+   "test/contract/agent-tool-policy-gate.contract.test.ts",
+   "test/unit/agent-isolation-t01-gate.test.ts"
+  ],
+  "sha256": {
+   "host/omo-bridge/agent-tool-adapters.ts": "2b3390e7d8dc4cbe9df4b11ffffa7bfeb97dbec5c78e535c81ccb7ce68d7164b",
+   "src/agent/tool-catalog.ts": "49bb32900b3cffe7e377553b3e160d6ed7cdc79a7f131f97fb97ff6b59296b10",
+   "src/agent/tool-delivery.ts": "d34b2d5d20784df1a11af23675c772e6fb7475803d4d7a51c77aab6f8dba529f",
+   "src/agent/tool-permission-types.ts": "583bdcdd2631a04f083a7c984215a568f6e47701546ca46fe11f0a2f4bd4a5c9",
+   "src/agent/tool-permissions.ts": "c18a4efb576420adfa26b49841a00a6a0cfad6002250f6c5ac9712cad0456775",
+   "src/hub.ts": "201b1b6000883f1e05df6dd699c2f55165d8d9609c859e6d3788e398492e2992",
+   "test/contract/agent-tool-registry.contract.test.ts": "6ae6869a14db20f08fd29ead7934d70e07af5d459f233a25c0a560d62bd5bff6",
+   "test/mutation/agent-isolation-t01.test.ts": "36df0aa7af949a9e6ac53c667b19ab7e833a85caa548205cea5a1eebd3ca78c1",
+   "test/unit/agent-isolation-t01.guards.ts": "b9ece66dc87a179a98535ca11a252a4c46acc532e3a58fe160384316f58de955",
+   "test/unit/agent-isolation-t01.registry.json": "9465c27559d2d63cd6961f2d1ee5a9af1b7d5dbe7febcca7f432abe9cc3b6897",
+   "test/unit/agent-tool-adapters.guards.ts": "e8e73a6e97bcb3884286ca738d624ac27d3f15eb2f9ba1ddf804a1c8eb4bb63a",
+   "test/unit/agent-tool-catalog.test.ts": "7e5c9052f749e8592deeb78f01d837384b14e36cdb453e45ecd6613d4ec63031",
+   "test/contract/agent-tool-policy-gate.contract.test.ts": "8a998022322842e4eb6b1982fa777ed9c6995bc13ac6792fc36827481e8afa55",
+   "test/unit/agent-isolation-t01-gate.test.ts": "36c472e58f83de99e464b8fc1d1b9acecd37f09a2e4fe447e78104cbbc3f0859"
+  },
+  "failFirst": {
+   "unitOld": "a2-r8 exit 1, 89 pass / 4 fail (2 gate guards, route, list)",
+   "contractOld": "a2-r11 exit 1: thread_close self/other, thread_archive self/other, js_kernel_guard ran (5 executions)",
+   "contractNew": "a2-r10 exit 0: 5 blocked (permission_pending), thread_bind unknown_tool, executions 0, effects 0, control read ran, ungranted write held and wrote nothing"
+  },
+  "tests": [
+   {
+    "name": "a2-r1-tsc",
+    "kind": "test",
+    "command": "bunx tsc --noEmit",
+    "exit": 1,
+    "seconds": 1,
+    "freeGiBBefore": 80.3,
+    "log": "logs/a2-r1-tsc.log"
+   },
+   {
+    "name": "a2-r2-tsc",
+    "kind": "test",
+    "command": "bunx tsc --noEmit",
+    "exit": 0,
+    "seconds": 1,
+    "freeGiBBefore": 80.3,
+    "log": "logs/a2-r2-tsc.log"
+   },
+   {
+    "name": "a2-r3-qa-and-gate-new",
+    "kind": "test",
+    "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts",
+    "exit": 0,
+    "seconds": 0,
+    "freeGiBBefore": 80.3,
+    "log": "logs/a2-r3-qa-and-gate-new.log"
+   },
+   {
+    "name": "a2-r4-policy-gate-contract-new",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 1,
+    "seconds": 4,
+    "freeGiBBefore": 80.3,
+    "log": "logs/a2-r4-policy-gate-contract-new.log"
+   },
+   {
+    "name": "a2-r5-policy-gate-contract-new",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 1,
+    "seconds": 8,
+    "freeGiBBefore": 80.3,
+    "log": "logs/a2-r5-policy-gate-contract-new.log"
+   },
+   {
+    "name": "a2-r6-policy-gate-contract-new",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 1,
+    "seconds": 8,
+    "freeGiBBefore": 80.2,
+    "log": "logs/a2-r6-policy-gate-contract-new.log"
+   },
+   {
+    "name": "a2-r7-policy-gate-contract-new",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 0,
+    "seconds": 9,
+    "freeGiBBefore": 80.1,
+    "log": "logs/a2-r7-policy-gate-contract-new.log"
+   },
+   {
+    "name": "a2-r8-failfirst-unit-attempt1-product",
+    "kind": "test",
+    "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts",
+    "exit": 1,
+    "seconds": 0,
+    "freeGiBBefore": 80.0,
+    "log": "logs/a2-r8-failfirst-unit-attempt1-product.log"
+   },
+   {
+    "name": "a2-r9-failfirst-contract-attempt1-product",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 1,
+    "seconds": 8,
+    "freeGiBBefore": 80.0,
+    "log": "logs/a2-r9-failfirst-contract-attempt1-product.log"
+   },
+   {
+    "name": "a2-r10-policy-gate-contract-new",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 0,
+    "seconds": 8,
+    "freeGiBBefore": 79.9,
+    "log": "logs/a2-r10-policy-gate-contract-new.log"
+   },
+   {
+    "name": "a2-r11-failfirst-contract-attempt1-product",
+    "kind": "test",
+    "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+    "exit": 1,
+    "seconds": 8,
+    "freeGiBBefore": 79.8,
+    "log": "logs/a2-r11-failfirst-contract-attempt1-product.log"
+   },
+   {
+    "name": "a2-r12-call-path-units",
+    "kind": "test",
+    "command": "bun test test/unit/agent-collaboration-baseline.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-tool-permission.test.ts test/unit/agent-control.test.ts test/unit/agent-isolation-t01-gate.test.ts test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-client-origin.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-delivery-recovery.test.ts test/unit/agent-tool-edit.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-packaging.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-resume.test.ts",
+    "exit": 0,
+    "seconds": 16,
+    "freeGiBBefore": 79.7,
+    "log": "logs/a2-r12-call-path-units.log"
+   },
+   {
+    "name": "a2-r13-call-path-contracts",
+    "kind": "test",
+    "command": "bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-f3.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-gaps-counterexample.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-notice.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+    "exit": 0,
+    "seconds": 321,
+    "freeGiBBefore": 79.7,
+    "log": "logs/a2-r13-call-path-contracts.log"
+   },
+   {
+    "name": "a2-r14-known-failures-19",
+    "kind": "test",
+    "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+    "exit": 1,
+    "seconds": 980,
+    "freeGiBBefore": 76.5,
+    "log": "logs/a2-r14-known-failures-19.log"
+   },
+   {
+    "name": "a2-r15-mutation-t01",
+    "kind": "mutation",
+    "command": "bun run test:mutation agent-isolation-t01",
+    "exit": 0,
+    "seconds": 2,
+    "freeGiBBefore": 75.8,
+    "log": "logs/a2-r15-mutation-t01.log"
+   },
+   {
+    "name": "a2-r16-tsc-final",
+    "kind": "test",
+    "command": "bunx tsc --noEmit",
+    "exit": 0,
+    "seconds": 1,
+    "freeGiBBefore": 75.8,
+    "log": "logs/a2-r16-tsc-final.log"
+   }
+  ],
+  "counts": {
+   "planQAPlusGate": "a2-r3 93/0",
+   "callPathUnits": "a2-r12 396/0 (19 files)",
+   "callPathContracts": "a2-r13 38/0 (17 files, registry contract included)",
+   "tsc": "a2-r16 exit 0",
+   "knownUnrelated": {
+    "fail": 19,
+    "sameNames": true,
+    "agentAuthorityUnsupportedLines": 22,
+    "fixed": false
+   }
+  },
+  "mutation": {
+   "seed": 157908987,
+   "sample": 20,
+   "candidates": 161,
+   "killed": 20,
+   "survivors": 0,
+   "excluded": 0,
+   "newGateMutants": 4,
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/mutation-runs/2026-11-21T135058.931Z-agent-isolation-t01-seed157908987.json",
+   "newTests": 5,
+   "sentinels": 2,
+   "sentinelShare": "40%"
+  },
+  "sideEffects": [
+   [
+    "after-contracts",
+    [
+     [
+      "restored",
+      ".omo/evidence/agent-collaboration-292/takeover-56c69b17/gaps/read/f3-receipts.jsonl",
+      "~/.Trash/f3-receipts-contracts-fb5d66a3.jsonl"
+     ]
+    ]
+   ],
+   [
+    "after-known",
+    [
+     [
+      "trashed",
+      "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-t01e2/.omo/evidence/attachments-293/runtime/model-logs",
+      "~/.Trash/model-logs-ed745e00"
+     ]
+    ]
+   ]
+  ],
+  "cleanup": {
+   "trashed": [
+    "~/.Trash/node_modules-ee8386d6",
+    "~/.Trash/zgw-t01e2a2-cache-977de3af",
+    "~/.Trash/f3-receipts-contracts-fb5d66a3.jsonl",
+    "~/.Trash/model-logs-ed745e00",
+    "~/.Trash/zgw-t01e2-scan-index-a2-1-94dbc4ae",
+    "~/.Trash/zgw-t01e2-scan-index-a2-2-e83858da"
+   ],
+   "processesLeft": 0,
+   "labelsLeft": 0,
+   "tempLeft": 0
+  },
+  "evidence": [
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/H.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/A.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/mutation.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/cleanup.md",
+   ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/runs.json"
+  ],
+  "assumptions": [
+   "thread_close/thread_archive grants stay listed active (real owner grants waiting for todo 16; list wording is todo 26).",
+   "authorizeRecipientTool shares the predicate, so a recipient thread_close grant does not count for 292 either.",
+   "An uncatalogued key keeps today's delivery unless its engine name is a catalogued tool that must not run."
+  ],
+  "scan": {
+   "first": {
+    "exit": 0,
+    "paths": 32,
+    "realIndexUnchanged": true,
+    "lines": [
+     "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+     "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+    ],
+    "tempIndexTrash": "~/.Trash/zgw-t01e2-scan-index-a2-1-94dbc4ae",
+    "tail": ""
+   },
+   "final": {
+    "exit": 0,
+    "paths": 32,
+    "realIndexUnchanged": true,
+    "lines": [
+     "SECURITY_FINDING_COUNTS {\"total\":0,\"byRule\":{}}",
+     "SECURITY_SCAN_SUMMARY {\"type\":\"summary\",\"status\":\"complete\",\"didScan\":true,\"source\":\"baseline\",\"revision\":6,\"freshness\":\"verified\",\"counts\":{\"total\":0,\"byRule\":{}},\"allowedRepo\":0,\"hashes\":16}"
+    ],
+    "tempIndexTrash": "~/.Trash/zgw-t01e2-scan-index-a2-2-e83858da",
+    "tail": ""
+   }
+  }
+ }
+}

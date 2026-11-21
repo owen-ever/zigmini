@@ -2273,6 +2273,146 @@
    "worktreeHead": "862a13889f6a7e78470c2ddc207e186360a9b4c4",
    "qaCommand": "bun test test/unit/agent-control.test.ts test/contract/agent-control-native.contract.test.ts + bun test test/unit/agent-isolation-t05.test.ts (AGENT_TOOL_ENGINE_SOURCE=~/.zigmini/omo/5.1.51-zgw.8)",
    "candidateEngine": "E1 ~/.zigmini/omo/5.1.51-zgw.8 (baseline revision 8 verified) + candidate t02, t03, t05; candidate manifest sha256 a4e1cbcace5b98124965769111a59e4f9aed47c8f3247eb512f6ec22ea8c5d81; t05 patch sha256 8b2b782ad26bf683f9d90918b5f9c736b7cc010e1fb7f92da8ae5b90953959bf"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T054 thread_bind",
+   "scenario": "QA-T01/tool-thread_bind/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T055 thread_unbind",
+   "scenario": "QA-T01/tool-thread_unbind/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T056 thread_rebind",
+   "scenario": "QA-T01/tool-thread_rebind/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T057 thread_bindings",
+   "scenario": "QA-T01/tool-thread_bindings/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T094 thread_close",
+   "scenario": "QA-T01/tool-thread_close/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T095 thread_archive",
+   "scenario": "QA-T01/tool-thread_archive/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/F.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T096 js_kernel_guard",
+   "scenario": "QA-T01/tool-js_kernel_guard/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/A.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "T001-T096 (96 rows, 5.1.79)",
+   "scenario": "QA-T01-H/96-rows",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2",
+   "id": "real-registry:E2",
+   "scenario": "QA-T01-H real registry (81 registrations, 6 MCP)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-registry.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2-2",
+   "id": "T094 thread_close",
+   "scenario": "QA-T01/tool-thread_close/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts; AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2-2",
+   "id": "T095 thread_archive",
+   "scenario": "QA-T01/tool-thread_archive/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts; AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2-2",
+   "id": "T096 js_kernel_guard",
+   "scenario": "QA-T01/tool-js_kernel_guard/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/A.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts; AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2-2",
+   "id": "T054-T057 thread_bind/unbind/rebind/bindings",
+   "scenario": "QA-T01/not-provided-5.1.79/{H,F,A}",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/F.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts; AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
+  },
+  {
+   "task": 1,
+   "attempt": "e2-2",
+   "id": "policy-gate:E2",
+   "scenario": "QA-T01-F real-engine policy gate (stored grants, 0 executions, control runs)",
+   "evidence": ".omo/evidence/agent-isolation/8a5b5044/task-1/e2/attempt-2/H.md",
+   "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+   "qaCommand": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts; AGENT_TOOL_ENGINE_SOURCE=<E2 source> bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "candidateEngine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw (manifest 5.1.79 revision 1)"
   }
  ]
 }

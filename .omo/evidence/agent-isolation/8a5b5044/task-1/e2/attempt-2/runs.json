@@ -1,0 +1,150 @@
+{
+ "worktreeHead": "407ee70a991e54e77743d4a98ca78207d4980ffd",
+ "engine": "~/Developer/zigmini-gateway-wt/agent-isolation-8a5b5044-e2port-engine/5.1.79-6ba5b04bd562aab0/omo/5.1.79-zgw",
+ "runs": [
+  {
+   "name": "a2-r1-tsc",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 1,
+   "seconds": 1,
+   "freeGiBBefore": 80.3,
+   "log": "logs/a2-r1-tsc.log"
+  },
+  {
+   "name": "a2-r2-tsc",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 80.3,
+   "log": "logs/a2-r2-tsc.log"
+  },
+  {
+   "name": "a2-r3-qa-and-gate-new",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts",
+   "exit": 0,
+   "seconds": 0,
+   "freeGiBBefore": 80.3,
+   "log": "logs/a2-r3-qa-and-gate-new.log"
+  },
+  {
+   "name": "a2-r4-policy-gate-contract-new",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 1,
+   "seconds": 4,
+   "freeGiBBefore": 80.3,
+   "log": "logs/a2-r4-policy-gate-contract-new.log"
+  },
+  {
+   "name": "a2-r5-policy-gate-contract-new",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 1,
+   "seconds": 8,
+   "freeGiBBefore": 80.3,
+   "log": "logs/a2-r5-policy-gate-contract-new.log"
+  },
+  {
+   "name": "a2-r6-policy-gate-contract-new",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 1,
+   "seconds": 8,
+   "freeGiBBefore": 80.2,
+   "log": "logs/a2-r6-policy-gate-contract-new.log"
+  },
+  {
+   "name": "a2-r7-policy-gate-contract-new",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 0,
+   "seconds": 9,
+   "freeGiBBefore": 80.1,
+   "log": "logs/a2-r7-policy-gate-contract-new.log"
+  },
+  {
+   "name": "a2-r8-failfirst-unit-attempt1-product",
+   "kind": "test",
+   "command": "bun test test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-isolation-t01-gate.test.ts",
+   "exit": 1,
+   "seconds": 0,
+   "freeGiBBefore": 80.0,
+   "log": "logs/a2-r8-failfirst-unit-attempt1-product.log"
+  },
+  {
+   "name": "a2-r9-failfirst-contract-attempt1-product",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 1,
+   "seconds": 8,
+   "freeGiBBefore": 80.0,
+   "log": "logs/a2-r9-failfirst-contract-attempt1-product.log"
+  },
+  {
+   "name": "a2-r10-policy-gate-contract-new",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 0,
+   "seconds": 8,
+   "freeGiBBefore": 79.9,
+   "log": "logs/a2-r10-policy-gate-contract-new.log"
+  },
+  {
+   "name": "a2-r11-failfirst-contract-attempt1-product",
+   "kind": "test",
+   "command": "bun test test/contract/agent-tool-policy-gate.contract.test.ts",
+   "exit": 1,
+   "seconds": 8,
+   "freeGiBBefore": 79.8,
+   "log": "logs/a2-r11-failfirst-contract-attempt1-product.log"
+  },
+  {
+   "name": "a2-r12-call-path-units",
+   "kind": "test",
+   "command": "bun test test/unit/agent-collaboration-baseline.test.ts test/unit/agent-collaboration-owner-api.test.ts test/unit/agent-collaboration-tool-permission.test.ts test/unit/agent-control.test.ts test/unit/agent-isolation-t01-gate.test.ts test/unit/agent-isolation-t03.test.ts test/unit/agent-isolation-t05.test.ts test/unit/agent-tool-adapters.test.ts test/unit/agent-tool-catalog.test.ts test/unit/agent-tool-client-origin.test.ts test/unit/agent-tool-continuation-action.test.ts test/unit/agent-tool-delivery-recovery.test.ts test/unit/agent-tool-edit.test.ts test/unit/agent-tool-migration.test.ts test/unit/agent-tool-packaging.test.ts test/unit/agent-tool-permissions.test.ts test/unit/agent-tool-production.test.ts test/unit/agent-tool-request.test.ts test/unit/agent-tool-resume.test.ts",
+   "exit": 0,
+   "seconds": 16,
+   "freeGiBBefore": 79.7,
+   "log": "logs/a2-r12-call-path-units.log"
+  },
+  {
+   "name": "a2-r13-call-path-contracts",
+   "kind": "test",
+   "command": "bun test test/contract/agent-collaboration-baseline.contract.test.ts test/contract/agent-collaboration-f3.contract.test.ts test/contract/agent-collaboration-final-reply.contract.test.ts test/contract/agent-collaboration-gaps-counterexample.contract.test.ts test/contract/agent-collaboration-gaps-engine.contract.test.ts test/contract/agent-collaboration-notice.contract.test.ts test/contract/agent-collaboration-read-engine.contract.test.ts test/contract/agent-collaboration-stop.contract.test.ts test/contract/agent-collaboration-tool-permission.contract.test.ts test/contract/agent-control-native.contract.test.ts test/contract/agent-tool-aside-hold.contract.test.ts test/contract/agent-tool-engine.contract.test.ts test/contract/agent-tool-migration.contract.test.ts test/contract/agent-tool-policy-gate.contract.test.ts test/contract/agent-tool-races.contract.test.ts test/contract/agent-tool-registry.contract.test.ts test/contract/agent-tool-resume.contract.test.ts",
+   "exit": 0,
+   "seconds": 321,
+   "freeGiBBefore": 79.7,
+   "log": "logs/a2-r13-call-path-contracts.log"
+  },
+  {
+   "name": "a2-r14-known-failures-19",
+   "kind": "test",
+   "command": "bun test test/contract/agent-api.contract.test.ts test/contract/agent-collaboration-gaps-restart.contract.test.ts test/contract/agent-maintenance.contract.test.ts test/contract/agent-session-resume.contract.test.ts test/contract/attachment-flow.contract.test.ts",
+   "exit": 1,
+   "seconds": 980,
+   "freeGiBBefore": 76.5,
+   "log": "logs/a2-r14-known-failures-19.log"
+  },
+  {
+   "name": "a2-r15-mutation-t01",
+   "kind": "mutation",
+   "command": "bun run test:mutation agent-isolation-t01",
+   "exit": 0,
+   "seconds": 2,
+   "freeGiBBefore": 75.8,
+   "log": "logs/a2-r15-mutation-t01.log"
+  },
+  {
+   "name": "a2-r16-tsc-final",
+   "kind": "test",
+   "command": "bunx tsc --noEmit",
+   "exit": 0,
+   "seconds": 1,
+   "freeGiBBefore": 75.8,
+   "log": "logs/a2-r16-tsc-final.log"
+  }
+ ]
+}

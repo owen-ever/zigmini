@@ -6,7 +6,7 @@ import * as catalog from "../../src/agent/tool-catalog.ts";
 import { manifestOf, verifyHashes } from "../../src/engine/install.ts";
 import REGISTRY from "../unit/agent-isolation-t01.registry.json";
 
-// Plan agent-isolation-review-20261114 todo 1: every tool the real engine E1 registers maps to exactly one catalog route
+// Plan agent-isolation-review-20261114 todo 1: every tool the real engine (E2, OMO 5.1.79) registers maps to exactly one catalog route
 // through registrationOf. An APFS clone of the engine (manifest hashes verified) runs in an isolated home with no auth, so no
 // model is called. A -e extension dumps AgentSession.getAllTools() on session_start and on every MCP inventory change, with
 // the dispatch identity the engine attaches to the authority call (agent-session.js _agentToolSource). context7 and grep_app
@@ -68,7 +68,7 @@ export default function (pi) {
 interface Dumped { keys: string[]; name: string; label: string; exposure: string; sourceInfo: Record<string, string>; parameters: unknown; description: string; operation: string | null }
 interface Dump { why: string; tools: Dumped[] }
 
-test("every tool the real engine E1 registers maps to exactly one catalog route through registrationOf", async () => {
+test("every tool the real engine E2 registers maps to exactly one catalog route through registrationOf", async () => {
 	const source = engineSource();
 	const temp = mkdtempSync(join(tmpdir(), "zgw-agent-tool-registry-"));
 	let child: ReturnType<typeof Bun.spawn> | undefined;
@@ -124,12 +124,18 @@ test("every tool the real engine E1 registers maps to exactly one catalog route 
 		const sourceOf = (tool: Dumped) => Object.fromEntries(Object.entries(tool.sourceInfo).map(([key, value]) => [key, norm(value)]));
 		const final = records.at(-1)!.tools;
 		const started = records.find((record) => record.why === "session_start")!.tools;
-		// The ToolInfo shape: exactly the getAllTools keys (namespace and annotations only when a definition sets them).
-		for (const tool of [...started, ...final]) expect(tool.keys.filter((key) => key !== "namespace" && key !== "annotations")).toEqual(REGISTRY.keys);
+		// The ToolInfo shape: exactly the getAllTools keys (namespace and annotations only when a definition sets them), in order. The
+		// display-only keys (renderCall, renderResult, evalOnly; no gateway reader) are accepted only where the registry lists them for that tool.
+		const displayOf = (name: string): readonly string[] => REGISTRY.tools.find((row) => row.name === name)?.displayKeys ?? [];
+		for (const tool of [...started, ...final]) expect(tool.keys.filter((key) => key !== "namespace" && key !== "annotations"))
+			.toEqual(REGISTRY.keyOrder.filter((key) => REGISTRY.keys.includes(key) || (REGISTRY.displayKeys.includes(key) && displayOf(tool.name).includes(key))));
 		// The fixture the unit guards use is this registry: same names, labels, exposure, sources and dispatch identities.
 		const probe = final.find((tool) => tool.name === "t01_probe")!;
-		const live = final.filter((tool) => tool !== probe).map((tool) => ({ name: tool.name, label: tool.label, exposure: tool.exposure, sourceInfo: sourceOf(tool),
-			...(tool.operation === null ? {} : { identity: { operation: tool.operation } }) }));
+		const live = final.filter((tool) => tool !== probe).map((tool) => {
+			const display = tool.keys.filter((key) => REGISTRY.displayKeys.includes(key));
+			return { name: tool.name, label: tool.label, exposure: tool.exposure, sourceInfo: sourceOf(tool),
+				...(tool.operation === null ? {} : { identity: { operation: tool.operation } }), ...(display.length === 0 ? {} : { displayKeys: display }) };
+		});
 		const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 		expect(live.sort(byName)).toEqual([...REGISTRY.tools].sort(byName) as unknown as typeof live);
 		expect(sourceOf(probe)).toEqual(REGISTRY.cliExtension);
@@ -153,6 +159,14 @@ test("every tool the real engine E1 registers maps to exactly one catalog route 
 		const mcpRoutes = MCP_NAMES.map((name) => routed[name]);
 		expect(mcpRoutes).toEqual(["mcp/_ast_grep/rewrite:adapter", "mcp/_ast_grep/scan:adapter", "mcp/_ast_grep/search:adapter", "mcp/context7/query-docs:adapter",
 			"mcp/context7/resolve-library-id:adapter", "mcp/grep_app/searchGitHub:adapter"]);
+		// Operator decision 2026-11-21 (command_seq 64): the new thread_close and thread_archive route to their adapter (not ready until
+		// todo 16), js_kernel_guard is prohibited by role, and the audited tools 5.1.79 no longer registers stay "not provided".
+		expect(["thread_close", "thread_archive", "js_kernel_guard"].map((name) => routed[name])).toEqual(["builtin/engine/thread_close:adapter",
+			"builtin/engine/thread_archive:adapter", "builtin/engine/js_kernel_guard:role_only"]);
+		expect(contract.filter((row) => row.name === "thread_close" || row.name === "thread_archive").map((row) => row.adapterReady)).toEqual([false, false]);
+		expect(catalog.NOT_PROVIDED_TOOLS.filter((name) => final.some((tool) => tool.name === name))).toEqual([]);
+		for (const name of catalog.NOT_PROVIDED_TOOLS)
+			expect(contract.find((row) => row.name === name)).toMatchObject({ availability: "not_provided", route: "not_grantable", adapterReady: false });
 		// A -e file registers as cli/temporary with its own path: the gateway's bridge folder is the gateway, any other folder an extension.
 		const probeKey = catalog.registrationOf({ name: probe.name, parameters: probe.parameters, sourceInfo: probe.sourceInfo });
 		expect([probeKey.sourceKind, probeKey.ownerId]).toEqual(["extension", "cli:dump.mjs"]);
