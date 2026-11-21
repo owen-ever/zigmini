@@ -9,7 +9,7 @@ import { checkpoint, decodeRegion, unicodeOriginal, userEntry } from "../fixture
 import type { ProtectedOriginalV1 } from "../fixtures/engine/compaction-original/types.ts";
 
 // 357 work 3 (E1b): the deterministic fallback (R-4', R-11), the repeat stop (R-5') and their records (R-12) of
-// omo-5.1.51-compaction-original.patch, run as patched engine code. GUARDS (mutation sentinels) call the patched modules;
+// omo-<pin>-compaction-original.patch, run as patched engine code. GUARDS (mutation sentinels) call the patched modules;
 // BEHAVIOR_GUARDS drive a real AgentSession with the builtin compaction extension and a scripted local provider.
 export { MANIFEST, PATCH };
 export const load = loadSummaryModules;

@@ -1,0 +1,41 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js
+@@ -190,6 +190,7 @@
+             headers,
+             extraBody: options.auth.extraBody,
+             env: options.auth.env,
++            cwd: options.context.cwd,
+             streamKind: "auxiliary",
+             onPayload: async (payload, model) => {
+                 const sanitized = model.api === "anthropic-messages" ? sanitizeAnthropicPayload(payload) : payload;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
+@@ -304,7 +304,7 @@
+         onHandoffParked: async (ids) => {
+             await Promise.all(ids.map(async (id) => {
+                 await writer.flushConnection(id);
+-                await connections.get(id)?.close("host_handoff");
++                await connections.get(id)?.finish("host_handoff");
+             }));
+         },
+     }, hostContext, {
+@@ -434,7 +434,18 @@
+             };
+             // An announced close half-closes so `socket_closing` is flushed first (SOCKET_CUT_GRACE_MS bounds it).
+             const close = (code) => writer.closeConnection(id, code, (announced) => (announced ? sink.close?.() : socket.destroy()));
+-            connections.set(id, { id, sink, socket, detach, close });
++            // Gateway: a handoff park ends the socket gracefully (FIN after the flushed bytes) instead of destroying it.
++            const finish = (code) => new Promise((resolve, reject) => {
++                writer.closeConnection(id, code, (announced) => {
++                    if (announced) {
++                        sink.close?.();
++                        resolve();
++                    }
++                    else
++                        socket.end(resolve);
++                }).catch(reject);
++            });
++            connections.set(id, { id, sink, socket, detach, close, finish });
+             socket.once("close", detach);
+             socket.once("error", () => detach());
+         };

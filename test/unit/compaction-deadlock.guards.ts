@@ -28,7 +28,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private openFreshSession(convId: string)", lines: 25 },
 ];
 
-const REFUSAL = "Context remains above the compaction threshold because compaction did not complete";
+const REFUSAL = "Context remains above the compaction threshold because compaction did not complete. Retry the prompt to run compaction again, or start a new session.";
+/** The 5.1.51 rollback engine's wording of the same refusal (no retry hint). */
+const ROLLBACK_REFUSAL = "Context remains above the compaction threshold because compaction did not complete";
 const SRC = { channel: "web" as const, adapter: "guard" };
 type Call = { type: string; params: Record<string, unknown> };
 
@@ -224,6 +226,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(data(t.typed("error").at(-1)).kind, "compaction-required");
 		strictEqual(t.typed("turn.completed").length, 0);
 	}) },
+	{ name: "the rollback engine's refusal wording also closes only its input", run: (m) => withHub(m, async (t) => {
+		t.state.promptErrors.push(new m.client.OmoCommandError("prompt", ROLLBACK_REFUSAL));
+		await t.hub.sendText("main", "rollback refusal", SRC, "owner");
+		strictEqual(t.store.mainTurn("main"), null);
+		const input = t.typed("main.input").at(-1);
+		deepStrictEqual(t.typed("main.input.handled").map(data), [{ input_seq: input?.seq, reason: "prompt_rejected" }]);
+		strictEqual(data(t.typed("error").at(-1)).kind, "compaction-required");
+	}) },
 	{ name: "a late refusal from the retired session neither closes its input again nor reports an error", run: (m) => withHub(m, async (t) => {
 		// Given: the old session holds an unanswered prompt that it will refuse.
 		await t.hub.commands("main");
@@ -266,6 +276,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			new m.client.OmoCommandError("send_custom_message", REFUSAL),
 			new m.client.OmoCommandError("open_session", REFUSAL),
 			new m.client.OmoCommandError("prompt", `${REFUSAL}.`),
+			new m.client.OmoCommandError("prompt", `${ROLLBACK_REFUSAL}.`),
 		];
 		for (const error of lookAlikes) {
 			await withHub(m, async (t) => {

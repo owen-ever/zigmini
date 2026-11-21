@@ -1,7 +1,7 @@
 /**
- * 357 plan todo 6 (R-8, R-18): manifest revision 8 binds the two compaction-original patches to the real 5.1.51 stock bytes.
- * The happy guard checks the shipping manifest against the built contract test engine (stock and zgw.8 candidate trees, a
- * test cache) and an independent replay of the chain. The failure guards build a sparse copy of the real stock files with
+ * 357 plan todo 6 (R-8, R-18): the shipping manifest of the pinned engine (src/engine/compat.json) binds the two
+ * compaction-original patches to the real stock bytes of that version. The happy guard checks the shipping manifest against
+ * the built contract test engine (stock and candidate trees, a test cache) and an independent replay of the chain. The failure guards build a sparse copy of the real stock files with
  * the real installer and show that a wrong order, a wrong hash or a missing file is refused before any candidate exists,
  * so no engine process can start on it. The production engine under ~/.zigmini is never read or written here.
  */
@@ -9,8 +9,9 @@ import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { engineBuildId } from "../../src/engine/build-id.ts";
 import type * as Installer from "../../src/engine/install.ts";
-import { engineRoots, MANIFEST, PATCH, PAYLOAD_PATCH, patchedTexts } from "../fixtures/engine/compaction-original/lab.ts";
+import { engineRoots, MANIFEST, PATCH, PAYLOAD_PATCH, patchedTexts, PIN } from "../fixtures/engine/compaction-original/lab.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 
 type Manifest = Installer.PatchManifest & { revision: number; candidate: string; patches: string[]; files: Installer.PatchManifest["files"][number][] };
@@ -19,25 +20,47 @@ type Modules = { readonly installer: typeof Installer; readonly applyPatch: (pat
 
 const sha = (data: string | Uint8Array) => new Bun.CryptoHasher("sha256").update(data).digest("hex");
 const PATCH_DIR = "host/omo-check/patches";
-/** Revision 7 as shipped (bug 369): patch bytes and the sha256 of JSON.stringify(files) of its 77 entries. */
-const REVISION_7 = {
+/**
+ * The one table of exact bindings of the pinned manifest. A patch or pin change updates only this table.
+ * `patches`: sha256 of every chain patch (the manifest entries before the two 357 patches), in manifest order.
+ * `chainFilesSha256`: sha256 of JSON.stringify of the chain's file entries (every entry before the 357 entries) with
+ * patchedSha256 recomputed by replaying only the chain from stock, so the chain stays reproducible without the 357 patches.
+ */
+const PINNED = {
+	version: "5.1.79",
+	revision: 1,
 	patches: {
-		"omo-5.1.51-rpc-port.patch": "e31aa3e7c8fb58782d7d5df8a6f52ce6115f196b0c68e9d13c9eb07af26e0ec0",
-		"omo-5.1.51-compaction-port.patch": "62ae12bbb3b5570ee6b0f9eaa88ab4fea55b373a5ea09f81e7026babc6846971",
-		"omo-5.1.51-provider-port.patch": "e49200d896f0d3d71a5ac72256f18667ecc3a653a7734c22061330da363d43ec",
-		"omo-5.1.51-runtime-compat.patch": "da868c1df88bbc74269aa6ee2e19ed20a6a51789199bb02ef9fe96bc76ab705d",
-		"omo-5.1.51-compaction-recovery.patch": "8db48bcf2dc7d2018e326df4671910219835c3fb46437a782d3e59bb5a486c42",
-		"omo-5.1.51-provider-failover.patch": "71e7be462215a53c4ab4a1c5e1f23aa4d1d7d5143952fe3489f254b43f6a2a30",
-		"omo-5.1.51-compaction-long-context.patch": "533f871732d582ad643b634b065d4b8fc1a619b4a92f3c5354879e8fde76bbf2",
-		"omo-5.1.51-chatgpt-terra.patch": "bde2b4f6ea04264ca0e970c19458273372a94a3f1aafe10defad0d762be3789c",
-		"omo-5.1.51-memory-receipts.patch": "d9935824e05b0a9a3b6b4230faf80690b65326c871f47894d0f7cbfdfa688315",
-		"omo-5.1.51-agent-tool-authority.patch": "1c3cc29fb3c2cbfd977dad0321e5b7feec43b2c3f4f8229aaf4d59229aa85c5f",
-		"omo-5.1.51-thinking-scope.patch": "75dd007f6833d7eb7f5e1836549a5828d85ec1c5af1b3b6b37dde7479abe7e9b",
+		"omo-5.1.79-rpc-port.patch": "5c21f1264a9e4fee12cecad78f28caf34f4475cb5f9b2949c09d9a9a8cd42ca1",
+		"omo-5.1.79-compaction-port.patch": "ae15b9e5b86b5845c5141d02478e6e4344b914a22248486998fbf227b7522d70",
+		"omo-5.1.79-provider-port.patch": "b4cfe7a08a29f3064b89ff643eceb543c4893747022f24dd11ad513c81a54f09",
+		"omo-5.1.79-runtime-compat.patch": "6e5cefea387f5bf7edba27460da76f27c82fdc53afa31bb67e95ffbd5d5f760d",
+		"omo-5.1.79-compaction-recovery.patch": "07b406a30fb4e40f6d61d9e505f0aecac5085eca257bce66d634fbb1427a9ea0",
+		"omo-5.1.79-provider-failover.patch": "78a831f881925a299de2e4e500d55e827ba09311a8a210d9a50608baba4e4c1c",
+		"omo-5.1.79-compaction-long-context.patch": "e409381866ec1b49dad54908b9e99840fb5dafa7cba353e9d5f0d0c8813eeddf",
+		"omo-5.1.79-memory-receipts.patch": "7f41b39e98587fc41e422065ef1bec1f6d60ad78eed0cce28345e0d14d62433e",
+		"omo-5.1.79-agent-tool-authority.patch": "34f47798fd3d6bde106fed2313fb7f6449888d2bed9be218abe5ad3d333c1bae",
+		"omo-5.1.79-thinking-scope.patch": "107ee4b18882a1569bf970a2297121286917d2f802b5af249d37213966ef5829",
 	} as Record<string, string>,
-	filesSha256: "b911c602faaeb7167bd81638847ea41abbd38e36a1636f4235ce8a2228791dff",
+	chainFilesSha256: "8a76e40721d9f34924c40b3c68db01e5ee214e092855cb20b9280e9a4e8643bd",
+	/** Patches the manifest lists after the two 357 patches (sha256 each), and the files only they add to the manifest. */
+	later: {
+		"omo-5.1.79-settle-order.patch": "1919a53e5d9fdb415211392689ac7f2d14526885a1b4d689c9cd068a35831a2e",
+		"omo-5.1.79-restart-contract.patch": "827f7200e617e2dc8ef196fc90184a4ddb85fcf5e3cd485677dc50c60751c974",
+	} as Record<string, string>,
+	laterFiles: ["modes/rpc/host-handover-reopen.js", "modes/rpc/session-router-residency.js", "modes/rpc/host-gc.js"],
 };
+/** The candidate folder the installer publishes for the pinned manifest (for example 5.1.79-zgw). */
+const BUILD = engineBuildId(PIN, PINNED.revision);
+const THINKING_SCOPE = `omo-${PIN}-thinking-scope.patch`;
 const NEW_PATCHES = [PATCH, PAYLOAD_PATCH].map((path) => path.split("/").at(-1)!);
-/** Files the 357 patches change that revision 7 did not list (all exist in the stock package). */
+const LATER_PATCHES = Object.keys(PINNED.later);
+const LATER_FILES = PINNED.laterFiles.map((path) => `node_modules/@code-yeongyu/senpi/dist/${path}`);
+/** Moves `name` in a manifest patch list to the index `before` has, ahead of it. */
+function moveBefore(patches: string[], name: string, before: string): void {
+	patches.splice(patches.indexOf(name), 1);
+	patches.splice(patches.indexOf(before), 0, name);
+}
+/** Files the 357 patches change that the chain does not list (all exist in the stock package). */
 const NEW_FILES = [
 	"compaction/deterministic-fallback.d.ts", "compaction/log.d.ts", "compaction/log.js", "compaction/resume-slice.d.ts",
 	"compaction/resume-slice.js", "compaction/task-intent.d.ts", "../../lifecycle-delivery.js", "../../session-manager.d.ts",
@@ -60,7 +83,7 @@ function targets(patch: string): { readonly paths: string[]; readonly creates: b
 function sparseHome(root: string, stock: string) {
 	const home = mkdtempSync(join(tmpdir(), "zgw357-package-"));
 	const omo = join(home, "omo");
-	const own = join(omo, "5.1.51");
+	const own = join(omo, PIN);
 	const patches = join(home, "patches");
 	const manifest = manifestOf(root);
 	mkdirSync(patches, { recursive: true });
@@ -71,9 +94,9 @@ function sparseHome(root: string, stock: string) {
 	mkdirSync(join(own, "node_modules/.bin"), { recursive: true });
 	symlinkSync("../omo-ai/bin/omo.js", join(own, "node_modules/.bin/omo"));
 	for (const patch of manifest.patches) cpSync(join(root, PATCH_DIR, patch), join(patches, patch));
-	const manifestPath = join(patches, "omo-5.1.51-gateway-port.manifest.json");
+	const manifestPath = join(patches, MANIFEST.split("/").at(-1)!);
 	writeFileSync(manifestPath, JSON.stringify(manifest));
-	return { home, omo, own, patches, manifest, manifestPath, candidate: join(omo, "5.1.51-zgw.8"), clean: () => rmSync(home, { recursive: true, force: true }) };
+	return { home, omo, own, patches, manifest, manifestPath, candidate: join(omo, BUILD), clean: () => rmSync(home, { recursive: true, force: true }) };
 }
 
 type Scenario = { readonly name: string; readonly expected: RegExp; readonly change: (f: ReturnType<typeof sparseHome>) => void };
@@ -84,9 +107,9 @@ const entry = (f: ReturnType<typeof sparseHome>, suffix: string) => {
 };
 const SCENARIOS: readonly Scenario[] = [
 	{ name: "the original patch before the thinking scope patch", expected: /patch_context_mismatch|patch_hunk_offset|engine_hash_mismatch/,
-		change: (f) => { f.manifest.patches.splice(-3, 2, NEW_PATCHES[0]!, "omo-5.1.51-thinking-scope.patch"); } },
+		change: (f) => { moveBefore(f.manifest.patches, NEW_PATCHES[0]!, THINKING_SCOPE); } },
 	{ name: "the payload patch before the thinking scope patch", expected: /patch_context_mismatch|patch_hunk_offset|engine_hash_mismatch/,
-		change: (f) => { const payload = f.manifest.patches.pop()!; f.manifest.patches.splice(-2, 0, payload); } },
+		change: (f) => { moveBefore(f.manifest.patches, NEW_PATCHES[1]!, THINKING_SCOPE); } },
 	{ name: "a wrong patched hash of a new file", expected: /^Error: engine_hash_mismatch:node_modules\/@code-yeongyu\/senpi\/dist\/core\/session-manager\.js$/,
 		change: (f) => { entry(f, "/core/session-manager.js").patchedSha256 = "0".repeat(64); } },
 	{ name: "a wrong pristine hash of a changed file", expected: /^Error: engine_hash_mismatch:node_modules\/@code-yeongyu\/senpi\/dist\/core\/extensions\/builtin\/compaction\/rejected-recovery\.js$/,
@@ -96,40 +119,46 @@ const SCENARIOS: readonly Scenario[] = [
 	{ name: "a stock tree without a file the original patch changes", expected: /^Error: engine_hash_mismatch:node_modules\/@code-yeongyu\/senpi\/dist\/core\/lifecycle-delivery\.js$/,
 		change: (f) => { rmSync(join(f.own, entry(f, "/core/lifecycle-delivery.js").path)); } },
 	{ name: "a manifest without the payload patch", expected: /^Error: engine_hash_mismatch:/,
-		change: (f) => { f.manifest.patches.pop(); } },
+		change: (f) => { f.manifest.patches.splice(f.manifest.patches.indexOf(NEW_PATCHES[1]!), 1); } },
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "current candidate and runtime share exact patch bindings", async run({ installer, applyPatch, src, root }) {
-		// Given the shipping manifest, the real patches and the built contract test engine (stock + zgw.8 candidate).
+		// Given the shipping manifest of the pin, the real patches and the built contract test engine (stock + candidate).
+		strictEqual(PIN, PINNED.version, "the pin moved: update PINNED to the new manifest");
 		const manifest = manifestOf(root);
 		const { stock, candidate } = engineRoots();
-		strictEqual(manifest.revision, 8);
-		strictEqual(manifest.candidate, "<zigmini home>/omo/5.1.51-zgw.8");
-		strictEqual(candidate.endsWith("/5.1.51-zgw.8"), true);
-		deepStrictEqual(manifest.patches, [...Object.keys(REVISION_7.patches), ...NEW_PATCHES]);
-		// Revision 7 stays reproducible: its patch bytes are unchanged and replaying them from stock gives its 77 entries.
-		for (const [patch, digest] of Object.entries(REVISION_7.patches)) strictEqual(sha(readFileSync(join(root, PATCH_DIR, patch))), digest, patch);
+		strictEqual(manifest.revision, PINNED.revision);
+		strictEqual(manifest.candidate, `<zigmini home>/omo/${BUILD}`);
+		strictEqual(candidate.endsWith(`/${BUILD}`), true);
+		deepStrictEqual(manifest.patches, [...Object.keys(PINNED.patches), ...NEW_PATCHES, ...LATER_PATCHES]);
+		// The chain stays reproducible: its patch bytes are the bound ones and replaying them from stock gives its entries.
+		for (const [patch, digest] of Object.entries({ ...PINNED.patches, ...PINNED.later })) strictEqual(sha(readFileSync(join(root, PATCH_DIR, patch))), digest, patch);
+		const chainFiles = manifest.files.length - NEW_FILES.length - LATER_FILES.length;
 		const texts = new Map<string, string>();
 		const read = (path: string) => texts.get(path) ?? readFileSync(join(stock, "node_modules", path), "utf8");
 		const replay = (patches: readonly string[]) => {
 			for (const patch of patches) for (const [path, text] of applyPatch(readFileSync(join(root, PATCH_DIR, patch), "utf8"), read)) texts.set(path, text);
 		};
-		replay(manifest.patches.slice(0, 11));
-		const seven = manifest.files.slice(0, 77).map((file) => {
+		replay(Object.keys(PINNED.patches));
+		const chain = manifest.files.slice(0, chainFiles).map((file) => {
 			const text = texts.get(file.path.replace(/^node_modules\//, ""));
 			return { ...file, patchedSha256: text === undefined ? file.originalSha256 : sha(text) };
 		});
-		strictEqual(sha(JSON.stringify(seven)), REVISION_7.filesSha256);
+		strictEqual(sha(JSON.stringify(chain)), PINNED.chainFilesSha256);
 		// When the two 357 patches are replayed, then every listed file equals its manifest hash, every target is listed,
-		// every target exists in stock (no new-file diffs) and the 14 new entries come after the revision 7 entries.
+		// every target exists in stock (no new-file diffs) and the 14 new entries come after the chain entries.
 		replay(NEW_PATCHES);
 		const listed = new Map(manifest.files.map((file) => [file.path, file]));
 		// The two patches change disjoint files, so their relative order cannot change bytes; every other order is refused below.
 		const [core, payload] = NEW_PATCHES.map((patch) => targets(readFileSync(join(root, PATCH_DIR, patch), "utf8")).paths);
 		deepStrictEqual(core!.filter((path) => payload!.includes(path)), []);
 		strictEqual(listed.size, manifest.files.length);
-		deepStrictEqual(manifest.files.slice(77).map((file) => file.path), NEW_FILES);
+		deepStrictEqual(manifest.files.slice(chainFiles, chainFiles + NEW_FILES.length).map((file) => file.path), NEW_FILES);
+		deepStrictEqual(manifest.files.slice(chainFiles + NEW_FILES.length).map((file) => file.path), LATER_FILES);
+		// The later patches (settle-order, restart-contract) replay last; files they change are bound by the full replay below.
+		const laterTargets = new Set(LATER_PATCHES.flatMap((patch) => targets(readFileSync(join(root, PATCH_DIR, patch), "utf8")).paths));
+		replay(LATER_PATCHES);
 		for (const patch of NEW_PATCHES) {
 			const { paths, creates } = targets(readFileSync(join(root, PATCH_DIR, patch), "utf8"));
 			strictEqual(creates, false, patch);
@@ -148,13 +177,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		installer.verifyHashes(candidate, manifest, "patchedSha256");
 		// The lab loader (the unit guards' engine) gives the same bytes for every file the two patches change.
 		const { patched } = await patchedTexts(src, root, [PATCH, PAYLOAD_PATCH]);
-		for (const [path, text] of patched) strictEqual(sha(text), listed.get(`node_modules/${path}`)?.patchedSha256, `lab ${path}`);
+		for (const [path, text] of patched) {
+			if (laterTargets.has(path)) continue;
+			strictEqual(sha(text), listed.get(`node_modules/${path}`)?.patchedSha256, `lab ${path}`);
+		}
 		// And the installer publishes the same candidate from the real stock bytes.
 		const f = sparseHome(root, stock);
 		try {
-			strictEqual(installer.buildPatched("5.1.51", f.omo, f.patches), "5.1.51-zgw.8");
+			strictEqual(installer.buildPatched(PIN, f.omo, f.patches), BUILD);
 			installer.verifyHashes(f.candidate, manifest, "patchedSha256");
-			deepStrictEqual(readdirSync(f.omo).sort(), ["5.1.51", "5.1.51-zgw.8"]);
+			deepStrictEqual(readdirSync(f.omo).sort(), [PIN, BUILD]);
 		} finally { f.clean(); }
 	} },
 	...SCENARIOS.map((scenario): Guard<Modules> => ({
@@ -169,10 +201,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				// so there is no executable to launch and no provider call can follow.
 				let error = "";
 				throws(() => {
-					try { installer.buildPatched("5.1.51", f.omo, f.patches); } catch (caught) { error = String(caught); throw caught; }
+					try { installer.buildPatched(PIN, f.omo, f.patches); } catch (caught) { error = String(caught); throw caught; }
 				}, scenario.expected);
 				const entries = readdirSync(f.omo);
-				deepStrictEqual(entries, ["5.1.51"]);
+				deepStrictEqual(entries, [PIN]);
 				strictEqual(existsSync(f.candidate), false);
 				results.push({ scenario: scenario.name, rejected: true, error: error.replace(/^Error: /, ""), published: false, entries });
 			} finally { f.clean(); }

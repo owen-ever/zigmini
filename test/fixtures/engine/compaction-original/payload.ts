@@ -1,5 +1,5 @@
-// 357 work 4 (E2): the final provider input of the patched engine (revision 7 chain + omo-5.1.51-compaction-original.patch
-// + omo-5.1.51-compaction-original-payload.patch). A real AgentSession with the builtin compaction extension sends through
+// 357 work 4 (E2): the final provider input of the patched engine (revision 7 chain + omo-<pin>-compaction-original.patch
+// + omo-<pin>-compaction-original-payload.patch). A real AgentSession with the builtin compaction extension sends through
 // the real pi-ai adapters (openai-completions, openai-responses) to a local HTTP receiver that records every decoded body
 // and answers with scripted SSE frames or a scripted /responses/compact result. No network, no paid model.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";

@@ -1,7 +1,9 @@
 /**
- * 357 work 1 (E1): the engine files of omo-5.1.51-compaction-original.patch, loaded from the built contract test engine.
+ * 357 work 1 (E1): the engine files of omo-<pin>-compaction-original.patch, loaded from the built contract test engine.
+ * The pin is the omo version of src/engine/compat.json (the version the contract engine is built for); the patch, payload
+ * patch and manifest names follow it.
  *
- * Input of the patch: the stock 5.1.51 files with every earlier manifest patch applied in manifest order. While the patch is
+ * Input of the patch: the stock <pin> files with every earlier manifest patch applied in manifest order. While the patch is
  * not yet listed in the manifest it comes after the whole chain; once listed, the chain runs up to it (later patches such as
  * the payload patch are not applied). The applier is src/engine/apply-patch.ts of `src`, the patches come from `root`, so a
  * mutation run tests the mutated patch copy. `patches` names the patches applied after the chain, in order (default: this
@@ -15,11 +17,13 @@
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
-import { omoUnderTest } from "../../contract-engine.ts";
+import { contractEngineInputs, omoUnderTest } from "../../contract-engine.ts";
 
-export const PATCH = "host/omo-check/patches/omo-5.1.51-compaction-original.patch";
-export const PAYLOAD_PATCH = "host/omo-check/patches/omo-5.1.51-compaction-original-payload.patch";
-export const MANIFEST = "host/omo-check/patches/omo-5.1.51-gateway-port.manifest.json";
+/** The pinned omo version (src/engine/compat.json of this repository). */
+export const PIN = contractEngineInputs(join(import.meta.dir, "../../../..")).version;
+export const PATCH = `host/omo-check/patches/omo-${PIN}-compaction-original.patch`;
+export const PAYLOAD_PATCH = `host/omo-check/patches/omo-${PIN}-compaction-original-payload.patch`;
+export const MANIFEST = `host/omo-check/patches/omo-${PIN}-gateway-port.manifest.json`;
 export const DIST = "@code-yeongyu/senpi/dist";
 
 export interface Lab {
@@ -34,7 +38,7 @@ export interface Lab {
 export function engineRoots(): { readonly stock: string; readonly candidate: string } {
 	const candidate = dirname(dirname(dirname(omoUnderTest())));
 	if (!candidate.includes("zgw-contract-engine")) throw new Error("compaction_original_lab_needs_contract_engine");
-	const stock = join(dirname(candidate), "5.1.51");
+	const stock = join(dirname(candidate), PIN);
 	if (!existsSync(join(stock, "node_modules", DIST))) throw new Error("compaction_original_lab_stock_missing");
 	return { stock, candidate };
 }
@@ -45,7 +49,7 @@ export function chainBefore(patches: readonly string[], own: string): readonly s
 }
 
 /**
- * Revision 8 lists both 357 patches. When any requested patch is listed, all of them must be the manifest entries right
+ * The shipping manifest lists both 357 patches. When any requested patch is listed, all of them must be the manifest entries right
  * after the chain, in manifest order, so a load applies the listed chain up to and including them. None listed (a scratch
  * root with an older manifest) keeps the whole-chain-then-patches order.
  */

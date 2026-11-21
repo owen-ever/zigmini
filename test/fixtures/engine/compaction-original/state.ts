@@ -1,5 +1,5 @@
 // 357 work 1: a real AgentSession on the patched engine files (sdk.js, agent-session.js, session-manager.js and the RPC
-// input handler of omo-5.1.51-compaction-original.patch) with a local scripted provider. No network, no paid model.
+// input handler of omo-<pin>-compaction-original.patch) with a local scripted provider. No network, no paid model.
 // A provider turn can be held open by a gate, so a follow-up is admitted while the session streams (queued disposition).
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

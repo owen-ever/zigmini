@@ -5,7 +5,7 @@ import { MANIFEST, PATCH, PAYLOAD_PATCH } from "../fixtures/engine/compaction-or
 import { linkedBranch } from "../fixtures/engine/compaction-original/payload.ts";
 import { unicodeOriginal } from "../fixtures/engine/compaction-original/transcript.ts";
 
-// 357 work 5 (E2): the Claude SDK lane of omo-5.1.51-compaction-original-payload.patch, run as patched engine code through
+// 357 work 5 (E2): the Claude SDK lane of omo-<pin>-compaction-original-payload.patch, run as patched engine code through
 // the real adapter, prompt builder, dedupe, continuity decision and resident turn pump; the SDK query is a local fake.
 // Every guard here is a mutation sentinel.
 export { MANIFEST, PATCH, PAYLOAD_PATCH };

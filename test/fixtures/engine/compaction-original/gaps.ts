@@ -1,4 +1,4 @@
-// 357 work E1c: the three stage-A gaps of omo-5.1.51-compaction-original.patch run as patched engine code: resume
+// 357 work E1c: the three stage-A gaps of omo-<pin>-compaction-original.patch run as patched engine code: resume
 // admission protection (R-11), the reopen predicate (R-2(a)) and held-input receipts. Fast modules for the mutation
 // sentinels, session files written by the patched SessionManager, and a real AgentSession harness (builtin compaction
 // extension, scripted local provider, no network, no paid model) that can reopen a session file with another window.
@@ -45,7 +45,7 @@ export interface WritableManager extends Manager {
 	appendOwnedMessage(message: Json, options?: { originalInput?: OriginalInputV1 }): string;
 	appendCompaction(summary: string, firstKeptEntryId: string, tokensBefore: number, details?: Json): string;
 	appendCustomEntry(customType: string, data?: unknown): string;
-	appendCustomMessageEntry(customType: string, content: unknown, display: boolean, details?: unknown, originalInputs?: readonly OriginalInputV1[]): string;
+	appendCustomMessageEntry(customType: string, content: unknown, display: boolean, details?: unknown, options?: { readonly recoveryOwner?: unknown; readonly originalInputs?: readonly OriginalInputV1[] }): string;
 	getEntry(id: string): Json | undefined;
 }
 export interface SessionsModule {

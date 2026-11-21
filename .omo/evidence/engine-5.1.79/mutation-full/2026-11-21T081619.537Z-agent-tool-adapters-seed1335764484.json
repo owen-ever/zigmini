@@ -1,0 +1,231 @@
+{
+  "target": "agent tool adapters (host/omo-bridge/agent-tool-adapters.ts)",
+  "seed": 1335764484,
+  "count": 20,
+  "candidates": 142,
+  "excluded": {},
+  "ms": 1751,
+  "results": [
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 263,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "after": "",
+      "killedBy": "a child spawns without full access and inherits only the parent grant intersection: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (base.decision !== \"allow\") {",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 322,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (base.decision !== \"allow\") {",
+      "after": "\t\t\tif (base.decision === \"allow\") {",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#const files = embedded.length > 0 ? this.paths(ctx, embedded) : { resources: [] as string[] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 239,
+      "operator": "number-shift",
+      "before": "\t\t\t\tconst files = embedded.length > 0 ? this.paths(ctx, embedded) : { resources: [] as string[] };",
+      "after": "\t\t\t\tconst files = embedded.length > 1 ? this.paths(ctx, embedded) : { resources: [] as string[] };",
+      "killedBy": "show_html_page: no embed is fine, a single outside embed is refused: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (scope === null || !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 369,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (scope === null || !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "after": "\t\t\t\tif (scope !== null || !this.covered(scope, one.resources)) throw new AdapterDenied(\"scope_not_granted\");",
+      "killedBy": "a grantless allow (attachment) gives the guard no scope for later paths or URLs: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#number-shift#0#if (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(5), have.slice(5));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 121,
+      "operator": "number-shift",
+      "before": "\tif (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(5), have.slice(5));",
+      "after": "\tif (have.startsWith(\"path:\") && want.startsWith(\"path:\")) return within(want.slice(6), have.slice(5));",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#negation-removal#0#if (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 251,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "after": "\t\t\t\tif (within((target.resources[0] as string).slice(5), memory)) return { deny: \"not_owned\" };",
+      "killedBy": "memory writes stay in the agent's own memory folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return out;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "a child spawns without full access and inherits only the parent grant intersection: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 219,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "after": "\t\t\t\tif (str(a.query ?? a.libraryName ?? a.libraryId) !== null) return { deny: \"invalid_target\" };",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (name === \"thread_answer\") return { deny: \"user_answer_proxy\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 255,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (name === \"thread_answer\") return { deny: \"user_answer_proxy\" };",
+      "after": "",
+      "killedBy": "session tools reach only owned sessions and never answer for the user: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 219,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (str(a.query ?? a.libraryName ?? a.libraryId) === null) return { deny: \"invalid_target\" };",
+      "after": "",
+      "killedBy": "web targets: bad schemes and missing queries are invalid, MCP resources need a named granted server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (name === \"thread_create\" || name === \"thread_list\" || name === \"thread_bindings\") return { resources: [`session:${name}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 256,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"thread_create\" || name === \"thread_list\" || name === \"thread_bindings\") return { resources: [`session:${name}`] };",
+      "after": "\t\t\t\tif (name !== \"thread_create\" || name === \"thread_list\" || name === \"thread_bindings\") return { resources: [`session:${name}`] };",
+      "killedBy": "session tools reach only owned sessions and never answer for the user: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (name === \"apply_patch\") return this.paths(ctx, patchPaths(String(a.input ?? a.patch ?? \"\")));",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 213,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (name === \"apply_patch\") return this.paths(ctx, patchPaths(String(a.input ?? a.patch ?? \"\")));",
+      "after": "\t\t\t\tif (name !== \"apply_patch\") return this.paths(ctx, patchPaths(String(a.input ?? a.patch ?? \"\")));",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: agent_tool_denied:invalid_target",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return server === null ? { deny: \"invalid_target\" } : { resources: [`mcp:${server}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 244,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\treturn server === null ? { deny: \"invalid_target\" } : { resources: [`mcp:${server}`] };",
+      "after": "",
+      "killedBy": "web targets: bad schemes and missing queries are invalid, MCP resources need a named granted server: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (roots.some((root) => within(lexical, root) || within(real, root))) return { deny: \"protected_path\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 185,
+      "operator": "statement-deletion",
+      "before": "\t\tif (roots.some((root) => within(lexical, root) || within(real, root))) return { deny: \"protected_path\" };",
+      "after": "",
+      "killedBy": "the ledger and runtime roots are refused directly and through a symlink even under a wide grant: The validation function is expected to return \"true\". Received false",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#if (view.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 301,
+      "operator": "statement-deletion",
+      "before": "\t\tif (view.accessState !== \"open\") return { decision: \"deny\", reason: \"agent_access_blocked\" };",
+      "after": "",
+      "killedBy": "blocked access refuses everything; a selected attachment reads without a persistent grant (X1/X9): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return have === want;",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 122,
+      "operator": "statement-deletion",
+      "before": "\treturn have === want;",
+      "after": "",
+      "killedBy": "webfetch allows the granted origin, re-checks redirects and refuses gateway and loopback origins: agent_tool_denied:scope_not_granted",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#2#const ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 344,
+      "operator": "equality-flip",
+      "before": "\t\tconst ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch === ctx.view.authorityEpoch);",
+      "after": "\t\tconst ok = ctx.attachments.some((s) => s.attachmentId === id && s.recipientAgentId === ctx.view.agentId && s.authorityEpoch !== ctx.view.authorityEpoch);",
+      "killedBy": "blocked access refuses everything; a selected attachment reads without a persistent grant (X1/X9): Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#boolean-flip#0#if (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 263,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === true || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "after": "\t\t\t\t\tif (a.preset === \"full-access\" || a.fullAccess === false || a.permission === \"full-access\") return { deny: \"full_access_child\" };",
+      "killedBy": "every full-access spelling is refused and a child id is required for control: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#statement-deletion#0#return { resources: [`path:${real}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 186,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { resources: [`path:${real}`] };",
+      "after": "",
+      "killedBy": "ledger grants: stored resources limit the call; a legacy grant without resources denies every scoped class: one is not an Object. (evaluating '\"deny\" in one')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "host/omo-bridge/agent-tool-adapters.ts#equality-flip#0#if (call.operation === \"read_self\") return { resources: [`memory:${ctx.view.agentId}`] };",
+      "file": "host/omo-bridge/agent-tool-adapters.ts",
+      "line": 247,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (call.operation === \"read_self\") return { resources: [`memory:${ctx.view.agentId}`] };",
+      "after": "\t\t\t\tif (call.operation !== \"read_self\") return { resources: [`memory:${ctx.view.agentId}`] };",
+      "killedBy": "memory writes stay in the agent's own memory folder: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

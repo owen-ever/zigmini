@@ -1,0 +1,125 @@
+{
+  "target": "git security guard (bypass rules, commit plans, scan outcome, session env, push input, state with session-bound denials and approvals, card, scan scopes)",
+  "seed": 1924692542,
+  "count": 10,
+  "candidates": 147,
+  "excluded": {
+    "src/security/git-guard.ts#boolean-flip#0#finally { rmSync(claimed, { force: true }); }": "consumeApproval: the path was created by the rename two lines before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#boolean-flip#0#rmSync(target, { force: true });": "claimDenials: the path was created by the rename on the line before, so rmSync never meets a missing path and force does not change the result",
+    "src/security/git-guard.ts#statement-deletion#0#return false;": "commitNoVerify's last line: without it the function returns undefined, and its only caller uses the result as a condition"
+  },
+  "ms": 1977,
+  "results": [
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#rule: String(row.rule), file: String(row.file), line: typeof row.line === \"number\" ? row.line : null,",
+      "file": "src/security/git-guard.ts",
+      "line": 49,
+      "operator": "equality-flip",
+      "before": "\t\trule: String(row.rule), file: String(row.file), line: typeof row.line === \"number\" ? row.line : null,",
+      "after": "\t\trule: String(row.rule), file: String(row.file), line: typeof row.line !== \"number\" ? row.line : null,",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#3#if (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "file": "src/security/git-guard.ts",
+      "line": 434,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" || letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "after": "\t\t\t\t\tif (letter === \"m\" || letter === \"F\" || letter === \"C\" || letter === \"c\" && letter === \"t\") { if (index === short[1]!.length - 1) i++; break; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: git commit -c HEAD",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#return `${key}-${createHash(\"sha256\").update(JSON.stringify(sessionFile)).digest(\"hex\")}`;",
+      "file": "src/security/git-guard.ts",
+      "line": 144,
+      "operator": "statement-deletion",
+      "before": "\t\treturn `${key}-${createHash(\"sha256\").update(JSON.stringify(sessionFile)).digest(\"hex\")}`;",
+      "after": "",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: The \"paths[2]\" property must be of type string, got undefined",
+      "verdict": "killed",
+      "ms": 279
+    },
+    {
+      "id": "src/security/git-guard.ts#return-change#0#return null;",
+      "file": "src/security/git-guard.ts",
+      "line": 389,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "ordinary-commands-pass: git commit -am 'fix: x'",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "file": "src/security/git-guard.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 1) return { kind: \"unable\", reason: code === 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "after": "\tif (code !== 1) return { kind: \"unable\", reason: code !== 3 ? \"baseline_unavailable\" : `scan_exit_${code ?? \"signal\"}` };",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#statement-deletion#0#if (!existsSync(dir)) return [];",
+      "file": "src/security/git-guard.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(dir)) return [];",
+      "after": "",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: ENOENT: no such file or directory, scandir '/tmp/zgw-mutant-run-0de8SK/zgw-git-guard-state-SCawjS/denials'",
+      "verdict": "killed",
+      "ms": 269
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#0#const summary = rows.find((row) => row.type === \"summary\");",
+      "file": "src/security/git-guard.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tconst summary = rows.find((row) => row.type === \"summary\");",
+      "after": "\tconst summary = rows.find((row) => row.type !== \"summary\");",
+      "killedBy": "scan-exit-codes-map-to-outcomes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/security/git-guard.ts#equality-flip#1#if (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "file": "src/security/git-guard.ts",
+      "line": 424,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (arg === \"-a\" || arg === \"--all\") { all = true; continue; }",
+      "after": "\t\t\tif (arg === \"-a\" || arg !== \"--all\") { all = true; continue; }",
+      "killedBy": "commit-plans-scan-plain-commits-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#return text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length === 4 && !/^0+$/.test(fields[1]!))",
+      "file": "src/security/git-guard.ts",
+      "line": 476,
+      "operator": "logical-flip",
+      "before": "\treturn text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length === 4 && !/^0+$/.test(fields[1]!))",
+      "after": "\treturn text.split(\"\\n\").map((line) => line.trim().split(/\\s+/)).filter((fields) => fields.length === 4 || !/^0+$/.test(fields[1]!))",
+      "killedBy": "push-input-and-scopes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 251
+    },
+    {
+      "id": "src/security/git-guard.ts#logical-flip#0#if (!name.endsWith(\".json\") || Number(name.split(\"-\")[0]) < since) continue;",
+      "file": "src/security/git-guard.ts",
+      "line": 170,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (!name.endsWith(\".json\") || Number(name.split(\"-\")[0]) < since) continue;",
+      "after": "\t\t\tif (!name.endsWith(\".json\") && Number(name.split(\"-\")[0]) < since) continue;",
+      "killedBy": "state-approval-is-used-once-and-passes-expire: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 245
+    }
+  ],
+  "survivors": []
+}

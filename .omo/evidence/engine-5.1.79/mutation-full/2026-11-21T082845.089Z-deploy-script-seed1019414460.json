@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 1019414460,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 45658,
+  "results": [
+    {
+      "id": "deploy.sh#statement-deletion#last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "file": "deploy.sh",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tlast=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "after": "\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-600}\"",
+      "file": "deploy.sh",
+      "line": 39,
+      "operator": "constant-change",
+      "before": "HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-600}\"",
+      "after": "HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-60}\"",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#bun run typecheck",
+      "file": "deploy.sh",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "bun run typecheck",
+      "after": ":",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#relational-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "relational-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -gt \"$1\" ]; then return 1; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#constant-change#if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 3; then",
+      "file": "deploy.sh",
+      "line": 78,
+      "operator": "constant-change",
+      "before": "if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 3; then",
+      "after": "if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 30; then",
+      "killedBy": "unchanged-deploy-checks-health-for-3-seconds-before-rebuilding"
+    },
+    {
+      "id": "deploy.sh#constant-change#echo \"  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "file": "deploy.sh",
+      "line": 124,
+      "operator": "constant-change",
+      "before": "echo \"  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "after": "echo \"  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:\" >&2",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    }
+  ],
+  "survivors": []
+}

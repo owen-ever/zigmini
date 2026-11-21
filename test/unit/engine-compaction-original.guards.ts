@@ -12,7 +12,7 @@ import {
 import type { Modules, OriginalRecordV1, ProtectedOriginalV1, TaskIntentModule } from "../fixtures/engine/compaction-original/types.ts";
 
 // 357 work 1 (E1): verified original-input receipts and the protected-original helpers of
-// omo-5.1.51-compaction-original.patch, run as patched engine code (the patch applied to the revision 7 chain).
+// omo-<pin>-compaction-original.patch, run as patched engine code (the patch applied to the revision 7 chain).
 // GUARDS are the mutation sentinels (fast: helpers, RPC schema, get_state). BEHAVIOR_GUARDS drive a real session.
 export { MANIFEST, PATCH };
 const INTENT = "core/extensions/builtin/compaction/task-intent.js";
@@ -257,6 +257,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				const session = {
 					agentDir, sessionManager: { getCwd: () => agentDir, getEntries: () => [], getUsageTotals: () => ({}) },
 					agent: { state: {} }, isFastModeActive: () => false, messages: [],
+					// get_state also reports the permission mode, read from the launch flags of the extension runner (none here).
+					extensionRunner: { getFlagValues: () => new Map() },
 				};
 				const projected = state.buildRpcSessionState(session);
 				strictEqual(projected.originalInputProtectionVersion, 1);

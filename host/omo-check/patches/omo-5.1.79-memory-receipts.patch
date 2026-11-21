@@ -1,0 +1,5 @@
+--- a/omo-ai/plugin/extensions/omo.js
++++ b/omo-ai/plugin/extensions/omo.js
+@@ replace @@
+-async function z6(e,t){let n=(await e.lsTree(t)).filter(F6);if(0===n.length)return 0;let r=(await Promise.all(n.map(n=>e.show(t,n)))).reduce((e,t)=>e+Buffer.byteLength(t,"utf8"),0);return Math.floor(r/4)}
++async function z6(e,t){let n=(await e.lsTree(t)).filter(F6);if(0===n.length)return 0;let r=(await Promise.all(n.map(async n=>{let r=await e.show(t,n);return"system/agreements.md"===n?r.split(/\r?\n/).filter(e=>void 0===NW(e.trim())).join("\n"):r}))).reduce((e,t)=>e+Buffer.byteLength(t,"utf8"),0);return Math.floor(r/4)}

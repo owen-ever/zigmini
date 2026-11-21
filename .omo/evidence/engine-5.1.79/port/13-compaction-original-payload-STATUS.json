@@ -1,0 +1,14 @@
+{
+  "patch": "omo-5.1.51-compaction-original-payload.patch",
+  "output": "omo-5.1.79-compaction-original-payload.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/session-stream.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/sdk.js": "CONFLICT(1 hunks)"
+  }
+}

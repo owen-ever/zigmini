@@ -1,0 +1,189 @@
+{
+  "target": "improvement 250 switches (src/formal-verification.ts, src/repo-security-setting.ts, src/agent-rules.ts)",
+  "seed": 572204612,
+  "count": 16,
+  "candidates": 164,
+  "excluded": {
+    "src/formal-verification.ts#statement-deletion#0#if (installed === null) throw new InstallError(\"java_missing\", tool.id);": "installedTool re-checks exactly what installTool has just verified and written"
+  },
+  "ms": 1430,
+  "results": [
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (tool === undefined) return \"unknown_tool\";",
+      "file": "src/formal-verification.ts",
+      "line": 261,
+      "operator": "statement-deletion",
+      "before": "\t\tif (tool === undefined) return \"unknown_tool\";",
+      "after": "",
+      "killedBy": "a-tool-switch-saves-the-choice-and-never-installs: undefined is not an object (evaluating 'tool.artifacts')",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#if (typeof java !== \"string\" || !existsSync(java)) return null;",
+      "file": "src/formal-verification.ts",
+      "line": 122,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof java !== \"string\" || !existsSync(java)) return null;",
+      "after": "\t\tif (typeof java === \"string\" || !existsSync(java)) return null;",
+      "killedBy": "the-install-action-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#if (req.method === \"GET\" && root) return json(formal.state());",
+      "file": "src/formal-verification.ts",
+      "line": 304,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\" && root) return json(formal.state());",
+      "after": "\tif (req.method !== \"GET\" && root) return json(formal.state());",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/formal-verification.ts#return-change#0#if (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;",
+      "file": "src/formal-verification.ts",
+      "line": 115,
+      "operator": "return-change",
+      "before": "\t\tif (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return null;",
+      "after": "\t\tif (!existsSync(path) || statSync(path).size !== artifact.size || sha256File(path) !== artifact.sha256) return \"context_changed\";",
+      "killedBy": "a-file-from-before-bug-259-with-the-overall-switch-not-on-keeps-every-tool-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return installed;",
+      "file": "src/formal-verification.ts",
+      "line": 195,
+      "operator": "statement-deletion",
+      "before": "\treturn installed;",
+      "after": "",
+      "killedBy": "install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/repo-security-setting.ts#logical-flip#0#if (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "file": "src/repo-security-setting.ts",
+      "line": 19,
+      "operator": "logical-flip",
+      "before": "\tif (argv.includes(\"--help\") || argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "after": "\tif (argv.includes(\"--help\") && argv.includes(\"-h\") || readVoiceSetting(file)) return null;",
+      "killedBy": "the-repo-security-switch-removes-only-the-scan-duty-from-the-package-rules: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#for (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] === \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "file": "src/formal-verification.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\tfor (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] === \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "after": "\tfor (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] !== \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "killedBy": "settings-default-to-the-tool-default-and-a-new-file-has-no-overall-switch: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#1#if (listed.code === 0 && listed.stdout.trim() !== \"\") continue;",
+      "file": "src/formal-verification.ts",
+      "line": 162,
+      "operator": "equality-flip",
+      "before": "\t\tif (listed.code === 0 && listed.stdout.trim() !== \"\") continue;",
+      "after": "\t\tif (listed.code === 0 && listed.stdout.trim() === \"\") continue;",
+      "killedBy": "install-edge-cases-http-errors-same-size-wrong-file-and-a-failed-prefix: list,install,--prefix",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#if (!trusted) return json({ error: \"forbidden\" }, 403);",
+      "file": "src/formal-verification.ts",
+      "line": 307,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return json({ error: \"forbidden\" }, 403);",
+      "after": "",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return state;",
+      "file": "src/formal-verification.ts",
+      "line": 291,
+      "operator": "statement-deletion",
+      "before": "\t\treturn state;",
+      "after": "",
+      "killedBy": "installing-without-homebrew-fails-that-tool-with-the-homebrew-cause-and-keeps-its-switch: false == true",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/formal-verification.ts#return-change#0#if (!root && toolId === null) return null;",
+      "file": "src/formal-verification.ts",
+      "line": 302,
+      "operator": "return-change",
+      "before": "\tif (!root && toolId === null) return null;",
+      "after": "\tif (!root && toolId === null) return \"context_changed\";",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/formal-verification.ts#boolean-flip#0#for (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] === \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "file": "src/formal-verification.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\tfor (const tool of tools) out[tool.id] = legacyOff ? false : typeof saved[tool.id] === \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "after": "\tfor (const tool of tools) out[tool.id] = legacyOff ? true : typeof saved[tool.id] === \"boolean\" ? saved[tool.id] as boolean : tool.defaultOn;",
+      "killedBy": "a-file-from-before-bug-259-with-the-overall-switch-not-on-keeps-every-tool-off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/formal-verification.ts#statement-deletion#0#return json(result);",
+      "file": "src/formal-verification.ts",
+      "line": 312,
+      "operator": "statement-deletion",
+      "before": "\t\treturn json(result);",
+      "after": "",
+      "killedBy": "the-api-reads-on-both-ports-and-changes-only-on-the-trusted-port: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/formal-verification.ts#equality-flip#0#this.start(this.tools.filter((tool) => this.settings.tools[tool.id] === true));",
+      "file": "src/formal-verification.ts",
+      "line": 246,
+      "operator": "equality-flip",
+      "before": "\t\tthis.start(this.tools.filter((tool) => this.settings.tools[tool.id] === true));",
+      "after": "\t\tthis.start(this.tools.filter((tool) => this.settings.tools[tool.id] !== true));",
+      "killedBy": "the-old-overall-put-installs-switched-on-tools-or-turns-every-switch-off: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/formal-verification.ts#number-shift#0#if (result.code !== 0) throw new InstallError(\"brew_failed\", `${formula}: ${result.stderr.trim().split(\"\\n\").slice(-3).join(\" \")}`);",
+      "file": "src/formal-verification.ts",
+      "line": 164,
+      "operator": "number-shift",
+      "before": "\t\tif (result.code !== 0) throw new InstallError(\"brew_failed\", `${formula}: ${result.stderr.trim().split(\"\\n\").slice(-3).join(\" \")}`);",
+      "after": "\t\tif (result.code !== 1) throw new InstallError(\"brew_failed\", `${formula}: ${result.stderr.trim().split(\"\\n\").slice(-3).join(\" \")}`);",
+      "killedBy": "the-install-action-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/formal-verification.ts#logical-flip#0#if (existsSync(target) && statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "file": "src/formal-verification.ts",
+      "line": 176,
+      "operator": "logical-flip",
+      "before": "\t\tif (existsSync(target) && statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "after": "\t\tif (existsSync(target) || statSync(target).size === artifact.size && sha256File(target) === artifact.sha256) continue;",
+      "killedBy": "the-install-action-installs-with-brew-and-verifies-the-pinned-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": []
+}

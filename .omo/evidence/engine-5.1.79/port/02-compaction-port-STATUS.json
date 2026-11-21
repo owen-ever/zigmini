@@ -1,0 +1,33 @@
+{
+  "patch": "omo-5.1.51-compaction-port.patch",
+  "output": "omo-5.1.79-compaction-port.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/agent-session.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/agent-session.js": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/core/compaction/compaction.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js": "CONFLICT(10 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/runner.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/types.d.ts": "CONFLICT(1 hunks)"
+  }
+}

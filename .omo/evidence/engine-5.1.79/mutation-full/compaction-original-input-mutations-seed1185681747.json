@@ -1,0 +1,99 @@
+{
+  "seed": 1185681747,
+  "candidates": 77,
+  "excluded": {
+    "src/hub.ts#statement-deletion#0#return null;": "acceptedInputId falling off the end returns undefined, which the only caller's ?? treats like null"
+  },
+  "ms": 1662,
+  "results": [
+    {
+      "id": "src/hub.ts#equality-flip#0#typeof data.input_id === \"string\") return data.input_id;",
+      "file": "src/hub.ts",
+      "line": 2327,
+      "operator": "equality-flip",
+      "before": "\t\t\t\ttypeof data.input_id === \"string\") return data.input_id;",
+      "after": "\t\t\t\ttypeof data.input_id !== \"string\") return data.input_id;",
+      "killedBy": "accepted body and decision answers retain receipt: a replay of an accepted input keeps its input id and receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (isMergeNotice(command.payload)) return null;",
+      "file": "src/work.ts",
+      "line": 144,
+      "operator": "statement-deletion",
+      "before": "\tif (isMergeNotice(command.payload)) return null;",
+      "after": "",
+      "killedBy": "composed history and watcher messages are not new instructions: a merge notice (work 3680071a) carries no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#2#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "logical-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" || v.receiptId !== \"\" &&",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 157
+    },
+    {
+      "id": "src/engine/original-input.ts#logical-flip#0#Array.isArray(v.textBlocks) && v.textBlocks.length > 0 && v.textBlocks.every((block) => typeof block === \"string\");",
+      "file": "src/engine/original-input.ts",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "\t\tArray.isArray(v.textBlocks) && v.textBlocks.length > 0 && v.textBlocks.every((block) => typeof block === \"string\");",
+      "after": "\t\tArray.isArray(v.textBlocks) || v.textBlocks.length > 0 && v.textBlocks.every((block) => typeof block === \"string\");",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "file": "src/work.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\tif (record(command.payload) && \"watcher\" in command.payload) return null;",
+      "after": "",
+      "killedBy": "composed history and watcher messages are not new instructions: watcher status requests and cancels carry no receipt: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/engine/original-input.ts#statement-deletion#0#if (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "file": "src/engine/original-input.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif (!validOriginalInput(receipt, fields.inputId)) throw new Error(\"original_input_invalid\");",
+      "after": "",
+      "killedBy": "receipt contract rejects an id mismatch and a malformed receipt: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 159
+    },
+    {
+      "id": "src/engine/original-input.ts#equality-flip#1#(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "file": "src/engine/original-input.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\t\t(v.origin === \"human\" || v.origin === \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "after": "\t\t(v.origin === \"human\" || v.origin !== \"delegated\") && typeof v.receiptId === \"string\" && v.receiptId !== \"\" &&",
+      "killedBy": "accepted body and decision answers retain receipt: work start, instruct and a decision answer are delegated originals: original_input_invalid",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/hub.ts#literal-swap#0#route: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "file": "src/hub.ts",
+      "line": 2317,
+      "operator": "literal-swap",
+      "before": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"unknown\",",
+      "after": "\t\t\troute: typeof reason === \"string\" && /^[a-z][a-z_-]{0,31}$/.test(reason) ? reason : \"live\",",
+      "killedBy": "a fallback compaction logs one fallback line and never counts toward rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 154
+    }
+  ],
+  "survivors": []
+}

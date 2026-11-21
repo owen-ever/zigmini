@@ -1,5 +1,6 @@
 import { test } from "bun:test";
 import { join } from "node:path";
+import { PATCH } from "../fixtures/engine/compaction-original/lab.ts";
 import { runOriginalMutation } from "../fixtures/engine/compaction-original/mutation.ts";
 import { MUTATION_REGIONS } from "../unit/engine-compaction-original.guards.ts";
 
@@ -7,7 +8,7 @@ import { MUTATION_REGIONS } from "../unit/engine-compaction-original.guards.ts";
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	["host/omo-check/patches/omo-5.1.51-compaction-original.patch#logical-flip#0#+    if (actual.digest !== expected.digest || JSON.stringify(actual.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord)))"]:
+	[`${PATCH}#logical-flip#0#+    if (actual.digest !== expected.digest || JSON.stringify(actual.records.map(copyRecord)) !== JSON.stringify(expected.records.map(copyRecord)))`]:
 		"Both values passed protectedOriginalError just above, so each digest is the SHA-256 of its version, revision (= records.length), "
 		+ "throughEntryId (= the last record's entryId) and every copyRecord field of every record. Two valid values therefore have equal "
 		+ "digests exactly when their copyRecord lists are equal, the two conditions are always both true or both false, and || equals && "

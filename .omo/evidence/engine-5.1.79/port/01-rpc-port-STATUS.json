@@ -1,0 +1,32 @@
+{
+  "patch": "omo-5.1.51-rpc-port.patch",
+  "output": "omo-5.1.79-rpc-port.patch",
+  "status": {
+    "@code-yeongyu/senpi/dist/core/client-message-identity.d.ts": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/client-message-identity.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js": "CONFLICT(3 hunks)",
+    "@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-mutation-response-types.d.ts": "clean(merged)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-question-types.d.ts": "CONFLICT(2 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-command-types.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state-types.d.ts": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js": "clean(base identical)",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-close.js": "CONFLICT(1 hunks)",
+    "@code-yeongyu/senpi/dist/modes/rpc/session-router-open.js": "CONFLICT(1 hunks)"
+  }
+}

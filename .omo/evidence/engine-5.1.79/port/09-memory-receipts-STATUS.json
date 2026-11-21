@@ -1,0 +1,7 @@
+{
+  "patch": "omo-5.1.51-memory-receipts.patch",
+  "output": "omo-5.1.79-memory-receipts.patch",
+  "status": {
+    "omo-ai/plugin/extensions/omo.js": "CONFLICT(1 hunks)"
+  }
+}
